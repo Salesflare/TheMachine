@@ -12,6 +12,8 @@ import journal_scrub
 import message_seal
 import retention
 import test_journal_scrub as scrub_cases
+import timeutil
+from machine.app import preparation
 from machine.main import Store
 from machine.store import runtime_items
 
@@ -150,6 +152,44 @@ class Sealed(unittest.TestCase):
         stored = [r[0] for r in raw.execute('SELECT item FROM runtime_items')]
         self.assertEqual(len(stored), 2)
         self.assertNotIn('walnut', ' '.join(map(str, stored)))
+
+
+class CameBack(unittest.TestCase):
+    """What an older release deleted never comes back from our engine's own copy (runtime_items.came_back)."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / 'assistant.db'
+
+    def start(self):
+        store = Store(self.path)
+        with store.connect() as db:
+            return store, [json.loads(row[0])['text'] for row in db.execute('SELECT item FROM runtime_items')]
+
+    def ran(self, store, version, ours=True):
+        with store.connect() as db:
+            if ours:
+                preparation.retry_after_update(db, version)
+            else:  # as a release from before our engine writes it
+                db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version','2026-12-23',?) ON CONFLICT(name) DO UPDATE SET detail=excluded.detail", (version,))
+
+    def test_only_an_older_release_in_between_empties_it(self):
+        store, _ = self.start()
+        self.ran(store, 'a:1')
+        with store.connect() as db:
+            runtime_items.open_run(db, 'j' * 32, 's' * 32, 'preparation', None, None, timeutil.now())
+        runtime_items.Record(store.connect, 's' * 32, 'j' * 32, timeutil.now).add([{'type': 'message', 'role': 'user', 'text': 'Private message'}])
+        self.assertEqual(self.start()[1], ['Private message'])  # a restart
+        self.ran(store, 'b:1')
+        self.assertEqual(self.start()[1], ['Private message'])  # an update
+        self.ran(store, 'old:1', ours=False)
+        store, kept = self.start()
+        self.assertEqual(kept, [])
+        with store.connect() as db:
+            self.assertEqual(db.execute('SELECT gone FROM runtime_runs').fetchone()[0], 1)
+        runtime_items.Record(store.connect, 't' * 32, 'k' * 32, timeutil.now).add([{'type': 'message', 'role': 'user', 'text': 'New'}])
+        self.assertEqual(self.start()[1], ['New'])  # once, not at every start after it
 
 
 if __name__ == '__main__':

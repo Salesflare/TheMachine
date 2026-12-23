@@ -854,6 +854,16 @@ class Emulated(Connection):
         self.ext, self.write = ext, threading.Lock()
         self.sessions = {'': ('page', page) if page else ('browser', None)}
         self.auto, self.discover, self.announced = set(), set(), {}
+        self.holds = set()  # targets whose requests wait for this client (Fetch.enable): the extension has one session a tab, for all
+
+    def let_go(self):
+        """The client went: a page it held requests of goes on by itself, unless another client holds them too."""
+        with _lock:
+            others = {t for client in _clients if client is not self for t in getattr(client, 'holds', ())}
+            tabs = [self.ext.tabs[t]['tab'] for t in self.holds - others if t in self.ext.tabs]
+            self.holds = set()
+        for tab in tabs:
+            self.ext.call('cdp', {'tab': tab, 'method': 'Fetch.disable', 'params': {}}, lambda result, error: None)
 
     def send(self, message):
         try:
@@ -1061,6 +1071,8 @@ class Emulated(Connection):
             return self.reply(session, ident, error=NOT_HERE)
         with _lock:
             tab = self.ext.tabs.get(target, {}).get('tab')
+            if tab is not None and method in ('Fetch.enable', 'Fetch.disable'):
+                (self.holds.add if method == 'Fetch.enable' else self.holds.discard)(target)
         if tab is None:
             return self.reply(session, ident, error='No target with given id found')
         self.ext.call('cdp', {'tab': tab, 'method': method, 'params': params},
@@ -1216,6 +1228,7 @@ def _emulate(conn, ext, method, target, headers, rest, server):
     finally:
         with _lock:
             _clients.discard(client)
+        client.let_go()
 
 
 class Buffered:

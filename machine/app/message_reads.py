@@ -11,7 +11,7 @@ import datetime as dt
 import json
 
 import follow_ups
-from machine.graph import core as graph
+from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
 import message_seal
 from machine.store.review import note_source
@@ -211,7 +211,7 @@ class MessageReadsApp:
         if before:
             sql += ' AND occurred_at<?'
             values.append(before)
-        first = None
+        first, said = None, {}
         with self.store.connect() as db:
             if args.get('person'):
                 who = ' '.join(str(args['person']).split())[:200]
@@ -227,6 +227,7 @@ class MessageReadsApp:
                 else:  # no one the Graph knows by it: the name or address as the messages' From or To has it
                     sql += " AND (instr(lower(json_extract(metadata,'$.from')),?) OR instr(lower(json_extract(metadata,'$.to')),?))"
                     values += [who.casefold()] * 2
+                    said = labels.hint(db, who, (), lambda r: self.ai_node_ok(graph.node_view(graph.resolve(db, r['id'])), area)) or {}
         if args.get('same_conversation_as') not in (None, ''):
             first = self.read_one(ids, area, args['same_conversation_as'], scope)
             with self.store.connect() as db:
@@ -249,4 +250,4 @@ class MessageReadsApp:
             slack = getattr(self.store, 'owner_user_ids', ())
             rows = [r for r in rows if own_message(r, slack) == (sent_by == 'owner')]
         more = len(rows) > limit or len(found) == FILTER_SCAN
-        return self.read_answer(rows[:limit], FILTER_CHARS, **({'more': 'There are more: narrow it (days, person, channel, words).'} if more else {}))
+        return self.read_answer(rows[:limit], FILTER_CHARS, **({} if rows else said), **({'more': 'There are more: narrow it (days, person, channel, words).'} if more else {}))

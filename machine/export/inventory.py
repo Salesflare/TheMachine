@@ -104,7 +104,7 @@ _BY_PART = {
         ai_folded ai_writes ai_activity ai_draft_reads ai_event_subs ai_event_seen ai_event_outbox ai_event_verified ai_ledger'''),
     # r0_*: the R0 eval's own run.sqlite (evals/regeneration/run.py), outside the data folder and never in a Machine's
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
-    'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen search_order_counts load_speed faults fault_versions error_feed retention_runs
+    'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen search_order_counts load_speed speed_days faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass seal_backfills data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
     'index': _names('recall_files recall_passages recall_vectors recall_search event_search event_vectors event_passages doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
@@ -121,7 +121,7 @@ REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_prob
 OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
-    help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
+    help_topics learned_drafts load_speed speed_days meet_seen network_aliases network_replies network_request_nodes network_sealed
     network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs runtime_calls runtime_items runtime_runs secondhand_spend
     sync_activity whatsapp_media_left_out''')
 EPHEMERAL = _names('notify_app_lines')
@@ -491,6 +491,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     learning_outdated: ids of learned rules and facts
     learning_state: bookkeeping
     load_speed: page timings
+    speed_days: how fast its own work went
     meet_pins: key fingerprints of Machines met
     meet_prefs: settings
     meet_seen: ids of messages seen

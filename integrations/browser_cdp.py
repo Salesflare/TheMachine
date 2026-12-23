@@ -89,12 +89,12 @@ def close_tab(base, target, *, timeout=30):
 class _Socket:
     """A minimal client WebSocket (RFC 6455): text frames out, text frames (possibly fragmented) in."""
 
-    def __init__(self, base, target, timeout, kind='page'):
+    def __init__(self, base, target, timeout, kind='page', path=None):
         parsed = urllib.parse.urlparse(base)
         host, port = parsed.hostname or '127.0.0.1', parsed.port or 80
         self.sock = socket.create_connection((host, port), timeout=timeout)
         key = base64.b64encode(os.urandom(16)).decode()
-        self.sock.sendall(('GET /devtools/' + kind + '/' + urllib.parse.quote(target, safe='') + ' HTTP/1.1\r\nHost: '
+        self.sock.sendall(('GET ' + (path or '/devtools/' + kind + '/' + urllib.parse.quote(target, safe='')) + ' HTTP/1.1\r\nHost: '
                            + host + ':' + str(port) + '\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                            'Sec-WebSocket-Key: ' + key + '\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
         head = b''
@@ -144,6 +144,10 @@ class _Socket:
                     return message.decode()
 
     def close(self):
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)  # another thread that waits for a message hears of it
+        except OSError:
+            pass
         try:
             self.sock.close()
         except OSError:

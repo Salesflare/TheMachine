@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 import engine_program  # noqa: E402
+import test_engine_tool_lists  # noqa: E402
 OPENCLAW = os.environ.get('OPENCLAW_PACKAGE_DIR')
 PI = os.environ.get('PI_PACKAGE_DIR')
 PI_VERSION = '1.11.0'
@@ -61,7 +62,7 @@ class ScriptedRelay:
                 start = max(n for n, i in enumerate(items) if i.get('role') == 'user')
                 done = sum(1 for i in items[start:] if i.get('type') == 'function_call_output')
                 relay.calls.append({'label': relay.label, 'at': time.monotonic(), 'chars': len(json.dumps(body)), 'instructions': len(body.get('instructions') or ''),
-                                    'tools': len(json.dumps(body.get('tools') or [])), 'names': [t.get('name') or t.get('type') for t in body.get('tools') or []], 'done': done})
+                                    'tools': len(json.dumps(body.get('tools') or [])), 'names': [t.get('name') or t.get('type') for t in body.get('tools') or []], 'offered': test_engine_tool_lists.offered(body), 'done': done})
                 text = json.dumps(items)
                 sid = re.search(r'suggestion_id\W{1,6}([a-f0-9]{8,})', text) or re.search(r'uggestion (?:id )?([a-f0-9]{8,})', text)
                 if done < 2:
@@ -132,6 +133,9 @@ class Repeats(unittest.TestCase):
         case = next(c for c in self.fresh.CASES if c['channel'] == 'whatsapp')
         self.assertEqual(self.repeats.judge.shown(case)['came by'], 'whatsapp')
         self.assertEqual(self.repeats.judge.shown({**case, 'cc': 'Mira'})['cc'], 'Mira')
+        for channel, address in (('whatsapp', 'robin@northfold.example'), ('outlook', 'robin@northfold-uk.example')):  # the owner's own, so giving it is no invention
+            self.assertIn(address, self.repeats.judge.shown({**case, 'channel': channel})['owner'])
+        self.assertIn('"attached files" names the files', self.repeats.ALONE)
 
     def test_claude_calls_stop_at_a_number_of_dollars(self):
         import relay
@@ -195,7 +199,7 @@ class CompareTest(unittest.TestCase):
             rows = json.loads(out.read_text()) if out.exists() else []
         print(f'\nok {name} {more}: ' + ran.stdout.strip().replace('\n', '\nok   '))
         for call in relay.calls:
-            print('ok   call', {k: v for k, v in call.items() if k not in ('at', 'names')}, len(call['names']), 'tools')
+            print('ok   call', {k: v for k, v in call.items() if k not in ('at', 'names', 'offered')}, len(call['names']), 'tools')
         self.assertEqual(len(rows), 2, told)
         for row in rows:
             for result in row['results']:
@@ -214,8 +218,9 @@ class CompareTest(unittest.TestCase):
         if not program:
             self.skipTest('no Rust here')
         self.speed('--engine', program)
-        rows, calls = self.arm('own', '--engine', program)
-        self.assertTrue(all(c['names'] == ['assistant_signals', 'read'] for c in calls))
+        rows, calls = self.arm('own', '--engine', program, '--tools', 'full')
+        self.assertTrue(all({'assistant_signals', 'read', 'write', 'exec'} <= set(c['names']) for c in calls))
+        self.assertTrue(all(row['tools'] == sorted(calls[0]['names']) for row in rows))  # the results say what the model was really offered
 
     def test_pi(self):
         package = PI
@@ -236,8 +241,12 @@ class CompareTest(unittest.TestCase):
 
     @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
     def test_openclaw_with_every_tool(self):
-        _, calls = self.arm('openclaw', '--tools', 'full')
+        rows, calls = self.arm('openclaw', '--tools', 'full')
+        self.assertEqual({row['tools'] for row in rows}, {'full'})
         self.assertNotIn('assistant_signals', calls[0]['names'])
+        there = calls[0]['offered']
+        self.assertGreater(len(there), 40, 'OpenClaw writes its list of tools another way now: read it again (test_engine_tool_lists.offered)')
+        self.assertEqual(test_engine_tool_lists.unaccounted('preparation', there), [], 'new tools in OpenClaw: say in test_engine_tool_lists.py what our own engine does instead')
 
     @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
     def test_openclaw_with_every_tool_and_ours_in_view(self):

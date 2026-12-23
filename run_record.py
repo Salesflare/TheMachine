@@ -166,9 +166,10 @@ def end_attempt(db, run_id, attempt, status, at, fail_reason='', reported=None, 
                       "provider=CASE WHEN ?<>'unknown' THEN ? ELSE provider END,model=CASE WHEN ?<>'unknown' THEN ? ELSE model END,"
                       "basis=CASE WHEN ?<>'unknown' OR ?<>'unknown' THEN 'reported' ELSE basis END WHERE run_id=? AND attempt=? AND finished_at IS NULL",
                       (_word(status, UNKNOWN), code, at, said[0], said[0], said[1], said[1], *said, str(run_id), int(attempt))).rowcount == 1
-    for column, count in (('tokens_in', tokens_in), ('tokens_out', tokens_out)):
+    for sql, count in (('UPDATE run_attempts SET tokens_in=? WHERE run_id=? AND attempt=?', tokens_in),
+                       ('UPDATE run_attempts SET tokens_out=? WHERE run_id=? AND attempt=?', tokens_out)):
         if done and isinstance(count, int) and not isinstance(count, bool) and count > 0:
-            db.execute(f'UPDATE run_attempts SET {column}=? WHERE run_id=? AND attempt=?', (count, str(run_id), int(attempt)))
+            db.execute(sql, (count, str(run_id), int(attempt)))
     return done
 
 
@@ -193,9 +194,10 @@ def report(db, run_id, at, provider=None, model=None, tokens_in=None, tokens_out
                 db.execute('UPDATE run_attempts SET status=?,finished_at=? WHERE run_id=? AND attempt=?', (ended[0], ended[1], str(run_id), number))
         elif said[1] != UNKNOWN and last[2] == UNKNOWN:
             db.execute('UPDATE run_attempts SET model=? WHERE run_id=? AND attempt=?', (said[1], str(run_id), number))
-    for column, count in (('tokens_in', tokens_in), ('tokens_out', tokens_out)):
+    for sql, count in (('UPDATE run_attempts SET tokens_in=coalesce(tokens_in,0)+? WHERE run_id=? AND attempt=?', tokens_in),
+                       ('UPDATE run_attempts SET tokens_out=coalesce(tokens_out,0)+? WHERE run_id=? AND attempt=?', tokens_out)):
         if isinstance(count, int) and not isinstance(count, bool) and count > 0:
-            db.execute(f'UPDATE run_attempts SET {column}=coalesce({column},0)+? WHERE run_id=? AND attempt=?', (count, str(run_id), number))
+            db.execute(sql, (count, str(run_id), number))
     return number
 
 

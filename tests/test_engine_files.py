@@ -20,6 +20,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import follow_ups  # noqa: E402
+import models  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import commands, files, policy  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
@@ -151,7 +152,7 @@ class Files(Case):
         said = see(claude)
         self.assertEqual((said, said.image, documents.url(said.image)[:22]), (f'The picture {path} (png) is with this answer.', PNG, 'data:image/png;base64,'))
         included = Route('https://cloud.example/ai/v1', 'k', 'gpt-6-luna', 'included')
-        with mock.patch.object(documents.models, 'takes_images', lambda config, ref: ref == 'included/gpt-6-luna'):
+        with mock.patch.object(models, 'takes_images', lambda config, ref: ref == 'included/gpt-6-luna'):
             self.assertEqual(see(included).image, PNG)
         for blind in (None, included, Route('http://127.0.0.1:11434', '', 'x', 'ollama', api='ollama'), Route('https://chatgpt.com/x', 'k', 'gpt-6-sol', 'openai', api='chatgpt')):
             said = see(blind)

@@ -177,9 +177,9 @@ def make_tables(db):
     from machine.skills import core as skills
     from machine.app import reconnect_asks
     from machine.experiments import ledger, questions
-    from machine.store import entities, first_pass, review_saves
+    from machine.store import entities, first_pass, review_delivery, review_missed, review_saves
     for module in (birthdays_facebook, calendar_clashes, contact_share, discovery, doc_links, entities, family_invites, first_pass, fleet, fleet_learnings,
-                   fleet_requests, gbrain, goals, ledger, meet, meeting_prep, missed_work, opportunities, project_stall, questions, reconnect_asks, reorder, review_saves,
+                   fleet_requests, gbrain, goals, ledger, meet, meeting_prep, missed_work, opportunities, project_stall, questions, reconnect_asks, reorder, review_delivery, review_missed, review_saves,
                    secondhand, shared_graph, skills, stay_in_touch, subscriptions):
         module.ensure(db)
     ms_photos.tables(db)

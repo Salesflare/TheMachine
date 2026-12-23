@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import preparation_state
+
 # What a save answers when it went through as asked. A field, status or note that isn't here (a title that stayed, a change
 # not applied, words the owner must be told, a check's remark) goes to the model, as in OpenClaw.
 FIELDS = {'status', 'note', 'title', 'applied', 'returns_at', 'snoozed_until', 'reported', 'reason', 'questions'}
@@ -24,9 +26,11 @@ def action(arguments):
 
 def left_open(kind, db, job):
     """What a run that stopped is told when its kind must end with a save and it hasn't: the claim and its signals still open.
-    Empty when nothing is, also when it never claimed any."""
+    Empty when nothing is, also when it never claimed any. A to-do's run: that nothing is saved, by the app's own test."""
     if not kind.must_end:
         return ''
+    if kind.name == 'preparation':
+        return kind.must_end if preparation_state.waits_for_result(db, job) else ''
     row = db.execute("SELECT id,items FROM analyses WHERE owner_run=? AND status IN ('running','retryable') LIMIT 1", (job,)).fetchone()
     return row and kind.must_end.format(id=row[0], ids=', '.join(str(i['id']) for i in json.loads(row[1] or '[]') if not i.get('excluded'))) or ''
 
