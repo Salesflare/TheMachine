@@ -63,17 +63,16 @@ class Told(Base):
         self.go(fake, must_end='')
         body = fake.asked[0]
         # no web_search: nobody searches the web on this Machine (tools/search.py `by`)
-        self.assertEqual([t['name'] for t in body['tools'] if t['name'] != 'hand_over'], ['assistant_signals', 'memory_search', 'memory_get', 'read', 'ls', 'write', 'edit', 'exec', 'process', 'web_fetch'])
+        self.assertEqual([t['name'] for t in body['tools'] if t['name'] != 'hand_over'], ['assistant_signals', 'memory_search', 'memory_get', 'read', 'ls', 'write', 'edit', 'exec', 'process', 'web_fetch', 'browser'])
         told = json.dumps(body, ensure_ascii=False)
-        self.assertIn('There is no browser,', told)
-        self.assertNotIn('no browser, shell', told)
+        self.assertNotIn('There is no browser', told)
 
     def test_the_owners_servers_are_offered_and_their_tools_are_its(self):
         kind, switched = kinds.KINDS['preparation'], owner_settings.Settings()
         switched.tool_servers = ['GBrain']
         self.assertEqual([t['name'] for t in tools.tools_for(kind, switched)][-2:], ['tool_search', 'tool_call'])
         self.assertTrue(tools._named(kind, 'gbrain__search'))
-        self.assertFalse(tools._named(kind, 'browser'))
+        self.assertFalse(tools._named(kind, 'nodes'))
 
 
 class Commands(Base):

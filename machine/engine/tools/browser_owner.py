@@ -56,8 +56,7 @@ class Owner:
 
     def _ask(self):
         with gateway_ask.line(self.config, self.port, WAIT) as asked:
-            has = (asked.hello.get('features') or {}).get('methods')
-            if has and isinstance(has, list) and 'browser.request' not in has:
+            if asked.can and 'browser.request' not in asked.can:
                 return False  # it runs without its browser plugin, so it has no panel; by what it says, not by its settings, which can be newer than it
             said = asked('browser.request', {'target': 'host', 'method': 'GET', 'path': '/control', 'query': {'profile': 'openclaw'}, 'timeoutMs': WAIT * 1000})
         return said['controlled'] if isinstance(said.get('controlled'), bool) else None
