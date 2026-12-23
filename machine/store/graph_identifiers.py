@@ -8,6 +8,7 @@ and a reader that finds it missing reads graph_nodes as before (rows).
 
 Only a person's identifiers are indexed, the strings json_each reads from them (as the scan did); the readers keep checking
 each row's own identifiers, so a row the index finds is still the row the scan found."""
+import json
 import sqlite3
 
 from machine import mail_senders
@@ -28,7 +29,10 @@ CREATE = (
     "FROM json_each(CASE WHEN json_valid(new.info) THEN new.info ELSE '{}' END,'$.identifiers') j WHERE j.type='text' AND new.kind='person'; END",
     'CREATE TRIGGER IF NOT EXISTS graph_identifiers_delete AFTER DELETE ON graph_nodes BEGIN '
     'DELETE FROM graph_identifiers WHERE node_id=old.id; END',
+    # the people whose details the owner may have added to: few, and else each one's info is read to see whether (OWNERS)
+    "CREATE INDEX IF NOT EXISTS graph_nodes_owners ON graph_nodes(id) WHERE kind='person' AND instr(info,'\"owner\"')>0",
 )
+OWNERS = "n.kind='person' AND instr(n.info,'\"owner\"')>0"  # as the index says it, or SQLite doesn't use it
 REBUILD = ("INSERT OR IGNORE INTO graph_identifiers(identifier,node_id) SELECT j.value,n.id "
            "FROM graph_nodes n, json_each(CASE WHEN json_valid(n.info) THEN n.info ELSE '{}' END,'$.identifiers') j "
            "WHERE j.type='text' AND n.kind='person'")
@@ -57,6 +61,18 @@ def drop(db):
     """Take it away with its triggers (a graph write would fail on triggers left without their table)."""
     for sql in DROP:
         db.execute(sql)
+
+
+def having(db, identifiers):
+    """[(node_id, identifier)] of the people with any of these."""
+    asked = (json.dumps(list(identifiers)),)
+    try:
+        return [tuple(r) for r in db.execute('SELECT node_id,identifier FROM graph_identifiers WHERE identifier IN (SELECT value FROM json_each(?))', asked)]
+    except sqlite3.OperationalError as error:  # an old database, or dropped
+        if 'graph_identifiers' not in str(error):
+            raise
+        return [tuple(r) for r in db.execute("SELECT n.id,j.value FROM graph_nodes n, json_each(n.info,'$.identifiers') j "
+                                             "WHERE n.kind='person' AND j.value IN (SELECT value FROM json_each(?))", asked)]
 
 
 def known_addresses(db, address):

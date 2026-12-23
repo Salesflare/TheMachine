@@ -742,8 +742,9 @@ class CardChatApp:
         person, organization or project says which (`about`: id and name): it lives on that record's page. A contact
         detail moved onto someone's record (machine/people/contact_facts.py) says whose (`record`, `name`), with that move's Undo."""
         out, about = [], {}
-        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id JOIN facts f ON f.id=a.fact_id '
-                            'JOIN decisions d ON d.id=f.decision_id WHERE d.suggestion_id=? AND a.removed_at IS NULL ORDER BY a.created_at,a.node_id', (suggestion_id,)):
+        # CROSS: from the few notes about someone to whom they are about, never through every person in the Graph
+        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a CROSS JOIN facts f ON f.id=a.fact_id CROSS JOIN decisions d ON d.id=f.decision_id '
+                            'CROSS JOIN graph_nodes n ON n.id=a.node_id WHERE d.suggestion_id=? AND a.removed_at IS NULL ORDER BY a.created_at,a.node_id', (suggestion_id,)):
             about.setdefault(r['fact_id'], {'id': r['node_id'], 'name': clamp(r['name'], 80)})
         for r in db.execute("SELECT f.id,f.kind,f.text,f.created_at,f.removed_at,f.merged_into FROM facts f JOIN decisions d ON d.id=f.decision_id "
                             "WHERE d.suggestion_id=? AND NOT EXISTS (SELECT 1 FROM facts o WHERE o.merged_into='fact:'||f.id) "
