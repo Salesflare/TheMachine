@@ -178,8 +178,9 @@ def mail_moved(db):
 
 # events_moved: what changes how many messages a connection has other than a new one at the end: one deleted, moved to
 # another connection or into the history, or put in under an earlier id. For machine/store/event_counts.py, which counts
-# new ones on.
-_MOVED = "BEGIN UPDATE data_stamps SET n=n+1 WHERE name='events_moved'; END"
+# new ones on. Not a count but another random number each time: a backup put back while the service runs could bring a
+# count to the same number over other messages.
+_MOVED = "BEGIN UPDATE data_stamps SET n=random() WHERE name='events_moved'; END"
 EVENTS_MOVED = (
     f'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_insert AFTER INSERT ON events WHEN new.id<(SELECT max(id) FROM events) {_MOVED}',
     'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_update AFTER UPDATE OF id,account_id,history ON events WHEN old.id IS NOT new.id '
@@ -191,7 +192,7 @@ EVENTS_MOVED = (
 def watch_events_moved(db):
     """events_moved's counter and triggers, once."""
     db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
-    db.execute("INSERT OR IGNORE INTO data_stamps(name,n) VALUES('events_moved',0)")
+    db.execute("INSERT OR IGNORE INTO data_stamps(name,n) VALUES('events_moved',random())")
     for sql in EVENTS_MOVED:
         db.execute(sql)
 

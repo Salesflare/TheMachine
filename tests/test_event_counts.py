@@ -1,7 +1,11 @@
 """Each connection's messages, counted on as they come in (machine/store/event_counts.py), are always what counting them
 all gives: whatever is added, deleted, moved or put in under an earlier id, by whichever connection."""
 import collections
+import contextlib
+import itertools
+import os
 import random
+import shutil
 import sqlite3
 import tempfile
 import unittest
@@ -81,6 +85,38 @@ class EventCounts(unittest.TestCase):
             self.check(reader, (step, what))
         self.assertGreater(min(seen.values()), 5)
         self.assertEqual(len(seen), 8)
+
+    def test_a_backup_put_back_while_the_service_runs_is_counted_again(self):
+        """In the same file (sqlite's backup) and as another file in its place, with as many changes after the backup
+        as before it was put back, and as many messages or more."""
+        other = Path(self.temp.name) / 'backup.sqlite'
+        with self.store.connect() as db:
+            for _ in range(10):
+                self.add(db)
+        for way, moves, first, then in itertools.product(('same file', 'another file'), (0, 1), (0, 5), (0, 5, 8)):
+            other.unlink(missing_ok=True)
+            with contextlib.closing(sqlite3.connect(self.path)) as live, contextlib.closing(sqlite3.connect(other)) as copy:
+                live.backup(copy)
+            self.change(first, moves and 'DELETE FROM events WHERE id=(SELECT min(id) FROM events)', (way, moves, first, then))
+            if way == 'same file':
+                with contextlib.closing(sqlite3.connect(other)) as copy, contextlib.closing(sqlite3.connect(self.path)) as live:
+                    copy.backup(live)
+            else:
+                with contextlib.closing(sqlite3.connect(self.path)) as live:
+                    live.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+                for end in ('-wal', '-shm'):
+                    Path(str(self.path) + end).unlink(missing_ok=True)
+                os.replace(shutil.copy2(other, str(other) + '.in'), self.path)
+            self.change(then, moves and 'UPDATE events SET history=1 WHERE id=(SELECT min(id) FROM events WHERE history=0)', (way, moves, first, then, 'after'))
+
+    def change(self, new, moved, said):
+        with self.store.connect() as db:
+            for _ in range(new):
+                self.add(db, 'abc'[self.n % 3])
+            if moved:
+                db.execute(moved)
+        with self.store.connect() as db:
+            self.check(db, said)
 
     def test_a_database_without_the_counter_is_counted_each_time(self):
         with self.store.connect() as db:
