@@ -28,3 +28,63 @@ What isn't a pass stays with OpenClaw.
 The items of one Machine are judged together, so they look more alike than 60 separate cases would: the range is a little too
 narrow. A small difference stays unseen. Not measured: a first look, mail with thousands of messages behind it, GBrain (those
 reviews stay with OpenClaw), and any model but the one named.
+
+## The covered rule, fixed on 2026-12-23, before any run after the first
+
+It holds for both sides. The numbers of the first round (2026-12-22) stay as they were reported.
+
+An update counts as done when the review updates the right to-do. It also counts when all of this is true:
+
+- the message adds nothing to that to-do's title and body: no new or changed date, amount, ask, choice, condition or person. Someone
+  who saw no result decides this per item (`adds`, in the mailbox file or in `adds.json`);
+- the finish that was taken names exactly that to-do as the one that covers the message (`no_todo`, `next`).
+
+"An existing to-do covers it" without the to-do's id, with another one, or for a message that does add something, is a miss. A plain
+reminder is left out of the usefulness marks. "To-dos made" counts every new to-do of a review, also one on no item, so that more
+noise shows.
+
+## The round on 16 new mailboxes, fixed on 2026-12-23 at 00:43, before it and before the second tuning step was read
+
+The mailboxes (160 items) were written by someone who knew neither the engines nor the fix, and frozen (FROZEN starts with 8ca73e10).
+Review with lookups, GPT-6 Luna without reasoning, three reviews of each mailbox a side. OpenClaw and ours both get the fix.
+
+**Which variant goes in.** Per 18 tuning reviews, missed items plus needless to-dos, averaged over all of a variant's tuning runs. The
+lowest goes in; when others are within 3 of it, the simplest of them (the `next` field alone, before any with the sentence).
+
+**(a) Ours against OpenClaw:** the marks at the top of this file, unchanged.
+
+**(b) The fix against no fix, on our engine.** The mailbox is one observation here. Both must hold:
+
+- missed: fewer with the fix, and the 90% range of the difference stays under zero;
+- needless to-dos (one where nothing was needed; 61 items): at most 5 in 100 more, and the high end of the range at most 10 in 100.
+  With 16 mailboxes a range much narrower than that can't be had;
+- promises missed: at most 5 in 100 more as measured, with its range beside it. On 32 items in 16 mailboxes this is only a rough look.
+
+Needless to-dos have their own line for every side. Every line also comes with the range by mailbox, because items of one mailbox look
+alike. A separate look at our engine on GPT-6.2 Sol at low effort (6 mailboxes, once) only describes; it has no mark and is the first to
+go when the money (5 dollars, tuning included) runs short.
+
+**What the rule chose** (read after it was written): missed plus needless per 18 reviews were 37 for the sentence alone, 33 for the
+field alone (29 and 37 in its two runs), 29 for both, and 29 for both with promises named in the sentence. The field alone is more
+than 3 behind. Of the two at 29 the rule takes the simplest: the field and the sentence, without the words on promises. One variant's two runs
+lie as far apart as the variants do, so the round, not the tuning, says whether it helps.
+
+**What went in instead, decided by the engine's lead before the round (2026-12-23, 01:00), not by the rule:** the version that names
+promises. The two were level, the rule said nothing about promises, and that version missed 15 of them against 24. The mark on promises
+in (b) was added at the same time.
+
+## The last round, fixed on 2026-12-23 before it
+
+Sixteen new mailboxes, written by someone who saw neither our prompts nor an earlier result, frozen before the run. Review with
+lookups, GPT-6 Luna without reasoning, three reviews of each mailbox a side, ours against OpenClaw. The marks are those at the top of
+this file, unchanged, with the covered rule. Money: 5 dollars in all, judging included; when it runs short, repeats go and mailboxes stay.
+
+Both sides have the same app: `review_who_next` on, a company name that isn't the owner's doesn't stop a save when there is nothing to
+choose, and a finish that names messages of another batch is told which. Ours also tells a review that stops too early what is still
+open, twice at most, and then calls it failed.
+
+What was wrong in the setup of the earlier rounds, on every side: the made-up Machine never told the store which accounts it has, so
+every company name was refused, also the right one. That is repaired, and so is the settings file, which stood in the folder above the
+workspace. The numbers of this round are therefore not to be laid beside those of the earlier ones.
+
+If a mark isn't met, there is no further round.
