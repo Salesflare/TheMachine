@@ -407,7 +407,7 @@ class StatusApp:
 
     def status_inputs(self):
         """What the status reads besides the database, the config and the minute that changes by itself: the to-dos'
-        preparations held back in memory (a usage limit, busy slots), USER.md (the owner's name, also in Learning) and the
+        preparations held back in memory (a usage limit, busy slots), a team brief's lines (brief_later), USER.md (the owner's name, also in Learning) and the
         disconnect receipts beside the database (Connections, Disconnected lately). The rest it reads outside the
         database changes with the config, or is kept longer inside it as before (card_views' CARDS, setup_hints_view)."""
         import mail_grants
@@ -419,7 +419,7 @@ class StatusApp:
                 files.append((found.st_mtime_ns, found.st_size))
             except (OSError, ValueError, mail_grants.GrantError):
                 files.append(None)
-        return json.dumps(holds, sort_keys=True, default=str), tuple(files)
+        return json.dumps(holds, sort_keys=True, default=str), tuple(files), getattr(getattr(self, 'fleet', None), 'brief_shown_at', 0)
 
     def watch_status_tables(self):
         """The change counters of the tables the status reads (stamps.watch): on the side, never on a request's read."""
@@ -490,7 +490,15 @@ class StatusApp:
                 kept['lock'].notify_all()
         if not rest:
             self.quality_later()
+            self.brief_later()
         return result
+
+    def brief_later(self):
+        """A team brief's lines on the to-dos (BriefTodos.brief_shown_again), after the answer like quality_later: a
+        status with one read the whole Team Graph and every work mail first, two to four seconds on a big team."""
+        group = getattr(self, 'fleet', None)
+        if group:
+            aside(group.brief_shown_again, 'brief lines', once=False)
 
     def sign_in_service_report(self, db=None, config=None):
         """The sign-in service for the Machine's health (the cloud's agent: owner step, then its ops alerts when it is
@@ -733,7 +741,7 @@ class StatusApp:
                 result['fleet'] = {**self.fleet.summary(), 'family_invites': self.fleet.family_invite_on()}
                 with self.store.connect() as db:
                     result['fleet']['stamp'] = stamps.fleet_view_stamp(db)  # api/fleet changed: the dashboard fetches it again
-                    self.fleet.annotate(db, result.get('suggestions', []))
+                    self.fleet.annotate(db, result.get('suggestions', []), kept=True)
                     self.fleet.family_invite_annotate(db, result.get('suggestions', []))
             except (sqlite3.Error, ValueError) as error:
                 LOG.error('fleet status error=%s', type(error).__name__)
