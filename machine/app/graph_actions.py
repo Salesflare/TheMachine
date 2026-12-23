@@ -44,6 +44,7 @@ from machine.app import ask_memory
 from machine.app import claim_reply
 from machine.app.recall import recall
 from machine.config import LOG, WORKSPACE
+from machine.store.review import review_view
 from machine.sources.calendar import calendar_room, calendar_rooms
 from machine.store.cards import source_line, source_text
 from machine.store.facts import FILLER, fact_words, merge_originals, NEGATIONS, replaced_facts
@@ -99,9 +100,9 @@ def related_query(title, titles=(), most=RELATED_WORDS):
 
 def related_words(row, query):
     """A few words of a listed message, from the sentence that shares most words with the to-do on (else from its first): what it is about, so a run
-    knows which to open. From the row at hand."""
+    knows which to open. From the row at hand, and only what events would show of it (review_view: an alert's log lines stay out)."""
     wanted = {w.casefold() for w in re.findall(r'\w+', query)}
-    parts = [p for p in (' '.join(p.split()) for p in re.split(r'(?<=[.!?])\s+|\n+', str(row['body'] or '')[:4000])) if p]
+    parts = [p for p in (' '.join(p.split()) for p in re.split(r'(?<=[.!?])\s+', review_view(row, 4000)['body'])) if p]
     shared = lambda p: len(wanted & {w.casefold() for w in re.findall(r'\w+', p)})  # noqa: E731
     first = max(range(len(parts)), key=lambda n: shared(parts[n]), default=0)
     return clamp(' '.join(parts[first:]), RELATED_SAID)
