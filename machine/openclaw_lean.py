@@ -8,7 +8,8 @@ from pathlib import Path
 
 PLUGIN = 'the-machine-route'
 # Heartbeats are one of its jobs now (cron): the old setting for them makes it refuse the whole file.
-OFF = {'cron': {'enabled': False}, 'browser': {'enabled': False}, 'diagnostics': {'enabled': False}, 'update': {'checkOnStart': False},
+# `browser` stays as it is: our own engine reads it too, and OpenClaw's browser is a plugin that `plugins.allow` leaves out.
+OFF = {'cron': {'enabled': False}, 'diagnostics': {'enabled': False}, 'update': {'checkOnStart': False},
        'discovery': {'mdns': {'mode': 'off'}}, 'gateway': {'controlUi': {'enabled': False}}}
 
 

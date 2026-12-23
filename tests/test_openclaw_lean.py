@@ -21,7 +21,7 @@ class Lean(unittest.TestCase):
         self.assertEqual(now, before)
         self.assertEqual((made['auth'], made['models'], made['agents']['defaults']['model']), (now['auth'], now['models'], {'primary': 'openai/m'}))
         self.assertEqual(made['gateway'], {**now['gateway'], 'controlUi': {'enabled': False}})
-        self.assertEqual(made['browser'], {'profiles': {'machine': {}}, 'enabled': False})
+        self.assertEqual(made['browser'], now['browser'])  # our engine reads it
         self.assertEqual((made['cron'], made['agents']), ({'enabled': False}, now['agents']))
         self.assertEqual((made['plugins']['allow'], made['plugins']['load']['paths'], made['plugins']['installs']), ([lean.PLUGIN, 'openai'], ['/app/openclaw-plugin/route'], {'x': 1}))
         self.assertEqual(lean.settings(made, '/app'), made)  # twice is once

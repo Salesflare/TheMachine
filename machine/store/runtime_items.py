@@ -16,6 +16,7 @@ import json
 import re
 
 import journal_scrub
+from machine.config import LOG
 from machine.store import model_use
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS runtime_items(
@@ -27,6 +28,7 @@ CREATE TABLE IF NOT EXISTS runtime_runs(
   status TEXT,error TEXT,gone INTEGER NOT NULL DEFAULT 0,background INTEGER NOT NULL DEFAULT 1,thinking TEXT);
 CREATE INDEX IF NOT EXISTS runtime_runs_session ON runtime_runs(session);'''
 KEEP_DAYS = 30
+VERSION = 'engine_version'  # in milestones: the version that ran last, as only a release with our engine writes it
 FOLD = 2  # `folded` of what a fold wrote: in view; 1: replaced by it, out of view
 LOST = 'Interrupted before its result was known. Check what is there now before doing it again.'
 CODE_GONE = '[one-time code not kept: read the message again for the newest]'
@@ -162,6 +164,20 @@ def _go(db, picked):
     sessions = (json.dumps([row[0] for row in picked]),)
     db.execute('UPDATE runtime_runs SET gone=1 WHERE session IN (SELECT value FROM json_each(?))', sessions)
     return db.execute('DELETE FROM runtime_items WHERE session IN (SELECT value FROM json_each(?))', sessions).rowcount
+
+
+def came_back(db):
+    """Once at each start: all sessions go when a release that doesn't know them ran since they were kept (somebody went back
+    to an older one, and updated again). What the owner deleted there never reached them. Every release writes which version
+    ran last (preparation_version, machine/app/preparation.py retry_after_update); one with our engine writes VERSION beside it,
+    in the same statement. So the two only differ after a release that wrote the first alone. Returns whether they did: then the store makes them
+    the same again (machine/store/core.py)."""
+    # In one statement: a backup opens the database too, maybe right while an update writes both
+    if not db.execute("SELECT 1 FROM milestones r LEFT JOIN milestones o ON o.name=? WHERE r.name='preparation_version' AND o.detail IS NOT r.detail", (VERSION,)).fetchone():
+        return False
+    if gone := _go(db, db.execute('SELECT DISTINCT session FROM runtime_items').fetchall()):
+        LOG.info('engine sessions emptied after an older release rows=%s', gone)
+    return True
 
 
 def forget(db, ids):

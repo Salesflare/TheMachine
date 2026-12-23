@@ -53,7 +53,7 @@ from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store import action_effects, ahead_rank, open_drafts
+from machine.store import action_effects, ahead_rank, open_drafts, runtime_items
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
@@ -357,8 +357,8 @@ def retry_after_update(db, version, held=lambda job: False):
     seen = db.execute("SELECT at,detail FROM milestones WHERE name='preparation_version'").fetchone()
     if not seen or seen['detail'] != version:
         since = now()
-        db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version',?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at,detail=excluded.detail",
-                   (since, version))
+        db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version',?,?),(?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at,detail=excluded.detail",
+                   (since, version, runtime_items.VERSION, since, version))  # the second: runtime_items.came_back
     else:
         since = seen['at']
     if db.execute("SELECT 1 FROM preparations WHERE update_retry=? AND status IN ('queued','starting','running')", (version,)).fetchone():

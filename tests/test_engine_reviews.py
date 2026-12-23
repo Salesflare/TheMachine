@@ -293,8 +293,8 @@ class Reviews(test_own_loop.Base):
         said = plugin.split("idempotencyKey:'assistant-review-finish', maxAttempts:", 1)[1]
         self.assertEqual(int(said.split('}', 1)[0]), kinds.TOLD)
 
-    def test_only_a_review_must_end(self):
-        self.assertEqual({name for name, kind in kinds.KINDS.items() if kind.must_end}, {'review'})
+    def test_which_kinds_must_end(self):
+        self.assertEqual({name: kind.told for name, kind in kinds.KINDS.items() if kind.must_end}, {'review': kinds.TOLD, 'preparation': 1})
         self.assertTrue(all(kind.ends_with for kind in kinds.KINDS.values() if kind.must_end))
 
     def test_stopped_for_its_time(self):

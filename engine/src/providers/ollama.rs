@@ -17,7 +17,7 @@ impl Format for Ollama {
         format!("{}/api/chat", self.route.base_url.trim_end_matches("/v1").trim_end_matches("/api"))
     }
 
-    fn headers(&self) -> Vec<(&str, String)> {
+    fn headers(&self, _: &Request) -> Vec<(&str, String)> {
         self.route.bearer()
     }
 
@@ -59,6 +59,7 @@ impl Format for Ollama {
                 }
                 What::Result { call, output, images } => messages.push(json!({"role": "tool", "tool_name": called.get(call), "tool_call_id": call, "content": super::given(output, images, false).0})),
                 What::Message { role, text, images, .. } => {
+                    let (text, images) = super::given(text, images, self.route.pictures);
                     let mut message = json!({"role": if *role == Role::Host { "system" } else { "user" }, "content": text});
                     if !images.is_empty() {
                         message["images"] = images.iter().filter_map(|image| Some(json!(picture(image)?.1))).collect();

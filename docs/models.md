@@ -264,7 +264,7 @@ engine never see a token. No agent, session or tool of OpenClaw's starts, and no
 - **Limits and sign-outs** end a run with the same message as a run in OpenClaw.
 - **Thinking level max** stays with OpenClaw.
 
-Once a Machine's runs, chats and channels have all left OpenClaw, it can run lean: only the sign-in and these calls. `machine/openclaw_lean.py` has the settings (scheduled jobs, browser, memory search and its own web page off, and only the small plugin in `openclaw-plugin/route/`). On a server with 4 GB that took about 740 MB instead of 1,374 (measured twice, idle). Nothing switches it on by itself.
+Once a Machine's runs, chats and channels have all left OpenClaw, it can run lean: only the sign-in and these calls. `machine/openclaw_lean.py` has the settings (scheduled jobs, memory search and its own web page off, and only the small plugin in `openclaw-plugin/route/`). On a server with 4 GB that took about 740 MB instead of 1,374 (measured twice, idle). Nothing switches it on by itself.
 
 ## Model and thinking for chats
 
