@@ -22,7 +22,7 @@ from machine.faults import db_busy, DB_BUSY_RETRY
 from machine.sources.android import feed_backoff, sync_android, sync_android_preferred
 from machine.sources import browser_history, imessage, obsidian, phone_app
 from machine.sources.calendar import sync_calendar
-from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, CONNECTOR_HELPERS, load_connector, own_connector, read_window, sync_report_service
+from machine.sources.connectors import ABILITY_CHECK_SECONDS, BUILT_IN_SERVICES, code_fault, connector_broken, CONNECTOR_HELPERS, forget_connector, load_connector, own_connector, read_window, sync_report_service
 from machine.services import PHONE_READ_KINDS
 from machine.sources.gateway import sync_gateway
 from machine.sources.gmail import sync_gmail
@@ -515,8 +515,15 @@ def sync_source(store, config, account):
         return imessage.sync(store, config, account)
     plugin = load_connector(service)
     if plugin is None:
-        raise SourceError('unsupported_service')
-    return plugin.sync(store, config, account, CONNECTOR_HELPERS)
+        raise SourceError('connector_code' if connector_broken(service) else 'unsupported_service')
+    try:
+        return plugin.sync(store, config, account, CONNECTOR_HELPERS)
+    except ImportError as error:  # an import inside an owner's own connector: its code needs the same update
+        if not own_connector(service):
+            raise
+        LOG.error('own connector %s does not run: %s', service, code_fault(error))
+        forget_connector(service)
+        raise SourceError('connector_code') from None
 
 
 def read_has_more(service, state, own, result=None):

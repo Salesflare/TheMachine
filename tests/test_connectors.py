@@ -355,6 +355,79 @@ def connector_files():
     return paths
 
 
+class BrokenOwnConnector(unittest.TestCase):
+    """A connector made on a Machine whose code stopped working stops alone: every page that asks it something opens."""
+    TOP = {'a missing module': 'import a_module_that_moved\n', 'a syntax error': 'def sync(:\n', 'any other error': 'KINDS = {}["none"]\n',
+           'a program that ends': 'raise SystemExit(1)\n'}
+
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for name, value in (('CONNECTORS', self.folder), ('_connectors', {}), ('_services', {}), ('_broken', {})):
+            self.enterContext(patch.object(machine_sources_connectors, name, value))
+        self.account = {'id': 'my-notes', 'service': 'my_notes', 'transport': 'http'}
+
+    def write(self, text):
+        (self.folder / 'my_notes.py').write_text(text)
+
+    def sync(self):
+        return machine_app_sync.sync_source(None, {}, self.account)
+
+    def failed(self):
+        with self.assertRaises(sources.SourceError) as caught:
+            self.sync()
+        return str(caught.exception)
+
+    def test_an_error_at_the_top_of_its_file_stops_only_itself(self):
+        from machine.store import cards, message_view, profile
+        for what, text in self.TOP.items():
+            with self.subTest(what), self.assertLogs('personal-assistant', 'ERROR') as log:
+                self.write(text)
+                machine_sources_connectors._broken.clear()
+                self.assertTrue(cards.shown_source({'kind': 'my_notes.note'}))
+                self.assertEqual(cards.source_kind('my_notes.note'), 'My notes')
+                self.assertIsNone(machine_sources_connectors.read_window(self.account))
+                self.assertEqual(message_view.view_of('my_notes.note'), 'card')
+                self.assertEqual(profile.todo_source('my_notes.note'), profile.TODO_SOURCE_OTHER)
+                self.assertEqual(self.failed(), 'connector_code')
+                self.assertEqual(len(log.output), 1, 'its code runs once, not at every question')
+        self.assertIn('SystemExit', log.output[0])
+
+    def test_it_reads_again_once_its_file_is_fixed(self):
+        good = 'def sync(store, config, account, helpers):\n    return {"mode": "incremental", "events": 0}\n'
+        for broken in (self.TOP['a missing module'], 'def sync(store, config, account, helpers):\n    import a_module_that_moved\n'):
+            with self.subTest(broken), self.assertLogs('personal-assistant', 'ERROR') as log:
+                self.write(broken)
+                self.assertEqual(self.failed(), 'connector_code')
+                self.assertIn('ModuleNotFoundError a_module_that_moved', log.output[0])
+                self.write(good)
+                self.assertEqual(self.sync(), {'mode': 'incremental', 'events': 0})
+                machine_sources_connectors.forget_connector('my_notes')
+
+    def test_the_log_never_holds_what_the_error_said(self):
+        self.write('raise ValueError("a private thing")\n')
+        with self.assertLogs('personal-assistant', 'ERROR') as log:
+            self.failed()
+        self.assertNotIn('private', log.output[0])
+
+    def test_its_card_says_what_helps(self):
+        self.write('import a_module_that_moved\n')
+        app = object.__new__(machine_main.App)
+        app.config = {'accounts': [{**self.account, 'boundary': 'work:Acme'}]}
+        app.store = machine_main.Store(self.folder / 'events.sqlite')
+        with self.assertLogs('personal-assistant', 'ERROR'):
+            app.store.failed('my-notes', sources.SourceError(self.failed()), 'own:my_notes')
+            card, = app.status_connectors()
+        self.assertIn('ask The Machine in chat to fix it', card['code_note'])
+        self.assertNotIn('a_module_that_moved', json.dumps(card))
+        app.store.signed_in_again(['my-notes'])
+        self.assertNotIn('code_note', app.status_connectors()[0])
+
+    def test_one_we_ship_still_fails_out_loud(self):
+        self.write('import a_module_that_moved\n')
+        with patch.object(machine_sources_connectors, 'SHIPPED_SERVICES', {'my_notes': {}}), self.assertRaises(ModuleNotFoundError):
+            machine_sources_connectors.load_connector('my_notes')
+
+
 class ConnectorSetup(unittest.TestCase):
     def test_every_connector_says_in_one_line_what_it_reads(self):
         # The setup page shows this under the connector's name; a newly built connector needs one too.
