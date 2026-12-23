@@ -13,45 +13,93 @@ class WatchFaceTest(unittest.TestCase):
     def setUp(self):
         self.xml = (FACE / 'raw' / 'watchface.xml').read_text()
 
-    def test_one_animated_robot_per_mood(self):
-        branches = re.findall(r'<(Compare|Default)\b[^>]*>(.*?)</\1>', self.xml, re.S)
-        self.assertGreaterEqual(len(branches), 4)
-        for _, body in branches:
-            self.assertLessEqual(body.count('<PartAnimatedImage'), 1, body[:200])
+    def moods(self):
+        """The Machine's slot, one branch per mood: {mood: element}, in the order the face tries them."""
+        slot = next(e for e in ET.fromstring(self.xml).iter('ComplicationSlot') if e.get('slotId') == '0')
+        condition = slot.find('Complication').find('Condition')
+        return {b.get('expression', 'asleep'): b for b in condition if b.tag in ('Compare', 'Default')}
+
+    def looks(self):
+        """The needs-you robot's lists, one per occasion: {occasion: (lit clips, always-on stills)}."""
+        lit, dim = (c for g in self.moods()['needsYou'] for c in g.iter('Condition'))
+        names = lambda c, tag: {b.get('expression', 'any day'): [i.get('resource') for i in b.iter(tag)] for b in c if b.tag != 'Expressions'}
+        lit, dim = names(lit, 'AnimatedImage'), names(dim, 'Image')
+        self.assertEqual(list(lit), list(dim))
+        return {k: (lit[k], dim[k]) for k in lit}
+
+    def test_one_animated_robot_at_a_time(self):
+        self.assertEqual(list(self.moods()), ['needsYou', 'preparing', 'allDone', 'asleep'])
+        for mood, branch in self.moods().items():
+            if mood != 'needsYou':
+                self.assertEqual(len(list(branch.iter('PartAnimatedImage'))), 1, mood)
+                continue
+            picks = [c for c in branch.iter('Condition') if c.find('.//PartAnimatedImage') is not None]
+            self.assertEqual(len(picks), 1)  # one choice, and one robot in each of its answers
+            for answer in picks[0]:
+                self.assertEqual(len(list(answer.iter('PartAnimatedImage'))), 0 if answer.tag == 'Expressions' else 1)
+            self.assertEqual(len(list(branch.iter('PartAnimatedImage'))), len(picks[0]) - 1)  # and none beside it
 
     def test_always_on_shows_the_mood_of_the_lit_robot(self):
         """Always-on once drew the same awake robot whatever the mood, also while the lit one slept: each mood's branch
         has its lit robot and its own still, at the same place and size, and only one of the two shows in each mode."""
-        slot = re.search(r'<ComplicationSlot slotId="0".*?</ComplicationSlot>', self.xml, re.S).group(0)
-        self.assertEqual(re.findall(r'expression="(\w+)"', re.sub(r'<Parameter[^>]*>', '', slot)), ['needsYou', 'preparing', 'allDone'])
-        branches = re.findall(r'<(Compare|Default)\b[^>]*>(.*?)</\1>', slot, re.S)
-        moods = [('robot_calm_hello', 'calm'), ('robot_busy_idle', 'busy'), ('robot_happy_hello', 'happy'), ('robot_sleepy_idle', 'sleepy')]
-        self.assertEqual(len(branches), len(moods))
-        for (_, body), (lit, mood) in zip(branches, moods):
-            branch = ET.fromstring(f'<b>{body}</b>')
-            shown = {'lit': [], 'ambient': []}
+        stills = {'preparing': ('robot_busy_idle', 'busy'), 'allDone': ('robot_happy_hello', 'happy'), 'asleep': ('robot_sleepy_idle', 'sleepy')}
+        for mood, branch in self.moods().items():
+            shown, places = {'lit': set(), 'ambient': set()}, {'lit': set(), 'ambient': set()}
             for group in branch:  # the branch's own groups, each switched by a mode Variant
                 variant = group.find('Variant')
                 self.assertEqual((variant.get('mode'), variant.get('target')), ('AMBIENT', 'alpha'))
-                images = [(i.get('resource'), tuple(part.get(k) for k in ('x', 'y', 'width', 'height')))
-                          for part in group.iter() for i in part if i.tag in ('Image', 'AnimatedImage')]
-                if group.get('alpha', '255') != '0':
-                    shown['lit'] += images
-                if variant.get('value') != '0':
-                    shown['ambient'] += images
+                mode = 'lit' if group.get('alpha', '255') != '0' else 'ambient'
+                self.assertEqual(variant.get('value'), '0' if mode == 'lit' else '255')
+                if mode == 'ambient':
                     self.assertFalse(list(group.iter('PartAnimatedImage')))
-            place = ('22', '12', '150', '150')
-            self.assertEqual(shown, {'lit': [(lit, place)], 'ambient': [(f'robot_ambient_{mood}', place)]})
-            self.assertEqual('[COMPLICATION.TEXT]' in body, mood == 'calm')  # the to-do count, only there
+                for part in group.iter():
+                    images = [i.get('resource') for i in part.iter() if i.tag in ('Image', 'AnimatedImage')]
+                    if part.tag in ('PartImage', 'PartAnimatedImage') and images:
+                        shown[mode].update(images)
+                        places[mode].add(tuple(part.get(k) for k in ('x', 'y', 'width', 'height')))
+            self.assertEqual(places['lit'], places['ambient'], mood)
+            self.assertEqual(len(places['lit']), 1, mood)
+            text = ET.tostring(branch, encoding='unicode')
+            self.assertEqual('[COMPLICATION.TEXT]' in text, mood == 'needsYou')  # the to-do count, only there
+            if mood == 'needsYou':
+                self.assertEqual({n.replace('robot_', 'robot_ambient_') for n in shown['lit']}, shown['ambient'])
+            else:
+                lit, still = stills[mood]
+                self.assertEqual(shown, {'lit': {lit}, 'ambient': {f'robot_ambient_{still}'}})
+
+    def test_each_look_at_the_watch_plays_another_clip(self):
+        """The Machine did the same 15 seconds at every look. Now each look plays the next clip of the list: never one
+        twice in a row, some of them almost still, the surprises rare, and always-on goes through the same list."""
+        surprises = {'robot_juggle', 'robot_butterfly'}
+        for occasion, (clips, stills) in self.looks().items():
+            self.assertGreaterEqual(len(clips), 14, occasion)
+            for a, b in zip(clips, clips[1:] + clips[:1]):
+                self.assertNotEqual(a, b, occasion)
+            self.assertGreaterEqual(len(set(clips)), 7, occasion)
+            for s in surprises:
+                self.assertLessEqual(clips.count(s), 1, occasion)
+            self.assertIn('robot_blink', clips)
+            self.assertEqual([c.replace('robot_', 'robot_ambient_') for c in clips], stills, occasion)
+        for part in re.findall(r'<PartAnimatedImage[^>]*><AnimationController[^>]*/><AnimatedImages.*?>', self.xml):
+            # the next clip takes up to 0.85 s to load, and the switch to it stops a clip that already plays: 0.6 s cut some
+            self.assertRegex(part, r'play="ON_VISIBLE" delayPlay="1\.[2-5]" loopCount="1" afterPlaying="FIRST_FRAME"')
+            self.assertIn('<AnimatedImages change="ON_VISIBLE">', part)
+
+    def test_seasonal_clips_play_only_on_their_days(self):
+        only = {'robot_santa': {'christmas'}, 'robot_party': {'newYear'}, 'robot_yawn': {'lateEvening'}, 'robot_music': {'weekend', 'christmas'}, 'robot_plant': {'weekend', 'christmas'}}
+        looks = self.looks()
+        self.assertEqual(list(looks), ['newYear', 'christmas', 'fewLeft', 'lateEvening', 'morning', 'weekend', 'any day'])
+        for clip, days in only.items():
+            self.assertEqual({k for k, (clips, _) in looks.items() if clip in clips}, days, clip)
 
     def test_always_on_without_any_data_still_has_a_robot(self):
         """Before the app's first answer the slot draws nothing: a still behind it shows, and each mood's own covers it."""
         behind = self.xml.index('<Group name="ambient_no_data" x="150" y="212" width="150" height="150" alpha="0">')
         self.assertLess(behind, self.xml.index('<ComplicationSlot slotId="0"'))
         cover = ('<PartDraw x="22" y="12" width="150" height="150"><Rectangle x="0" y="0" width="150" height="150">'
-                 '<Fill color="#ff000000" /></Rectangle></PartDraw><PartImage x="22" y="12" width="150" height="150">'
-                 '<Image resource="robot_ambient_')
-        self.assertEqual(self.xml.count(cover), 4)
+                 '<Fill color="#ff000000" /></Rectangle></PartDraw>')
+        self.assertEqual(len(re.findall(re.escape(cover) + r'<PartImage x="22" y="12" width="150" height="150"><Image resource="robot_ambient_', self.xml)), 3)
+        self.assertEqual(self.xml.count(cover + '<Condition>'), 1)  # needs you: the still of the look
 
     def test_no_app_here_is_backed_up(self):
         """Android copies an app's data to the owner's cloud backup unless its manifest says no."""
