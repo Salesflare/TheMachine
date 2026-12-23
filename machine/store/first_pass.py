@@ -20,7 +20,7 @@ Rows stay while keep_experience is on (experience.py), at every security level; 
 apart from a skip that turned out a miss. No message text is kept here: `what` is one word
 from WHAT.
 
-A wrong skip comes back (missed_work.py): the weekly missed-work audit samples skips too, and a Real miss on one, or a
+A wrong skip comes back (machine/learning/missed_work.py): the weekly missed-work audit samples skips too, and a Real miss on one, or a
 to-do the owner made from one, is kept in review_misses for the learning loop like a review's miss. From then on
 (`missed_senders`) whatever that sender or app sends goes to the review without a model."""
 import json

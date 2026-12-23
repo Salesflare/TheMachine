@@ -1358,7 +1358,7 @@ class SyncApp:
         threading.Thread(target=read, name='sync-soon', daemon=True).start()
 
     def whatsapp_source(self, account):
-        """The WhatsApp source of one of the owner's connections (whatsapp_images_app fetches photos through it)."""
+        """The WhatsApp source of one of the owner's connections (machine.app.whatsapp_images fetches photos through it)."""
         return WhatsApp(self.config, account)
 
     def whatsapp_media_event(self, account, row, kind, media, write=None):

@@ -1,4 +1,4 @@
-"""Outdated learnings (learning_loop.py, config learning_outdated, on by default): a learning pass may name a current
+"""Outdated learnings (machine/learning/loop.py, config learning_outdated, on by default): a learning pass may name a current
 rule or fact that a newer one contradicts, or that the owner's signals since it was last said keep going against. The
 code checks it against rows (the newer one's date, the cited signals' dates), keeps the mark as a row with its evidence
 as rows, lowers its weight first and sets it aside on a second mark or a contradiction, never deletes it, and Undo puts
@@ -7,7 +7,7 @@ import json
 import unittest
 
 import experience
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine.export import inventory
 from machine.store.facts import fact_outdated, fact_weight
 import test_learning_loop as tl

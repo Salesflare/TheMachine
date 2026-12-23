@@ -21,7 +21,7 @@ import ai_access
 import bounces
 import chat_files
 import chat_model
-import corrections
+from machine.learning import corrections
 import deletion_reach
 from machine.search import embeddings
 import enrichment
@@ -36,7 +36,7 @@ import help_topics
 from machine.skills import learned as learned_skills
 import linkedin_sequences
 import chat_groups
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine import action_basis
 from machine.config import LOG
 from machine.sources import browser_history, imessage, obsidian
@@ -57,7 +57,7 @@ from machine.routines import mail_cleanup
 from machine.routines import reading_digest
 from machine.routines import discoveries
 import meet_link
-import memory_use
+from machine.learning import memory_use
 import run_record
 import run_stamp
 import note_history
@@ -575,7 +575,7 @@ class StoreCore:
             imessage.ensure(db)  # the owner's own iMessages' delivery, from Messages on the Mac (machine/sources/imessage.py)
             obsidian.ensure(db)  # what the Machine has of an Obsidian vault: each note's key, hash and time (machine/sources/obsidian.py)
             pacing.ensure(db)  # how often background work paced (pacing.py): made here, not inside someone's write
-            learning_loop.ensure(db)  # the learning loop's changes, each undoable (learning_loop.py)
+            learning_loop.ensure(db)  # the learning loop's changes, each undoable (machine/learning/loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
             leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)
             # The dashboard's first view reads it: made here, never by the view itself, which would wait for the
@@ -751,7 +751,7 @@ class StoreCore:
             mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (machine/routines/mail_cleanup.py): new tables only
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (machine/routines/reading_digest.py): new tables only
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only
-            memory_use.ensure(db)  # what prompts read of what was learned (memory_use.py): a new table, empty
+            memory_use.ensure(db)  # what prompts read of what was learned (machine/learning/memory_use.py): a new table, empty
             run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
             runtime_items.ensure(db)  # a to-do session of our own engine (machine/store/runtime_items.py): a new table, empty while own_loop is off
             if runtime_items.came_back(db):

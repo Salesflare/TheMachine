@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Learning, What I've learned, Bring these in (bring_in.py): lines of the owner's OpenClaw notes to tick. Nothing is
+// Learning, What I've learned, Bring these in (machine/learning/bring_in.py): lines of the owner's OpenClaw notes to tick. Nothing is
 // kept without a tick, ticks survive a redraw, a kept one lands under Facts or How to do things with "From MEMORY.md",
 // the rest can be dismissed, and with nothing to bring in the page shows no trace of it. All mocked and made up;
 // SHOTS=dir saves screenshots.

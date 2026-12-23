@@ -1,4 +1,4 @@
-"""Read photos on WhatsApp (whatsapp_images.py, whatsapp_images_app.py): off until the owner turns it on, work chats
+"""Read photos on WhatsApp (whatsapp_images.py, machine/app/whatsapp_images.py): off until the owner turns it on, work chats
 unless personal chats are on too, a photo kept like an email attachment (sealed, gone with its message), what it says
 joined to its message as content, and the dashboard's view. Made-up images; wacli and the model are always faked, so
 nothing reaches WhatsApp."""

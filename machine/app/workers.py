@@ -17,7 +17,7 @@ import enrichment
 import error_feed
 from machine.people import fact_ties
 import google_api
-import history_untie
+from machine.learning import history_untie
 from machine.skills import learned_renames
 import help_chat
 import model_service
@@ -697,7 +697,7 @@ class WorkersApp:
 
     def fact_ties_step(self, pass_=fact_ties, job='fact-ties'):
         """Start a one-time pass over the facts learned before (machine/people/fact_ties.py: loose facts tied to who they are about;
-        history_untie.py: notes about the owner taken off someone's page), when it is due and the budget allows; it
+        machine/learning/history_untie.py: notes about the owner taken off someone's page), when it is due and the budget allows; it
         runs in its own thread. True when started."""
         running = getattr(self, 'fact_ties_thread', None)
         if running and running.is_alive():
@@ -763,15 +763,15 @@ class WorkersApp:
             self.graph_later()
         if (self.config.get('review_worker') or {}).get('enabled'):  # read how they write from their own messages, now and then
             self.store.voice_study_due()
-            self.store.tune_due()  # keep learning from edits, dismissals, snoozes and chat corrections (learning_loop.py)
+            self.store.tune_due()  # keep learning from edits, dismissals, snoozes and chat corrections (machine/learning/loop.py)
             self.fact_ties_step()  # one time, after the name pass: loose facts tied to who they are about (machine/people/fact_ties.py)
             self.fact_ties_step(history_untie, 'history-untie')  # one time: notes about the owner off the pages of whoever heard them
             self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (machine/skills/learned.py)
             self.fact_ties_step(learned_renames, 'learned-renames')  # one time: learned skills named before the naming rules get a plain name
-            self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (bring_in.py)
+            self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)
             self.notes_people_step({'model': background_model})  # facts kept from those notes: on who they are about, in the owner's words (machine/people/notes_people.py)
-            self.history_notes_step({'model': background_model})  # once per connection, after its history is in: how the owner works, from their older email (history_notes.py)
-            self.missed_work_step({'owned': calendar_owned, 'bulk': bulk_kind, 'model': background_model})  # once a week: how many reviewed signals without a to-do needed one (missed_work.py)
+            self.history_notes_step({'model': background_model})  # once per connection, after its history is in: how the owner works, from their older email (machine/learning/history_notes.py)
+            self.missed_work_step({'owned': calendar_owned, 'bulk': bulk_kind, 'model': background_model})  # once a week: how many reviewed signals without a to-do needed one (machine/learning/missed_work.py)
             if self.fleet:  # learnings go to the team over the Network: without it there is nobody to offer them to
                 self.store.learnings_due()
                 self.team_votes_due()  # and other Machines' learnings come to be judged, when voting is on

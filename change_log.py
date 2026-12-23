@@ -261,7 +261,7 @@ def forget_events(db, event_ids):
 
 
 def drop_quotes(db, event_ids, words, node_ids=()):
-    """Messages deleted at the source (source_quotes.py): an old row whose value rested on one (or of a record that
+    """Messages deleted at the source (machine/learning/source_quotes.py): an old row whose value rested on one (or of a record that
     quoted one, node_ids: a note's `fact:<id>`) keeps no words of it. words: {table: the old row's keys that quote the
     message}. The line stays. Returns how many changed."""
     ids = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()})

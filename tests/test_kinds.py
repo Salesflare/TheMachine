@@ -87,7 +87,7 @@ KIND_LISTS = {
     'machine/meetings/meeting_mail.py': 2,
     'meeting_notes.py': 3,
     'meeting_prep.py': 1,
-    'missed_work.py': 3,
+    'machine/learning/missed_work.py': 3,
     'next_actions.py': 1,
     'machine/projects/about.py': 1,
     'sandbox/fixture.py': 2,

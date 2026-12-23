@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine.store.cards import wait_until
 from machine.store import todo_moves
 import test_ux as ux

@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Learning, Changes (learning_loop.py): what the learning loop changed, why, with Undo; an
+// Learning, Changes (machine/learning/loop.py): what the learning loop changed, why, with Undo; an
 // undone one stays, marked. All mocked; SHOTS=dir saves screenshots.
 const dashboard=await dashboardPage();
 const t=d=>`2026-10-${String(d).padStart(2,'0')}T09:00:00+00:00`;

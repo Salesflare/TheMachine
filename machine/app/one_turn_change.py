@@ -15,7 +15,7 @@ import time
 
 import help_chat
 import i18n
-import memory_use
+from machine.learning import memory_use
 import model_service
 import next_actions
 from machine import model_reply, owner_name

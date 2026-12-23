@@ -3919,7 +3919,7 @@ def set_card_project(db, card_id, project):
     return card_project_view(db, name)
 
 
-# An owner's fix at the source, undone (corrections.py): what was there before, put back as it was.
+# An owner's fix at the source, undone (machine/learning/corrections.py): what was there before, put back as it was.
 FIX_PUT_BACK = ('person_roles', 'person_orgs', 'person_edits')
 
 

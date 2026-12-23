@@ -649,7 +649,7 @@ class EventsStore:
     def left_out(self, db, account, event):
         """Whether a page would leave this event out right now (commit_page's own two checks): an owner's exclusion that
         drops it (not a routine_recurring one, which only skips the review), or a forgotten person who sent it. What
-        is checked on a stored message right before work on what came with it (whatsapp_images_app)."""
+        is checked on a stored message right before work on what came with it (machine.app.whatsapp_images)."""
         if first_rule(routine_rules((getattr(self, 'exclusions', None) or {}).get(account))[0], event) is not None:
             return True
         return bool(isinstance(event.get('metadata'), dict) and graph.anyone_forgotten(db)
@@ -924,7 +924,7 @@ class EventsStore:
             if (record_sync and state is not None) or history:  # a successful read: its span, from the checkpoint before it is overwritten below
                 coverage_spans.record(db, self.config, account, now(), read, len(changed), history, state, rules or (), by_rule, filtered, forgotten)
             if gone_found:  # deletion wins over keeping: run detail tied to them, and the words of what was proposed from them
-                import source_quotes
+                from machine.learning import source_quotes
                 source_quotes.clear(db, gone_found, now())  # what was learned from them stays, the line it quoted goes
                 import experience
                 import deletion_reach

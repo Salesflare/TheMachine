@@ -55,7 +55,7 @@ import ai_access
 import change_log
 import experience
 from machine.skills import learned as learned_skills
-import memory_use
+from machine.learning import memory_use
 import message_seal
 import preparation_state
 import run_record

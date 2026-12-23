@@ -24,7 +24,7 @@ spec.loader.exec_module(a)
 sys.path.insert(0, str(ROOT))
 from control_plane_calls import without_control_plane  # noqa: E402
 import dashboard_parts  # noqa: E402
-from goals_app import GoalsApp  # noqa: E402
+from machine.app.goals import GoalsApp  # noqa: E402
 from machine.app.memory_import import MemoryImportApp  # noqa: E402
 
 

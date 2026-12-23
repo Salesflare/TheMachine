@@ -771,7 +771,7 @@ def _fact_by(f):
 
 def _said_by(source, kept_at=None):
     """ai:<name> for a connected AI's fact, and for one imported from another assistant that the owner didn't edit
-    (memory_import.py: ai:<assistant> import); else owner."""
+    (machine/learning/memory_import.py: ai:<assistant> import); else owner."""
     source = str(source or '')
     if source.startswith('import:') and not kept_at:
         return 'ai:' + {'chatgpt': 'ChatGPT', 'claude': 'Claude', 'gemini': 'Gemini'}.get(source[7:], 'another AI') + ' import'
