@@ -21,7 +21,7 @@ LIMIT = 4096  # characters of a message, as shown
 _MARKS = re.compile(r'''
     ^(?P<fence>`{3,})[^\n`]*\n(?P<block>.*?)\n(?P=fence)[ ]*$
   | \\(?P<plain>[!-/:-@\[-`{-~])
-  | (?P<ticks>`+)(?P<code>[^\n]+?)(?P=ticks)
+  | (?<!`)(?P<ticks>`{1,4})(?!`)(?P<code>[^\n]+?)(?<!`)(?P=ticks)(?!`)
   | \[(?P<label>(?:\\.|[^\[\]\\\n])*)\]\((?P<url>(?:https?://|mailto:|tel:)[^\s)]+)\)
   | \*\*(?P<bold>(?:\\.|[^\\\n])+?)\*\*
   | (?<!\w)_(?P<italic>(?:\\.|[^_\\\n])+)_(?!\w)
