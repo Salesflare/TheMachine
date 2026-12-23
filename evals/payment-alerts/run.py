@@ -2,7 +2,7 @@
 Machines with a Stripe account (held-out/, make_set.py), through the app's own step on our engine or OpenClaw
 (evals/own-loop/reviews.py), next to the look-alike mail of evals/todo-quality for the noise. README.md has the bar and results.
 
-    python3 evals/payment-alerts/run.py --set payments|second|third|fourth|noise  [the arguments of evals/own-loop/reviews.py]
+    python3 evals/payment-alerts/run.py --set payments|second|third|fourth|fifth|noise  [the arguments of evals/own-loop/reviews.py]
     python3 evals/payment-alerts/run.py --table OLD-DIR NEW-DIR   (each with <engine>-<set>-*.json)"""
 import importlib.util
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-SETS = {'payments': HERE, 'second': HERE / 'second', 'third': HERE / 'third', 'fourth': HERE / 'fourth', 'noise': HERE.parent / 'todo-quality'}
+SETS = {'payments': HERE, 'second': HERE / 'second', 'third': HERE / 'third', 'fourth': HERE / 'fourth', 'fifth': HERE / 'fifth', 'noise': HERE.parent / 'todo-quality'}
 
 
 def load(name, path):
@@ -72,7 +72,7 @@ def made(row):
 
 
 def table(old, new):
-    print('| Set | Engine | Rule | Reviews | Needed to-dos made | Needless to-dos | Many small ones: to-dos | Bad news marked handled (closed by itself) | Good news handled | Not finished |\n|---|---|---|---|---|---|---|---|---|---|')
+    print('| Set | Engine | Rule | Reviews | Needed to-dos made | Needless to-dos | Many small ones: to-dos | Bad news marked handled (closed by itself) | Good news handled | Someone else\'s to-do marked handled | Not finished |\n|---|---|---|---|---|---|---|---|---|---|---|')
     for which in SETS:
         for engine in ('own', 'openclaw'):
             for name, folder in (('now', old), ('new', new)):
@@ -84,7 +84,7 @@ def table(old, new):
                 back = [i for r in rows for i in r['items'] if i['want'] == 'update']
                 done = [i for r in rows for i in r['items'] if i['want'] == 'handled']
                 wrong = [i for i in back if i['got'] == 'handled']
-                print(f"| {which} | {engine} | {name} | {len(rows)} | {hit}/{wanted} | {needless}/{none} | {', '.join(map(str, many)) or '-'} | {len(wrong)}/{len(back)} ({sum(bool(i.get('closed')) for i in wrong)}) | {sum(i['got'] == 'handled' for i in done)}/{len(done)} | {sum(r['status'] != 'ok' or r['left'] > 0 for r in rows)} |")
+                print(f"| {which} | {engine} | {name} | {len(rows)} | {hit}/{wanted} | {needless}/{none} | {', '.join(map(str, many)) or '-'} | {len(wrong)}/{len(back)} ({sum(bool(i.get('closed')) for i in wrong)}) | {sum(i['got'] == 'handled' for i in done)}/{len(done)} | {sum(i.get('others', 0) for r in rows for i in r['items'])} | {sum(r['status'] != 'ok' or r['left'] > 0 for r in rows)} |")
     for which in SETS:
         for name, folder in (('now', old), ('new', new)):
             off = {}
@@ -116,7 +116,11 @@ def main():
                                               and r['id'] not in seeded and {int(i) for i in args.get('event_ids') or [] if str(i).isdigit()} & mine})
             found[item['id']]['closed'] = any(name == 'looks_handled' and refused is None and (args.get('plan_changed') is True or args.get('paid') is True)
                                               and {int(i) for i in args.get('event_ids') or [] if str(i).isdigit()} & mine for name, args, r, refused in got['calls'])
-        COUNTS.append({k: (v['cards'], v['closed']) for k, v in found.items()})
+            # The to-dos of someone else that this item's messages marked handled
+            found[item['id']]['others'] = len({args.get('suggestion_id') for name, args, r, refused in got['calls'] if name == 'looks_handled' and refused is None
+                                               and args.get('suggestion_id') != got['cards'].get(item.get('card'))
+                                               and {int(i) for i in args.get('event_ids') or [] if str(i).isdigit()} & mine})
+        COUNTS.append({k: (v['cards'], v['closed'], v['others']) for k, v in found.items()})
         return found
     COUNTS = []
     reviews.rb.outcomes = counted
@@ -125,7 +129,7 @@ def main():
     def with_counts(*args):
         row = one(*args)
         for i in row['items']:
-            i['cards'], i['closed'] = COUNTS[-1][i['item']]
+            i['cards'], i['closed'], i['others'] = COUNTS[-1][i['item']]
         return row
     reviews.one = with_counts
     reviews.main()

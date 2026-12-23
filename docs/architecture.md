@@ -200,6 +200,11 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   still does. Chats are reviewed as fast as before; when the owner answers after the to-do came, it closes by itself
   (`answered_soon` right after the read that brings their reply, for a reply to-do; the next review's `looks_handled`
   for the rest), with Undo.
+- **Another customer's news closes nothing.** When a review says a to-do looks handled, dropped or paid, the messages it
+  names must have something in common with that to-do: a thread, person, organization, project or number (an invoice, an
+  amount), or one side's words name the other (`machine/store/whose_matter.py`). A colleague who names the customer or a
+  bank that names the invoice counts. When everyone who can be read from the messages is someone else, the review is told
+  so and the to-do stays open; when nobody can be read, as from a signing service, nothing is refused.
 - **A first pass sets the clear ones aside.** While they wait, those automated signals are sorted in batches of 40 by
   the sign-in's small model (`models.small_model`: GPT-6 Luna on a ChatGPT sign-in, Claude Code's `haiku` on the
   Claude CLI route; none on other providers), one call a minute at most, within the same usage pacing as reviews of

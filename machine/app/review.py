@@ -53,7 +53,7 @@ from machine.faults import loop_failed
 from machine.prompts.profile import VOICE_TEXT
 from machine.prompts.review import FACT_KIND_HINT, FACT_QUOTE_HINT, review_prompt, source_notes
 from machine.sources.connectors import companies_prompt
-from machine.store import ahead_budget, review_backoff, review_pause, review_split, review_wait
+from machine.store import ahead_budget, review_backoff, review_pause, review_split, review_wait, whose_matter
 from machine.store.cards import active_preview
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
@@ -1340,11 +1340,20 @@ class ReviewApp:
                 raise ValueError('A coding session needs an exact quote in an Owner turn that confirms completion')
             # Never copy a private session quote or link into a to-do with other readers.
             return self.store.looks_handled(args['suggestion_id'], 'The owner reported finishing the work', ids, private_reason=True)
+        self.same_matter(args['suggestion_id'], ids)
         if args.get('plan_changed') is True:  # a newer message overturned its plan: it closes by itself (Store.plan_changed)
             return self.store.plan_changed(args['suggestion_id'], args.get('reason'), args.get('event_ids') or [])
         if args.get('paid') is True:  # a newer message shows a bill to-do paid: it closes by itself (Store.bill_paid)
             return self.store.bill_paid(args['suggestion_id'], args.get('reason'), args.get('event_ids') or [])
         return self.store.looks_handled(args['suggestion_id'], args.get('reason'), args.get('event_ids') or [])
+
+    def same_matter(self, suggestion_id, event_ids):
+        """Refuses messages about someone else as proof that a to-do is done (machine/store/whose_matter.py)."""
+        with self.store.connect() as db:
+            card = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            if card and event_ids and whose_matter.someone_else(db, card, event_ids, self.config):
+                raise ValueError(f'Not handled: these messages are about someone else than to-do {suggestion_id}. Leave it as it is, or name '
+                                 'the message about its own person or organization that shows it done. What they settle for someone else needs no new to-do')
 
     def handoff_on_it_action(self, name, args, owner_dashboard=False):
         # the review: a message the owner sent or a call they joined shows they took a waiting handoff on
