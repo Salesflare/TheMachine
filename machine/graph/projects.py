@@ -11,6 +11,7 @@ import math
 
 from machine.graph.core import HALF_LIFE, Union, cosine, fade, load_vectors, owner_tz, thread_key
 from machine.graph import kept as kept_rows
+from machine.search import embeddings
 
 # Cosine between local embeddings (see machine/search/embeddings.py). Meaning alone groups by genre (every partnership
 # email reads alike), so a probable link also needs a shared person; tried on live data, 2026-10-18.
@@ -137,10 +138,9 @@ def place_on_projects(db, signals, config, signal_events, event_people, current,
                 if exact or abs((at - tagged_at).total_seconds()) <= 2 * 86400:
                     spread.setdefault(event_id, set()).update(ids)
     times = {event_id: at for event_id, _, _, at, _ in signals}
-    meaning = config.get('embeddings')
-    on = isinstance(meaning, dict) and meaning.get('enabled') is not False
-    load = lambda ids: load_vectors(db, [e for e in ids if e in signal_events], meaning) if on else {}  # signals only, never history
-    kept = kept_rows.probable(db, kept_rows.fresh_since(current, owner_tz(config))) if on else {}
+    meaning = embeddings.settings(config)
+    load = lambda ids: load_vectors(db, [e for e in ids if e in signal_events], meaning) if meaning else {}  # signals only, never history
+    kept = kept_rows.probable(db, kept_rows.fresh_since(current, owner_tz(config))) if meaning else {}
     probable, probable_rows = probable_projects(spread, event_people, load, times, current, {pid for pid, p in projects.items() if not p['closed_at']},
                                                 {e: v[0] for e, v in signal_events.items()}, kept, int(current.timestamp()))
     heat_day = collections.defaultdict(float)
