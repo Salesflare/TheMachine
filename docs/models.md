@@ -163,7 +163,7 @@ Mistral offers no plan sign-in for other apps: it works with an API key from the
 
 ### Thinking level
 
-The thinking level (`agents.defaults.thinkingDefault`) applies to fallbacks too: OpenClaw passes it on to whichever model answers, mapped to the nearest level that model supports. Claude Code gets it as its `--effort`. Set `params.thinking` on one model's entry in `agents.defaults.models` to give that model its own level.
+The thinking level (`agents.defaults.thinkingDefault`) applies to fallbacks too: OpenClaw passes it on to whichever model answers, mapped to the nearest level that model supports. Claude Code gets it as its `--effort`. Set `params.thinking` on one model's entry in `agents.defaults.models` to give that model its own level. Our own engine (flag `own_loop`) asks each model for the same as OpenClaw would (`machine/engine/thinking.py`); a run at `ultra` stays with OpenClaw.
 
 A new install starts at thinking `low` (`NEW_THINKING` in installer.py): good results for much less of the owner's plan. `./install.sh` sets it once, on a first install, only when no level is set and the main model is signed in and offers low (the Gateway's `models.list` says); a model without it keeps its own default. An existing install keeps its level. Hosted Machines do the same after their sign-in.
 

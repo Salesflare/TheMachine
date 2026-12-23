@@ -51,6 +51,7 @@ class Run:
         self.config, self.config_path, self.told = config, config_path, told
         self.before = ()  # the session's items from before this run; after a restart, all there are
         self.ways, self.background = [], True  # its models so far, the last one its own now; and whether nobody asked for it
+        self.thinking = None  # the level its start asked for; None: the owner's (thinking.py)
         self.kept, self.message, self.connect = None, '', None
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
@@ -113,7 +114,7 @@ class Runner:
             return runtime_items.known(db, job)
 
     def route(self, request):
-        return route(self.app.config, request.get('provider'), request.get('model'), self.background(request))
+        return route(self.app.config, request.get('provider'), request.get('model'), self.background(request), request.get('thinking'))
 
     @staticmethod
     def background(request):
@@ -136,7 +137,7 @@ class Runner:
         if self.found(job) or self.run(job, session, kind).kept.left()[0]:  # the same start twice is one run, after a restart too, also a lost one
             return {'run_id': job, 'status': 'admitted'}
         run = self.run(job, session, kind, (request['message'], request.get('browsing_context') or ''))
-        run.background, way = self.background(request), self.route(request)
+        run.background, run.thinking, way = self.background(request), request.get('thinking'), self.route(request)
         if way is None:  # its sign-in ended since takes()
             return None
         run.ways.append(way)
@@ -145,7 +146,7 @@ class Runner:
                 return {'run_id': job, 'status': 'admitted'}
         with self.app.store.connect() as db:
             said = sessions.elsewhere(db, session, job, True) if session != job else ''
-            runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background)
+            runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background, run.thinking)
         if session != job and not said and not run.before:
             said = sessions.LOST
         run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message']) if t)
@@ -197,7 +198,7 @@ class Runner:
         elif not waiting and self.answered(run, since):
             self.over(run, self.answered(run, since))
         else:
-            run.background, way = row['background'], self.route(row)
+            run.background, run.thinking, way = row['background'], row['thinking'], self.route(row)
             run.ways += [way] if way else []
             ended = {}
             with self.app.store.connect() as db:
@@ -303,7 +304,7 @@ class Runner:
     def reroute(self, run, error):
         """Its model gave no answer: another one, or a fresh token for this one. The engine ends the run when there is none."""
         try:
-            way = after(self.app.config, run.ways, error, run.background)
+            way = after(self.app.config, run.ways, error, run.background, run.thinking)
         except Exception as failed:  # noqa: BLE001 - the run then ends with what went wrong, not here
             LOG.error('engine route failed error=%s', type(failed).__name__)
             way = None

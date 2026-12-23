@@ -17,9 +17,9 @@ import urllib.parse
 from pathlib import Path
 
 import chat_model
-import model_direct
 import model_fallback
 from machine.credentials import openclaw_side
+from machine.engine import thinking
 
 LOG = logging.getLogger('personal-assistant')
 WINDOW = 200_000  # tokens, for a model whose provider entry names none (OpenClaw's own default)
@@ -60,7 +60,7 @@ class Route:
     model: str = ''
     provider: str = ''
     window: int = WINDOW
-    effort: str | None = None
+    effort: str | None = None  # how much it thinks: thinking.py
     api: str = 'responses'  # which way of engine/src/providers
     headers: dict = dataclasses.field(default_factory=dict, repr=False)  # more of them, or the key where a provider wants it elsewhere
     client: str = dataclasses.field(default='', repr=False)  # of the ChatGPT sign-in this token is from
@@ -160,7 +160,7 @@ def safe(address):
         return url.hostname == 'localhost'
 
 
-def own_entry(config, found, entry, provider, model):
+def own_entry(config, found, entry, provider, model, asked=None):
     """The route of a provider that openclaw.json describes: Included AI, or one the owner added."""
     listed = next((m for m in entry.get('models') or [] if isinstance(m, dict) and m.get('id') == model), {})
     api = listed.get('api') or entry.get('api')
@@ -179,16 +179,14 @@ def own_entry(config, found, entry, provider, model):
         host = urllib.parse.urlsplit(address).hostname
         way = next((known for known, url, _ in PROVIDERS.values() if urllib.parse.urlsplit(url).hostname == host), way)
     window = listed.get('contextWindow') or (AT_HOME if way == 'ollama' else WINDOW)
-    # As OpenClaw: no thinking for a model whose entry doesn't name it
-    return Route(address, key, model, provider, int(window), None if listed.get('reasoning') else 'none', way, headers)
+    return Route(address, key, model, provider, int(window), thinking.effort(config, provider, model, asked, way, listed), way, headers)
 
 
-def signed_in(config, model, background, refused=None):
+def signed_in(config, model, background, refused=None, asked=None):
     """The owner's ChatGPT plan with a token of their own sign-in to this app, thinking as much as in OpenClaw. None: not
     signed in, not for this, or a level only OpenClaw can place (max, ultra: machine/chatgpt_plan.py leaves those there too)."""
-    level = model_direct.level(config, f'openai/{model}')
-    effort = 'none' if level == 'off' else model_direct.EFFORT.get(level)
-    if not effort:
+    effort = thinking.effort(config, 'openai', model, asked, 'chatgpt')
+    if effort in ('max', thinking.ELSEWHERE):
         return None
     try:
         own = importlib.import_module('machine.credentials.own_chatgpt')
@@ -201,14 +199,15 @@ def signed_in(config, model, background, refused=None):
     return Route(PROVIDERS['openai'][1], token, model, 'openai', effort=effort, api='chatgpt', client=client)
 
 
-def route(config, provider=None, model=None, background=True):
-    """The way there for a run: way_to(), when it was checked with real calls. None: OpenClaw does it."""
-    found = way_to(config, provider, model, background)
-    return found if found and found.checked() else None
+def route(config, provider=None, model=None, background=True, asked=None):
+    """The way there for a run: way_to(), when it was checked with real calls and knows the thinking level. None: OpenClaw does it."""
+    found = way_to(config, provider, model, background, asked)
+    return found if found and found.checked() and found.effort != thinking.ELSEWHERE else None
 
 
-def way_to(config, provider=None, model=None, background=True):
-    """Any way there that the owner's settings have, checked or not (the model list shows them all). `background`: The Machine's own work, for which a ChatGPT plan needs the owner's second yes."""
+def way_to(config, provider=None, model=None, background=True, asked=None):
+    """Any way there that the owner's settings have, checked or not (the model list shows them all). `background`: The Machine's
+    own work, for which a ChatGPT plan needs the owner's second yes. `asked`: the thinking level this start asks for."""
     found = settings(config)
     if not (provider and model):
         main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''
@@ -219,13 +218,13 @@ def way_to(config, provider=None, model=None, background=True):
         return None
     entry = ((found.get('models') or {}).get('providers') or {}).get(provider)
     if isinstance(entry, dict) and entry.get('baseUrl'):
-        return own_entry(config, found, entry, provider, model)
+        return own_entry(config, found, entry, provider, model, asked)
     if provider == 'ollama' or provider not in PROVIDERS:
         return None
-    own = signed_in(config, model, background) if provider == 'openai' else None
+    own = signed_in(config, model, background, asked=asked) if provider == 'openai' else None
     way, address, names = PROVIDERS[provider]
     key = '' if own else stored(config, found, provider, names)
-    return own or (Route(address, key, model, provider, api=way) if key else None)
+    return own or (Route(address, key, model, provider, effort=thinking.effort(config, provider, model, asked, way), api=way) if key else None)
 
 
 def more_there(config, background=True):
@@ -236,14 +235,14 @@ def more_there(config, background=True):
     return any(route(config, *ref.split('/', 1), background) is None for ref in refs)
 
 
-def after(config, tried, error, background=True):
+def after(config, tried, error, background=True, asked=None):
     """How a run goes on after its model gave no answer (the engine's `route` line): a fresh token for the same model, else
     the owner's next fallback model. None: it ends here. tried: the routes it had, the failed one last. In the background
     only what is billed apart from the main model, as today (model_fallback.separate): never a costlier model."""
     failed = tried[-1]
     if failed.api == 'chatgpt':
         if error == 'auth_failed' and sum(way.api == 'chatgpt' and way.model == failed.model for way in tried) == 1:
-            fresh = signed_in(config, failed.model, background, refused=failed.key)
+            fresh = signed_in(config, failed.model, background, refused=failed.key, asked=asked)
             if fresh:
                 return fresh
         if error == 'not_eligible':
@@ -256,7 +255,7 @@ def after(config, tried, error, background=True):
         provider, _, model = ref.partition('/')
         if (provider, model) in had or (error in SAME_ACCOUNT and provider == failed.provider):
             continue
-        way = route(config, provider, model, background)
+        way = route(config, provider, model, background, asked)
         if way:
             LOG.info('engine goes on with another model after=%s', error)
             return way

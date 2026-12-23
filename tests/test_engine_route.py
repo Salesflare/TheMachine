@@ -146,7 +146,7 @@ class Route(Open):
                 provider, _, model = ref.partition('/')
                 self.openclaw(ref, profiles={provider + ':key': (provider, 'api_key')})
                 way = route(self.config)
-                self.assertEqual((way.api, way.base_url, way.model, way.key, way.effort), (api, address, model, KEY + provider, None))
+                self.assertEqual((way.api, way.base_url, way.model, way.key), (api, address, model, KEY + provider))
                 self.assertNotIn(KEY, repr(way))
 
     def test_no_way_around_a_sign_in(self):

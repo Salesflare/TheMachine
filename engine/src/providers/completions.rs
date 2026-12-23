@@ -65,6 +65,7 @@ impl Format for Completions {
             (At::OpenRouter, Some("none")) => body["reasoning"] = json!({"enabled": false}),
             (At::OpenRouter, Some(effort)) => body["reasoning"] = json!({"effort": effort}),
             (At::Gemini, Some("none")) if self.route.model.contains("gemini-2.5-flash") => body["reasoning_effort"] = json!("none"),
+            (At::Gemini, Some("none" | "minimal")) if self.route.model.contains("flash-lite") => body["reasoning_effort"] = json!("minimal"),
             (At::Gemini, Some("none" | "minimal")) => body["reasoning_effort"] = json!("low"), // the least that all newer ones take
             (_, Some("none")) => {}
             (At::Gemini | At::Mistral, Some("xhigh" | "max")) => body["reasoning_effort"] = json!("high"),
