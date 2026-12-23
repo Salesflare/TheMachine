@@ -85,6 +85,18 @@ class Truth(Steps):
                 self.assertIn(why, self.act('talk_ask_send', {'id': talk_id})['error'])
                 self.act('talk_end', {'id': talk_id})
 
+    def test_a_draft_still_being_worked_on_is_read_but_not_offered(self):
+        self.put(MAIL, status='accepted')
+        with self.store.connect() as db:
+            db.execute("INSERT OR REPLACE INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,'d','jp','running',?,?)",
+                       (SID, '2027-01-04T00:25:00+00:00', '2027-01-04T00:25:00+00:00'))
+        talk_id = self.talk()
+        step = self.details(talk_id)['steps'][0]
+        self.assertFalse(step['by_voice'])
+        self.assertIn('still working', step['why_not'])
+        self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'read': True})['draft']['text'], MAIL['body'])
+        self.assertIn('still working', self.act('talk_ask_send', {'id': talk_id})['error'])
+
     def test_nothing_there_says_what_can_be_done(self):
         self.put(status='pending')
         self.assertIn('ask_chat', self.act('talk_ask_send', {'id': self.talk()})['note'])
