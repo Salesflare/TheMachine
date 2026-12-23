@@ -503,7 +503,7 @@ It does help a little (with lookups 9 in 100 fewer, 90% range 0 to 18), far from
 
 Included AI's models get their real size in OpenClaw's config (window 1,050,000, 200,000 for a run). Tool answers then come whole up to 64,000 characters, and a review takes 120 messages again. Is 60 still better?
 
-- **Set-up:** real OpenClaw 2026.11.33 and the real app at 8906e668e on a work server, made-up messages, GPT-6 Luna at low, that size in the config, every review with lookups. Two full batches of 120 messages (200 to 3,000 characters each), 8 asks in each. Three runs a side, in turn: 60, 120, 60, 120, 60, 120. The only difference is `BATCH` in `machine/answer_size.py`.
+- **Set-up:** real OpenClaw 2026.11.33 and the real app at 8906e668e on a work server, made-up messages, GPT-6 Luna without thinking (this said "at low" until 18:50, wrongly: every request in the records asks for none, which is also what Included AI's proxy sets), that size in the config, every review with lookups. Two full batches of 120 messages (200 to 3,000 characters each), 8 asks in each. Three runs a side, in turn: 60, 120, 60, 120, 60, 120. The only difference is `BATCH` in `machine/answer_size.py`.
 - **Counted:** input tokens, those not from the cache, dollars at list price, calls, seconds in reviews, asks without a to-do (48 a side), needless and double to-dos, messages left unread.
 - **60 becomes the rule for these models when all of this holds:** dollars and input tokens both at least 10% lower over the three runs together; at most 1 more ask missed; at most 2 more needless or double to-dos; no more messages left unread. Otherwise 120 stays.
 - **Money:** stop at 0.75 dollars a run and 4.50 in all.
