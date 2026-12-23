@@ -13,7 +13,7 @@ from pathlib import Path
 
 import run_record
 import timeutil
-from machine import feature_flags
+from machine import feature_flags, openclaw_off
 from machine.engine import checks, claude_program, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, reads_pictures, route
@@ -25,7 +25,6 @@ FLAG = 'own_loop'
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
-PICTURES = True  # a start with pictures runs here (machine/openclaw_switch.py asks before OpenClaw goes off)
 TOO_BIG = '(Too big to be shown to you: {}. Say so where it matters; don\'t guess what is in it.)'
 PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
@@ -106,7 +105,7 @@ class Runner:
         kind = kinds.of(request.get('kind'))
         if not feature_flags.on(self.app.config, FLAG) or kind is None or (way := self.route(request)) is None:
             return False
-        if request.get('attachments') and not (reads_pictures(self.app.config, way) and all(map(documents.fits, request['attachments']))):
+        if request.get('attachments') and not openclaw_off.on(self.app.config) and not (reads_pictures(self.app.config, way) and all(map(documents.fits, request['attachments']))):
             return False
         if not kinds.on(self.app.config, kind.name) or kind.name == 'review' and not self.reviews(request):
             return False
@@ -121,7 +120,7 @@ class Runner:
         """Whether this goes on in a session that was handed to OpenClaw (tools/hand_over.py), or whose last run here ended because its
         model gave no answer, while OpenClaw has a fallback for it that doesn't run here: the same start would end the same way."""
         session = request.get('session_job_id')
-        if not session or session == request.get('job_id'):
+        if not session or session == request.get('job_id') or openclaw_off.on(self.app.config):
             return False
         with self.app.store.connect() as db:
             ended = runtime_items.last_error(db, session)
@@ -134,6 +133,8 @@ class Runner:
         review of ours that failed, so one that can't go well here never keeps the owner's signals waiting."""
         if self.gbrain():
             return False
+        if openclaw_off.on(self.app.config):  # there is no other: tried again here
+            return True
         with self.app.store.connect() as db:
             last = db.execute('SELECT run_id,status FROM review_runs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1').fetchone()
             return not last or last[1] == 'ok' or not runtime_items.known(db, last[0])

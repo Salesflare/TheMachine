@@ -41,7 +41,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, feature_flags, peak_work, update_watch
+from machine import backup_watch, feature_flags, openclaw_off, peak_work, update_watch
 import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -484,6 +484,7 @@ class WorkersApp:
         return None
 
     def memory_rebuild_step(self):
+        if openclaw_off.on(self.config):return None  # its index isn't used
         import onboarding
         return memory_rebuild.step(Path(self.store.path).parent, str(self.config.get('openclaw') or 'openclaw'),
                                    onboarding.openclaw_settings(), onboarding.openclaw_dir(), time.time(),

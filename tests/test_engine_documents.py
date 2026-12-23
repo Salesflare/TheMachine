@@ -65,9 +65,11 @@ class Whole(test_own_loop.Base):
         (self.folder / 'photo.png').write_bytes(PNG + b'x' * 3_000_000)
         self.assertEqual(self.go(FakeModel([reads('photo.png')], [says('A lamp.')]), job='d' * 32).folds, 0)
 
-    def attached(self, fake, data=PNG, sees=True):
+    def attached(self, fake, data=PNG, sees=True, **config):
         """A start with a picture the owner added to it; None: not for this engine."""
-        runs = runner.Runner(self.app(fake), self.engine)
+        app = self.app(fake)
+        app.config.update(config)
+        runs = runner.Runner(app, self.engine)
         start = {'action': 'start', 'job_id': self.job, 'session_job_id': self.job, 'message': 'What is this? (also in this message as an image)',
                  'attachments': [{'type': 'image', 'mimeType': 'image/png', 'fileName': 'photo.png', 'content': base64.b64encode(data).decode()}]}
         with mock.patch.object(models, 'takes_images', lambda config, ref: sees):
@@ -93,10 +95,15 @@ class Whole(test_own_loop.Base):
         for data in (PNG + b'x' * documents.PICTURE, png(1200, documents.SIDE + 1), b'\x89PNG made up'):
             self.assertIsNone(self.attached(FakeModel(), data=data))
         fake = FakeModel([says('Too big.')])  # with OpenClaw off it runs here all the same, and the model hears of it
-        with mock.patch.object(runner.Runner, 'takes', lambda *a: True):
-            self.assertEqual(self.attached(fake, data=png(1200, documents.SIDE + 1))['status'], 'ok')
+        self.assertEqual(self.attached(fake, data=png(1200, documents.SIDE + 1), openclaw_off=True)['status'], 'ok')
         sent = json.dumps(fake.asked[0])
         self.assertEqual(('input_image' in sent, 'Too big to be shown to you: photo.png' in sent), (False, True))
+
+    def test_a_model_without_eyes_gets_the_words_while_openclaw_is_off(self):
+        fake = FakeModel([says('No picture here.')])
+        self.assertEqual(self.attached(fake, sees=False, openclaw_off=True)['status'], 'ok')
+        sent = json.dumps(fake.asked[0])
+        self.assertEqual(('input_image' in sent, 'What is this?' in sent), (False, True))
 
     def test_the_sides_of_each_kind(self):
         jpeg = b'\xff\xd8\xff\xe0\x00\x04ab\xff\xc2\x00\x11\x08' + (900).to_bytes(2, 'big') + (700).to_bytes(2, 'big') + b'\x00' * 9

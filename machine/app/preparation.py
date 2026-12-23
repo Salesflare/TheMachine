@@ -46,7 +46,7 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, feature_flags, notify_again, run_status
+from machine import action_basis, feature_flags, notify_again, openclaw_off, run_status
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
@@ -1387,6 +1387,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         ours=self.own_model(loop,payload)  # OpenClaw gets the start without it
         receipt=loop.handle(ours) if loop and loop.takes(ours) else None
         if receipt is None and not loop:receipt=own_sessions.left_behind(self.store.connect,request)  # off since: OpenClaw doesn't know that run
+        if receipt is None and openclaw_off.on(self.config):  # nobody else to hand it to, and never another model than the owner's
+            receipt=self.without_openclaw(loop,ours)
         if receipt is None:ours=payload
         if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
             payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)
@@ -1420,6 +1422,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if until and draft_model:
             self.__dict__.setdefault('limit_until_by_job', {})[request['job_id']] = until
         return receipt
+
+    def without_openclaw(self, loop, request):
+        """The receipt of a request our own engine didn't take while OpenClaw is off (machine/openclaw_off.py). A start says at once
+        why it can't be done, or, when only the engine itself was away, is tried again; a run it doesn't know is over."""
+        run={'run_id':request['job_id']}
+        if request.get('action')!='start':return {**run,'status':'lost'}
+        if loop and loop.takes(request):return {**run,'status':'unavailable','reason':'offline'}
+        return {**run,'status':'error','error':'engine_cannot','error_phase':'runtime'}
 
     def note_unavailable(self, request, receipt):
         """Why a call got no answer, in the service log: a fixed code, once while it stays the same for that run (it is
