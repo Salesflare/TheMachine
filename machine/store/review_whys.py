@@ -38,6 +38,7 @@ def drop(db, analysis_id, event_ids):
 
 def move(db):
     """Finished reviews from before whys (or by an older release since): their words move out of items. Returns how many."""
+    db.execute("CREATE INDEX IF NOT EXISTS analyses_whys_unmoved ON analyses(id) WHERE whys IS NULL AND status='complete'")  # each start asks; empty after once
     if not db.execute("SELECT 1 FROM analyses WHERE whys IS NULL AND status='complete' LIMIT 1").fetchone():
         return 0
     rows = db.execute("SELECT id,items FROM analyses WHERE whys IS NULL AND (instr(items,'\"no_todo\"')>0 OR instr(items,'\"no_reply\"')>0)").fetchall()
