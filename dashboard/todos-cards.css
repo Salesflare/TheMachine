@@ -60,6 +60,8 @@ textarea:focus,textarea.filled{height:84px;border-color:var(--border-strong)}
 
 /* Collapsibles */
 details{margin-top:10px}
+/* a long list still being drawn (listPart, shell-render.js): what comes after it waits, so it is never pushed down in sight */
+[data-wait]{display:none}
 summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:.88rem;font-weight:550;border-radius:6px}
 summary::-webkit-details-marker{display:none}
 summary::before{content:"";width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(-45deg);transition:transform .15s;margin-right:2px}
