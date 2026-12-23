@@ -66,7 +66,7 @@ class Settings:
 def of(config, way=None, skills=True):
     """This Machine's, for a run on that model (route.Route; only web_search depends on it). skills: whether the run is offered any; a list of them we can't follow keeps no other run there. Without an openclaw.json nothing was switched off; one that can't be read keeps every run there."""
     out = Settings()
-    out.openclaw = (config or {}).get('openclaw_off') is not True and bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
+    out.openclaw = not (config or {}).get('openclaw_off') and bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
     state = openclaw_gateway.state_dir(config)
     path = Path((config or {}).get('openclaw_config') or os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() or state / 'openclaw.json').expanduser()
     try:
