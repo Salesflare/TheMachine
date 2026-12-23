@@ -172,7 +172,7 @@ def records(db, node_ids):
     ids, out = sorted(node_ids), {}
     for at in range(0, len(ids), 500):
         part = ids[at:at + 500]
-        for r in db.execute('SELECT id,kind,name,info FROM graph_nodes WHERE id IN (' + ','.join('?' for _ in part) + ')', part):
+        for r in db.execute('SELECT id,kind,name,info FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(part),)):
             try:
                 side = json.loads(r['info'] or '{}').get('side')
             except (ValueError, AttributeError):
@@ -213,8 +213,8 @@ def todo_records(db, suggestion_id):
     if not ids:
         return set()
     out = set()
-    for r in db.execute('SELECT DISTINCT n.id,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id WHERE g.event_id IN ('
-                        + ','.join('?' for _ in ids) + ')', ids):
+    for r in db.execute('SELECT DISTINCT n.id,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id WHERE g.event_id IN '
+                        '(SELECT value FROM json_each(?))', (json.dumps(ids),)):
         out.add(r['id'])
         try:
             info = json.loads(r['info'] or '{}')

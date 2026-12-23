@@ -10,7 +10,7 @@ import threading
 import time
 import uuid
 
-import activity_log
+from machine.runs import activity_log
 import ai_access
 import agent_jobs
 from machine.sending import calendar_writes
@@ -356,7 +356,7 @@ class ActionRunsApp:
             with self.store.connect() as db:
                 stamp=now()
                 if db.execute("UPDATE action_jobs SET status='blocked',error=?,updated_at=? WHERE id=? AND approval_id=? AND status='queued'",(reason,stamp,job['id'],job['approval_id'])).rowcount:
-                    activity_log.note_block(db,job['id'],reason,stamp)  # Activity keeps the block as history (activity_log.py)
+                    activity_log.note_block(db,job['id'],reason,stamp)  # Activity keeps the block as history (machine/runs/activity_log.py)
                     send_later.held(db,job['id'],stamp)
                     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             return 'blocked'

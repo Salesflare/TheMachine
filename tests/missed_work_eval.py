@@ -1,4 +1,4 @@
-"""The missed-work audit (missed_work.py) as a command, next to the knowledge eval (knowledge_eval.py): read-only against a
+"""The missed-work audit (machine/learning/missed_work.py) as a command, next to the knowledge eval (knowledge_eval.py): read-only against a
 copy of a real install's database, or the evaluator alone on the made-up signals.
 
     python3 tests/missed_work_eval.py --calibrate                      the evaluator on every made-up signal (CASES):
@@ -31,7 +31,7 @@ def main(argv=None):
     parser.add_argument('--out', help='write the verdicts to this local JSON file')
     args = parser.parse_args(argv)
     sys.path.insert(0, str(ROOT))
-    import missed_work as mw
+    from machine.learning import missed_work as mw
     config = json.loads(Path(args.config).read_text()) if args.config else {}
     ask = lambda prompt: mw.model_run(config, prompt, args.model)
     if args.calibrate:

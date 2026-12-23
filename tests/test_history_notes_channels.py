@@ -1,4 +1,4 @@
-"""Notes from the owner's own messages on every channel (history_notes.py): Slack, WhatsApp, Telegram, Signal, LinkedIn,
+"""Notes from the owner's own messages on every channel (machine/learning/history_notes.py): Slack, WhatsApp, Telegram, Signal, LinkedIn,
 X and Teams go through the same pass as email (Intercom not yet), from what is already stored (no source is asked anything).
 Only the owner's own words count, a Slack member is named and never an id, each note keeps the message it came from,
 who heard it decides where it holds, a removed note never comes back, a newer message ends an older note and older
@@ -20,12 +20,12 @@ ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('history_notes_channels_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.search import embeddings  # noqa: E402
-import history_notes  # noqa: E402
+from machine.learning import history_notes  # noqa: E402
 from connectors import teams as teams_source  # noqa: E402
 from machine.sources import signal_chats as signal_source, slack as slack_source, telegram as telegram_source, whatsapp as whatsapp_source  # noqa: E402
 import chat_groups  # noqa: E402
 from machine.app import history_notes as history_notes_app  # noqa: E402
-import learning_loop  # noqa: E402
+from machine.learning import loop as learning_loop  # noqa: E402
 import team_learnings  # noqa: E402
 from machine.store import history as history_store  # noqa: E402
 from machine.store.facts import history_fact  # noqa: E402

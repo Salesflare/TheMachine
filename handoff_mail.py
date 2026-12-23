@@ -30,7 +30,7 @@ import threading
 import urllib.parse
 import uuid
 
-import activity_log
+from machine.runs import activity_log
 from machine.fleet import core as fleet
 from machine import mail_senders
 import next_actions
@@ -400,7 +400,7 @@ def status_text(state):
 
 
 def activity_lines(db, limit):
-    """Activity (activity_log.py): each handoff by email once it went out, with how it stands."""
+    """Activity (machine/runs/activity_log.py): each handoff by email once it went out, with how it stands."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='handoff_mails'").fetchone():
         return []
     out = []

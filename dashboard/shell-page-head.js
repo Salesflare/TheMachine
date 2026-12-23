@@ -157,7 +157,7 @@ if(b.dataset.unmerge){b.disabled=true;try{await sharePost('undo_merge',{suggesti
 if(b.dataset.smart){const a=taskActions(cardOf(id)).find(a=>a.revision===b.dataset.smart);if(!a){toast('That result changed. Use its current buttons.',true);return}if(SEND_KINDS.includes(a.kind)){if(b.dataset.sendAll)openSendAll(id);else openSend(id,b.dataset.smart);return}b.disabled=true;try{await sharePost('confirm_action',{suggestion_id:id,revision:b.dataset.smart,approval_id:crypto.randomUUID()});toast('I’ll prepare that next.');await refresh()}catch(e){errCaught(e);toast(e.message,true)}finally{b.disabled=false}return}
 if(b.dataset.original||b.dataset.heldRead){openEmail(id,+b.dataset.heldRead).catch(e=>toast(e.message,true));return}
 if(b.dataset.evidence){openEvent(b.dataset.evidence,'');return}
-if(b.dataset.cardLearning){lazyRun('learning',()=>learnedShow(Number(b.dataset.cardLearning)));return}
+if(b.dataset.cardLearning){lazyRun('learning',()=>lazyRun('learnfacts',()=>learnedShow(Number(b.dataset.cardLearning))));return}
 if(b.dataset.takeCare){const c=cardOf(b.dataset.takeCare);b.closest('details')?.removeAttribute('open');lazyOpen('care',()=>careOpen(c.title,c.scope==='personal'?'personal':'work'));return}
 if(b.dataset.goalShow){lazyRun('learning',()=>lazyRun('goals',()=>goalOpen(b.dataset.goalShow)));return}
 // Redo for this message: Ask for changes, with the ask already written (they can add to it before it goes)

@@ -1,4 +1,4 @@
-"""WhatsApp voice notes written down (whatsapp_voice.py, whatsapp_images_app.whatsapp_voice_step): the photos' switches
+"""WhatsApp voice notes written down (whatsapp_voice.py, machine.app.whatsapp_images.whatsapp_voice_step): the photos' switches
 and chat rule, only voice notes after the switch went on, the audio only in a private folder while it is written down,
 the text sealed and joined to its message as content, bounded, and gone with every deletion. Made-up audio; wacli and
 OpenClaw's transcription are always faked, so nothing reaches WhatsApp or a model."""
@@ -16,11 +16,11 @@ from unittest import mock
 
 from machine.graph import core as graph
 import check_now
-import run_stamp
+from machine.runs import run_stamp
 import sources
 import timeutil
 import whatsapp_images
-import whatsapp_images_app
+from machine.app import whatsapp_images as whatsapp_images_app
 import whatsapp_voice as v
 from machine import openclaw_cli
 import work_removal
@@ -123,7 +123,7 @@ class Voice(unittest.TestCase):
         at = [dt.datetime.fromisoformat(timeutil.now())]
         if midnight:
             at[0] = at[0].astimezone(dt.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
-        patcher = mock.patch('whatsapp_images_app.now', lambda: at[0].isoformat())
+        patcher = mock.patch('machine.app.whatsapp_images.now', lambda: at[0].isoformat())
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -711,7 +711,7 @@ class IncludedTests(Voice):
         self.sync(WORK, raw())
         self.refuse(429, Retry_After='900000')
         app = self.app()
-        with mock.patch('whatsapp_images_app.time.monotonic', lambda: self.at):
+        with mock.patch('machine.app.whatsapp_images.time.monotonic', lambda: self.at):
             self.at = 1000.0
             self.assertEqual([self.step(app), self.step(app)], [0, 0])
             self.assertEqual((len(self.asked), len(self.source.calls)), (1, 1))

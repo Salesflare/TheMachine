@@ -11,7 +11,7 @@ import threading
 import time
 from pathlib import Path
 
-import run_record
+from machine.runs import run_record
 import timeutil
 from machine import feature_flags
 from machine.engine import checks, claude_program, finish, host, kinds, sessions, tools

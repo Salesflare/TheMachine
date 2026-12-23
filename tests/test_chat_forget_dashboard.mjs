@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A fact the owner asked their chat to forget (forget_learned, activity_log.py's memory lines): Settings, Activity shows
+// A fact the owner asked their chat to forget (forget_learned, machine/runs/activity_log.py's memory lines): Settings, Activity shows
 // "Forgot: ..." with Undo, the filter names it Learning, and Undo sends learning_undo with the change's id, the same
 // Undo as Learning, Changes; once undone the line says so and has no Undo. At 1440x900 and 390x844, light and dark.
 // All mocked. SHOTS=dir saves screenshots.

@@ -8,7 +8,7 @@ When it runs: only after the first look ended, never while a review, a first imp
 the disk and in memory, at the lowest CPU and disk priority, one small step at a time (STEP_GAP_SECONDS apart), so
 setup, Connected and the first to-dos never wait for it. Every Machine starts it by itself after an update; each step
 saves where it got, so a restart goes on from there. No model reads what it brings in here; once a mailbox's history is
-in, history_notes.py reads the owner's own mail in it once, for how they work. Every other step (each one with history
+in, machine/learning/history_notes.py reads the owner's own mail in it once, for how they work. Every other step (each one with history
 off) reads email files instead, new mail's and older mail's (attachment_passages.py), under the same holds."""
 import contextlib
 import datetime as dt
@@ -35,7 +35,7 @@ from machine.search import embeddings
 from machine.graph import core as graph
 import trip_notes
 from machine.store import graph_history
-from machine.store import history, mail_spacing
+from machine.store import history, mail_met, mail_spacing
 from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
 from machine.timing import StepCpu
@@ -53,6 +53,7 @@ LOG = logging.getLogger('personal-assistant')
 
 STEP_GAP_SECONDS = 20  # between two steps; a step is one small page from one source
 WAIT_SECONDS = 300  # after a step found a reason to wait
+MAIL_MET_SECONDS = 5  # at a step: two million messages are in within a few hours
 SHORT_WAITS = {'review', 'first_import', 'sync'}  # over soon: tried again after STEP_GAP_SECONDS, so steps slot in between them
 MAIL_PAGE = 20  # messages per mail step: one list call and at most this many reads, far inside Gmail's and Graph's limits
 MAIL_SPACING_PAGE = 8  # one profile and up to eight full reads; IMAP and the CRM have one message per step
@@ -322,6 +323,8 @@ class HistoryApp:
         if (why != 'off' or not self.history_hold(current)) and self.history_part('gaps', self.history_gaps, current or dt.datetime.fromisoformat(now())):
             self.history_waits(None)
             return True
+        if why != 'off' or not self.history_hold(current):
+            self.history_part('mail_met', self.history_mail_met)  # beside the rest: it reads no source
         # every other step, or each with history off: email files (attachment_passages.py), new mail's first
         turn = self.__dict__['attachments_turn'] = not self.__dict__.get('attachments_turn')
         if (turn if why != 'off' else not self.history_hold(current)) and self.history_part('attachments', self.history_attachments):
@@ -564,6 +567,17 @@ class HistoryApp:
         return kept, oldest, start <= target
 
     history_telegram = history_signal = history_mirror
+
+    def history_mail_met(self):
+        """Read a little more mail for who the owner wrote to and who wrote to them (machine/store/mail_met.py): small
+        transactions, for MAIL_MET_SECONDS at most. Nothing to read: one look at what is left."""
+        end = time.monotonic() + MAIL_MET_SECONDS
+        while time.monotonic() < end:
+            with self.store.connect() as db:
+                more = mail_met.step(db)
+            if not more:
+                return
+            time.sleep(0.02)  # others write in between
 
     def history_attachments(self):
         """One step of reading email files (attachment_passages.py). True when it did one. A 429 rests all history work."""

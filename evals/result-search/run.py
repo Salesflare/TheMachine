@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 import machine.main as machine_main  # noqa: E402
 import result_search  # noqa: E402
+from machine.app.obsidian import PREP_NOTES_CHARS  # noqa: E402
 from machine.app import ask_memory, recall  # noqa: E402
 
 AT = '2026-12-01T10:00:00+00:00'
@@ -138,7 +139,7 @@ def run(split):
         rows, times = [], []
         for n, (area, earlier, finding, later) in picked:
             started = time.perf_counter()
-            block = recall.recall(app, 'preparation', {'todo': f'new{n}'}).text('results', result_search.prep_room(''))
+            block = recall.recall(app, 'preparation', {'todo': f'new{n}'}).text('results', result_search.prep_room('', PREP_NOTES_CHARS))
             times.append((time.perf_counter() - started) * 1000)
             about = {'question': later, 'area': area, 'accounts': ['work', 'home'], 'subjects': [], 'days': None, 'keep': lambda r: r}
             asked = ask_memory.results(app, about, ask_memory.MEMORY_CHARS)
@@ -151,7 +152,7 @@ def run(split):
         for n, (area, later) in enumerate(UNRELATED):
             if split != 'all' and (n >= UNRELATED_FRESH) != (split == 'fresh'):
                 continue
-            empty.append(recall.recall(app, 'preparation', {'todo': f'un{n}'}).text('results', result_search.prep_room('')))
+            empty.append(recall.recall(app, 'preparation', {'todo': f'un{n}'}).text('results', result_search.prep_room('', PREP_NOTES_CHARS)))
     count = len(rows)
     pct = lambda key: round(100 * sum(r[key] for r in rows) / count)
     return {'split': split, 'cases': count, 'found_in_prep': pct('hit'), 'right_result_first': pct('first'), 'drafts_shown': pct('draft'),
@@ -159,7 +160,7 @@ def run(split):
             'prep_tokens_before': 0, 'prep_tokens_after_mean': round(statistics.mean(r['chars'] for r in rows) / 4),
             'prep_tokens_after_max': round(max(r['chars'] for r in rows) / 4),
             'ask_tokens_after_mean': round(statistics.mean(r['ask_chars'] for r in rows) / 4),
-            'notes_room_tokens': round(result_search.prep_room('') / 4),
+            'notes_room_tokens': round(result_search.prep_room('', PREP_NOTES_CHARS) / 4),
             'unrelated_with_a_block': f"{sum(bool(e) for e in empty)}/{len(empty)}",
             'median_ms': round(statistics.median(times))}
 

@@ -1,4 +1,4 @@
-// From work you left (kept_lessons.py, keep_own_lessons): the owner's own lessons that wait after leaving a Work Fleet,
+// From work you left (machine/learning/kept_lessons.py, keep_own_lessons): the owner's own lessons that wait after leaving a Work Fleet,
 // on top of What I've learned. Nothing is kept unless they press Keep these; each has Remove; unkept ones go on the
 // day shown. No lessons waiting (state.kept_lessons is not there): nothing is drawn. A kept one says so on its row.
 // A part of its own (the Learning part is at its size budget): keptDraw() puts both into Learning's list after each
@@ -12,7 +12,7 @@ function keptDraw(){const box=$('#facts');if(!box.firstElementChild)return;
  if(!h)had?.remove();else if(had?.dataset.key!==key){const d=document.createElement('div');setHTML(d,h);const s=d.firstElementChild;s.dataset.key=key;
   if(had)had.replaceWith(s);else box.firstElementChild.after(s);  // under Import from another AI, Learning's first row
   box.querySelector(':scope>.muted:not(.learn-note)')?.remove()}  // "Nothing yet." beside lessons that wait
- for(const f of state.facts||[]){const m=/^left:(\d.*)/.exec(f.source||''),row=m&&box.querySelector(`#learned-${f.id} .grow`);
+ for(const f of learnFacts()){const m=/^left:(\d.*)/.exec(f.source||''),row=m&&box.querySelector(`#learned-${f.id} .grow`);
   if(row&&!row.querySelector('[data-left]')){const d=document.createElement('div');setHTML(d,html`<small class="fact-meta" data-left>${t('Kept at leaving, {}. Source removed.',factUntil(m[1]))}</small>`);row.append(d.firstElementChild)}}}
 new MutationObserver(keptDraw).observe($('#facts'),{childList:true});keptDraw();
 $('#facts').addEventListener('click',async e=>{const b=e.target.closest('[data-kept-remove],[data-kept-keep]');if(!b)return;const ids=(state.kept_lessons?.items||[]).map(i=>i.id),keeping=b.matches('[data-kept-keep]');

@@ -15,7 +15,7 @@ its domain is the owner's own): those stay and are named in the result (kept), s
   and their Do it jobs' attachments folders, the job folders The Machine made for Claude Code and Codex
   (agent-jobs/<id>) and Change prompt receipts (off the disk too, so no export takes them), and their own secrets
   when no other account uses them (Claude Code's and Codex's own session transcripts in their home folders stay);
-- run detail kept for good (experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
+- run detail kept for good (machine/runs/experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
   lines of what goes, the tool calls tied to its messages (experience.forget_messages), and the evidence of every run
   that ended;
 - what the Work Fleet left allowed (grant_history.forget_work) and the owner's kept decisions on its seat requests
@@ -26,7 +26,7 @@ its domain is the owner's own): those stay and are named in the result (kept), s
 
 Everything learned from notes on those to-dos goes too, except that a lesson that is about the owner and names
 nothing of the company can wait, cut from all it came from, for the owner to keep or remove until the safety copy
-goes (kept_lessons.py; `"keep_own_lessons": false` turns that off).
+goes (machine/learning/kept_lessons.py; `"keep_own_lessons": false` turns that off).
 
 First a copy of config.json and the database goes into work-removal-backups/ next to the database (private, removed
 after BACKUP_DAYS), so a mistake can be undone. The accounts leave config.json, then their data goes, then the
@@ -44,13 +44,13 @@ import time
 import unicodedata
 from pathlib import Path
 
-import change_log
+from machine.runs import change_log
 import deletion_reach
-import experience
+from machine.runs import experience
 from machine.fleet import left_accounts
 from machine.fleet import log as fleet_log
 import grant_history
-import kept_lessons
+from machine.learning import kept_lessons
 import portable
 import sources
 import task_sync
@@ -368,7 +368,7 @@ def _learned(db, tables, cards, decisions):
 
 
 def own_lessons(config, account_ids, removed=(), names=(), store=None, ask=None):
-    """With keep_own_lessons on (kept_lessons.py; on by default): of the lessons this removal is about to delete, the
+    """With keep_own_lessons on (machine/learning/kept_lessons.py; on by default): of the lessons this removal is about to delete, the
     ones that are the owner's own and name nothing of the company. Read and judged before anything goes, outside any
     write. removed: the accounts already out of config; names: the company's names and domains. Anything that fails
     keeps nothing."""
@@ -416,7 +416,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
                 counts['drafts'] += sum(r[0] for r in _chunks(db, f'SELECT COUNT(*) FROM {name} WHERE suggestion_id IN ({{}})', cards))
         if 'graph_nodes' in tables:
             counts['graph'] = db.execute('SELECT COUNT(*) FROM graph_nodes').fetchone()[0]
-        # Run detail kept for good (experience.py), which no clock clears: the tool calls of the to-dos that go (they
+        # Run detail kept for good (machine/runs/experience.py), which no clock clears: the tool calls of the to-dos that go (they
         # have only a job id), what is tied to the messages that go (also tool calls of to-dos that stay, and rows whose
         # text carries one of them), the memory-use lines of the notes that go, and the
         # evidence of every run that ended, which may have read the company's messages. Found before the rows that link

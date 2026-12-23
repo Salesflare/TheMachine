@@ -1,4 +1,4 @@
-"""The missed-work audit (missed_work.py): once a week, a sample of reviewed signals whose review left no to-do, no
+"""The missed-work audit (machine/learning/missed_work.py): once a week, a sample of reviewed signals whose review left no to-do, no
 promise and no to-do update is judged by a separate model turn that never sees the review's verdict, with made-up
 signals of known answer mixed in blind. It measures the miss rate with a confidence interval, overall and per channel
 and area, adjusts it with the evaluator's precision and recall, and lists the misses for the owner to label. It never
@@ -18,8 +18,8 @@ import machine.sources.calendar as machine_sources_calendar
 import machine.store.review as machine_store_review
 import timeutil
 
-import learning_loop
-import missed_work as mw
+from machine.learning import loop as learning_loop
+from machine.learning import missed_work as mw
 
 ACCOUNTS = [{'id': 'work', 'service': 'gmail', 'email': 'owner@example.com', 'boundary': 'work:Acme'},
             {'id': 'chat', 'service': 'whatsapp', 'boundary': 'personal:whatsapp'},

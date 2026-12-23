@@ -1,4 +1,4 @@
-"""The owner's own lessons at leaving a Work Fleet (kept_lessons.py, keep_own_lessons): in the sandbox's Work Fleet,
+"""The owner's own lessons at leaving a Work Fleet (machine/learning/kept_lessons.py, keep_own_lessons): in the sandbox's Work Fleet,
 with made-up lessons. Off (the default) a removal does exactly what it did. On, only a lesson that is the owner's own,
 names nothing of the company and that the judge is sure about waits for the owner, cut from everything it came from;
 the company's evidence always goes, and one the owner never looks at goes with the safety copy."""
@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import kept_lessons
+from machine.learning import kept_lessons
 import machine.main as machine_main
 import work_removal
 from machine.export import knowledge

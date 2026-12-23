@@ -1,4 +1,4 @@
-"""The one-time pass that moves notes about the owner off the pages of the people they told them to (history_untie.py):
+"""The one-time pass that moves notes about the owner off the pages of the people they told them to (machine/learning/history_untie.py):
 only current notes from the owner's own messages kept with one record by that pass reach the model, only a plain
 "owner" makes one the owner's own, in the most private of its area and its person's (a note whose privacy isn't known
 stays), a reply that is not the JSON asked writes nothing and stops the run, and one entry under Learning, Changes puts
@@ -12,8 +12,8 @@ from pathlib import Path
 from seams import patch_everywhere
 
 import ai_learnings
-import history_untie  # noqa: E402
-import learning_loop
+from machine.learning import history_untie  # noqa: E402
+from machine.learning import loop as learning_loop
 import machine.main as machine_main
 import team_learnings
 import timeutil

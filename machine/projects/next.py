@@ -3,7 +3,7 @@ import collections
 import datetime as dt
 import json
 
-import change_log
+from machine.runs import change_log
 from machine.graph import core as graph
 import i18n
 import locale_prefs

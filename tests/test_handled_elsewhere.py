@@ -26,7 +26,7 @@ import machine.main as machine_main
 from machine.app import sync as app_sync
 import timeutil
 import machine.config as machine_config
-import result_files
+from machine.runs import result_files
 import preparation_state
 
 SLACK = {'id': 'work-slack', 'service': 'slack', 'transport': 'maton', 'user_id': 'U0RILEY001', 'slack_host': 'studio.slack.com',
@@ -485,6 +485,21 @@ class HandledElsewhere(unittest.TestCase):
             self.assertEqual(action_runs.active_work(db)['preparations'], [])  # a restart cuts nothing off
         other, second = self.running(app, '-2')  # the one place there is goes to other work
         self.assertEqual(self.row(other, second)['prep'], 'running')
+
+    def test_a_run_that_waits_for_a_slack_read_ends_once(self):
+        """Nothing saved yet, its turn ended for a read still to come: closed once. It was asked about and closed again
+        every few seconds, each time with a later end, so its times were wrong too."""
+        app = self.team_app()
+        sid, job = self.running(app)
+        with self.store.connect() as db:
+            preparation_state.park_slack_run(db, job, time.time())
+        asked, ended = [], []
+        with patch.object(app, 'resume_slack_reads', return_value=[]), \
+                patch.object(app, 'run_timed', side_effect=lambda job_id, status: ended.append(job_id)):  # the read is still to come
+            for _ in range(4):
+                app.preparation_step(lambda request: (asked.append(request['job_id']), {'status': 'ok'})[1])
+        self.assertEqual((asked, ended), ([job], [job]))
+        self.assertEqual(self.row(sid, job)['prep'], 'running')  # still Preparing on its to-do
 
     def test_the_owners_press_elsewhere_never_drops_a_held_save(self):
         """Work ahead makes room for what the owner asks for. A run that only waits has nothing to make room with: moved

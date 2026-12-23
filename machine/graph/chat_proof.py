@@ -112,7 +112,7 @@ class _Proof:
         self.names = {i: w for i in seen if (w := name_words(best(i), i) if best(i) else [])}
         self.firsts = {w[0] for w in (*named.values(), *self.names.values())}
         self.chat_words = named
-        by_first = collections.defaultdict(lambda: collections.defaultdict(list))  # first name -> whole name -> its chats: a name is held against an address once
+        by_first = collections.defaultdict(lambda: collections.defaultdict(list))  # first name -> whole name -> its chats
         for c, w in named.items():
             by_first[w[0]][tuple(w)].append(c)
         # address -> [(chat, whether the surname agrees too)]: the same first name and no other surname
@@ -120,11 +120,13 @@ class _Proof:
         for i in seen:
             if not i.startswith('email:') or keys.owner.has(i) or i.rsplit('@', 1)[-1] in keys.owner.domains or keys.shared(i):
                 continue
+            found = []
             for first in self._firsts_of(i):
-                for words, chats in by_first.get(first, {}).items():
+                for words, chats in by_first.get(first, {}).items():  # a name is held against an address once, however many chats carry it
                     if fits := self._fits(words, i):
-                        self.fitting[i] += [(c, fits == 'full') for c in chats if union.find(c) != union.find(i) and not self._other_chat(c, i)]
-        self.fitting = collections.defaultdict(list, {i: sorted(found) for i, found in self.fitting.items() if found})
+                        found += [(c, fits == 'full') for c in chats if union.find(c) != union.find(i) and not self._other_chat(c, i)]
+            if found:
+                self.fitting[i] = sorted(found)  # in chat order, whatever order they were found in
         self._known_orgs = None
 
     def _firsts_of(self, identifier):

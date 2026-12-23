@@ -8,7 +8,7 @@ import secrets
 import sqlite3
 import time
 
-import activity
+from machine.runs import activity
 from machine.graph import core as graph
 from machine.config import LOG
 from machine.owner_name import first_name
@@ -377,7 +377,7 @@ class FirstLookStore:
                 self._card_shown = True
 
     def note_activity(self, kind, ref=None):
-        """Count one dashboard moment for the daily activity counts (activity.py): 'dashboard' (its list was asked for),
+        """Count one dashboard moment for the daily activity counts (machine/runs/activity.py): 'dashboard' (its list was asked for),
         'visit' (a page load) or 'opened' (a to-do, ref its id). Never raises: a count never costs the owner a page.
         The list's poll writes at most once a minute."""
         if kind == 'dashboard':

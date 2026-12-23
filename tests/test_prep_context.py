@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from machine.search import embeddings
-import memory_use
+from machine.learning import memory_use
 import machine.main as machine_main
 from machine.app import prep_context
 from machine.owner_error import OwnerError
