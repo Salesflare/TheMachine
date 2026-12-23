@@ -18,8 +18,8 @@ cd extension && npm test && npm run package
 ```
 
 `package.py` writes `dist/the-machine-browser-history-chrome-<version>.zip` (Chrome Web Store, `manifest.json`),
-`dist/the-machine-browser-history-edge-<version>.zip` (Edge Add-ons: the same files, named "The Machine for Edge", its
-tab group "Your Machine is using Edge"; Edge asks listings not to name other browsers) and
+`dist/the-machine-browser-history-edge-<version>.zip` (Edge Add-ons: the same files, saying Edge wherever a
+person reads Chrome: the name, the pages and the tab group; Edge asks listings not to name other browsers) and
 `dist/the-machine-browser-history-firefox-<version>.zip` (`manifest.firefox.json` as its `manifest.json`). The code is
 plain and unminified, with no remote code and no `eval`: the zip is the source without its comments (`plain.py`).
 
@@ -34,7 +34,8 @@ themselves. People install it from the store.
 - **Short description (132 characters at most):** Lets your own Machine browse in your signed-in Chrome, in its own tabs. Optionally shares your browsing history as context.
 - **Description:**
 
-  The Machine is your own AI assistant that runs on your own server. This extension connects Chrome to it.
+  Your Machine can book, look up and fill in things on the websites you're signed in to. It works in its own tabs, and
+  you can stop it any time.
 
   Browsing for your Machine:
 
