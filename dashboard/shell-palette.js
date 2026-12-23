@@ -67,10 +67,12 @@ function palRows(){const q=pal.q.trim(),ctx=pal.ctx,recent=palRecent(),groups=[]
   // such a question is still being answered, only See all results.
   const ak=pal.ask?.q===q?pal.ask:null,asked=new Set(ak?.state==='done'?ak.sources.map(m=>m.id):[]);
   const read=ak?.state==='done'&&Array.isArray(ak.messages),holding=ak&&ak.state==='wait'&&(ak.mark||ak.plan||ak.mailboxes);
+  // A row that hardly has to do with it (weak: embeddings.py) shows only when no model can say what is about a question
+  const loose=!palAskable()||ak?.state==='error'&&!ak.none;
   const msgs=read?ak.messages.map(m=>({a:{id:'msg:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.from||t('Message'),sub:[m.title?m.from:'',m.at?humanTime(m.at):''].filter(Boolean).join(' · ')}))
-   :holding?[]:(pal.msgs||[]).filter(m=>!asked.has(m.id)).map(m=>({a:{id:'msg:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||t('Message'),sub:msgSub(m)}));
+   :holding?[]:(pal.msgs||[]).filter(m=>!asked.has(m.id)&&(!m.weak||loose)).slice(0,4).map(m=>({a:{id:'msg:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||t('Message'),sub:msgSub(m)}));
   // The owner's own pages and searches with those words (Browser history), from the same search
-  const web=holding?[]:(pal.web||[]).filter(m=>!asked.has(m.id)).map(m=>({a:{id:'msg:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.body,sub:[m.metadata?.host,humanTime(m.occurred_at)].filter(Boolean).join(' · ')}));
+  const web=holding||read?[]:(pal.web||[]).filter(m=>!asked.has(m.id)).map(m=>({a:{id:'msg:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.body,sub:[m.metadata?.host,humanTime(m.occurred_at)].filter(Boolean).join(' · ')}));
   if(q.length>=2&&web.length)groups.push(['Browser history',web]);
   if(q.length>=2)groups.push([msgs.length?'Messages':'',[...msgs,  /* no heading over See all results alone */
    {a:{id:'msg-all',run:()=>msgSearch(q),entity:true},label:t('See all results for “{}”',q),sub:(pal.msgs===null||pal.msgs.early)&&!holding&&!read?t('Looking…'):''}]])}
@@ -109,6 +111,7 @@ function palPaint(scroll=true){const d=$('#palette');if(!d)return;const q=d.quer
  const on=d.querySelector(`#pal-o-${pal.sel}`);if(on){q.setAttribute('aria-activedescendant',on.id);if(scroll)on.scrollIntoView({block:'nearest'})}else q.removeAttribute('aria-activedescendant')}
 // Browser history's rows in api/events (search_browsing), shown apart
 const palWeb=m=>/^browser\./.test(m.kind);
+const palTop=rows=>[...rows.filter(m=>!m.weak).slice(0,4),...rows.filter(m=>m.weak).slice(0,4)];  // each kind's best: which one shows is known once it is asked
 // People, organizations and projects come from the Graph's own search (api/graph?q=), a moment after typing stops;
 // an answer to an older query is dropped.
 // Messages come from the results page's search (api/events: by meaning and words, every account) on their own, as
@@ -119,9 +122,9 @@ function palFind(){clearTimeout(pal.timer);pal.stop?.abort();  /* a search for w
  pal.timer=setTimeout(async()=>{let found=[],done=[];const e=encodeURIComponent(q);
   // Two steps, as search() does; the keyboard stays on its row. The keyword step waits for the owner's date format.
   const ask=(more,then,wait)=>request('api/events?account=all&q='+e+more+'&turn='+PAL_PAGE+'.'+seq,quick).then(r=>Array.isArray(r)?r:[]).catch(()=>[]).then(rows=>wait?wait.then(()=>rows):rows).then(rows=>{if(seq===pal.seq&&$('#palette')?.open){pal.web=rows.filter(palWeb);then(rows.filter(m=>!palWeb(m)))}});let last=false;
-  ask('&words=1',rows=>{if(!last&&rows.length){pal.msgs=Object.assign(rows.slice(0,4),{early:true});pal.keep=true;palRender()}},localeIn());
+  ask('&words=1',rows=>{if(!last&&rows.length){pal.msgs=Object.assign(palTop(rows),{early:true});pal.keep=true;palRender()}},localeIn());
   // by meaning, the slow one, once typing rests a little longer
-  setTimeout(()=>{if(seq===pal.seq)ask('',rows=>{last=true;const top=rows.slice(0,4),shown=(pal.msgs||[]).filter(m=>top.some(x=>x.id===m.id));
+  setTimeout(()=>{if(seq===pal.seq)ask('',rows=>{last=true;const top=palTop(rows),shown=(pal.msgs||[]).filter(m=>top.some(x=>x.id===m.id));
    pal.msgs=[...shown,...top.filter(m=>!shown.some(x=>x.id===m.id))];pal.keep=true;palRender()})},PAL_REST);
   await Promise.all([request('api/graph?q='+e,quick).then(r=>{found=Array.isArray(r?.found)?r.found:[]}).catch(()=>{}),
    request('api/cards/done?limit=8&q='+e,quick).then(r=>{done=Array.isArray(r?.cards)?r.cards:[]}).catch(()=>{})]);  /* done cards beyond the loaded ones */
@@ -155,7 +158,7 @@ function palAsk(q,seq,now){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)
   else if(typeof r?.answer==='string'&&r.answer.trim())palAnswered(a,r);
   // an error says what went wrong and what to do (ask_error); not a question, or nothing found: the results stay as they are
   else if(r?.error)Object.assign(a,{state:'error',why:typeof r.message==='string'?r.message:''});
-  else if(a.asked)Object.assign(a,{state:'error',why:t('Nothing found.')});
+  else if(a.asked)Object.assign(a,{state:'error',none:true,why:t('Nothing found.')});
   else a.state='none';
   if(!$('#palette')?.open)return;pal.keep=true;palRender();if(a.state==='done')palReveal(a)},plan||now?0:ASK_REST)}
 function palAnswered(a,r){Object.assign(a,{state:'done',text:r.answer.trim(),shown:0,sources:Array.isArray(r.sources)?r.sources:[],memory:Array.isArray(r.memory)?r.memory:[],messages:Array.isArray(r.messages)?r.messages:undefined})}

@@ -306,7 +306,10 @@ class SearchAskApp:
         for every account, with words: the palette and the results page), at most SEARCH_BROWSING, by their words; a page
         that repeats is listed once (search_ask.collapse). Only the owner's dashboard asks: the events action that
         connected AIs, the agent and Fleets read leaves them out."""
-        return self.search_ask_browsing(query, self.search_ask_accounts(None), limit=SEARCH_BROWSING)
+        rows = self.search_ask_browsing(query, self.search_ask_accounts(None), limit=SEARCH_BROWSING)
+        with self.store.connect() as db:
+            far = embeddings.weak(db, query, rows) if rows else ()  # one word in common is no match
+        return [r for r in rows if r['id'] not in far]
 
     @staticmethod
     def search_ask_in(row, days):
@@ -766,8 +769,8 @@ class SearchAskApp:
                 return {'same': True}
             if orders:
                 self.search_ask_compared(orders, found, rows, area, bool(scope), today)
-            if found and scope:
-                found['messages'] = self.search_ask_rest(found, rows, scope, mine)
+            if found:
+                found = self.search_ask_listed(found, rows, scope, mine, (read or {}).get('about'))
             if failed and not (found and (found['sources'] or found.get('memory'))):  # nothing found is then no proof: say what wasn't searched
                 names = ', '.join(failed)
                 found = {**found, 'answer': found['answer'] + ' ' + i18n.t('Older mail in {} could not be searched just now.', names)} if found else \
@@ -783,7 +786,7 @@ class SearchAskApp:
         if not (found and (found['sources'] or found.get('memory'))):  # never "nothing found" while the mailboxes are still searched
             waiting[token] = finish, let_go
             return {'looking': True, 'more': token}
-        shown = {**found, **({'messages': self.search_ask_rest(found, rows, scope, mine)} if scope else {})}
+        shown = self.search_ask_listed(found, rows, scope, mine, (read or {}).get('about'))
         waiting[token] = lambda: finish(shown), let_go
         return {**shown, 'more': token}
 
@@ -793,9 +796,23 @@ class SearchAskApp:
         ids = lambda a: {(m.get('type'), m['id']) for m in [*a['sources'], *(a.get('memory') or ())]}
         return bool(found and ids(found) - ids(first))
 
+    def search_ask_listed(self, found, rows, scope, mine, subject=''):
+        """The answer with 'messages': the others it read, to list under it. Of one person, or of a time or mailbox asked about as
+        a whole, all of those; with a subject, or found by words or meaning only, just the ones its turn said are about the
+        question ('about'), so a page never lists what only shares a word with it. Without 'messages' when the turn didn't say: the
+        page's own search stays."""
+        about, found = found.get('about'), {k: v for k, v in found.items() if k != 'about'}
+        searched = not scope or scope.get('unknown') is not None or bool(subject) and not (scope.get('name') or scope.get('node') or scope.get('each') or scope.get('web'))
+        if searched and about is None:
+            return found if not scope else {**found, 'messages': self.search_ask_rest(found, rows, scope, mine)}
+        if searched:
+            only = {*about, *((scope or {}).get('named') or ())}
+            rows = [r for r in rows or () if r['id'] in only]
+        return {**found, 'messages': self.search_ask_rest(found, rows, scope or {}, mine)}
+
     @staticmethod
     def search_ask_rest(found, rows, scope, mine):
-        """The other messages an answer about one person or time read, newest first."""
+        """The other messages an answer read, newest first."""
         cited = {s['id'] for s in found['sources']}
         rest = sorted((s for s in search_ask.sources(rows, lambda b: shown_body(b)[0], search_ask.SCOPED_SOURCES, mine,
                                                      search_ask.WEB_SOURCES if scope.get('web') else search_ask.BROWSING) if s['id'] not in cited),

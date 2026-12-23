@@ -14,7 +14,7 @@ On a phone, tap the search icon in the top bar.
 
 ## Ask a question
 
-Type a question, like “what did Kim say about the pilot?”, and a short answer from your own mail and messages shows above the results, with a link to each message it used. It answers in the language you ask in, only from the area you're viewing (All, Work or Personal). A name or a few keywords just search.
+Type a question, like “what did Kim say about the pilot?”, and a short answer from your own mail and messages shows above the results, with a link to each message it used. It answers in the language you ask in, only from the area you're viewing (All, Work or Personal). A name or a few keywords just search: up to three list only messages with most of those words, or close to them in meaning.
 
 When your words read like a question, the first result is **Ask:** with them. Press Enter, or tap it, and it asks right away, with the other results under it.
 
@@ -42,7 +42,9 @@ While it reads what is here, it also searches your own mailboxes of the area you
 
 When only part of it is here, that part shows first, and a fuller answer takes its place if the mailboxes add something. When nothing is here, it says **Looking in your mailboxes…** and then answers from what it finds, with a link to each. Gmail and Outlook only, never a Fleet's. Old mail it finds is context, never a new to-do or promise. A mailbox it couldn't search, it says so.
 
-If several people have that name, it says which one it means. When another of them wrote in the last 3 hours, it gives what both wrote. The other messages it read show under Messages. The question an empty search suggests is only one it has messages for. The answer never sends anything or adds a to-do, and it needs a model (Settings, Model).
+If several people have that name, it says which one it means. When another of them wrote in the last 3 hours, it gives what both wrote.
+
+Other messages show under Messages only when they are about your question, from the person you asked about, or of the days or mailbox you asked for. **See all results** has the rest. The question an empty search suggests is only one it has messages for. The answer never sends anything or adds a to-do, and it needs a model (Settings, Model).
 
 When no answer comes, it says why: your model is slow to answer right now (try again in a minute), it can't be reached (check it in Settings, Model), or that's a lot of questions for one hour.
 

@@ -713,7 +713,7 @@ def make_handler(app):
                 email = kind == 'email'
                 rows = app.message_hits(args.get('account', []), query) if kind == 'message' else app.action(
                     'events', {'account_ids': args.get('account', []), 'query': query, 'semantic': bool(query.strip()) and not email,
-                               'full': True, 'words': args.get('words', [''])[0] == '1', **({'kinds': sorted(EMAIL_KINDS)} if email else {})},
+                               'full': True, 'weigh': not kind, 'words': args.get('words', [''])[0] == '1', **({'kinds': sorted(EMAIL_KINDS)} if email else {})},
                     owner_dashboard=True)  # the owner's own Search: their docs' text too (obsidian.marked)
                 if not kind and query.strip() and args.get('account') == ['all']:  # the owner's search: their own browsing too, after the messages
                     rows = rows + app.search_browsing(query)

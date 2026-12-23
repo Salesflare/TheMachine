@@ -38,7 +38,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(Object.hasOwn(assets,url.pathname)){res.setHeader('Content-Type',assetType[url.pathname.split('.').at(-1)]||'image/png');res.end(await readFile(assets[url.pathname]));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.has('q')?{found:[]}:{counts:{}}));return}
- if(url.pathname==='/api/events'){turns.push([url.searchParams.get('turn'),url.searchParams.get('words'),url.searchParams.get('q')]);res.end(JSON.stringify(MSGS));return}
+ if(url.pathname==='/api/events'){turns.push([url.searchParams.get('turn'),url.searchParams.get('words'),url.searchParams.get('q')]);res.end(JSON.stringify(/weak/.test(url.searchParams.get('q'))?[{...MSGS[0],weak:true},MSGS[1]]:MSGS));return}
  if(url.pathname==='/api/originals'){const m=MSGS.find(x=>String(x.id)===url.searchParams.get('event'));
   res.end(JSON.stringify({originals:m?[{event_id:m.id,kind:'email',from:m.metadata.from,occurred_at:m.occurred_at,subject:m.title,body:m.body}]:[]}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');
@@ -169,6 +169,10 @@ try{
    go(OLDER);await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,OLDER.answer);assert.equal((await labels(page))[0],'Pilot price');
    rest=Promise.resolve({none:true});await page.locator('#pal-q').fill('what does the plane cost');
    await page.locator('#pal-answer',{hasText:'Nothing found.'}).waitFor();await page.keyboard.press('Escape')}
+  // A message that hardly has to do with a sentence (weak) is not listed, also when it turns out to be no question; when nothing can judge it, it is
+  for(const [m,q,want] of [['answer','the weak pilot notes again',['#pilot']],['error','the weak pilot notes once more',['#pilot','Pilot timing']]]){mode=m;await palOpenNow(page,1440);await page.locator('#pal-q').fill(q);
+   await settled(()=>asks.at(-1)?.query===q,true,'asked '+q);
+   await page.waitForFunction(want=>{const xs=[...document.querySelectorAll('#pal-list .pal-item')].map(x=>x.textContent);return ['#pilot','Pilot timing'].every(l=>xs.some(x=>x.startsWith(l))===want.includes(l))},want);await page.keyboard.press('Escape')}
   // Part of it here: that stays as it is while the mailboxes are searched, and after, when they add nothing
   {let go;rest=new Promise(r=>go=r);mode='part';await palOpenNow(page,1440);await page.locator('#pal-q').fill('what did kim say on price');
    await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,PART);await page.locator('.pal-on').waitFor();
