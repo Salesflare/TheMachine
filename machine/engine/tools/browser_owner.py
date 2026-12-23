@@ -80,7 +80,8 @@ class Owner:
             return None
 
     def _ask(self):
-        until = time.monotonic() + WAIT
+        until, path = time.monotonic() + WAIT, openclaw_side.settings_file(self.config)
+        opens = key(json.loads(path.read_text(encoding='utf-8')))
         line = browser_cdp._Socket(f'http://127.0.0.1:{self.port}', '', WAIT, path='/')
         try:
             def heard(is_it):
@@ -97,7 +98,7 @@ class Owner:
                     raise ValueError('refused')
                 return said['payload']
             heard(lambda m: m.get('event') == 'connect.challenge')
-            asked('1', 'connect', {'minProtocol': PROTOCOL, 'maxProtocol': PROTOCOL, 'role': 'operator', 'scopes': ['operator.admin'], 'caps': [], 'auth': key(json.loads(openclaw_side.settings_file(self.config).read_text(encoding='utf-8'))),
+            asked('1', 'connect', {'minProtocol': PROTOCOL, 'maxProtocol': PROTOCOL, 'role': 'operator', 'scopes': ['operator.admin'], 'caps': [], 'auth': opens,
                                    'client': {'id': 'gateway-client', 'version': '1', 'platform': os.name, 'mode': 'backend'}})  # as model-run-service.mjs
             said = asked('2', 'browser.request', {'target': 'host', 'method': 'GET', 'path': '/control', 'query': {'profile': 'openclaw'}, 'timeoutMs': WAIT * 1000})
             return said['controlled'] if isinstance(said.get('controlled'), bool) else None
