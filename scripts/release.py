@@ -654,7 +654,8 @@ UNATTENDED = ('--non-interactive', '--unattended')
 # same file): one JSON object {tried, outcome: current|busy|failed, step, current_at, install_pending}. current_at is
 # when this checkout was last on the newest signed release, fully installed; a failure keeps the one before.
 # install_pending: git moved to a signed release whose ./install.sh has not gone through yet, so the next run installs
-# it again in full (not only a waiting bridge) and only then counts as current. Steps: fetch, verify, move, install, bridge.
+# it again in full (not only a waiting bridge) and only then counts as current. Steps: fetch, verify, move, install, bridge;
+# part: which part of the install failed (machine/update_watch.py INSTALL_PARTS).
 STATE = 'machine-update'
 
 
@@ -667,9 +668,10 @@ def read_update():
     return state if isinstance(state, dict) else {}
 
 
-def note_update(outcome, step='', pending=None):
-    """Writes how this run went (STATE). `pending`: whether a moved-to release still needs its full install (None keeps
-    what was there; a current run clears it). Never stops an update: a folder it cannot write only goes unnoted."""
+def note_update(outcome, step='', pending=None, part=''):
+    """Writes how this run went (STATE); `part`: which part of a failed install. `pending`: whether a moved-to release
+    still needs its full install (None keeps what was there; a current run clears it). Never stops an update: a folder
+    it cannot write only goes unnoted."""
     try:
         path = ROOT / git('rev-parse', '--git-path', STATE).stdout.strip()
         before = read_update()
@@ -677,13 +679,32 @@ def note_update(outcome, step='', pending=None):
         current = stamp if outcome == 'current' else before.get('current_at')
         pending = False if outcome == 'current' else bool(before.get('install_pending')) if pending is None else pending
         path.write_text(json.dumps({'tried': stamp, 'outcome': outcome, 'step': step, 'current_at': current,
-                                    'install_pending': pending}) + '\n')
+                                    'install_pending': pending, **({'part': part} if part else {})}) + '\n')
     except (OSError, SystemExit):
         pass
 
 
+def failed_part(code):
+    """(the part of ./install.sh that ended with this exit code or '', whether the new version never started)."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from machine import update_watch
+    part = update_watch.INSTALL_PARTS.get(code, '')
+    return part, part in update_watch.NOT_STARTED
+
+
+def go_back(before, result):
+    """After an install whose new version never started: the checkout back on the version before it, which still runs, so
+    that never runs with a newer one's files. The next night moves and installs again. False when it stays on the new
+    one, to be installed again: changes of the owner's were set aside on the way, or git would not go back."""
+    if result.parked or git('reset', '--keep', '-q', before, check=False).returncode:
+        return False
+    put_back(result.kept)
+    return True
+
+
 def update(args):
-    step = 'fetch'
+    step, part, pending_now = 'fetch', '', None
     try:
         git('fetch', '--quiet', '--tags', 'origin')
         step = 'verify'
@@ -702,7 +723,8 @@ def update(args):
                 step = 'install'
                 code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED], cwd=ROOT).returncode
                 if code:
-                    raise SystemExit(f'./install.sh failed again (exit {code}) for {tag}.')
+                    part, _ = failed_part(code)
+                    raise SystemExit(f'./install.sh failed again (exit {code}{part and ", " + part}) for {tag}.')
             elif args.install:
                 # A changed bridge that could not go into OpenClaw last time (its memory index was running, or the night
                 # was not quiet) is tried again; with none waiting the installer does nothing.
@@ -720,17 +742,23 @@ def update(args):
             note_update('busy')
             return
         step = 'move'
-        note = moved(tag, move_to(sha))
+        before = git('rev-parse', 'HEAD').stdout.strip()
+        result = move_to(sha)
+        note = moved(tag, result)
         note_update('moved', step, pending=True)  # until its install goes through (a manual update: ./install.sh)
         print(f'Updated to {tag} ({sha[:7]}), signature verified.' + note + ('' if args.install else ' Now run ./install.sh'))
         if args.install:
             step = 'install'
             code = subprocess.run([str(ROOT / 'install.sh'), *UNATTENDED], cwd=ROOT).returncode
             if code:
-                raise SystemExit(f'./install.sh failed (exit {code}) after the update to {tag}.')
+                part, unstarted = failed_part(code)
+                back = unstarted and go_back(before, result)
+                pending_now = False if back else None
+                raise SystemExit(f'./install.sh failed (exit {code}{part and ", " + part}) after the update to {tag}.'
+                                 + (' Back on the version before it; the next run tries again.' if back else ''))
             note_update('current')
     except BaseException:
-        note_update('failed', step)  # the service tells the team (a signature) and the owner (a to-do)
+        note_update('failed', step, pending_now, part)  # the service tells the team (a signature) and the owner (a to-do)
         raise
 
 
