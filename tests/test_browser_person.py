@@ -198,6 +198,17 @@ class TheRunWaits(Base):
         self.view('click')
         self.assertLess(time.monotonic() - began, 0.3)
 
+    def test_a_press_that_was_done_is_not_told_as_not_done(self):
+        """OpenClaw's step: the press, then an empty question to the page, which came in the person's turn."""
+        run = self.run_()
+        run.call(PRESS), run.call(RELEASE)
+        with mock.patch.object(bp, 'HOLD', 0.2):
+            self.view('click')
+            began = time.monotonic()
+            self.assertIn('result', run.call({'method': 'Runtime.evaluate', 'params': {'expression': 'void 0'}}))
+            self.assertLess(time.monotonic() - began, 0.2)
+            self.assertIn('can be done already', run.call(SCRIPT)['error']['message'])
+
     def test_what_waited_is_not_done_once_the_run_is_gone(self):
         run = self.run_()
         self.view('click')

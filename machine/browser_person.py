@@ -26,7 +26,8 @@ MIDWAY = 1
 OLD = 5  # an action without an answer for this long (a script that waits for something) is not waited for
 JUST = 30
 SCRIPTS = 2  # a run's script this short ago can have moved the focus: filling in a field focuses it so, right before the typing
-WAITS = 'The owner is using this browser right now, so this was not done. Try again in a moment, and read the page again first.'
+# The first can come in the middle of a step, after its press went through (an engine looks at the page then): never "not done"
+WAITS = 'The owner is using this browser right now, so it waits. Your last step can be done already: read the page again in a moment, and do only what is still to do.'
 AGAIN = 'Not done: the owner used this browser since you last read the page, and can have changed it or done this already. Read the page again first.'
 
 ACTS = re.compile(r'Input\.|Runtime\.(evaluate|callFunctionOn)$|DOM\.(focus|setFileInputFiles|scrollIntoViewIfNeeded)$|Page\.(navigate|navigateToHistoryEntry|reload|close|'
@@ -34,6 +35,7 @@ ACTS = re.compile(r'Input\.|Runtime\.(evaluate|callFunctionOn)$|DOM\.(focus|setF
 LOOKS = re.compile(r'Runtime\.')  # reads the page, or acts on it: only its script knows. Waits as an action, moves no focus by itself
 MOVES = re.compile(r'Page\.(close|reload|handleJavaScriptDialog)$|Target\.closeTarget$|DOM\.scrollIntoViewIfNeeded$')  # moves no focus
 READS = re.compile(r'ariaSnapshot|machine\.read\(', re.I)  # OpenClaw's snapshot (Playwright's) and our engine's
+NOTHING = 'void 0'  # OpenClaw asks the page this after a press, to see that it still answers; refused, a press that was done looked failed
 SCRIPT = 20000  # a longer message is a library put in the page, whatever words are in it
 PRESSES, LETS_GO = ('mousePressed', 'keyDown', 'rawKeyDown', 'touchStart'), ('mouseReleased', 'keyUp', 'touchEnd', 'touchCancel')
 
@@ -128,6 +130,8 @@ class Turns:
             return None
         params = said.get('params') if isinstance(said.get('params'), dict) else {}
         kind = params.get('type')
+        if method == 'Runtime.evaluate' and params.get('expression') == NOTHING:
+            return None
         with self.change:
             if kind in LETS_GO:  # what was pressed is let go, whoever has the browser
                 self._sent(client, said)
