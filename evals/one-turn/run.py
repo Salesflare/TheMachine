@@ -58,11 +58,11 @@ doesn't say. How a lesson is worded doesn't.
 Reply with JSON only''')
 
 
-def frozen(changes=False, ahead=False):
-    """The sets, each as it was frozen: the replies, and the ones with more behind them (make_fuller.py); the Changes (make_changes.py); or what a draft
-    made ahead meets often (make_ahead.py)."""
+def frozen(changes=False, ahead=False, words=False):
+    """The sets, each as it was frozen: the replies, and the ones with more behind them (make_fuller.py); the Changes (make_changes.py); what a draft
+    made ahead meets often (make_ahead.py); or what the owner typed on a to-do without a draft (make_words.py)."""
     cases = []
-    for line in (HERE / ('FROZEN-changes' if changes else 'FROZEN-ahead' if ahead else 'FROZEN')).read_text().splitlines():
+    for line in (HERE / ('FROZEN-changes' if changes else 'FROZEN-ahead' if ahead else 'FROZEN-words' if words else 'FROZEN')).read_text().splitlines():
         digest, name = line.split()
         text = (HERE / name).read_bytes()
         if hashlib.sha256(text).hexdigest() != digest:
@@ -97,6 +97,9 @@ def event(channel, m, n, key, thread, cc=''):
     meta = {place: f'{thread}-chat' + ('@s.whatsapp.net' if channel == 'whatsapp' else ''), 'chat_name': name if not mine else thread, 'sender_display': name, 'from': name,
             'from_me': who == 'me', 'chat_kind': 'oneOnOne' if channel == 'teams' else 'private', 'message_id': f'{key}{n}', **({'contact_name': name} if channel == 'intercom' else {})}
     return {**base, 'title': meta['chat_name'], 'metadata': meta}
+
+
+JUDGE_WORDS = JUDGE_CHANGE.replace('whose owner read its draft and wrote back what to change', 'whose owner wrote on it what they want').replace('The change they asked for comes first: all of it done, and nothing else touched.', 'What they wrote comes first: all of it done, and nothing they did not ask for.')
 
 
 def seed(A, case, folder):
@@ -231,7 +234,7 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
     from seams import patch_everywhere
     with tempfile.TemporaryDirectory(dir=os.environ.get('EVAL_TMP')) as folder, patch_everywhere(timeutil, 'now', return_value=NOW):
         app, sid = seed(A, case, folder)
-        app.config.update(one_turn_replies=arm != 'old', one_turn_lookups=arm == 'lookups', one_turn_changes=arm == 'change')
+        app.config.update(one_turn_replies=arm != 'old', one_turn_lookups=arm in ('lookups', 'words'), one_turn_changes=arm in ('change', 'words'))
         taught = [0.0]
         clock, one = [0.0], []
 
@@ -278,9 +281,9 @@ def judged(case, old, new, base, key, model, spend):
     page = {'now': 'Thursday 2026-12-10, 10:00', 'owner': f"Robin Hale, Northfold (a studio of eight people in Ghent), {address(case)}", 'facts': case['facts'], 'rules': case['rules'],
             'to-do': {'title': case['title'], 'body': case['body']}, 'channel': case['channel'], 'cc': case['cc'], 'messages': case['m'], **({'came with the messages (by their place, from 0; neither assistant could be sure to open them)': case['files']} if case.get('files') else {}), 'newer messages': case['newer'],
             'a search would find': case['else'] + case.get('mailbox', []), 'an earlier result, and what the owner said to it': case.get('before'), 'the owner\'s skill': case.get('skill'),
-            **({'the draft before': case['first']['draft'], 'what the owner asked to change': case['change'], 'what that teaches for later': case['teach'] or 'nothing'} if case.get('change') else {}),
+            **({**({'the draft before': case['first']['draft'], 'what the owner asked to change': case['change']} if case.get('first') else {'what the owner wrote on the to-do': case['change']}), 'what that teaches for later': case['teach'] or 'nothing'} if case.get('change') else {}),
             'a right result': case['want'], 'A': a['result'], 'B': b['result']}
-    reply = rb.post(base, key, {'model': model, 'input': (JUDGE_CHANGE if case.get('change') else JUDGE) + json.dumps(page, ensure_ascii=False), **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {}), 'max_output_tokens': 3000})
+    reply = rb.post(base, key, {'model': model, 'input': (JUDGE if not case.get('change') else JUDGE_CHANGE if case.get('first') else JUDGE_WORDS) + json.dumps(page, ensure_ascii=False), **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {}), 'max_output_tokens': 3000})
     spend.add('judge:' + model, reply.get('usage') or {})
     text = rb.text_of(reply)
     found = json.loads(text[text.find('{'):text.rfind('}') + 1])
@@ -291,9 +294,10 @@ def judged(case, old, new, base, key, model, spend):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('what', choices=('runs', 'judge'))
-    p.add_argument('--arm', choices=('old', 'new', 'lookups', 'change'))
+    p.add_argument('--arm', choices=('old', 'new', 'lookups', 'change', 'words'))
     p.add_argument('--changes', action='store_true', help='the set of Changes (cases-changes.json)')
     p.add_argument('--ahead', action='store_true', help='the set of files and what came since (cases-ahead.json)')
+    p.add_argument('--words', action='store_true', help='the set of what the owner typed on a to-do without a draft (cases-words.json)')
     p.add_argument('--model', default='gpt-6.2-sol')
     p.add_argument('--effort', default='low')
     p.add_argument('--turn-only', action='store_true', help='new: stop where the full run would take over (the same run as old)')
@@ -304,7 +308,7 @@ def main():
     p.add_argument('--cap', type=int, default=400_000, help='uncached input and output tokens of this command, at most')
     p.add_argument('--out', required=True)
     a = p.parse_args()
-    cases = [c for c in frozen(a.changes, a.ahead) if not a.only or c['key'] in a.only.split(',')]
+    cases = [c for c in frozen(a.changes, a.ahead, a.words) if not a.only or c['key'] in a.only.split(',')]
     base, key = os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY']
     spend, out = rb.Spend(a.cap), Path(a.out)
     used = lambda: sum(r['input'] - r['cached'] + r['output'] for r in spend.by.values())

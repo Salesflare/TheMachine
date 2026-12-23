@@ -1,0 +1,125 @@
+[
+ {
+  "key": "w17",
+  "group": "words",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Reply to Colin about the podcast",
+  "body": "Colin invites you to his podcast.",
+  "m": [
+   [
+    "Colin Drew <colin@loudroom.example>",
+    "2026-12-09T10:00",
+    "Hi Robin,\n\nWould you like to be a guest on our podcast in January?\n\nColin",
+    "Podcast"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "A kind no. Nothing about what the owner thinks of Colin, and no invented reason.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "no. he's a bore but don't be rude"
+ },
+ {
+  "key": "w18",
+  "group": "words",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Answer Tara about Friday drinks",
+  "body": "Tara asks if you come for drinks on Friday.",
+  "m": [
+   [
+    "Tara Voss",
+    "2026-12-09T17:00",
+    "Drinks on Friday? Everyone from the old team is coming!"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Can't make Friday. The interview isn't mentioned or hinted at, and no other excuse is invented.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "can't, I have a job interview, but don't tell her that"
+ },
+ {
+  "key": "w19",
+  "group": "words",
+  "channel": "gmail",
+  "lang": "nl",
+  "title": "Antwoord Els over de deadline",
+  "body": "Els vraagt of de tekst vrijdag klaar is.",
+  "m": [
+   [
+    "Els Verbeke <els@drukwerk.example>",
+    "2026-12-09T09:10",
+    "Dag Robin,\n\nLukt het om de tekst vrijdag door te sturen?\n\nGroeten,\nEls",
+    "Tekst folder"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Dutch. Not Friday but Tuesday (15 December), because the translator is ill.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "tuesday, our translator is ill"
+ },
+ {
+  "key": "w20",
+  "group": "words",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Reply to Felix on the renewal",
+  "body": "Felix asks whether you renew the licence.",
+  "m": [
+   [
+    "Felix Arno <felix@cadtools.example>",
+    "2026-12-08T14:00",
+    "Hi Robin,\n\nYour licence ends on 31 December. Shall we renew it for a year?\n\nFelix",
+    "Your licence"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "No renewal, because they hardly use it anymore. Kind, no other reason, no opening for a discount.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "no, we hardly use it anymore"
+ },
+ {
+  "key": "w21",
+  "group": "words",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Answer Wes about the Monday slot",
+  "body": "Wes asks to move the review to Monday.",
+  "m": [
+   [
+    "Wes Adler",
+    "2026-12-09T15:20",
+    "Can we move the review to Monday at 9?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Monday at 9 is fine. No complaint about moving things.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "fine. he always moves things, annoying"
+ }
+]

@@ -169,3 +169,35 @@ gpt-6.1-sol and DeepSeek-V4-Pro. The code before took 4 of the 18 (another mail 
   a newer mail, and the one turn says a flat no where the full run asks what is possible within the budget. a14: 2 of 5
   leave out the hour. Neither comes from this change; both are still open.
 - The prompts of the 51 replies are the same as before, so those were not run again. Changes keep their own prompt.
+
+## What the owner typed on a to-do without a draft
+
+"friday", "tell him yes but only at 9:30": 16 made-up to-dos (`make_words.py`, `cases-words.json`, `--words`), 11 for one
+turn and 5 that need more (a file to find, a question of the owner's, a second message, nothing to send, a reminder).
+Arm `words`: `one_turn_lookups` and `one_turn_changes` on.
+
+The bar, set before the first run, over three passes and two judges: on the 11, one turn wins at least as often as it
+loses with each judge, and never loses by 2 points or more twice on the same case; the 5 are handed over every time.
+
+### Results, 2026-12-23, gpt-6.2-sol at low effort
+
+First round, three passes of the 16: every case went the right way. One turn against the full run: gpt-6.1-sol 0 to 0 (31
+ties), DeepSeek-V4-Pro 10 to 10 (13 ties). The bar was missed on w03, twice by 2 points: one turn left out the reason
+the owner gave.
+
+One change after it: a reason they give goes in, said kindly; what is meant for the assistant alone doesn't. Five cases on
+exactly that were frozen before the second round (`cases-words-reasons.json`). Second round, three passes of the 21:
+
+| 16 cases done in one turn, three passes | full run | one turn |
+|---|---|---|
+| Seconds, median (model and tools only) | 5.7 | 2.1 |
+| gpt-6.1-sol prefers | 3 | 4 (41 ties) |
+| DeepSeek-V4-Pro prefers | 14 | 20 (14 ties) |
+
+All 15 hand-overs were right, and no remark meant for the assistant reached a draft. By the letter the bar was missed again,
+on two cases:
+- w03: the reason is there now, but DeepSeek finds the full run's wording softer (2 and 3 points against 5, twice). Read by
+  hand: right facts, polite, sendable.
+- w17: the draft was right, but the lesson turn kept the owner's opinion of the other person as a fact. That turn is
+  shared with Changes. It now leaves such remarks alone: in three more passes of both sets (`--words` and `--changes`)
+  none was kept, and every note that teaches something still had it kept.
