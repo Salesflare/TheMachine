@@ -77,7 +77,7 @@ class Brief(unittest.TestCase):
                   mail('work', 1, 'Friend <friend@gmail.com>', 'owner@acme.example'),
                   mail('home', 1, 'Dana Roe <dana@family.example>', 'owner@gmail.com'),  # personal: never shared
                   mail('work', 60, 'Lou <lou@quiet.example>', 'owner@acme.example'),
-                  reply('work', 59, 'lou@quiet.example', 'tq', '<rq@acme.example>'),
+                  *(reply('work', n, 'lou@quiet.example', f'tq{n}', f'<rq{n}@acme.example>') for n in (59, 62, 66)),
                   # noise: a one-off vendor and a receipt nobody ever wrote back to, from addresses that look like people
                   mail('work', 3, 'Robin from Vendor <robin@vendor.example>', 'owner@acme.example', message_id='<pitch@vendor.example>'),
                   mail('work', 2, 'Billing <billing@receipts.example>', 'owner@acme.example', message_id='<receipt@receipts.example>'),
@@ -108,7 +108,6 @@ class Brief(unittest.TestCase):
             db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at,status) VALUES('sx','dx','Reply','',?,'[\"work\"]',?,'rejected')",
                        (json.dumps([cold]), NOW.isoformat()))
             graph.build(db, CONFIG, NOW.isoformat())
-            db.execute("UPDATE graph_nodes SET quiet=1 WHERE id='email:lou@quiet.example'")
             db.execute("INSERT OR REPLACE INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('org:customer.example','org','Customer Co',0.5,1,?)",
                        (json.dumps({'domain': 'customer.example', 'paying': True}),))
         self.relay = FakeRelay()
@@ -150,6 +149,23 @@ class Brief(unittest.TestCase):
         self.assertNotIn('pat@', said)
         self.assertEqual([(m['domain'], len(m['key'])) for m in facts['meetings']], [('client.example', 64)])
         self.assertEqual([q['domain'] for q in facts['quiet']], ['quiet.example'])
+
+    def test_a_private_message_changes_nothing_in_the_facts(self):
+        had = self.facts()
+        node = lambda i: next(dict(r) for r in self.rows('SELECT * FROM graph_nodes') if r['id'] == i)  # noqa: E731
+        self.assertEqual(node('email:lou@quiet.example')['quiet'], 1)
+        private = [reply('home', 1, a, 't' + a, f'<p-{a}>') for a in ('lou@quiet.example', 'robin@vendor.example')]
+        for e in private:
+            self.store.commit_page('home', {}, [e])
+        with self.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, CONFIG, NOW.isoformat())
+        self.assertEqual(node('email:lou@quiet.example')['quiet'], 0)  # in the owner's own Graph they are in touch
+        self.assertEqual(self.facts(), had)
+
+    def rows(self, sql):
+        with self.store.connect() as db:
+            return db.execute(sql).fetchall()
 
     def test_facts_always_fit_what_the_relay_carries(self):
         row = {'org': 'x' * 80, 'domain': 'long-' + 'y' * 50 + '.example', 'count': 9, 'last': '2026-10-19'}

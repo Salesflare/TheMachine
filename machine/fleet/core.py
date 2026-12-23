@@ -734,6 +734,32 @@ def _shared_last(db, node_id, accounts, ok):
     return None
 
 
+def _work_contact(db, node_id, accounts, ok, mine, today):
+    """(whether the owner works with someone, the day they went quiet since or None), from the messages and meetings in the
+    work accounts that may count (ok) alone, newest first and only as many as that takes: a private chat with them
+    never says anything here. Quiet as the Graph has it (machine/graph/people.py): silent far longer than usual."""
+    days, wrote, engaged, now_ = [], set(), False, (today + dt.timedelta(days=1)).isoformat()
+    for row in db.execute(f'SELECT e.id,e.occurred_at,e.account_id,e.kind,e.metadata FROM {NODE_EVENTS} g JOIN events e ON e.id=g.event_id WHERE g.node_id=? '
+                          f'AND e.deleted=0 AND e.account_id IN ({",".join("?" * len(accounts))}) ORDER BY e.occurred_at DESC LIMIT 200', (node_id, *accounts)):
+        if not ok(row):
+            continue
+        took = took_part(row['kind'], json.loads(row['metadata'] or '{}'), mine)
+        engaged = engaged or took
+        if row['occurred_at'] >= now_:
+            continue  # a meeting to come
+        day = dt.date.fromisoformat(row['occurred_at'][:10])
+        if not days or days[-1] != day:
+            days.append(day)
+        if took and row['kind'] != 'calendar.event':
+            wrote.add(day)
+        if engaged and ((today - days[0]).days <= QUIET_MIN_DAYS or len(days) > 8 and len(wrote) > 1):
+            break
+    gaps = sorted((a - b).days for a, b in zip(days[:9], days[1:9]))
+    since = (today - days[0]).days if days else 0
+    quiet = len(gaps) >= 3 and len(wrote) > 1 and max(QUIET_MIN_DAYS, 3 * gaps[len(gaps) // 2]) < since < 365
+    return engaged, days[0].isoformat() if quiet else None
+
+
 def _person(db, address):
     address = address.lower()
     for row in db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND (id=? OR info LIKE ?)", ('email:' + address, '%' + address + '%')):
@@ -1050,12 +1076,18 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
     if not accounts:
         return out
     marks = ','.join('?' * len(accounts))
-    nodes = {}  # person -> their addresses, for someone the owner works with
+    nodes, contact = {}, {}  # person -> their addresses, for someone the owner works with; person -> _work_contact
+
+    def works_with(row):
+        """Someone the owner works with, by what may count here (_work_contact), and no automated sender (_engaged)."""
+        if row['id'] not in contact:
+            contact[row['id']] = _work_contact(db, row['id'], accounts, ok, mine, today) if _engaged(row) else (False, None)
+        return contact[row['id']][0]
 
     def domains(node_id):
         if node_id not in nodes:
             row = db.execute("SELECT * FROM graph_nodes WHERE id=? AND kind='person'", (node_id,)).fetchone()
-            nodes[node_id] = sorted(e for e in _emails(row) if not graph.bulk(e)) if row and _engaged(row) else []
+            nodes[node_id] = sorted(e for e in _emails(row) if not graph.bulk(e)) if row and works_with(row) else []
         return [d for d in sorted({e.rsplit('@', 1)[1] for e in nodes[node_id]}) if _outside(d, internal)]
     known = {}
     cards = db.execute("SELECT event_ids,status FROM suggestions WHERE created_at>=?", ((today - dt.timedelta(days=UNANSWERED_DAYS + 7)).isoformat(),)).fetchall() \
@@ -1075,7 +1107,7 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
             return False
         if address not in personal:
             row = db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND instr(info,?)>0 LIMIT 1", (json.dumps('email:' + address),)).fetchone()
-            personal[address] = bool(row and _engaged(row))
+            personal[address] = bool(row and works_with(row))
         return not personal[address]
 
     def real(address, event_id):
@@ -1085,7 +1117,7 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
             return True
         if address not in known:
             row = db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND instr(info,?)>0 LIMIT 1", (json.dumps('email:' + address),)).fetchone()
-            known[address] = bool(row and _engaged(row))
+            known[address] = bool(row and works_with(row))
         return known[address]
     touched = {}
     for row in db.execute(f"SELECT g.node_id,e.id,e.source_id,e.occurred_at,e.account_id,e.kind,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id "
@@ -1116,10 +1148,9 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
                 for t in active[:THREADS_SHARED]])
         out['touched'].append(item)
     quiet = {}
-    for row in db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND quiet=1 ORDER BY strength DESC LIMIT 200"):
-        last = _work_last(db, row['id'], accounts) if allowed is None else _shared_last(db, row['id'], accounts, ok)
+    for row in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND (signals>=4 OR json_extract(info,'$.history') IS NOT NULL)").fetchall():  # four days of contact
         for domain in domains(row['id'])[:1]:
-            if last and domain not in touched:
+            if (last := contact[row['id']][1]) and domain not in touched:
                 quiet[domain] = max(quiet.get(domain, ''), str(last)[:10])
     recent = (today - dt.timedelta(days=QUIET_MIN_DAYS)).isoformat()  # someone there wrote lately (the Graph's flag lags): not quiet
     quiet = {d: last for d, last in quiet.items() if last <= recent}

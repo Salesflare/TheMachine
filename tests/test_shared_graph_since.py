@@ -1,5 +1,5 @@
 """A Team Graph publish reads again only what could have changed (machine/shared_graph/since.py, docs/shared-graph.md): a round
-with nothing new reads and sends nothing, one where only scores moved puts the new scores on the records it has, and
+with nothing new, or where only the owner's own Graph moved, reads and sends nothing, and
 after any change the team ends up with exactly what a round that reads everything gives, deletes and take-backs too.
 The made-up Fleet and its fake Network are tests/test_shared_graph.py's."""
 import json
@@ -11,7 +11,7 @@ from machine.shared_graph import core as sg
 from machine.shared_graph import apart
 from machine.shared_graph import since
 import test_shared_graph as base  # by module: its test classes run in its own file, not again here
-from test_shared_graph import BODY, FLEET, mail
+from test_shared_graph import BODY, FLEET, HEALTH, mail
 import timeutil
 
 
@@ -95,20 +95,46 @@ class Since(base.SharedGraph):
         self.own.graph_round(force=True)
         self.assertEqual(self.reads(), 0)
 
-    def test_only_scores_moved_the_records_get_the_new_scores_without_reading_again(self):
+    def test_strength_that_moves_in_the_owners_graph_reads_and_sends_nothing(self):
         self.olive_mail()
         self.rounds()
         self.reads()
         with self.own.store.connect() as db:
             db.execute("UPDATE graph_nodes SET strength=strength/3 WHERE kind IN ('person','org')")
-            want = {r[0]: round(r[1], 3) for r in db.execute("SELECT name,strength FROM graph_nodes WHERE kind IN ('person','org')")}
         calls = len(self.net.calls)
         self.rounds()
-        self.assertEqual(self.reads(), 0)
-        self.assertEqual(self.puts(calls), ['delta'])
-        got = {json.loads(r['body'])['name']: json.loads(r['body'])['score'] for r in self.team(self.mem)}
-        self.assertEqual(got, {name: want[name] for name in got})
+        self.assertEqual((self.reads(), self.puts(calls)), (0, []))
         self.same_as_reading_everything()
+
+    def test_a_private_message_with_a_client_changes_nothing_a_teammate_has(self):
+        """Mail in the owner's own mailbox, a private chat merged into the client and a sensitive work thread: each moves how
+        close the two are in the owner's Graph, and nothing the team has moves with it."""
+        self.own.config['accounts'] += [{'id': 'chats', 'service': 'whatsapp', 'boundary': 'personal:chats'}]
+        self.olive_mail()
+        self.rounds()
+        had, calls = self.team_has(), len(self.net.calls)
+        node = lambda: next(dict(r) for r in self.nodes() if r['id'] == 'email:lee@client.example')  # noqa: E731
+        before = node()
+        chat = {'account_id': 'chats', 'source_id': 'wa-1', 'kind': 'whatsapp.message', 'occurred_at': timeutil.now(), 'title': 'Lee', 'body': 'Dinner?', 'deleted': False,
+                'metadata': {'chat_id': '00000000021@s.whatsapp.net', 'sender_id': '00000000021@s.whatsapp.net', 'chat_name': 'Lee Park', 'from': 'Lee Park'}}
+        self.app_same('email:lee@client.example', 'wa:00000000021')
+        self.add(self.own, chat, mail('home', 6, 'Lee Park <lee@client.example>', 'own1@home.example', 'Dinner', 'Shall we eat out?', 0, 't-eat'),
+                 mail('work', 7, 'Lee Park <lee@client.example>', 'own1@acme.example', 'A personal note', HEALTH, 0, 't-health'))
+        self.judge(self.own, ('work-7', 'sensitive', 'Lee wrote about something private'))
+        self.assertGreater(node()['strength'], before['strength'])
+        self.assertIn('wa:00000000021', node()['info'])
+        self.rounds()
+        self.assertEqual((self.team_has(), self.puts(calls)), (had, []))
+        record = next(r for r in (json.loads(r['body']) for r in self.team(self.mem)) if r['t'] == 'person')
+        self.assertGreater(record['score'], 0)
+
+    def nodes(self):
+        with self.own.store.connect() as db:
+            return db.execute('SELECT * FROM graph_nodes').fetchall()
+
+    def app_same(self, a, b):
+        with self.own.store.connect() as db:
+            db.execute('INSERT INTO graph_merges(a,b,same,created_at) VALUES(?,?,1,?)', (a, b, timeutil.now()))
 
     def test_after_each_change_the_team_has_what_reading_everything_gives(self):
         self.olive_mail()
