@@ -8,7 +8,7 @@ import random
 import sqlite3
 import sys
 
-SETTINGS = {'enabled': True, 'model': 'made-up', 'dims': 256}
+SETTINGS = {'enabled': True, 'url': 'http://embed.invalid', 'model': 'made-up', 'dims': 256}
 
 
 def vector(event_id):
@@ -26,6 +26,10 @@ def fill(path):
     missing = db.execute('SELECT e.id,e.version FROM events e LEFT JOIN event_vectors v ON v.event_id=e.id WHERE v.version IS NOT e.version').fetchall()
     db.executemany('INSERT OR REPLACE INTO event_vectors(event_id,version,model,dims,vector) VALUES(?,?,?,?,?)',
                    ((i, version, SETTINGS['model'], SETTINGS['dims'], vector(i)) for i, version in missing))
+    if os.environ.get('GRAPH_GAPS') == '1':  # as while search is catching up: some have none, an old one, or one of another model
+        db.execute('DELETE FROM event_vectors WHERE event_id%7=0')
+        db.execute('UPDATE event_vectors SET version=version-1 WHERE event_id%11=0')
+        db.execute("UPDATE event_vectors SET model='older' WHERE event_id%13=0")
     db.commit()
     db.close()
     return len(missing)

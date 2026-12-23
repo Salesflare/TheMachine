@@ -21,7 +21,8 @@ import stores  # noqa: E402
 
 
 def ran(path, version, now):
-    done = subprocess.run([sys.executable, str(HERE / 'build_once.py'), str(path), version, now], capture_output=True, text=True)
+    here = Path(os.environ['GRAPH_BASE']) if version == 'today' and os.environ.get('GRAPH_BASE') else HERE  # version 'mine': this tree's own build, against another tree's
+    done = subprocess.run([sys.executable, str(here / 'build_once.py'), str(path), 'today' if version == 'mine' else version, now], capture_output=True, text=True)
     if done.returncode:
         raise SystemExit(f'{version} failed:\n' + done.stderr[-3000:])
     return json.loads(done.stdout.strip().splitlines()[-1])

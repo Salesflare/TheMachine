@@ -1,0 +1,8 @@
+after 100 mails  after   n=5 cpu 10.4 (9.9-11.5) s | projects 1.7 (1.5-3.1) s | peak 216.0 (216.0-216.0) MB | projects peak 209.0 (209.0-210.0) | before it 176.0 (176.0-176.0)
+after 100 mails  before  n=5 cpu 12.1 (9.9-13.0) s | projects 2.4 (2.2-4.0) s | peak 364.0 (364.0-365.0) MB | projects peak 364.0 (364.0-365.0) | before it 176.0 (176.0-176.0)
+first build      after   n=5 cpu 13.1 (12.4-13.2) s | projects 3.7 (3.4-3.9) s | peak 215.0 (215.0-215.0) MB | projects peak 209.0 (208.0-209.0) | before it 176.0 (176.0-176.0)
+first build      before  n=5 cpu 13.8 (13.1-14.9) s | projects 4.4 (4.0-4.5) s | peak 361.0 (361.0-361.0) MB | projects peak 361.0 (361.0-361.0) | before it 176.0 (176.0-176.0)
+after 100 mails  after   n=3 cpu 44.8 (42.5-47.8) s | projects 6.9 (6.8-6.9) s | peak 591.0 (590.0-591.0) MB | projects peak 552.0 (551.0-552.0) | before it 442.0 (442.0-444.0)
+after 100 mails  before  n=3 cpu 45.5 (45.1-46.3) s | projects 10.2 (9.7-10.3) s | peak 1389.0 (1389.0-1389.0) MB | projects peak 1389.0 (1389.0-1389.0) | before it 442.0 (441.0-442.0)
+first build      after   n=3 cpu 57.6 (56.2-61.8) s | projects 17.2 (17.1-19.8) s | peak 587.0 (587.0-587.0) MB | projects peak 541.0 (541.0-541.0) | before it 442.0 (442.0-443.0)
+first build      before  n=3 cpu 57.5 (55.8-58.9) s | projects 19.8 (19.2-20.0) s | peak 1389.0 (1389.0-1389.0) MB | projects peak 1389.0 (1389.0-1389.0) | before it 443.0 (441.0-443.0)
