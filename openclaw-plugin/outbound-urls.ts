@@ -85,6 +85,7 @@ function resultUrls(toolName: string, params: any, result: any): string[] {
   toolName = String(toolName || '').replace(/^openclaw_*/, '');
   params = args(params);
   if (!readTool(toolName, params) || result == null) return [];
+  if (toolName === 'assistant_signals' && params?.action === 'preparation_history') return [];  // the model's own earlier calls
   const own = ownUrls(params);
   const asked = [params?.url, params?.targetUrl].find(value => typeof value === 'string');
   const page = typeof result === 'object' ? (result.finalUrl || result.details?.finalUrl || result.url) : undefined;
@@ -108,8 +109,11 @@ function ownUrls(params: any) {
 
 // The run's prompt (the job, its evidence, the owner's words) and its session so far: what people and tools wrote,
 // never the model's own messages or tool calls.
+const OWN = /<earlier-work>[\s\S]*<\/earlier-work>/;  // machine/engine/sessions.py OWN: what the model said and noted in another program
+const told = (value: any) => texts(value).map(text => text.replace(OWN, ' '));
+
 export function notePrompt(session: string, event: any) {
-  const urls: string[] = [...urlsIn([event?.prompt, event?.currentUserMessage])];
+  const urls: string[] = [...urlsIn(told([event?.prompt, event?.currentUserMessage]))];
   const calls = new Map<string, {name: string; args: any}>();
   const messages = Array.isArray(event?.messages) ? event.messages : [];
   for (const message of messages) {
@@ -118,7 +122,7 @@ export function notePrompt(session: string, event: any) {
       if (part?.type === 'toolCall' && part.id) calls.set(String(part.id), {name: String(part.name || ''), args: part.arguments});
   }
   for (const message of messages) {
-    if (message?.role === 'user') urls.push(...urlsIn(message.content));
+    if (message?.role === 'user') urls.push(...urlsIn(told(message.content)));
     if (message?.role === 'toolResult' && !message.isError) {
       const call = calls.get(String(message.toolCallId || ''));
       urls.push(...resultUrls(message.toolName || call?.name, call?.args, {content: message.content, details: message.details}));
