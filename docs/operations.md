@@ -171,6 +171,7 @@ Right after, a second turn reads the first and latest messages with up to 15 of 
   five seconds; Shared Graph tries on its next round. On Linux, these children raise their OOM score when they start
   so the kernel prefers to stop them before the server if the ceiling is reached. OpenClaw commands also run with
   Node's `--max-semi-space-size=2` (added to `NODE_OPTIONS`), which takes about 30% off what they need at most.
+  The program that starts a review has the same flag: 66 MB at most instead of 106.
   On Linux with glibc and under 6 GB of memory in all, the server keeps at most two pools of freed memory for all its
   threads (`machine/freed_memory.py`), decided as it starts. glibc's own limit is eight per processor core, and on a big
   mailbox those pools held more than the server's own data. Bigger computers keep that limit: it answers a little faster.
