@@ -72,7 +72,7 @@ def grouped(rows, local=None):
     return out
 
 
-_identities, KEPT = {}, 20_000  # event id -> (mark, event_key), in this process
+_identities, KEPT = {}, 50_000  # event id -> (mark, event_key), in this process: at most about 15 MB
 
 
 def _identity(db, event_id, kind, stored, at, account, source_id):
