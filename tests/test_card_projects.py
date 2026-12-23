@@ -123,16 +123,16 @@ class CardProjects(unittest.TestCase):
         """The same to-dos as reading every one of them, in the same order, and no more work with more finished ones."""
         with self.store.connect() as db:
             nodes = ['project:' + str(graph.project_id(db, name, T)) for name in ('Paperkite', 'Other deal')]
-            db.executemany("INSERT INTO graph_nodes(id,kind,name,strength,signals,first_at,last_at,info) VALUES(?,'project',?,1,1,?,?,'{}')",
-                           [(nodes[0], 'Paperkite', T, T), (nodes[1], 'Other deal', T, T)])
+            db.executemany("INSERT INTO graph_nodes(id,kind,name,strength,signals,last_at,info) VALUES(?,'project',?,1,1,?,'{}')",
+                           [(nodes[0], 'Paperkite', T), (nodes[1], 'Other deal', T)])
             rnd = random.Random(3)
             db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,?)',
                            [(node, e, T, rnd.random() < .3) for node in nodes for e in rnd.sample(range(1, 200), 60)])
 
             def more(start, count, messages):
                 db.executemany('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,due,project,project_by) '
-                               "VALUES(?1,?1,?1,'',?2,'[]',?3,?4,?5,?6,?7)",
-                               [(f'{n:05}', json.dumps(rnd.sample(messages, rnd.randint(0, 3))), rnd.choice(('pending', 'prepared', 'completed', 'completed', 'rejected')),
+                               "VALUES(?,?,?,'',?,'[]',?,?,?,?,?)",
+                               [(*[f'{n:05}'] * 3, json.dumps(rnd.sample(messages, rnd.randint(0, 3))), rnd.choice(('pending', 'prepared', 'completed', 'completed', 'rejected')),
                                  f'2026-0{rnd.randint(1, 9)}-01T09:00:00+00:00', rnd.choice((None, '2026-10-01')), rnd.choice((None, None, '', 'Paperkite', 'paperKITE', 'Gone')),
                                  rnd.choice((None, None, 'owner'))) for n in range(start, start + count)])
             more(0, 400, range(1, 200))
