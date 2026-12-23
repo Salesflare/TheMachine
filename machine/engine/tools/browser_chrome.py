@@ -650,6 +650,18 @@ class Chrome:
         except Trouble:
             return False
 
+    def shows_file(self, tab):
+        """The kind of file a tab shows instead of a page, like application/pdf; '' for a page."""
+        try:
+            kind = str(self.run(tab, tab.main, tab.session, '() => document.contentType', timeout=3) or '')
+        except Trouble:
+            return ''
+        return '' if re.search(r'html|xml|^text/|json', kind) else kind[:60]
+
+    def keep_file(self, tab):
+        """The file this tab shows as a download, asked for as the page itself would, with its sign-in."""
+        self.run(tab, tab.main, tab.session, "() => { const a = document.createElement('a'); a.href = location.href; a.download = ''; a.click(); }")
+
     def evaluate(self, tab, function, ref=None, timeout=20):
         """The run's own script, in the page itself (not in our world)."""
         if ref is None:

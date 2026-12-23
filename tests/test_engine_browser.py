@@ -344,6 +344,16 @@ class Pages(unittest.TestCase):
         self.assertIn('A download began: report.csv', self.do('download', ref=self.ref('Get the report')))
         self.assertIn('No download began.', self.do('download', ref=self.ref('Add a file')))
 
+    def test_a_pdf_that_a_tab_shows_can_be_kept(self):
+        with mock.patch.object(browser.shutil, 'which', lambda name: None):  # no OpenClaw here: Chrome is told where
+            said = self.open('/paper.pdf')
+        self.assertIn('This tab shows a file, application/pdf', said)
+        kept = re.search(r'A download began: paper.pdf, saved as (\S+)', self.do('download'))
+        self.assertTrue(kept, self.said)
+        self.assertEqual(Path(kept[1]).read_bytes(), engine_pages.PAPER.encode())
+        self.open('/plain')
+        self.assertIn('needs the ref of what to click', self.do('download'))
+
     def test_a_picture(self):
         self.open('/plain')
         self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
