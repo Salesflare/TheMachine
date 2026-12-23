@@ -32,14 +32,14 @@ import re
 import sqlite3
 
 from machine.graph import core as graph
-import own_addresses
+from machine import own_addresses
 from machine import kinds, quotes, reactions, services
 from machine.cards import group_sender
 from machine.sources.android import android_app_shown, android_text_shown
 from machine.sources.slack import slack_plain
 from machine.store import graph_identifiers
 from machine.text import UNREADABLE, _address, intercom_note
-from mail_senders import addresses, chat_named, recipients, relay, shared_address
+from machine.mail_senders import addresses, chat_named, recipients, relay, shared_address
 
 VIEWS =('email', 'chat', 'notification', 'card')
 

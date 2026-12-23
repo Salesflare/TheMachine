@@ -10,7 +10,7 @@ Only a person's identifiers are indexed, the strings json_each reads from them (
 each row's own identifiers, so a row the index finds is still the row the scan found."""
 import sqlite3
 
-import mail_senders
+from machine import mail_senders
 from machine.graph_lookups import people_with as rows  # noqa: F401 (read as graph_identifiers.rows)
 
 TRIGGERS = ('graph_identifiers_insert', 'graph_identifiers_update', 'graph_identifiers_delete')

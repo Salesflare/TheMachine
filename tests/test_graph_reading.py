@@ -56,7 +56,7 @@ class Reading(unittest.TestCase):
         """Each constant field name read from a signal's metadata (m['x'], m.get('x'), 'x' in m) where a build reads
         mail: one of MAIL, or in OTHER, a field only other kinds have."""
         other = {k for k in OTHER.split()}
-        files = [*sorted((ROOT / 'machine/graph').glob('*.py')), ROOT / 'mail_senders.py', ROOT / 'own_addresses.py']
+        files = [*sorted((ROOT / 'machine/graph').glob('*.py')), ROOT / 'machine/mail_senders.py', ROOT / 'machine/own_addresses.py']
         named = {}
         for path in files:
             tree = ast.parse(path.read_text())

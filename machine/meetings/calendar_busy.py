@@ -13,7 +13,7 @@ import datetime as dt
 import json
 import sqlite3
 
-import own_addresses
+from machine import own_addresses
 from machine import names
 
 STALE = dt.timedelta(hours=24)         # a calendar not read for this long: what is on it now isn't known

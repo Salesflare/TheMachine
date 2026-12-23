@@ -226,7 +226,7 @@ def header_meta(headers):
 def own_sites(db, config):
     """The sites of the owner's own domains (their mailboxes' and the company domains they added): mail a list there
     relayed is their team's, and nothing there is ever unsubscribed from."""
-    import own_addresses
+    from machine import own_addresses
     domains = set()
     try:
         domains = own_addresses.detected_domains(db, config) | own_addresses.domains(db)

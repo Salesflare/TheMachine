@@ -31,9 +31,9 @@ import follow_ups
 import help_chat
 import i18n
 from machine.sources import mail_attachments
-import mail_senders
+from machine import mail_senders
 import next_actions
-import own_addresses
+from machine import own_addresses
 from machine.sending import signatures
 import slack_send
 import timeutil

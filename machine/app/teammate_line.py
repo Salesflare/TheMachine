@@ -19,7 +19,7 @@ import datetime as dt
 import json
 
 from machine.graph import core as graph
-import mail_senders
+from machine import mail_senders
 import next_actions
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import lines as shared_graph_lines

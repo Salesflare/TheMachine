@@ -22,7 +22,7 @@ import time
 import ai_access
 import help_chat
 import i18n
-import mail_senders
+from machine import mail_senders
 import model_service
 import next_actions
 import preparation_state

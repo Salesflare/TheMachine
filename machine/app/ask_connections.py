@@ -14,7 +14,7 @@ import re
 
 from machine.graph import core as graph
 import i18n
-import own_addresses
+from machine import own_addresses
 import search_ask
 from machine import names
 from machine.app import connection_state

@@ -45,7 +45,7 @@ from machine.shared_graph.private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS,
                                   item_people, thread_of, unit_of, _kept_conversations)
 from machine.timing import _REQUEST_TIMING
 from machine.fleet import network_crypto as nc
-import own_addresses
+from machine import own_addresses
 from machine.projects import about as project_about
 from machine.shared_graph import kept as shared_graph_kept
 from machine.shared_graph import lines as shared_graph_lines

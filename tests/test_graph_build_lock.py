@@ -174,7 +174,7 @@ class Lock(unittest.TestCase):
         self.assertIsNone(self.node(KIM))
 
     def test_the_setup_writes_nothing_from_signals_read_before_a_removal(self):
-        import own_addresses
+        from machine import own_addresses
         from machine.graph import setup as graph_setup
         from machine.store import core
         self.build()
@@ -347,7 +347,7 @@ class Lock(unittest.TestCase):
             self.assertTrue(asked)
 
     def test_the_owners_word_on_an_address_a_domain_or_a_linked_number_meanwhile_fences_the_build(self):
-        import own_addresses
+        from machine import own_addresses
         for write in ("INSERT OR REPLACE INTO own_address_choices(address,choice,at) VALUES('kim@initech.example','remove','x')",
                       "INSERT OR REPLACE INTO own_domains(domain,at) VALUES('initech.example','x')",
                       lambda other: graph.keep_linked_number(other, '15550100:12@s.whatsapp.net', 'x')):  # a WhatsApp sync

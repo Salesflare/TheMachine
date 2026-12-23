@@ -118,7 +118,7 @@ import re
 import activity_log
 import bounces
 import grant_history
-import mail_senders
+from machine import mail_senders
 from machine import folding, kinds, reactions, services, todo_states
 from machine.store import decision_rows, todo_moves
 from machine.owner_error import OwnerError

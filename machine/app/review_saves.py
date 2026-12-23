@@ -13,7 +13,7 @@ from machine.store.cards import check_bill
 from machine.store import review_saves
 from machine.store import proposals
 from machine.store.review import bulk_kind
-from mail_senders import automated
+from machine.mail_senders import automated
 from machine.store import done_checks, outcomes
 import todo_areas
 

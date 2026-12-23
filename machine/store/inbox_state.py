@@ -159,7 +159,7 @@ def ingest(store, db, event, event_id):
     if event['deleted'] or config.get('inbox') is False:
         return
     from machine.store.review import intercom_admin_ids, owner_wrote
-    import own_addresses
+    from machine import own_addresses
     kind, meta = event['kind'], event['metadata']
     if kind not in inbox_threads.KINDS:
         return

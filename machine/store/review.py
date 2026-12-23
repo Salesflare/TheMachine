@@ -21,7 +21,7 @@ from machine.projects import spread as project_spread
 from machine.config import LOG
 from machine.faults import db_busy
 from machine.mail_quotes import sends_on
-import mail_senders
+from machine import mail_senders
 from machine.meetings import meeting_mail
 import next_actions
 from machine.store.graph_history import live
@@ -32,7 +32,7 @@ from machine.sources.slack import slack_named, slack_named_out
 from machine.store import evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_last_look, review_saves, review_split, review_wait, review_whys, todo_likely
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.text import UNREADABLE, _address, clamp, encoded, mail_people
-import own_addresses
+from machine import own_addresses
 from machine.store import outcomes
 from machine.store import proposals
 from machine.projects import success as project_success
