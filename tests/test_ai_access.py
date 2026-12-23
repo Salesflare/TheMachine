@@ -19,6 +19,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ai_access
+import journal_scrub
 from machine.app import ai_access as ai_app
 from machine.search import embeddings
 from seams import patch_everywhere  # noqa: E402
@@ -2108,7 +2109,7 @@ class Codes(unittest.TestCase):
                      'Verwenden Sie diesen Code zum Anmelden: 482913', 'Utilisez ce code pour vous connecter : 482913',
                      'Your launch code is below. Use it to verify your email.\n482913'):
             self.assertTrue(ai_access.has_code(text), text)
-            self.assertNotIn('913', ai_access.journal_scrub.text(text), 'the run journal scrubs it too')
+            self.assertNotIn('913', journal_scrub.text(text), 'the run journal scrubs it too')
         for text in ('Your booking confirmation code is ABC123', 'Use the room 4512 to meet', 'Order confirmation code: 482913',
                      'Enter the code 4711 on the invoice', 'Use 4711 to confirm your order', 'Use the code 4711 on the invoice',
                      'Gebruik code 4711 bij het afrekenen', 'Your booking code is: 4711',
@@ -2131,7 +2132,7 @@ class Codes(unittest.TestCase):
                      'Building access: use code 4711 at the front door. Log in to the visitor portal'):
             self.assertFalse(ai_access.has_code(text), text)
             code = next(w for w in reversed(text.replace('\n', ' ').split()) if w.isdigit())
-            self.assertIn(code, ai_access.journal_scrub.text(text), 'the run journal keeps it too')
+            self.assertIn(code, journal_scrub.text(text), 'the run journal keeps it too')
         for text in ('Use code 2025 at checkout for 25% off. Not you? Log in to your account',
                      'Use the code 4711 to get 10% off. Manage your account settings.',
                      'Gebruik code 4711 bij je volgende bestelling. Log in op je account.',
@@ -2144,7 +2145,7 @@ class Codes(unittest.TestCase):
                      'Use the code 4711 at the self check-in kiosk',
                      'use code 4711 when you log in to the visitor kiosk'):
             self.assertFalse(ai_access.has_code(text), text)
-            self.assertIn('4711' if '4711' in text else '2025', ai_access.journal_scrub.text(text), 'the run journal keeps it too')
+            self.assertIn('4711' if '4711' in text else '2025', journal_scrub.text(text), 'the run journal keeps it too')
 
     def test_travel_confirmations_stay_readable(self):
         for title, body, code in (('Your flight to Lisbon', 'Your confirmation code is QX7Z29. Check in online.', 'QX7Z29'),
@@ -2152,7 +2153,7 @@ class Codes(unittest.TestCase):
                                   ('Hotel Aurora, 3 nights', 'Hotel Aurora: your confirmation code is 4711. See you Friday.', '4711')):
             self.assertFalse(ai_access.has_code(title, body), body)
             self.assertIn(code, ai_access.readable(body))
-            self.assertIn(code, ai_access.journal_scrub.text(body), 'the run journal keeps it too')
+            self.assertIn(code, journal_scrub.text(body), 'the run journal keeps it too')
 
     def test_a_spaced_meeting_passcode_never_reaches_an_ai(self):
         invite = 'Join Zoom Meeting https://acme.zoom.us/j/81233445566 Meeting ID: 812 3344 5566 Passcode: 482 913'

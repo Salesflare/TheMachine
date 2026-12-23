@@ -38,7 +38,9 @@ import re
 from pathlib import PurePosixPath
 
 import doc_links
+from machine import ai_text
 from machine.search import passages
+import timeutil
 
 MIN_CHARS = 200        # a result shorter than this concludes too little to find
 MIN_SHARED = 2         # asked words a part must hold to count, unless its to-do is on a record asked about
@@ -237,8 +239,7 @@ def search(db, query, limit=3, *, visible=None, records=(), per_doc=passages.PER
 
 
 def _stamp():
-    import ai_access  # noqa: PLC0415 - kept lazy: it loads a lot
-    return ai_access.stamp()
+    return timeutil.stamp()
 
 
 def _names(db, nodes):
@@ -287,8 +288,7 @@ def _account_ids(value):
 
 
 def _untrusted(text, source=SOURCE):
-    import ai_access  # noqa: PLC0415
-    return ai_access.untrusted(text, source)
+    return ai_text.untrusted(text, source)
 
 
 def where(part):
@@ -329,18 +329,17 @@ def _fit(found, room, line_of, how):
     return lines
 
 
-def prep_room(notes):
-    """What a preparation's results may take: what its notes block left of the notes' room, at most PREP_CHARS, so the
+def prep_room(notes, room):
+    """What a preparation's results may take: what its notes block left of the notes' room (room), at most PREP_CHARS, so the
     two together never take more than the notes alone could."""
-    from machine.app.obsidian import PREP_NOTES_CHARS  # noqa: PLC0415
-    return max(0, min(PREP_CHARS, PREP_NOTES_CHARS - len(notes or '')))
+    return max(0, min(PREP_CHARS, room - len(notes or '')))
 
 
 def prep_lines(app, suggestion_id, room):
     """The earlier results that bear on a to-do, for its preparation (recall.py, block results): of to-dos in its one
     area, never its own, the ones on its people or project first, by its title's and messages' words."""
     import todo_areas  # noqa: PLC0415
-    from machine.app.graph_actions import related_query  # noqa: PLC0415
+    from machine.search.embeddings import related_query  # noqa: PLC0415
     if room <= 0:
         return ''
     accounts = app.config.get('accounts', [])

@@ -42,8 +42,8 @@ from machine.ai import events as ai_events
 from machine.fleet import core as fleet
 import grant_history
 import i18n
-import journal_scrub
 from machine import feature_flags, todo_states
+from machine.ai_text import has_code, readable, unmarked, untrusted  # noqa: F401 - the readers of messages ask for them here
 from machine.feature_flags import ON_BY_DEFAULT as ON_BY_DEFAULT
 from machine.ai_press import press_token, pressed, send_pressed, send_token  # noqa: F401 - machine/ai/apps.py asks for them here
 from machine.owner_error import OwnerError
@@ -86,25 +86,6 @@ SERVER = {'name': 'the-machine', 'title': 'The Machine', 'version': '1'}
 PUBLIC_GET = ('/mcp', '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp',
               '/.well-known/oauth-authorization-server', '/.well-known/oauth-authorization-server/mcp')
 PUBLIC_POST = ('/mcp', '/oauth/token', '/oauth/register', '/oauth/revoke')
-# A one-time code or sign-in link in a message never goes out: the rule the chat sources apply when they store one
-# (assistant.whatsapp_event and the like), applied to every message an AI or a family question reads, mail too
-SECURITY_CODE = re.compile(r'(?i)verification code|security code|login code|sign-in code|one.time (?:code|password)|\bOTP\b|'
-                           r'verificatiecode|password reset|reset your password|magic link|sign-in link|login link')
-
-
-def has_code(title, body='', meta=None):
-    """Whether a message carries a one-time code or sign-in link: its source said so when it stored it, its subject or
-    text names one (SECURITY_CODE), or holds one as the journal's scrubber finds them in any language it knows (never a
-    zip, order or promo code: journal_scrub.has_code). Then its subject stays out with its text, as a code is often in
-    it. The one check for every message a connected AI or a family question reads."""
-    text = f"{title or ''}\n{body or ''}"
-    return bool((meta or {}).get('security_code_omitted')) or bool(SECURITY_CODE.search(text)) or journal_scrub.has_code(text)
-
-
-def readable(text):
-    """A message's subject or text as an AI may read it when it holds no one-time code (has_code): a meeting's
-    passcode next to its Meeting ID or link replaced, the invite otherwise as written."""
-    return journal_scrub.without_meeting_passcodes(text)
 AUTHORIZE = '/oauth/authorize'
 # Known AIs by where they send the owner back: shown by name on the consent page. Anything else shows as unverified.
 KNOWN = (('claude.ai', 'Claude'), ('claude.com', 'Claude'), ('chatgpt.com', 'ChatGPT'), ('chat.openai.com', 'ChatGPT'),
@@ -610,27 +591,6 @@ FLAGGED['list_linkedin_sequences'] = FLAGGED['add_to_linkedin_sequence'] = 'link
 FLAGGED_WORDS['add_to_linkedin_sequence'] = ('Nothing you add is sent or acted on until the owner does it in The Machine.',
                                              'Nothing you add is sent or acted on until the owner does it in The Machine, '
                                              'except LinkedIn sequences the owner approved once.')
-_MARKER = re.compile(r'<(\s*(?:/\s*)?untrusted)', re.I)
-
-
-def untrusted(text, source):
-    """Text that came from other people, or was written from what they sent, marked as such for the AI: inside
-    <untrusted source="..."> and </untrusted>. A marker in the text itself is escaped, so it can't close the block or
-    open one of its own. source is one of ours (a channel, messages, team, web), never taken from the text."""
-    text = str(text or '')
-    if not text:
-        return text
-    return f'<untrusted source="{source}">' + _MARKER.sub(r'&lt;\1', text) + '</untrusted>'
-
-
-_MARKED = re.compile(r'<untrusted source="[a-z_.-]*">(.*?)</untrusted>', re.S)
-_ESCAPED = re.compile(r'&lt;(\s*(?:/\s*)?untrusted)', re.I)
-
-
-def unmarked(text):
-    """untrusted's text back as it was, for the owner's own eyes or ears (Siri, machine/app/siri.py), never a model."""
-    return _MARKED.sub(lambda m: _ESCAPED.sub(r'<\1', m.group(1)), str(text or ''))
-
 
 # ------------------------------------------------------------------ a call's arguments
 
