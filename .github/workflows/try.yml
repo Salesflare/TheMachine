@@ -67,5 +67,7 @@ jobs:
           THE_MACHINE_TEST_LOAD: '2'
           FILES: ${{ inputs.files }}
         run: |
+          # temporary files in memory, as in ci.yml: the disk is the slow part
+          if [ -w /dev/shm ]; then TMPDIR=$(mktemp -d /dev/shm/tests.XXXXXX); export TMPDIR; trap 'rm -rf "$TMPDIR"' EXIT; fi
           read -ra files <<< "$FILES"
           python3 scripts/test.py "${files[@]}"
