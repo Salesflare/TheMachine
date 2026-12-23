@@ -37,10 +37,12 @@ from machine.timing import round_connections
 
 SIDE_BY_SIDE = ('rules', 'facts', 'retained', 'related', 'notes', 'files')  # and the Fleet's lines, read fresh each time
 READY = SIDE_BY_SIDE
+NOTED = frozenset(('rules', 'facts', 'retained'))  # picked by the owner's latest words on the to-do too: read again after new ones
 FILES_WAIT = 1.5       # seconds a start still waits for the search in email files, once it has the rest
 FILES_LATE = ('\n\nThe files attached to email were not searched for this start. When one may hold what you need, find its email with '
               'events (a query) and read the file with mail_attachment.')
 READY_SECONDS = 600
+JOIN_WAIT = 3.0        # seconds a start waits for a part that was being read ahead already: that one lets searches go first
 READY_KEPT = 12        # to-dos kept ready at once
 LISTED_CORES = 5       # from this many cores on, also what is only on screen
 
@@ -63,12 +65,12 @@ class PrepContextApp:
         """The memory a start reads (recall, purpose preparation), its slow parts under way already: ready ones as they
         were read, the others in `pool`."""
         memory = recall(self, 'preparation', {'todo': suggestion_id}, budget)
-        kept = self.ready_parts(suggestion_id)
+        kept, doing = self.ready_parts(suggestion_id), self.ready_doing(suggestion_id)
         for block in SIDE_BY_SIDE + (('team',) if getattr(self, 'fleet', None) else ()):
             if block in kept:
                 memory.ahead(block, lambda part=kept[block]: part)
             else:
-                part = pool.submit(self._read_part, memory, block)
+                part = pool.submit(self._joined, doing[block], memory, block) if block in doing else pool.submit(self._read_part, memory, block)
                 memory.ahead(block, functools.partial(self._files_in_time, part) if block == 'files' else part.result)
         return memory
 
@@ -78,6 +80,15 @@ class PrepContextApp:
         # the embedding server
         with round_connections(), embeddings.preparing():
             return memory.pick(block)
+
+    @classmethod
+    def _joined(cls, part, memory, block):
+        """The part being read ahead when the press came, or read here after all when that failed or takes long."""
+        try:
+            found = part.result(JOIN_WAIT)
+        except concurrent.futures.TimeoutError:
+            found = None
+        return found if found is not None else cls._read_part(memory, block)
 
     @staticmethod
     def _files_in_time(part):
@@ -140,11 +151,18 @@ class PrepContextApp:
 
     def make_ready(self, suggestion_id):
         """Read the slow parts of this to-do's start now, one after the other, unless they are ready already."""
-        self.programs_ready()
-        key = self.ready_key(suggestion_id)
-        if not key or len(self.ready_parts(suggestion_id)) == len(READY):
+        programs = threading.Thread(target=self.programs_ready, name='todo-programs', daemon=True)
+        programs.start()  # beside the parts: they mostly wait for a program
+        try:
+            return self._make_ready(suggestion_id)
+        finally:
+            programs.join(READY_SECONDS)
+
+    def _make_ready(self, suggestion_id):
+        key, kept = self.ready_key(suggestion_id), self.ready_parts(suggestion_id)
+        if not key or len(kept) == len(READY):
             return False
-        ready, entry = self._ready(), {'key': key, 'at': time.monotonic(), 'parts': {}}
+        ready, entry = self._ready(), {'key': key, 'note': self.ready_note(suggestion_id), 'at': time.monotonic(), 'parts': {}, 'doing': {}, 'pressed': False, 'style': None}
         with ready['lock']:
             ready['kept'][suggestion_id] = entry
             ready['kept'].move_to_end(suggestion_id)
@@ -155,18 +173,60 @@ class PrepContextApp:
             for block in READY:
                 if getattr(self, 'stop', None) and self.stop.is_set():
                     break
-                with embeddings.watched() as failures:
-                    out, items = memory.pick(block)
-                if failures:  # the embedding server was down or busy: found by words only, so read again at the press
-                    continue
-                entry['parts'][block] = (out, items, self.message_versions(items))
+                part = concurrent.futures.Future()
+                with ready['lock']:
+                    if entry['pressed']:  # its Do it reads the rest itself, side by side
+                        break
+                    entry['doing'] = {block: part}
+                found = None
+                try:
+                    with embeddings.watched() as failures:
+                        out, items = memory.pick(block)
+                    if not failures:  # else the embedding server was down or busy: found by words only, so read again at the press
+                        found = out, items
+                        entry['parts'][block] = (out, items, self.message_versions(items))
+                finally:
+                    part.set_result(found)
+            else:
+                if not entry['pressed']:
+                    stamp = self.style_stamp()
+                    entry['style'] = (stamp, self.store.style_text(suggestion_id))
         return True
+
+    def ready_doing(self, suggestion_id):
+        """{block: its future} of the part being read ahead right now, for the press that came meanwhile. The ones after
+        it are that press's own."""
+        ready = self._ready()
+        with ready['lock']:
+            entry = ready['kept'].get(suggestion_id)
+            if not entry:
+                return {}
+            entry['pressed'], doing = True, dict(entry['doing'])
+        try:
+            if not doing or entry['key'] != self.ready_key(suggestion_id):
+                return {}
+            return {b: part for b, part in doing.items() if b not in NOTED or entry['note'] == self.ready_note(suggestion_id)}
+        except (sqlite3.Error, ValueError):
+            return {}
+
+    def ready_style(self, suggestion_id):
+        """How the owner writes on this to-do's channel, read ahead; None when it wasn't or a voice or an edit is newer."""
+        ready = self._ready()
+        with ready['lock']:
+            entry = ready['kept'].get(suggestion_id)
+            style = entry and entry['style']
+        if not style or time.monotonic() - entry['at'] > READY_SECONDS or entry['key'] != self.ready_key(suggestion_id):
+            return None
+        return style[1] if style[0] == self.style_stamp() else None
+
+    def style_stamp(self):
+        with self.store.connect() as db:
+            return repr([[v['channel'], v['text']] for v in self.store.voices(db)]), db.execute('SELECT count(*),max(rowid) FROM draft_edits').fetchone()[:]
 
     def programs_ready(self):
         """What every start says that programs answer (GitHub, docs, calendars) or a month of calls does (tool servers):
         asked as the service starts and as a to-do is opened, also when its own parts are ready already, so the press finds an answer."""
-        github_route.access(self.config, told=True)
-        for ask in (lambda: doc_write_prompt(self.config), lambda: calendar_prompt(self.config), self.servers_ready):
+        for ask in (lambda: github_route.access(self.config, told=True), lambda: doc_write_prompt(self.config), lambda: calendar_prompt(self.config), self.servers_ready):
             try:
                 ask()
             except Exception as error:  # noqa: BLE001 - the start asks itself then
@@ -186,7 +246,8 @@ class PrepContextApp:
                     if ready['kept'].get(suggestion_id) is entry:
                         del ready['kept'][suggestion_id]
                 return {}
-            return {block: (out, list(items)) for block, (out, items, seen) in parts.items() if self.message_versions(items) == seen}
+            same = entry['note'] == self.ready_note(suggestion_id)
+            return {block: (out, list(items)) for block, (out, items, seen) in parts.items() if (same or block not in NOTED) and self.message_versions(items) == seen}
         except (sqlite3.Error, ValueError, KeyError):
             return {}
 
@@ -204,12 +265,17 @@ class PrepContextApp:
                               (suggestion_id,)).fetchone()
             if not card:
                 return None
-            note = db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND feedback!='' ORDER BY created_at DESC LIMIT 1", (suggestion_id,)).fetchone()
             learned = hashlib.sha256()
             for row in db.execute('SELECT * FROM facts ORDER BY id'):
                 learned.update(repr([row[k] for k in row.keys() if k != 'used_at']).encode())
         accounts = [[a.get('id'), a.get('service'), a.get('boundary')] for a in self.config.get('accounts') or ()]
-        return hashlib.sha256(repr([list(card), note and note[0], learned.hexdigest(), accounts, self.store.exclusions]).encode()).hexdigest()
+        return hashlib.sha256(repr([list(card), learned.hexdigest(), accounts, self.store.exclusions]).encode()).hexdigest()
+
+    def ready_note(self, suggestion_id):
+        """The owner's latest words on the to-do, by id."""
+        with self.store.connect() as db:
+            row = db.execute("SELECT id FROM decisions WHERE suggestion_id=? AND feedback!='' ORDER BY created_at DESC LIMIT 1", (suggestion_id,)).fetchone()
+        return row and row[0]
 
 
 def side_by_side(build):

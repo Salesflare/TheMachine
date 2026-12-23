@@ -111,7 +111,6 @@ class Context(unittest.TestCase):
 
     def test_what_changed_since_is_read_again(self):
         changes = {'the to-do': ("UPDATE suggestions SET title='Another title'",),
-                   'the owner\'s note': ("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('n',?,'other','Shorter','dashboard','2026-12-01')", self.sid),
                    'what was learned': ("INSERT INTO facts(text,decision_id,created_at) VALUES('New','d','2026-12-01')",),
                    'a removed fact': ("UPDATE facts SET removed_at='2026-12-02'",)}
         for what, change in changes.items():
@@ -120,6 +119,54 @@ class Context(unittest.TestCase):
                 self.assertIn('related', self.app.ready_parts(self.sid))
                 self.do(*change)
                 self.assertEqual(self.app.ready_parts(self.sid), {})
+
+    def test_new_words_of_the_owner_take_only_what_they_help_pick(self):
+        self.app.make_ready(self.sid)
+        self.do("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('n',?,'other','Shorter','dashboard','2026-12-01')", self.sid)
+        self.assertEqual(set(self.app.ready_parts(self.sid)), set(prep_context.READY) - {'rules', 'facts', 'retained'})
+        self.app.make_ready(self.sid)
+        self.assertEqual(set(self.app.ready_parts(self.sid)), set(prep_context.READY))
+
+    def press(self):
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        sent = []
+        self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+        return sent[0]['message']
+
+    def test_a_press_while_a_part_is_read_ahead_waits_for_that_one(self):
+        reading, go = threading.Event(), threading.Event()
+        read = self.app.related_lines
+        self.app.related_lines = lambda sid: (reading.set(), go.wait(10), read(sid))[-1]
+        ahead = threading.Thread(target=self.app.make_ready, args=(self.sid,))
+        ahead.start(); self.assertTrue(reading.wait(20))
+        threading.Timer(0.3, go.set).start()
+        self.assertIn('RELATED', self.press())
+        ahead.join(20)
+        self.assertEqual(self.reads, [self.sid], 'read once')
+        self.assertNotIn('notes', self.app._ready()['kept'][self.sid]['parts'], 'what comes after it is left to the press')
+
+    def test_one_that_takes_too_long_ahead_is_read_at_the_press(self):
+        reading, go = threading.Event(), threading.Event()
+        read = self.app.related_lines
+        def slow(sid):
+            if not reading.is_set():
+                reading.set(); go.wait(20)
+            return read(sid)
+        self.app.related_lines = slow
+        ahead = threading.Thread(target=self.app.make_ready, args=(self.sid,))
+        ahead.start(); self.assertTrue(reading.wait(20))
+        with patch.object(prep_context, 'JOIN_WAIT', 0.1):
+            self.assertIn('RELATED', self.press())
+        go.set(); ahead.join(20)
+
+    def test_how_the_owner_writes_is_ready_until_a_voice_changes(self):
+        with patch.object(self.store, 'style_text', return_value='STYLE', create=True) as style:
+            self.app.make_ready(self.sid)
+            self.assertEqual(self.app.ready_style(self.sid), 'STYLE')
+            self.assertIn('STYLE', self.press())
+            self.assertEqual(style.call_count, 1)
+        self.do("INSERT INTO voices(channel,text,source,updated_at) VALUES('Email','Short.','owner','2026-12-01')")
+        self.assertIsNone(self.app.ready_style(self.sid))
 
     def test_a_deleted_or_edited_message_takes_its_part_only(self):
         for change in ("UPDATE events SET version=version+1 WHERE id=2", "DELETE FROM events WHERE id=2"):
