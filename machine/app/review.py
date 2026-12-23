@@ -67,7 +67,7 @@ from machine import chatgpt_plan
 from machine import feature_flags
 from machine import night_pause
 from machine import todo_states
-from machine.app import review_loop, review_status
+from machine.app import review_loop, review_notes, review_status
 from timeutil import now
 from machine.owner_error import OwnerError
 from machine.timing import StepCpu, round_connections
@@ -1456,6 +1456,14 @@ class ReviewApp:
                         result['open_todos_here'] = here
                 except (sqlite3.Error, ValueError) as error:  # a review never fails over this context
                     LOG.error('review open to-dos error=%s', type(error).__name__)
+                if feature_flags.on(self.config, review_notes.FLAG):  # the owner's notes that look related, only while there is room
+                    try:
+                        with self.store.connect() as db:
+                            notes = review_notes.block(db, self.config, claim_reply.claim_ids(db, result['analysis_id']), self.store.owner_user_ids)
+                        if notes and len(encoded(result)) + len(encoded(notes)) <= REPLY_CUT - REPLY_RESERVE:
+                            result['owner_notes'] = notes
+                    except Exception as error:  # noqa: BLE001 - a review never fails over this context
+                        LOG.error('review notes error=%s', type(error).__name__)
                 try:  # who wrote the batch, as far as the Graph knows them: only while the reply has room for it
                     memory = recall(self, 'review', {'run': args.get('_review_run'), 'analysis': result['analysis_id']}, REPLY_CUT)
                     senders = memory.fit('sender', len(encoded(result)), REPLY_RESERVE)

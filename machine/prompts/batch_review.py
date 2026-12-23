@@ -112,7 +112,7 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
                      'event_id; when unsure, leave it:\n' + handoffs)
     if teammates:
         rules.append(teammates)
-    context = {k: claim[k] for k in ('projects', 'boards', 'done_when', 'team', 'share_groups', 'open_todos_here', 'senders') if claim.get(k)}
+    context = {k: claim[k] for k in ('projects', 'boards', 'done_when', 'team', 'share_groups', 'open_todos_here', 'owner_notes', 'senders') if claim.get(k)}
     batch = ('\n\n' + '\n\n'.join(rules) if rules else '') + ('\n\nContext for this batch: ' + encoded(context) if context else '') \
         + '\n\nStatus (the owner\'s to-dos): ' + encoded(status) + ('\n\n' + MEETING_RULE if meeting else '') \
         + '\n\nThe batch (' + str(len(views)) + ' messages): ' + encoded(views)
