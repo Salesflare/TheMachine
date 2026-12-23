@@ -90,9 +90,14 @@ def prompt(owner, title, body, targets, blocks, *, facts='', rules='', style='',
         *[b.strip() for b in blocks]) if part and part.strip())
 
 
+CALENDAR = '''- A time you confirm or offer is on a day the owner's calendar below lists, free, and long enough for the whole meeting. Say only whether a time suits, never that or what else is planned then.'''
+
+
 def rules_text(lookups, mailbox=False, calendar=False):
     """The rules; with lookups, the fourth form after the third."""
-    text = RULES.format(more=MORE, done=DONE, draft=DRAFT, end=END, calendar=", or unless the owner's calendar below already settles it" if calendar else '')
+    text = RULES.format(more=MORE, done=DONE, draft=DRAFT, end=END, calendar="; or unless it is about a day the owner's calendar below lists and that settles it" if calendar else '')
+    if calendar:
+        text += '\n' + CALENDAR
     if not lookups:
         return text
     text = text.replace('exactly one of three forms', 'exactly one of four forms').replace(
