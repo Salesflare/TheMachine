@@ -3707,8 +3707,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         return {'on': True, 'waiting': waiting,'reviews': [x for x in ('work', 'personal') if self.review_fleets(x)],
                 'app_address': bool((self.meta('me_sent') or {}).get('app_address'))}  # Settings says it is shared
 
-    def annotate(self, db, suggestions):
-        """Who else is on a card's email, and what the Fleet said about its meeting."""
+    def annotate(self, db, suggestions, kept=False):
+        """Who else is on a card's email, and what the Fleet said about its meeting. kept: annotate_brief's, for the status."""
         claims = {r['suggestion_id']: r for r in db.execute('SELECT * FROM fleet_claims')}
         context = {}
         for r in db.execute("SELECT * FROM fleet_out WHERE context LIKE 'card:%' AND status='answered'"):
@@ -3734,7 +3734,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         self.annotate_reviews(db, suggestions)
         self.annotate_meet(db, suggestions)  # a time another Machine agreed: Book it (machine/fleet/meet.py)
         self.annotate_links(db, suggestions)  # a booking link in the email draft, a time picked on it (meet_link.py)
-        self.annotate_brief(db, suggestions)  # a team brief line on its to-do (machine/fleet/brief_todos.py)
+        self.annotate_brief(db, suggestions, kept)  # a team brief line on its to-do (machine/fleet/brief_todos.py)
 
     def lines(self, suggestion_id):
         """What teammates' Machines said about this card's meeting, for a preparation; who it can be handed to; and the
