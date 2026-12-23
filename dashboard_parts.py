@@ -158,6 +158,7 @@ LAZY = {
     'skillwhen': ('learning-skill-when.css', 'learning-skill-when.js'),  # a skill's Run when, loaded on its press
     'skillupdate': ('learning-skill-update.js',),
     'learning': ('learning-missed.css', 'learning-bring.js', 'learning-share.js', 'learning-missed.js'),
+    'learnfacts': ('learning-facts.js',),  # what was learned, asked for by learnedList; not in 'learning', which is at its budget
     'goals': ('learning-goals.css', 'learning-goals.js'),  # Goals on What I've learned, drawn through goalsBox (machine/routines/goals.py)
     'care': ('learning-care.css', 'learning-care.js'),  # Take care of this from a to-do or a project: its sheet
     'memimport': ('learning-import.css', 'learning-import.js'),
@@ -249,6 +250,7 @@ LAZY_WITH = {
     'lsq': ('connections', 'liwelcome'),
     'lsqform': ('lsq',),  # opened only by a click in the list
     'lsqpeople': ('lsqform', 'lsq'),  # loaded after it (connections-li-seq.js)
+    'learnfacts': ('learning',),  # drawn into learnedList, and opened (learnedShow) once Learning is in
     'goals': ('learning', 'goal'),  # xpOption, xpGoal and xpArgs behind lazyIn('goal') (xpIn); asked for only by learnedList (goalsBox), in the learning part
     'kept': ('compose', 'mailhtml', 'followups'),  # only while their dialogs are open; compose comes with mailhtml (lazyPeer)
     'compose': ('mailhtml', 'kept', 'replyin'),  # mail editing uses its peer; replyRestore is called from replyin

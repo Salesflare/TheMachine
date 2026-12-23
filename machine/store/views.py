@@ -1145,6 +1145,27 @@ class ViewsStore(ConversationStore):
                     card['scope'] = closed[card['id']]['scope']
         return {'cards': cards, 'next': str(offset + limit) if len(rows) > offset + limit else None, 'total': len(rows)}
 
+    def learned(self):
+        """What was learned, by itself: what Learning asks for when it opens (api/learned)."""
+        with self.connect() as db:
+            return self._learned(db, self._merged_notes(db))
+
+    @staticmethod
+    def _merged_notes(db):
+        """{'fact:<id>', 'voice:<channel>', 'skill:<id>': how many notes were condensed into it}"""
+        return {r['merged_into']: r['n'] for r in db.execute('SELECT merged_into,count(*) n FROM facts WHERE merged_into IS NOT NULL GROUP BY 1')}
+
+    @staticmethod
+    def _learned(db, merged):
+        """What was learned, newest first; a condensed one says how many notes it stands for (the owner can undo that)."""
+        about = {}  # who each is about (fact_about), for About <name> with Not about them
+        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL ORDER BY a.created_at,a.node_id'):
+            about.setdefault(r['fact_id'], []).append({'id': r['node_id'], 'name': r['name']})
+        return [{**dict(r), 'merged': merged.get('fact:' + str(r['id']), 0), 'about': about.get(r['id'], [])} for r in
+                db.execute("SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,source,quote,kept_at,"
+                           "CASE WHEN source LIKE 'history:%' THEN substr(decision_id,9,10) END said_on FROM facts WHERE removed_at IS NULL "
+                           'ORDER BY created_at DESC,id DESC')]
+
     def card_snapshot(self, suggestion_id):
         """What a to-do's own status reads (card_status): that card as the status shows it and its decisions, newest
         first, without the rest of the Machine's (snapshot). None for no such to-do."""
@@ -1188,15 +1209,8 @@ class ViewsStore(ConversationStore):
             titles = {r['id']: r['title'] for r in db.execute('SELECT id,title FROM suggestions WHERE id IN (' + ','.join('?' for _ in ids) + ')', ids)} if ids else {}
             for decision in result['decisions']:
                 decision['title'] = titles.get(decision['suggestion_id']) or ''
-            # What was learned, newest first; a condensed one says how many notes it stands for (the owner can undo that).
-            merged = {r['merged_into']: r['n'] for r in db.execute('SELECT merged_into,count(*) n FROM facts WHERE merged_into IS NOT NULL GROUP BY 1')}
-            about = {}  # who each is about (fact_about), for About <name> with Not about them
-            for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL ORDER BY a.created_at,a.node_id'):
-                about.setdefault(r['fact_id'], []).append({'id': r['node_id'], 'name': r['name']})
-            result['facts'] = [{**dict(r), 'merged': merged.get('fact:' + str(r['id']), 0), 'about': about.get(r['id'], [])} for r in
-                               db.execute("SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,source,quote,kept_at,"
-                                          "CASE WHEN source LIKE 'history:%' THEN substr(decision_id,9,10) END said_on FROM facts WHERE removed_at IS NULL "
-                                          'ORDER BY created_at DESC,id DESC')]
+            merged = self._merged_notes(db)
+            result['facts'] = self._learned(db, merged)
             # Facts that ended (past their end day) in the last 30 days, each the owner can bring back.
             month = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=30)).isoformat()
             result['facts_ended'] = [dict(r) for r in db.execute(

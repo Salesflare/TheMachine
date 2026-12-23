@@ -121,7 +121,7 @@ The dashboard opens from the device and then refreshes. Until the first real dat
   - The page never holds the CSRF token: the server leaves it out, and the service worker takes out one an older page still had. The page gets it from `api/session`, and a change waits for it.
   - On each start it first asks the Machine for the page with the copy's ETag and waits up to 1.5 s. A 304 opens the copy. A new page (a release) opens that page and replaces the copy, so a start or reload after an update never shows the old version.
   - Offline, or without an answer in time, it opens the copy at once and the answer replaces it later. The page then sees the new release in `api/status` and loads it as soon as nobody is using it (also in a background window nobody used for 45 s). A new release drops the copy before the page reloads.
-- **The data.** The last to-dos (`api/status`), the open to-do's chat and the Graph's overview and the first page of each list are kept in IndexedDB.
+- **The data.** The last to-dos (`api/status`), what was learned (`api/learned`, asked for after the first list and only when it changed), the open to-do's chat and the Graph's overview and the first page of each list are kept in IndexedDB.
   - Encrypted with AES-GCM under a non-extractable key that never leaves that browser's IndexedDB, each row bound to its name and owner.
   - Keys that look like secrets (`csrf`, `token`, `*_token`, `password`, `*_key` and the like) are removed first.
   - Read-only copies older than 7 days are dropped, one row is at most 3 MB, and read-only copies are trimmed within an 8 MB budget (oldest first). Waiting owner changes, unsent chat drafts and unsent messages are not evicted by that rule; they stay until sent, canceled or signed out.

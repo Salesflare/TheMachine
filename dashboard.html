@@ -2,8 +2,8 @@
 <title>The Machine · To-dos</title>
 <meta name="theme-color" content="#1b1c1f">
 <script>
-// Mobile app (WebView TheMachineApp/<n>) and the Mac App Store desktop app (desktop/src/dash.rs NO_BUY marks
-// the page): nothing that leads to buying shows in them ([data-buy]).
+// Mobile app (WebView TheMachineApp/<n>) and the Mac App Store desktop app (NO_BUY, desktop/src/dash.rs):
+// nothing that leads to buying shows ([data-buy]).
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do on its own (?compact=1#card=<id>, todos-compact.js): nothing shows until that part is in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
@@ -28,7 +28,7 @@ if(window.crypto?.getRandomValues)def(crypto,'randomUUID',()=>{const b=crypto.ge
 const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
 // On Omarchy, the computer's theme (settings-omarchy.js), its copy kept here.
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
-// The theme's colors (#rrggbb only, machine/omarchy.py) onto our tokens (base-tokens.css); null takes them off.
+// Its colors (#rrggbb only, machine/omarchy.py) onto our tokens; null takes them off.
 let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted)s.removeProperty(n);painted=[];delete root.dataset.omarchy;if(!o)return;
  const c=o.colors,fg=c.foreground,bg=c.background,mix=(a,p,b='transparent')=>`color-mix(in srgb,${a} ${p}%,${b})`,
   surface=o.mode==='light'?mix('#fff',60,bg):mix(fg,5,bg),raised=o.mode==='light'?mix('#fff',80,bg):mix(fg,9,bg),sunken=c.dark_background||mix(fg,3,bg),
@@ -363,6 +363,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/learning-kept.js*/
 /*@include dashboard/learning-share.js*/
 /*@include dashboard/learning-missed.js*/
+/*@include dashboard/learning-facts.js*/
 /*@include dashboard/learning-goals.js*/
 /*@include dashboard/todos-experiment.js*/
 /*@include dashboard/learning-care.js*/
