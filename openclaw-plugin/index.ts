@@ -1,4 +1,5 @@
 import { registerAndroidFeed } from './android-feed.ts';
+import { registerPurpose } from './purpose.ts';
 import { registerReviewRecovery, currentReviewRun } from './review-recovery.ts';
 import { registerHeartbeatFailureGate } from './heartbeat-failure-gate.ts';
 import { registerGatewayReplyLink } from './gateway-reply-link.ts';
@@ -216,6 +217,7 @@ export default definePluginEntry({
   register(api: any) {
     registerAndroidFeed(api);
     registerReviewRecovery(api, call);
+    registerPurpose(api, call);
     registerHeartbeatFailureGate(api);
     registerGatewayReplyLink(api, settings);
     registerSecretRedaction(api);
