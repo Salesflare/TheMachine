@@ -1,6 +1,6 @@
 import { registerAndroidFeed } from './android-feed.ts';
 import { registerPurpose } from './purpose.ts';
-import { registerReviewRecovery, currentReviewRun } from './review-recovery.ts';
+import { registerReviewRecovery, currentReviewRun, currentContext } from './review-recovery.ts';
 import { registerHeartbeatFailureGate } from './heartbeat-failure-gate.ts';
 import { registerGatewayReplyLink } from './gateway-reply-link.ts';
 import { registerSecretRedaction } from './secret-redaction.ts';
@@ -243,7 +243,7 @@ export default definePluginEntry({
         const args = {...flat, ...(given && typeof given === 'object' ? given : {})};
         delete args.full;  // whole rows and full status are for the local CLI and dashboard, not size-limited tool results
         // Session and run identity are host-owned; never trust model-supplied labels.
-        delete args._review_session; delete args._review_read; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait; delete args._held; delete args._session; delete args._run; delete args._released_ids;
+        delete args._review_session; delete args._review_read; delete args._review_run; delete args._profile_session; delete args._skills_session; delete args._notes_session; delete args._routine_session; delete args._owner_chat; delete args._prep_run; delete args._wait; delete args._held; delete args._session; delete args._run; delete args._context; delete args._released_ids;
         if (params.action === 'remember_fact' && privateMain) args._owner_chat = true;  // host-owned: this is the owner's own private chat
         if (params.action==='preparation_history') {
           const run=currentReviewRun(key);
@@ -322,6 +322,8 @@ export default definePluginEntry({
           const run = currentReviewRun(key);
           if (run) args._run = run;
         }
+        const context = currentContext(key);  // how long this answer may be for the model the run is on now
+        if (context) args._context = context;
         const answer = await call(params.action, args);
         return { content: [{ type: 'text', text: JSON.stringify(answer) }], ...(toDoRun ? savedReply(params.action, answer) : {}) };
       },

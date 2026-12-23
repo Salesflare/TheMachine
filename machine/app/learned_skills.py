@@ -14,10 +14,9 @@ import model_service
 from machine.skills import learned as learned_skills
 import preparation_state
 from machine.skills import reads as skill_reads
-from machine import cards
+from machine import answer_size, cards
 from machine.app.prep_reads import ALREADY_READ
 from machine.store.review import REVIEW_PAGE_CHARS
-from machine.text import encoded
 from machine.learning import memory_use
 from models import background_model
 import team_learnings
@@ -217,11 +216,11 @@ class LearnedSkillsApp:
                 left.append(skill_reads.describe(r['read']))
                 continue
             new = [v for v in got.get('events') or () if v['id'] not in views]
-            if size + len(encoded(new)) > REVIEW_PAGE_CHARS:  # too long: not shown, so not read
+            if size + answer_size.size(new) > answer_size.room(REVIEW_PAGE_CHARS):  # too long: not shown, so not read
                 self.run_reads.unmark(job, new)
                 left.append(skill_reads.describe(r['read']))
                 continue
-            size += len(encoded(new))
+            size += answer_size.size(new)
             views.update((v['id'], v) for v in new)
             done.append({'read': skill_reads.describe(r['read']), 'event_ids': [v['id'] for v in got.get('events') or ()],
                          **({'already_read': got['already_read']} if got.get('already_read') else {}),
