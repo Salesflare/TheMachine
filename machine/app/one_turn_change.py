@@ -39,6 +39,7 @@ ITS_OWN = {'body', 'revision', 'response_options'}  # the old text's; all else o
 MESSAGES, MESSAGE_CHARS, NOTE_CHARS = 40, 24000, 2000
 PROMPT_CHARS = 60000
 WAIT = 25           # seconds a start that is ready still waits for the turn
+NO_CHANGE = 'not_a_change'
 PENDING = voices.LESSON_PENDING
 LESSON_DAYS, LESSON_TRIES, LESSON_EVERY = 3, 3, 120
 
@@ -80,7 +81,8 @@ class OneTurnChangeApp:
             LOG.warning('change turn not asked error=%s', type(error).__name__)
             return None
         if isinstance(asked, str):
-            self._timed(job['job_id'])['why'] = asked
+            if asked != NO_CHANGE:  # else the reply turn says why it isn't one (one_turn.py)
+                self._timed(job['job_id'])['why'] = asked
             return None
         turn = ChangeTurn()
         self.one_turn_shown[job['job_id']] = ''
@@ -105,12 +107,12 @@ class OneTurnChangeApp:
         """(the owner's note, the draft as it is) or one fixed word for why the full run does this."""
         sid = job['suggestion_id']
         if any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'owner_step', 'ahead')):
-            return 'special'
+            return NO_CHANGE
         with self.store.connect() as db:
             note = db.execute(f"SELECT id,feedback FROM decisions WHERE id=? AND choice='other' AND source IN ({','.join('?' * len(OWNER_SOURCES))})",
                               (job.get('decision_id'), *OWNER_SOURCES)).fetchone()
             if not note or not str(note['feedback'] or '').strip():
-                return 'not_a_change'
+                return NO_CHANGE
             if len(note['feedback']) > NOTE_CHARS:
                 return 'too_long'
             if db.execute('SELECT 1 FROM decision_asks WHERE decision_id=?', (note['id'],)).fetchone():

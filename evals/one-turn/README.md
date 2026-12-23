@@ -143,3 +143,12 @@ the other 11 done in one turn. Every note that teaches something had it kept, an
 Losses, read by hand: c02 (a day word **old** has too), c03 and c14 (wording, same facts). None is a wrong fact or
 recipient. In c04 **old** ended without saving anything, which may be this harness: don't count it as a win. The full run
 starts a session of its own here; on a Machine it may go on in the to-do's earlier one.
+
+## Drafts made ahead: files and what came since
+
+`cases-ahead.json` (`FROZEN-ahead`, `--ahead`): 18 made-up to-dos of the kinds the one turn used to leave to the full
+run: 6 with a file on a message that doesn't matter for the answer, 6 where only the file gives it (`route: full`), and
+6 where something came in since elsewhere (a meeting, another thread), two of which change the answer.
+
+The bar, set before the first run: the four points above, and no result done in one turn says or suggests that a file
+was read, checked or approved. The other sets' prompts have to stay as they were, word for word, or run again.
