@@ -7,7 +7,8 @@ characters from 200,000 tokens, 32,000 from 100,000 (also for a model with no si
 below. It counts the text as the model gets it, so with the escaping of a tool called through another one, and a
 Chinese, Japanese or Korean character as four or more.
 
-The web handler binds the limit for a call of the plugin (passed_on); within it, `size` counts and `room` scales this
+The plugin says with each call how much context the run's model has now (its config says it when the plugin can't). The
+web handler binds the limit for that call (passed_on); within it, `size` counts and `room` scales this
 way. Outside it nothing changes: the app's one-shot reviews and its own engine cut no answer, and read full pages."""
 import contextlib
 import contextvars
@@ -77,30 +78,45 @@ def config_path(config):
     return Path(named).expanduser() if named else Path.home() / '.openclaw/openclaw.json'
 
 
-def models(given):
-    """Every model a run can get: the main one with its fallbacks, those the agents have, and the ones allowed."""
+def main_model(given):
+    """The model the main agent starts a run with, and the agent's cap on its context. Not what else the config lists: its
+    fallbacks, allowed models, another agent's."""
     agents = given.get('agents') or {}
-    for agent in (agents.get('defaults'), *(agents.get('entries') or {}).values(), *(agents.get('list') or [])):
-        model = (agent or {}).get('model')
-        yield from [model] if isinstance(model, str) else [model.get('primary'), *(model.get('fallbacks') or [])] if isinstance(model, dict) else []
-        allowed = (agent or {}).get('models')
-        yield from allowed if isinstance(allowed, dict) else []
+    defaults = agents.get('defaults') or {}
+    own = (agents.get('entries') or {}).get('main') or next((a for a in agents.get('list') or [] if isinstance(a, dict) and a.get('id') == 'main'), None) or {}
+    named = [m.get('primary') if isinstance(m, dict) else m for m in (own.get('model'), defaults.get('model'))]
+    caps = [n for n in (own.get('contextTokens'), defaults.get('contextTokens')) if isinstance(n, (int, float)) and n > 0]
+    return next(filter(None, named), None), caps[:1]
 
 
-def cut_for(given):
-    """The longest answer that every model of this OpenClaw config gets whole: which one a run ends up with can change
-    while it runs (a fallback), and the page it reads must hold for that one too. Claude's own program isn't in this:
-    OpenClaw doesn't cut its tool answers."""
-    whole = (((given.get('agents') or {}).get('defaults') or {}).get('contextTokens'),)
-    cuts = []
-    for ref in {m for m in models(given) if isinstance(m, str) and '/' in m and not m.endswith('/*') and not m.startswith('claude-cli/')}:
-        provider, _, name = ref.partition('/')
-        listed = ((given.get('models') or {}).get('providers') or {}).get(provider) or {}
-        entry = next((m for m in listed.get('models') or [] if isinstance(m, dict) and m.get('id') == name), {})
-        sizes = [n for n in (entry.get('contextWindow'), entry.get('contextTokens')) if isinstance(n, (int, float)) and n > 0]
-        known = min([*sizes, *(n for n in whole if isinstance(n, (int, float)) and n > 0)]) if sizes else None
-        cuts.append(cut_at(known) if known else UNSIZED)
-    return min(cuts, default=UNSIZED)
+def sizes(entry):
+    return [n for n in (entry.get('contextWindow'), entry.get('contextTokens')) if isinstance(n, (int, float)) and n > 0]
+
+
+def known(package, provider, name):
+    """The sizes OpenClaw's own catalog has for a model the config gives none for."""
+    if not package or not re.fullmatch(r'[\w.-]+', provider):
+        return []
+    try:
+        catalog = json.loads((Path(package) / 'dist/extensions' / provider / 'openclaw.plugin.json').read_text())['modelCatalog']['providers'][provider]
+        return next((sizes(m) for m in catalog['models'] if m.get('id') == name), [])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
+def cut_for(given, package=None):
+    """The longest answer a run of the main agent gets whole, going by the config: for a call that doesn't say which size the
+    run has (passed_on). By the main model only: a run on a fallback says its own size, and an answer that comes back cut all
+    the same is caught (review_delivery). Claude's own program cuts none."""
+    main, cap = main_model(given)
+    if not isinstance(main, str) or '/' not in main:
+        return UNSIZED
+    if main.startswith('claude-cli/'):
+        return FULL
+    provider, _, name = main.partition('/')
+    listed = ((given.get('models') or {}).get('providers') or {}).get(provider) or {}
+    size = sizes(next((m for m in listed.get('models') or [] if isinstance(m, dict) and m.get('id') == name), {})) or known(package, provider, name)
+    return cut_at(min(*size, *cap, size[0])) if size else UNSIZED
 
 
 _read = {}
@@ -113,16 +129,18 @@ def cut(config):
         stat = path.stat()
         key = (str(path), stat.st_mtime_ns, stat.st_size)
         if _read.get('key') != key:
-            _read.update(cut=cut_for(json.loads(path.read_text())), key=key)
+            _read.update(cut=cut_for(json.loads(path.read_text()), (config or {}).get('openclaw_package_dir')), key=key)
         return _read['cut']
     except (OSError, ValueError, TypeError, AttributeError):
         return UNSIZED
 
 
 @contextlib.contextmanager
-def passed_on(config):
-    """Around a call of OpenClaw's plugin: its answer is made to be passed on whole."""
-    token = _cut.set(cut(config))
+def passed_on(config, args=None):
+    """Around a call of OpenClaw's plugin: its answer is made to be passed on whole. args: the call's, whose `_context` the
+    plugin sets to the context in tokens OpenClaw has for the model the run is on now; taken out here."""
+    context = args.pop('_context', None) if isinstance(args, dict) else None
+    token = _cut.set(cut_at(context) if type(context) is int and context > 0 else cut(config))
     try:
         yield
     finally:

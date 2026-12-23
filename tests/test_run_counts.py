@@ -4,7 +4,7 @@ import sqlite3
 import unittest
 from zoneinfo import ZoneInfo
 
-import run_record
+from machine.runs import run_record
 from machine import run_counts
 from machine.store import runtime_items
 

@@ -701,7 +701,7 @@ def replay(run_id, same_model=None, fake=False):
     same_model: the small model the Machine's same-item check asks (machine/app/same_item.py; the app sets it on its
     store), metered as route S; without it the writers hold back only the same words."""
     from machine.graph import core as graph
-    import run_stamp
+    from machine.runs import run_stamp
     from machine.prompts.same_item import same_item_answer, same_item_prompt
     run = open_run(run_id)
     check = None

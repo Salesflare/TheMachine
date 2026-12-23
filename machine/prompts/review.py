@@ -153,7 +153,7 @@ LIGHT_STATUS_RULE = ('\nRead status once: in a review it lists every open to-do 
 
 def instructions(who_next=False):
     """The signal review's instructions: the same for every review of a release (fixed text and module constants only),
-    so a run names them by hash and the text is kept once (run_stamp.py, `review.instructions`). who_next: with the parts
+    so a run names them by hash and the text is kept once (machine/runs/run_stamp.py, `review.instructions`). who_next: with the parts
     of the flag review_who_next."""
     decide, key, rule = (DECIDE_EACH, NEXT_KEY, NEXT_RULE) if who_next else ('', '', '')
     stable = f'''This is a signal review started by the personal-assistant service. It is not a chat with the owner and not a preparation task.

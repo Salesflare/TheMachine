@@ -6,8 +6,8 @@ import re
 import sqlite3
 import time
 
-import activity
-import activity_log
+from machine.runs import activity
+from machine.runs import activity_log
 import agent_jobs
 import enrichment
 import error_feed
@@ -58,7 +58,7 @@ def activity_report(db, timezone=None, current=None):
     """Per local day, the last 7 days: plain counts of what the owner did (to-dos shown and opened, Do it, Send,
     sent, Mark done, Not needed, snoozed, chat messages, visits, active hours), for the hosted health report next to
     first_cards_report, and `owner`: the hours the owner last used it and last handled a to-do. Counts and those two
-    dates only, never content (activity.py). With them, `load`: how fast the dashboard opened per
+    dates only, never content (machine/runs/activity.py). With them, `load`: how fast the dashboard opened per
     day and kind, as count, median and p90 (load_speed.py), and `work`: how the background jobs went in the last 24
     hours (machine/work_report.py, for the cloud's daily check). `todo_runs`: how the to-do runs went and what the owner did
     with them, in whole numbers per engine (machine/run_counts.py). `speed`: how fast its own work went per day, and a rough
@@ -353,7 +353,7 @@ class SettingsActionsApp:
             return activity_log.page(db, self.config, kind, cursor, outcome=outcome, actor=actor)
 
     def note_connections(self):
-        """Activity: remember the connections there are now, so one added or removed since shows (activity_log.py).
+        """Activity: remember the connections there are now, so one added or removed since shows (machine/runs/activity_log.py).
         Never stops the service: a failed note only costs that line."""
         try:
             with self.store.connect() as db:

@@ -19,10 +19,10 @@ import clear_pace
 import doc_writes
 import follow_ups
 import gap_note
-from machine.graph import core as graph
+from machine.graph import card_lead, core as graph
 import i18n
 from machine.people import lookalike
-import learning_loop
+from machine.learning import loop as learning_loop
 import locale_prefs
 from machine import mail_senders
 import preparation_state
@@ -57,7 +57,7 @@ from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, coding_chats, groups
-from machine.store import message_delivery, open_drafts
+from machine.store import event_counts, message_delivery, open_drafts
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -77,15 +77,15 @@ from machine.store.review import intercom_admin_ids, own_message, owner_wrote, R
 from machine.text import _address
 import meeting_prep
 import meeting_rehearsal
-import bring_in
-import kept_lessons
-import missed_work
+from machine.learning import bring_in
+from machine.learning import kept_lessons
+from machine.learning import missed_work
 import next_actions
 from machine import feature_flags, linkedin_profile
 from machine import own_addresses
 import priority
 import recurring
-import result_files
+from machine.runs import result_files
 import routine_changes
 from machine.routines import offers as routine_offers
 import shared_connectors
@@ -137,7 +137,7 @@ STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts',
                 'android_inbox', 'android_receipts', 'browser_inbox', 'chat_fast_sessions', 'digest_spend', 'draft_seen', 'email_bounce_cc_scan',
                 'email_bounce_scan', 'error_feed', 'event_passages', 'event_vector_changes', 'event_vector_skips', 'event_vectors',
                 'fact_vectors', 'forgotten_vectors', 'fleet_learn_vectors',
-                'gateway_starts', 'load_speed', 'speed_days', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
+                'gateway_starts', 'load_speed', 'speed_days', 'kinds_held', 'mail_met', 'mail_met_left', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
                 'network_sealed', 'network_taken', 'network_twins', 'person_summary_runs', 'plain_key_pass', 'proposal_evidence', 'record_changes',
                 'action_states', 'outcomes', 'outcome_links', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns', 'action_effects',
                 'recall_files', 'recall_passages', 'recall_vectors', 'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'talk_lines',
@@ -158,6 +158,7 @@ def status_tables(db):
     return sorted(STATUS_NARROW.get(r[0], r[0]) for r in rows if r[0] not in STATUS_QUIET and r[0] != 'data_stamps'
                   and not r[0].startswith('sqlite_') and not str(r[1] or '').upper().startswith('CREATE VIRTUAL')
                   and not r[0].startswith(virtual))
+DELIVERIES_SHOWN = 30  # the deliveries the dashboard's status gets, and each older page of them (deliveries_page)
 DONE_FIRST = 30  # the done to-dos the dashboard's status gets: its Done list's first page (dashboard donePager)
 
 
@@ -228,10 +229,13 @@ def area_hint(db, suggestion, accounts, here, areas=None):
         if not ids:
             return None
         marks = ','.join('?' for _ in ids)
-        rows = db.execute(f"SELECT DISTINCT n.info,o.info org_info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id LEFT JOIN graph_nodes o "
+        rows = db.execute(f"SELECT DISTINCT n.id,n.info,o.info org_info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id LEFT JOIN graph_nodes o "
                           f"ON o.id=json_extract(n.info,'$.org') WHERE g.direct=1 AND n.kind='person' AND g.event_id IN ({marks})", ids).fetchall()
+        away = card_lead.apart(db, ids, suggestion)[0] if rows else ()  # only background to it
         people = []
         for r in rows:
+            if r['id'] in away:
+                continue
             info, org = json.loads(r['info'] or '{}'), json.loads(r['org_info'] or '{}')
             people.append({'side': info.get('side'), 'accounts': info.get('accounts') or [], 'org_domain': org.get('domain')})
     except (sqlite3.Error, ValueError, TypeError):
@@ -575,9 +579,9 @@ def card_reads(db, cards):
 def signal_counts(db, everything, connected):
     """The review's health: {'total', 'pending', 'first_review', 'set_aside'} of the new signals. Left out: what a removed or
     paused source left unchecked (connected: review_wait.connected; everything: without accounts, a tool's own store).
-    Only the unchecked ones are looked at (events_unchecked), the rest are counted: every message moves these numbers,
+    Only the unchecked ones are looked at (events_unchecked), the rest are counted on: every message moves these numbers,
     and a pass over all of them on each status build cost more than the to-dos."""
-    total = db.execute('SELECT count(*) FROM events WHERE history=0').fetchone()[0]
+    total = sum(event_counts.by_account(db)[1].values())
     ours = db.execute('SELECT count(*) unchecked,'
                       f'coalesce(sum(? OR {review_wait.CONNECTED}),0) pending,'
                       f'coalesce(sum(analyzed_version=0 AND (? OR {review_wait.CONNECTED})),0) first_review,'
@@ -741,7 +745,7 @@ class ViewsStore(ConversationStore):
             if candidate.is_relative_to((WORKSPACE/'memory/assistant').resolve()) and candidate.is_file() and candidate.suffix.lower() in ('.md','.txt','.pdf'):
                 files.append({'name':candidate.name,'path':relative})
             elif result_files.missing(WORKSPACE,relative) and candidate.suffix.lower() in ('.md','.txt') and result_files.has(db,suggestion['id'],relative):
-                files.append({'name':candidate.name,'path':relative})  # gone from the workspace: its kept version (result_files.py)
+                files.append({'name':candidate.name,'path':relative})  # gone from the workspace: its kept version (machine/runs/result_files.py)
         ids=json.loads(suggestion['event_ids'])
         ids=ids if pre else browsing_refs.kept(db,ids)  # never the owner's browsing (pre: left out when read)
         originals=[]
@@ -910,7 +914,7 @@ class ViewsStore(ConversationStore):
         return chat_linked_files(db, suggestion_id)
 
     def keep_result_files(self, suggestion_id, job_id, how, config, texts=(), workspace=None):
-        """Keeps the result files a to-do links as records (result_files.py), from the workspace the dashboard serves
+        """Keeps the result files a to-do links as records (machine/runs/result_files.py), from the workspace the dashboard serves
         them from. Never fails the run it is called for. Returns how many versions were kept."""
         return result_files.keep(self.connect, workspace or WORKSPACE, suggestion_id, job_id, now(), how, config, texts)
 
@@ -923,7 +927,7 @@ class ViewsStore(ConversationStore):
             if not suggestion or relative not in linked:
                 raise OwnerError('This result is not linked to that task')
             kept=result_files.missing(WORKSPACE,relative) and result_files.kept(db,suggestion_id,relative)
-        if kept:  # the workspace no longer has it (replaced, moved, deleted): the version kept of it (result_files.py)
+        if kept:  # the workspace no longer has it (replaced, moved, deleted): the version kept of it (machine/runs/result_files.py)
             return result_files.Kept(relative,kept['text'])
         candidate=(WORKSPACE/relative).resolve()
         if not candidate.is_relative_to((WORKSPACE/'memory/assistant').resolve()):
@@ -989,22 +993,21 @@ class ViewsStore(ConversationStore):
             projects = {}  # a project's chip, read once per name
             gaps = gap_note.Lines(db, [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
                                   lambda e: own_message(e, self.owner_user_ids), now())
-            heads = {}
+            resting = set()
             for c in cards:
                 try:
                     ids = json.loads(c.get('event_ids') or '[]')
                 except ValueError:
                     continue
-                if isinstance(ids, list) and ids and isinstance(ids[0], int):
-                    heads[c['id']] = ids[0]
-            firsts = {r['id']: r for r in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
-                                                     (json.dumps(sorted(set(heads.values()))),))} if heads else {}  # who each one's sender is, read once
+                if isinstance(ids, list):
+                    resting.update(i for i in ids[:card_lead.EVIDENCE] if isinstance(i, int))
+            rows = card_lead.evidence(db, resting) if resting else {}  # what each one rests on, read once
             for suggestion in cards:
                 if looks_done(suggestion):  # where it sits in Done, among the closed ones (dashboard doneAt)
                     suggestion['looks_done_at'] = looks_done_at(db, suggestion)
                 try:  # who it's about (its chip, also on a done to-do), and their weight to rank open cards by
                     suggestion['people'], weight = graph.card_people(db, json.loads(suggestion['event_ids'] or '[]'),
-                                                                     first=firsts.get(heads.get(suggestion['id']), {}), unlinked=True)
+                                                                     unlinked=True, card=suggestion, rows=rows)
                     suggestion['source_line'] = lookalike.source_line(suggestion.get('source_line'), suggestion['people'])  # never the borrowed name
                     if suggestion['status'] not in todo_states.CLOSED:
                         suggestion['weight'] = weight
@@ -1013,7 +1016,7 @@ class ViewsStore(ConversationStore):
                 suggestion['source_line'] = source_kind_shown(suggestion.get('source_line'))  # last: its icon and lookalike read the stored word
                 if suggestion['status'] in gap_note.OPEN_STATUSES and suggestion.get('people'):
                     try:  # one short line on what isn't known about them, only where it helps (gap_note.card_gap)
-                        gap = gaps.of(json.loads(suggestion['event_ids'] or '[]'))
+                        gap = gaps.of(suggestion['people'])
                         if gap:
                             suggestion['gap'] = gap
                     except (sqlite3.Error, ValueError, TypeError, KeyError):
@@ -1144,6 +1147,27 @@ class ViewsStore(ConversationStore):
                     card['scope'] = closed[card['id']]['scope']
         return {'cards': cards, 'next': str(offset + limit) if len(rows) > offset + limit else None, 'total': len(rows)}
 
+    def learned(self):
+        """What was learned, by itself: what Learning asks for when it opens (api/learned)."""
+        with self.connect() as db:
+            return self._learned(db, self._merged_notes(db))
+
+    @staticmethod
+    def _merged_notes(db):
+        """{'fact:<id>', 'voice:<channel>', 'skill:<id>': how many notes were condensed into it}"""
+        return {r['merged_into']: r['n'] for r in db.execute('SELECT merged_into,count(*) n FROM facts WHERE merged_into IS NOT NULL GROUP BY 1')}
+
+    @staticmethod
+    def _learned(db, merged):
+        """What was learned, newest first; a condensed one says how many notes it stands for (the owner can undo that)."""
+        about = {}  # who each is about (fact_about), for About <name> with Not about them
+        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL ORDER BY a.created_at,a.node_id'):
+            about.setdefault(r['fact_id'], []).append({'id': r['node_id'], 'name': r['name']})
+        return [{**dict(r), 'merged': merged.get('fact:' + str(r['id']), 0), 'about': about.get(r['id'], [])} for r in
+                db.execute("SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,source,quote,kept_at,"
+                           "CASE WHEN source LIKE 'history:%' THEN substr(decision_id,9,10) END said_on FROM facts WHERE removed_at IS NULL "
+                           'ORDER BY created_at DESC,id DESC')]
+
     def card_snapshot(self, suggestion_id):
         """What a to-do's own status reads (card_status): that card as the status shows it and its decisions, newest
         first, without the rest of the Machine's (snapshot). None for no such to-do."""
@@ -1163,11 +1187,12 @@ class ViewsStore(ConversationStore):
                 self.card_views(db, [card], jobs=jobs)
             return {'suggestions': [card], 'decisions': decisions}
 
-    def snapshot(self, accounts, done=100, lean=False, connectors=True):
+    def snapshot(self, accounts, done=100, lean=False, connectors=True, newest=False):
         """The status. lean: without the dashboard's heaviest parts (promises, recent review runs, the quality report,
         the missed-work audit), for an agent's compact status (compact_status), which never reads them: a review asks
         for it on a busy Machine, where the whole status took longer than the tool's 30 seconds. connectors=False: an
-        empty list for them and no quality report (the dashboard's status makes both apart: connector_views, quality_later)."""
+        empty list for them and no quality report (the dashboard's status makes both apart: connector_views, quality_later).
+        newest: press_parts'."""
         promises = [] if lean else self.promises()
         with self.connect() as db:
             result = {table: [dict(r) for r in db.execute('SELECT ' + what + ' FROM ' + table + ' ORDER BY ' + column + ' DESC LIMIT 100')]
@@ -1186,15 +1211,8 @@ class ViewsStore(ConversationStore):
             titles = {r['id']: r['title'] for r in db.execute('SELECT id,title FROM suggestions WHERE id IN (' + ','.join('?' for _ in ids) + ')', ids)} if ids else {}
             for decision in result['decisions']:
                 decision['title'] = titles.get(decision['suggestion_id']) or ''
-            # What was learned, newest first; a condensed one says how many notes it stands for (the owner can undo that).
-            merged = {r['merged_into']: r['n'] for r in db.execute('SELECT merged_into,count(*) n FROM facts WHERE merged_into IS NOT NULL GROUP BY 1')}
-            about = {}  # who each is about (fact_about), for About <name> with Not about them
-            for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL ORDER BY a.created_at,a.node_id'):
-                about.setdefault(r['fact_id'], []).append({'id': r['node_id'], 'name': r['name']})
-            result['facts'] = [{**dict(r), 'merged': merged.get('fact:' + str(r['id']), 0), 'about': about.get(r['id'], [])} for r in
-                               db.execute("SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,source,quote,kept_at,"
-                                          "CASE WHEN source LIKE 'history:%' THEN substr(decision_id,9,10) END said_on FROM facts WHERE removed_at IS NULL "
-                                          'ORDER BY created_at DESC,id DESC')]
+            merged = self._merged_notes(db)
+            result['facts'] = self._learned(db, merged)
             # Facts that ended (past their end day) in the last 30 days, each the owner can bring back.
             month = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=30)).isoformat()
             result['facts_ended'] = [dict(r) for r in db.execute(
@@ -1217,7 +1235,7 @@ class ViewsStore(ConversationStore):
             recent = self.done_shown([(r['id'], r['closed_at']) for r in closed], done)
             result['suggestions'] = [dict(r) for r in db.execute(f"SELECT * FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)} OR id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC", (json.dumps(list(recent)),))]
             self.listed_cards(db, result['suggestions'], recent, self.card_views)
-            result.update(self.press_parts(db, closed))
+            result.update(self.press_parts(db, closed, newest))
             result['clear_pace'] = clear_pace.seconds(db)  # seconds per action, the owner's own: To-dos' time to clear
             result['areas'] = todo_areas.areas(accounts)  # where a to-do can move (More, Move to)
             try:  # Connections, Disconnected lately (mail_grants.py receipts): one row per account, named (names.py)
@@ -1249,11 +1267,11 @@ class ViewsStore(ConversationStore):
             return result
         if connectors:
             result['quality'] = self.quality_report()
-        result['missed_work'] = missed_work.status(self.connect)  # the weekly missed-work audit (missed_work.py)
-        notes = bring_in.status(self.connect)  # lines of the owner's OpenClaw notes worth keeping (bring_in.py)
+        result['missed_work'] = missed_work.status(self.connect)  # the weekly missed-work audit (machine/learning/missed_work.py)
+        notes = bring_in.status(self.connect)  # lines of the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)
         if notes:  # nothing to bring in: nothing in the status, so nothing on the page
             result['bring_in'] = notes
-        left = kept_lessons.status(self.connect)  # the owner's own lessons that wait after leaving a Work Fleet (kept_lessons.py)
+        left = kept_lessons.status(self.connect)  # the owner's own lessons that wait after leaving a Work Fleet (machine/learning/kept_lessons.py)
         if left:
             result['kept_lessons'] = left
         return result
@@ -1275,14 +1293,38 @@ class ViewsStore(ConversationStore):
             if x['id'] in following:
                 x['follow_up'] = following[x['id']]
 
-    def press_parts(self, db, closed=None):
-        """The status's parts beside the to-dos that say what a press on one did. closed: done_rows, when already read."""
+    def deliveries_page(self, cursor):
+        """The deliveries older than the ones a page has: cursor is the deliveries_next it got them with."""
+        with self.connect() as db:
+            return self._deliveries(db, cursor)
+
+    @staticmethod
+    def _deliveries(db, cursor=''):
+        """DELIVERIES_SHOWN deliveries, the newest or those after a cursor, with their to-do's title; how many there are;
+        and where the next ones start (None: these are the last). By time and row, not by count: one sent meanwhile
+        moves none out of sight."""
+        if cursor:
+            at, _, row = str(cursor).rpartition('|')
+            found = db.execute('SELECT d.rowid row,d.suggestion_id,d.status,d.updated_at,d.error,d.needs_edit,s.title FROM deliveries d '
+                               'LEFT JOIN suggestions s ON s.id=d.suggestion_id WHERE (d.updated_at,d.rowid)<(?,?) '
+                               'ORDER BY d.updated_at DESC,d.rowid DESC LIMIT ?', (at, int(row), DELIVERIES_SHOWN + 1))
+        else:
+            found = db.execute('SELECT d.rowid row,d.suggestion_id,d.status,d.updated_at,d.error,d.needs_edit,s.title FROM deliveries d '
+                               'LEFT JOIN suggestions s ON s.id=d.suggestion_id ORDER BY d.updated_at DESC,d.rowid DESC LIMIT ?', (DELIVERIES_SHOWN + 1,))
+        rows = [dict(r) for r in found]
+        more, rows = len(rows) > DELIVERIES_SHOWN, rows[:DELIVERIES_SHOWN]
+        ends = [f"{r['updated_at']}|{r.pop('row')}" for r in rows]
+        return {'deliveries': rows, 'deliveries_count': db.execute('SELECT count(*) FROM deliveries').fetchone()[0], 'deliveries_next': ends[-1] if more else None}
+
+    def press_parts(self, db, closed=None, newest=False):
+        """The status's parts beside the to-dos that say what a press on one did. closed: done_rows, when already read.
+        newest: the dashboard's: of the deliveries, which are one per to-do ever made, the first page (deliveries_page)."""
         return {
             # How many cards are done or dismissed, per scope: the Done lists' counts; they load the rest a page at a time
             'done_counts': self.done_counts(db, closed),
             'suggestion_counts': {r['status']: r['count'] for r in db.execute('SELECT status,count(*) count FROM suggestions GROUP BY status')},
             # Newest first: the dashboard shows the top few and says when each happened.
-            'deliveries': [dict(r) for r in db.execute('SELECT * FROM deliveries ORDER BY updated_at DESC,rowid DESC')],
+            **(self._deliveries(db) if newest else {'deliveries': [dict(r) for r in db.execute('SELECT * FROM deliveries ORDER BY updated_at DESC,rowid DESC')]}),
             # Follow-ups going out spaced, per board: "Sending 3 of 8…", then "Sent 8" (follow_ups.progress)
             'follow_up_progress': follow_ups.progress(db, now()),
             'recurring_offer': recurring.offer_view(db),  # "Make this a recurring to-do?", once (recurring.py)
@@ -1335,17 +1377,18 @@ class ViewsStore(ConversationStore):
         """Each connection's card on Connections: its sync state, reads and counts. Apart from the rest of the snapshot,
         as these change with each sync round and the rest mostly doesn't (StatusApp.status_kept)."""
         out, chosen = [], history_store.choices(db)
+        everything, signals = event_counts.by_account(db) if accounts else ({}, {})
         for account in accounts:
             row = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
             cutoff = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=24)).isoformat()
             # The card's total is everything kept from this source, history included (docs/help/history.md), from
-            # events_account_time alone; last 24h and not checked stay new signals only, each from the few rows it counts
+            # event_counts; last 24h and not checked stay new signals only, each from the few rows it counts
             # (events_signal_counts from the cutoff on, events_unchecked). Both None for a source without new signals.
-            counts = db.execute('SELECT (SELECT count(*) FROM events WHERE account_id=?1) total,'
-                                'CASE WHEN n.any THEN (SELECT count(*) FROM events INDEXED BY events_unchecked WHERE account_id=?1 AND history=0 AND analyzed_version<version) END pending,'
-                                'CASE WHEN n.any THEN (SELECT count(*) FROM events WHERE account_id=?1 AND history=0 AND ingested_at>=?2) END signals_24h '
-                                'FROM (SELECT EXISTS(SELECT 1 FROM events WHERE account_id=?1 AND history=0) any) n',
-                                (account['id'], cutoff)).fetchone()
+            counts = {'total': everything[account['id']], 'pending': None, 'signals_24h': None}
+            if signals[account['id']]:
+                counts.update(db.execute('SELECT (SELECT count(*) FROM events INDEXED BY events_unchecked WHERE account_id=?1 AND history=0 AND analyzed_version<version) pending,'
+                                         '(SELECT count(*) FROM events WHERE account_id=?1 AND history=0 AND ingested_at>=?2) signals_24h',
+                                         (account['id'], cutoff)).fetchone())
             state = json.loads(row['state']) if row else {}
             channel_health = {}
             if account.get('service') == 'android':

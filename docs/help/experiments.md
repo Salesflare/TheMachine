@@ -3,7 +3,7 @@ title: Experiments
 area: cards
 summary: Test what gets you named more in AI answers. The Machine finds the topics and writes the pages, you start each test, and it tells you honestly what came of it.
 covers: experiments
-code: machine/experiments, goals_app.py, dashboard/todos-experiment.js
+code: machine/experiments, machine/app/goals.py, dashboard/todos-experiment.js
 ---
 A goal can run experiments: small tests of what moves it. Today that works for one kind of goal, being named more often in answers of AI assistants like ChatGPT, with [Rankshift](rankshift.md) or [Trakkr](trakkr.md) connected.
 

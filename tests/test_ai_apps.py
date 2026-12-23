@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import ai_access
 from machine.ai import apps as ai_apps
-import activity_log
+from machine.runs import activity_log
 from unittest.mock import Mock, patch
 
 from pinned import pinned

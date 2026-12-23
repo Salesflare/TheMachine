@@ -610,9 +610,8 @@ def app_clear_step(store, config):
         tags = notify.app_lines(db)
         if not tags:
             return []
-        known = {r[0]: r[1] for r in db.execute('SELECT id,status FROM suggestions WHERE id IN ('
-                                                + ','.join('?' * len(tags)) + ')', tags)}
-        kept = {r[0] for r in db.execute('SELECT id,status,done_report FROM suggestions WHERE id IN (' + ','.join('?' * len(tags)) + ')', tags)
+        known = {r[0]: r[1] for r in db.execute('SELECT id,status FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(tags),))}
+        kept = {r[0] for r in db.execute('SELECT id,status,done_report FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(tags),))
                 if reported(dict(r))}  # its Done report stays until the owner saw it
         gone = [tag for tag in tags if known.get(tag) in APP_GONE and tag not in kept]
         for tag in gone:

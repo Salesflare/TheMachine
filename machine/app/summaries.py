@@ -19,7 +19,7 @@ from machine.people import person_summary
 from machine.projects import about as project_about
 from machine.projects import stall as project_stall
 from machine.routines import templates as routine_templates
-import run_stamp
+from machine.runs import run_stamp
 import timeutil
 from timeutil import now
 
@@ -59,7 +59,7 @@ class SummariesApp:
         asked = dict(zip(('provider', 'model'), swap or (openclaw_model(self.config) or '').partition('/')[::2])) if not stand_in else None
         with self.store.connect() as db:
             run_id = person_summary.start_run(db, len(people), now(), extra=any(p.get('extra') for p in people))
-            run = run_stamp.direct(db, self.config, 'summary', now(), self.store.code_version, asked)  # its lines name this pass (run_stamp.py)
+            run = run_stamp.direct(db, self.config, 'summary', now(), self.store.code_version, asked)  # its lines name this pass (machine/runs/run_stamp.py)
         status, error, written = 'ok', None, 0
         try:
             with self.store.connect() as db:

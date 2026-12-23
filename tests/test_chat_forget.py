@@ -10,8 +10,8 @@ from pathlib import Path
 from seams import patch_everywhere
 
 ROOT = Path(__file__).parent.parent
-import activity_log  # noqa: E402
-import learning_loop  # noqa: E402
+from machine.runs import activity_log  # noqa: E402
+from machine.learning import loop as learning_loop  # noqa: E402
 from machine.app import ask_memory  # noqa: E402
 import machine.actions as machine_actions
 import machine.main as machine_main

@@ -27,7 +27,7 @@ import time
 
 import github_route
 from machine.search import embeddings
-import memory_use
+from machine.learning import memory_use
 from machine.app.recall import recall
 from machine.sources.connectors import doc_write_prompt
 from machine.config import LOG

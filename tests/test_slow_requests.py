@@ -211,6 +211,9 @@ class SlowRequests(unittest.TestCase):
         self.addCleanup(sys.setswitchinterval, before)
         sys.setswitchinterval(0.005)  # Python's own: a request's every database read waited that long beside a busy thread
         self.serve()
+        until = time.monotonic() + 10  # its port is open a moment before
+        while sys.getswitchinterval() > 0.004 and time.monotonic() < until:
+            time.sleep(0.01)
         self.assertAlmostEqual(sys.getswitchinterval(), 0.001)
 
     def test_a_query_stays_out_of_the_log(self):

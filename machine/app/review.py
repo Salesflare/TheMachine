@@ -23,9 +23,9 @@ from machine.projects import org_checks as project_org_checks
 import i18n
 import meeting_prep
 import meeting_titles
-import memory_use
+from machine.learning import memory_use
 import model_check
-import run_stamp
+from machine.runs import run_stamp
 from machine.app import claim_reply
 from machine.app.batch_review import batch_fits, batched_run
 from machine.app.first_look import (
@@ -344,11 +344,11 @@ def fit_events(rows, offset=0, budget=None, starts=None, owner_ids=()):
     return views
 
 
-def event_page(rows, offset=0, row_offset=0, starts=None, owner_ids=(), piece=0):
+def event_page(rows, offset=0, row_offset=0, starts=None, owner_ids=(), piece=0, most=REVIEW_PAGE_CHARS):
     """An explicit continuation, never a silently incomplete list of evidence. piece: how much of its text each message
     gets at least (or all that is left of it); what then doesn't fit is on the next page. Without it, 48 long messages asked
     for together came 9 characters at a time, and a review read on and on until its context was full, and started over (2026-12-23)."""
-    budget, inner = answer_size.room(REVIEW_PAGE_CHARS), answer_size.room(REVIEW_PAGE_CHARS - 4000)
+    budget, inner = min(most, answer_size.room(REVIEW_PAGE_CHARS)), min(most - 4000, answer_size.room(REVIEW_PAGE_CHARS - 4000))
     if offset < 0 or row_offset < 0 or row_offset > len(rows):
         raise ValueError('Use a valid body_offset and row_offset')
     remaining = rows[row_offset:]
@@ -629,8 +629,12 @@ class ReviewApp:
                 if dig or not db.execute("SELECT 1 FROM review_runs WHERE status='ok' LIMIT 1").fetchone():
                     retry = min(retry, FIRST_LOOK_RETRY_SECONDS)
                 # Projects the owner just put on a board are sorted within minutes, with or without new signals
+                # A next step to check gets no review of its own while signals come in: whichever review runs next gets it
+                # (project_next.claim). Every message about a project on a board makes one due, so each used to start a
+                # review within minutes. Alone, it goes once no review ended for steps_gap_seconds
+                quiet = not last or (stamp - dt.datetime.fromisoformat(last['finished_at'])).total_seconds() >= settings.get('steps_gap_seconds', 3600)
                 sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or \
-                    self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
+                    quiet and self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
                 # A new board looks through the history in rounds a few minutes apart, while the model's limits have room
                 backfill_due = not sort_due and self.model_room() and not self.history_paced() and \
                     self.review_look('boards', last, lambda: graph_board_reviews.backfill_due(db, now()))
@@ -743,7 +747,7 @@ class ReviewApp:
                 request['provider'], request['model'] = other.split('/', 1)
                 LOG.info('first look on fallback provider=%s', request['provider'])
             self.store.note_rule_files(RULE_FILES)
-            self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this review gets it (note_history.py)
+            self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this review gets it (machine/runs/note_history.py)
             memory = recall(self, 'review', {'run': run['run_id']}, PROMPT_LIMIT)  # what was learned, as one list of what it read
             parts = dict(preferences=memory.text('history'), facts=memory.text('facts'), slipped=self.store.slipped(run['run_id']),
                          promises=memory.text('promises'), unnamed=self.store.unnamed_text(run['run_id']), roles=self.store.role_text(run['run_id']),
@@ -958,7 +962,7 @@ class ReviewApp:
                     self.review_squeeze = 1.0
                 db.execute('UPDATE review_runs SET status=?,error=?,error_phase=?,last_error=coalesce(?,last_error),last_error_phase=coalesce(?,last_error_phase),error_at=CASE WHEN ? IS NOT NULL THEN ? ELSE error_at END,finished_at=?,updated_at=?,retry_at=NULL,unavailable_since=NULL WHERE run_id=?',
                            (status,None if status == 'ok' else error,None if status == 'ok' else phase,error,phase,error,now(),now(),now(),run['run_id']))
-                # its run's record (run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
+                # its run's record (machine/runs/run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
                 # failed; after the run's end is saved, like the reports below
                 notes.append(lambda: self.review_stamp(run['run_id'], error))
                 # Terminal runtime proof makes its unfinished claim immediately
@@ -1430,7 +1434,8 @@ class ReviewApp:
             if not ids:
                 result['note'] = 'Nothing in those mailboxes matches. Try other words (the person\'s address, part of the subject).'
             return result
-        starts = {}  # where a search matched in a long body
+        starts, most = {}, REVIEW_PAGE_CHARS  # where a search matched in a long body, and how much one answer may hold
+        asked, close = str(args.get('query') or ''), {}  # what was searched, and how close in meaning each message is to it
         if name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None and embeddings.settings(self.config):
             # Meaning and keywords fused, best first; the plain keyword search stays the default.
             # The dashboard waits for it: a slow embedding server falls back to keywords in seconds, not minutes.
@@ -1442,7 +1447,7 @@ class ReviewApp:
                     found, semantic = [(i, None) for i in found], False
             else:
                 found, semantic = self.related(selected, (), str(args['query']), min(int(args.get('limit') or 40), 40), timeout=8 if args.get('full') else 30)
-            order, starts = [i for i, _ in found], embeddings.starts(found)
+            order, starts, close = [i for i, _ in found], embeddings.starts(found), dict(found)
             if semantic:  # the best match by words stays in the first three: a name or place asked is never buried
                 with self.store.connect() as db:
                     order = embeddings.words_lead(order, embeddings.best_word_hits(db, selected, str(args['query']), 1), 3)
@@ -1460,7 +1465,7 @@ class ReviewApp:
                 there = {r['id']: r for r in self.store.events(selected, event_ids=order)} if order else {}
                 found = embeddings.word_passages([there[i] for i in order if i in there], query)[:limit]
                 starts = {event_id: at for event_id, at in found if at}
-                args, room = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
+                args, most = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
             else:
                 starts = {event_id: at for event_id, at in embeddings.word_passages(whole, query) if at}
                 args = {**args, 'query': query}
@@ -1476,6 +1481,10 @@ class ReviewApp:
                 rows = fold_previews(rows)  # a phone's preview of a message found in full shows once, as the message
             # The CLI reads whole rows; agent tool results must stay under OpenClaw's size cut.
             if args.get('full'):
+                if args.get('weigh') and asked.strip():  # the owner's own search: which of them hardly have to do with it
+                    with self.store.connect() as db:
+                        far = embeddings.weak(db, asked, rows, close)
+                    rows = [{**r, 'weak': True} if r['id'] in far else r for r in rows if not (r['id'] in far and embeddings.few_words(asked))]
                 return marked(rows, whole=True, owner=owner_dashboard)
             if args.get('metadata_offset') is not None:
                 if len(args.get('event_ids') or []) != 1 or len(rows) != 1:
@@ -1483,7 +1492,7 @@ class ReviewApp:
                 return metadata_page(rows[0], int(args['metadata_offset']))
             shown, known = read_once(self.run_reads, args, rows, starts)  # a to-do's run: what it read whole already is a note
             result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=starts,
-                                owner_ids=self.store.owner_user_ids, piece=REVIEW_PREVIEW_CHARS if by_id else 0)
+                                owner_ids=self.store.owner_user_ids, piece=REVIEW_PREVIEW_CHARS if by_id else 0, most=most)
             if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})
             if by_id_only:

@@ -942,6 +942,20 @@ QUESTION_WORDS = frozenset((
     'il lo gli le uno di che chi dove quando perché come qual quale è sono mio nostro per '
     'o os as um uma é são quem onde porque como meu nosso com da do'
 ).split())
+RELATED_WORDS = 16  # words of a to-do's own title and its evidence's titles a words-based "Possibly related" asks for
+RELATED_SKIP_WORDS = frozenset({'re', 'fw', 'fwd', 'aw', 'wg', 'tr', 'antw'})  # reply and forward prefixes
+
+
+def related_query(title, titles=()):
+    """The words a words-based "Possibly related" searches for: the to-do's title first, then its evidence's titles,
+    each word once, without a question's filler words (QUESTION_WORDS) and reply or forward prefixes."""
+    words, seen = [], set()
+    for word in re.findall(r'\w+', ' '.join([title or '', *titles])):
+        key = word.casefold()
+        if len(key) > 2 and not key.isdigit() and key not in seen and key not in QUESTION_WORDS and key not in RELATED_SKIP_WORDS:
+            seen.add(key)
+            words.append(word)
+    return ' '.join(words[:RELATED_WORDS])
 
 
 def search_words(query):
@@ -1108,14 +1122,57 @@ def plain_words(text):
     return out
 
 
-def words_share(db, query, ids):
-    """{event_id: how much of what was asked it has, 0 to 1}: each word weighs by how rare it is among the messages, so a
-    name or a code counts and "meeting" hardly does. A word in WORDS_SEEN messages or more is common; they aren't counted on."""
+def words_weigh(db, query):
+    """{word asked: its weight}, by how rare it is among the messages: a name or a code counts and "meeting" hardly does. A word in
+    WORDS_SEEN messages or more is common; they aren't counted on."""
     asked = list(dict.fromkeys(w for word in search_words(query) for w in sorted(plain_words(word))))[:WORDS_ASKED]
     total, weigh = db.execute('SELECT max(id) FROM events').fetchone()[0] or 1, {}
     for w in asked:
         seen = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (message_seal.match(db, [w], ' OR '), WORDS_SEEN)).fetchone()[0]
         weigh[w] = math.log(1 + (max(total - seen, 0) + .5) / (seen + .5))
+    return weigh
+
+
+ABOUT_SHARE, ABOUT_CLOSE = 0.5, 0.55  # a listed message has this much of what was asked, or is this close in meaning: evals/meaning-search/first5.py
+FEW_WORDS = 3  # up to this many words are keywords to look up; more is a sentence, as the palette tells them apart (PAL_SENTENCE)
+
+
+def few_words(query):
+    """Whether a search is a few keywords, not a sentence or a question: by its length alone. Of Japanese or Chinese,
+    written without spaces, three signs count as a word."""
+    text = str(query or '')
+    count = sum(-(-len(run) // 3) for run in UNSPACED.findall(text)) + len(re.findall(r'\w+', UNSPACED.sub(' ', text)))
+    return count <= FEW_WORDS and not re.search(r'[?？¿؟]', text)
+
+
+def weak(db, query, rows, close=None):
+    """The ids among rows (id, title, body, metadata) that hardly have to do with what was searched: less than ABOUT_SHARE of
+    the words asked, each weighing by how rare it is, and not ABOUT_CLOSE in meaning (close: {id: closeness}). The search itself
+    takes a message with any one of the words. Who sent it counts as its words; so does another ending ("invoice",
+    "invoices"), and the last word counts from its first two letters, as it may still be typed."""
+    weigh = words_weigh(db, query)
+    whole, typed = sum(weigh.values()), plain_words((search_words(query) or [''])[-1])
+    if not whole:
+        return set()
+
+    def has(w, words):
+        return w in words or len(w) >= 4 and any(len(v) >= 4 and abs(len(v) - len(w)) <= 3 and (v.startswith(w) or w.startswith(v)) for v in words) \
+            or w in typed and any(v.startswith(w) for v in words)
+    out = set()
+    for r in rows:
+        if (close or {}).get(r['id']) is not None and close[r['id']] >= ABOUT_CLOSE:
+            continue
+        meta = r.get('metadata') if isinstance(r.get('metadata'), dict) else {}
+        words = plain_words(' '.join([r['title'] or '', (r['body'] or '')[:WORDS_READ], *(str(meta.get(k) or '') for k in ('from', 'sender_display', 'chat_name', 'host', 'url'))]))
+        if sum(v for w, v in weigh.items() if has(w, words)) < ABOUT_SHARE * whole:
+            out.add(r['id'])
+    return out
+
+
+def words_share(db, query, ids):
+    """{event_id: how much of what was asked it has, 0 to 1}: each word weighs by how rare it is among the messages
+    (words_weigh)."""
+    weigh = words_weigh(db, query)
     whole = sum(weigh.values())
     if not whole:
         return {}

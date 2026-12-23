@@ -1,20 +1,43 @@
-"""Who a to-do is for: the sender of its main source (its first event, the message the review says the matter is
+"""Who a to-do is about, one rule for its chip, its last-contact line, its area, its project and what Do it reads (about):
+
+- its main source is the first of its events that is somebody's: a message a person wrote, or the meeting that raised it
+  (its first event, or one whose guest the title names). A meeting of the owner's own team is nobody's, and one gives way
+  to a message whose person or chat the title names: a call that only says when never leads "Confirm where to meet Sam".
+  Someone the title names in full goes before anybody it doesn't name, whoever wrote last;
+- it is about the people on that source, on the same thread or chat, whoever wrote the owner another message it rests on,
+  and any other whose name is in the to-do. Someone only on a meeting counts by the title alone: "after your call with
+  Ben" in the text is a time, not a person;
+- everybody else is background: Do it still hears of them as that (graph.context_lines), nothing else names them.
+
+By structure and names only, worked out when read: no word lists, nothing stored, so older to-dos follow it too.
+
+Who comes first: the sender of its main source (its first event, the message the review says the matter is
 about), so a colleague of theirs on copy, or a teammate closer to the owner from a meeting on it, never leads its
 person chip over who asked (graph.card_people). A to-do about a meeting of the owner's own team (several colleagues,
 nobody else) names none of them on its chip, and on a meeting with people from outside a colleague comes after them."""
 import json
+import re
 import sqlite3
+import unicodedata
 
-from machine.graph.core import addresses, relayed, resolve
-from machine import kinds
+from machine import folding, kinds
+from machine.graph.core import MESSAGE_KINDS, addresses, relayed, resolve, thread_key
+from machine.mail_senders import automated, bulk
+from machine.people_names import address_shown, handle_shown
+from machine.sources import phone_chats
 
 MEETINGS = kinds.of(family=kinds.MEETING)
+EVIDENCE = 40  # of a to-do's events, the first this many are judged: one that keeps growing costs the same
 
 
 def lead_identifiers(kind, m):
     """Who a message is from, as graph identifiers: whoever wrote it to the owner, or for the owner's own message whoever
     it went to. Others on it (cc, the rest of a thread or meeting) are not its sender."""
     m = relayed(kind, m)
+    if kind == phone_chats.KIND:
+        c = m.get(phone_chats.KEY) or {}
+        names = [c['maybe'], c['chat']] if c.get('maybe') else [c.get('name') or '']  # one message can't tell which: the one the Graph has
+        return [who for n in names if (who := phone_chats.identifier({**c, 'name': n}))]
     if kind == 'gmail.message' or (m.get('from') and '@' in str(m.get('from'))):
         own = 'SENT' in (m.get('labels') or ()) or m.get('from_me') is True
         return ['email:' + a for _, a in addresses(m.get('to'))] if own else ['email:' + a for _, a in addresses(m.get('from'))[:1]]
@@ -46,6 +69,176 @@ def card_lead(db, event_id, first=None):
         if node and node['kind'] == 'person':
             return node['id']
     return None
+
+
+def evidence(db, ids):
+    """{event id: {'kind', 'metadata': opened, a phone chat read (phone_chats.KEY)}} for these events, in one read."""
+    found = {}
+    try:
+        rows = db.execute("SELECT id,kind,metadata,CASE WHEN kind=? THEN title END title,CASE WHEN kind=? THEN body END body FROM events "
+                          "WHERE id IN (SELECT value FROM json_each(?))", (phone_chats.KIND, phone_chats.KIND, json.dumps(sorted(set(ids)))))
+        for r in rows:
+            try:
+                m = json.loads(r['metadata'] or '{}')
+            except ValueError:
+                m = {}
+            found[r['id']] = {'kind': r['kind'], 'metadata': phone_chats.read(r['kind'], m if isinstance(m, dict) else {}, r['title'], r['body'])}
+    except sqlite3.OperationalError:
+        pass  # a bare graph without the events table
+    return found
+
+
+def chat_name(row):
+    """The name of the chat a phone notification is from, or None."""
+    return ((row or {}).get('metadata') or {}).get(phone_chats.KEY, {}).get('chat')
+
+
+def _wrote(db, row):
+    """Whether a person wrote this message to the owner, or the owner to them, also while the Graph has nobody for it. A
+    Slack id the Graph doesn't know is the owner's own, or a bot's."""
+    kind, m = row['kind'], row['metadata']
+    if m.get('bot_id') or m.get('subtype') == 'bot_message' or automated(m):
+        return False
+    return bool(chat_name(row)) or any(bool(resolve(db, i)) if i.startswith('slack:') else not (i.startswith('email:') and bulk(i[6:]))
+                                       for i in lead_identifiers(kind, m))
+
+
+def _writers(db, row, there):
+    """Who wrote this message to the owner, of the people on it (there): nobody for a meeting, a notice or their own."""
+    m = row['metadata']
+    if (row['kind'] not in (*MESSAGE_KINDS, phone_chats.KIND) or m.get('from_me') is True or 'SENT' in (m.get('labels') or ())
+            or not m.get(phone_chats.KEY, {}).get('said', True) or not _wrote(db, row)):
+        return set()
+    found = {n['id'] for i in lead_identifiers(row['kind'], m) if (n := resolve(db, i))}
+    return found or (set(there) if len(there) == 1 else set())  # a kind whose message names its sender only in the Graph
+
+
+def _thread(row):
+    """What makes two messages one conversation: their thread or chat, a phone notification's by its app and chat name."""
+    chat = row['metadata'].get(phone_chats.KEY)
+    return (chat['app'], phone_chats.fold(chat['chat'])) if chat else thread_key(row['kind'], row['metadata'])[0]
+
+
+def _named(name, text, first_too):
+    """Whether a text has this name as written: whole, or (first_too) by its first name alone."""
+    plain = lambda value: re.findall(r'\w+', folding.ACCENTS.sub('', unicodedata.normalize('NFKD', str(value or ''))))  # noqa: E731
+    said, own = f" {' '.join(plain(text))} ", plain(name)
+    return bool(own) and (f" {' '.join(own)} " in said or first_too and len(own[0]) > 1 and f' {own[0]} ' in said)
+
+
+def in_full(name, title):
+    """Whether the title has this whole name, more than a first name."""
+    return ' ' in str(name or '').strip() and _named(name, title, False)
+
+
+def titled_first(people, card):
+    """A to-do's people with whoever its title names in full first, when it doesn't name the one who leads."""
+    title = words(card)[0]
+    if not people or _named(_shown(people[0]['name']), title, True):
+        return people
+    return sorted(people, key=lambda r: not in_full(_shown(r['name']), title))
+
+
+def _shown(name):
+    return ('@' in str(name or '') and address_shown('email:' + str(name).lower())) or handle_shown(name) or ''
+
+
+def words(card):
+    """(title, the rest of its words) of a to-do; who it waits on is one of them."""
+    try:
+        waits = json.loads(card.get('awaiting') or '{}')
+    except (ValueError, TypeError):
+        waits = {}
+    who = str(waits.get('name') or '') if isinstance(waits, dict) else ''
+    return f"{card.get('title') or ''} . {who}", str(card.get('body') or '')
+
+
+def about(db, ids, links, card, rows=None):
+    """(the people a to-do is not about, the events that are only background, the event its matter came from) for the
+    rule above. links: rows of the people on its events (id, name, info, event_id, direct); card: its
+    title, body and awaiting; rows: evidence() the caller read already."""
+    ids = list(dict.fromkeys(ids))
+    judged = ids[:EVIDENCE]
+    rows = {i: rows[i] for i in judged if i in rows} if rows is not None else evidence(db, judged)
+    if not rows:
+        return set(), set(), None  # a bare graph: nothing to judge by
+    title, body = words(card)
+    on, everyone = {}, {}
+    for r in links:
+        everyone[r['id']] = _shown(r['name'])
+        if r['direct']:
+            on.setdefault(r['event_id'], {})[r['id']] = r
+    firsts = [n.split()[0] for n in everyone.values() if n.split()]
+    alone = {node: bool(n.split()) and firsts.count(n.split()[0]) == 1 for node, n in everyone.items()}  # two Sams: only the full name says which
+
+    raised = next((i for i in judged if i in rows and rows[i]['kind'] != 'owner.card'), None)
+    titled = {i for i in rows if any(_named(everyone[n], title, alone[n]) for n in on.get(i, ())) or _named(chat_name(rows[i]), title, True)}
+
+    def matter(i):
+        """Whether an event is somebody's (the rule's first point)."""
+        if rows[i]['kind'] in MEETINGS:
+            there = on.get(i, {}).values()
+            return bool(there) and not (len(there) > 1 and all(colleague(r) for r in there)) and (i == raised or i in titled)
+        return bool(on.get(i)) or _wrote(db, rows[i])
+    candidates = [i for i in judged if i in rows and matter(i)]
+    main = next(iter(candidates), raised if raised is not None and rows[raised]['kind'] in MEETINGS else None)  # the team's own meeting, with nothing else
+    if main is not None and main not in titled:
+        meeting = lambda i: rows[i]['kind'] in MEETINGS  # noqa: E731
+        fits = titled if meeting(main) else {i for i in titled if any(in_full(everyone[n], title) for n in on.get(i, ())) or in_full(chat_name(rows[i]), title)}
+        main = next((i for i in sorted(candidates, key=meeting) if i in fits and not (meeting(i) and meeting(main))), main)
+    thread = main is not None and _thread(rows[main])
+    core = {i for i in rows if i == main or rows[i]['kind'] == 'owner.card' or thread and _thread(rows[i]) == thread}
+    core |= {i for i in judged if i not in rows}  # gone from the store: nothing to judge it by
+    met = {i for i in rows if rows[i]['kind'] in MEETINGS}
+    kept, seen = set().union(*(_writers(db, rows[i], on.get(i, ())) for i in rows)), {}
+    for r in links:
+        seen.setdefault(r['id'], set()).add(r['event_id'])
+    for node, events in seen.items():
+        if events & core or _named(everyone[node], title if events <= met else f'{title} . {body}', alone[node]):
+            kept.add(node)
+    people = {}
+    for r in links:
+        people.setdefault(r['event_id'], set()).add(r['id'])
+    return set(seen) - kept, {i for i in ids if i not in core and i in people and not people[i] & kept}, main
+
+
+def links(db, ids):
+    """The people on these events, as about reads them."""
+    return db.execute("SELECT n.id,n.name,n.info,g.event_id,g.direct FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
+                      "WHERE n.kind='person' AND g.event_id IN (SELECT value FROM json_each(?))", (json.dumps(ids),)).fetchall()
+
+
+def not_background(db, ids, card):
+    """These events without the ones that are only background to the to-do."""
+    away = apart(db, ids, card)[1]
+    return [i for i in ids if i not in away]
+
+
+def apart(db, ids, card, rows=None):
+    """about, for a caller that has only the to-do's events and words: (people, events) that are only background."""
+    ids = [i for i in ids if isinstance(i, int)]
+    return about(db, ids, links(db, ids), card, rows)[:2] if ids and card else (set(), set())
+
+
+def not_theirs(db, cards, nodes):
+    """Of these to-dos (id, title, body, awaiting, event_ids), the ids that only touch these people as background."""
+    held, nodes = {}, set(nodes)
+    for card in cards:
+        try:
+            held[card['id']] = [i for i in json.loads(card['event_ids'] or '[]') if isinstance(i, int)]
+        except (ValueError, TypeError):
+            held[card['id']] = []
+    rows, on = evidence(db, {i for ids in held.values() for i in ids[:EVIDENCE]}), {}
+    for r in links(db, sorted({i for ids in held.values() for i in ids})):
+        on.setdefault(r['event_id'], []).append(r)
+    out = set()
+    for card in cards:
+        ids = held[card['id']]
+        found = [r for i in dict.fromkeys(ids) for r in on.get(i, ())]
+        there = nodes & {r['id'] for r in found}
+        if there and there <= about(db, ids, found, dict(card), rows)[0]:
+            out.add(card['id'])
+    return out
 
 
 def is_meeting(db, event_id, first=None):
