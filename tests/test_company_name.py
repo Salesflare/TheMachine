@@ -13,6 +13,7 @@ PLAIN = {'id': 'mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@a
 ACME = {**PLAIN, 'boundary': 'work:Acme'}
 SIDE = {'id': 'side-mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@side.example', 'boundary': 'work:Side'}
 NONE, ONE, TWO = [HOME, PLAIN], [HOME, ACME], [HOME, ACME, SIDE]
+AT = machine_main.now()  # one time for every save: a promise keeps its message's
 OWN = {'id', 'dedupe_key', 'created_at', 'updated_at', 'first_at', 'last_at'}
 
 
@@ -25,7 +26,7 @@ class CompanyName(unittest.TestCase):
         app.store = store = machine_main.Store(Path(folder.name) / 'e.sqlite')
         app.config = store.config = {'accounts': accounts, 'prepare_ahead': False, 'database': str(Path(folder.name) / 'e.sqlite')}
         store.accounts = accounts
-        store.commit_page(account, {}, [{'account_id': account, 'source_id': 'm1', 'kind': 'gmail.message', 'occurred_at': machine_main.now(), 'title': 'Offer',
+        store.commit_page(account, {}, [{'account_id': account, 'source_id': 'm1', 'kind': 'gmail.message', 'occurred_at': AT, 'title': 'Offer',
                                          'body': 'Can you send the offer?', 'metadata': {'from': 'Ann <ann@vendor.example>', 'thread_id': 't1'}, 'deleted': False}])
         args = {'suggest': {'dedupe_key': 'offer', 'title': 'Send Ann the offer', 'body': 'Ann asked for it.', 'event_ids': [1]},
                 'promise': {'direction': 'theirs', 'event_id': 1, 'who': 'Ann', 'what': 'sign the offer'}}[action]
