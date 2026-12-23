@@ -21,7 +21,7 @@ Add no other top-level package, and don't name a root folder after a standard li
 something outside the service's own process uses that path or name: a systemd, launchd or Windows unit, the hosted
 agent, an installer, a packaged app, the OpenClaw plugin or a documented command; or when a service still running the
 release before an update imports it only on an owner's press (setting up Telegram or Signal chats) or in a routine's run, which would fail
-until its restart. A data file such a service reads late (`discover_words.txt`) keeps a copy the same way. Nothing in the repository imports a stand-in. `assistant.py` stays the entry
+until its restart: `python3 scripts/update_window.py <last release>` lists those imports, and is run for each move. A data file such a service reads late (`discover_words.txt`) keeps a copy the same way. Nothing in the repository imports a stand-in. `assistant.py` stays the entry
 file (`python3 assistant.py serve`) and keeps the names it hands out for the code and tests that use them. A table belongs to
 the module that creates it, in that module's `ensure(db)` (or, for `assistant.py`, in `Store.__init__`). Only the owner
 writes it; other modules call the owner's functions.
