@@ -7,7 +7,7 @@ import uuid
 import i18n
 import journal_scrub
 import message_seal
-from machine import action_basis, todo_states
+from machine import action_basis, answer_size, todo_states
 
 TERMINAL = ('ok', 'error', 'aborted', 'timed_out', 'lost')
 
@@ -732,6 +732,7 @@ def tool_result(db, args, stamp):
 READ_ACTIONS = {'assistant_signals': {'status', 'events', 'preparation_history'},
                 'browser': {'status', 'snapshot', 'screenshot', 'tabs', 'console'}}
 PAGE = 24000
+HISTORY_ROOM = 60000  # of answer_size.FULL: a page as the agent gets it, with room for the instruction
 
 
 def decoded(value):
@@ -825,6 +826,8 @@ def history(db, job_id, offset=0, ref=None, *, mark=True):
         text = json.dumps([x for x in map(summary, calls) if x], ensure_ascii=False)
         instruction = 'Earlier calls on this task, oldest first (known reads left out). Summaries are shortened: use preparation_history with a call_ref and offset 0, then its next_offset, for exact parameters and receipts when reconciling a call. "done" calls may have changed an app; "uncertain" ones may or may not have. Check the current state before repeating a write. Continue only unfinished work.'
     offset=max(0,int(offset)); end=offset+PAGE
+    while end-offset>1000 and answer_size.size(text[offset:end])>answer_size.room(HISTORY_ROOM):
+        end-=(end-offset)//8  # its quotes and backslashes are escaped again on the way to the agent
     # Only the page that actually ends the history counts as having read it; mark=False: a start's own copy, which
     # counts once that start went (machine/app/start_status.py).
     if mark and ref is None and end>=len(text) and offset<max(len(text),1):

@@ -486,6 +486,14 @@ export async function contextFile(name: string, heading: string, limit = 20000, 
     return `\n\n## ${heading}\n${text.length > limit ? text.slice(0, limit) + '\n[…shortened]' : text}`;
   } catch { return ''; }
 }
+// The length of the shortest tool answer that OpenClaw cut before the model saw it, by the note it puts at the end; 0 for
+// none. The app sizes its pages so this doesn't happen (machine/answer_size.py); this is for when its size was wrong.
+export function cutAnswer(messages: any): number {
+  const cut = (Array.isArray(messages) ? messages : []).filter(m => m?.role === 'toolResult')
+    .map(m => typeof m.content === 'string' ? m.content : (m.content || []).map((p: any) => p?.text || '').join(''))
+    .filter(text => /\[\.\.\. \d+ more characters truncated[^\]]{0,200}\]\s*$/.test(text));
+  return cut.length ? Math.min(...cut.map(text => text.length)) : 0;
+}
 // The whole USER.md, owner rules included, up to this cap; past it the dashboard tells the owner (needs_you,
 // onboarding.USER_MD_CONTEXT_LIMIT), so nothing is left out unseen.
 export const USER_MD_LIMIT = 40000;
@@ -506,6 +514,10 @@ const assistantInstructions = () => contextFile('AGENTS', 'Assistant instruction
 // an awaited command (commandLimit), is on OpenClaw's own exec, which Codex turns don't have.
 const sessionRuns = new Map<string, string>();
 export const currentReviewRun = (sessionKey: string) => sessionRuns.get(sessionKey);
+// The context, in tokens, OpenClaw gives the model a session's run is on now: a fallback is another model with another
+// size. The service makes its answers to fit it (machine/answer_size.py).
+const sessionContext = new Map<string, number>();
+export const currentContext = (sessionKey: string) => sessionContext.get(sessionKey);
 
 // One slow command must not hold a background run. With awaitResults (in Code Mode, every command of a cell that has it)
 // OpenClaw never hands the command to the background, and its own default limit is 1800 seconds, longer than the run's
@@ -720,6 +732,13 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
   const reviewRun = (ctx: any) => background(ctx) &&
     runs.get(ctx.runId)?.session === ctx.sessionKey &&
     (eligible(ctx) || runs.get(ctx.runId)?.reviewTouched);
+  api.on('model_call_started', (event: any, ctx: any) => {
+    const key = ctx.sessionKey || event.sessionKey, tokens = event.contextTokenBudget ?? ctx.contextTokenBudget;
+    if (!key) return;
+    sessionContext.delete(key);  // the newest last, and no size left from a model it isn't on any more
+    if (Number.isSafeInteger(tokens) && tokens > 0) sessionContext.set(key, tokens);
+    if (sessionContext.size > 100) sessionContext.delete(sessionContext.keys().next().value!);
+  });
   api.on('model_call_ended', async (event: any, ctx: any) => {
     // How long each model call of a to-do's run took, for the run's timing line (machine/app/run_timing.py): numbers only
     const job_id = ctx.runId || event.runId;
@@ -742,6 +761,8 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
 
   api.on('agent_end', async (event: any, ctx: any) => {
     if (!reviewRun(ctx)) return;
+    const kept = cutAnswer(event.messages);  // what it never saw whole counts as unread again
+    if (kept) await call('answers_cut', {owner_session:ctx.sessionKey, owner_run:ctx.runId, kept}).catch(() => undefined);
     // Even a NO_REPLY final bypassing the host's finalization hook cannot leave
     // an uncommitted claim blocking the next tick for an hour.
     await call('review_failed', {owner_session:ctx.sessionKey, owner_run:ctx.runId,

@@ -37,8 +37,10 @@ from timeutil import now
 from models import background_model, has_model
 import search_ask
 from machine.shared_graph import core as shared_graph
+from machine import owner_name
 from machine.owner_error import OwnerError
 from machine.app.mail import SEARCHABLE
+from machine.app.graph_actions import related_noise
 from machine.sources import browser_history, coding_chats
 
 LOG = logging.getLogger('personal-assistant')
@@ -61,6 +63,8 @@ MAILBOX_ACCOUNTS = 3  # mailboxes of the area in view
 MAILBOX_FOUND = 5     # messages from each
 MAILBOX_SECONDS = 15  # for all of it; slower, and it says those couldn't be searched
 MAILBOX_WORDS = 4     # of the subject's words
+MAYBE, NAMESAKES, MAYBE_REST = 5, 4, 6  # people someone asked about may be, those by last name alone, and other messages read with theirs
+SIGN_ROWS, SIGNS_EACH, THEIRS_EACH = 40, 2, 3  # messages looked at for who that is; of each one, those that may show it and those about the subject
 WAITING = 8           # first answers whose mailbox search still runs, kept for the page to ask on
 BROWSING = search_ask.BROWSING  # pages and searches from Browser history a question reads at most, beside the messages
 DAYS_BROWSING = 400  # of a question's days, the newest pages and searches looked at when too few match its words
@@ -127,6 +131,14 @@ def ask_error(step, error):
         reason, message = 'unreachable', i18n.t('Can’t reach your model right now. Check it in Settings, Model.')
     LOG.info('search ask not %s error=%s reason=%s', step, type(error).__name__, reason)
     return {'error': True, 'reason': reason, 'message': message}
+
+
+def _with_label(label, role):
+    """What someone is to the owner with one more to it, in the 60 characters a role has: "Friend, plumber". Never without what was there."""
+    role = role[:60].strip()
+    if not label or role.casefold() in label.casefold():
+        return label or role
+    return f'{label}, {role}' if len(label) + len(role) <= 58 else label
 
 
 class Until(threading.Event):
@@ -306,7 +318,10 @@ class SearchAskApp:
         for every account, with words: the palette and the results page), at most SEARCH_BROWSING, by their words; a page
         that repeats is listed once (search_ask.collapse). Only the owner's dashboard asks: the events action that
         connected AIs, the agent and Fleets read leaves them out."""
-        return self.search_ask_browsing(query, self.search_ask_accounts(None), limit=SEARCH_BROWSING)
+        rows = self.search_ask_browsing(query, self.search_ask_accounts(None), limit=SEARCH_BROWSING)
+        with self.store.connect() as db:
+            far = embeddings.weak(db, query, rows) if rows else ()  # one word in common is no match
+        return [r for r in rows if r['id'] not in far]
 
     @staticmethod
     def search_ask_in(row, days):
@@ -615,12 +630,18 @@ class SearchAskApp:
         days, looked at for that name too, as words in a message seldom say who sent it. only, readable: the connections
         it names; with a subject and nothing from them found there, the rest of the area in view too (search_ask_beyond)."""
         scope['unknown'], scope['relation'] = plan['person'] or '', bool(plan.get('relation'))
+        scope['means'] = (plan.get('labels') or [''])[-1]
         asked = name_words(scope['unknown'])
 
         def theirs(rows):
             return [r for r in rows if not mine(_meta(r)) and (asked <= name_words(sender_name(_meta(r))) if asked else
                                                                scope['unknown'].casefold() in {a for _, a in graph.addresses(_meta(r).get('from'))[:1]})]
         rows = self.search_ask_rows(about or question, area, days, hits, only)
+        if scope['relation'] and (maybe := self.search_ask_maybe(plan, about, area, days, only, mine)):
+            scope['maybe'], shown = maybe
+            have = {r['id'] for r in shown}
+            scope.update(named={}, none=False, weighed=have - {r['id'] for r in rows})  # weighed: read only to see who it is
+            return shown + [r for r in rows if r['id'] not in have][:MAYBE_REST], scope
         if only and not theirs(rows):
             latest = theirs(recent)[:search_ask.SCOPED_SOURCES]
             scope['newest'] = bool(latest and not days)
@@ -635,6 +656,56 @@ class SearchAskApp:
         scope['named'] = {r['id']: sender_name(_meta(r)) for r in theirs(rows)}
         scope.setdefault('none', not rows)
         return rows, scope
+
+    def search_ask_maybe(self, plan, about, area, days, only, mine):
+        """([{'id', 'name', 'ids', 'label', 'namesake'}], rows): who a relation nobody has a label for may be, for the answer's turn to weigh, and
+        the messages that may show it; None when nobody is found. People with a message that has one of the words the first turn
+        gave (plan['signs']: what they sign as or are called, their trade), those with the rarest ones between just the two
+        first, and those with the owner's own last name. Only from messages the question may read (search_ask_keep: the area in
+        view, never what is private to another), without bulk mail."""
+        accounts = self.search_ask_within(area, only)
+        if not accounts:
+            return None
+        signs = ' '.join(plan.get('signs') or ()) or f"{plan['person']} {(plan.get('labels') or [''])[-1]}"
+        with self.store.connect() as db:
+            found = embeddings.fts_ids(db, accounts, signs, SIGN_ROWS, kinds=list(graph.MESSAGE_KINDS))
+            weigh = embeddings.words_weigh(db, signs, embeddings.WORDS_NEWEST)
+        rows = {r['id']: r for r in self.search_ask_keep(self.store.events(accounts, event_ids=found, kinds=list(graph.MESSAGE_KINDS)), area) if not related_noise(r)} if found else {}
+        with self.store.connect() as db:
+            mine_name = owner_name.full_name(self.config).split()
+            last = mine_name[-1] if len(mine_name) > 1 and len(mine_name[-1]) > 1 else ''
+            points, people, signed = {}, {}, {}
+            for at, node in db.execute("SELECT g.event_id,g.node_id FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id WHERE n.kind='person' "
+                                                 'AND g.event_id IN (SELECT value FROM json_each(?))', (json.dumps(list(rows)),)):
+                signed.setdefault(at, []).append(node)
+            for at, nodes in signed.items():
+                r = rows[at]
+                words = embeddings.plain_words(f"{r['title'] or ''} {r['body'] or ''} {sender_name(_meta(r))}")
+                worth = sum(v for w, v in weigh.items() if w in words) / len(nodes)  # in a group, any of them
+                for node in nodes:
+                    points[node] = points.get(node, 0) + worth
+                    people.setdefault(node, []).append(at)
+            same = {r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND name LIKE ? ORDER BY strength DESC LIMIT ?", ('% ' + last, NAMESAKES))} if last else set()
+            for node in same:
+                points.setdefault(node, 0)
+            out, shown = [], {}
+            for node in sorted(points, key=lambda n: -points[n]):
+                row = graph.resolve(db, node)
+                if not row or row['kind'] != 'person' or len(out) >= MAYBE or any(p['id'] == row['id'] for p in out):
+                    continue
+                name = row['name'] or graph.handle_shown(row['id'])
+                role = db.execute("SELECT role FROM person_roles WHERE identifier IN (SELECT value FROM json_each(?)) AND role<>'' ORDER BY source='owner' DESC LIMIT 1",
+                                  (json.dumps([row['id'], *(json.loads(row['info'] or '{}').get('ids') or ())]),)).fetchone()
+                out.append({'id': row['id'], 'name': name, 'label': role[0] if role else '', 'namesake': row['id'] in same, 'ids': people.get(node, [])[:SIGNS_EACH],
+                            'words': graph.name_words(row['name'], row['id']), 'known': {str(i).lower() for i in [row['id'], *(json.loads(row['info'] or '{}').get('ids') or ())]}})
+            place = {e: n for n, e in enumerate(embeddings.fts_ids(db, accounts, about, FOUND_IN_DAYS))} if about else {}
+        for p in out:  # what they said about the subject first, then the latest
+            theirs = self.search_ask_person_rows(p['id'], p.pop('words'), p.pop('known'), days, area, 'both', mine, 50, only)
+            theirs.sort(key=lambda r: place.get(r['id'], len(place)))
+            shown |= {i: rows[i] for i in p['ids']} | {r['id']: r for r in theirs[:THEIRS_EACH]}
+            p['ids'] = list(dict.fromkeys([*p['ids'], *(r['id'] for r in theirs[:THEIRS_EACH])]))
+        out = [p for p in out if p['ids']]
+        return (out, list(shown.values())) if out else None
 
     @staticmethod
     def search_ask_today():
@@ -766,8 +837,8 @@ class SearchAskApp:
                 return {'same': True}
             if orders:
                 self.search_ask_compared(orders, found, rows, area, bool(scope), today)
-            if found and scope:
-                found['messages'] = self.search_ask_rest(found, rows, scope, mine)
+            if found:
+                found = self.search_ask_listed(found, rows, scope, mine, (read or {}).get('about'))
             if failed and not (found and (found['sources'] or found.get('memory'))):  # nothing found is then no proof: say what wasn't searched
                 names = ', '.join(failed)
                 found = {**found, 'answer': found['answer'] + ' ' + i18n.t('Older mail in {} could not be searched just now.', names)} if found else \
@@ -783,7 +854,7 @@ class SearchAskApp:
         if not (found and (found['sources'] or found.get('memory'))):  # never "nothing found" while the mailboxes are still searched
             waiting[token] = finish, let_go
             return {'looking': True, 'more': token}
-        shown = {**found, **({'messages': self.search_ask_rest(found, rows, scope, mine)} if scope else {})}
+        shown = self.search_ask_listed(found, rows, scope, mine, (read or {}).get('about'))
         waiting[token] = lambda: finish(shown), let_go
         return {**shown, 'more': token}
 
@@ -793,9 +864,31 @@ class SearchAskApp:
         ids = lambda a: {(m.get('type'), m['id']) for m in [*a['sources'], *(a.get('memory') or ())]}
         return bool(found and ids(found) - ids(first))
 
+    def search_ask_listed(self, found, rows, scope, mine, subject=''):
+        """The answer with 'messages': the others it read, to list under it. Of one person, or of a time or mailbox asked about as
+        a whole, all of those; with a subject, or found by words or meaning only, just the ones its turn said are about the
+        question ('about'), so a page never lists what only shares a word with it. Without 'messages' when the turn didn't say: the
+        page's own search stays."""
+        about, who, found = found.get('about'), found.get('who'), {k: v for k, v in found.items() if k not in ('about', 'who')}
+        maybe = (scope or {}).get('maybe') or ()
+        if maybe and about and not (who and who['may']):  # it is none of them: what they wrote is no result
+            about = [i for i in about if i not in scope['weighed']]
+        if maybe and who and (may := [maybe[n - 1] for n in who['may'] if n <= len(maybe)]):  # who it may be, to pick from (graph_role keeps it)
+            may = [p for p in maybe if p['name'] in found['answer']] or may  # the one the answer names, never another
+            role = who['role'] or scope['means'] or scope['unknown']
+            found['who'] = {'as': role, 'ask': who['ask'] or i18n.t('Who is “{}”?', scope['unknown']), 'people': [
+                {'id': p['id'], 'name': p['name'], 'role': _with_label(p['label'], role)} for p in may]}
+        searched = not scope or scope.get('unknown') is not None or bool(subject) and not (scope.get('name') or scope.get('node') or scope.get('each') or scope.get('web'))
+        if searched and about is None:
+            return found if not scope else {**found, 'messages': self.search_ask_rest(found, rows, scope, mine)}
+        if searched:
+            only = {*about, *((scope or {}).get('named') or ())}
+            rows = [r for r in rows or () if r['id'] in only]
+        return {**found, 'messages': self.search_ask_rest(found, rows, scope or {}, mine)}
+
     @staticmethod
     def search_ask_rest(found, rows, scope, mine):
-        """The other messages an answer about one person or time read, newest first."""
+        """The other messages an answer read, newest first."""
         cited = {s['id'] for s in found['sources']}
         rest = sorted((s for s in search_ask.sources(rows, lambda b: shown_body(b)[0], search_ask.SCOPED_SOURCES, mine,
                                                      search_ask.WEB_SOURCES if scope.get('web') else search_ask.BROWSING) if s['id'] not in cited),

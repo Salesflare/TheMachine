@@ -1103,6 +1103,7 @@ def fuse(rankings, similarity):
     return sorted(fused, key=lambda i: (-fused[i], -similarity.get(i, 0)))
 
 
+WORDS_NEWEST = 300  # messages counted per word where a page waits for it (words_weigh)
 WORDS_WEIGH = 0.3  # what having all the words asked adds to a closeness: chosen on the dev part of evals/meaning-search
 WORDS_ASKED, WORDS_SEEN, WORDS_READ = 16, 20000, 20000  # words of a question that count; messages counted per word; characters read of each
 UNSPACED = re.compile('[\u3040-\u30ff\u3400-\u9fff]+')
@@ -1122,14 +1123,66 @@ def plain_words(text):
     return out
 
 
-def words_share(db, query, ids):
-    """{event_id: how much of what was asked it has, 0 to 1}: each word weighs by how rare it is among the messages, so a
-    name or a code counts and "meeting" hardly does. A word in WORDS_SEEN messages or more is common; they aren't counted on."""
+def words_weigh(db, query, newest=None):
+    """{word asked: its weight}, by how rare it is among the messages: a name or a code counts and "meeting" hardly does. A word in
+    WORDS_SEEN messages or more is common; they aren't counted on. newest: count only so many, the newest ones, and take from how far
+    back they go how many there are in all, so the work stays the same however many messages are stored."""
     asked = list(dict.fromkeys(w for word in search_words(query) for w in sorted(plain_words(word))))[:WORDS_ASKED]
     total, weigh = db.execute('SELECT max(id) FROM events').fetchone()[0] or 1, {}
     for w in asked:
-        seen = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (message_seal.match(db, [w], ' OR '), WORDS_SEEN)).fetchone()[0]
+        match = message_seal.match(db, [w], ' OR ')
+        if newest:
+            last = db.execute('SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT 1 OFFSET ?', (match, newest - 1)).fetchone()
+            if last:  # so many, from here to the newest message
+                seen = max(newest, round(newest * total / max(1, total - last[0] + 1)))
+            else:  # fewer than that
+                seen = db.execute('SELECT count(*) FROM event_search WHERE event_search MATCH ?', (match,)).fetchone()[0]
+        else:
+            seen = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (match, WORDS_SEEN)).fetchone()[0]
         weigh[w] = math.log(1 + (max(total - seen, 0) + .5) / (seen + .5))
+    return weigh
+
+
+ABOUT_SHARE, ABOUT_CLOSE = 0.5, 0.55  # a listed message has this much of what was asked, or is this close in meaning: evals/meaning-search/first5.py
+FEW_WORDS = 3  # up to this many words are keywords to look up; more is a sentence, as the palette tells them apart (PAL_SENTENCE)
+
+
+def few_words(query):
+    """Whether a search is a few keywords, not a sentence or a question: by its length alone. Of Japanese or Chinese,
+    written without spaces, three signs count as a word."""
+    text = str(query or '')
+    count = sum(-(-len(run) // 3) for run in UNSPACED.findall(text)) + len(re.findall(r'\w+', UNSPACED.sub(' ', text)))
+    return count <= FEW_WORDS and not re.search(r'[?？¿؟]', text)
+
+
+def weak(db, query, rows, close=None):
+    """The ids among rows (id, title, body, metadata) that hardly have to do with what was searched: less than ABOUT_SHARE of
+    the words asked, each weighing by how rare it is, and not ABOUT_CLOSE in meaning (close: {id: closeness}). The search itself
+    takes a message with any one of the words. Who sent it counts as its words; so does another ending ("invoice",
+    "invoices"), and the last word counts from its first two letters, as it may still be typed."""
+    weigh = words_weigh(db, query, WORDS_NEWEST)
+    whole, typed = sum(weigh.values()), plain_words((search_words(query) or [''])[-1])
+    if not whole:
+        return set()
+
+    def has(w, words):
+        return w in words or len(w) >= 4 and any(len(v) >= 4 and abs(len(v) - len(w)) <= 3 and (v.startswith(w) or w.startswith(v)) for v in words) \
+            or w in typed and any(v.startswith(w) for v in words)
+    out = set()
+    for r in rows:
+        if (close or {}).get(r['id']) is not None and close[r['id']] >= ABOUT_CLOSE:
+            continue
+        meta = r.get('metadata') if isinstance(r.get('metadata'), dict) else {}
+        words = plain_words(' '.join([r['title'] or '', (r['body'] or '')[:WORDS_READ], *(str(meta.get(k) or '') for k in ('from', 'sender_display', 'chat_name', 'host', 'url'))]))
+        if sum(v for w, v in weigh.items() if has(w, words)) < ABOUT_SHARE * whole:
+            out.add(r['id'])
+    return out
+
+
+def words_share(db, query, ids):
+    """{event_id: how much of what was asked it has, 0 to 1}: each word weighs by how rare it is among the messages
+    (words_weigh)."""
+    weigh = words_weigh(db, query)
     whole = sum(weigh.values())
     if not whole:
         return {}
