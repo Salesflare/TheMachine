@@ -60,11 +60,11 @@ def activity_report(db, timezone=None, current=None):
     dates only, never content (activity.py). With them, `load`: how fast the dashboard opened per
     day and kind, as count, median and p90 (load_speed.py), and `work`: how the background jobs went in the last 24
     hours (machine/work_report.py, for the cloud's daily check). `todo_runs`: how the to-do runs went and what the owner did
-    with them, in whole numbers per engine (machine/run_counts.py). `db`: a plain sqlite3 connection to the events database."""
+    with them, in whole numbers per engine (machine/run_counts.py; not sent yet: its SENT). `db`: a plain sqlite3 connection to the events database."""
     tz = zone(timezone, getattr(local_tz(), 'key', 'UTC')) if timezone else local_tz()
     current = current or now()
     return {**activity.report(db, tz, current), 'load': load_speed.report(db, activity.local(current, tz).date().isoformat()),
-            'work': work_report.report(db, current), 'todo_runs': run_counts.report(db, tz, current)}
+            'work': work_report.report(db, current), **({'todo_runs': run_counts.report(db, tz, current)} if run_counts.SENT else {})}
 
 
 class SettingsActionsApp:

@@ -3,7 +3,7 @@
 - `runtime_calls`: each model call and each tool call of a run in our own engine (machine/engine/runner.py), with its
   times. Gone after KEEP_DAYS; the run's own totals stay (run_attempts).
 - `model_use`: one-shot calls (model_service.run) summed per day, purpose, way and model, whichever runtime made them.
-  Stays: a few rows a day."""
+  Only while `own_loop` is on. Stays: a few rows a day."""
 from __future__ import annotations
 
 import contextlib
@@ -13,6 +13,7 @@ import sqlite3
 from pathlib import Path
 
 import timeutil
+from machine import feature_flags
 
 LOG = logging.getLogger('personal-assistant')
 KEEP_DAYS = 90
@@ -49,7 +50,7 @@ def called(db, run_id, at, tool, whole_ms, error=None):
 def one_shot(config, purpose, way, ok, used, seconds):
     """One turn of model_service.run, which has no store. Never in the way of the answer: a busy database loses the count."""
     path = (config or {}).get('database')
-    if not path or not Path(path).expanduser().is_file():
+    if not feature_flags.on(config, 'own_loop') or not path or not Path(path).expanduser().is_file():
         return
     used = used or {}
     try:

@@ -2,6 +2,7 @@
 import json
 import sqlite3
 import unittest
+from unittest import mock
 from zoneinfo import ZoneInfo
 
 import run_record
@@ -85,6 +86,14 @@ class RunCounts(unittest.TestCase):
         self.assertTrue(all(type(v) is int for k, v in found[0].items() if k not in ('day', 'engine')))
         self.assertNotIn('ecret', json.dumps(found))
         self.assertEqual(run_counts.report(sqlite3.connect(':memory:'), TZ, NOW), [])  # an older database
+
+    def test_not_sent_until_the_privacy_page_names_them(self):
+        from machine.app import settings_actions
+        with mock.patch.multiple(settings_actions, activity=mock.DEFAULT, load_speed=mock.DEFAULT, work_report=mock.DEFAULT) as parts:
+            parts['activity'].report.return_value = {}
+            self.assertNotIn('todo_runs', settings_actions.activity_report(self.db, 'UTC', NOW))
+            with mock.patch.object(run_counts, 'SENT', True):
+                self.assertIn('todo_runs', settings_actions.activity_report(self.db, 'UTC', NOW))
 
 
 if __name__ == '__main__':

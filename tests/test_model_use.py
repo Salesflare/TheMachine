@@ -38,7 +38,7 @@ class OneShots(unittest.TestCase):
                 raise help_chat.Unavailable('x')
             usage.append(used)
             return 'yes'
-        config = {'database': str(self.path)}
+        config = {'database': str(self.path), 'own_loop': True}
         with mock.patch.object(model_service, '_turn', turn):
             for text in ('yes', 'yes', 'no'):
                 try:
@@ -50,12 +50,16 @@ class OneShots(unittest.TestCase):
 
     def test_a_busy_or_missing_database_never_stops_an_answer(self):
         self.db.execute('BEGIN IMMEDIATE')
-        model_use.one_shot({'database': str(self.path)}, 'x', 'key', True, {}, 1)
+        model_use.one_shot({'database': str(self.path), 'own_loop': True}, 'x', 'key', True, {}, 1)
         self.db.rollback()
         gone = self.path.with_name('none.sqlite')
-        model_use.one_shot({'database': str(gone)}, 'x', 'key', True, {}, 1)
+        model_use.one_shot({'database': str(gone), 'own_loop': True}, 'x', 'key', True, {}, 1)
         model_use.one_shot({}, 'x', 'key', True, {}, 1)
         self.assertFalse(gone.exists())
+        self.assertEqual(self.db.execute('SELECT count(*) FROM model_use').fetchone()[0], 0)
+
+    def test_nothing_is_written_without_our_engine(self):
+        model_use.one_shot({'database': str(self.path)}, 'x', 'key', True, {}, 1)
         self.assertEqual(self.db.execute('SELECT count(*) FROM model_use').fetchone()[0], 0)
 
     def test_the_night(self):
