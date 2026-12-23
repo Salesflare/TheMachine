@@ -142,22 +142,43 @@ def execute(command, env, limit, folder):
     return process.returncode == 0, output, usage.ru_utime + usage.ru_stime
 
 
+def slot_memory():
+    """(MB in use, MB allowed) where this runs with a memory limit of its own, as in a CI slot; else None."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('ci_memory_tmp', ROOT / 'scripts' / 'ci_memory_tmp.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.slot_mb
+
+
 class Room:
     """THE_MACHINE_TEST_LOAD=X: start a file only while the computer's load stays under X per core (other jobs on a
-    shared runner count too), with at least one file of this run going so it always moves on. Unset: no limit."""
+    shared runner count too), with at least one file of this run going so it always moves on. Unset: no limit.
+    With a memory limit of its own (a CI slot has 5 GB), also only while MEMORY of that is in use: the files that run can
+    still grow, and one that starts OpenClaw's Gateway takes over 2 GB by itself."""
+    MEMORY = 0.6
 
-    def __init__(self, per_core, cores=None, load=None, pause=1.0):
+    def __init__(self, per_core, cores=None, load=None, pause=1.0, memory=None):
         self.ceiling = per_core * (cores or os.cpu_count() or 1) if per_core and hasattr(os, 'getloadavg') else 0
         self.load, self.pause, self.going, self.held = load or (lambda: os.getloadavg()[0]), pause, 0, 0
+        self.memory, self.held_memory = memory or (lambda: None), 0
         self.lock = threading.Lock()
+
+    def full(self):
+        used, allowed = self.memory() or (0, 0)
+        return used > allowed * self.MEMORY
 
     def enter(self):
         while True:
             with self.lock:
-                if not self.ceiling or not self.going or self.load() < self.ceiling:
+                full = self.going and self.full()
+                if not self.going or not full and (not self.ceiling or self.load() < self.ceiling):
                     self.going += 1
                     return
-                self.held += 1
+                if full:
+                    self.held_memory += 1
+                else:
+                    self.held += 1
             time.sleep(self.pause)
 
     def leave(self):
@@ -257,7 +278,7 @@ def main():
         if wsl2 := sum(reason == IN_WSL2 for reason in skips.values()):
             print(f'skip {wsl2} files: {IN_WSL2}', flush=True)
 
-        room = Room(float(os.environ.get('THE_MACHINE_TEST_LOAD') or 0))
+        room = Room(float(os.environ.get('THE_MACHINE_TEST_LOAD') or 0), memory=slot_memory())
 
         def run(file):
             room.enter()
@@ -314,7 +335,7 @@ def main():
             # how busy the files kept the computer: about `jobs` here means the workers fit the cores they have
             # and how busy the whole computer is (other jobs on the same runner too)
             load = f'; load {os.getloadavg()[1]:.1f} on {os.cpu_count()} cores' if hasattr(os, 'getloadavg') else ''
-            held = f'; files waited {room.held} s in all for the load' if room.held else ''
+            held = ''.join(f'; files waited {seconds} s in all for {what}' for seconds, what in ((room.held, 'the load'), (room.held_memory, 'memory')) if seconds)
             print(f'CPU {cpu_total:.0f} s in {wall:.0f} s: {cpu_total / wall:.1f} cores busy on average, {jobs} workers{load}{held}')
         print('Slowest: ' + ', '.join(f'{name} {seconds:.0f} s' for seconds, name in sorted(took, reverse=True)[:10]))
         if record := os.environ.get('THE_MACHINE_IMPACT_DIR'):

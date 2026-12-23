@@ -4,11 +4,14 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
+import subprocess
 import sys
 import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parent.parent / 'scripts' / 'ci_memory_tmp.py'
 spec = importlib.util.spec_from_file_location('ci_memory_tmp', SCRIPT)
@@ -53,6 +56,43 @@ class MemoryTmp(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertNotIn(str(self.place), self.said.read_text())
         self.assertIn('::notice::Temporary files on disk', out)
+
+    def test_a_slot_almost_out_of_memory_stops_with_the_biggest_programs(self):
+        with mock.patch.object(tmp, 'biggest', lambda: 'node of test_big.mjs 2290 MB'):
+            status, out = self.go('import time; time.sleep(60)', slot=lambda: (4900, 5120))
+        self.assertEqual(status, 1)
+        self.assertIn('::error::The tests took 4900 of the 5120 MB this slot may use. The biggest: node of test_big.mjs 2290 MB.', out)
+        self.assertEqual(list(self.place.iterdir()), [])
+        status, out = self.go('import time; time.sleep(.3)', slot=lambda: (4800, 5120))
+        self.assertEqual(status, 0)
+        self.assertIn('; with the programs 4800 MB', out)
+
+    def group(self, **files):
+        folder = Path(self.temp.name) / 'group'
+        folder.mkdir(exist_ok=True)
+        for name, text in files.items():
+            (folder / name.replace('_', '.')).write_text(text)
+        return lambda: folder
+
+    def test_what_a_slot_uses_leaves_out_what_the_kernel_can_take_back(self):
+        MB = 2**20
+        full_of_copies = {'memory_max': str(5120 * MB), 'memory_current': str(5120 * MB), 'memory_stat': f'anon {900 * MB}\nfile {4100 * MB}\nshmem {100 * MB}\n'}
+        self.assertEqual(tmp.slot_mb(self.group(**full_of_copies)), (1120, 5120))
+        self.assertIsNone(tmp.slot_mb(self.group(memory_max='max\n')))
+        self.assertIsNone(tmp.slot_mb(lambda: Path(self.temp.name) / 'missing'))
+
+    @unittest.skipUnless(sys.platform == 'linux', 'reads /proc')
+    def test_a_program_with_a_clean_environment_is_named_by_its_parents_test(self):
+        inner = [sys.executable, '-c', 'import time; print("up", flush=True); time.sleep(60)']
+        outer = subprocess.Popen([sys.executable, '-c', f'import subprocess; subprocess.run({inner!r}, env={{}})'], stdout=subprocess.PIPE,
+                                 env={**os.environ, 'THE_MACHINE_IMPACT_TEST': 'test_gateway_run.py'}, start_new_session=True)
+        self.addCleanup(outer.stdout.close)
+        self.addCleanup(outer.wait)
+        self.addCleanup(os.killpg, outer.pid, 9)
+        self.assertEqual(outer.stdout.readline(), b'up\n')
+        child = Path(f'/proc/{outer.pid}/task/{outer.pid}/children').read_text().split()[0]
+        said = tmp.biggest(group=self.group(cgroup_procs=f'{outer.pid}\n{child}\n'))
+        self.assertEqual(len(re.findall(r'python\S* of test_gateway_run\.py \d+ MB', said)), 2, said)
 
     def test_memory_that_cannot_be_read_counts_as_none(self):
         self.assertEqual(tmp.free_mb(self.temp.name + '/missing'), 0)
