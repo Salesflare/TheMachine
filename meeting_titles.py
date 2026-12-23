@@ -22,6 +22,7 @@ from machine.knowledge import core as knowledge
 from machine.fleet import meet
 
 SOURCE = 'calendar'
+PRIVATE = 'taken (private)'  # what a to-do's run reads instead of a title it may not have
 _LABELS = (r'pass\s?code|password|pwd|pin|access\s+code|participant\s+code|conference\s+id|meeting\s+(?:id|code|number)|'
            r'dial[\s-]?in|code')
 # a label and its value: anything after "label:", or a value with a digit in it (several digit groups: "812 3344 5566")
@@ -67,6 +68,14 @@ def shown(db, titles, area=None):
         held = {r['id'] for r in rows}  # without the privacy tables, nothing is known safe: times only
     held |= set(titles) - {r['id'] for r in rows}  # gone from the events: nothing to check it by
     return {i: None if i in held else clean(t) for i, t in titles.items()}
+
+
+def on_side(db, meetings, side):
+    """{event id: its title for a to-do, or PRIVATE} for meetings {event id: (account, title)}. The one rule for all a to-do's run is told about
+    the owner's calendars: only its own side's accounts, and there only what shown gives. side: App.lookup_side, None for a to-do without one."""
+    _, ids, area = side or (None, (), None)  # its first is the area's own name ("work:Acme"), which shown doesn't know
+    titles = shown(db, {i: title for i, (account, title) in meetings.items() if account in ids}, area)
+    return {i: titles.get(i) or PRIVATE for i in meetings}
 
 
 def mark(text):

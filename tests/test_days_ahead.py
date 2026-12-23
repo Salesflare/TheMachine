@@ -1,16 +1,22 @@
 """The owner's days ahead in the start of a run (machine/app/days_ahead.py). Made-up calendars, no model."""
 import datetime as dt
+import json
+import re
 import unittest
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
+import shared_graph
+from machine.shared_graph import private as shared_graph_private
 import test_one_turn_lookup as lookup
+import timeutil
 from machine.app import days_ahead
 from machine.knowledge import core as knowledge
 from test_one_turn_lookup import meeting
 
 BRUSSELS = ZoneInfo('Europe/Brussels')
 NOW = dt.datetime(2026, 12, 10, 9, 0, tzinfo=BRUSSELS)  # a Thursday
+SIDE = ('work:Larkspur', ['work-mail', 'work-cal'], 'work')  # as App.lookup_side gives it: the area's own name first
 
 
 class DaysAhead(unittest.TestCase):
@@ -24,9 +30,9 @@ class DaysAhead(unittest.TestCase):
         with self.store.connect() as db:
             db.execute('UPDATE checkpoints SET last_success=?', (success.astimezone(dt.timezone.utc).isoformat(),))
 
-    def block(self, *days, ids=('work-mail', 'work-cal'), area='work', tz=BRUSSELS):
+    def block(self, *days, tz=BRUSSELS):
         with self.store.connect() as db:
-            return days_ahead.block(db, self.app.config, NOW, tz, [dt.date(2026, 12, d) for d in days], ids, area)
+            return days_ahead.block(db, self.app.config, NOW, tz, [dt.date(2026, 12, d) for d in days], SIDE)
 
     def test_the_days_in_the_owners_time_with_only_this_sides_titles(self):
         self.calendars([meeting('c1', 'work-cal', '2026-12-10T13:00:00+00:00', '2026-12-10T14:00:00+00:00', 'Budget round'),
@@ -43,13 +49,48 @@ class DaysAhead(unittest.TestCase):
         with patch.object(knowledge, 'held', lambda db, rows, area=None: {r['id'] for r in rows}):
             self.assertNotIn('Budget', self.block(10))
 
+    def test_a_personal_appointment_on_a_work_calendar_stays_private_wherever_a_work_to_do_reads_it(self):
+        at = dt.datetime.fromisoformat(timeutil.now()).replace(hour=9, minute=0, second=0, microsecond=0) + dt.timedelta(days=3)
+        end = lambda start: (start + dt.timedelta(hours=1)).isoformat()  # noqa: E731
+        later = at + dt.timedelta(hours=3)
+        self.store.commit_page('work-cal', lookup.known(), [meeting('p1', 'work-cal', at.isoformat(), end(at), 'Dentist'), meeting('p2', 'work-cal', later.isoformat(), end(later), 'Budget round')])
+        self.store.commit_page('home-cal', lookup.known(), [])
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            private = dict(db.execute("SELECT id,kind,metadata FROM events WHERE source_id='p1'").fetchone())
+            db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES(?,'personal',?)",
+                       (shared_graph_private.thread_of(private['kind'], json.loads(private['metadata']), private['id']), timeutil.now()))
+        side, day = self.app.lookup_side(self.sid), at.date().isoformat()
+        self.assertEqual((side[0], side[2]), ('work:Larkspur', 'work'))  # the area's own name isn't the word the titles are checked by
+        self.store.commit_page('work-mail', {}, [lookup.mail('m9', 'th-9', f'Does {day} at 09:00 work?')])
+        with self.store.connect() as db:
+            shown = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='m9'")]
+        self.store.decide(self.sid, 'accept', '', 'click-1', 'dashboard')
+        with self.store.connect() as db:
+            job = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()[0]
+        asks = lambda job, **more: self.app.action('meeting_notes', {'day': day, '_notes_session': 'agent:main:assistant-review-preparation-' + job, **more})['meetings']  # noqa: E731
+        current = dt.datetime.fromisoformat(timeutil.now())
+        for name, said in (('the start', days_ahead.lines(self.app, shown, side, current, BRUSSELS)), ('the one-turn lookup', json.dumps(self.app.one_lookup({'job_id': job, 'suggestion_id': self.sid}, 0, 'day', day, side, []))),
+                           ('its own lookup', json.dumps(asks(job)))):
+            with self.subTest(name):
+                self.assertNotIn('Dentist', said)
+                self.assertIn('Budget round', said)
+                self.assertEqual(said.count('taken (private)'), 1)
+        by_name = asks(job, query='dentist')  # it names the meeting itself: the notes still find it
+        self.assertEqual([(m['event_id'], m['title']) for m in by_name], [(private['id'], 'taken (private)')])
+        opened = {'event_id': private['id'], '_notes_session': 'agent:main:assistant-review-preparation-' + job}
+        for more in ({}, {'text': 'Bring the card'}):
+            self.assertEqual(self.app.action('meeting_notes', {**opened, **more})['title'], 'taken (private)')
+        self.assertEqual({m['title'] for m in asks('unknown')}, {'taken (private)'})  # a run whose to-do isn't known
+        self.assertEqual([m['title'] for m in self.app.action('meeting_notes', {'day': day})['meetings']], ['Dentist', 'Budget round'])  # the owner's own
+
     def test_an_empty_today_only_when_a_time_is_asked(self):
         self.calendars()
         self.assertEqual(self.block(10), '')
         self.assertIn('- Fri 2026-12-11: nothing planned', self.block(10, 11))
         with self.store.connect() as db:
             asked = days_ahead.times_named([('Today, Thursday 10 December, at 11:00?', dt.datetime(2026, 12, 10, 8), 1)], NOW.date())
-            self.assertIn('- Thu 2026-12-10: nothing planned', days_ahead.block(db, self.app.config, NOW, BRUSSELS, [NOW.date()], (), None, asked))
+            self.assertIn('- Thu 2026-12-10: nothing planned', days_ahead.block(db, self.app.config, NOW, BRUSSELS, [NOW.date()], None, asked))
 
     def test_several_days_and_a_night(self):
         self.calendars([meeting('c1', 'work-cal', '2026-12-08T23:00:00+00:00', '2026-12-12T23:00:00+00:00', 'Fair', all_day=True, transparency='opaque'),
@@ -97,7 +138,7 @@ class DaysAhead(unittest.TestCase):
                                                   'body': 'Our truck passes in week 2 of the new year. On which days can you take it in?', 'metadata': {'from': 'Ann <ann@acme.example>', 'to': 'me@acme.example'}}])
         with self.store.connect() as db:
             shown = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='wk1'")]
-        found = days_ahead.lines(self.app, shown, ('work', ['work-mail', 'work-cal'], 'work'), NOW, BRUSSELS)
+        found = days_ahead.lines(self.app, shown, SIDE, NOW, BRUSSELS)
         self.assertIn('is Mon 2027-01-11 to Sun 2027-01-17.', found)
         self.assertIn('- Tue 2027-01-12: nothing planned\n- Wed 2027-01-13: 08:00-17:00 Goods-in closed\n- Thu 2027-01-14: nothing planned', found)
         self.assertLess(len(found), 700)  # a whole week: about 200 tokens
@@ -106,7 +147,7 @@ class DaysAhead(unittest.TestCase):
         self.calendars([meeting('c1', 'work-cal', '2026-12-14T09:00:00+00:00', '2026-12-14T11:30:00+00:00', 'Board'), meeting('c2', 'work-cal', '2026-12-14T15:00:00+00:00', '2026-12-14T15:30:00+00:00', 'Bank')])
         sent, today = dt.datetime(2026, 12, 9, 15), NOW.date()
         with self.store.connect() as db:
-            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], (), None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
+            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
             self.assertIn('10:00-12:30 taken (private); 16:00-16:30 taken (private); so 11:00 is taken until 12:30<', read('Monday at 11:00, or 2 pm?').replace('</', '<'))
             for words, says in (('I am off on Monday. Could you take my demo at 11:00?', 'so 11:00 is taken until 12:30'), ('Lundi à 9 h 30 ?', 'so 09:30 is open until 10:00'), ('Maandag om 10u?', 'so 10:00 is taken'),
                                 ('Montag um 16.30 Uhr?', 'so 16:30 is open<'), ('Monday at 2 pm?', 'so 14:00 is open until 16:00')):
@@ -122,7 +163,7 @@ class DaysAhead(unittest.TestCase):
         self.calendars([meeting('c1', 'work-cal', '2026-12-14T09:00:00+00:00', '2026-12-14T10:00:00+00:00', 'Tax adviser')])
         sent, today = dt.datetime(2026, 12, 9, 15), NOW.date()
         with self.store.connect() as db:
-            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], (), None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
+            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
             for words, says in (('The people in Toronto propose Monday the 14th at 10:00 their time.', '10:00, if that is Toronto time, is 16:00 for the owner, open'),
                                 ('Monday at 4am ET?', '04:00, if that is ET time, is 10:00 for the owner, taken'), ('Montag um 9:15 Uhr Londoner Zeit?', '09:15, if that is London time, is 10:15 for the owner, taken'), ('Monday 9:15 (GMT) works', '09:15, if that is GMT time, is 10:15 for the owner, taken'),
                                 ('Monday 20:00 in Los Angeles?', '20:00, if that is Los Angeles time, is 05:00 for the owner on Tue 2026-12-15')):
@@ -135,6 +176,27 @@ class DaysAhead(unittest.TestCase):
             for words in ('Monday at 10:00, Tokyo and New York join', 'Monday at 10:00?\nSam, Sales, New York'):
                 self.assertNotIn('if that is', read(words))  # two places: whose clock can't be told
         self.assertEqual(days_ahead.zone_named('Merry Christmas from Victoria', NOW), None)
+
+    def test_an_offset_is_read_whole_or_not_at_all(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-14T13:00:00+00:00', '2026-12-14T14:00:00+00:00', 'Board'), meeting('c2', 'work-cal', '2026-12-14T15:15:00+00:00', '2026-12-14T16:00:00+00:00', 'Bank')])
+        sent, today = dt.datetime(2026, 12, 9, 15), NOW.date()
+        with self.store.connect() as db:
+            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
+            for words, says in (('Monday at 15:00 UTC+2?', 'is 14:00 for the owner, taken until 15:00'), ('Monday at 15:00 (UTC +2)?', 'is 14:00 for the owner, taken until 15:00'), ('Monday 08:30 UTC-05:30?', 'is 15:00 for the owner, open until 16:15'),
+                                ('Monday at 18:30 GMT+5:30?', 'is 14:00 for the owner, taken until 15:00'), ('Monday 18:30 GMT+0530', 'is 14:00 for the owner, taken until 15:00'), ('Monday at 10:00 UTC−3?', 'is 14:00 for the owner, taken until 15:00'),
+                                ('Monday at 15:00Z?', 'is 16:00 for the owner, open until 16:15'), ('Monday at 15:00 UTC?', 'is 16:00 for the owner, open until 16:15'), ('Monday at 15:00+02:00?', 'is 14:00 for the owner, taken until 15:00'),
+                                ('Monday at 16:00 GMT+1?', 'so 16:00 is open until 16:15'), ('Monday at 16:00 CET?', 'so 16:00 is open until 16:15'), ('Monday at 5 pm UTC?', 'is 18:00 for the owner, open<')):
+                with self.subTest(words):
+                    self.assertIn(says, read(words).replace('</', '<'))
+                    self.assertNotRegex(read(words), r'; (so )?0?5:[23]0')
+            for words in ('Monday at 15:00 UTC+25?', 'Monday at 15:00 UTC+530?', 'Monday at 15:00 GMT+5:20?', 'Monday 10:00 UTC-11:00?', 'Monday at 15:00 EST-5?', 'Monday at 15:00 IST?', 'Monday at 15:00 CST?', 'Monday at 15:00 CEST?'):
+                with self.subTest(words):  # not a guess: no word on whether it is free
+                    said = read(words)
+                    self.assertIn('14:00-15:00 taken', said)  # the calendar itself is still there
+                    self.assertFalse(re.search(r'\bopen\b|so \d|taken until|for the owner', said), said)
+            self.assertIn('so 15:00 is open until 16:15', read('Monday at 15:00, call +32 475 00 00 00'))
+        summer = dt.datetime(2026, 7, 14, 15, tzinfo=BRUSSELS)
+        self.assertIsNone(days_ahead.zone_named('at 15:00 CEST', summer))  # the owner's own clock then
 
     def test_tomorrow_in_an_older_message(self):
         sent, today = dt.datetime(2026, 12, 8, 22, 10), dt.date(2026, 12, 10)
@@ -156,7 +218,7 @@ class DaysAhead(unittest.TestCase):
                                                   'body': 'Can I come by tomorrow?\n\nOn Tue, Dec 1, 2026 at 9:00 AM Ann <ann@acme.example> wrote:\n> The day after tomorrow is fine.', 'metadata': {'from': 'Ann <ann@acme.example>', 'to': 'me@acme.example'}}])
         with self.store.connect() as db:
             shown = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='tm1'")]
-        read = lambda: days_ahead.lines(self.app, shown, ('work', ['work-mail', 'work-cal'], 'work'), NOW, BRUSSELS)  # noqa: E731
+        read = lambda: days_ahead.lines(self.app, shown, SIDE, NOW, BRUSSELS)  # noqa: E731
         self.assertIn('is Thu 2026-12-10, today.', read())
         self.assertIn('- Thu 2026-12-10: 14:00-15:00 Budget round', read())
         self.assertNotIn('after', read())
