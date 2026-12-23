@@ -49,4 +49,6 @@ def ends(kind, arguments, output):
         return None
     if kind.name == 'review':
         return set(answer) <= REVIEWED and answer.get('status') == 'complete'
+    if kind.name == 'routine':  # not saved: once more in the owner's voice; a recipe that wasn't kept: it can pass a better one
+        return set(answer) <= {'saved', 'recipe', 'next'} and answer.get('saved') is True and answer.get('recipe', 'kept') == 'kept'
     return set(answer) <= FIELDS and answer.get('status') in SAVED and (answer.get('note') or '') in NOTES
