@@ -22,7 +22,7 @@ _MARKS = re.compile(r'''
     ^(?P<fence>`{3,})[^\n`]*\n(?P<block>.*?)\n(?P=fence)[ ]*$
   | \\(?P<plain>[!-/:-@\[-`{-~])
   | (?P<ticks>`+)(?P<code>[^\n]+?)(?P=ticks)
-  | \[(?P<label>(?:\\.|[^\]\\\n])*)\]\((?P<url>(?:https?://|mailto:|tel:)[^\s)]+)\)
+  | \[(?P<label>(?:\\.|[^\[\]\\\n])*)\]\((?P<url>(?:https?://|mailto:|tel:)[^\s)]+)\)
   | \*\*(?P<bold>(?:\\.|[^\\\n])+?)\*\*
   | (?<!\w)_(?P<italic>(?:\\.|[^_\\\n])+)_(?!\w)
   | ^\#{1,6}[ ]+(?P<title>[^\n]+)$''', re.X | re.M | re.S)
