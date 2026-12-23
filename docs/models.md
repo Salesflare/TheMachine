@@ -214,7 +214,7 @@ their own record (`run_attempts`); a run in our own engine also has each model c
 (`runtime_calls`, 90 days).
 
 With `own_loop` on, a review of new signals that runs with tools goes to our own engine too, with the tools our plugin lets a
-review have. It stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once.
+review have, and so do the background runs that learn about the owner (profile, roles, voices). A review stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once.
 [`own_loop_kinds`](configuration.md) (a list, such as `["once", "review"]`) keeps every kind it doesn't name with OpenClaw; without it
 all kinds run in ours. `own_loop` turns them all off.
 
