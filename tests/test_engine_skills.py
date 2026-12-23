@@ -90,11 +90,12 @@ class Skills(Case):
         self.assertEqual((self.of().keeps(['read']), self.of().keeps(['web_fetch'])), (['the list of skills is not there yet'], []))
         self.put(PLACES[0][1] + '/there', 'there')
         self.listed({'name': 'there', 'source': 'openclaw-workspace'}, {'name': 'gone', 'source': 'openclaw-workspace'})
-        self.assertEqual(self.of().keeps(['read']), ['a skill whose file was not found'])
-        self.listed({'name': 'there', 'source': 'openclaw-workspace'}, {'name': 'off', 'source': 'x', 'modelVisible': False})
+        self.assertEqual((self.of().keeps(['read', 'exec']), self.of().skills_there), ([], ['gone']))
+        self.put('extra/other', 'other', more='metadata: { "openclaw": { "skillKey": "its-own" } }\n')
+        self.listed({'name': 'there', 'source': 'openclaw-workspace'}, {'name': 'off', 'source': 'x', 'modelVisible': False}, {'name': 'other', 'source': 'openclaw-extra'})
         for entries, kept in (({'there': {'apiKey': 'made up'}}, True), ({'there': {'env': {'A': 'b'}}}, True), ({'there': {'enabled': True}}, False),
-                              ({'there': {'apiKey': 'made up', 'enabled': False}}, False), ({'off': {'apiKey': 'made up'}}, False), ({'unknown': {'apiKey': 'made up'}}, True)):
-            self.openclaw({'skills': {'entries': entries}})
+                              ({'there': {'apiKey': 'made up', 'enabled': False}}, False), ({'off': {'apiKey': 'made up'}}, False), ({'unknown': {'apiKey': 'made up'}}, False), ({'its-own': {'apiKey': 'made up'}}, True), ({'its': {'apiKey': 'made up'}}, False)):
+            self.openclaw({'skills': {'load': {'extraDirs': ['~/extra']}, 'entries': entries}})
             self.assertEqual((bool(self.of().keeps(['exec'])), self.of().keeps(['read'])), (kept, []), entries)
             self.assertNotIn('made up', str(self.of().unmapped))
 
@@ -159,16 +160,22 @@ class Skills(Case):
         switched = owner_settings.Settings()
         switched.skills = '- trips: Plan a trip (/skills/trips/SKILL.md)'
         kind, now = kinds.KINDS['preparation'], dt.datetime(2026, 12, 10, 9, tzinfo=dt.timezone.utc)
-        self.assertFalse(kind.skills)  # not yet: the list led to the right one too seldom
-        self.assertIn('read', kind.tools)  # but the owner's own skills are named in its start with their files (follow_ups.prep_skill_note)
-        reads = dataclasses.replace(kind, skills=True)
-        said = runner.instructions(self.config, now, reads, switched)
+        said = runner.instructions(self.config, now, kind, switched)
         self.assertIn('## Skills\n- trips', said)
         self.assertGreater(said.index('Today is'), said.index('## Skills'))  # what changes every day comes last
-        self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(reads, tools=('assistant_signals',)), switched))
+        self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(kind, tools=('assistant_signals',)), switched))
+
+    def test_a_skill_only_openclaw_can_open_is_named(self):
+        switched = owner_settings.Settings()
+        switched.skills_there, switched.openclaw = ['gone', 'lost'], True
+        kind, now = kinds.KINDS['preparation'], dt.datetime(2026, 12, 10, 9, tzinfo=dt.timezone.utc)
+        self.assertIn('## Skills\nOnly OpenClaw can open these: gone, lost. When this work needs one of them, give it to OpenClaw with hand_over.', runner.instructions(self.config, now, kind, switched))
+        switched.openclaw = False  # nobody to give it to
+        said = runner.instructions(self.config, now, kind, switched)
+        self.assertIn('gone, lost. They can’t be read here.', said)
+        self.assertNotIn('with hand_over', said)
 
     def test_a_kind_without_the_list_never_waits_for_it(self):
-        """A Do it reads the owner's own skills: that OpenClaw's list isn't there yet keeps no such run from our engine."""
         self.assertTrue(owner_settings.of(self.config).keeps(('assistant_signals', 'read')))
         self.assertFalse(owner_settings.of(self.config, None, False).keeps(('assistant_signals', 'read')))
 
