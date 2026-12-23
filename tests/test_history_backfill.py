@@ -194,6 +194,31 @@ class WhenItRuns(Base):
     """Onboarding stays fast: nothing is read before the first look ended, or while a review, a first import or a
     sync read runs."""
 
+    def test_whether_the_first_look_holds_is_known_without_reading_every_sync(self):
+        """On a Machine from before the first look, every history step went through every read there was for the first one."""
+        current = dt.datetime.fromisoformat('2026-11-15T08:30:00+00:00')
+        ago = lambda **k: (current - dt.timedelta(**k)).isoformat()
+        with self.store.connect() as db:
+            db.execute("DELETE FROM milestones WHERE name='first_dig_done'")
+            db.execute('DELETE FROM sync_activity')
+            add = lambda at, status='success': db.execute('INSERT INTO sync_activity(id,account_id,at,status) VALUES(?,?,?,?)', (at + status, 'wa', at, status))
+            holds = lambda at=current: self.app.first_look_holds(db, at)
+            self.assertTrue(holds())  # nothing read yet
+            add(ago(days=30), 'failed')
+            add(ago(hours=2))
+            self.assertTrue(holds())
+            self.assertFalse(holds(current + dt.timedelta(hours=22)))  # a day after the first read
+            self.assertFalse(holds((current + dt.timedelta(hours=22)).astimezone(dt.timezone(dt.timedelta(hours=9)))))
+            db.execute('DELETE FROM sync_activity')
+            add(ago(days=30))
+            for n in range(20_000):
+                add(ago(minutes=n % 1000, seconds=n % 60, microseconds=n))
+            steps = [0]
+            db.set_progress_handler(lambda: steps.__setitem__(0, steps[0] + 1), 100)
+            self.assertFalse(holds())
+            db.set_progress_handler(None, 0)
+            self.assertLess(steps[0], 20)
+
     def test_a_new_install_reads_no_history_until_the_first_look_ended(self):
         with self.store.connect() as db:
             db.execute("INSERT INTO sync_activity VALUES('s1','wa',?,'success',3,NULL,NULL)", (NOW,))
