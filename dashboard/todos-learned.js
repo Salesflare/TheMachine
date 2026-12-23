@@ -3,7 +3,7 @@
 // also goes to the section (go): a heading is already under the finger, so the page stays where it is.
 const folded=new Set(JSON.parse(localStorage.getItem('folded-sections')||'[]'));
 function toggleSection(key,go=false){
-if(key==='later'){const l=$('#later-list');if(!l)return;l.open=!l.open;listShow(l);if(l.open)l.scrollIntoView({behavior:'smooth',block:'start'});return}
+if(key==='later'){listAll();const l=$('#later-list');if(!l)return;l.open=!l.open;listShow(l);if(l.open)l.scrollIntoView({behavior:'smooth',block:'start'});return}
 folded.has(key)?folded.delete(key):folded.add(key);localStorage.setItem('folded-sections',JSON.stringify([...folded]));render();
 if(go&&!folded.has(key))document.getElementById('section-'+key)?.scrollIntoView({behavior:'smooth',block:'start'})}
 $('#suggestions').addEventListener('click',e=>{const h=e.target.closest('.section-head[data-fold]');if(h)toggleSection(h.dataset.fold);const m=e.target.closest('[data-more]');if(!m)return;const id=m.dataset.more,open=!expandedBodies.has(id);open?expandedBodies.add(id):expandedBodies.delete(id);m.previousElementSibling?.classList.toggle('clamp',!open);

@@ -22,7 +22,7 @@ function handoffLine(h,s){const names=[String(h.name||t('your teammate')).split(
 const fleetSide=(h,el,title)=>Object.assign(h,{side:{fleet:el,title:htmlNodes(title instanceof SafeHTML?title:html`${title}`).textContent.replace(/\s+/g,' ').trim()}});
 function fleetShow(el){if(chatId){history.replaceState(null,'',location.pathname+location.search);chatPushed=false;openChatLink()}
  document.querySelector('nav [data-tab="inbox"]')?.click();if(folded.has('foryou')){folded.delete('foryou');render()}
- const c=document.getElementById(el);if(!c)return;c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');kbFocus(c,false)}
+ listAll();const c=document.getElementById(el);if(!c)return;c.scrollIntoView({block:'center',behavior:'smooth'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');kbFocus(c,false)}
 document.addEventListener('click',e=>{const a=e.target.closest?.('[data-side-fleet]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();fleetShow(a.dataset.sideFleet)});
 // Waiting asks from the same teammate, of the same kind, in the same Fleet: one Always or Never settles them all (machine/fleet/core.py settle_waiting).
 const fleetAlike=(f,w)=>(f?.waiting||[]).filter(x=>x.fleet===w.fleet&&x.member_id===w.member_id&&x.kind===w.kind&&x.status!=='answered'&&x.status!=='declined');

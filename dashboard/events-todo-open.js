@@ -18,12 +18,12 @@ async function todoOpen(id,ev){const s=cardOf(id),title=s?.title;
  const m=l.find(o=>o.event_id===around.get(id)?.event_id)||l[0],todo={id,ids:l.map(o=>o.event_id)};
  if(m?.reply){d.close();const mail=!isChat(m)&&lazyPart('mailtodo');await lazyPart('replywin');await openReply(m.event_id,0,0,todo);
   const w=$('#send-dialog');if(mail&&w.todo===todo){await mail;todoMail(w,m.event_id)}return}
- mailDialog(title);d.todo=todo;d.addEventListener('close',()=>d.todo===todo&&(d.todo=null),{once:true});
+ mailDialog(title);d.todo=todo;d.addEventListener('close',()=>{if(d.todo===todo)d.todo=null},{once:true});
  await emailOpen(id,{ev:{ids:todo.ids,title,todo}});if(m)viewMore(m.event_id)}
 // The "This to-do" line over a to-do's email in the reply window (todoMail), as a chat's (its look: events-message.css)
 const todoLine=()=>make('p',{class:'convo-this','data-todo':'','aria-hidden':'true'},t('This to-do'));
 // ⋮'s Back to the to-do (kebab, events-reply-chat.js) in a window opened from a to-do: the window closes and the to-do is
 // in view, focus back on what opened it; a to-do not on the page opens on its own page (#chat=).
-function todoBack(d){const id=d.todo?.id;if(!id)return [];
- const a=make('a',{role:'menuitem',href:'#chat='+id});setHTML(a,html`${BACK}${t('Back to the to-do')}`);
- a.onclick=e=>{const c=$('#task-'+id);d.close();if(c?.offsetParent){e.preventDefault();c.scrollIntoView({block:'center'})}};return [a]}
+function todoBack(d){const id=d.todo?.id,a=make('a',{role:'menuitem',href:'#chat='+id});if(!id)return [];
+ setHTML(a,html`${BACK}${t('Back to the to-do')}`);
+ a.onclick=e=>{listAll();d.close();const w=$('#task-'+id);if(w?.offsetParent){e.preventDefault();w.scrollIntoView({block:'center'})}};return [a]}
