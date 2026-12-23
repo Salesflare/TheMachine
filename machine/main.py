@@ -149,6 +149,7 @@ from machine.app.note_pages import NotesApp
 import notify
 from machine.app.recurring import RecurringApp
 from machine.routines import templates as routine_templates
+from machine.app.routine_chat import RoutineChatApp
 from machine.app.routines import RoutinesApp
 from machine.shared_graph.app import SharedGraphApp
 from machine.skills import core as skills
@@ -168,7 +169,7 @@ class Store(CardsStore, DecisionsStore, DoneMilestonesStore, DoneTallyStore, Eve
 
 # App's domain mixins (<domain>_app.py): each holds a domain's App methods and the actions it handles (its ACTIONS).
 APP_MIXINS = (SupportApp, CalendarApp, SkillsApp, AgentsApp, GBrainApp, SharedGraphApp, RecurringApp, CorrectionsApp, AiApp, MeetApp, MissedWorkApp, BringInApp, HistoryNotesApp,
-              MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, GoalsApp, AiAsksApp)
+              MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, RoutineChatApp, GoalsApp, AiAsksApp)
 # App's mixins in machine/app/: methods moved out of App as is (docs/code-map.md)
 APP_MIXINS += (FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesApp, ModelPacingApp, PromiseChecksApp, SignaturesApp, SummariesApp,
                VoiceApp)

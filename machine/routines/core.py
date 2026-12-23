@@ -1,8 +1,9 @@
 """Routines (docs/help/routines.md): work The Machine does on its own, on a rhythm, with its result on the Routines page.
 
-A routine is not a recurring to-do. A recurring to-do (recurring.py) reminds the owner to do something; a routine is
-The Machine doing something by itself, like "every Monday at 9, sum up last week's open deals". Only the rhythm math is
-shared: a routine's `rule` and `anchor` are recurring.py's (clean_rule, occurrence, next_after, parse), plus a time of
+A routine is not a recurring to-do. The border is who does the work each time. The owner does it themselves (pay, call,
+water the plants): a recurring to-do (recurring.py) brings it back. The Machine does it (look up, watch, sum up, draft,
+like "every Monday at 9, sum up last week's open deals"): a routine, also when the owner still approves what it drafted.
+Asked in a chat, the run says which (machine/app/routine_chat.py). Only the rhythm math is shared: a routine's `rule` and `anchor` are recurring.py's (clean_rule, occurrence, next_after, parse), plus a time of
 day, `at` ('HH:MM' on the owner's clock). One rhythm is a routine's own, never a recurring to-do's: hourly (HOURLY), each
 hour at `at`'s minute, or every n hours counted from `at`'s hour (Second-hand finds: every 3). Its period is that hour ('YYYY-MM-DDTHH:MM') and its next_due a local time, not a date.
 
@@ -40,6 +41,10 @@ A routine can run when something happens instead of on a rhythm (machine/routine
 and each conversation whose new message matches starts one run, period 'event:<conversation>:<first message>', with the
 messages it is for (`events`). It looks only at what came in after it was added or resumed (`watch`, the last message id
 it looked at). Its Run now is a test against history: a dry test run that lists what would have started it.
+
+One asked for in a chat (origin 'chat', machine/routines/asked.py) is on at once, without a test run: the owner just
+asked for exactly this, often after seeing one result. `todo` is the to-do it was asked in, whose result and messages its
+runs build on; `until` the last day it runs (then it is paused, its results kept).
 
 Tables (this module owns them): routines, routine_runs."""
 import datetime as dt
@@ -99,8 +104,9 @@ def ensure(db):
     ''')
     have = {r[1] for r in db.execute('PRAGMA table_info(routines)')}
     # added after the first release (#916; name_check: Edit; why: patterns; recipe: the Machine's; trigger and watch:
-    # a routine that runs when something happens, machine/routines/triggers.py; skill: the one it follows, Run when on a skill)
-    for column in ('origin', 'accepted_at', 'old_job', 'name_check', 'steps', 'why', 'recipe', 'trigger', 'watch', 'skill', 'waiting'):
+    # a routine that runs when something happens, machine/routines/triggers.py; skill: the one it follows, Run when on a skill;
+    # todo: the to-do it was asked in; until: its last day)
+    for column in ('origin', 'accepted_at', 'old_job', 'name_check', 'steps', 'why', 'recipe', 'trigger', 'watch', 'skill', 'waiting', 'todo', 'until'):
         if column not in have:
             db.execute(f'ALTER TABLE routines ADD COLUMN {column} TEXT')
     have = {r[1] for r in db.execute('PRAGMA table_info(routine_runs)')}
@@ -264,19 +270,21 @@ def due_period(row, now_local):
         return _slot(now_local, row['at'], hours(json.loads(row['rule']))).isoformat(timespec='minutes')
     rule, anchor, due = json.loads(row['rule']), dt.date.fromisoformat(row['anchor']), dt.date.fromisoformat(row['next_due'][:10])  # [:10]: from hourly
     today = now_local.date()
-    if due > today or (due == today and not _past(now_local, row['at'])):
+    last = row['until'] or '9999'
+    if due > today or (due == today and not _past(now_local, row['at'])) or due.isoformat() > last:
         return None
     newest = due
     while True:
         later = recurring.next_after(rule, anchor, newest)
-        if later > today or (later == today and not _past(now_local, row['at'])):
+        if later > today or (later == today and not _past(now_local, row['at'])) or later.isoformat() > last:
             return newest.isoformat()
         newest = later
 
 
 # --- routines ----------------------------------------------------------------------------------------------------------
 
-def _full(db):
+def room(db):
+    """OwnerError when the owner has as many routines as fit."""
     if db.execute("SELECT count(*) FROM routines WHERE state IN ('on','paused')").fetchone()[0] >= MAX_ROUTINES:
         raise OwnerError('You have 20 routines. Stop one before you add another.')
 
@@ -327,23 +335,49 @@ def steps_of(row):
 
 
 def create(db, instructions, rule, anchor, at, now_local, stamp, name=None, work=False, origin=None, state='on', steps=None, why=None,
-           trigger=None):
-    """A new routine; trigger (routine_triggers.read): one that runs when something happens, from what comes in next."""
+           trigger=None, todo=None, until=None):
+    """A new routine; trigger (routine_triggers.read): one that runs when something happens, from what comes in next.
+    todo: the to-do it was asked in; until: its last day (a date)."""
     if state in ('on', 'trying'):
-        _full(db)
+        room(db)
     rule, at = clean_rule(routine_triggers.DAILY if trigger else rule), clean_at(at or ('09:00' if trigger else None))
     anchor = anchor if hourly(rule) else recurring.anchor_for(rule, anchor)  # a weekdays routine never starts on a weekend
     steps = clean_steps(steps)
     instructions = _words(instructions, steps)
     rid = uuid.uuid4().hex
-    db.execute('INSERT INTO routines(id,name,instructions,rule,anchor,at,state,work,next_due,origin,accepted_at,steps,why,trigger,watch,created_at,updated_at) '
-               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    db.execute('INSERT INTO routines(id,name,instructions,rule,anchor,at,state,work,next_due,origin,accepted_at,steps,why,trigger,watch,todo,until,created_at,updated_at) '
+               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                (rid, (name or name_of(instructions) or 'Get data')[:NAME_MAX], instructions, json.dumps(rule), anchor.isoformat(), at, state,
                 int(bool(work)), first_due(rule, anchor, at, now_local).isoformat() if state == 'on' and not trigger else None, origin,
                 stamp if state == 'on' else None, json.dumps(steps) if steps else None,
                 json.dumps(why) if why else None, json.dumps(trigger) if trigger else None,
-                json.dumps(_from_now(db, {})) if trigger else None, stamp, stamp))
+                json.dumps(_from_now(db, {})) if trigger else None, todo, until.isoformat() if until else None, stamp, stamp))
     return rid
+
+
+def set_until(db, routine_id, until, now_local, stamp):
+    """Its last day (a date), or None for no end."""
+    row = get(db, routine_id, OWN)
+    if until and until < now_local.date():
+        raise OwnerError('That end date has passed')
+    db.execute('UPDATE routines SET until=?,updated_at=? WHERE id=?', (until.isoformat() if until else None, stamp, row['id']))
+
+
+def ended(row, now_local):
+    """Its last day is behind it: no date of its rhythm is left up to `until`."""
+    if not row['until']:
+        return False
+    due = row['next_due'][:10] if row['next_due'] and not routine_triggers.of(row) else ''
+    return max(due, now_local.date().isoformat()) > row['until']
+
+
+def end_passed(db, now_local, stamp):
+    """Routines past their last day pause, with their results. Returns how many."""
+    rows = [r['id'] for r in db.execute("SELECT * FROM routines WHERE state='on' AND until IS NOT NULL").fetchall()
+            if ended(r, now_local) and not due_period(r, now_local)]
+    for rid in rows:
+        db.execute("UPDATE routines SET state='paused',updated_at=? WHERE id=? AND state='on'", (stamp, rid))
+    return len(rows)
 
 
 def newest_event(db):
@@ -480,6 +514,21 @@ def named(db, routine_id, name, stamp):
         db.execute('UPDATE routines SET name=?,name_check=NULL,updated_at=? WHERE id=?', (name, stamp, routine_id))
 
 
+def kept(db, routine_id):
+    """A routine's words, rhythm and state, for that Undo."""
+    row = db.execute('SELECT name,instructions,rule,anchor,at,"trigger",state FROM routines WHERE id=?', (routine_id,)).fetchone()
+    if not row:
+        raise ValueError('That routine is gone')
+    return dict(row)
+
+
+def put_back(db, routine_id, before, now_local, stamp):
+    db.execute('UPDATE routines SET name=:name,instructions=:instructions,rule=:rule,anchor=:anchor,at=:at,"trigger"=:trigger,state=:state,'
+               'updated_at=:stamp WHERE id=:id', {**before, 'stamp': stamp, 'id': routine_id})
+    row = db.execute('SELECT * FROM routines WHERE id=?', (routine_id,)).fetchone()
+    db.execute('UPDATE routines SET next_due=? WHERE id=?', (_due(row, now_local) if row['state'] == 'on' else None, routine_id))
+
+
 def set_state(db, routine_id, state, now_local, stamp):
     """Pause, resume ('on') or stop. Resuming starts from the next date, never with what was missed while paused."""
     if state not in STATES:
@@ -492,6 +541,8 @@ def set_state(db, routine_id, state, now_local, stamp):
     if state == 'on' and row['state'] != 'on':
         due = _due(row, now_local)
         _watch_from_now(db, row)  # a trigger never starts on what came in while it was paused
+        if ended({**dict(row), 'next_due': due}, now_local):  # resumed after its last day: no end any more
+            db.execute('UPDATE routines SET until=NULL WHERE id=?', (row['id'],))
     db.execute('UPDATE routines SET state=?,next_due=?,updated_at=? WHERE id=?', (state, due, stamp, row['id']))
 
 
@@ -806,7 +857,7 @@ def view(db, states=LIVE, today=None, *, routine_id=None):
                     'anchor': r['anchor'], 'at': r['at'], 'state': r['state'], 'waiting': r['waiting'] if r['state'] == 'on' else None, 'next_due': r['next_due'] if r['state'] == 'on' and not r['waiting'] else None,
                     'origin': r['origin'], 'accepted_at': r['accepted_at'], 'old_job': r['old_job'], 'runs': runs, 'test': test,
                     'why': json.loads(r['why']) if r['why'] else None,
-                    'steps': steps_of(r), 'recipe': _recipe_lines(r), 'trigger': _trigger_view(r, today), 'skill': r['skill']})
+                    'steps': steps_of(r), 'recipe': _recipe_lines(r), 'trigger': _trigger_view(r, today), 'skill': r['skill'], 'until': r['until'], 'todo': r['todo']})
     return out
 
 
@@ -887,9 +938,15 @@ def _recipe_lines(row):
 
 # --- suggestions: from OpenClaw jobs and from patterns -----------------------------------------------------------------
 
-def sorted_origins(db):
-    """Every origin a row was made for, in any state: a job is sorted once."""
-    return {r[0] for r in db.execute('SELECT origin FROM routines WHERE origin IS NOT NULL')}
+def sorted_origins(db, skipped=True):
+    """Every origin a row was made for, in any state: a job is sorted once. skipped=False: without those that didn't fit."""
+    return {r[0] for r in db.execute('SELECT origin FROM routines WHERE origin IS NOT NULL' + ('' if skipped else " AND state!='skipped'"))}
+
+
+def unskip(db, origin):
+    """A job a sorting run left out is forgotten, to be offered after all (its own run made it: RoutinesApp.routines_own_jobs)."""
+    db.execute("DELETE FROM routine_runs WHERE routine_id IN (SELECT id FROM routines WHERE origin=? AND state='skipped')", (origin,))
+    return db.execute("DELETE FROM routines WHERE origin=? AND state='skipped'", (origin,)).rowcount
 
 
 def sorting(db):
@@ -965,7 +1022,7 @@ def accept(db, routine_id, now_local, stamp):
     """Add a suggested routine, or a new one after its test run: it runs on its rhythm from its next date; its preview
     (or test run) stays its first result."""
     row = get(db, routine_id, ('suggested', 'trying'))
-    _full(db)
+    room(db)
     keep_test(db, row['id'])
     _watch_from_now(db, row)
     db.execute("UPDATE routines SET state='on',next_due=?,accepted_at=?,updated_at=? WHERE id=?", (_due(row, now_local), stamp, stamp, row['id']))

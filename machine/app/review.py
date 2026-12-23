@@ -32,6 +32,7 @@ from machine.app.first_look import (
     FIRST_DIG_HOURS,
     first_look_batch,
     FIRST_LOOK_NEXT_SIGNALS,
+    look_reasons,
     FIRST_LOOK_RETRY_SECONDS,
     QUICK_LOOK_HOURS,
     QUICK_LOOK_SIGNALS,
@@ -235,6 +236,9 @@ def review_steps(db, run, agent_db=None, limit=8):
 KIND_WORDS = {'gmail.message': ('email', 'emails'), 'calendar.event': ('meeting', 'meetings'), 'slack.message': ('Slack message', 'Slack messages'), 'teams.message': ('Teams message', 'Teams messages'),
               'whatsapp.message': ('WhatsApp message', 'WhatsApp messages'), 'telegram.message': ('Telegram message', 'Telegram messages'), 'signal.message': ('Signal message', 'Signal messages'), 'imessage.message': ('iMessage', 'iMessages'), 'linkedin.message': ('LinkedIn message', 'LinkedIn messages'),
               'android.notification': ('Android notification', 'Android notifications'), 'x.message': ('X message', 'X messages')}
+
+
+FIRST_LOOK_RESUME_SECONDS = 5  # a first look's batch that ended unfinished goes again this soon, once
 
 
 REVIEW_LOOK_SECONDS = 300  # how long App.review_look keeps an answer
@@ -458,6 +462,10 @@ def first_cards_report(db, accounts=(), current=None):
         cards = sum(rows('SELECT count(*) FROM suggestions WHERE created_at>=? AND created_at<=?', (r[2], r[3] or current.isoformat()))[0][0] for r in part)
         out[name] = {'started_at': part[0][2], 'finished_at': part[-1][3], 'status': part[-1][1], 'reason': part[-1][4],
                      'tries': len(part), 'planned': part[-1][6], 'cards': cards}
+    ids = [r[0] for r in runs]
+    unfinished = rows(f"SELECT count(*) FROM analyses WHERE last_error=? AND owner_run IN ({','.join('?' * len(ids))})", (review_loop.UNFINISHED, *ids))[0][0]
+    if reasons := look_reasons(marks, [r[4] for r in runs], unfinished):
+        out['batch_reasons'] = reasons
     if marks.get('first_dig_done'):
         out['dig'] = marks['first_dig_done'][1]  # why the first review stopped digging: cards, covered or usage (App.first_dig)
     first = rows('SELECT min(created_at),count(*) FROM suggestions')[0]
@@ -621,6 +629,8 @@ class ReviewApp:
                 # (machine/app/review_loop.py): a minute apart, it was resumed about 35 times an hour
                 if recovery and not failed:
                     retry = review_loop.resume_gap(active['attempts'], settings)
+                    if active['attempts'] <= 1 and self.store.first_look_run(active['owner_run'], db):
+                        retry = FIRST_LOOK_RESUME_SECONDS  # a new owner is waiting; once, then it backs off
                 # The first review digs on (first_dig): its next batch right away, after a failure within the backoff above
                 dig = None if recovery else self.first_dig(db, stamp)
                 dig = dig if dig and 'left' in dig else None

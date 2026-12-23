@@ -349,6 +349,14 @@ TOOLS = {
         'type': 'object', 'properties': {}}),
     'pause_routine': ('draft', 'Pause one of the routines, as Pause in the app does, when the owner asks. The owner can undo it.', {
         'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'A routine id from list_routines'}}, 'required': ['id']}),
+    'change_routine': ('draft', "Change one of the routines when the owner asks: when it runs, what it does, its name, or stop it for good. "
+                                'The owner can undo it. Say the new time only as the answer gives it.', {
+        'type': 'object', 'properties': {
+            'id': {'type': 'string', 'description': 'A routine id from list_routines'},
+            'when': {'type': 'string', 'description': 'One rhythm in plain English with its time: every Wednesday at 10:00, every first Monday, every 3 hours; or whenever and what happens'},
+            'what': {'type': 'string', 'description': 'All of what it does, as it should be from now on'},
+            'name': {'type': 'string', 'description': 'A short name'},
+            'stop': {'type': 'boolean', 'description': 'Stop it for good; to pause it, use pause_routine'}}, 'required': ['id']}),
     'resume_routine': ('draft', 'Turn a paused routine back on, as Resume in the app does, when the owner asks. It starts from its '
                                 'next date, never with what it missed. The owner can undo it.', {
         'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'A routine id from list_routines'}}, 'required': ['id']}),
@@ -490,7 +498,7 @@ TITLES = {'get_started': 'Get started', 'list_connections': 'List connections', 
           'answer_todo_question': 'Answer questions on a to-do', 'add_todo_context': 'Add private context to a to-do', 'handoff_todo': 'Hand off a to-do to a coding agent',
           'dismiss_todo': 'Mark a to-do not needed', 'rename_todo': 'Rename a to-do', 'move_todo': 'Move a to-do between Work and Personal',
           'close_promise': 'Close a promise', 'move_promise_due': 'Move a promise’s date', 'list_routines': 'List routines',
-          'pause_routine': 'Pause a routine', 'resume_routine': 'Resume a routine',
+          'pause_routine': 'Pause a routine', 'change_routine': 'Change a routine', 'resume_routine': 'Resume a routine',
           'search_notes': 'Search notes', 'get_note': 'Read a note', 'start_linkedin_welcome': 'Start the LinkedIn welcome',
           'list_linkedin_sequences': 'List LinkedIn sequences', 'add_to_linkedin_sequence': 'Add someone to a LinkedIn sequence',
           'upload_coding_chat': 'Upload a coding chat'}
@@ -498,7 +506,7 @@ ADDS = ('create_todo', 'create_draft')  # each adds a to-do; the same again soon
 # Graph and Learning changes: each has Undo in Activity (ai_writes), and they share the daily limit
 WRITES = ('save_fact', 'update_record', 'add_record', 'add_summary_line', 'save_learning')
 # Changes to what is there (the directories' destructiveHint): an overwrite or a close without being done, each with Undo
-CHANGES = ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'send_draft')
+CHANGES = ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'change_routine', 'send_draft')
 # Not read-only, so clients ask the owner before each call; the same call again changes nothing more (idempotentHint).
 # The to-do changes (TODO_CHANGES) are no Graph change: each applies at once, Messages on or off (docs/ai-connections.md),
 # through the app's own decide or rename path, with its own daily limit (DONES_PER_DAY each). snooze_todo isn't
@@ -506,10 +514,10 @@ CHANGES = ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_p
 # These reach other people, on LinkedIn or in their mailbox (openWorldHint); everything else stays in The Machine
 OUTSIDE = ('start_linkedin_welcome', 'add_to_linkedin_sequence', 'send_draft', 'handoff_todo')
 IDEMPOTENT = ('answer_todo_question', 'decline_suggestion', 'do_todo', 'mark_done', 'start_linkedin_welcome', 'add_to_linkedin_sequence', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
-              'pause_routine', 'resume_routine')
+              'pause_routine', 'resume_routine', 'change_routine')
 TODO_CHANGES = ('answer_todo_question', 'do_todo', 'ask_for_changes', 'add_todo_context', 'handoff_todo', 'mark_done', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo')
 # The same for promises and routines: the owner's own Promises list and Routines page, each with Undo and its own count
-OWNER_CHANGES = (*TODO_CHANGES, 'close_promise', 'move_promise_due', 'pause_routine', 'resume_routine')
+OWNER_CHANGES = (*TODO_CHANGES, 'close_promise', 'move_promise_due', 'pause_routine', 'resume_routine', 'change_routine')
 LOGGED = 'logged'  # a tool's answer whose Activity line went in with what it did (machine.app.ai_access.ai_done_line): _call adds none
 MESSAGE_TOOLS = ('search_messages', 'read_thread', 'why_not')  # only with the connection's Messages on (machine.app.ai_access.ai_tool_search_messages)
 FLAGGED['get_spoken_brief'] = 'ai_spoken_brief'
@@ -1438,7 +1446,7 @@ TOOL_WORDS = {'get_started': 'Checked how setup is going', 'list_connections': '
               'answer_todo_question': 'Answered questions on a to-do', 'add_todo_context': 'Added private context to a to-do', 'handoff_todo': 'Handed off a to-do',
               'dismiss_todo': 'Marked a to-do not needed', 'rename_todo': 'Renamed a to-do', 'move_todo': 'Moved a to-do',
               'close_promise': 'Closed a promise', 'move_promise_due': 'Moved a promise’s date', 'list_routines': 'Read the routines',
-              'pause_routine': 'Paused a routine', 'resume_routine': 'Resumed a routine',
+              'pause_routine': 'Paused a routine', 'change_routine': 'Changed a routine', 'resume_routine': 'Resumed a routine',
               'start_linkedin_welcome': 'Started the LinkedIn welcome', 'list_linkedin_sequences': 'Read the LinkedIn sequences',
               'add_to_linkedin_sequence': 'Added someone to a LinkedIn sequence', 'upload_coding_chat': 'Uploaded a coding chat',
               'settings': 'Access changed', 'sign-in': 'Sign-in',

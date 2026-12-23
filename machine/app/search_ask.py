@@ -669,7 +669,7 @@ class SearchAskApp:
         signs = ' '.join(plan.get('signs') or ()) or f"{plan['person']} {(plan.get('labels') or [''])[-1]}"
         with self.store.connect() as db:
             found = embeddings.fts_ids(db, accounts, signs, SIGN_ROWS, kinds=list(graph.MESSAGE_KINDS))
-            weigh = embeddings.words_weigh(db, signs)
+            weigh = embeddings.words_weigh(db, signs, embeddings.WORDS_NEWEST)
         rows = {r['id']: r for r in self.search_ask_keep(self.store.events(accounts, event_ids=found, kinds=list(graph.MESSAGE_KINDS)), area) if not related_noise(r)} if found else {}
         with self.store.connect() as db:
             mine_name = owner_name.full_name(self.config).split()

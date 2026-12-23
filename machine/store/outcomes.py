@@ -29,6 +29,7 @@ import uuid
 
 from machine.runs import change_log
 import i18n
+import next_actions
 import timeutil
 from machine.text import encoded
 from machine import todo_states
@@ -82,6 +83,21 @@ def _outcome(row):
     except (TypeError, ValueError, KeyError, IndexError):
         return {}
     return found if isinstance(found, dict) else {}
+
+
+SKILL_DONE_PREFIX = 'skill-created:'  # decision id prefix of a to-do closed by approving the skill it asked for, then the skill's id
+STEP_OPEN = ('queued', 'sending', 'local_preparation', 'paused', 'uncertain', 'finish_uncertain')  # an approved step not known to be through
+
+
+def left_open(db, row, outcome, job_id=None):
+    """Whether something on this to-do still waits, so nothing but the owner's own Mark done closes it: a message, change,
+    final step or handoff that didn't go through (not approved, under way, failed or never confirmed), or an outcome that
+    leaves something (a need, a question, a wait, a date). job_id: the action job going through now, which counts as done."""
+    jobs = db.execute('SELECT id,revision,status FROM action_jobs WHERE suggestion_id=?', (row['id'],)).fetchall()
+    went = {j['revision'] for j in jobs if j['status'] in ('sent', 'done') or j['id'] == job_id}
+    return (any(j['status'] in STEP_OPEN and j['id'] != job_id for j in jobs)
+            or any(a['kind'] in next_actions.WAITING_KINDS and a.get('revision') not in went for a in next_actions.actions(row['next_action']))
+            or (outcome or {}).get('state') not in (None, 'done', 'already_done'))
 
 
 def waits_for_result(row):

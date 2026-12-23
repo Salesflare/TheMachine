@@ -34,7 +34,7 @@ TOKEN = 'test-token'
 # share (Eras here, test_ai_calendar, test_ai_spoken_brief), so a new tool changes one line
 LISTED = ['get_started', 'list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'list_skills', 'get_skill', 'create_todo', 'create_draft',
           'mark_done', 'answer_todo_question', 'add_todo_context', 'handoff_todo', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'list_routines',
-          'pause_routine', 'resume_routine', 'save_fact', 'update_record', 'add_record', 'add_summary_line', 'search_messages',
+          'pause_routine', 'change_routine', 'resume_routine', 'save_fact', 'update_record', 'add_record', 'add_summary_line', 'search_messages',
           'read_thread', 'why_not', 'get_learnings', 'get_brief', 'save_learning']
 HOST = 'machine.example:8443'
 ISSUER = 'https://' + HOST
@@ -996,10 +996,10 @@ class Calls(Base):
             hints = tool['annotations']
             self.assertTrue(tool['title'] and hints['title'] == tool['title'], name)
             self.assertEqual(hints['readOnlyHint'], ai_access.TOOLS[name][0] == 'read', name)
-            self.assertIs(hints['destructiveHint'], name in ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due'), name)
+            self.assertIs(hints['destructiveHint'], name in ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'change_routine'), name)
             self.assertIs(hints['idempotentHint'], ai_access.TOOLS[name][0] == 'read'
                           or name in ('answer_todo_question', 'mark_done', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
-                                      'pause_routine', 'resume_routine'), name)
+                                      'pause_routine', 'resume_routine', 'change_routine'), name)
             self.assertIs(hints['openWorldHint'], name == 'handoff_todo', name)
         listed = {t['name']: t['annotations'] for t in ai_access.tool_list(flags=frozenset(ai_access.FLAGGED))}
         self.assertEqual({n for n, h in listed.items() if h['openWorldHint']},

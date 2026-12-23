@@ -105,6 +105,12 @@ class SameAsToday(Case):
             shown = tools.tools_for(run_of(kind).kind)[0]['parameters']['properties']['action']['enum']
             self.assertEqual(sorted(shown), sorted(runs[kind]), kind)
 
+    def test_a_bridge_newer_than_the_app_says_nothing_is_scheduled(self):
+        """An app put back to a version before the routines action: the run hears it, instead of 'Unknown operation'."""
+        ask = lambda said: self.today([{'kind': 'preparation', 'params': {'action': 'routines', 'args': {'do': 'add', 'fail': said}}}])[0]['error']
+        self.assertIn('Nothing is scheduled', ask('Unknown operation'))
+        self.assertEqual(ask('when: which day?'), 'when: which day?')
+
 
 class Gate(Case):
     def test_nothing_is_done_without_a_yes(self):
