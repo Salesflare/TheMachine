@@ -354,7 +354,7 @@ def todos(store, maker):
 def projects(store, maker):
     """Projects as the reviews label them: half of the recent messages in one thread of five. The Graph spreads each
     label over its thread itself."""
-    rnd, names = random.Random(f'projects-{maker.seed}'), {'small': 6, 'medium': 40, 'large': 120}[maker.size]
+    rnd, names = random.Random(f'projects-{maker.seed}'), {'small': 6, 'medium': 40, 'large': 120}.get(maker.size) or max(3, len(maker.people) // 60)
     with store.connect() as db:
         ids = [db.execute('INSERT INTO projects(name,created_at) VALUES(?,?)', (f'{maker.text.words[1200 + n * 3].title()} {n}', NOW.isoformat())).lastrowid
                for n in range(names)]
