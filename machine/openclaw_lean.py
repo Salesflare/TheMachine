@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
+LAYER = 0  # imports nothing of the app
 PLUGIN = 'the-machine-route'
 # Heartbeats are one of its jobs now (cron): the old setting for them makes it refuse the whole file.
 # `browser` stays as it is: our own engine reads it too, and OpenClaw's browser is a plugin that `plugins.allow` leaves out.
