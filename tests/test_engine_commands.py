@@ -86,6 +86,23 @@ class Held:
         self.assertEqual(self.ask(run, command='cat; cat <<X\nit\'s "here"\nX'), 'it\'s "here"\n')
         self.assertEqual(self.ask(run, command='printf %s "$0" | wc -c', awaitResults=True).strip().isdigit(), True)
 
+    def test_one_that_ends_while_it_is_looked_at(self):
+        """Its code is written between the look for that code and the look whether it still runs: it was not cut off."""
+        run = self.start()
+        self.started(run, command='until [ -e go ]; do sleep 0.02; done')
+        one, read = self.going(run)[-1], Path.read_text
+
+        def late(path, *a, **k):
+            try:
+                return read(path, *a, **k)
+            finally:
+                if path == one.status:
+                    Path(self.work, 'go').touch()
+                    one.proc.wait(20)
+        with mock.patch.object(Path, 'read_text', late):
+            self.assertIsNone(one.code())
+        self.assertEqual(one.code(), 0)
+
     def test_what_is_refused(self):
         run = self.start()
         self.assertIn('There is no folder', self.ask(run, command='ls', workdir='nowhere'))

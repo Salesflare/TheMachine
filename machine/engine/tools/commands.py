@@ -261,11 +261,12 @@ class Command:
     def code(self):
         """Its exit code once the command itself ended (what it left running may go on); None while it runs."""
         if self.ended is None:
+            over = self.proc.poll() is not None  # looked at first: it writes its code just before it goes
             with contextlib.suppress(OSError, ValueError):
                 told = self.status.read_text(encoding='ascii')
                 if told.endswith('\n'):
                     self.ended = (int(told), time.monotonic() - self.begun)
-            if self.ended is None and self.proc.poll() is not None:
+            if self.ended is None and over:
                 self.ended = (-1, time.monotonic() - self.begun)
             if self.ended:
                 self.status.unlink(missing_ok=True)
