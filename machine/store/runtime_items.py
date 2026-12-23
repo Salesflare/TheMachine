@@ -153,9 +153,11 @@ def _there(db):
     return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='runtime_items'").fetchone() is not None
 
 
-def _go(db, picked, args):
-    db.execute(f'UPDATE runtime_runs SET gone=1 WHERE session IN ({picked})', args)
-    return db.execute(f'DELETE FROM runtime_items WHERE session IN ({picked})', args).rowcount
+def _go(db, picked):
+    """The sessions in these rows go: how many rows of theirs."""
+    sessions = (json.dumps([row[0] for row in picked]),)
+    db.execute('UPDATE runtime_runs SET gone=1 WHERE session IN (SELECT value FROM json_each(?))', sessions)
+    return db.execute('DELETE FROM runtime_items WHERE session IN (SELECT value FROM json_each(?))', sessions).rowcount
 
 
 def forget(db, ids):
@@ -163,13 +165,15 @@ def forget(db, ids):
     ids = json.dumps(sorted({str(i) for i in ids or () if i}))
     if ids == '[]' or not _there(db):
         return 0
-    return _go(db, '''SELECT session FROM runtime_items WHERE run_id IN (SELECT value FROM json_each(?1))
-        UNION SELECT session FROM runtime_runs WHERE id IN (SELECT value FROM json_each(?1)) UNION SELECT value FROM json_each(?1)''', (ids,))
+    return _go(db, db.execute('''SELECT session FROM runtime_items WHERE run_id IN (SELECT value FROM json_each(?1))
+        UNION SELECT session FROM runtime_runs WHERE id IN (SELECT value FROM json_each(?1)) UNION SELECT value FROM json_each(?1)''', (ids,)))
 
 
 def forget_rows(db, rowids):
     """The sessions that hold these rows go."""
-    return _go(db, 'SELECT session FROM runtime_items WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(rowids)),)) if rowids and _there(db) else 0
+    if not rowids or not _there(db):
+        return 0
+    return _go(db, db.execute('SELECT DISTINCT session FROM runtime_items WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(rowids)),)))
 
 
 def forget_mentions(db, about, loose=None):
@@ -205,15 +209,14 @@ def prune(connect, now, closed, days=KEEP_DAYS):
     statuses) or gone. An open to-do keeps its session, however old. A session no to-do goes on in (a review) goes after a day: it is
     kept only for a run cut off halfway."""
     cutoff = (now.astimezone(dt.timezone.utc) - dt.timedelta(days=days)).isoformat()
-    marks = ','.join('?' * len(closed))
     with connect() as db:
         if not _there(db):
             return 0
-        gone = _go(db, f"""SELECT i.session FROM runtime_items i GROUP BY i.session HAVING max(datetime(i.at))<datetime(?)
+        gone = _go(db, db.execute("""SELECT i.session FROM runtime_items i GROUP BY i.session HAVING max(datetime(i.at))<datetime(?)
             AND NOT EXISTS(SELECT 1 FROM preparation_runs r JOIN suggestions s ON s.id=r.suggestion_id
-                           WHERE coalesce(r.session_job_id,r.job_id)=i.session AND s.status NOT IN ({marks}))""", (cutoff, *closed))
-        gone += _go(db, "SELECT i.session FROM runtime_items i JOIN runtime_runs r ON r.id=i.run_id WHERE r.kind!='preparation' GROUP BY i.session HAVING max(datetime(i.at))<datetime(?)",
-                    ((now.astimezone(dt.timezone.utc) - dt.timedelta(days=1)).isoformat(),))
+                           WHERE coalesce(r.session_job_id,r.job_id)=i.session AND s.status NOT IN (SELECT value FROM json_each(?)))""", (cutoff, json.dumps(list(closed)))))
+        gone += _go(db, db.execute("SELECT i.session FROM runtime_items i JOIN runtime_runs r ON r.id=i.run_id WHERE r.kind!='preparation' GROUP BY i.session HAVING max(datetime(i.at))<datetime(?)",
+                    ((now.astimezone(dt.timezone.utc) - dt.timedelta(days=1)).isoformat(),)))
         db.execute('DELETE FROM runtime_runs WHERE datetime(at)<datetime(?) AND session NOT IN (SELECT session FROM runtime_items)', (cutoff,))
         model_use.nightly(db, now)
         return gone
