@@ -198,6 +198,22 @@ class TheRunWaits(Base):
         self.view('click')
         self.assertLess(time.monotonic() - began, 0.3)
 
+    def test_what_waited_is_not_done_once_the_run_is_gone(self):
+        run = self.run_()
+        self.view('click')
+        run.ask(SCRIPT)
+        run.ask(PRESS)
+        time.sleep(0.1)
+        run.sock.shutdown(socket.SHUT_RDWR)
+        time.sleep(1.2)
+        self.assertEqual(self.chrome.got, [])
+
+    def test_the_page_is_not_scrolled_under_the_person(self):
+        run = self.run_()
+        with mock.patch.object(bp, 'HOLD', 0.2):
+            self.view('click')
+            self.assertEqual(run.call({'method': 'DOM.scrollIntoViewIfNeeded'})['error']['message'], bp.WAITS)
+
     def test_tabs_over_http_wait_too(self):
         with mock.patch.object(bp, 'HOLD', 0.2):
             self.view('click')
@@ -222,6 +238,15 @@ class ThePersonsKeys(Base):
         self.assertTrue(self.view('click'))
         self.assertTrue(self.view('key'))
         self.assertEqual(self.turns.state()['click'], False)
+
+    def test_a_field_a_run_focused_by_script_is_not_the_persons(self):
+        run = self.run_()
+        self.view('click')
+        time.sleep(0.7)
+        run.call(SCRIPT)  # filling in: focus by script, then the typing, which waits now
+        time.sleep(bv.FRESH)
+        with mock.patch.object(bp, 'SCRIPTS', 5):
+            self.assertFalse(self.view('key'))
 
     def test_reading_does_not_take_the_focus(self):
         run = self.run_()

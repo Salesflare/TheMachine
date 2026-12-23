@@ -18,18 +18,21 @@ import re
 import threading
 import time
 
+LAYER = 0
+
 QUIET = 10
 HOLD = 6
 MIDWAY = 1
 OLD = 5  # an action without an answer for this long (a script that waits for something) is not waited for
 JUST = 30
+SCRIPTS = 2  # a run's script this short ago can have moved the focus: filling in a field focuses it so, right before the typing
 WAITS = 'The owner is using this browser right now, so this was not done. Try again in a moment, and read the page again first.'
 AGAIN = 'Not done: the owner used this browser since you last read the page, and can have changed it or done this already. Read the page again first.'
 
-ACTS = re.compile(r'Input\.|Runtime\.(evaluate|callFunctionOn)$|DOM\.(focus|setFileInputFiles)$|Page\.(navigate|navigateToHistoryEntry|reload|close|'
+ACTS = re.compile(r'Input\.|Runtime\.(evaluate|callFunctionOn)$|DOM\.(focus|setFileInputFiles|scrollIntoViewIfNeeded)$|Page\.(navigate|navigateToHistoryEntry|reload|close|'
                   r'bringToFront|handleJavaScriptDialog)$|Target\.(createTarget|activateTarget|closeTarget)$')
 LOOKS = re.compile(r'Runtime\.')  # reads the page, or acts on it: only its script knows. Waits as an action, moves no focus by itself
-MOVES = re.compile(r'Page\.(close|reload|handleJavaScriptDialog)$|Target\.closeTarget$')
+MOVES = re.compile(r'Page\.(close|reload|handleJavaScriptDialog)$|Target\.closeTarget$|DOM\.scrollIntoViewIfNeeded$')  # moves no focus
 READS = re.compile(r'ariaSnapshot|machine\.read\(', re.I)  # OpenClaw's snapshot (Playwright's) and our engine's
 SCRIPT = 20000  # a longer message is a library put in the page, whatever words are in it
 PRESSES, LETS_GO = ('mousePressed', 'keyDown', 'rawKeyDown', 'touchStart'), ('mouseReleased', 'keyUp', 'touchEnd', 'touchCancel')
@@ -51,7 +54,7 @@ class Turns:
     def __init__(self, clock=time.monotonic):
         self.clock, self.change = clock, threading.Condition()
         self.clients, self.views = set(), {}  # views: {the view's id: whether they clicked or typed in it}
-        self.until, self.moved, self.waited, self.lost = 0, None, False, False
+        self.until, self.moved, self.script, self.waited, self.lost = 0, None, None, False, False
 
     def theirs(self):
         return self.clock() < self.until
@@ -72,6 +75,8 @@ class Turns:
                 while any(c.midway(now) for c in self.clients) and (left := end - self.clock()) > 0:
                     self.change.wait(left)
                 self.until = self.clock() + QUIET
+            if starts and self.moved is None and self.script is not None and now - self.script < SCRIPTS:
+                self.moved = self.script
             typed = self.views.get(view, False)
             if what == 'key' and self.moved is not None and (typed or self.clock() - self.moved < JUST):
                 self.lost = True
@@ -114,8 +119,9 @@ class Turns:
             self.clients.discard(client)
             self.change.notify_all()
 
-    def act(self, client, text):
-        """A run's message to the browser: None when it goes on (after waiting), else why it does not."""
+    def act(self, client, text, gone=lambda: False):
+        """A run's message to the browser: None when it goes on (after waiting), else why it does not. gone: whether the run's
+        connection closed; what it asked before that is not done after the person's turn either."""
         said = _message(text)
         method = said.get('method')
         if not isinstance(method, str) or not ACTS.match(method):
@@ -132,12 +138,16 @@ class Turns:
             while self.theirs():
                 self.waited = True
                 if (left := min(end, self.until) - self.clock()) > 0:
-                    self.change.wait(left)
+                    self.change.wait(min(left, .5))
+                if gone():
+                    return WAITS
                 if self.theirs() and self.clock() >= end:
                     return WAITS
             if LOOKS.match(method):
                 if client.stale and len(text) < SCRIPT and READS.search(text):
                     client.stale = False
+                elif not READS.search(text):
+                    self.script = self.clock()
             elif client.stale:
                 client.stale = False
                 return AGAIN

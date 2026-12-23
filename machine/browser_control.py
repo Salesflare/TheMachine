@@ -35,6 +35,7 @@ import ipaddress
 import json
 import re
 import secrets
+import select
 import socket
 import socketserver
 import struct
@@ -65,7 +66,7 @@ CONNECTIONS = 64
 CONNECT = 10
 HEAD_MAX = 16384
 TEXT_MAX = 16 << 20
-PASS_MAX = 256 << 20  # one frame passed on, a picture or a file of the Machine's own browser (Chrome's own limit)
+PASS_MAX = 64 << 20  # one frame a run sends the Machine's own browser: a script or a request's body, files go by their path
 PERSON = '/the-machine/person'
 TABS_OVER_HTTP = re.compile(r'/json/(?:new|activate|close)\b')  # as Target.createTarget, activateTarget and closeTarget
 FRAGMENTS = 256  # frames one message may come in (pings between them count too)
@@ -1299,12 +1300,19 @@ def _pass(conn, data, cdp_port, upgrade=False):
                 rest, buffered.data = buffered.data, b''
                 dst.sendall(rest)
                 return plain(src, dst)
-            while frame := _frame(buffered.read):
-                raw, start, _ = frame
+            while (head := _head_of(buffered.read)):  # a picture or a file goes on in pieces, never kept whole
+                left = head[1]
                 with lock:
-                    dst.sendall(raw)
-                client.touch()
-                if (answer := ANSWER_ID.match(raw, start)):
+                    dst.sendall(head[0])
+                    piece = first = buffered.read(min(left, 65536))
+                    while piece:
+                        dst.sendall(piece)
+                        client.touch()
+                        left -= len(piece)
+                        piece = buffered.read(min(left, 65536))
+                if left:
+                    return
+                if (answer := ANSWER_ID.match(first)):
                     turns.answered(run, int(answer[1]))
 
         def asks(src, dst):
@@ -1319,12 +1327,12 @@ def _pass(conn, data, cdp_port, upgrade=False):
                 if not raw[0] & 0x80:
                     continue
                 text = b''.join(_unmasked(r[s:], m) for r, s, m in parts).decode('utf-8', 'replace')
-                if why := turns.act(run, text):
+                if why := turns.act(run, text, lambda: _hung_up(src)):
                     with lock:
                         src.sendall(ws_frame(browser_person.refusal(text, why), 1))
                 else:
                     dst.sendall(b''.join(r for r, _, _ in parts))
-                parts = []
+                parts, frame, raw, text = [], None, b'', ''  # nothing big stays while it is quiet
         other = threading.Thread(target=ends, args=(answers if upgrade else plain, out, conn), daemon=True)
         other.start()
         ends(asks if upgrade else plain, conn, out)
@@ -1340,8 +1348,20 @@ def _pass(conn, data, cdp_port, upgrade=False):
 ANSWER_ID = re.compile(rb'\{"id":(\d+)[,}]')  # Chrome's answers start with their number
 
 
-def _frame(read):
-    """One WebSocket frame as it came: (its bytes, where its content starts, its mask or b''); None at the end."""
+def _hung_up(sock):
+    """Whether the other side closed, also with something of it still unread (Linux says so)."""
+    if not hasattr(select, 'POLLRDHUP'):
+        return False
+    try:
+        poll = select.poll()
+        poll.register(sock, select.POLLRDHUP)
+        return bool(poll.poll(0))
+    except (OSError, ValueError):
+        return True
+
+
+def _head_of(read):
+    """A WebSocket frame's head as it came, without its mask, and how long its content is; None at the end."""
     head = read(2)
     if len(head) < 2:
         return None
@@ -1349,6 +1369,15 @@ def _frame(read):
     if n > 125:
         more = read(2 if n == 126 else 8)
         head, n = head + more, int.from_bytes(more, 'big')
+    return head, n
+
+
+def _frame(read):
+    """One WebSocket frame as it came: (its bytes, where its content starts, its mask or b''); None at the end."""
+    found = _head_of(read)
+    if not found:
+        return None
+    head, n = found
     mask = read(4) if head[1] & 0x80 else b''
     if n > PASS_MAX:
         raise ValueError('frame too large')

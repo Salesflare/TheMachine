@@ -396,7 +396,7 @@ if (window.top === window) {
     line.setAttribute('role', 'status');
     line.hidden = true;
     const css = document.createElement('style');
-    css.textContent = '#machine-turn{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:1002;box-sizing:border-box;' +
+    css.textContent = '#machine-turn{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:1002;box-sizing:border-box;width:max-content;' +
         'max-width:calc(100% - 16px);padding:8px 16px;border-radius:18px;background:#1d2026f2;color:#fff;font:600 14px/20px system-ui,sans-serif;' +
         'text-align:center;box-shadow:0 2px 10px #0008;pointer-events:none}#machine-turn[hidden]{display:none}';
     document.head.append(css);
@@ -405,7 +405,7 @@ if (window.top === window) {
     async function ask() {
         if (asking) return;
         asking = true;
-        while (Date.now() - last < 15000) {
+        while (Date.now() - last < 15000 || !line.hidden) {
             let turn = null;
             try {
                 const r = await fetch('../api/browser-now', {cache: 'no-store', credentials: 'same-origin'});

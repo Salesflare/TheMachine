@@ -16,7 +16,7 @@ The button says what it writes: **Write reply** for a reply to an email or chat 
 
 Work in the browser goes quickly: a fast model searches, clicks, reads pages and fills in forms, and your Machine checks what comes back. That model never types a password or code and stops before a click that sends, pays or deletes.
 
-While it works in its browser, the to-do and its chat show that page live, also between steps, until it’s done there. Click the picture to open the browser. You and your Machine take turns there: while you click or type, it waits, and it goes on about 10 seconds after you stop, or when you close the view. If it says **Click where you want to type**, do that first. In the to-do it opens larger, with **Stop**: one press ends that run at once.
+While it works in its browser, the to-do and its chat show that page live, also between steps, until it’s done there. Click the picture to open the browser. You and your Machine take turns there: while you click or type, it waits, and it goes on about 10 seconds after you stop, or when you close the view. If it asks you to click where you want to type, do that first. In the to-do it opens larger, with **Stop**: one press ends that run at once.
 
 Before a follow-up or handoff, it checks for newer replies, also from a teammate. If it's already handled, the to-do says so. When it changed a document or page, the to-do links to it.
 
