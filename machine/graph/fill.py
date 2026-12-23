@@ -11,6 +11,8 @@ import collections
 import contextlib
 import hashlib
 import json
+import logging
+import sqlite3
 import time
 
 from machine.graph import core as graph, lists, setup
@@ -18,6 +20,7 @@ from machine.graph.identities import Rules
 from machine.graph.lists import ASKS, COMING, GATE, LIVE
 from machine.sources import phone_chats
 
+LOG = logging.getLogger('personal-assistant')
 PIECE = 500  # messages in one transaction: about a tenth of a second
 END = 2 ** 62  # past every message id
 STEP_SECONDS = 5
@@ -260,10 +263,15 @@ def catch_up(connect, config, now, pieces=200):
         if not ready(db, config, now):
             return False
         due(db, now)
-    for _ in range(pieces):
+    try:
+        for _ in range(pieces):
+            with connect() as db:
+                if not step(db, config, now):
+                    return ready(db, config, now)
+    except sqlite3.IntegrityError:  # rows that contradict each other: made again from the messages
+        LOG.error('graph lists made again reason=integrity')
         with connect() as db:
-            if not step(db, config, now):
-                return ready(db, config, now)
+            empty(db)
     return False
 
 
@@ -361,6 +369,8 @@ def _messages_again(db, config, now, at):
         had = rows()
         _lists(db, config, now)[0].apply(json.loads(ids))
         return _differ(had, rows())
+    except sqlite3.IntegrityError:  # they contradict each other
+        return collections.Counter(graph_on=1)
     finally:
         db.execute('ROLLBACK')
 

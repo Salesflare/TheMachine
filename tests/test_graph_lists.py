@@ -191,8 +191,8 @@ class Checked(Base):
         for table, wrong in (('graph_days', 'UPDATE graph_days SET units=units+1 WHERE n=(SELECT max(n) FROM graph_days)'),
                              ('graph_pairs', 'UPDATE graph_pairs SET steps=steps+1 WHERE a=(SELECT max(a) FROM graph_pairs)'),
                              ('graph_on', 'UPDATE graph_on SET units=units+1 WHERE event_id=(SELECT max(event_id) FROM graph_on)'),
-                             ('graph_message', 'DELETE FROM graph_message WHERE event_id=(SELECT max(event_id) FROM graph_message)')):
-            with self.subTest(table=table):
+                             ('graph_on', 'DELETE FROM graph_message WHERE event_id=(SELECT max(event_id) FROM graph_on)')):
+            with self.subTest(wrong=wrong):
                 self.fill()
                 g.build(self.store)
                 with self.store.connect() as db:
@@ -200,6 +200,21 @@ class Checked(Base):
                 self.assertIn(table, self.part())
                 with self.store.connect() as db:
                     self.assertTrue(fill.wanted(db))
+
+
+    def test_lists_that_contradict_themselves_never_fail_a_build(self):
+        self.fill()
+        with self.store.connect() as db:
+            event = db.execute('SELECT max(event_id) FROM graph_on').fetchone()[0]
+            db.execute('DELETE FROM graph_message WHERE event_id=?', (event,))
+            db.execute('INSERT OR IGNORE INTO graph_touched VALUES(?)', (event,))
+        want = self.from_messages()
+        with self.assertLogs('personal-assistant', 'ERROR'):
+            self.assertFalse(g.build(self.store)['from_lists'])
+        self.assertSame(want)
+        self.fill()
+        self.assertTrue(g.build(self.store)['from_lists'])
+        self.assertSame(want)
 
 
 class Switch(Base):
@@ -220,7 +235,7 @@ class Switch(Base):
 
     def works_on_a_todo(self, status):
         with self.store.connect() as db:
-            db.execute("INSERT INTO review_runs(run_id,status,started_at) VALUES('now',?,?) ON CONFLICT DO UPDATE SET status=excluded.status", (status, NOW))
+            db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at) VALUES('now',?,?,?) ON CONFLICT DO UPDATE SET status=excluded.status", (status, NOW, NOW))
 
     def test_off_ignores_the_lists_and_on_again_goes_on_from_there(self):
         self.fill()
