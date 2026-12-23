@@ -77,16 +77,17 @@ try{
   r=await show({window:'5h',until:soon,name:'ChatGPT'});assert.match(r.text,today);  // no offer from the Machine: none
   // Included AI used up, their own AI does the work until the month's reset: one line, one press that stops it
   const reset=NOW/1000+12*86400,takes=async(state,name='ChatGPT')=>{pause=null;over={until:reset,name};ai=view({source:'included',want:'included',resets_at:reset,over:{state,name}});
-   await page.evaluate(async()=>{Object.assign(sti,{v:null,at:0});await refresh();await overDraw(document.querySelector('#limit-banner'))})};
-  const line=()=>page.evaluate(()=>{const b=document.querySelector('#limit-banner');return b.hidden?'':b.textContent}),said='Included AI is used up until Nov 15. Your ChatGPT is doing the work until then.Stop using ChatGPT';
-  await takes('on');assert.equal(await line(),said);
+   await page.evaluate(async()=>{Object.assign(sti,{v:null,at:0});await refresh()});await page.waitForFunction(()=>sti.v?.over)};
+  // The line once it settles (the account's view is read meanwhile)
+  const says=text=>page.waitForFunction(x=>{const b=document.querySelector('#limit-banner');return (b.hidden?'':b.textContent)===x},text),said='Included AI is used up until Nov 15. Your ChatGPT is doing the work until then.Stop using ChatGPT';
+  await takes('on');await says(said);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('over');
-  posted.length=0;await page.click('#limit-banner [data-over-stop]');await page.waitForFunction(()=>document.querySelector('#limit-banner').textContent==='Switching to Included AI…');
+  posted.length=0;await page.click('#limit-banner [data-over-stop]');await says('Switching to Included AI…');
   assert.deepEqual(posted,[{source:'over',on:false}]);
-  await takes('on','your own AI');assert.equal(await line(),'Included AI is used up until Nov 15. Your own AI is doing the work until then.Stop using your own AI');
-  await takes('ready');assert.equal(await line(),'');  // the account knows better than the last budget: nothing
-  await takes('on');assert.equal(await line(),said);
-  over=null;await page.evaluate(()=>refresh());assert.equal(await line(),'');  // Included AI is back
+  await takes('on','your own AI');await says('Included AI is used up until Nov 15. Your own AI is doing the work until then.Stop using your own AI');
+  await takes('ready');await says('');  // the account knows better than the last budget: nothing
+  await takes('on');await says(said);
+  over=null;await page.evaluate(()=>refresh());await says('');  // Included AI is back
   await takes('on');r=await show(limit);assert.match(r.text,today);  // their own AI at its limit too: that comes first
   over=null;
   await context.close()}
