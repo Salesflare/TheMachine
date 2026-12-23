@@ -1,36 +1,36 @@
 ---
 title: Compartir un contacto
 area: graph
-summary: Envía el contacto de alguien, o el tuyo, a un compañero de tu Fleet de trabajo, un amigo o alguien de tu familia. Elige qué compartir y revísalo antes de enviarlo.
+summary: Envía el contacto de alguien o el tuyo a un compañero, un amigo o alguien de tu familia. Elige qué compartir y revísalo antes de enviarlo.
 covers: share-contact
-code: contact_share.py, machine/fleet/core.py, dashboard.html
+code: machine/people/contact_share.py, machine/fleet/core.py, dashboard.html
 order: 6
-translated: 3412568666fd5510
+translated: ce30b3d96546ca42
 ---
-## Compartir los datos de alguien
+## Compartir el contacto de alguien
 
-En la página de una persona, abre **⋯** y elige **Compartir contacto…**. Elige quién lo recibe: un compañero de tu Fleet de trabajo, un amigo o alguien de tu familia. Solo puedes enviarlo a una persona cada vez.
+En la página de una persona, abre **⋯** y elige **Compartir contacto…**. Elige quién lo recibirá: un compañero de tu Fleet de trabajo, un amigo o alguien de tu familia. Solo puedes enviarlo a una persona cada vez.
 
-Marca qué quieres compartir: el nombre siempre, y después las direcciones de correo y los números de teléfono que quieras, además de la organización y el cargo. Si quieres, añade una nota breve en **Por qué deberíais hablar**.
+Marca qué quieres compartir: el nombre siempre, y luego cualquiera de sus direcciones de correo y números de teléfono, su organización y su cargo. Si quieres, añade una nota breve en **Por qué deberíais hablar**.
 
 ## Revísalo antes de enviarlo
 
-**Vista previa** muestra exactamente lo que recibirá la otra persona. No se envía nada hasta que pulses **Enviar**. Si haces algún cambio, tendrás que volver a revisarlo.
+**Vista previa** muestra exactamente lo que recibirá la otra persona. No se envía nada hasta que pulses **Enviar**. Si cambias algo, te pide que vuelvas a revisarlo.
 
-Nunca se comparte nada automáticamente. Se mantiene sellado de extremo a extremo para la Machine de la otra persona, como todo lo que se comparte en [The Machine Network](fleet.md).
+Nunca se comparte nada automáticamente. Se cifra de extremo a extremo para la Machine de la otra persona, igual que todo lo que hay en [The Machine Network](fleet.md).
 
 ## Contactos personales
 
-Si una persona está marcada como Personal o la mantienes privada para tu equipo, tendrás que marcar una casilla más antes de **Vista previa**: «Compartir de todos modos». Si la dejas sin marcar, no se envía nada.
+Si una persona está marcada como Personal o la mantienes en privado para tu equipo, tendrás que marcar una opción más antes de **Vista previa**: «Compartir de todos modos». Si no la marcas, no se enviará nada.
 
 ## Compartir tu propio contacto
 
-En **Sobre ti**, elige **Compartir mi contacto**. Elige qué direcciones y números tuyos compartir, igual que antes.
+En **Sobre ti**, elige **Compartir mi contacto**. Elige qué direcciones y números tuyos quieres compartir, del mismo modo.
 
 ## Cuando alguien comparte un contacto contigo
 
-Aparece en **Compartidos contigo**, en la parte superior de Personas, junto con quién lo ha enviado y su nota. Elige **Añadir** para incluirlo en tu Graph o **Descartar**.
+El contacto aparece en **Compartidos contigo**, en la parte superior de Personas, junto con quién lo envió y su nota. Elige **Añadir** para incluirlo en tu Graph o **Descartar**.
 
-- Si ya conoces a esa persona (por la misma dirección de correo o el mismo número), al elegir Añadir solo se añade la información nueva. El nombre, el cargo y la clasificación siguen siendo los tuyos.
-- Si te lo envía un compañero, la persona aparece en Trabajo, marcada como «Compartido por» ese compañero. Si te lo envía un amigo o alguien de tu familia, aparece como una sugerencia para añadirla, y la clasificación se decide igual que para cualquier otra persona.
-- Quien lo envía puede ver si lo has añadido, pero no puede ver nada más de tu Graph.
+- Si ya conoces a esa persona (porque coincide el correo o el número), Añadir solo incorpora la información nueva. El nombre, el cargo y la categoría siguen siendo los tuyos.
+- Si lo envía un compañero, la persona se añade como Trabajo, con la indicación «Compartido por» y el nombre de quien lo envió. Si lo envía un amigo o alguien de tu familia, recibirás una sugerencia para añadirla y la categoría se decidirá como con cualquier otra persona.
+- Quien lo envió verá si lo has añadido, pero no verá nada más de tu Graph.
