@@ -106,6 +106,22 @@ class PlanChanged(unittest.TestCase):
         self.store.decide(self.sid, 'complete', '', 'd1', 'dashboard')
         self.assertEqual(self.changed([newer], when='2026-11-08T21:00:00+00:00'), {'skipped': 'already closed'})
 
+    def test_a_failed_payment_never_shows_a_to_do_done(self):
+        """"Nothing left: the final retry failed", said a review of the to-do that watched the payment."""
+        def stripe(source_id, kind):
+            with at('2026-11-08T19:00:00+00:00'):
+                self.store.commit_page('g', {}, [{**mail(source_id, '2026-11-08T19:00:00+00:00', 'x'), 'kind': 'stripe.event', 'metadata': {'type': kind}}])
+            with self.store.connect() as db:
+                return db.execute('SELECT max(id) FROM events').fetchone()[0]
+        failed, dispute = stripe('s1', 'invoice.payment_failed'), stripe('s2', 'charge.dispute.created')
+        for ids in ([failed], [failed, dispute]):
+            for closing in ({}, {'plan_changed': True}, {'paid': True}):
+                with self.assertRaisesRegex(ValueError, 'settles nothing'):
+                    self.app.action('looks_handled', {'suggestion_id': self.sid, 'left': None, 'reason': 'The last try failed', 'event_ids': ids, **closing})
+        self.assertEqual((self.card()['status'], self.card()['handled_hint']), ('pending', None))
+        paid = self.overturn()  # a message next to it can show it done
+        self.assertEqual(self.changed([failed, paid]), {'closed': True})
+
     def test_without_plan_changed_it_stays_a_hint(self):
         newer = self.overturn()
         with at('2026-11-08T19:05:00+00:00'):

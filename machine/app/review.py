@@ -1278,13 +1278,16 @@ class ReviewApp:
             return {**enrichment.status(db, self.config), 'people': enrichment.people_status(db)}
 
     def looks_handled_action(self, name, args, owner_dashboard=False):
+        ids = args.get('event_ids') or []
         left = step_left(args.get('left'))
         if left:
             raise ValueError(f'Not handled: the owner still has a step ("{left[:120]}"). Call suggest with card_id {args["suggestion_id"]}, these '
                              'event_ids, and a title and body with what happened and what to do now')
         if 'left' not in args and (args.get('plan_changed') is True or args.get('paid') is True):  # these close it by themselves
             raise ValueError(LEFT_MISSING)
-        ids = args.get('event_ids') or []
+        if self.store.only_trouble(ids):  # the review said nothing was left while the last retry had failed
+            raise ValueError(f'Not handled: a failed payment or a new dispute settles nothing. Call suggest with card_id {args["suggestion_id"]}, '
+                             'these event_ids, and a title and body with what happened and what to do now, or leave the to-do as it is')
         with self.store.connect() as db:
             private = coding_chats.private_evidence(db, ids)
         if private:
