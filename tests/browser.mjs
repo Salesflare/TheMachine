@@ -65,10 +65,22 @@ function saysWhenStuck(browser) {
   return browser;
 }
 
+// A test that starts at noon (tests/noon.mjs) opens pages that do too
+function followsTheTestsClock(browser) {
+  if (!globalThis.startAtNoon) return browser;
+  const open = browser.newContext.bind(browser);
+  browser.newContext = async (...args) => {
+    const context = await open(...args);
+    await globalThis.startAtNoon(context);
+    return context;
+  };
+  return browser;
+}
+
 // launch, launchServer and launchPersistentContext as playwright-core's own, called at call time (scripts/
 // test_impact_js.mjs patches launch on the real object), with the fenced environment
 const WRAPPED = {
-  launch: (target) => async (options) => saysWhenStuck(await target.launch(fenced(options))),
+  launch: (target) => async (options) => followsTheTestsClock(saysWhenStuck(await target.launch(fenced(options)))),
   launchServer: (target) => (options) => target.launchServer(fenced(options)),
   launchPersistentContext: (target) => (dir, options) => target.launchPersistentContext(dir, fenced(options)),
 };
