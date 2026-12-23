@@ -1,5 +1,6 @@
-"""Whose matter it is: may these messages show this to-do done? "Timo settled Ashgrove's dispute" once closed the to-do
-about Pinewood's (2026-12-23, evals/payment-alerts).
+"""Whose matter it is: may these messages show this to-do done (someone_else), and may they rewrite it (apart)? "Timo
+settled Ashgrove's dispute" once closed the to-do about Pinewood's, and a second customer's dispute took the place of the
+first one's to-do (2026-12-23, evals/payment-alerts).
 
 A message counts when it shares a thread, a person, an organization, a project or a number (an invoice, an order, an
 amount) with the to-do, or when its words name someone the to-do is about, or the to-do's words name who it is from: a
@@ -97,8 +98,9 @@ def new_projects(db, event_ids):
                                              'AND e.created_at>=? AND e.event_id IN (SELECT value FROM json_each(?))', (since, json.dumps([int(i) for i in event_ids])))}
 
 
-def someone_else(db, card, event_ids, config):
-    """Whether these messages are all about someone else than this to-do."""
+def someone_else(db, card, event_ids, config, colleagues=True):
+    """Whether these messages are all about someone else than this to-do. colleagues: whether a colleague who names nobody
+    counts as someone else."""
     read = lambda ids: db.execute('SELECT account_id,kind,title,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
                                   (json.dumps([int(i) for i in ids]),)).fetchall()
     evidence = json.loads(card['event_ids'] or '[]')
@@ -110,7 +112,7 @@ def someone_else(db, card, event_ids, config):
         projects = {name.lower() for found in graph.projects_for(db, event_ids).values() for name, probable in found if not probable} - new_projects(db, event_ids)
     except (sqlite3.Error, ValueError, TypeError):
         return False  # what can't be read refuses nothing
-    if not (todo.ids or todo.names) or not (proof.ids or proof.names or proof.colleagues):
+    if not (todo.ids or todo.names) or not (proof.ids or proof.names or colleagues and proof.colleagues):
         return False
     words = f"{card['title']}\n{card['body']}"
     return not (todo.threads & proof.threads or todo.ids & proof.ids or todo.orgs & proof.orgs
@@ -118,3 +120,33 @@ def someone_else(db, card, event_ids, config):
                 or numbers(f'{words}\n{todo.text}') & proof.numbers
                 or named(todo.names, proof.names, proof.text) or called(todo.orgs, proof.text)
                 or named(proof.names, todo.names, words) or called(proof.orgs, words))
+
+
+def stripe_customer(row):
+    """Who a Stripe event is about: its customer's id, or the payer's address when they paid without being a customer,
+    and the dispute, invoice or subscription itself, so the same one reported twice is the same."""
+    m = json.loads(row['metadata'] or '{}')
+    return {str(x) for x in (m.get('customer_id') or m.get('from'), m.get('source_url')) if x}
+
+
+def apart(db, card, event_ids, config):
+    """The messages of these that are new to this to-do, when they are about someone else: they get a to-do of their own,
+    and this one stays as it reads. [] when they may update it.
+
+    A Stripe event updates only a to-do that already rests on an event of the same Stripe customer; with no such event on
+    it, whose it is isn't known, and it is left alone. Any other message is judged by someone_else, but for a colleague
+    who names nobody: the review read what they mean. What the owner added themselves fills in their own to-do."""
+    held = set(map(int, json.loads(card['event_ids'] or '[]')))
+    added = [int(i) for i in event_ids if int(i) not in held]
+    read = lambda ids: db.execute('SELECT kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)).fetchall()
+    if not added or any(r['kind'] == 'owner.card' for r in read(set(map(int, event_ids)))):
+        return []
+    customers = [stripe_customer(r) for r in read(added) if r['kind'] == 'stripe.event']
+    if not customers:
+        return added if someone_else(db, card, added, config, colleagues=False) else []
+    known = set().union(*(stripe_customer(r) for r in read(held) if r['kind'] == 'stripe.event'))
+    same = [bool(c & known) for c in customers]
+    if any(same) and not all(same):
+        raise ValueError(f"Not saved yet. These Stripe messages are about several customers, and to-do {card['id']} is about one of them. "
+                         'Suggest again with only the messages of its own customer, and give the others a to-do of their own.')
+    return [] if all(same) else added
