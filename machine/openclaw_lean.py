@@ -27,6 +27,8 @@ def settings(whole, root=None):
     """openclaw.json for it, made from the one that is there: the sign-in, the models, the port and its key stay as they are."""
     made = _into(copy.deepcopy(whole), OFF)
     route = Path(root or Path(__file__).resolve().parents[1]) / 'openclaw-plugin/route'
+    # Each by name: one that is on in `entries` is loaded whatever `allow` says (2026.11.33; about 150 MB)
+    others = {name: {**entry, 'enabled': False} for name, entry in ((made.get('plugins') or {}).get('entries') or {}).items() if name != 'openai' and isinstance(entry, dict)}
     made['plugins'] = {**(made.get('plugins') or {}), 'allow': [PLUGIN, 'openai'], 'slots': {'memory': 'none'}, 'load': {'paths': [str(route)]},
-                       'entries': {**((made.get('plugins') or {}).get('entries') or {}), PLUGIN: {'enabled': True}}}
+                       'entries': {**((made.get('plugins') or {}).get('entries') or {}), **others, PLUGIN: {'enabled': True}}}
     return made

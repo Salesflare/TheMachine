@@ -15,7 +15,7 @@ class Lean(unittest.TestCase):
     def test_settings_switch_the_rest_off_and_keep_the_sign_in(self):
         now = {'auth': {'profiles': {'openai:a': {'mode': 'oauth'}}}, 'models': {'providers': {}}, 'agents': {'defaults': {'model': {'primary': 'openai/m'}}},
                'gateway': {'port': 18789, 'auth': {'mode': 'token'}}, 'browser': {'profiles': {'machine': {}}},
-               'plugins': {'entries': {'personal-assistant-bridge': {'enabled': True}}, 'load': {'paths': ['/whole']}, 'installs': {'x': 1}}}
+               'plugins': {'entries': {'personal-assistant-bridge': {'enabled': True, 'config': {'a': 1}}, 'openai': {'enabled': True}}, 'load': {'paths': ['/whole']}, 'installs': {'x': 1}}}
         before = copy.deepcopy(now)
         made = lean.settings(now, '/app')
         self.assertEqual(now, before)
@@ -24,6 +24,8 @@ class Lean(unittest.TestCase):
         self.assertEqual(made['browser'], now['browser'])  # our engine reads it
         self.assertEqual((made['cron'], made['agents']), ({'enabled': False}, now['agents']))
         self.assertEqual((made['plugins']['allow'], made['plugins']['load']['paths'], made['plugins']['installs']), ([lean.PLUGIN, 'openai'], ['/app/openclaw-plugin/route'], {'x': 1}))
+        # one that is on by name is loaded whatever `allow` says
+        self.assertEqual(made['plugins']['entries'], {'personal-assistant-bridge': {'enabled': False, 'config': {'a': 1}}, 'openai': {'enabled': True}, lean.PLUGIN: {'enabled': True}})
         self.assertEqual(lean.settings(made, '/app'), made)  # twice is once
         made['cron']['enabled'] = True
         self.assertFalse(lean.OFF['cron']['enabled'])
