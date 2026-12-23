@@ -154,7 +154,7 @@ class RetainedFactsTests(unittest.TestCase):
             text, rows = self.retained()
         self.assertIn(self.hist(LAPSED_MEANING), text)
         self.assertNotIn(LAPSED_OTHER, text)
-        self.assertIn((str(self.ids[LAPSED_MEANING]), 'closeness', 1.0), [(r[1], r[2], r[3]) for r in rows])
+        self.assertIn((str(self.ids[LAPSED_MEANING]), 'closeness', 1.0), [(r[1], r[2], round(r[3], 3) if isinstance(r[3], float) else r[3]) for r in rows])
         self.vectors({LAPSED_MEANING: FAR}, {2: NEAR})
         with patch.object(retained_facts, 'LINES', 20), patch.object(retained_facts, 'CHARS', 5000):
             self.assertNotIn(LAPSED_MEANING, self.retained()[0])

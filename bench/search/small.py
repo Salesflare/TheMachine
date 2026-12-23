@@ -14,7 +14,6 @@ import struct
 import sys
 
 LEVELS = (-1.5, -0.5, 0.5, 1.5)
-MANY = [bytes(sum(((b >> 2 * i) & 3) == level for i in range(4)) for b in range(256)) for level in range(4)]
 
 
 def pack8(vector):
