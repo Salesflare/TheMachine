@@ -24,7 +24,7 @@ import io
 import json
 import re
 
-import change_log
+from machine.runs import change_log
 from machine.people import crm
 from machine.people import crm_fields
 import crm_fixes
@@ -423,7 +423,7 @@ def preview(db, kind, text, mapping=None, limit=200, fixes=None, ai=None, region
 # What an import can change, and how each goes back: fixed statements per table (no table or column names from data)
 PROJECT_COLUMNS = ('org', 'org_by', 'value', 'close_date', 'notes', 'board_id', 'stage', 'stage_reason', 'stage_event_id', 'stage_by', 'stage_at',
                    'outcome', 'outcome_reason', 'sort_run', 'sort_tries', 'sort_note')
-# not a change: run only by _restore, which keeps what it replaces first (change_log.py)
+# not a change: run only by _restore, which keeps what it replaces first (machine/runs/change_log.py)
 STATEMENTS = {
     'person_edits': ('SELECT * FROM person_edits WHERE identifier=?', 'DELETE FROM person_edits WHERE identifier=?',
                      'INSERT INTO person_edits(identifier,fields,updated_at) VALUES(:identifier,:fields,:updated_at)'),
@@ -497,7 +497,7 @@ def _person(db, rec, node_id, now, undo):
 def details_made(db, ids, fields, now):
     """The owner's details (person_edits fields) on people just made (graph.create_record): the graph has no node for
     them until the rebuild, so they go on their identity directly. For an import, and Facebook's Add button."""
-    for identifier in ids:  # one kept there from before is kept first (change_log.py)
+    for identifier in ids:  # one kept there from before is kept first (machine/runs/change_log.py)
         change_log.replace(db, 'person_edits', (identifier,), json.dumps(fields), now, 'owner', 'import')
     db.executemany('INSERT OR REPLACE INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?)', [(i, json.dumps(fields), now) for i in ids])
 

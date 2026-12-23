@@ -1,4 +1,4 @@
-// A lazy part (dashboard_parts.LAZY 'memimport'): Import from another AI (memory_import.py). Opened through
+// A lazy part (dashboard_parts.LAZY 'memimport'): Import from another AI (machine/learning/memory_import.py). Opened through
 // memoryImportOpen() (setup-card.js) from the setup to-do's row, the first look's quiet button and Learning.
 // Two steps in one dialog: pick ChatGPT, Claude or Gemini, Copy prompt, paste its answer, Review; then the lines to
 // keep, each ticked and editable, a contradiction next to the current fact (the current one picked until the owner

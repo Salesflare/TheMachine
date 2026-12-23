@@ -33,11 +33,12 @@ import re
 from machine import own_addresses
 from machine.mail_senders import bulk
 
-PERSONAL_SPACES = frozenset({'wa', 'tg'})
+PERSONAL_SPACES = frozenset({'wa', 'tg', 'app'})
 WORK_SPACES = frozenset({'slack'})
 CRM_KINDS = ('salesflare.', 'salesforce.')
 LIST_ID = re.compile(r'<([^<>\s]+)>\s*$')
-email_first = lambda identifier: (not identifier.startswith('email:'), identifier)
+email_first = lambda identifier: (not identifier.startswith('email:'), identifier.startswith('app:'), identifier)
+channel = lambda identifier: identifier.rsplit(':', 1)[0] if identifier.startswith('app:') else identifier.split(':', 1)[0]  # app:messenger and app:instagram are two
 
 
 class Keys:
@@ -108,7 +109,7 @@ class Keys:
                 group = sorted((i for i in group if not self.shared(i)), key=email_first)
                 for other in group[1:]:  # a lookalike domain with the real one is refused by the join itself (lookalike.apart_people)
                     pairs.add((where[0] != 'message', email_first(group[0]), email_first(other)))
-        for thread, (_, one), (_, other) in sorted(pairs):
+        for thread, (*_, one), (*_, other) in sorted(pairs):
             yield one, other, 'thread' if thread else 'message'
 
     def side(self, members):
@@ -198,7 +199,7 @@ class Keys:
         for _, group in sorted(by_name.items()):
             spaces = collections.defaultdict(set)
             for i in group:
-                spaces[i.split(':', 1)[0]].add(union.find(i))
+                spaces[channel(i)].add(union.find(i))
             if len(spaces) < 2 or any(len(roots) > 1 for roots in spaces.values()):
                 continue
             group = sorted(group, key=email_first)
@@ -206,6 +207,8 @@ class Keys:
             ids = lambda side: set().union(*(union.members[union.find(i)] for i in group if sides[i] == side))
             both = {'work', 'personal'} <= set(sides.values()) and not self.agree(db, ids('work'), ids('personal'))
             for other in group[1:]:
+                if other.startswith('app:') and len({union.find(i) for i in group if not i.startswith('app:')}) > 1:
+                    break  # the Graph knows two people by that name: which one the chat is with, only the owner can say
                 first = next((i for i in group if sides[i] and sides[i] == sides[other]), None) if both else group[0]
                 if first and first != other:
                     union.join(first, other, 'name')

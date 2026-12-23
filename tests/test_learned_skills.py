@@ -19,7 +19,7 @@ import help_chat
 import machine.main as machine_main
 from machine.skills import learned_renames
 from machine.skills import learned as p
-import memory_use
+from machine.learning import memory_use
 import retention
 from machine.skills import core as skills
 import timeutil

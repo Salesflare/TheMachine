@@ -655,6 +655,32 @@ class Pages(unittest.TestCase):
         self.assertNotIn('sent', self.do('snapshot').lower().replace('send', ''))
         self.assertIn('= "Ada"', self.act('type', ref=name, text='Ada') + self.do('snapshot'))
 
+    def test_after_control_is_given_back_the_next_run_is_told(self):
+        """It reads in the history only that control was taken (Try again), and once took that for how it still was."""
+        back = 'gave it back'
+        with mock.patch.object(browser_owner, '_had', [None]):
+            self.assertNotIn(back, self.open('/form') + self.do('snapshot'))
+            left = self.b.tab.target
+            self.act('type', ref=self.ref('"Full name"'), text='Ada')
+            self.b.over()
+            browser_owner._had[0] = time.monotonic()
+            self.b = self.browser(known=lambda: {left})
+            self.controlled = True
+            self.assertNotIn(back, self.do('snapshot', targetId=left))
+            self.controlled = False
+            said = self.do('snapshot')
+            self.assertIn(back, said)
+            self.assertIn('don’t write over it', said)
+            self.assertEqual(app_browser.opened_tab({'tool': 'browser', 'params': '{"action": "open"}', 'result': json.dumps({'content': [{'text': said}]})})[0], left)
+            self.assertNotIn(back, self.do('snapshot'))  # told once
+            self.assertNotIn(back, self.open('/plain'))  # a page opened since has nothing of theirs
+            browser_owner._had[0] = time.monotonic()
+            self.assertIn(back, self.do('snapshot'))  # taken again
+            self.b.over()
+            self.b = self.browser(known=lambda: {left})
+            with mock.patch.object(browser_owner, 'KEPT', 0):
+                self.assertNotIn(back, self.do('snapshot', targetId=left))
+
     def test_a_stop_right_before_a_click(self):
         for how in ('stopped', 'done'):
             with self.subTest(how), mock.patch.object(tools, 'MODULES', [browser]), mock.patch.object(browser_start, 'place', lambda config: self.place):
@@ -976,8 +1002,11 @@ class WhoHasControl(unittest.TestCase):
         gateway = self.gateway({'ok': True, 'payload': {'controlled': False}})
         owner = self.owner(gateway.port)
         self.assertIs(owner(), False)
+        before = time.monotonic()
+        self.assertFalse(browser_owner.had_it(before))
         gateway.answer = {'ok': True, 'payload': {'controlled': True}}
         self.assertIs(owner(), True)
+        self.assertTrue(browser_owner.had_it(before))  # also for the next run
         with mock.patch.object(browser_owner, 'FRESH', 60):
             asked = len(gateway.asked)
             self.assertIs(owner(), True)

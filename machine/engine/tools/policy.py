@@ -8,9 +8,9 @@ import os
 import re
 from dataclasses import dataclass, field
 
-import run_record
+from machine.runs import run_record
 from machine import key_files
-from machine.engine.tools import addresses, js, shell
+from machine.engine.tools import addresses, js, openclaw_jobs, shell
 
 SIGNALS = 'assistant_signals'
 READ_TOOLS = frozenset((SIGNALS, 'memory_search', 'memory_get', 'read', 'file_fetch', 'dir_list', 'dir_fetch', 'ls'))
@@ -26,6 +26,7 @@ ACTIONS = ('status', 'events', 'begin_analysis', 'analysis_page', 'finish_analys
            'profile_evidence', 'save_profile', 'skills_found', 'correction_sources', 'fix_source', 'bug_offer', 'mail_attachment',
            'slack_read', 'routine_result', 'read_around', 'filter_messages')
 SHOP = 'shop_search'
+ROUTINES = 'routines'  # list, add and change the owner's routines (machine/app/routine_chat.py): a to-do's run only
 FIRST_READS = frozenset(('status', 'events', 'preparation_history', 'correction_sources', SHOP))
 
 
@@ -42,7 +43,7 @@ class Rule:
 
 
 RULES = {
-    'preparation': Rule(None, actions=(*ACTIONS, SHOP), addresses='ask', journal=True, wait=(120, 600)),
+    'preparation': Rule(None, actions=(*ACTIONS, SHOP, ROUTINES), addresses='ask', journal=True, wait=(120, 600)),
     'review': Rule(READ_TOOLS, 'Signal reviews and profile drafts only read: use assistant_signals, memory lookups or read-only file tools.', gbrain=True),
     'profile': Rule(READ_TOOLS, 'Signal reviews and profile drafts only read: use assistant_signals, memory lookups or read-only file tools.'),
     # The app has read the accounts and has the whole list in the run's message: it only says which of those to pick
@@ -208,6 +209,8 @@ class Policy:
             if any(map(self.secret, paths)):
                 return self._credentials('touch', paths)
             return EDITS if any(_within(self.at(p), d) for p in paths for d in self.protected) else ''
+        if openclaw_jobs.adds(tool, params):
+            return openclaw_jobs.REFUSED
         if tool not in shell.TOOLS:
             return ''
         text = shell.command(params)

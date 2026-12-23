@@ -11,7 +11,7 @@ spec = importlib.util.spec_from_file_location('who_wrote_assistant', Path(__file
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
-import missed_work  # noqa: E402
+from machine.learning import missed_work  # noqa: E402
 from machine.sources import gmail  # noqa: E402
 from machine.store import cards, message_view, promises  # noqa: E402
 from machine.store.review import own_message  # noqa: E402

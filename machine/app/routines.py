@@ -35,6 +35,7 @@ from machine.graph import core as graph
 import i18n
 import locale_prefs
 import model_service
+from machine import steps_apart
 from machine.app import passkey_notice, start_message
 from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
@@ -42,13 +43,14 @@ from machine.config import WORKSPACE
 from machine.faults import loop_failed
 from machine.prompts import bias
 from machine.text import encoded
-import memory_use
+from machine.learning import memory_use
 from machine.store import events as event_store
 import error_feed
 from models import background_model, openclaw_model, small_model
 import recurring
 import routine_changes
 import routine_imports
+from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
 from machine.routines import patterns as routine_patterns
 from machine.routines import templates as routine_templates
@@ -72,6 +74,7 @@ WAIT_AT_MOST = 12 * 3600  # a run that couldn't start in this long didn't work (
 # morning of back-to-back reviews of new signals every gap was taken as it opened and no routine ran for hours.
 SPACED_WAIT = 1800
 SESSION = re.compile(r'^agent:main:assistant-review-routine-([a-f0-9]{32})$')
+DRAFTS_MAX = 3  # drafts in one to-do, from a routine asked for in a chat
 DRAFT_ACTS = ('post', 'send')  # what a draft's step does: its to-do's button says it (machine/store/views.py ROUTINE_ACT)
 # The owner's voice reaches a run that leaves a draft: in its turn's message when an earlier run of the routine left one
 # (routine_draft_channels), else when the run hands one in (routine_draft_voice). Never judged from its words. Services
@@ -317,9 +320,19 @@ class RoutinesApp:
             raise OwnerError('Turn the skill on first')
         if needs:
             self.skills.toggle(tied, True)
+        with self.store.connect() as db:
+            row = routines.get(db, args.get('id'), ('suggested', 'trying'))
+            routines.room(db)  # before the old job goes off
+        # A job one of our own runs made for the owner (routines_own_jobs): the same press turns it off, so nothing runs twice
+        own = bool(row['todo']) and str(row['origin'] or '').startswith('openclaw:')
+        if own and routine_imports.still_on(self.config, row['origin'][9:]) and not self.openclaw_job_off(row['origin'][9:]):
+            raise OwnerError('Couldn’t turn the old job off. Try again in a minute.')
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             routines.accept(db, args.get('id'), self.routines_now(), self.routines_stamp())
+            if own:
+                routines.answer_old_job(db, row['id'], 'off', self.routines_stamp())
+                routine_asks.note(db, 'added', self.routines_stamp(), row['todo'], routine_id=row['id'])
         self.routines_wake().set()  # the next job can be sorted now
         return self.routines_view(str(args.get('id')))
 
@@ -362,6 +375,9 @@ class RoutinesApp:
             for routine in out['routines']:  # a week of good runs: turn the old OpenClaw job off? (only while it is on)
                 row = routines.get(db, routine['id'])
                 routine['old_job'] = routines.old_job_due(db, row, now) and routine_imports.still_on(self.config, row['origin'][9:])
+            for routine in out['routines'] + out['suggested']:  # asked for in a to-do: a link back to it
+                got = routine['todo'] and db.execute('SELECT id,title FROM suggestions WHERE id=?', (routine['todo'],)).fetchone()
+                routine['todo'] = dict(got) if got else None
             names = {r['id']: r for r in skills.named(db)}
             for routine in out['routines'] + out['suggested'] + out['trying']:
                 if routine['skill']:  # the skill it follows: its name, and whether it's on (gone: neither)
@@ -411,7 +427,8 @@ class RoutinesApp:
         m = SESSION.match(str(args.get('_routine_session') or ''))
         if not m:
             raise ValueError('Only a routine’s own run reports its result')
-        voice = self.routine_draft_voice(m.group(1), args.get('draft'))
+        given = args.get('drafts') if isinstance(args.get('drafts'), list) and args.get('drafts') else [args.get('draft')]
+        voice = self.routine_draft_voice(m.group(1), given[0])
         if voice:  # its first draft: once more in the owner's voice, nothing saved yet
             return {'saved': False, 'voice': voice,
                     'next': 'Nothing is saved yet. Make the draft follow how the owner writes there (voice), then call routine_result again with all the same fields.'}
@@ -429,7 +446,7 @@ class RoutinesApp:
                 # an edited Newsletter or Spam cleanup's picks: read before this run's report moves "since"
                 cleanup = self.template('spam').routine_cleanup_picked(db, mine, args.get('cleanup')) if mine and mine['trial'] is None and not key \
                     and not routines.is_test(mine) and args.get('cleanup') else None
-                draft = self.routine_draft(args.get('draft'), self.routine_run_accounts(mine) if mine else [])
+                draft = self.routine_drafts(given, args.get('title'), self.routine_run_accounts(mine) if mine else [], bool(mine and routine_asks.by_chat(mine)))
                 checked = mine and routines.steps_of({'steps': mine['run_steps']}).get('check')
                 (routines.hold if checked else routines.report)(
                     db, m.group(1), text=args.get('text'), nothing=args.get('nothing') is True, why=args.get('why'),
@@ -441,6 +458,8 @@ class RoutinesApp:
                     self.routine_spawn(self.routine_check, m.group(1))
                 if draft and mine and mine['trial'] is None and not routines.is_test(mine):  # a test run only shows it
                     self.routine_draft_todo(mine, m.group(1), draft)
+                elif mine and routine_asks.by_chat(mine) and not checked and args.get('nothing') is not True and mine['trial'] is None and not routines.is_test(mine):
+                    self.routine_tell(mine, args.get('text'))  # "let me know": they asked for it in a chat
                 if cleanup:  # the same cleanup to-do as the template's, after the transaction: no network inside it
                     self.template('spam').routine_cleanup_todos(mine, m.group(1), *cleanup)
                 return {'saved': True, **({'recipe': kept} if kept else {}), 'next': 'End your turn now with: Done.'}
@@ -457,8 +476,30 @@ class RoutinesApp:
         self.routines_wake().set()
         return {'saved': True, 'next': 'End your turn now with: Done.'}
 
+    def routine_drafts(self, given, title, accounts, by_chat):
+        """What a run's to-do holds: its one draft (routine_draft), or for a routine asked for in a chat up to three, each to
+        someone, ready to send ({'ahead': True}: its own preparation makes the real messages from them)."""
+        if len(given) > 1 and not by_chat:
+            raise ValueError('Pass one draft')
+        if len(given) > DRAFTS_MAX:
+            raise ValueError(f'At most {DRAFTS_MAX} drafts')
+        found = [x for x in (self.routine_draft(d, accounts, by_chat) for d in given) if x]
+        if not found:
+            return None
+        if not by_chat or found[0].get('act') != 'send':
+            if len(found) > 1:
+                raise ValueError('Several drafts are for messages: act send')
+            return found[0]
+        name = ' '.join(str(title or '').split()) or (found[0]['title'] if len(found) == 1 else '')
+        if not 4 <= len(name) <= 90:
+            raise ValueError('Several drafts need title: the to-do’s name, under 90 characters, like Write to 3 sellers about a desk')
+        lines = [d['title'] + (f" ({d['to']})" if d.get('to') else '') for d in found]
+        body = found[0]['text'] if len(found) == 1 and len(found[0]['text']) <= 700 else '\n'.join('- ' + line[:200] for line in lines)
+        whole = '\n\n'.join(f"Draft {n}: {d['title']}\n" + (f"To: {d['to']}\n" if d.get('to') else '') + d['text'] for n, d in enumerate(found, 1))
+        return {**found[0], 'title': name, 'text': body[:700], 'whole': whole, 'ahead': True}
+
     @staticmethod
-    def routine_draft(draft, accounts=()):
+    def routine_draft(draft, accounts=(), by_chat=False):
         """A run's draft of the post or message its job ends in ({title, text, act, account}), checked, or None. act says
         what the step does, post or send, so the to-do's button names it (Prepare post, Prepare message); the run judges it, none leaves
         Do it. account: the id of the account it goes out from, one of accounts; its to-do starts in that account's area."""
@@ -469,8 +510,9 @@ class RoutinesApp:
         title, text = ' '.join(str(draft.get('title') or '').split()), str(draft.get('text') or '').strip()
         if len(title) < 4 or not text:
             raise ValueError('draft needs title (what it is about and where it goes, like Post on X about the faster search) and text (the exact words)')
-        if len(title) > 90 or len(text) > 700:
-            raise ValueError('Keep the draft short: title under 90 characters, text under 700')
+        most = 2000 if by_chat else 700
+        if len(title) > 90 or len(text) > most:
+            raise ValueError(f'Keep the draft short: title under 90 characters, text under {most}')
         act = draft.get('act')
         if act is not None and act not in DRAFT_ACTS:
             raise ValueError('draft act is post or send')
@@ -478,7 +520,8 @@ class RoutinesApp:
         if account is not None and account not in {a.get('id') for a in accounts or () if todo_areas.area_of_account(a)}:
             raise ValueError('draft account is the id of the account it goes out from: '
                              + ', '.join(str(a.get('id')) for a in accounts or () if todo_areas.area_of_account(a)))
-        return {'title': title, 'text': text, **({'act': act} if act else {}), **({'account': account} if account else {})}
+        to = ' '.join(str(draft.get('to') or '').split())[:200] if by_chat else ''
+        return {'title': title, 'text': text, **({'act': act} if act else {}), **({'account': account} if account else {}), **({'to': to} if to else {})}
 
     def routine_draft_todo(self, routine, run_id, draft):
         """A real run's draft as a to-do: the owner reads it and approves it there; nothing goes out without them. Its
@@ -496,10 +539,10 @@ class RoutinesApp:
         area = todo_areas.area_of_account(account)
         company = area if area in todo_areas.companies(accounts) else None
         key = f'routine-draft:{run_id}'
-        event_id = self.store.reviewed_event(account['id'], key, 'routine.draft', draft['title'], draft['text'],
+        event_id = self.store.reviewed_event(account['id'], key, 'routine.draft', draft['title'], draft.get('whole') or draft['text'],
                                              {'sender_display': routine['name'], 'routine': routine['id'], **({'act': draft['act']} if draft.get('act') else {})})
         try:
-            return self.store.suggest(key, draft['title'], draft['text'], [event_id], when='now', company=company,
+            return self.store.suggest(key, draft['title'], draft['text'], [event_id], when='now', company=company, ahead=bool(draft.get('ahead')),
                                       work=area != todo_areas.PERSONAL if area else bool(routine['work']))['id']
         except ValueError as error:
             LOG.info('routine draft not saved error=%s', type(error).__name__)
@@ -667,6 +710,7 @@ class RoutinesApp:
         if routines.needs_name(run) and run.get('trial') is None:
             lines.append(f'Also pass name: a short name for this routine, at most {routines.SHORT_MAX} characters, like Weekly '
                          'standup' + (f'. Its name is "{run["name"]}": pass it again unless it no longer fits.' if run['name_check'] == '1' else '.'))
+        lines.append(self.routine_asked_lines(run))
         lines.append(self.routine_skill_lines(run))
         lines.append(self.routine_learned_lines(run))
         lines.append(self.template('spam').routine_cleanup_lines(run))  # an edited Newsletter or Spam cleanup (machine/app/mail_cleanup.py)
@@ -674,6 +718,17 @@ class RoutinesApp:
         if last and not routines.run_events(run):  # a run a message started: another area's result may be the last one
             lines.append(f'The last result ({last["started_at"][:10]}), so you can say what changed:\n{last["result"][:1500]}')
         return '\n'.join(x for x in lines if x)
+
+    def routine_asked_lines(self, run):
+        """For a routine asked for in a chat: several drafts at once, and what it carries over from its to-do. '' for any other."""
+        with self.store.connect() as db:
+            row = db.execute('SELECT * FROM routines WHERE id=?', (run['routine_id'],)).fetchone()
+            if not row or not routine_asks.by_chat(row):
+                return ''
+            origin = routine_asks.origin_lines(db, row['id'])
+        return '\n'.join(x for x in [
+            f'It may leave up to {DRAFTS_MAX} messages: then pass drafts, a list of {{title, to: who it goes to with their address or the page to answer on, text, act: send, '
+            'account}, and title: the to-do\'s name, like Write to 3 sellers about a desk. The owner gets one to-do with them ready to send.', origin] if x)
 
     def routine_learned_lines(self, run):
         """What the Machine learned (the `routine` recall: facts and draft rules its name and words need, picked as a preparation's), so a
@@ -693,7 +748,7 @@ class RoutinesApp:
         memory = recall(self, 'routine', {'run': run['id'], 'title': run['name'], 'text': self.routine_words(run), 'channels': channels,
                                           **({'area': area, 'accounts': mine, 'scope': scope} if area else {})})
         facts, rules = memory.text('facts'), memory.text('rules')
-        try:  # earlier Do it results that share its words, in what its facts left of their room (result_search.py)
+        try:  # earlier Do it results that share its words, in what its facts left of their room (machine/search/result_search.py)
             results = memory.text('results', ROUTINE_FACTS - len(facts))
         except Exception as error:  # a run without them beats no run
             LOG.error('routine results error=%s', type(error).__name__)
@@ -806,6 +861,27 @@ class RoutinesApp:
                 return None
         return row
 
+    def routines_own_jobs(self, db, now, stamp):
+        """OpenClaw jobs our own runs made when someone asked a to-do's chat to repeat something, before that made a routine:
+        each is suggested once, linked to its to-do, without a sorting run (the owner asked for exactly this) and however
+        many suggestions wait. Looked at hourly."""
+        if time.time() - getattr(self, '_routines_own_at', 0) < JOBS_EVERY:
+            return 0
+        self._routines_own_at = time.time()
+        done, made = routines.sorted_origins(db, skipped=False), 0
+        jobs = routine_imports.jobs(self.config, now.date(), self.routines_tz(), own=True)
+        calls = self.routine_job_calls(db) if jobs else []
+        for job in jobs:
+            origin = 'openclaw:' + job['id']
+            todo = origin not in done and routine_asks.job_todo(calls, job['id'])
+            if todo:
+                routines.unskip(db, origin)
+                card = db.execute('SELECT * FROM suggestions WHERE id=?', (todo,)).fetchone()
+                routines.create(db, job['prompt'], job['rule'], job['anchor'], job['at'], now, stamp, name=job['name'] or None, origin=origin,
+                                state='suggested', todo=todo, work=self.recurring_work(card))
+                made += 1
+        return made
+
     def routines_sort_candidate(self, db, now):
         """The next OpenClaw job or pattern to sort, or a previously failed sort to retry."""
         if self.signed_out_hold(db):
@@ -824,8 +900,16 @@ class RoutinesApp:
         if (last and _age(last) < PATTERN_GAP) or (offered and _age(offered) < OFFER_GAP) \
                 or time.time() - getattr(self, '_routines_patterns_at', 0) < PATTERNS_EVERY:
             return None
+        try:  # seconds of reading and counting on a large store: in a process of its own, so no page waits for it
+            found = steps_apart.routine_patterns(self.store, now.date(), self.routines_tz(), self.routines_owner_ids())
+        except steps_apart.Busy:
+            return None  # an `openclaw` command or a Graph build runs: at the next look
+        except steps_apart.Stopped:
+            found = []
         self._routines_patterns_at = time.time()
-        found = routine_patterns.candidates(db, now.date(), self.routines_tz(), self.routines_owner_ids(), skip=done)
+        if found is None:
+            found = routine_patterns.find(db, now.date(), self.routines_tz(), self.routines_owner_ids())
+        found = routine_patterns.available(db, found, done)
         return ('pattern', found[0]) if found else None
 
     def routines_sort_step(self, db, now, stamp, candidate):
@@ -855,9 +939,11 @@ class RoutinesApp:
         budget allows (a scheduled run also waits for the gap between background turns; Run now only for a limit)."""
         with self.routines_lock():
             now, stamp = self.routines_now(), self.routines_stamp()
-            scheduled = "SELECT id,state,next_due,rule,anchor,at,trigger FROM routines WHERE state='on' AND waiting IS NULL"
+            scheduled = "SELECT id,state,next_due,rule,anchor,at,trigger,until FROM routines WHERE state='on' AND waiting IS NULL"
             with self.store.connect() as db:
                 notices = routines.refresh_waits(db)
+                routines.end_passed(db, now, stamp)
+                self.routines_own_jobs(db, now, stamp)
                 if db.in_transaction:
                     db.commit()
                 spam = [] if getattr(self, '_spam_hourly', False) else routine_templates.hourly_spam(db, stamp)

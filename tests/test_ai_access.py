@@ -19,6 +19,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ai_access
+import journal_scrub
 from machine.app import ai_access as ai_app
 from machine.search import embeddings
 from seams import patch_everywhere  # noqa: E402
@@ -33,7 +34,7 @@ TOKEN = 'test-token'
 # share (Eras here, test_ai_calendar, test_ai_spoken_brief), so a new tool changes one line
 LISTED = ['get_started', 'list_todos', 'get_todo', 'list_promises', 'search_graph', 'get_graph_record', 'get_team_brief', 'list_skills', 'get_skill', 'create_todo', 'create_draft',
           'mark_done', 'answer_todo_question', 'add_todo_context', 'handoff_todo', 'snooze_todo', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'list_routines',
-          'pause_routine', 'resume_routine', 'save_fact', 'update_record', 'add_record', 'add_summary_line', 'search_messages',
+          'pause_routine', 'change_routine', 'resume_routine', 'save_fact', 'update_record', 'add_record', 'add_summary_line', 'search_messages',
           'read_thread', 'why_not', 'get_learnings', 'get_brief', 'save_learning']
 HOST = 'machine.example:8443'
 ISSUER = 'https://' + HOST
@@ -716,7 +717,7 @@ class Calls(Base):
         self.assertEqual(lines[-3:], [('list_todos', 'ok'), ('get_todo', 'error'), ('create_draft', 'refused')])
         with self.db() as db:
             cid = db.execute('SELECT id FROM ai_connections').fetchone()[0]
-        with self.db() as db:  # its own activity is Settings, Activity filtered to it (activity_log.py)
+        with self.db() as db:  # its own activity is Settings, Activity filtered to it (machine/runs/activity_log.py)
             shown = a.activity_log.page(db, self.app.config, kind='ai', actor=cid)['items']
         self.assertEqual([x['outcome'] for x in shown[:3]], ['refused', 'failed', 'done'])
         self.assertEqual((shown[0]['what'], shown[0]['where'], shown[0]['actor']), ('Asked to add an email draft', 'Claude (connected AI)', cid))
@@ -995,10 +996,10 @@ class Calls(Base):
             hints = tool['annotations']
             self.assertTrue(tool['title'] and hints['title'] == tool['title'], name)
             self.assertEqual(hints['readOnlyHint'], ai_access.TOOLS[name][0] == 'read', name)
-            self.assertIs(hints['destructiveHint'], name in ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due'), name)
+            self.assertIs(hints['destructiveHint'], name in ('update_record', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due', 'change_routine'), name)
             self.assertIs(hints['idempotentHint'], ai_access.TOOLS[name][0] == 'read'
                           or name in ('answer_todo_question', 'mark_done', 'dismiss_todo', 'rename_todo', 'move_todo', 'close_promise', 'move_promise_due',
-                                      'pause_routine', 'resume_routine'), name)
+                                      'pause_routine', 'resume_routine', 'change_routine'), name)
             self.assertIs(hints['openWorldHint'], name == 'handoff_todo', name)
         listed = {t['name']: t['annotations'] for t in ai_access.tool_list(flags=frozenset(ai_access.FLAGGED))}
         self.assertEqual({n for n, h in listed.items() if h['openWorldHint']},
@@ -2108,7 +2109,7 @@ class Codes(unittest.TestCase):
                      'Verwenden Sie diesen Code zum Anmelden: 482913', 'Utilisez ce code pour vous connecter : 482913',
                      'Your launch code is below. Use it to verify your email.\n482913'):
             self.assertTrue(ai_access.has_code(text), text)
-            self.assertNotIn('913', ai_access.journal_scrub.text(text), 'the run journal scrubs it too')
+            self.assertNotIn('913', journal_scrub.text(text), 'the run journal scrubs it too')
         for text in ('Your booking confirmation code is ABC123', 'Use the room 4512 to meet', 'Order confirmation code: 482913',
                      'Enter the code 4711 on the invoice', 'Use 4711 to confirm your order', 'Use the code 4711 on the invoice',
                      'Gebruik code 4711 bij het afrekenen', 'Your booking code is: 4711',
@@ -2131,7 +2132,7 @@ class Codes(unittest.TestCase):
                      'Building access: use code 4711 at the front door. Log in to the visitor portal'):
             self.assertFalse(ai_access.has_code(text), text)
             code = next(w for w in reversed(text.replace('\n', ' ').split()) if w.isdigit())
-            self.assertIn(code, ai_access.journal_scrub.text(text), 'the run journal keeps it too')
+            self.assertIn(code, journal_scrub.text(text), 'the run journal keeps it too')
         for text in ('Use code 2025 at checkout for 25% off. Not you? Log in to your account',
                      'Use the code 4711 to get 10% off. Manage your account settings.',
                      'Gebruik code 4711 bij je volgende bestelling. Log in op je account.',
@@ -2144,7 +2145,7 @@ class Codes(unittest.TestCase):
                      'Use the code 4711 at the self check-in kiosk',
                      'use code 4711 when you log in to the visitor kiosk'):
             self.assertFalse(ai_access.has_code(text), text)
-            self.assertIn('4711' if '4711' in text else '2025', ai_access.journal_scrub.text(text), 'the run journal keeps it too')
+            self.assertIn('4711' if '4711' in text else '2025', journal_scrub.text(text), 'the run journal keeps it too')
 
     def test_travel_confirmations_stay_readable(self):
         for title, body, code in (('Your flight to Lisbon', 'Your confirmation code is QX7Z29. Check in online.', 'QX7Z29'),
@@ -2152,7 +2153,7 @@ class Codes(unittest.TestCase):
                                   ('Hotel Aurora, 3 nights', 'Hotel Aurora: your confirmation code is 4711. See you Friday.', '4711')):
             self.assertFalse(ai_access.has_code(title, body), body)
             self.assertIn(code, ai_access.readable(body))
-            self.assertIn(code, ai_access.journal_scrub.text(body), 'the run journal keeps it too')
+            self.assertIn(code, journal_scrub.text(body), 'the run journal keeps it too')
 
     def test_a_spaced_meeting_passcode_never_reaches_an_ai(self):
         invite = 'Join Zoom Meeting https://acme.zoom.us/j/81233445566 Meeting ID: 812 3344 5566 Passcode: 482 913'

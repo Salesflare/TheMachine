@@ -1,4 +1,4 @@
-"""The daily activity counts for the hosted health report (activity.py): plain integers per local day, the last 7 days,
+"""The daily activity counts for the hosted health report (machine/runs/activity.py): plain integers per local day, the last 7 days,
 counted from the owner's presses, the outbox and the dashboard's own moments. Never a title, name, address or id."""
 import datetime as dt, importlib.util, json, sqlite3, tempfile, unittest
 from pathlib import Path
@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 spec = importlib.util.spec_from_file_location('activity_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import activity
+from machine.runs import activity
 from seams import patch_everywhere  # noqa: E402
 
 TZ = ZoneInfo('America/New_York')

@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Import from another AI (learning-import.js, memory_import.py): a row on the setup to-do and on Learning opens one
+// Import from another AI (learning-import.js, machine/learning/memory_import.py): a row on the setup to-do and on Learning opens one
 // dialog; Copy prompt, paste, Review; the review ticks new lines, lets each be edited, shows a fact that disagrees
 // next to the current one (the current one picked until the owner picks the new), says what was left out, and Import
 // sends only what was picked. A kept line says where it came from on Learning. All mocked and made up; SHOTS=dir saves

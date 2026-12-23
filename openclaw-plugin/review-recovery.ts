@@ -294,6 +294,19 @@ function journalValue(value:any) {
   return Buffer.byteLength(text,'utf8')<=22000 ? value ?? null : {clipped:true,preview:text.slice(0,5000),full:'retained session transcript'};
 }
 
+// A call that makes a new OpenClaw scheduled job: the cron tool (automations) with add, or its command in a shell. A to-do's
+// run never makes one: what the owner asks to repeat becomes a routine of the app's own. Same rule as
+// machine/engine/tools/openclaw_jobs.py; reading, changing or removing a job someone made is no business of this.
+const JOB_TOOLS = new Set(['cron', 'automations']);
+const JOB_REFUSAL = 'Nothing is scheduled. Not an OpenClaw job: use assistant_signals routines with do: add (when, what, who), so it shows on the Routines page and on this to-do, and its drafts come as a to-do to send. To do this same to-do once more later, save outcome:\'snoozed\' with snooze_until and recheck:true.';
+const jobAdds = (verb: any) => typeof verb === 'string' && ['add', 'create'].includes(verb.toLowerCase());
+function makesJob(name: string, params: any) {
+  if (JOB_TOOLS.has(name)) return jobAdds(params.action);
+  if (!SHELL_TOOLS.has(name)) return false;
+  return commandStages(commandText(params)).some(stage => stage.some((word, i) =>
+    word.split('/').at(-1) === 'openclaw' && JOB_TOOLS.has(stage[i + 1]) && jobAdds(stage[i + 2])));
+}
+
 // undefined = run; {block} = refused, with the reason shown to the agent.
 // Loose on purpose: when the owner asks or confirms, the agent does it. Only reading
 // credentials and rewriting the assistant/Gateway mid-run are refused.
@@ -307,6 +320,7 @@ export function preparationToolPolicy(event: any, ctx: any): undefined | {block:
     if (paths.some(protectedPath)) return {block: 'Preparations do not edit the running assistant or Gateway. For The Machine, fix a git clone under its fix folder and offer a merge (PREPARATION.md); otherwise describe the fix in the result.'};
     return undefined;
   }
+  if (makesJob(name, params)) return {block: JOB_REFUSAL};
   if (!SHELL_TOOLS.has(name)) return undefined;
   const text = commandText(params), cwd = absolute(params.cwd || params.workdir || WORKSPACE);
   // A job's work folder named in the command is not a credential folder (jobWorkPath); every other mention still is.
@@ -472,6 +486,14 @@ export async function contextFile(name: string, heading: string, limit = 20000, 
     return `\n\n## ${heading}\n${text.length > limit ? text.slice(0, limit) + '\n[…shortened]' : text}`;
   } catch { return ''; }
 }
+// The length of the shortest tool answer that OpenClaw cut before the model saw it, by the note it puts at the end; 0 for
+// none. The app sizes its pages so this doesn't happen (machine/answer_size.py); this is for when its size was wrong.
+export function cutAnswer(messages: any): number {
+  const cut = (Array.isArray(messages) ? messages : []).filter(m => m?.role === 'toolResult')
+    .map(m => typeof m.content === 'string' ? m.content : (m.content || []).map((p: any) => p?.text || '').join(''))
+    .filter(text => /\[\.\.\. \d+ more characters truncated[^\]]{0,200}\]\s*$/.test(text));
+  return cut.length ? Math.min(...cut.map(text => text.length)) : 0;
+}
 // The whole USER.md, owner rules included, up to this cap; past it the dashboard tells the owner (needs_you,
 // onboarding.USER_MD_CONTEXT_LIMIT), so nothing is left out unseen.
 export const USER_MD_LIMIT = 40000;
@@ -492,6 +514,10 @@ const assistantInstructions = () => contextFile('AGENTS', 'Assistant instruction
 // an awaited command (commandLimit), is on OpenClaw's own exec, which Codex turns don't have.
 const sessionRuns = new Map<string, string>();
 export const currentReviewRun = (sessionKey: string) => sessionRuns.get(sessionKey);
+// The context, in tokens, OpenClaw gives the model a session's run is on now: a fallback is another model with another
+// size. The service makes its answers to fit it (machine/answer_size.py).
+const sessionContext = new Map<string, number>();
+export const currentContext = (sessionKey: string) => sessionContext.get(sessionKey);
 
 // One slow command must not hold a background run. With awaitResults (in Code Mode, every command of a cell that has it)
 // OpenClaw never hands the command to the background, and its own default limit is 1800 seconds, longer than the run's
@@ -706,6 +732,13 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
   const reviewRun = (ctx: any) => background(ctx) &&
     runs.get(ctx.runId)?.session === ctx.sessionKey &&
     (eligible(ctx) || runs.get(ctx.runId)?.reviewTouched);
+  api.on('model_call_started', (event: any, ctx: any) => {
+    const key = ctx.sessionKey || event.sessionKey, tokens = event.contextTokenBudget ?? ctx.contextTokenBudget;
+    if (!key) return;
+    sessionContext.delete(key);  // the newest last, and no size left from a model it isn't on any more
+    if (Number.isSafeInteger(tokens) && tokens > 0) sessionContext.set(key, tokens);
+    if (sessionContext.size > 100) sessionContext.delete(sessionContext.keys().next().value!);
+  });
   api.on('model_call_ended', async (event: any, ctx: any) => {
     // How long each model call of a to-do's run took, for the run's timing line (machine/app/run_timing.py): numbers only
     const job_id = ctx.runId || event.runId;
@@ -728,6 +761,8 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
 
   api.on('agent_end', async (event: any, ctx: any) => {
     if (!reviewRun(ctx)) return;
+    const kept = cutAnswer(event.messages);  // what it never saw whole counts as unread again
+    if (kept) await call('answers_cut', {owner_session:ctx.sessionKey, owner_run:ctx.runId, kept}).catch(() => undefined);
     // Even a NO_REPLY final bypassing the host's finalization hook cannot leave
     // an uncommitted claim blocking the next tick for an hour.
     await call('review_failed', {owner_session:ctx.sessionKey, owner_run:ctx.runId,

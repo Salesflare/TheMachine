@@ -15,6 +15,8 @@ from machine.engine.gateway_ask import key
 LAYER = 3
 FRESH = 1     # seconds an answer counts
 WAIT = 8      # for one: a Gateway that is busy can hold everyone up for seconds
+KEPT = 24 * 3600
+_had = [None]  # when a run last found the owner in control, for the runs after it as well
 
 
 def here(config):
@@ -32,6 +34,12 @@ def never(config, found):
     return ''
 
 
+def had_it(since):
+    """Whether the owner had control after `since` (time.monotonic), as far as a run saw it, in the last day."""
+    at = _had[0]
+    return at is not None and at > since and time.monotonic() - at < KEPT
+
+
 class Owner:
     """Called: True when the owner has control, False when nobody has, None when that can't be seen."""
 
@@ -43,6 +51,8 @@ class Owner:
             if self.said is None or time.monotonic() - self.at > FRESH:
                 self.said = self._see()
                 self.at = time.monotonic()
+            if self.said:
+                _had[0] = self.at
             return self.said
 
     def _see(self):

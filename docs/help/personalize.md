@@ -3,7 +3,7 @@ title: Make it yours
 area: getting-started
 summary: It learns how you write and what you want by itself. What you can set, and the quickest ways to teach it.
 keywords: personalize, customize, tailor, adapt, preferences, style, tone, voice, sound like me, write like me, my way, learn, train, teach
-code: learning_loop.py, authorship.py, dashboard.html
+code: machine/learning/loop.py, authorship.py, dashboard.html
 order: 5
 ---
 Most of it happens by itself. Your Machine learns from what you do, so there is little to set up and nothing to build.

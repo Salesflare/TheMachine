@@ -40,7 +40,7 @@ class OwnerErrorType(unittest.TestCase):
 
     def test_a_translated_message_is_raised_as_an_owner_error(self):
         # t() means the owner reads it: a plain ValueError with a t() message would be counted as a bug
-        for folder, least in (('*.py', 150), ('machine/**/*.py', 100), ('connectors/*.py', 10)):
+        for folder, least in (('*.py', 50), ('machine/**/*.py', 550), ('connectors/*.py', 10)):
             paths, found = sorted(ROOT.glob(folder)), []
             self.assertGreater(len(paths), least, f'{folder} finds the code')
             for path in paths:

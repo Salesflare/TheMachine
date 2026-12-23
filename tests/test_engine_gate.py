@@ -16,7 +16,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import run_record  # noqa: E402
+from machine.runs import run_record  # noqa: E402
 from machine import key_files  # noqa: E402
 from machine.engine import gate, tools  # noqa: E402
 from machine.engine.tools import policy, signals  # noqa: E402
@@ -105,6 +105,12 @@ class SameAsToday(Case):
         for kind in {one['kind'] for one in cases}:
             shown = tools.tools_for(run_of(kind).kind)[0]['parameters']['properties']['action']['enum']
             self.assertEqual(sorted(shown), sorted(runs[kind]), kind)
+
+    def test_a_bridge_newer_than_the_app_says_nothing_is_scheduled(self):
+        """An app put back to a version before the routines action: the run hears it, instead of 'Unknown operation'."""
+        ask = lambda said: self.today([{'kind': 'preparation', 'params': {'action': 'routines', 'args': {'do': 'add', 'fail': said}}}])[0]['error']
+        self.assertIn('Nothing is scheduled', ask('Unknown operation'))
+        self.assertEqual(ask('when: which day?'), 'when: which day?')
 
 
 class Gate(Case):

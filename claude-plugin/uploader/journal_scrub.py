@@ -1,6 +1,6 @@
 """Secrets, one-time codes and temporary signed URLs never land in the run detail kept for good (journal_scrub).
 
-keep_experience (experience.py) keeps Do it tool calls and what runs read for good, so what they hold must be safe to
+keep_experience (machine/runs/experience.py) keeps Do it tool calls and what runs read for good, so what they hold must be safe to
 keep. Each writer to a kept store passes its value through here as it writes (`dumps`, `kept`), going forward:
 
 - secrets: keys and tokens in a provider's own shape (its prefix and length, a JWT, a private key block), a Bearer or

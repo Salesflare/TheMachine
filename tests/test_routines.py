@@ -50,7 +50,7 @@ class Dates(unittest.TestCase):
     rule = {'unit': 'day', 'n': 1}
 
     def row(self, due, state='on', at='09:00'):
-        return {'state': state, 'next_due': due, 'rule': '{"unit": "day", "n": 1}', 'anchor': '2026-11-01', 'at': at}
+        return {'state': state, 'next_due': due, 'rule': '{"unit": "day", "n": 1}', 'anchor': '2026-11-01', 'at': at, 'until': None}
 
     def test_due_only_once_its_time_passed(self):
         self.assertIsNone(rt.due_period(self.row('2026-11-07'), T(2026, 11, 7, 8, 59)))

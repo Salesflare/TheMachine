@@ -17,6 +17,8 @@ FREEMAIL = {'gmail.com', 'googlemail.com', 'hotmail.com', 'hotmail.be', 'outlook
 ROLE = re.compile(r'^(?:info|support|hello|hi|team|sales|billing|admin|office|contact|help|accounts?|finance|jobs|hr|press|legal|security|privacy|feedback)@')
 GENERIC_NAMES = {'you', 'linkedin member', 'x conversation', 'linkedin conversation', 'unknown', 'unknown sender', 'unknown caller'}
 DOMAIN_NAME = re.compile(r'[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}')  # "HelloTV.nl": a sender's domain, not a person's name
+# The apps machine/sources/phone_chats.py reads a chat of from the phone's notifications (app:<key>:<name>), as people read them
+PHONE_CHATS = {'messenger': 'Messenger', 'instagram': 'Instagram', 'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal', 'viber': 'Viber', 'line': 'LINE', 'sms': 'Messages'}
 SUFFIX = re.compile(r'\s+(?:[|/\-–—•·:@]|via|from|at|for)\s+.*$')
 DEGREE = re.compile(r'^(?:[A-Z]{2,6}|Ph\.?D\.?|MSc|BSc|Jr\.?|Sr\.?)$')
 
@@ -123,7 +125,7 @@ def name_words(name, identifier=None):
 def shown_id(identifier, x_names):
     space, _, value = identifier.partition(':')
     return {'email': value, 'wa': '+' + value if value.isdigit() else 'WhatsApp', 'tg': 'Telegram', 'slack': 'Slack', 'li': 'LinkedIn',
-            'x': '@' + x_names[identifier] if x_names.get(identifier) else 'X', 'gh': 'GitHub ' + value}.get(space, identifier)
+            'x': '@' + x_names[identifier] if x_names.get(identifier) else 'X', 'gh': 'GitHub ' + value, 'app': PHONE_CHATS.get(value.partition(':')[0], identifier)}.get(space, identifier)
 
 
 def incomplete_name(name):

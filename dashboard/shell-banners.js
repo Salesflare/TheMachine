@@ -55,7 +55,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#fixed-not
 {const b=$('#banners'),fit=()=>{const r=document.documentElement.style,h=getComputedStyle(b).position==='fixed'?b.offsetHeight:0;
  if(!h)r.removeProperty('--chat-banner-h');else if(r.getPropertyValue('--chat-banner-h')!==h+'px')r.setProperty('--chat-banner-h',h+'px')};
  if(b&&window.ResizeObserver)new ResizeObserver(fit).observe(b)}
-function renderLimitBanner(){const b=$('#limit-banner');if(!b)return;const p=state.model_pause?['model',state.model_pause]:['review',state.review_pause],nodes=p[0]==='model'?limitBanner(p[1]):reviewBanner(p[1]);
+function renderLimitBanner(){const b=$('#limit-banner');if(!b)return;const over=state.manage_url&&!state.model_pause&&!state.review_pause&&state.included_over;
+ // Included AI used up, their own AI does the work until it resets: its line and button are shell-standin.js's
+ if(over){lazyRun('standin',()=>overDraw(b));return}
+ const p=state.model_pause?['model',state.model_pause]:['review',state.review_pause],nodes=p[0]==='model'?limitBanner(p[1]):reviewBanner(p[1]);
  bannerSet(b,JSON.stringify([p,pauseWhen(p[1]?.until),document.documentElement.lang]),nodes);
  // Included AI standing in, or offered to, until the limit resets: its part (shell-standin.js) says it in place
  if(state.manage_url&&(p[1]?.standin||p[1]?.included))lazyRun('standin',()=>standinDraw(b,p[1]))}

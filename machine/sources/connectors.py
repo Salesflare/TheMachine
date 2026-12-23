@@ -431,8 +431,8 @@ def intercom_own_event(db, config, where):
     accounts = [a['id'] for a in config.get('accounts', []) if a.get('service') == 'intercom' and a.get('workspace_id') == where.get('workspace_id')]
     if not accounts:
         return None
-    row = db.execute(f"SELECT id FROM events WHERE kind='intercom.conversation' AND deleted=0 AND source_id=? AND account_id IN "
-                     f"({','.join('?' * len(accounts))}) ORDER BY occurred_at DESC LIMIT 1", (where['conversation_id'], *accounts)).fetchone()
+    row = db.execute("SELECT id FROM events WHERE kind='intercom.conversation' AND deleted=0 AND source_id=? AND account_id IN "
+                     "(SELECT value FROM json_each(?)) ORDER BY occurred_at DESC LIMIT 1", (where['conversation_id'], json.dumps(accounts))).fetchone()
     return row[0] if row else None
 
 

@@ -34,6 +34,9 @@ FIELDS = ('textbox', 'searchbox', 'combobox', 'spinbutton', 'slider', 'password'
 FILES = Path('/tmp/openclaw/downloads')  # where OpenClaw has its Chrome save what a page gives, and a page kept as a PDF
 UPLOADS = Path('/tmp/openclaw/uploads')  # the only files a page may get (browser_upload_dir)
 
+BACK = ('(The owner had control of this browser and gave it back: you can click and type again. What they typed or chose on this page stays, also '
+        'where the task says something else: don’t write over it, and name the difference in your answer. What the site itself fills in is not theirs.)')
+
 KINDS = browser_record.KINDS
 STRING, STRINGS, STEP = {'type': 'string'}, {'type': 'array', 'items': {'type': 'string'}}, {'type': 'object'}
 TOOL = {'name': NAME, 'description': (
@@ -265,7 +268,7 @@ class Browser:
     def inherited(self, target):
         """A tab an earlier run of this to-do left open, for the owner or for us: this run never closes it by itself."""
         tab = self.chrome.attach(target)
-        tab.keep = True
+        tab.keep, tab.told = True, 0
         return tab
 
     def allowed(self, url):
@@ -287,7 +290,14 @@ class Browser:
 
     def head(self, tab):
         """Where the tab is now, in the shape machine/browser.py reads (browser_result, own_tab, task_page)."""
-        return '---\n' + json.dumps({'targetId': tab.target, 'tabId': tab.name, 'url': safe(tab.url[:1000]), 'title': safe(tab.title)}, ensure_ascii=False) + '\n<<<END'
+        return '---\n' + json.dumps({'targetId': tab.target, 'tabId': tab.name, 'url': safe(tab.url[:1000]), 'title': safe(tab.title)}, ensure_ascii=False) + '\n<<<END' + self.back(tab)
+
+    def back(self, tab):
+        """Said once with the page after the owner had control. A run after Try again reads in the history only that control was taken."""
+        if not browser_owner.had_it(tab.told) or self.owner() is not False:
+            return ''
+        tab.told = time.monotonic()
+        return '\n' + BACK
 
     def opened(self, tab, query=None):
         """A page just opened: the parts with the words asked for; else all of it, or of a long one its beginning and what

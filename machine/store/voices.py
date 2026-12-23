@@ -15,8 +15,8 @@ import statistics
 import uuid
 
 import authorship
-import change_log
-import learning_loop
+from machine.runs import change_log
+from machine.learning import loop as learning_loop
 from machine.config import LOG
 from machine.kinds import CHAT, KINDS
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES
@@ -27,7 +27,7 @@ from machine.store.evidence_moments import Moments, conversation_of
 from machine.text import clamp, encoded, unquoted, without_forward
 import i18n
 from machine.mail_senders import addresses
-import memory_use
+from machine.learning import memory_use
 import next_actions
 import team_learnings
 import journal_scrub
@@ -358,7 +358,7 @@ class VoicesStore:
                                  f'The current block is:\n{current["text"]}')
             if not text:
                 if current:
-                    change_log.keep(db, 'voices', current, None, now(), source)  # what it was, kept first (change_log.py)
+                    change_log.keep(db, 'voices', current, None, now(), source)  # what it was, kept first (machine/runs/change_log.py)
                     db.execute('DELETE FROM voices WHERE channel=?', (channel,))
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'voice',?,?)", (now(), f'Removed {channel} voice', None))
                 return {'channel': channel, 'removed': bool(current)}
@@ -507,7 +507,7 @@ class VoicesStore:
 
     def tune_due(self, current=None):
         """About twice a day, with a few signals waiting (edits, dismissals, snoozes, chat corrections): one small turn
-        reads the next batch and brings voices, rules and facts up to date (learning_loop.py). It waits for the usage
+        reads the next batch and brings voices, rules and facts up to date (machine/learning/loop.py). It waits for the usage
         budget like every background turn. Each signal stays pending until a pass's changes are applied."""
         current = current or dt.datetime.fromisoformat(now())
         with self.connect() as db:
@@ -560,7 +560,7 @@ class VoicesStore:
                 current = db.execute('SELECT * FROM voices WHERE channel=?', (channel,)).fetchone()
                 if (current and current['source'] == 'owner') or (not current and db.execute('SELECT count(*) FROM voices').fetchone()[0] >= VOICE_MAX):
                     continue
-                change_log.keep(db, 'voices', current, text, now(), 'study')  # what it was, kept first (change_log.py)
+                change_log.keep(db, 'voices', current, text, now(), 'study')  # what it was, kept first (machine/runs/change_log.py)
                 db.execute("INSERT INTO voices(channel,text,source,ref,updated_at) VALUES(?,?,'study',?,?) ON CONFLICT(channel) DO UPDATE SET "
                            'text=excluded.text,source=excluded.source,ref=excluded.ref,updated_at=excluded.updated_at', (channel, text, ref, now()))
                 written += 1
@@ -895,8 +895,8 @@ class VoicesStore:
             note_rule_files(db, paths)
 
     def note_notes_files(self, workspace, config, made_by='seen'):
-        """Keeps a changed USER.md or MEMORY.md as a version (note_history.py). Never fails the run it is called for."""
-        import note_history
+        """Keeps a changed USER.md or MEMORY.md as a version (machine/runs/note_history.py). Never fails the run it is called for."""
+        from machine.runs import note_history
         try:
             with self.connect() as db:
                 return note_history.keep(db, workspace, now(), made_by, config)

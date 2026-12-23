@@ -37,7 +37,7 @@ FRIENDS = {'meeting': ('ask', 'never')}        # Friends: meeting context
 ALL = '*'  # fleet.ALL: the rule for everyone in a group
 SCHEMA = 'CREATE TABLE IF NOT EXISTS security_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL)'
 OWN_PREFS = ('notify_text', 'save_logins', 'meet_asks')  # kept in security_prefs; the others where they always were
-# No level shortens kept history: run detail stays the same at Careful as at Standard (experience.py). A keep_days row
+# No level shortens kept history: run detail stays the same at Careful as at Standard (machine/runs/experience.py). A keep_days row
 # that Careful stored before is left in security_prefs and read by nothing.
 
 

@@ -12,7 +12,7 @@ import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar
 import machine.store.review as machine_store_review
 
-import missed_work as mw
+from machine.learning import missed_work as mw
 from machine.store import review_last_look as last_look
 
 OWNER = 'owner@example.com'
