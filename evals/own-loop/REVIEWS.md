@@ -521,3 +521,26 @@ What the round above showed: 120 lost asks in both of its first runs. Some becau
 - **The two questions stay** when A finds at least as many asks as D, and has no more than one needless or double to-do more over its three runs. A question that led to a to-do nobody needs is reported with what it said; two of those, and that question goes.
 - **Reported besides:** how often each question came per 100 messages, the tokens and seconds between a question and the next finish or save, and what `review_who_next` costs and wins (A against C, at 120).
 - **Money:** 0.75 dollars a run at most, 2 dollars in all.
+
+**Result of both rounds (2026-12-23, 17 runs of 240 messages with 16 asks each, about 1.35 dollars).** Averages are per run.
+
+| Side | Runs | Asks found, per run | Needless / double to-dos | Input tokens | Dollars |
+| --- | --- | --- | --- | --- | --- |
+| Round 1, 120 | 3 | 10, 13, 8 | 0 / 0 | 3.1 M | 0.055 |
+| Round 1, 60 | 3 | 16, 12, 12 | 3 / 0 | 4.1 M | 0.077 |
+| D: 120, no fixes | 2 | 16, 14 | 1 / 0 | 3.2 M | 0.055 |
+| A: 120, both fixes | 3 | 16, 8, 16 | 0 / 0 | 5.4 M | 0.086 |
+| B: 60, both fixes | 2 | 15, 16 | 3 / 0 | 6.2 M | 0.120 |
+| C: 120, both fixes, `review_who_next` off | 2 | 16, 16 | 12 / 8 | 6.9 M | 0.099 |
+| E: A with the lines page by page | 2 | 14, 16 | 2 / 0 | 4.2 M | 0.069 |
+
+- **The two questions do not go in.** A found 40 of 48 asks (83 in 100), D 30 of 32 (94 in 100), so the rule above is not met.
+  - The question about someone else's to-do came 6 times in 1,680 messages (0.4 per 100). In A's second run it stayed silent where it was needed: the review itself had first put seven new customers' messages
+    in the old customers' projects, and the check took that project for proof. In B the review once answered "same matter" when it wasn't, and an ask was lost. In C's first run the review answered it with eight double to-dos
+    on messages that had nothing to do with them. By the rule above that alone ends this question.
+  - The question about a "no to-do" line that says the owner is next never came: no review made that mistake in this round. It harmed nothing and proved nothing.
+- **Luck is larger than the differences.** The same side at 120 without fixes found 31 of 48 in round 1 and 30 of 32 in round 2 (customers' names differ between the rounds). C's 12 needless to-dos came before any question. Two or three
+  runs a side can't tell these sides apart, so E is no proven gain either.
+- **60 or 120, without fixes, both rounds:** 60 found 40 of 48 (83 in 100) for 0.077 dollars a run, 120 found 61 of 80 (76 in 100) for 0.055. That is 40% dearer for a difference that may be chance. The size stays.
+- **`review_who_next`:** this round shows neither what it wins nor a cost to go by (C's two runs cost 0.152 and 0.046).
+- **Not measured as planned:** the tokens and seconds between a question and the next save; the first run of E and the third of B to E (no start after 19:50).
