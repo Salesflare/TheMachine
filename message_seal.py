@@ -77,7 +77,7 @@ SEALED_KEY = 'mc1_sealed'
 ROUTING_KEYS = frozenset({'end_at', 'status', 'recurring_event_id', 'chat_kind'})
 PLAIN_METADATA = frozenset({'thread_id', 'from', 'to', 'labels', 'notification_key_hash', 'user_id', 'from_me',
                             'channel_id', 'chat_id', 'conversation_id'}) | ROUTING_KEYS
-# Text the app derives from messages: card text and the drafts behind it, edits, what a preparation's tools returned, a person's summary (person_summary.py), a project's description (machine/projects/about.py),
+# Text the app derives from messages: card text and the drafts behind it, edits, what a preparation's tools returned, a person's summary (machine/people/person_summary.py), a project's description (machine/projects/about.py),
 # why a preparation stopped and what it asks, a review's own summary (and its answer on a board check), what teammates' Machines asked and answered, what they shared in the team's Graph (and the review's
 # line for each shared thread), a Claude Code or Codex job's brief and result, a task page's record (with its link's key), the weekly recap as sent and the lines it offers a choice on, the line a role or an organization was read from, promises (what
 # and the note closing one, and the refund one is about), and the messages a profile, roles or skills run was given. JSON columns keep the named
@@ -92,7 +92,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'feedback_prompts': ('title',),
            'email_bounce_backfill': ('look_back',),  # a mailbox cursor and the sender filters it is repairing
            'person_roles': ('quote', 'hints'), 'person_orgs': ('quote',), 'person_summaries': ('lines', 'proposal'), 'person_facts': ('value',),
-           'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (leaddelta_people.py)
+           'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (machine/people/leaddelta.py)
 'promises': ('what', 'note', 'refund'), 'profile_runs': ('evidence',),
            'draft_edits': ('before_subject', 'before_body', 'after_subject', 'after_body'),
            'graph_unnamed': ('titles',), 'preparation_calls': ('params', 'result', 'error'),
@@ -162,7 +162,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            # a to-do's title while its push, email line or handoff email waits to go, and the line a woken phone shows (notify.py)
            'notify_queue': ('title', 'payload'), 'notify_app_lines': ('line', 'body'),
            'notify_digests': ('body',),  # a sent morning or evening digest, kept a week to open again (notify.digest_done)
-           'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (contact_share.py)
+           'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (machine/people/contact_share.py)
            'gbrain_notes': ('text',),  # the owner's own notes on a GBrain page (gbrain.py)
            # a Work Fleet's team learnings, also a removed one kept so it is not learned again (machine/fleet/learnings.py)
            'fleet_learnings': ('text',), 'fleet_learn_removed': ('text',),
@@ -607,12 +607,7 @@ class Sealer:
             value = json.loads(self.open(text) or '{}')
         except (TypeError, json.JSONDecodeError):
             return {}
-        if not isinstance(value, dict):
-            return {}
-        if raw := _sealed_member(value.get(SEALED_KEY)):
-            value.update(json.loads(self._open(raw)))
-            value.pop(SEALED_KEY, None)
-        return value
+        return open_member(value, self) if isinstance(value, dict) else {}
 
     def open_any(self, value):
         if type(value) is bytes:
@@ -684,6 +679,14 @@ def _envelope(value):
     except (ValueError, AttributeError):
         return None
     return (parsed, raw) if raw else None
+
+
+def open_member(value, sealer):
+    """A JSON object as stored, with what is sealed in it opened in place."""
+    if sealer and (raw := _sealed_member(value.get(SEALED_KEY))):
+        value.update(json.loads(sealer._open(raw)))
+        value.pop(SEALED_KEY, None)
+    return value
 
 
 def _sealed_member(marker):

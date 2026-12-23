@@ -3,25 +3,25 @@ title: Organisationsdetails
 area: graph
 summary: Branche, Größe, Standort und Logo für jede Organisation, ermittelt anhand ihrer Webadresse.
 covers: enrichment
-code: enrichment.py, graph.py, dashboard.html
+code: enrichment.py, machine/graph/core.py, dashboard.html
 order: 5
-translated: 1690f417d7a70829
+translated: 5d8d83739f6bbe60
 ---
 ## Woher die Angaben stammen
 
-- Auf einer gehosteten Machine werden die Organisationsdetails kostenlos für dich nachgeschlagen.
-- Auf deinem eigenen Computer ist die Funktion deaktiviert, bis du einen Schlüssel für einen Nachschlagedienst wie Apollo, People Data Labs oder Hunter hinzufügst. Weitere Informationen findest du in der [Konfigurationsanleitung](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md).
+- Auf einer gehosteten Machine werden Organisationsdetails kostenlos für dich ermittelt.
+- Auf deinem eigenen Computer ist die Funktion deaktiviert, bis du einen Schlüssel für einen Abfragedienst wie Apollo, People Data Labs oder Hunter hinzufügst. In der [Konfigurationsanleitung](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) erfährst du mehr.
 
-Übermittelt wird nur die Webadresse einer Organisation, niemals deine Nachrichten oder wen du dort kennst. Eine gehostete Machine oder eine im The Machine Network schlägt täglich bis zu 1.000 Organisationen nach, andere bis zu 50. Die Angaben werden alle 90 Tage aktualisiert. Gemeinsam genutzte Websites und E-Mail-Anbieter wie gmail.com werden nie nachgeschlagen. Für Personen gibt es eine eigene Suche: siehe [Berufsbezeichnung und Foto](people.md#job-title-and-photo).
+Übermittelt wird nur die Webadresse einer Organisation, niemals deine Nachrichten oder, mit wem du dort zu tun hast. Eine gehostete Machine oder eine Machine im The Machine Network kann bis zu 1.000 Abfragen pro Tag durchführen, sonst sind es bis zu 50. Die Angaben werden alle 90 Tage aktualisiert. Gemeinsam genutzte Websites und Mailanbieter wie gmail.com werden nie abgefragt. Für Personen gibt es eine eigene Abfrage: siehe [Berufsbezeichnung und Foto](people.md#job-title-and-photo).
 
-Wenn bei der Suche kein Logo gefunden wird, verwendet The Machine das Symbol, das auf der Website der Organisation angegeben ist. Es wird auf deiner Machine gespeichert. Kein Logodienst erfährt, mit wem du zu tun hast. Sind beide vorhanden, wird in kleinen Ansichten wie der Zeile einer Aufgabe das quadratische Symbol angezeigt.
+Wenn die Abfrage kein Logo liefert, verwendet The Machine das Symbol, das auf der Website der Organisation angegeben ist, und speichert es auf deiner Machine. Kein Logo-Dienst erfährt, mit wem du zu tun hast. Wenn beides vorhanden ist, wird an kleinen Stellen wie der Aufgabenzeile das quadratische Symbol angezeigt.
 
-Wenn die Suche Fachgebiete findet, werden bis zu 5 davon unter der Beschreibung der Organisation angezeigt. Die Organisationsliste lässt sich nach einem Fachgebiet filtern: „**Filtern**“ und dann „**Fachgebiet**“. Wenn bei der Suche nach einer Person auch Angaben zu ihrem Unternehmen gefunden werden, werden diese auch bei der Organisation ergänzt. Dann ist keine eigene Suche nach der Organisation nötig. Angaben, die in den letzten 90 Tagen nachgeschlagen wurden, bleiben unverändert.
+Wenn die Abfrage Fachgebiete liefert, werden bis zu 5 davon unter der Beschreibung der Organisation angezeigt. Außerdem kannst du die Organisationsliste danach filtern: **Filtern**, dann **Fachgebiet**. Wenn bei der Abfrage einer Person auch Details zu ihrem Unternehmen ermittelt werden, werden diese auch für die Organisation übernommen. Eine eigene Abfrage ist dann nicht nötig. Details, die in den letzten 90 Tagen abgefragt wurden, bleiben unverändert.
 
 ## Falsche Angaben korrigieren
 
 Auf der Seite der Organisation:
 
-- Mit „**Bearbeiten**“ kannst du Name, Branche, Größe, Standort, Gründungsjahr, Beschreibung, Website, LinkedIn, Notizen und die Bedeutung der Organisation für dich ändern. Deine Änderungen bleiben erhalten. Leere ein Feld, um wieder den nachgeschlagenen Wert zu verwenden.
-- Wähle in „**Bearbeiten**“ die Option „**Falsche Firma, Details löschen**“, wenn die falsche Firma gefunden wurde.
-- Mit „**Neu nachschlagen**“, das nach dem Löschen angezeigt wird, rufst du aktuelle Angaben ab.
+- Mit **Bearbeiten** kannst du Name, Branche, Größe, Standort, Gründungsjahr, Beschreibung, Website, LinkedIn, Notizen und deine Beziehung zur Organisation ändern. Deine Änderungen bleiben erhalten. Leere ein Feld, um wieder den abgefragten Wert zu verwenden.
+- Wähle unter **Bearbeiten** **Falsche Firma, Details löschen**, wenn die falsche Firma ausgewählt wurde.
+- Mit **Neu nachschlagen** kannst du neue Details abrufen. Die Option wird angezeigt, sobald die bisherigen Details gelöscht wurden.

@@ -473,6 +473,13 @@ class NotFinished(ValueError):
     reviewer, who finishes again. A refusal that works as meant, never a fault (batch_review.batch_failed)."""
 
 
+def not_in_batch(ids, items):
+    """Which of these a finish has to leave out. A review also names earlier messages it read along the way; not told which
+    ones were wrong, it sent the same list again until it gave up."""
+    wrong = sorted({str(i)[:40] for i in ids} - {str(i['id']) for i in items}, key=lambda i: (len(i), i))
+    return f": leave out {', '.join(wrong[:40])}, and finish again with the rest" if wrong else ': give them as numbers'
+
+
 SERVICE_RUN_ID = re.compile(r'[a-f0-9]{32}')
 
 
@@ -1547,7 +1554,7 @@ class ReviewStore:
                                 + (f'; LinkedIn headline: "{info["headline"]}"' if info.get('headline') else '') + ')')
         headed = lambda db, r: {**json.loads(r['info'] or '{}'), 'headline': graph.headline(db, r['id'])}
         parts = []
-        # a lookalike sender gets no role from a review (lookalike.py): never asked about
+        # a lookalike sender gets no role from a review (machine/people/lookalike.py): never asked about
         asked = f"AND json_extract(n.info,'$.lookalike') IS NULL AND n.id NOT IN ({ROLE_ASKED})"
         marks = ','.join('?' for _ in graph.OPEN_CARD)
         on_cards = db.execute(f"SELECT DISTINCT n.* FROM suggestions s JOIN json_each(s.event_ids) j JOIN graph_events g ON g.event_id=j.value AND g.direct=1 "
@@ -1706,7 +1713,7 @@ class ReviewStore:
             private = {r['id'] for r in private_evidence(db, [item['id'] for item in items])}
             reviewed = set(reviewed_ids) if reviewed_ids is not None else {i['id'] for i in items}
             if not reviewed <= {i['id'] for i in items}:
-                raise OwnerError('Reviewed IDs must belong to this batch')
+                raise OwnerError('Reviewed IDs must belong to this batch' + not_in_batch(reviewed, items))
             # a message whose to-do save failed is not reviewed: deferred, so a later review tries it again
             since = (timeutil.clock() - dt.timedelta(hours=review_saves.FAILED_HOURS)).isoformat()
             not_saved = review_saves.take(db, [i['id'] for i in items], since) & reviewed
@@ -1718,7 +1725,7 @@ class ReviewStore:
                 batch = {i['id'] for i in items}
                 for name, ids in projects.items():
                     if not set(ids) <= batch:
-                        raise OwnerError('Project event IDs must belong to this batch')
+                        raise OwnerError('Project event IDs must belong to this batch' + not_in_batch({i for of in projects.values() for i in of}, items))
                 # through the catch-all guard: a thread with nobody on the project joins no catch-all (machine/projects/spread.py)
                 project_spread.label(db, {n: ids for n, ids in projects.items() if not (set(ids) & private)}, graph.Owner(self.own_config(), db), now())
             moved = []

@@ -422,7 +422,7 @@ Granola's notes (`granola.notes`: its summary, plus the owner's own notes) and t
 
 ### LeadDelta
 
-The owner's LinkedIn connections as LeadDelta keeps them (`connectors/leaddelta.py`, `leaddelta_people.py`): GET only, one
+The owner's LinkedIn connections as LeadDelta keeps them (`connectors/leaddelta.py`, `machine/people/leaddelta.py`): GET only, one
 endpoint of LeadDelta's REST API (`api.leaddelta.com/profiles/v1/public`, paged with `skip` and `limit`), with an API
 key in an `apikey` header. LeadDelta has no OAuth, and its MCP server is in beta, so the connector uses the REST API and
 a pasted key. The key can also change the LeadDelta workspace, so the code asks nothing but that one GET, and never

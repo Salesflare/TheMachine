@@ -627,7 +627,7 @@ def load_openclaw_jobs(config):
 
 def load_owners(db, fixture, base):
     """Graph: a few projects owned by a teammate, picked by hand (crm.set_owner), so boards and Mine show the split."""
-    import crm
+    from machine.people import crm
     team = fixture['network']['work']['team']
     for name, m in (('Gullwing Clinics onboarding', 0), ('Halyard sync delay', 1), ('Fernwave', 2)):
         row = db.execute('SELECT id FROM projects WHERE name=?', (name,)).fetchone()

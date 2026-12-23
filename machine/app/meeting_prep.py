@@ -17,7 +17,7 @@ import meeting_prep
 import meeting_rehearsal
 from machine.owner_error import OwnerError
 from machine.store.facts import suggestion_scope
-import person_summary
+from machine.people import person_summary
 from machine import feature_flags, model_reply, openclaw_cli, signin_search
 from machine.config import LOG
 from machine.prompts import bias

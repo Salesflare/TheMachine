@@ -5,8 +5,8 @@ chat shows), and people the owner added by hand."""
 import collections
 import json
 
-import leaddelta_people
-import lookalike
+from machine.people import leaddelta as leaddelta_people
+from machine.people import lookalike
 from machine.graph.core import Union, linkedin_key, person_name, plain_name, signature_pairs
 from machine.graph import chat_proof
 
@@ -14,7 +14,7 @@ from machine.graph import chat_proof
 def join_identities(db, per_event, gone, names, keys, senders, booking_links=()):
     merges = db.execute("SELECT a,b,same,source FROM graph_merges WHERE a NOT LIKE 'project:%' ORDER BY created_at").fetchall()
     # Not the same, and an undone merge; and never an address with one at a domain imitating it, by any join but the
-    # owner's own merge (lookalike.py): the imitation would read as the real contact
+    # owner's own merge (machine/people/lookalike.py): the imitation would read as the real contact
     union = Union((frozenset((r['a'], r['b'])) for r in merges if not r['same']), refuse=lookalike.apart_people)
     known = {identifier for (_, _, _, _, found) in per_event.values() for identifier, _, _, _ in found}
     for identifier in sorted(known):
@@ -62,7 +62,7 @@ def join_identities(db, per_event, gone, names, keys, senders, booking_links=())
             union.join(group[0], other, 'profile')
     for address, number in signature_pairs(db, senders, best, known):
         union.join(address, number, 'signature')
-    # ... and the addresses of a LeadDelta connection on the one person its matcher put it on (leaddelta_people.py: never
+    # ... and the addresses of a LeadDelta connection on the one person its matcher put it on (machine/people/leaddelta.py: never
     # an unmatched or no longer listed one, a shared inbox's address or one another person has), only through that
     # person: never a shared address here or the owner's own, never one that wrote under another name. Its addresses
     # that never wrote join them too, so their first email is theirs.

@@ -10,7 +10,7 @@ from unittest import mock
 
 import test_graph as tg
 from machine.fleet import core as fleet
-import person_summary
+from machine.people import person_summary
 from machine.store import graph_history
 
 graph, mail = tg.graph, tg.mail
@@ -177,7 +177,7 @@ class HistoryGraph(unittest.TestCase):
         """After identities a history row holds only identities.LATER of its metadata and a signal all of it; and the
         Graph, with old chats, a meeting and threads the owner called personal (sides reads their thread), is the one
         a build keeping all of it makes."""
-        from machine.graph import identities, joins
+        from machine.graph import identities, joins, reading
         li = tg.linkedin(100, 'conv-kim', 'Kim Lee', 'Hi', headline='Buyer at Client')
         meeting = {'account_id': 'work', 'source_id': 'old-meet', 'kind': 'calendar.event', 'occurred_at': tg.at(95), 'title': 'Call',
                    'body': '', 'deleted': False, 'metadata': {'created': tg.at(97), 'updated': tg.at(96), 'attendees': [
@@ -205,22 +205,29 @@ class HistoryGraph(unittest.TestCase):
         with self.store.connect() as db:
             every = {k for (m,) in db.execute('SELECT metadata FROM events') if m for k in json.loads(m)}
         graph_history._opened.clear()
-        with mock.patch.object(identities, 'LATER', tuple(sorted(every))):
+        with mock.patch.object(identities, 'LATER', tuple(sorted(every))), mock.patch.object(reading, 'MAIL', tuple(sorted(every))):
             self.build()
         self.assertEqual(self.graph_tables(), slim)
 
-    def test_history_is_held_as_text_and_what_comes_before_the_main_loop_is_read_once(self):
-        """identities.history_rows: a history row's metadata stays text until read_identities' main loop parses it,
-        one row at a time; whether it could be an unsubscribe and whom the owner wrote to are taken at that first
+    def test_history_is_held_small_and_opened_once(self):
+        """identities.history_rows: a history row is opened once and held packed (no dict, a mail only what a build
+        reads) until read_identities' main loop takes it, one row at a time, and nothing of it stays; whether it could be an unsubscribe and whom the owner wrote to are taken at that first
         read, and an unsubscribe sent in history is still found by its subject."""
-        from machine.graph import identities
+        from machine.graph import identities, reading
         unsub = {**old(60, 'Sam <sam@acme.com>', 'unsub-9@list.example', labels=('SENT',)), 'title': 'unsubscribe'}
         self.store.commit_page('work', None, [unsub], record_sync=False, history=True)
         self.advance()
         held, found, real, listed = [], [], identities.history_rows, identities.list_unsubscribes
+        opened, packed = [], []
 
-        def rows(*args):
-            held.extend(real(*args))
+        class Counted(reading.Reader):
+            def opened(self, text):
+                opened.append(1)
+                return super().opened(text)
+
+        def rows(found, owner, reader):
+            held.extend(real(found, owner, Counted(None)))
+            packed.extend(r[4].names for r in held)
             return held
 
         def unsubscribes(*args):
@@ -228,7 +235,10 @@ class HistoryGraph(unittest.TestCase):
             return found[-1]
         with mock.patch.object(identities, 'history_rows', rows), mock.patch.object(identities, 'list_unsubscribes', unsubscribes):
             self.build()
-        self.assertTrue(held and all(isinstance(r[4], str) for r in held))
+        self.assertTrue(held and all(type(r[4]) is reading.Packed for r in held))
+        self.assertTrue(all(r[4].values == () for r in held), 'taken by the main loop: gone')
+        self.assertTrue(packed and all(set(names) <= set(reading.MAIL) for names in packed))
+        self.assertEqual(len(opened), len(held), 'each history row opened once')
         with self.store.connect() as db:
             unsub_id = db.execute('SELECT id FROM events WHERE source_id=?', (unsub['source_id'],)).fetchone()[0]
         self.assertIn(unsub_id, found[0])
