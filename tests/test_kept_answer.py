@@ -1,0 +1,84 @@
+"""An answer kept for what a to-do's start says (machine/kept_answer.py): nobody waits for the program that gives it, but
+what lets a write through never takes an old one."""
+import subprocess
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+import github_route
+from machine.kept_answer import Kept
+
+GITHUB = {'id': 'gh', 'service': 'github', 'login': 'sam-example'}
+
+
+class KeptAnswer(unittest.TestCase):
+    def setUp(self):
+        self.now, self.asked = 0.0, []
+        self.kept = Kept('test', 60, 3600, clock=lambda: self.now)
+
+    def settled(self):
+        end = time.monotonic() + 10
+        while self.kept.finding and time.monotonic() < end:
+            time.sleep(0.01)
+        self.assertFalse(self.kept.finding)
+
+    def ask(self, answer, **more):
+        return self.kept.get('k', lambda: self.asked.append(answer) or answer, **more)
+
+    def test_an_older_answer_is_given_at_once_and_found_again_beside_it(self):
+        self.assertEqual((self.ask(1), self.ask(2), self.asked), (1, 1, [1]))
+        self.now = 61
+        go = threading.Event()
+        self.addCleanup(go.set)
+        self.assertEqual(self.kept.get('k', lambda: go.wait(10) and 3), 1)  # never waits for the new one
+        self.assertEqual(self.ask(4), 1)
+        self.assertEqual(self.asked, [1], 'one looks at a time')
+        go.set()
+        self.settled()
+        self.assertEqual(self.ask(5), 3)
+
+    def test_past_its_time_or_for_what_acts_on_it_it_is_found_first(self):
+        self.ask(1)
+        self.now = 61
+        self.assertEqual(self.ask(2, fresh=True), 2)
+        self.now = 61 + 3601
+        self.assertEqual(self.ask(3), 3)
+
+    def test_one_that_fails_keeps_the_answer_from_before(self):
+        self.ask(1)
+        self.now = 61
+
+        def fails():
+            raise OSError('no')
+        with self.assertLogs(level='WARNING'):
+            self.assertEqual(self.kept.get('k', fails), 1)
+            self.settled()
+        self.assertEqual(self.kept.get('k', fails), 1)
+        self.settled()
+
+    def test_another_set_of_accounts_never_gets_this_ones(self):
+        self.ask(1)
+        self.assertEqual(self.kept.get('other', lambda: 2), 2)
+
+
+class GithubWay(unittest.TestCase):
+    def test_a_start_is_told_what_was_seen_and_a_confirmed_step_looks_itself(self):
+        github_route._cache.clear()
+        self.addCleanup(github_route._cache.clear)
+        config, at, codes = {'accounts': [GITHUB], 'openclaw_config': '/nonexistent'}, [0.0], [0, 1, 1]
+        gh = lambda args, **kw: subprocess.CompletedProcess(args, codes.pop(0), '', '')
+        with patch.object(github_route.shutil, 'which', return_value='/usr/bin/gh'):
+            look = lambda **more: github_route.access(config, run=gh, clock=lambda: at[0], **more)['gh']
+            self.assertEqual(look(), 'sam-example')
+            at[0] = 601.0  # signed out since
+            self.assertEqual(look(told=True), 'sam-example')
+            end = time.monotonic() + 10
+            while github_route._cache.finding and time.monotonic() < end:
+                time.sleep(0.01)
+            github_route._cache.found = {k: (0.0, v) for k, (_, v) in github_route._cache.found.items()}
+            self.assertIsNone(look())
+
+
+if __name__ == '__main__':
+    unittest.main()

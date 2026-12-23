@@ -84,6 +84,8 @@ def initialize(db):
       CREATE TABLE IF NOT EXISTS preparation_calls(
         job_id TEXT NOT NULL,call_id TEXT NOT NULL,tool TEXT NOT NULL,params TEXT NOT NULL,
         result TEXT,error TEXT,started_at TEXT NOT NULL,finished_at TEXT,PRIMARY KEY(job_id,call_id));
+      CREATE INDEX IF NOT EXISTS preparation_calls_tool ON preparation_calls(job_id,tool);
+      CREATE INDEX IF NOT EXISTS preparation_runs_todo ON preparation_runs(suggestion_id);
       CREATE TABLE IF NOT EXISTS gateway_starts(
         job_id TEXT PRIMARY KEY,request TEXT NOT NULL,created_at TEXT NOT NULL);
     ''')
