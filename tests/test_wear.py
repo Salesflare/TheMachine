@@ -239,14 +239,19 @@ class WearBackendTest(unittest.TestCase):
             self.assertEqual(set(t) - {'id', 'title', 'summary', 'due'}, set())
         self.assertEqual(out['preparing'], 0)
 
-        # The robot on the watch is busy while one is being prepared (Do it pressed), not once it is stuck on the owner
+        # The robot on the watch works along while a run for Do it is going, not once it waits, is stuck or hangs
         with self.store.connect() as db:
             db.execute("UPDATE suggestions SET status='accepted' WHERE id=?", ('a' * 16,))
-        self.assertEqual(self.act('wear_todos', {})['preparing'], 1)
-        with self.store.connect() as db:
-            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,'d1','j1',?,?,?)",
-                       ('a' * 16, 'blocked','2026-12-07T13:00:00+00:00', '2026-12-07T13:00:00+00:00'))
-        self.assertEqual(self.act('wear_todos', {})['preparing'], 0)
+        self.assertEqual(self.act('wear_todos', {})['preparing'], 0)  # not started yet
+        at = dt.datetime.fromisoformat(out['updated_at'])
+        for status, minutes, working in (('running', 3, 1), ('starting', 0, 1), ('running', 9, 1), ('running', 11, 0), ('running', 82, 0),
+                                         ('queued', None, 0), ('blocked', 3, 0), ('done', 3, 0)):
+            started = None if minutes is None else (at - dt.timedelta(minutes=minutes)).isoformat()
+            with self.store.connect() as db:
+                db.execute('DELETE FROM preparations')
+                db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at,started_at) VALUES(?,'d1','j1',?,?,?,?)",
+                           ('a' * 16, status, out['updated_at'], out['updated_at'], started))
+            self.assertEqual(self.act('wear_todos', {})['preparing'], working, (status, minutes))
         with self.store.connect() as db:
             db.execute("DELETE FROM preparations")
             db.execute("UPDATE suggestions SET status='pending' WHERE id=?", ('a' * 16,))
@@ -256,6 +261,47 @@ class WearBackendTest(unittest.TestCase):
         with self.store.connect() as db:
             dec = db.execute("SELECT actor,surface FROM decisions WHERE id='wear-12345678'").fetchone()
         self.assertEqual((dec['actor'], dec['surface']), (decision_rows.OWNER, 'wear'))
+
+    def test_the_phone_hears_at_once_that_a_run_started_or_ended(self):
+        """A run that ends without a notification (a dashboard is open, or that notice is off) told the phone nothing: the
+        watch heard it only at the phone's 15-minute round. Now one silent wakeup per change, and none without a watch."""
+        def run(status, minutes=1):
+            started = (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(minutes=minutes)).isoformat()
+            with self.store.connect() as db:
+                db.execute('INSERT OR REPLACE INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at,started_at) '
+                           "VALUES(?,'d1','j1',?,?,?,?)", ('a' * 16, status, started, started, started))
+        with self.store.connect() as db:
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) "
+                       "VALUES(?,'k','Send the plan','Body','[]','[]','accepted',?)", ('a' * 16, timeutil.now()))
+        woken = []
+        with patch('machine.app.wear.app_wake', lambda store, config, kind, tag: woken.append((kind, tag))):
+            run('running')
+            self.app.wear_wake_step()
+            self.assertEqual(woken, [])  # no watch ever asked
+            self.assertEqual(self.act('wear_todos', {})['preparing'], 1)
+            self.app.wear_wake_step()
+            self.assertEqual(woken, [])  # it knows this one
+            run('done')
+            self.app.wear_wake_step()
+            self.app.wear_wake_step()
+            self.assertEqual(woken, [('clear', 'watch-todos')])  # ended: once
+            run('running')
+            self.app.wear_wake_step()
+            self.assertEqual(len(woken), 1)  # within a minute of the last wakeup: it waits
+            self.app._wear_woken -= 61
+            self.app.wear_wake_step()
+            self.assertEqual(len(woken), 2)  # the next one started
+            self.app._wear_woken -= 61
+            run('running', minutes=11)
+            self.app.wear_wake_step()
+            self.assertEqual(len(woken), 3)  # it hangs: no longer busy
+            self.app._wear_woken -= 61
+            run('running')
+            self.app._wear_told = (self.app._wear_told[0] - 2 * 24 * 3600, self.app._wear_told[1])
+            self.app.wear_wake_step()
+            self.assertEqual(len(woken), 3)  # no watch asked for two days
+        with self.store.connect() as db:  # no notification of a to-do has that tag, so the phone takes none away
+            self.assertIsNone(db.execute("SELECT 1 FROM suggestions WHERE id='watch-todos'").fetchone())
 
     def test_wear_todos_carries_the_next_meetings_for_the_watchs_own_answers(self):
         self.store.commit_page('cal', {}, [
