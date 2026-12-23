@@ -34,6 +34,7 @@ import machine.main as machine_main  # noqa: E402
 from machine import openclaw_lean  # noqa: E402
 from machine.engine import host, runner  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
+from machine.engine.kinds import once  # noqa: E402
 import test_own_loop  # noqa: E402
 from test_own_loop import FakeModel, calls, says  # noqa: E402
 
@@ -223,7 +224,7 @@ class InANetworkOfItsOwn(unittest.TestCase):
             self.skipTest('this computer allows no network of its own')
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             done = subprocess.run(['bash', str(ROOT / 'evals/own-loop/sealed.sh'), folder, *(f'ThroughOpenClaw.{name}' for name in (
-                'test_a_whole_run', 'test_openclaw_renews_the_sign_in', 'test_the_limit_is_reached'))], capture_output=True, text=True, timeout=900,
+                'test_a_whole_run', 'test_a_short_call_with_a_level', 'test_openclaw_renews_the_sign_in', 'test_the_limit_is_reached'))], capture_output=True, text=True, timeout=900,
                 env={**os.environ, 'LEAN': '1', 'OPENCLAW_MJS': str(package() / 'openclaw.mjs')})
         self.assertEqual(done.returncode, 0, done.stderr[-4000:])
 
@@ -295,6 +296,12 @@ class ThroughOpenClaw(test_own_loop.Base):
             before = [i for i in first['input']]
             self.assertEqual(second['input'][:len(before)], before)  # only added to: the prompt cache holds
             self.assertGreater(result.tokens_in, 0)
+
+    def test_a_short_call_with_a_level(self):
+        fake = FakeModel([says('TRUE')])
+        app = self.app(fake)
+        self.assertEqual(once.run(app.config, 'Is this true?', 'openai/gpt-6-luna', 'low', engine=self.engine), 'TRUE')
+        self.assertEqual((fake.asked[0]['model'], fake.asked[0]['reasoning']['effort'], fake.asked[0].get('tools') or []), ('gpt-6-luna', 'low', []))
 
     def test_what_is_answered_comes_as_it_is_written(self):
         """Its words while it writes them, not at the end."""
