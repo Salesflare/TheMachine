@@ -134,6 +134,16 @@ class Pins(unittest.TestCase):
         self.assertIn('search-core/ changed', engine_pin.check(found, 'another', release.SEARCH))
         self.assertEqual(engine_pin.check(found, 's', release.SEARCH), '')
 
+    def test_a_build_that_says_the_processor_is_not_one_for_it_did_start(self):
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / 'program'
+            for said, wrong, installable in (('{"type": "ready", "protocol": 1}', False, True), ('{"type": "unfit", "reason": "avx2"}', False, False), ('nothing', True, False), ('[]', True, False)):
+                file.write_text(f'#!/bin/sh\necho \'{said}\'\n')
+                file.chmod(0o700)
+                self.assertEqual((engine_pin.main(['--search', 'try', str(file)]), release.starts(file)), (wrong, installable), said)
+            file.write_text('#!/bin/sh\necho \'{"type": "unfit"}\'\n')
+            self.assertTrue(engine_pin.main(['try', str(file)]))  # the engine fits every processor it is built for
+
     def test_pinning_the_program_keeps_the_model(self):
         with tempfile.TemporaryDirectory() as folder:
             file, pin = Path(folder) / 'program', Path(folder) / 'pin.json'

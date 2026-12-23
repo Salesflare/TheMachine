@@ -96,20 +96,26 @@ def _digest(path):
         return ''
 
 
-def starts(path, protocol=PROTOCOL):
-    """Whether it runs on this computer and says it is ready, in the protocol this app speaks."""
+def says(path):
+    """The first line it says on this computer; {} when it doesn't start or says nothing in time."""
     try:
         proc = subprocess.Popen([str(path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={})
     except OSError:
-        return False
+        return {}
     try:
         said = json.loads(proc.stdout.readline()) if select.select([proc.stdout], [], [], STARTS)[0] else {}
-        return said.get('type') == 'ready' and said.get('protocol') == protocol
+        return said if isinstance(said, dict) else {}
     except ValueError:
-        return False
+        return {}
     finally:
         proc.kill()
         proc.communicate()
+
+
+def starts(path, protocol=PROTOCOL):
+    """Whether it runs on this computer and says it is ready, in the protocol this app speaks."""
+    said = says(path)
+    return said.get('type') == 'ready' and said.get('protocol') == protocol
 
 
 def install(where, data=None, key=None, fetch=_fetch, runs=starts, what=ENGINE):

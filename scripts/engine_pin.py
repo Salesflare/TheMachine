@@ -59,8 +59,11 @@ def main(args):
             return bool(wrong)
         case ['try', program]:
             started = release.starts(program, what.protocol)
-            print('it starts' if started else 'it does not start here')
-            return not started
+            # The Intel one is built on an Apple Mac, whose stand-in for an Intel processor lacks what the search program
+            # needs: it runs and says so, and a Machine like that keeps searching by words
+            unfit = not started and what is release.SEARCH and release.says(program).get('type') == 'unfit'
+            print('it starts' if started else 'it runs, and says this processor is not one for it' if unfit else 'it does not start here')
+            return not (started or unfit)
         case ['pack', program, key, folder]:
             print(pack(program, key, folder, what))
         case ['write', tag, folder]:
