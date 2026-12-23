@@ -32,7 +32,7 @@ from machine.store.first_look import VERIFIED_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.store import action_effects, decision_rows, send_later, sent_echo, todo_moves
 from machine.text import encoded
-from machine.timing import rounds
+from machine.timing import StepCpu, rounds
 import next_actions
 import parked_fixes
 import preparation_state
@@ -602,36 +602,46 @@ class ActionRunsApp:
     def follow_worker(self):
         """Follows up on promises, to-dos and what was sent, one check after the other. What it approves by a rule goes to the outbox, never out from here."""
         promised = owed = styled = followed = handled = held = 0
+        cpu = StepCpu('follow')
         for _ in rounds(self.stop, 3):
+            cpu.begin()
             if self.__dict__.get('_owed_due') or time.monotonic() - owed >= 60:
                 owed = time.monotonic()
-                try:self.owed_step()
+                try:
+                    with cpu.step('owed'):self.owed_step()
                 except Exception as error:loop_failed(LOG,'owed check',error)
             if time.monotonic() - held >= 10:
                 held = time.monotonic()
-                try:self.held_step()  # a run's save held for Slack's reads lands once they are in (handled_check.py)
+                try:
+                    with cpu.step('held'):self.held_step()  # a run's save held for Slack's reads lands once they are in (handled_check.py)
                 except Exception as error:loop_failed(LOG,'held save',error)
             if time.monotonic() - promised >= 60:
                 promised = time.monotonic()
-                try:self.promise_step()
+                try:
+                    with cpu.step('promise'):self.promise_step()
                 except Exception as error:loop_failed(LOG,'promise check',error)
             checking = getattr(self, '_handled_thread', None)
             if not (checking and checking.is_alive()) and (self.__dict__.pop('_handled_due', False) or time.monotonic() - handled >= 300):
-                try:self.handled_step()  # open to-dos newer messages show done already (handled_check.py)
+                try:
+                    with cpu.step('handled'):self.handled_step()  # open to-dos newer messages show done already (handled_check.py)
                 except Exception as error:LOG.error('handled check error=%s',type(error).__name__)
             if time.monotonic() - handled >= 300:
                 handled = time.monotonic()
-                try:self.done_elsewhere_step()  # to-dos marked done in the last day: what the owner did elsewhere (done_elsewhere.py)
+                try:
+                    with cpu.step('done_elsewhere'):self.done_elsewhere_step()  # to-dos marked done in the last day: what the owner did elsewhere (done_elsewhere.py)
                 except Exception as error:LOG.error('done elsewhere error=%s',type(error).__name__)
             if time.monotonic() - styled >= 600:
                 styled = time.monotonic()
-                try:self.style_step()
+                try:
+                    with cpu.step('style'):self.style_step()
                 except Exception as error:LOG.error('style learning error=%s',type(error).__name__)
             if time.monotonic() - followed >= 300:
                 followed = time.monotonic()
-                try:self.bounce_step()  # before follow-ups: a bounced address gets none by email
+                try:
+                    with cpu.step('bounce'):self.bounce_step()  # before follow-ups: a bounced address gets none by email
                 except Exception as error:LOG.error('bounce check error=%s',type(error).__name__)
-                try:self.follow_up_step()
+                try:
+                    with cpu.step('follow_up'):self.follow_up_step()
                 except Exception as error:LOG.error('follow-up error=%s',type(error).__name__)
 
     def undo_step(self,merge=None):
