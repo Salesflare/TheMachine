@@ -223,10 +223,11 @@ different in kind with a model that thinks? It is no verdict on quality: too few
 - **Mailboxes:** every fourth of the last round (r04, r08, r12, r16, r20, r24, r28, r32), picked by number. Two reviews of each a side: 32 reviews.
 - **Code:** the newest engine branch (own-loop-joined-off with this program and pull request 3750), since that is what a Machine would switch to. The blind rounds ran on an
   older one.
-- **Model:** GPT-6.2 Sol through Azure, thinking at medium. That is OpenClaw's default when nobody set a level; the owner's own setting was not checked. Set in openclaw.json,
+- **Model:** GPT-6.2 Sol through Azure, thinking at low, the level the first Machine to switch shows in its log. (Begun at medium, OpenClaw's default, and stopped for that reason after about a third
+  of the reviews; none of their answers was read.) Set in openclaw.json,
   so each engine sends and gives back the thinking its own way. Not tested: the ChatGPT sign-in, which has another address and shape of request.
   Our engine runs only with providers checked before; the relay's address is not one, so this program lets it through (the program, not the engine).
 - **Nothing different in kind** when: every review by ours ends ok and leaves nothing unread; no refusal by the app that OpenClaw's reviews or the Luna rounds don't have,
   more than once; missed, wrong and needless of ours are each at most 5 more than OpenClaw's, of 160 items; ours takes no more input tokens and is no slower than
   OpenClaw's. Anything else is looked into before a switch, and named.
-- **Money:** a stop at 7 dollars at list price for the reviews; usefulness is not judged. When it runs short, repeats go.
+- **Money:** at most 8 dollars at list price for all of it, so a stop at 5 dollars for this run; usefulness is not judged. When it runs short, repeats go.
