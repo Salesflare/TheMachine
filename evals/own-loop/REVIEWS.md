@@ -284,5 +284,7 @@ Most reviews are one or more calls with everything in the prompt, no lookups. Tw
   Two reviews of each a side. Passed when every one of ours starts as a one-shot review, goes on as a review with lookups in the same run, ends ok, leaves nothing unread, and makes the
   to-do of that long mail as often as OpenClaw's, one fewer at most.
 - **Money:** a stop at 2 dollars for both.
+- **Added after the first hand-over run (2026-12-23):** it failed its mark. In one of our 8 reviews the finish forgot one message, which the next review would read; OpenClaw's 8 left none. Eight is
+  too few to say whether that is a pattern, so the hand-over runs once more with six reviews of each mailbox a side, 48, same marks, and the forgotten one counts with it. A pattern is two or more over all 32 of ours.
 - **Not tested by this:** the ChatGPT sign-in. There the app asks OpenAI itself (`machine/chatgpt_plan.py`); a one-shot call never reaches our engine or OpenClaw.
 
