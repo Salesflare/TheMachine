@@ -1103,7 +1103,7 @@ def fuse(rankings, similarity):
     return sorted(fused, key=lambda i: (-fused[i], -similarity.get(i, 0)))
 
 
-WORDS_NEWEST = 500  # messages counted per word where a page waits for it (words_weigh)
+WORDS_NEWEST = 300  # messages counted per word where a page waits for it (words_weigh)
 WORDS_WEIGH = 0.3  # what having all the words asked adds to a closeness: chosen on the dev part of evals/meaning-search
 WORDS_ASKED, WORDS_SEEN, WORDS_READ = 16, 20000, 20000  # words of a question that count; messages counted per word; characters read of each
 UNSPACED = re.compile('[\u3040-\u30ff\u3400-\u9fff]+')
