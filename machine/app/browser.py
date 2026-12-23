@@ -61,8 +61,9 @@ class BrowserApp:
                'browser_login_import': 'browser_login_import_action', 'browser_turn': 'browser_turn_action'}
 
     def browser_turn_action(self, name, args, owner_dashboard=False):
-        """Whether the owner is clicking or typing in the browser's live view, so a run's browser call waits."""
-        return {'theirs': True, 'why': browser_person.WAITS} if browser_person.TURNS.asked() else {'theirs': False}
+        """Whether a run's browser call waits: the owner is clicking or typing in the live view; or, `again`, did since the run read `tab`."""
+        why = browser_person.TURNS.asked(bool(self.config.get('browser_vnc')) and args.get('acts') is True, args.get('tab'))
+        return {'theirs': why == browser_person.WAITS, **({'why': why} if why else {})}
 
     def browser_login_import_action(self, name, args, owner_dashboard=False):
         """Bringing sign-ins in from a password manager (machine/setup/login_import.py): an export file, the manager's export page in

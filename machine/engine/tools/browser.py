@@ -203,15 +203,17 @@ class Browser:
         self.busy = False
         while True:
             self.touched()
-            if not browser_person.TURNS.wait(self.waits_until - time.monotonic(), self.stopped) or self.stopped() or not (self.tab and self.chrome):
+            left = self.waits_until - time.monotonic()
+            if not browser_person.TURNS.wait(left, self.stopped) or left <= 0 or self.stopped() or not (self.tab and self.chrome):
                 return Said(why)
             try:
-                return does(args) if action in WATCHES else self.reread(self.tab, MIDWAY)
+                return does(args) if action in WATCHES and why == browser_person.WAITS else self.reread(self.tab, MIDWAY)
             except DialogOpen:
                 return Said(self.dialog_words(self.tab))
             except (Trouble, browser_start.browser_cdp.CdpError) as problem:
-                if str(problem) not in (browser_person.WAITS, browser_person.AGAIN):
-                    return Said(str(problem))  # else they came back
+                why = str(problem)
+                if why not in (browser_person.WAITS, browser_person.AGAIN):
+                    return Said(why)  # else they came back
 
     def turn(self):
         """While the owner clicks or types in the live view everything waits (machine/browser_person.py), and then nothing is done

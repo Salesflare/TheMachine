@@ -1240,15 +1240,17 @@ class Buffered:
     """Exact reads from a socket, what was read with the head first."""
 
     def __init__(self, conn, first=b''):
-        self.conn, self.data = conn, first
+        self.conn, self.data = conn, bytearray(first)
 
     def read(self, n):
         while len(self.data) < n:
-            chunk = self.conn.recv(max(65536, n - len(self.data)))
+            chunk = self.conn.recv(min(1 << 20, max(65536, n - len(self.data))))
             if not chunk:
                 break
             self.data += chunk
-        out, self.data = self.data[:n], self.data[n:]
+        with memoryview(self.data) as data:
+            out = bytes(data[:n])
+        del self.data[:n]
         return out
 
 
@@ -1268,8 +1270,9 @@ def _pass(conn, data, cdp_port, upgrade=False):
             sock.settimeout(None)
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         if upgrade:
-            run = turns.joined()
             head, data = data.split(b'\r\n\r\n', 1)
+            page = PAGE_PATH.match(head)
+            run = turns.joined(page and page[1].decode())
             # no compression: the messages are read here
             out.sendall(re.sub(rb'(?im)^sec-websocket-extensions:.*\r\n', b'', head + b'\r\n') + b'\r\n')
         else:
@@ -1315,7 +1318,9 @@ def _pass(conn, data, cdp_port, upgrade=False):
                 if left:
                     return
                 if (answer := ANSWER_ID.match(first)):
-                    turns.answered(run, int(answer[1]))
+                    turns.answered(run, int(answer[1]), not answer[2] and b'"exceptionDetails":' not in first)
+                else:
+                    turns.attached(run, first)
 
         def asks(src, dst):
             buffered, parts = Buffered(src, data), []
@@ -1328,12 +1333,12 @@ def _pass(conn, data, cdp_port, upgrade=False):
                 parts.append(frame)
                 if not raw[0] & 0x80:
                     continue
-                text = b''.join(_unmasked(r[s:], m) for r, s, m in parts).decode('utf-8', 'replace')
+                text = b''.join(_unmasked(memoryview(r)[s:], m) for r, s, m in parts).decode('utf-8', 'replace')
                 if why := turns.act(run, text, lambda: _hung_up(src)):
                     with lock:
                         src.sendall(ws_frame(browser_person.refusal(text, why), 1))
                 else:
-                    dst.sendall(b''.join(r for r, _, _ in parts))
+                    dst.sendall(raw if len(parts) == 1 else b''.join(r for r, _, _ in parts))
                 parts, frame, raw, text = [], None, b'', ''  # nothing big stays while it is quiet
         other = threading.Thread(target=ends, args=(answers if upgrade else plain, out, conn), daemon=True)
         other.start()
@@ -1347,7 +1352,8 @@ def _pass(conn, data, cdp_port, upgrade=False):
         _close(out)
 
 
-ANSWER_ID = re.compile(rb'\{"id":(\d+)[,}]')  # Chrome's answers start with their number
+ANSWER_ID = re.compile(rb'\{"id":(\d+)[,}]("error")?')  # Chrome's answers start with their number
+PAGE_PATH = re.compile(rb'GET /devtools/page/(\w+)')
 
 
 def _hung_up(sock):
