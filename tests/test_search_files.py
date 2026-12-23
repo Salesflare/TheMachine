@@ -1,7 +1,6 @@
 """Search by meaning without a server to set up (`meaning_search`, off): its program and model come in only with the flag, only
 the ones the release names, in pieces that stop for other work, never onto a short disk; and the fill makes way for a review, a
-Do it and a Graph build, with the last year first."""
-import datetime as dt
+Do it and a Graph build."""
 import functools
 import gzip
 import hashlib
@@ -19,7 +18,6 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 import served
-import timeutil
 from machine.app import history, search_files
 from machine.engine import release
 from machine.search import local
@@ -202,15 +200,12 @@ class MakesWay(unittest.TestCase):
             self.app.graph_build()
         self.assertIsNone(self.app.computer_needed())
 
-    def test_the_last_year_comes_with_hardly_a_rest(self):
-        for days, gap in ((30, history.OWN_GAP_SECONDS), (700, history.EMBED_GAP_SECONDS)):
-            at = (dt.datetime.fromisoformat(timeutil.now()) - dt.timedelta(days=days)).isoformat()
-            self.store.commit_page('work', None, [{'account_id': 'work', 'source_id': str(days), 'kind': 'gmail.message', 'occurred_at': at, 'title': 't', 'body': 'b',
-                                                   'metadata': {'from': 'Ann <ann@example.com>'}, 'deleted': False}], record_sync=False, history=True)
-            with patch.object(self.app, 'history_hold', return_value=None), patch.object(history.embeddings, 'embed_pending', return_value=4):
-                self.assertEqual(self.app.history_embed_step(self.OWN), gap)
-            with self.store.connect() as db:
-                db.execute('DELETE FROM events')
+    def test_history_comes_with_hardly_a_rest_from_the_program_only(self):
+        with patch.object(self.app, 'history_hold', return_value=None) as held, patch.object(history.embeddings, 'embed_pending', return_value=4):
+            self.assertEqual(self.app.history_embed_step(self.OWN), history.OWN_GAP_SECONDS)
+            self.assertEqual(self.app.history_embed_step({'url': 'http://127.0.0.1:9', 'model': 'm'}), history.EMBED_GAP_SECONDS)
+            held.return_value = 'review'
+            self.assertEqual(self.app.history_embed_step(self.OWN), history.WAIT_SECONDS)
 
     def test_without_the_flag_nothing_is_fetched_or_loaded(self):
         for config in ({}, {**ON, 'embeddings': {}}, {**ON, 'embeddings': {'enabled': False}}, {**ON, 'embeddings': {'url': 'http://127.0.0.1:9'}}):

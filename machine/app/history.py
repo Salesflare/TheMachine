@@ -80,8 +80,9 @@ EMBED_BATCH = 8  # history events per embedding request: small, so a live one ne
 WARM_DAYS = 7  # the vectors are read in after a start where someone searched by meaning this recently (warm_search_step)
 EMBED_GAP_SECONDS = 30  # between two history embedding batches
 # With the program on this computer (`meaning_search`): fewer at a time, so it is out of the way in seconds when work starts,
-# and hardly a rest for history this recent (it takes a day or two for 100,000 messages); what is older keeps the usual rest.
-OWN_BATCH, OWN_GAP_SECONDS, OWN_RECENT_DAYS = 4, 0.1, 365
+# and hardly a rest. It has the lowest priority; 30 seconds after each four made 39,000 old messages last four days for a
+# status answer a few milliseconds sooner.
+OWN_BATCH, OWN_GAP_SECONDS = 4, 0.1
 FILES_REFUSED_SECONDS = 86400  # a file that is not the one the release names is asked for again a day later
 # Passages of long meetings and conversations (embeddings.passage_pass, a few per pass): the next pass waits at least
 # PASSAGE_GAP_SECONDS and PASSAGE_REST times as long as this one took, so the local model works a tenth of the time
@@ -843,16 +844,7 @@ class HistoryApp:
             if status.isdigit() and self.history_rest(SourceError('embeddings', int(status))):
                 LOG.info('history embeddings rest error=%s', error)
             return WAIT_SECONDS
-        if done and own and self.recent_waits(settings):
-            return OWN_GAP_SECONDS
-        return EMBED_GAP_SECONDS if done else WAIT_SECONDS
-
-    def recent_waits(self, settings):
-        """Whether the newest history without a vector is from the last OWN_RECENT_DAYS."""
-        with self.store.connect() as db:
-            rows = embeddings.pending(db, settings, 1, history=True)
-            at = db.execute('SELECT occurred_at FROM events WHERE id=?', (rows[0]['id'],)).fetchone() if rows else None
-        return bool(at and at[0] and at[0] >= (dt.datetime.fromisoformat(now()) - dt.timedelta(days=OWN_RECENT_DAYS)).isoformat())
+        return (OWN_GAP_SECONDS if own else EMBED_GAP_SECONDS) if done else WAIT_SECONDS
 
     def history_upper(self, account, stamp):
         """Where a connection's history ends: where its own import starts (a mailbox's first import, the week a
