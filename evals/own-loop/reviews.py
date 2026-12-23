@@ -170,6 +170,16 @@ def judged(runs, base):
         Path(name).write_text(json.dumps([r for n, r in rows if n == name], ensure_ascii=False, indent=1))
 
 
+def thinks(file, level):
+    """The model as one that thinks, at this level, by OpenClaw's own settings, so each engine sends and keeps its thinking as it does on a
+    Machine. Under another provider name: at `included` the proxy sets the level and neither engine does."""
+    given = json.loads(file.read_text().replace('"included/', '"evals/'))
+    given['models']['providers']['evals'] = given['models']['providers'].pop('included')
+    given['models']['providers']['evals']['models'][0].update(reasoning=True)
+    given['agents']['defaults']['thinkingDefault'] = level
+    file.write_text(json.dumps(given, indent=1))
+
+
 def needless(item):
     return item['want'] == 'none' and item['got'] != 'none' and not item.get('friendly')
 
@@ -273,6 +283,7 @@ def main():
     p.add_argument('--rounds', type=int, default=3)
     p.add_argument('--only', default='')
     p.add_argument('--mail', help='a folder of mailboxes with FROZEN beside it')
+    p.add_argument('--think', default='', help='a model that thinks, at this level')
     p.add_argument('--tag', default='', help='the name of its calls in the relay\'s log, instead of the arm')
     p.add_argument('--reserve', type=float, default=0, help='what must be left under the relay\'s stop to begin a review')
     p.add_argument('--out', required=True)
@@ -287,6 +298,10 @@ def main():
     (work / 'data/api-token').write_text(run.TOKEN)
     os.environ.update(HOME=str(work), OPENCLAW_WORKSPACE=str(work / 'workspace'), ASSISTANT_CONFIG=str(work / 'data/config.json'), OPENCLAW_DISABLE_BONJOUR='1')
     run.openclaw_json(a, work)
+    if a.think:
+        thinks(work / '.openclaw/openclaw.json', a.think)
+        from machine.engine import route
+        route.Route.checked = lambda way: True  # in this program only: the relay's address is none the engine knows
     service = run.Service()
     (work / 'data/config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'data/api-token')}, 'app_dir': str(run.ROOT)}))
     A = rb.load_app()

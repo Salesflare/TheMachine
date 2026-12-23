@@ -214,3 +214,19 @@ since most reviews have one thing to save after the question, and a save and a f
 - **The notes and papers are not tested by this.** Neither side opened one in any of its 36 reviews of mailboxes that have them, though both could. Items that need one: 67 against 65 of 105 right.
 - **Friendly replies,** counted apart: 36 against 29.
 - **Asked back:** 68 against 71 of 96 reviews; 36 against 77 thousand tokens after the question per review over all 96.
+
+## A look with GPT-6.2 Sol, fixed on 2026-12-23 before its first run
+
+The rounds above used GPT-6 Luna without reasoning. The first Machine to switch runs GPT-6.2 Sol. This look asks one thing: does our engine do anything
+different in kind with a model that thinks? It is no verdict on quality: too few reviews, and mailboxes that are open now.
+
+- **Mailboxes:** every fourth of the last round (r04, r08, r12, r16, r20, r24, r28, r32), picked by number. Two reviews of each a side: 32 reviews.
+- **Code:** the newest engine branch (own-loop-joined-off with this program and pull request 3750), since that is what a Machine would switch to. The blind rounds ran on an
+  older one.
+- **Model:** GPT-6.2 Sol through Azure, thinking at medium. That is OpenClaw's default when nobody set a level; the owner's own setting was not checked. Set in openclaw.json,
+  so each engine sends and gives back the thinking its own way. Not tested: the ChatGPT sign-in, which has another address and shape of request.
+  Our engine runs only with providers checked before; the relay's address is not one, so this program lets it through (the program, not the engine).
+- **Nothing different in kind** when: every review by ours ends ok and leaves nothing unread; no refusal by the app that OpenClaw's reviews or the Luna rounds don't have,
+  more than once; missed, wrong and needless of ours are each at most 5 more than OpenClaw's, of 160 items; ours takes no more input tokens and is no slower than
+  OpenClaw's. Anything else is looked into before a switch, and named.
+- **Money:** a stop at 7 dollars at list price for the reviews; usefulness is not judged. When it runs short, repeats go.
