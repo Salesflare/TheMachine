@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS graph_nodes(id TEXT PRIMARY KEY,kind TEXT NOT NULL,na
   last_at TEXT,signals INTEGER NOT NULL,gap_days REAL,quiet INTEGER NOT NULL DEFAULT 0,trend REAL,info TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_links(a TEXT NOT NULL,b TEXT NOT NULL,kind TEXT NOT NULL,strength REAL NOT NULL,last_at TEXT,PRIMARY KEY(a,b));
 CREATE INDEX IF NOT EXISTS graph_links_b ON graph_links(b); CREATE INDEX IF NOT EXISTS graph_nodes_name ON graph_nodes(name COLLATE NOCASE);
-CREATE INDEX IF NOT EXISTS graph_nodes_counted ON graph_nodes(kind) WHERE kind IN ('person','org','project');
+CREATE INDEX IF NOT EXISTS graph_nodes_counted ON graph_nodes(kind) WHERE +kind IN ('person','org','project');
 CREATE TABLE IF NOT EXISTS graph_events(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,at TEXT NOT NULL,probable INTEGER NOT NULL DEFAULT 0,direct INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(node_id,event_id));
 CREATE INDEX IF NOT EXISTS graph_events_event ON graph_events(event_id);
 CREATE INDEX IF NOT EXISTS event_projects_project ON event_projects(project_id);
@@ -1251,10 +1251,11 @@ def read_counts(db):
 
 
 # What counts() asks, as one fixed text; its projects are PAGED's open ones (tests/test_graph.py keeps the two the same).
-# `kind IN (…three)` names the index graph_nodes_counted: people and organizations are counted from it alone, and only the
-# projects' rows are read. After a start, reading every person's row took longer than anything else the first list asks.
-SIDEBAR_COUNTS = ("SELECT kind,count(*) FROM graph_nodes WHERE kind IN ('person','org','project') AND kind IN ('person','org') GROUP BY kind "
-                  "UNION ALL SELECT kind,count(*) FROM graph_nodes WHERE kind IN ('person','org','project') "
+# `+kind IN (…)` names the index graph_nodes_counted, as no other query does (theirs keep their plan and order of rows):
+# people and organizations are counted from it alone, and only the projects' rows are read. After a start, reading every
+# person's row took longer than anything else the first list asks.
+SIDEBAR_COUNTS = ("SELECT kind,count(*) FROM graph_nodes WHERE +kind IN ('person','org','project') AND kind IN ('person','org') GROUP BY kind "
+                  "UNION ALL SELECT kind,count(*) FROM graph_nodes WHERE +kind IN ('person','org','project') "
                   "AND kind='project' AND json_extract(info,'$.closed_at') IS NULL GROUP BY kind")
 
 
