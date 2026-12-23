@@ -12,9 +12,9 @@ import threading
 
 from machine.routines import goals
 import locale_prefs
-import person_summary
+from machine.people import person_summary
 import priority
-import responsibilities
+from machine.people import responsibilities
 import timeutil
 from machine.experiments import ledger
 from machine.owner_error import OwnerError

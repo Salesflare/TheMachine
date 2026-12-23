@@ -81,7 +81,6 @@
   display:grid;justify-items:center;gap:14px;padding:20px;border-radius:var(--r-xl);background:var(--zg-glass);border:1px solid var(--zg-glass-line);
   -webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);color:var(--zg-ink);text-align:center;
   box-shadow:0 18px 40px -20px #000000a6;animation:zg-in .3s ease-out}
-.zg-card[hidden],.zg-result[hidden],.zg-new[hidden]{display:none}
 .zg-card p{margin:0;color:var(--zg-ink-2);font-size:var(--fs-md);line-height:1.45;text-wrap:balance}
 .zg-card .primary{min-width:148px}
 .zg-result{display:grid;justify-items:center;gap:6px}

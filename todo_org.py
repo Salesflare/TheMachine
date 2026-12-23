@@ -4,7 +4,7 @@ their employer, or a project organization the Machine filled in from its people 
 review's word is suggestions.org (machine/store/cards.py)."""
 import re
 
-import crm
+from machine.people import crm
 import enrichment
 from machine.graph import core as graph
 

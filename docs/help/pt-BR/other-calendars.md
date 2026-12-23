@@ -1,39 +1,39 @@
 ---
 title: iCloud e outros calendários (CalDAV)
 area: connections
-summary: Reuniões do iCloud Calendar ou de qualquer calendário CalDAV, como Fastmail, Nextcloud ou Zoho. Só leitura.
+summary: Reuniões do iCloud Calendar ou de qualquer calendário CalDAV, como Fastmail, Nextcloud ou Zoho. Somente leitura.
 covers: connector:icloud_calendar, connector:caldav
-code: caldav_calendar.py, ical.py, machine/sources/calendar_setup.py
+code: machine/sources/caldav_calendar.py, machine/sources/ical.py, machine/sources/calendar_setup.py
 order: 14
-translated: 0ff916ed2bb877e1
+translated: 265ca7be3a970814
 ---
-## O que ela lê
+## O que é lido
 
-Suas reuniões, com convidados, salas e notas: a semana passada e o próximo mês quando você conecta, depois cada mudança. Elas aparecem no Calendário e na preparação das reuniões, como as reuniões do Google ou do Outlook. Todos os calendários da conta são lidos, ou só o que você indicar.
+Suas reuniões, com participantes, salas e observações: a semana anterior e o mês seguinte à conexão e, depois, todas as alterações. Elas aparecem no Calendar e na preparação para reuniões, como as reuniões do Google ou do Outlook. Todos os calendários da conta são lidos, ou apenas aquele que você indicar.
 
-É só leitura: nunca adiciona, move ou remove uma reunião.
+A conexão é somente para leitura: ela nunca adiciona, move ou remove reuniões.
 
-## Conecte o iCloud Calendar
+## Conectar ao iCloud Calendar
 
-1. Crie uma senha específica de app em [appleid.apple.com](https://appleid.apple.com), em **Início de Sessão e Segurança**. A que você criou para o iCloud Mail também funciona.
-2. No painel, abra **Conexões**, depois **Calendário**, e escolha **iCloud Calendar**.
-3. Informe seu Apple ID e a senha específica de app, depois clique em **Conectar**.
+1. Crie uma senha específica para apps em [appleid.apple.com](https://appleid.apple.com), em **Início de sessão e segurança**. A senha que você criou para o iCloud Mail também funciona.
+2. No painel, abra **Conexões**, depois **Calendar**, e escolha **iCloud Calendar**.
+3. Informe seu ID Apple e a senha específica para apps. Depois, toque em **Conectar**.
 
-## Conecte outro calendário
+## Conectar outro calendário
 
-1. Abra **Conexões**, depois **Calendário**, e escolha **Outro calendário**.
-2. Informe seu endereço de e-mail e sua senha. Muitos provedores pedem aqui uma senha de app, criada nas configurações da sua conta.
-3. Clique em **Conectar**.
+1. Abra **Conexões**, depois **Calendar**, e escolha **Outro calendário**.
+2. Informe seu endereço de e-mail e sua senha. Muitos provedores exigem uma senha de app, criada nas configurações da sua conta.
+3. Toque em **Conectar**.
 
-O servidor é encontrado para Fastmail, Yahoo, Zoho e servidores que se anunciam. O seu não foi encontrado? Abra **Configurações do servidor** e digite o endereço CalDAV dele, como `nextcloud.example.com/remote.php/dav`. **Só este calendário** lê um único calendário pelo nome.
+O servidor é detectado automaticamente no Fastmail, Yahoo, Zoho e em servidores que anunciam o próprio endereço. Se o seu não for encontrado, abra **Configurações do servidor** e informe o endereço CalDAV, como `nextcloud.example.com/remote.php/dav`. A opção **Só este calendário** lê apenas o calendário com o nome informado.
 
-Calendários do Google ou da Microsoft? Escolha **Google Calendar** ou **Outlook Calendar** no lugar.
+Para calendários do Google ou da Microsoft, escolha **Google Calendar** ou **Outlook Calendar**.
 
-## Quando para
+## Quando parar de funcionar
 
-- **O servidor de calendário recusou a senha**: você a mudou, ou a senha de app foi removida. Conecte de novo com uma nova.
-- **Não foi possível alcançar o servidor de calendário**: ela tenta de novo sozinha. Se continuar falhando, confira o endereço em Configurações do servidor.
+- **O servidor de calendário recusou a senha**: você alterou a senha ou a senha de app foi removida. Conecte o calendário novamente com uma nova senha.
+- **Não foi possível alcançar o servidor de calendário**: a conexão é tentada novamente automaticamente. Se continuar falhando, confira o endereço em **Configurações do servidor**.
 
-## Remova
+## Remover o calendário
 
-**Conexões**, abra o calendário, **Detalhes**, depois **Desconectar**. O que já foi trazido fica. Remova também a senha de app no seu provedor.
+Abra **Conexões**, escolha o calendário e toque em **Detalhes** e depois em **Desconectar**. O que já foi importado permanece. Remova também a senha de app no site do provedor.

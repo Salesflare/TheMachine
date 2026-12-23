@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from test_connectors import Response
 from connectors import salesforce
-import crm
+from machine.people import crm
 from machine.people import crm_sync
 import enrichment
 import mail_grants

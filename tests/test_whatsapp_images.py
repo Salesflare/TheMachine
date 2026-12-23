@@ -192,7 +192,7 @@ class PhotoTests(unittest.TestCase):
             cards = [dict(db.execute('SELECT * FROM suggestions WHERE id=?', (card['id'],)).fetchone())]
             self.store.card_views(db, cards, jobs=False)
         self.assertEqual(cards[0]['photos'][0]['id'], view['photo']['id'])
-        self.assertEqual(w.listed(self.body()[0]), 'Sent image\nHere is the bill\n\nPhoto: ' + view['photo']['alt'])
+        self.assertEqual(w.listed(self.body()[0]), 'Here is the bill\n\nPhoto: ' + view['photo']['alt'])
 
     def test_a_one_time_code_in_a_photo_is_left_out(self):
         self.turn_on(WORK)

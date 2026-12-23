@@ -24,7 +24,7 @@ from machine.store.promises import promise_check_at
 from machine.store import todo_moves
 from machine import todo_states
 from machine.text import message_attachments, message_html, message_images, mime_parts, shown_body
-import mail_attachments
+from machine.sources import mail_attachments
 import ms_graph
 import next_actions
 import own_addresses
@@ -240,7 +240,7 @@ class MailApp:
     def mail_attachment(self, args):
         """An email's attachments for a preparation, read-only (Gmail and Outlook): a list, or one saved in the job's
         attachments folder, at most 18 MB. With message protection on it is kept there sealed with the message key and
-        the run reads a copy in a private folder that goes after the run (mail_attachments.py); `open` gives such a copy
+        the run reads a copy in a private folder that goes after the run (machine/sources/mail_attachments.py); `open` gives such a copy
         of an attachment saved earlier."""
         folder = Path(args.get('_folder') or mail_attachments.root(self.config))
         if args.get('open'):

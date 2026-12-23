@@ -208,8 +208,24 @@ def owner_companies(accounts):
 def company_accounts(company, accounts):
     """The accounts a to-do about one of the owner's companies gets: that company's own, checked."""
     if company not in {c['id'] for c in owner_companies(accounts)}:
-        raise ValueError('company: one of the owner\'s companies: ' + ', '.join(c['id'] for c in owner_companies(accounts)))
+        raise ValueError(f'company: leave it out; {_only_for(accounts)}')
     return [a['id'] for a in accounts if a.get('boundary') == company]
+
+
+def _only_for(accounts):
+    return "this is only for the owner's own companies: " + (', '.join(c['id'] for c in owner_companies(accounts)) or 'they have none set up')
+
+
+def company_meant(args, accounts):
+    """(args, a note for the review, or None): a `company` that isn't one of the owner's, often the sender's, is left out
+    when they have none or one, so the matter goes where it goes without it (its mailbox, or Personal when the review said
+    so). With two or more it could be a slip for another of them: refused, with their ids."""
+    company, companies = args.get('company'), owner_companies(accounts)
+    if not company or company in {c['id'] for c in companies}:
+        return args, None
+    if len(companies) > 1:
+        company_accounts(company, accounts)
+    return {k: v for k, v in args.items() if k != 'company'}, f'Ignored: {_only_for(accounts)}. Saved as if it was left out; no need to save it again.'
 
 
 def said(args, accounts):

@@ -658,8 +658,8 @@
   "graph_same": {"columns": ["a", "b", "why", "score"], "rows": [
     ["email:nina.k@saltmarshmedia.example", "email:nina@saltmarshmedia.example", "Similar name, both at saltmarshmedia.example", 1.1468]
   ]},
-  "graph_state": {"columns": ["id", "built_at", "signals"], "rows": [
-    [1, "2026-03-10T09:30:00+00:00", 425]
+  "graph_state": {"columns": ["id", "built_at", "signals", "kept"], "rows": [
+    [1, "2026-03-10T09:30:00+00:00", 425, null]
   ]},
   "graph_unnamed": {"columns": ["key", "event_ids", "people", "titles", "size", "last_at"], "rows": [
 

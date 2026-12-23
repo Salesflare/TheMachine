@@ -1,39 +1,39 @@
 ---
-title: iCloud en andere agenda's (CalDAV)
+title: iCloud en andere agenda’s (CalDAV)
 area: connections
-summary: Afspraken uit iCloud-agenda of elke CalDAV-agenda, zoals Fastmail, Nextcloud of Zoho. Alleen lezen.
+summary: Meetings uit iCloud-agenda of een CalDAV-agenda, zoals Fastmail, Nextcloud of Zoho. Alleen-lezen.
 covers: connector:icloud_calendar, connector:caldav
-code: caldav_calendar.py, ical.py, machine/sources/calendar_setup.py
+code: machine/sources/caldav_calendar.py, machine/sources/ical.py, machine/sources/calendar_setup.py
 order: 14
-translated: 0ff916ed2bb877e1
+translated: 265ca7be3a970814
 ---
-## Wat het leest
+## Wat wordt gelezen
 
-Je afspraken, met hun gasten, zalen en notities: de afgelopen week en de volgende maand als je koppelt, daarna elke wijziging. Ze verschijnen in Agenda en in de voorbereiding van je meetings, net als afspraken uit Google of Outlook. Elke agenda van het account wordt gelezen, of alleen de agenda die je noemt.
+Je meetings, met gasten, ruimtes en notities: de afgelopen week en de komende maand wanneer je koppelt, daarna elke wijziging. Ze verschijnen in Agenda en bij de voorbereiding van meetings, net als meetings uit Google of Outlook. Alle agenda’s van het account worden gelezen, of alleen de agenda die je opgeeft.
 
-Het leest alleen: het voegt nooit een afspraak toe, verplaatst er geen en verwijdert er geen.
+De koppeling is alleen-lezen: er wordt nooit een meeting toegevoegd, verplaatst of verwijderd.
 
 ## iCloud-agenda koppelen
 
-1. Maak een app-specifiek wachtwoord aan op [appleid.apple.com](https://appleid.apple.com), onder **Inloggen en beveiliging**. Dat van iCloud Mail werkt ook.
-2. Open in het dashboard **Koppelingen**, dan **Agenda**, en kies **iCloud-agenda**.
+1. Maak een app-specifiek wachtwoord aan op [appleid.apple.com](https://appleid.apple.com), onder **Inloggen en beveiliging**. Het wachtwoord dat je voor iCloud Mail hebt gemaakt, werkt ook.
+2. Open in het dashboard **Koppelingen**, daarna **Agenda**, en kies **iCloud-agenda**.
 3. Vul je Apple ID en het app-specifieke wachtwoord in en druk op **Koppelen**.
 
 ## Een andere agenda koppelen
 
-1. Open **Koppelingen**, dan **Agenda**, en kies **Andere agenda**.
-2. Vul je e-mailadres en wachtwoord in. Veel providers willen hier een app-wachtwoord, dat je aanmaakt in je accountinstellingen.
+1. Open **Koppelingen**, daarna **Agenda**, en kies **Andere agenda**.
+2. Vul je e-mailadres en wachtwoord in. Veel providers vragen hier om een appwachtwoord, dat je aanmaakt in je accountinstellingen.
 3. Druk op **Koppelen**.
 
-De server wordt gevonden voor Fastmail, Yahoo, Zoho en servers die zichzelf aankondigen. Die van jou niet gevonden? Open **Serverinstellingen** en typ het CalDAV-adres, zoals `nextcloud.example.com/remote.php/dav`. **Alleen deze agenda** leest één agenda op naam.
+De server wordt automatisch gevonden bij Fastmail, Yahoo, Zoho en servers die hun adres bekendmaken. Wordt die van jou niet gevonden? Open **Serverinstellingen** en vul het CalDAV-adres in, zoals `nextcloud.example.com/remote.php/dav`. Met **Alleen deze agenda** wordt één agenda op naam gelezen.
 
-Agenda's van Google of Microsoft? Kies dan **Google Calendar** of **Outlook-agenda**.
+Gebruik je Google- of Microsoft-agenda’s? Kies dan **Google Calendar** of **Outlook-agenda**.
 
-## Als het stopt
+## Als de koppeling wegvalt
 
-- **De agendaserver weigerde het wachtwoord**: je hebt het gewijzigd, of het app-wachtwoord is verwijderd. Koppel de agenda opnieuw met een nieuw wachtwoord.
-- **De agendaserver was niet bereikbaar**: hij probeert het zelf opnieuw. Blijft het mislukken, kijk dan het adres na in Serverinstellingen.
+- **De agendaserver weigerde het wachtwoord**: je hebt het gewijzigd of het appwachtwoord is verwijderd. Koppel de agenda opnieuw met een nieuw wachtwoord.
+- **De agendaserver was niet bereikbaar**: er wordt automatisch opnieuw geprobeerd. Blijft het misgaan, controleer dan het adres bij Serverinstellingen.
 
 ## Verwijderen
 
-**Koppelingen**, open de agenda, **Details**, dan **Ontkoppelen**. Wat al binnen is, blijft. Verwijder het app-wachtwoord ook bij je provider.
+Open **Koppelingen**, open de agenda, kies **Details** en daarna **Ontkoppelen**. Wat al is opgehaald, blijft staan. Verwijder ook het appwachtwoord bij je provider.

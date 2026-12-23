@@ -34,7 +34,9 @@ Photos in chats you leave out are never downloaded or read, and ones already rea
 
 The to-do and the message show the photo. Tap it to see it large.
 
-A voice note is written down, and only the text is kept, encrypted like the message. The audio is deleted right after. It takes the speech-to-text your AI connection already has: an OpenAI key or a ChatGPT sign-in, a Google key or a Deepgram key. Without one, a voice note stays "Sent audio".
+A voice note is written down: the message shows its length, **Transcript** and what was said. Only the text is kept, encrypted like the message. The audio is deleted right after. It takes the speech-to-text your AI connection already has: an OpenAI key or a ChatGPT sign-in, a Google key or a Deepgram key. Without any of these, a voice note stays "Sent audio".
+
+On Included AI, your voice notes go to Microsoft Azure OpenAI in the EU to be written down, like the text of your messages. They count toward your month's use, up to a quarter of it.
 
 Up to 10 minutes and 3 MB, 200 a day, only voice notes that arrive after you turn it on. Turn either switch off and the photos and voice notes still waiting there are dropped, also if you turn it on again. A one-time code in one is left out.
 

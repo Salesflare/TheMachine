@@ -52,7 +52,7 @@ def known_addresses(db, addresses):
     - the owner merged it into a person (graph_merges, source owner)
     The name is the owner's own name for the address when they gave one, else the Graph's. Everyone else picked their
     own name, so readback wants their address with its domain."""
-    import mail_cleanup  # here, not at the top: it reads the store's review_wait
+    from machine.routines import mail_cleanup  # here, not at the top: it reads the store's review_wait
     import mail_senders
     out = {}
     for address in sorted({str(x).strip().lower() for x in addresses if x}):
@@ -103,6 +103,11 @@ def talk_audio_summary(raw):
             if value == value and abs(value) < 1e9:
                 out[key] = round(value, 1) if isinstance(value, float) else value
     return out
+
+
+def quiet_counts(raw):
+    """A GPT-Live conversation's quieting for one log line: these numbers only, whatever else the page sends."""
+    return ' '.join(f'{k}={raw[k]}' for k in ('dips', 'dip_ms', 'stopped', 'silences', 'silent_ms') if type(raw.get(k)) is int and 0 <= raw[k] < 1e8)
 
 
 class TalkApp:
@@ -213,6 +218,9 @@ class TalkApp:
                 # The watch Talk's audio summary from the phone (sample rates, packet timing, buffer fill, underruns):
                 # numbers under short names only, one line, so a crackle report can be read from the log
                 LOG.info('talk wear audio %s', json.dumps(talk_audio_summary(args['audio']), separators=(',', ':'), sort_keys=True))
+            if isinstance(args.get('quiet'), dict):
+                # GPT-Live: how often the page turned the voice down and silenced it, and for how long (gptHear)
+                LOG.info('talk live quiet %s', quiet_counts(args['quiet']))
             return self.talk.end(args.get('id'), env)
         if name == 'talk_line':
             with self.store.connect() as db:

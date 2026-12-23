@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 import ms_graph
-import signatures
+from machine.sending import signatures
 from machine.mail_quotes import mail_html, new_html
 import bounces
 from machine.sources.gmail import attachment_names, message_event, unreadable

@@ -53,6 +53,14 @@ class WatchFaceTest(unittest.TestCase):
                  '<Image resource="robot_ambient_')
         self.assertEqual(self.xml.count(cover), 4)
 
+    def test_no_app_here_is_backed_up(self):
+        """Android copies an app's data to the owner's cloud backup unless its manifest says no."""
+        manifests = sorted(FACE.parents[3].glob('*/src/main/AndroidManifest.xml'))
+        self.assertGreaterEqual(len(manifests), 3)
+        for manifest in manifests:
+            application = ET.parse(manifest).getroot().find('application')
+            self.assertEqual(application.get('{http://schemas.android.com/apk/res/android}allowBackup'), 'false', manifest)
+
     def test_robot_images_exist(self):
         names = set(re.findall(r'resource="(robot_[a-z_]+)"', self.xml))
         self.assertTrue(names)

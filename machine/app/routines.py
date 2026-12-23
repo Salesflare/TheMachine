@@ -423,7 +423,7 @@ class RoutinesApp:
             words = mine and (mine['trial'] if mine['trial'] is not None else mine['instructions'])
             key = mine and routine_templates.own(mine['origin'], words, routines.steps_of({'steps': mine['run_steps']}))
             if key == 'spam' and mine['trial'] is None:
-                return self.template('spam').routine_spam_result(mine, m.group(1), args, stamp, db)  # mail_cleanup_app.py
+                return self.template('spam').routine_spam_result(mine, m.group(1), args, stamp, db)  # machine/app/mail_cleanup.py
             if not mine or mine['state'] != 'sorting':
                 kept = self.routine_recipe_kept(db, mine, args.get('recipe'), stamp) if args.get('recipe') is not None else None
                 # an edited Newsletter or Spam cleanup's picks: read before this run's report moves "since"
@@ -669,7 +669,7 @@ class RoutinesApp:
                          'standup' + (f'. Its name is "{run["name"]}": pass it again unless it no longer fits.' if run['name_check'] == '1' else '.'))
         lines.append(self.routine_skill_lines(run))
         lines.append(self.routine_learned_lines(run))
-        lines.append(self.template('spam').routine_cleanup_lines(run))  # an edited Newsletter or Spam cleanup (mail_cleanup_app.py)
+        lines.append(self.template('spam').routine_cleanup_lines(run))  # an edited Newsletter or Spam cleanup (machine/app/mail_cleanup.py)
         lines.append(self.template('secondhand').secondhand_lines(run))  # an edited Second-hand finds: its search (machine/app/secondhand.py)
         if last and not routines.run_events(run):  # a run a message started: another area's result may be the last one
             lines.append(f'The last result ({last["started_at"][:10]}), so you can say what changed:\n{last["result"][:1500]}')

@@ -21,7 +21,7 @@ What it read joins the message (`with_photo`): the message's text gets the descr
 the review, search, a to-do's chat and the Graph read it like the rest of the message, and it follows the
 message's sharing (Work or Personal, Fleets). A one-time code in a photo is left out, like one in a message.
 
-At rest like an email attachment (mail_attachments.py, SECURITY.md "Message contents at rest"): the file sealed with
+At rest like an email attachment (machine/sources/mail_attachments.py, SECURITY.md "Message contents at rest"): the file sealed with
 the message key when message protection is on (message_seal.FILE_MAGIC), in whatsapp-photos/ next to the database
 (mode 700, one file per photo named by its ID), and what it read sealed in the database (message_seal.DERIVED).
 It is kept as long as its message: a photo whose message was deleted (deleted for everyone, or left out since) goes,
@@ -49,7 +49,8 @@ import claude_print
 import enrichment
 import file_text
 from machine.graph import core as graph
-import mail_attachments
+import i18n
+from machine.sources import mail_attachments
 import message_seal
 import portable
 import run_stamp
@@ -263,7 +264,10 @@ def listed(body):
     """A message's text for a list people read: what its photo shows on one line, not the Machine's whole reading."""
     own, _, said = str(body or '').partition('\n\n' + MARK)
     shows = re.search(r'(?m)^Shows: (.+)$', said)
-    return own + ('\n\n' + 'Photo: ' + shows[1] if shows else '') if said or _ else own
+    if not shows:
+        return own
+    own = re.sub(r'^Sent image(?:\n|$)', '', own).strip()  # Photo: says that
+    return (own + '\n\n' if own else '') + i18n.t('Photo') + ': ' + shows[1]
 
 
 def with_photo(event, row):

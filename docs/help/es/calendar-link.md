@@ -1,37 +1,37 @@
 ---
 title: Proton Calendar y enlaces de calendario (ICS)
 area: connections
-summary: Reuniones del enlace para compartir de un calendario: Proton Calendar, calendarios publicados, escolares o deportivos. Solo lectura.
+summary: Reuniones de un calendario mediante su enlace para compartir: Proton Calendar, calendarios publicados y calendarios escolares o deportivos. Solo lectura.
 covers: connector:proton_calendar, connector:ics
-code: ics_feed.py, ical.py, machine/sources/calendar_setup.py
+code: machine/sources/ics_feed.py, machine/sources/ical.py, machine/sources/calendar_setup.py
 order: 15
-translated: b3bcf33b5c027baf
+translated: 4d06005da669f706
 ---
-## Qué lee
+## Qué datos lee
 
-Los eventos del calendario detrás del enlace, con eventos periódicos y zonas horarias: la semana pasada y el mes siguiente, y luego cada cambio. Aparecen en Calendario y en la preparación de reuniones.
+Los eventos del calendario al que lleva el enlace, incluidos los eventos recurrentes y las zonas horarias: los de la semana pasada y el próximo mes, y después, cada cambio. Aparecen en Calendario y en la preparación de reuniones.
 
-Un enlace solo se puede leer, así que nunca cambia una reunión. Revisa el enlace como mucho cada 15 minutos. Proton dice que los cambios pueden tardar unas horas en llegar a un enlace.
+El enlace solo permite leer el calendario, así que nunca modifica una reunión. Comprueba el enlace como máximo cada 15 minutos. Proton indica que los cambios pueden tardar unas horas en aparecer en el enlace.
 
-## Conecta Proton Calendar
+## Conectar Proton Calendar
 
-Proton Calendar no tiene otro acceso para apps, así que usa un enlace para compartir.
+Proton Calendar no ofrece otra forma de conectarlo con aplicaciones, así que se usa un enlace para compartir.
 
-1. Abre Proton Calendar en la web, en calendar.proton.me. En sus apps del móvil no se pueden crear enlaces para compartir.
-2. Ve a "Ajustes", "Todos los ajustes", "Calendarios", y elige el calendario.
-3. En "Share with anyone", pulsa "Create link" y elige "Full view". Limited view solo muestra cuándo estás ocupado.
-4. Pulsa "Copy link".
-5. En el panel, abre **Conexiones**, luego **Calendario**, elige **Proton Calendar**, pega el enlace y pulsa **Conectar**.
+1. Abre Proton Calendar en la web, en calendar.proton.me. No puedes crear enlaces para compartir desde sus aplicaciones para móvil.
+2. Ve a **Ajustes**, **Todos los ajustes**, **Calendarios** y elige el calendario.
+3. En **Compartir con cualquiera**, pulsa **Crear enlace** y elige **Vista completa**. La vista limitada solo muestra cuándo estás ocupado.
+4. Pulsa **Copiar enlace**.
+5. En el panel de control, abre **Conexiones** y luego **Calendario**. Elige **Proton Calendar**, pega el enlace y pulsa **Conectar**.
 
-## Conecta cualquier otro enlace de calendario
+## Conectar el enlace de cualquier otro calendario
 
-Elige **Enlace de calendario (ICS)** y pega el enlace: una dirección https o webcal que termina en .ics, como un calendario público de iCloud, un calendario publicado de Outlook o el calendario escolar de tu hijo.
+Elige **Enlace de calendario (ICS)** y pega el enlace: una dirección https o webcal que termine en .ics, como la de un calendario público de iCloud, un calendario publicado de Outlook o el calendario escolar de tu hijo.
 
 ## Mantén el enlace privado
 
-Cualquiera con el enlace puede leer el calendario. The Machine lo guarda como una contraseña: nunca en un registro ni en pantalla. Para pararlo, borra el enlace donde lo creaste y pulsa aquí **Desconectar**.
+Cualquiera que tenga el enlace puede leer el calendario. The Machine lo guarda como si fuera una contraseña: nunca aparece en un registro ni en pantalla. Para dejar de compartirlo, elimina el enlace donde lo creaste y luego pulsa **Desconectar** aquí.
 
-## Si se detiene
+## Si deja de funcionar
 
-- **El enlace del calendario dejó de funcionar**: el enlace se borró o cambió. Crea uno nuevo y vuelve a conectarlo.
-- **No se pudo llegar al servidor de calendario**: lo reintenta solo.
+- **El enlace del calendario dejó de funcionar**: se eliminó o cambió el enlace. Crea uno nuevo y vuelve a conectarlo.
+- **No se pudo llegar al servidor de calendario**: se vuelve a intentar automáticamente.

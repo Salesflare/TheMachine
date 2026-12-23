@@ -1,4 +1,4 @@
-"""Setting up any other mailbox over IMAP (imap_mail.py): the + Add form asks the address and password; its Server
+"""Setting up any other mailbox over IMAP (machine/sources/imap_mail.py): the + Add form asks the address and password; its Server
 settings, folded away, fill in or change what machine/sources/imap_presets.py finds (onboarding.web_form shows FIELDS). The
 password is checked by signing in before anything is saved, to the IMAP server and to the SMTP server it sends through
 (machine/sending/smtp_mail.py): a mailbox whose SMTP server refuses still connects, and only reads. Moved out of onboarding.py (its line budget). onboarding
@@ -7,7 +7,7 @@ import re
 import socket
 from pathlib import Path
 
-import imap_mail
+from machine.sources import imap_mail
 from machine.sources import imap_presets
 from machine.sending import smtp_mail
 

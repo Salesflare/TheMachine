@@ -19,6 +19,8 @@ CODE_NAME = re.compile(
 # resource URL and an HMAC (ai_access.approve_chosen).
 # preparation_runs.explanation is a JSON pointer: a choice code, a source kind and id, an excerpt offset and length, the
 # area, and SHA-256 digests of the source and the saved result; never the quoted words (machine/store/card_explanations.py).
+# graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
+# count of edits (machine/graph/resume.py).
 CODES = '''
 model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
 recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
@@ -34,7 +36,7 @@ bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.v
 browser_devices.last_seen browser_devices.ended_why browser_inbox.device browser_inbox.payload
 browser_devices.prefer browser_ahead.device browser_ahead.dkey browser_retired.dkey browser_removals.device browser_dkey.dkey browser_reach.dkey
 ref_suggestion_events.ref ref_suggestion_accounts.ref ref_analysis_events.ref ref_card_use_events.ref ref_board_backfill_ask_events.ref
-ref_graph_unnamed_events.ref graph_probable.projects
+ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept
 board_backfill_asks.fit board_backfills.ranked board_fits.fit board_suggestions.projects boards.visibility board_suggestions.visibility
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload
 calendar_writes.result card_moves.area card_moves.accounts_before card_moves.area_before chat_files.mime chat_models.thinking

@@ -47,10 +47,13 @@ function graphPeekTake(node){const hit=peekFresh(node);graphPeek.delete(node);if
 function graphPeekStart(node,ctl){if(!node||/^(promise|note):/.test(node)||node===graphNode&&!$('#people').hidden||peekFresh(node))return null;
  const p=graphRecord(node,ctl?{signal:ctl.signal}:undefined),hit={at:Date.now(),p,ctl};graphPeek.set(node,hit);p.catch(()=>{if(graphPeek.get(node)?.p===p)graphPeek.delete(node)});
  while(graphPeek.size>PEEK_MAX)graphPeek.delete(graphPeek.keys().next().value);return hit}
-{const PEEK_LINK='[data-node],a[href^="#graph/"]',peekNode=el=>{if(el.dataset.node)return el.dataset.node;try{return decodeURIComponent(el.getAttribute('href').slice(7))}catch{return ''}};let timer=0,on=null;
- document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const el=e.target.closest?.(PEEK_LINK);if(el===on)return;clearTimeout(timer);on=el;if(el)timer=setTimeout(()=>graphPeekStart(peekNode(el)),80)},{passive:true});
+{const PEEK_LINK='[data-node],a[href^="#graph/"]',peekNode=el=>{if(el.dataset.node)return el.dataset.node;try{return decodeURIComponent(el.getAttribute('href').slice(7))}catch{return ''}};let timer=0,on=null,ahead=null;
+ // One at a time: a pointer that crosses a list while the Machine is slow asked for a whole page per row, all at once. The
+ // link it is on when that answer comes is next.
+ const peekOver=el=>{if(!el||el!==on||ahead)return;const hit=ahead=graphPeekStart(peekNode(el));if(!hit)return;const next=()=>{ahead=null;peekOver(on)};hit.p.then(next,next)};
+ document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const el=e.target.closest?.(PEEK_LINK);if(el===on)return;clearTimeout(timer);on=el;if(el)timer=setTimeout(()=>peekOver(el),80)},{passive:true});
  document.addEventListener('pointerout',e=>{if(on&&!on.contains(e.relatedTarget)){clearTimeout(timer);on=null}},{passive:true});
- document.addEventListener('focusin',e=>{const el=e.target.closest?.(PEEK_LINK);if(el)graphPeekStart(peekNode(el))});
+ document.addEventListener('focusin',e=>{on=e.target.closest?.(PEEK_LINK);peekOver(on)});
  // A finger: the fetch starts as it touches the link, so it is about 100 ms ahead of the click. A finger that moves
  // (more than 10 px) or that the browser takes for a scroll (pointercancel) was no tap: that fetch is called off,
  // unless the click already took it.

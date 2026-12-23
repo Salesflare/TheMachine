@@ -60,7 +60,7 @@ def simulate(case, spec):
     sys.path[:0] = [spec['root'], spec['root'] + '/tests']
     from machine.graph import core as graph
     import machine.main as main
-    import person_summary
+    from machine.people import person_summary
     from machine.routines import templates as routine_templates
     from pinned import pinned
     folder = tempfile.TemporaryDirectory()

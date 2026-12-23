@@ -74,7 +74,6 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice){di
   .bp-head .bp-job{margin-left:10px;color:var(--c-text-2);font-weight:400}
   .bp-head .bp-stop{display:inline-flex;align-items:center;gap:7px;width:auto;margin-right:10px;padding:0 15px 0 12px;border-radius:999px;background:var(--text);color:var(--bg);font:600 var(--fs-sm)/1 var(--sans)}
   .bp-head .bp-stop:hover{background:var(--text);opacity:.85}.bp-head .bp-stop svg{width:12px;height:12px}.bp-head .bp-stop:disabled{opacity:.5;cursor:default}
-  .bp-head .bp-stop[hidden],.bp-head .bp-job[hidden]{display:none}
   /* A finger's close: 44px to tap, the round look kept; Full size keeps clear of a phone's notch */
   #bp-close{position:relative}#bp-close::after{content:'';position:absolute;inset:-6px;border-radius:50%}
   :root[data-bp-full] .bp-head{padding-top:calc(10px + env(safe-area-inset-top));padding-right:calc(16px + env(safe-area-inset-right))}
@@ -124,7 +123,7 @@ body.m-browser :is(#page-head,#needs-you,#notice,#limit-banner,#fixed-notice){di
 /* A message hit: its subject or first words, then where it came from, who sent it and the day */
 .nc-hits .nc-msg{display:grid;gap:2px;padding:7px 10px}.nc-msg-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nc-hits .nc-msg small{display:flex;align-items:center;gap:6px;min-width:0;margin:0;font-size:.8rem;overflow:hidden;white-space:nowrap}.nc-src{flex:0 0 auto;padding:0 6px;border:1px solid var(--c-line-strong,var(--border));border-radius:999px;font-size:.72rem;line-height:1.5;color:var(--text)}.nc-msg-meta{overflow:hidden;text-overflow:ellipsis}.nc-msg-meta+.nc-msg-meta{flex:0 0 auto}.nc-msg-meta+.nc-msg-meta::before{content:'·';margin-right:6px;color:var(--muted)}
 /* New to-do's files: the chat composer's tray and paperclip; a drop on the form outlines its box */
-#new-card .nc-tray{margin:0 0 8px}#new-card .nc-tray[hidden]{display:none}
+#new-card .nc-tray{margin:0 0 8px}
 .nc-drop-hint{display:none}#new-card.nc-drop .nc-drop-hint{display:block;margin:0 0 8px;font-size:.82rem;color:var(--c-accent,var(--mint));font-weight:600;text-align:center}
 #new-card.nc-drop .chat-box{border-color:var(--c-accent,var(--mint));box-shadow:0 0 0 3px color-mix(in srgb,var(--c-accent,var(--mint)) 22%,transparent)}
 .card .card-files{margin:8px 0 0}

@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 import follow_ups
 from machine.graph import core as graph
-import imap_mail
+from machine.sources import imap_mail
 import mail_senders
 import machine.main as machine_main
 import ms_graph

@@ -3,7 +3,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-import imap_mail
+from machine.sources import imap_mail
 
 ACCOUNT = {'id': 'mail', 'imap_host': 'imap.example.test', 'username': 'a@example.test', 'credential': 'mail'}
 

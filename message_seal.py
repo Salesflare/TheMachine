@@ -61,7 +61,7 @@ MAGIC = b'\x00\xffMC1\x00'
 # A value compressed (zlib) before it was sealed: an old tool call's body, compacted at night (retention.compact).
 # It opens as any sealed value does, to the same text, byte for byte, so every reader takes both forms.
 PACKED_MAGIC = b'\x00\xffMZ1\x00'
-FILE_MAGIC = b'\x00\xffMF1\x00'  # a sealed file: an email attachment kept on disk (mail_attachments.py)
+FILE_MAGIC = b'\x00\xffMF1\x00'  # a sealed file: an email attachment kept on disk (machine/sources/mail_attachments.py)
 NONCE, TAG = 16, 16
 # Opened values kept per key: up to 4 KB each (a body or a long draft is opened each time), 2048 of each kind
 KEEP_OPENED = (4096, 2048)
@@ -77,7 +77,7 @@ SEALED_KEY = 'mc1_sealed'
 ROUTING_KEYS = frozenset({'end_at', 'status', 'recurring_event_id', 'chat_kind'})
 PLAIN_METADATA = frozenset({'thread_id', 'from', 'to', 'labels', 'notification_key_hash', 'user_id', 'from_me',
                             'channel_id', 'chat_id', 'conversation_id'}) | ROUTING_KEYS
-# Text the app derives from messages: card text and the drafts behind it, edits, what a preparation's tools returned, a person's summary (person_summary.py), a project's description (machine/projects/about.py),
+# Text the app derives from messages: card text and the drafts behind it, edits, what a preparation's tools returned, a person's summary (machine/people/person_summary.py), a project's description (machine/projects/about.py),
 # why a preparation stopped and what it asks, a review's own summary (and its answer on a board check), what teammates' Machines asked and answered, what they shared in the team's Graph (and the review's
 # line for each shared thread), a Claude Code or Codex job's brief and result, a task page's record (with its link's key), the weekly recap as sent and the lines it offers a choice on, the line a role or an organization was read from, promises (what
 # and the note closing one, and the refund one is about), and the messages a profile, roles or skills run was given. JSON columns keep the named
@@ -92,7 +92,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'feedback_prompts': ('title',),
            'email_bounce_backfill': ('look_back',),  # a mailbox cursor and the sender filters it is repairing
            'person_roles': ('quote', 'hints'), 'person_orgs': ('quote',), 'person_summaries': ('lines', 'proposal'), 'person_facts': ('value',),
-           'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (leaddelta_people.py)
+           'leaddelta_people': ('phones', 'title', 'company', 'location', 'moved_from'),  # what LeadDelta lists about a connection (machine/people/leaddelta.py)
 'promises': ('what', 'note', 'refund'), 'profile_runs': ('evidence',),
            'draft_edits': ('before_subject', 'before_body', 'after_subject', 'after_body'),
            'graph_unnamed': ('titles',), 'preparation_calls': ('params', 'result', 'error'),
@@ -133,7 +133,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
            'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (routine_changes.py)
            'purchases': ('title', 'variant', 'link', 'status_link'), 'reorder_todos': ('shown',),  # an item bought, as its order mail names it (machine/routines/reorder.py); matched in SQL by its plain key, item
-           'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (mail_cleanup.py)
+           'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (machine/routines/mail_cleanup.py)
            'trip_pending': ('text',),  # a booking mail's text the history walk read, waiting for the model (trip_notes.py)
            'digest_items': ('feedback', 'topic'),  # More or Less like this on a Daily digest's pick, and what the pick is about (machine/routines/reading_digest.py)
            'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (machine/routines/discoveries.py)
@@ -163,7 +163,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            # a to-do's title while its push, email line or handoff email waits to go, and the line a woken phone shows (notify.py)
            'notify_queue': ('title', 'payload'), 'notify_app_lines': ('line', 'body'),
            'notify_digests': ('body',),  # a sent morning or evening digest, kept a week to open again (notify.digest_done)
-           'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (contact_share.py)
+           'contact_marks': ('note',), 'contact_shares': ('card',),  # the note a teammate wrote on a contact they shared (machine/people/contact_share.py)
            'gbrain_notes': ('text',),  # the owner's own notes on a GBrain page (gbrain.py)
            # a Work Fleet's team learnings, also a removed one kept so it is not learned again (machine/fleet/learnings.py)
            'fleet_learnings': ('text',), 'fleet_learn_removed': ('text',),
@@ -609,12 +609,7 @@ class Sealer:
             value = json.loads(self.open(text) or '{}')
         except (TypeError, json.JSONDecodeError):
             return {}
-        if not isinstance(value, dict):
-            return {}
-        if raw := _sealed_member(value.get(SEALED_KEY)):
-            value.update(json.loads(self._open(raw)))
-            value.pop(SEALED_KEY, None)
-        return value
+        return open_member(value, self) if isinstance(value, dict) else {}
 
     def open_any(self, value):
         if type(value) is bytes:
@@ -686,6 +681,14 @@ def _envelope(value):
     except (ValueError, AttributeError):
         return None
     return (parsed, raw) if raw else None
+
+
+def open_member(value, sealer):
+    """A JSON object as stored, with what is sealed in it opened in place."""
+    if sealer and (raw := _sealed_member(value.get(SEALED_KEY))):
+        value.update(json.loads(sealer._open(raw)))
+        value.pop(SEALED_KEY, None)
+    return value
 
 
 def _sealed_member(marker):
