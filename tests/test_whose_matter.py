@@ -68,6 +68,18 @@ class WhoseMatter(unittest.TestCase):
                             with self.subTest(machine=m['machine'], card=card, protect=protect, way=way), self.assertRaisesRegex(ValueError, 'someone else'):
                                 self.close(app, cards[card], [ids[k] for k in signal.split()], **way)
 
+    def test_a_project_counts_only_when_the_review_did_not_just_make_the_link(self):
+        app, ids, cards = self.machine(next(m for m in SETS if m['machine'] == 'v1'))
+        with app.store.connect() as db:
+            db.execute("UPDATE suggestions SET project='Disputes' WHERE id=?", (cards['T1'],))
+            a.graph.label(db, [ids['S2']], 'Disputes', 'agent', a.now())
+            a.graph.build(db, app.config, a.now())
+        with self.assertRaisesRegex(ValueError, 'someone else'):
+            self.close(app, cards['T1'], [ids['S2']])
+        with app.store.connect() as db:
+            db.execute("UPDATE event_projects SET created_at='2026-01-01T00:00:00+00:00'")
+        self.assertTrue(self.close(app, cards['T1'], [ids['S2']]).get('saved'))
+
 
 if __name__ == '__main__':
     unittest.main()

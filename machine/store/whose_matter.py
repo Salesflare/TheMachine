@@ -6,11 +6,13 @@ amount) with the to-do, or when its words name someone the to-do is about, or th
 colleague, a second address of the same organization, a bank. It is refused only when everyone who can be read from the
 messages is someone else. Nobody to read on either side (a signing service, a to-do about a colleague) refuses nothing:
 a done to-do that stays open is a fault too."""
+import datetime as dt
 import json
 import re
 import sqlite3
 
 import enrichment
+import timeutil
 from machine import folding, own_addresses
 from machine.graph import core as graph
 from machine.people_names import FREEMAIL, person_name
@@ -88,6 +90,13 @@ def called(orgs, text):
     return any(len(label := o.split('.')[0]) >= 5 and label in run for o in orgs if ':' not in o)
 
 
+def new_projects(db, event_ids):
+    """The projects these messages were put in within the last hour: by the very review that now asks, so no proof."""
+    since = (timeutil.clock() - dt.timedelta(hours=1)).isoformat()
+    return {r[0].lower() for r in db.execute("SELECT p.name FROM event_projects e JOIN projects p ON p.id=e.project_id WHERE e.source!='owner' "
+                                             'AND e.created_at>=? AND e.event_id IN (SELECT value FROM json_each(?))', (since, json.dumps([int(i) for i in event_ids])))}
+
+
 def someone_else(db, card, event_ids, config):
     """Whether these messages are all about someone else than this to-do."""
     read = lambda ids: db.execute('SELECT account_id,kind,title,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
@@ -98,7 +107,7 @@ def someone_else(db, card, event_ids, config):
     try:
         owner = graph.Owner(config, db)
         todo, proof = Side(db, read(evidence), owner), Side(db, read(event_ids), owner)
-        projects = {name.lower() for found in graph.projects_for(db, event_ids).values() for name, probable in found if not probable}
+        projects = {name.lower() for found in graph.projects_for(db, event_ids).values() for name, probable in found if not probable} - new_projects(db, event_ids)
     except (sqlite3.Error, ValueError, TypeError):
         return False  # what can't be read refuses nothing
     if not (todo.ids or todo.names) or not (proof.ids or proof.names or proof.colleagues):
