@@ -788,7 +788,7 @@ def calendars_prompt(config):
     named = ', '.join(dict.fromkeys(names.SERVICES.get(a.get('service'), 'Calendar') + ' (' + (a.get('display_name') or a.get('email') or '') + ')'
                                     if a.get('display_name') or a.get('email') else names.SERVICES.get(a.get('service'), 'Calendar') for a in found))
     return (f"\n- Connected calendars: {named}, synced every few minutes. For the owner's free times, assistant_signals meeting_notes "
-            "args day=<YYYY-MM-DD> lists that day's meetings in the owner's own time; read the days before offering times, unless they are listed for you below. Never ask to "
+            "args day=<YYYY-MM-DD> lists that day's meetings in the owner's own time; read the days before offering times. Never ask to "
             "connect a calendar listed here, also when a direct read fails. A calendar invitation as a final step: its preview lists "
             "the title, day, start and end with time zone, each guest, and whether a Meet link is added.")
 
