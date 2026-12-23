@@ -375,6 +375,6 @@ class ContactShare:
         ensure(db)
         row = db.execute('SELECT info FROM graph_nodes WHERE id=?', (str(node_id or ''),)).fetchone()
         ids = sorted(set(json.loads(row['info'] or '{}').get('identifiers') or ()) | {str(node_id or '')}) if row else [str(node_id or '')]
-        found = db.execute(f"SELECT by_name,group_kind,note,at FROM contact_marks WHERE identifier IN ({','.join('?' * len(ids))}) ORDER BY at DESC LIMIT 1",
-                           ids).fetchone()
+        found = db.execute("SELECT by_name,group_kind,note,at FROM contact_marks WHERE identifier IN (SELECT value FROM json_each(?)) ORDER BY at DESC LIMIT 1",
+                           (json.dumps(ids),)).fetchone()
         return {'by': found['by_name'], 'kind': found['group_kind'], 'note': found['note'], 'at': found['at'][:10]} if found else None
