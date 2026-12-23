@@ -43,6 +43,14 @@ class DaysAhead(unittest.TestCase):
         with patch.object(knowledge, 'held', lambda db, rows, area=None: {r['id'] for r in rows}):
             self.assertNotIn('Budget', self.block(10))
 
+    def test_an_empty_today_only_when_a_time_is_asked(self):
+        self.calendars()
+        self.assertEqual(self.block(10), '')
+        self.assertIn('- Fri 2026-12-11: nothing planned', self.block(10, 11))
+        with self.store.connect() as db:
+            asked = days_ahead.times_named([('Today, Thursday 10 December, at 11:00?', dt.datetime(2026, 12, 10, 8), 1)], NOW.date())
+            self.assertIn('- Thu 2026-12-10: nothing planned', days_ahead.block(db, self.app.config, NOW, BRUSSELS, [NOW.date()], (), None, asked))
+
     def test_several_days_and_a_night(self):
         self.calendars([meeting('c1', 'work-cal', '2026-12-08T23:00:00+00:00', '2026-12-12T23:00:00+00:00', 'Fair', all_day=True, transparency='opaque'),
                         meeting('c2', 'work-cal', '2026-12-14T21:00:00+00:00', '2026-12-15T01:00:00+00:00', 'Release')])

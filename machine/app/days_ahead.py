@@ -231,6 +231,8 @@ def block(db, config, current, tz, days, ids=(), area=None, asked=None):
             at.setdefault((max(a, day), min(b, after)), []).append(' '.join(str(titles.get(i) or 'taken (private)').split())[:TITLE])
         parts = [('all day' if (a, b) == (day, after) else f'{clock(a)}-{clock(b)}') + ' ' + ' / '.join(dict.fromkeys(at[a, b])) for a, b in sorted(at)]
         named = (asked or {}).get(date, {})
+        if not at and not named and date == current.astimezone(tz).date():
+            continue  # an empty today says nothing a draft needs, and runs told it to the other person
         for said in list(named)[:MOST]:
             moment = dt.datetime.combine(date, said, tz)
             sentence, message = named[said]
