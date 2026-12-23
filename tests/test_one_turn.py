@@ -10,6 +10,7 @@ from unittest.mock import patch
 import help_chat
 import meeting_titles
 from machine import chatgpt_plan
+from machine import speed_days
 from machine.app import days_ahead
 import machine.main as machine_main
 import model_direct
@@ -115,6 +116,12 @@ class OneTurn(unittest.TestCase):
         line = next(x for x in log.output if 'preparation run timing' in x)
         self.assertIn('path=handed_over', line)
         self.assertIn(' why=needs_more ', line)
+
+    def test_the_waits_before_a_run_starts_working_are_kept_for_the_speed_of_its_day(self):
+        took = []
+        with patch.object(speed_days, 'note', lambda what, seconds, day=None: took.append(what)):
+            self.do(self.todo())
+        self.assertIn('context', took)
 
     def test_the_turn_never_picks_where_the_draft_goes(self):
         sid = self.todo()

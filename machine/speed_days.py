@@ -18,6 +18,7 @@ import json
 import threading
 
 import load_speed
+from timeutil import clock
 
 LAYER = 0
 DAYS, KEEP_DAYS = 7, 8
@@ -29,7 +30,7 @@ _lock, _waiting = threading.Lock(), collections.defaultdict(list)
 def note(what, seconds, day=None):
     if what in WHAT and isinstance(seconds, (int, float)) and seconds >= 0:
         with _lock:
-            _waiting[day or dt.datetime.now(dt.timezone.utc).date().isoformat(), what].append(float(seconds))
+            _waiting[day or clock().astimezone(dt.timezone.utc).date().isoformat(), what].append(float(seconds))
 
 
 def ensure(db):
