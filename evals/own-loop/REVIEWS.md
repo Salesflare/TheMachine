@@ -544,3 +544,4 @@ What the round above showed: 120 lost asks in both of its first runs. Some becau
 - **60 or 120, without fixes, both rounds:** 60 found 40 of 48 (83 in 100) for 0.077 dollars a run, 120 found 61 of 80 (76 in 100) for 0.055. That is 40% dearer for a difference that may be chance. The size stays.
 - **`review_who_next`:** this round shows neither what it wins nor a cost to go by (C's two runs cost 0.152 and 0.046).
 - **Not measured as planned:** the tokens and seconds between a question and the next save; the first run of E and the third of B to E (no start after 19:50).
+- **After the round (coordinator, 2026-12-23):** 120 stays, no more rounds on this set. The branch with the two questions (`review-right-todo`, last commit 55e4a21da4ecc6e32aa785e6e106b66809d2de99) is deleted.
