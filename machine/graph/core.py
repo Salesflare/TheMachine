@@ -1265,10 +1265,15 @@ def read_counts(db):
     return dict(found)
 
 
+# What counts() asks, as one fixed text; its projects are PAGED's open ones (tests/test_graph.py keeps the two the same)
+SIDEBAR_COUNTS = ("SELECT kind,count(*) FROM graph_nodes WHERE kind IN ('person','org') "
+                  "OR kind='project' AND json_extract(info,'$.closed_at') IS NULL GROUP BY kind")
+
+
 def counts(db):
-    """How many people and organizations the graph knows, and how many projects are open: the sidebar's Graph rows."""
-    found = _node_counts(db)
-    return {'person': found['people'], 'org': found['orgs'], 'project': found['projects']}
+    """How many people and organizations the graph knows, and how many projects are open: the sidebar's Graph rows. By
+    themselves: every status after a graph build asks, and the other lists' counts read each person's details."""
+    return {'person': 0, 'org': 0, 'project': 0, **KEPT.get('sidebar', stamps.stamp(db, ('graph_nodes',)), lambda: dict(db.execute(SIDEBAR_COUNTS).fetchall()))}
 
 
 def _week_ago(db):
@@ -1375,7 +1380,10 @@ def _node_counts(db):
     wheres = [_paged_where(db, n) for n in PAGED]
     args = tuple(a for _, found in wheres for a in found)
     sql = 'SELECT ' + ','.join(f'coalesce(sum(({where})),0)' for where, _ in wheres) + ' FROM graph_nodes'
-    return dict(KEPT.get(('counts', args), stamps.stamp(db, ('graph_nodes',)), lambda: dict(zip(PAGED, db.execute(sql, args).fetchone()))))
+    at = stamps.stamp(db, ('graph_nodes',))
+    found = dict(KEPT.get(('counts', args), at, lambda: dict(zip(PAGED, db.execute(sql, args).fetchone()))))
+    KEPT.get('sidebar', at, lambda: {'person': found['people'], 'org': found['orgs'], 'project': found['projects']})  # counts() needs no pass of its own
+    return found
 
 
 def headline(db, node_id):
@@ -3791,6 +3799,29 @@ def mentions(text, needles):
     return isinstance(text, str) and any(re.search(r'(?<![\w@.])' + re.escape(n) + r'(?![\w@])', text, re.IGNORECASE) for n in needles)
 
 
+PERSON_READ = 2000  # messages judged at a time: a whole store at once took a large Machine's memory
+
+
+def _messages_of(db, owner, gone, after=0):
+    """({message id: its account} of the messages that go with someone deleted, the last id read), those after `after`,
+    a few at a time."""
+    found = {}
+    while _table(db, 'events'):
+        rows = db.execute('SELECT id,kind,metadata,account_id,title,CASE WHEN kind=? THEN body END body FROM events WHERE id>? ORDER BY id LIMIT ?',
+                          (phone_chats.KIND, after, PERSON_READ)).fetchall()
+        if not rows:
+            break
+        for e in rows:
+            try:
+                m = json.loads(e['metadata'])
+            except (TypeError, ValueError):
+                continue
+            if isinstance(m, dict) and from_forgotten(e['kind'], phone_chats.read(e['kind'], m, e['title'], e['body']), owner, gone):
+                found[e['id']] = e['account_id']
+        after = rows[-1]['id']
+    return found, after
+
+
 def delete_person(db, node_id, config, now):
     """Deletes a person permanently: their graph rows, links, aliases and addresses, looked-up details and photo link,
     relationship scores, the messages they sent or that were only between them and the owner, the notes learned about
@@ -3813,21 +3844,16 @@ def delete_person(db, node_id, config, now):
     names |= {r[0] for r in db.execute('SELECT name FROM identity_names WHERE name IS NOT NULL AND identifier IN (%s)' % ','.join('?' * len(ids)), ids)}
     full = {n for n in names if n and plain_name(n)}
     needles = sorted(full | set(emails))
-    forgotten_people.remember(db, set(ids).union(*map(name_keys, names)), now)
+    keys = set(ids).union(*map(name_keys, names))
+    owner = Owner(config or {}, db)
+    # Messages they sent, or only between them and the owner. Every message is opened for that, a minute's work on a
+    # large store: before the first write, so nobody else waits for the database, then what came in meanwhile.
+    origins, last = _messages_of(db, owner, forgotten(db, keys))
+    forgotten_people.remember(db, keys, now)
     gone = forgotten(db)
     fill.forget(db, gone)
-    owner = Owner(config or {}, db)
-    # Messages they sent, or only between them and the owner.
-    dropped, origins = [], {}
-    if _table(db, 'events'):
-        for e in db.execute('SELECT id,kind,metadata,account_id,title,CASE WHEN kind=? THEN body END body FROM events', (phone_chats.KIND,)).fetchall():
-            try:
-                m = json.loads(e['metadata'])
-            except (TypeError, ValueError):
-                continue
-            if isinstance(m, dict) and from_forgotten(e['kind'], phone_chats.read(e['kind'], m, e['title'], e['body']), owner, gone):
-                dropped.append(e['id'])
-                origins[e['id']] = e['account_id']
+    origins.update(_messages_of(db, owner, gone, last)[0])
+    dropped = list(origins)
     found = experience.messages(db, dropped)  # what ties kept run detail to their messages, read before they go
     if dropped and _table(db, 'events'):  # which were private, before their thread's marks go with them (the knowledge export)
         from machine.knowledge import core as knowledge

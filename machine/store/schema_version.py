@@ -76,11 +76,12 @@ MIGRATIONS = {
     53: 'runtime_items, runtime_runs, runtime_calls and model_use: our own engine\'s to-do sessions, its runs, what each call used and one-shot tokens per purpose (machine/store/runtime_items.py, machine/store/model_use.py), new tables, empty',
     54: 'speed_days: how fast this Machine\'s own work went per day, counts and seconds only (machine/speed_days.py), a new table, empty',
     55: 'mail_met and mail_met_left: who the owner wrote to by mail and when each address first wrote, and the messages still to read for it (machine/store/mail_met.py), new tables, filled a little at a time',
+    56: 'kinds_held: which kinds of message each account ever held (machine/store/kinds_held.py), a new table, filled by one read after the first list',
     57: 'graph_who, graph_message, graph_on and their totals: who is on each message, for the Graph\'s builds (machine/graph/lists.py), new tables, filled a little at a time',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '8d14867ada24fead584ee057e1b2d98287da3cfe8b25159d900e02562d329bc1'
+TABLES_DIGEST = '0cd66435e7b425b1d1c7aea624f1471e0dc8040fc982ec28cc249d246a3872f9'
 
 
 def tables_digest(names):

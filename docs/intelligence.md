@@ -379,7 +379,8 @@ time passed.
   hides the older step until reviewed.
 - `begin_analysis` includes up to six projects with new evidence for their next step, held meetings first.
   `finish_analysis` requires `next_steps: [{"project", "next", "why"}]` (an empty `next` clears it), or `stands: true`
-  with a reason. Three unanswered reviews are enough for that version of the evidence. This uses the signal review.
+  with a reason. Three unanswered reviews are enough for that version of the evidence. This uses the signal review:
+  whichever runs next. Only when no review ended for an hour (`steps_gap_seconds`, default 3600) does it start one itself.
 - Adding a project to a board checks open projects on that board by organization, outside people, and calendar
   occurrence, including linked notes. Reuse the returned project ID, or give `separate: true` and `separate_reason`
   for a distinct deal. Existing matches ask the owner to merge or keep both. The owner can undo the merge.

@@ -46,7 +46,7 @@ from machine.graph import fill as graph_fill
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
-from machine.store import action_outcomes, browsing_refs, list_refs, mail_met, mail_spacing, proposals, row_sides, schema_version
+from machine.store import action_outcomes, browsing_refs, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, schema_version
 from machine.search import recall_index
 from machine.store import runtime_items, todo_context, tool_server_use
 from machine.store.views import CARD_TABLES
@@ -727,6 +727,8 @@ class StoreCore:
             db.execute('CREATE INDEX IF NOT EXISTS events_signal_counts ON events(account_id,ingested_at,analyzed_version,version,deferrals) WHERE history=0')
             # and the few of them not checked yet, which nearly every message changes
             db.execute('CREATE INDEX IF NOT EXISTS events_unchecked ON events(account_id,analyzed_version,version,deferrals) WHERE history=0 AND analyzed_version<version')
+            # The backup's journal looks for messages deleted at their source every ten minutes: a pass over every message
+            db.execute('CREATE INDEX IF NOT EXISTS events_deleted ON events(account_id,source_id) WHERE deleted=1')
             # A to-do's decisions: the to-do list and the Done list ask each to-do's latest one, a pass over all decisions each
             db.execute('CREATE INDEX IF NOT EXISTS decisions_suggestion ON decisions(suggestion_id,created_at)')
             db.execute("CREATE INDEX IF NOT EXISTS deliveries_active ON deliveries(status,reminder DESC) WHERE status='queued' OR status='sending' OR status='uncertain'")
@@ -811,6 +813,7 @@ class StoreCore:
             graph_fill.ensure(db)  # who is on each message, for the Graph's builds; filled a little at a time (machine/graph/fill.py)
             list_refs.ensure(db)  # the ids of six JSON lists as rows, with their triggers (every list table is made by now)
             browsing_refs.ensure(db)  # the owner's browsing never stored as evidence or a link (every such table is made by now)
+            kinds_held.ensure(db)  # which kinds each account ever held; filled after the first list (serve.late_indexes)
             mail_met.ensure(db)  # who the owner wrote to and who wrote to them, filled a little at a time (history_step)
             schema_version.ensure(db)  # last, with every table made: user_version and its schema_migrations row
         with self.connect() as db:  # a connection of its own: the guards of a column just made are there
