@@ -18,14 +18,17 @@ any class, so a pickle can't make an object or run code."""
 from __future__ import annotations
 
 import atexit
+import contextlib
 import io
 import logging
+import os
 import pickle
 import signal
 import sqlite3
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 import timeutil
@@ -153,6 +156,37 @@ def call(module, request, what, mark, timeout):
                     (err or b'').decode('utf-8', 'replace').strip().rsplit('\n', 1)[-1].split(':', 1)[0][:80])
         return None
     return out
+
+
+def running(db):
+    """Whether a Do it or a review runs now."""
+    return bool(db.execute("SELECT (SELECT count(*) FROM preparations WHERE status IN ('starting','running'))"
+                           "+(SELECT count(*) FROM review_runs WHERE status IN ('starting','running','recovering'))").fetchone()[0])
+
+
+_answer = threading.Lock()  # a child answers once: its work, or that it gave way
+
+
+def answer(found):
+    """What the child hands back, unless it is giving way."""
+    if not _answer.acquire(blocking=False):
+        threading.Event().wait()  # give_way ends the process
+    sys.stdout.buffer.write(_dumps(found))
+    sys.stdout.buffer.flush()
+
+
+def give_way(path, key, protected):
+    """In a child whose work can wait: as soon as a Do it or a review starts, the child ends with {'gave_way': True}. What it
+    had not committed is as before."""
+    def watch():
+        with contextlib.closing(reading(path, key, protected)) as db:
+            while not running(db):
+                time.sleep(1)
+        if _answer.acquire(blocking=False):
+            sys.stdout.buffer.write(_dumps({'gave_way': True}))
+            sys.stdout.buffer.flush()
+            os._exit(0)
+    threading.Thread(target=watch, name='give-way', daemon=True).start()
 
 
 def reading(path, key, protected):

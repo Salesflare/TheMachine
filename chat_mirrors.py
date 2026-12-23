@@ -61,10 +61,17 @@ def is_mirror_db(path, config=None):
 
 def scrubbed_copy(path, target):
     """A database copied through SQLite for an export or a backup (its -wal included); a Telegram mirror's then
-    without its group asks (telegram_store.without_group_asks), a passing cache that may still name someone deleted."""
+    without its group asks (telegram_store.without_group_asks), a passing cache that may still name someone deleted, and
+    The Machine's own without who is on each message (machine/graph/lists.py), made again from the messages."""
     with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=30)) as source, \
             contextlib.closing(sqlite3.connect(target)) as copy:
         source.backup(copy)  # sealed values stay sealed: no key needed
+        if copy.execute("SELECT 1 FROM sqlite_master WHERE name='graph_lists'").fetchone():
+            from machine.graph import fill  # noqa: PLC0415 - the Graph's code, only for a database that has them
+            copy.execute('PRAGMA journal_mode=OFF')  # a file nobody else has yet
+            copy.execute('PRAGMA secure_delete=ON')  # the emptied pages are zeros, which take no room in a backup
+            fill.empty(copy)
+            copy.commit()
     if store_of(target) is telegram_store:
         telegram_store.without_group_asks(target)
 

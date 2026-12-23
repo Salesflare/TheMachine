@@ -125,17 +125,33 @@ EVENTS_WRITTEN = (
 )
 
 
-def compare(db, same_rows, nodes, links, unnamed_rows):
+EVENTS_COMPARED_SOME = (  # a build that made only the rows of the messages in temp.changed_events, and of every project
+    'CREATE TEMP TABLE gone_graph_events AS SELECT node_id,event_id FROM graph_events g WHERE (event_id IN (SELECT event_id FROM temp.changed_events) '
+    "AND NOT (node_id>='project:' AND node_id<'project;') OR node_id>='project:' AND node_id<'project;') AND NOT EXISTS "
+    '(SELECT 1 FROM temp.staged_graph_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)',
+    EVENTS_COMPARED[1],
+)
+
+
+def compare(db, same_rows, nodes, links, unnamed_rows, some=False):
     """What publish would write ({table: differences}; the staged event links' in temporary tables), found in the build's
     read snapshot: a big Graph's rows are read and compared before the write lock, not under it. It holds for as long as
-    nobody else changed a table (holds)."""
-    for sql in EVENTS_COMPARED:
+    nobody else changed a table (holds). some: only the messages in temp.changed_events were made again."""
+    for sql in EVENTS_COMPARED_SOME if some else EVENTS_COMPARED:
         db.execute(sql)
     return {table: differences(db, table, rows) for table, rows in (('graph_same', same_rows), ('graph_nodes', nodes),
                                                                     ('graph_links', links), ('graph_unnamed', unnamed_rows))}
 
 
 COMPARED = (*TABLES, 'graph_history_events')
+
+
+def found(db, compared):
+    """{table: how many rows a publish of what was compared changes}: counts only, for the daily check (machine/graph/fill.py)."""
+    out = {table: sum(map(len, rows)) for table, rows in compared.items()}
+    for table, gone, new in (('graph_events', 'gone_graph_events', 'new_graph_events'), ('graph_history_events', 'gone_history_events', 'new_history_events')):
+        out[table] = db.execute(f'SELECT (SELECT count(*) FROM temp.{gone})+(SELECT count(*) FROM temp.{new})').fetchone()[0]
+    return {table: n for table, n in out.items() if n}
 
 
 def holds(before, now):

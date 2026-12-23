@@ -42,6 +42,7 @@ from machine.config import LOG
 from machine.sources import browser_history, imessage, obsidian
 from machine.sources.gmail import LATE_DAYS as MAIL_LATE_DAYS, late_line as mail_late_line
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
+from machine.graph import fill as graph_fill
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
@@ -812,6 +813,7 @@ class StoreCore:
             moved = self.move_meeting_transcripts(db)
             if moved:
                 LOG.info('Moved %d meeting transcript(s) out of Notes into Transcript: %s', len(moved), moved)
+            graph_fill.ensure(db)  # who is on each message, for the Graph's builds; filled a little at a time (machine/graph/fill.py)
             list_refs.ensure(db)  # the ids of six JSON lists as rows, with their triggers (every list table is made by now)
             browsing_refs.ensure(db)  # the owner's browsing never stored as evidence or a link (every such table is made by now)
             kinds_held.ensure(db)  # which kinds each account ever held; filled after the first list (serve.late_indexes)

@@ -104,7 +104,7 @@ LEGACY = {  # what a Machine kept before the rule, counted the way the triggers 
 
 def legacy(db):
     """How many references to the owner's browsing the evidence and link tables hold from before the rule."""
-    if not db.execute(_B + ' LIMIT 1').fetchone():
+    if not db.execute(_B).fetchone():  # the first one is enough
         return 0  # no browsing here, so nothing refers to it: each start read every link of every table to find that
     tables = _tables(db)
     from machine.store import proposals  # a kept version's evidence: its own module counts it

@@ -80,11 +80,12 @@ MIGRATIONS = {
     57: "review_given and review_cut: how much of each message a review's answers brought it, and what came back cut (machine/store/review_delivery.py), new tables, empty",
     58: 'review_missed and review_missed_counts: messages a review closed without their full text, and how many (machine/store/review_missed.py), new tables, empty',
     59: 'routine_asks: what a chat did to a routine, ids only (machine/routines/asked.py), a new table, empty',
+    60: 'graph_who, graph_message, graph_on and their totals: who is on each message, for the Graph\'s builds (machine/graph/lists.py), new tables, filled a little at a time',
     61: 'event_counts_saved: how many messages each connection has, as last counted, for the first list after a start (machine/store/event_counts.py), a new table, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'be416935473c1513d1f97f38530931fb4f3e508a2805ff87394ba774002a91f3'
+TABLES_DIGEST = 'c041ef0f821ff885343b6c2d5351380d5fefb1c426cbcbea5c945e89e56c5855'
 
 
 def tables_digest(names):

@@ -9,6 +9,7 @@ The mark: the change counters (machine/stamps.py) of every table a build reads, 
 publish's writes added. While they are all the same, nothing a build reads changed: the graph worker skips its next
 timed build (unchanged, App.graph_build keep). tests/test_graph_skip.py traces a build to keep GRAPH_INPUTS whole."""
 import json
+import logging
 import sqlite3
 
 from machine.graph import core as graph
@@ -34,15 +35,15 @@ def learn_sent(owner, sent_by):
             owner.names |= names - {None, ''}
 
 
-def prepare(db, config, signals, team, now, locked, fence=None, still=None):
+def prepare(db, config, signals, team, now, locked, fence=None, still=None, found=None):
     """The setup, in the build's transaction when locked. Returns (graph.Owner, how far its own writes moved graph_edits:
     the publish fence counts those as the build's own). Its writes are the owner's detected addresses and a cache's
     cleanup, both made again by any build; folding a person into About you, which the owner sees, waits for the publish
     (graph._build_in). fence: graph_edits before the signals were read (before_signals); still: config.json's owner as
     this try read it (setup.build): an edit, a removal or a change there since stops the setup before it writes
-    (Outdated: the build reads them again)."""
+    (Outdated: the build reads them again). found: what the lists have of own_addresses.evidence, without the signals."""
     ours = 0
-    found = own_addresses.evidence(config, signals)
+    found = own_addresses.evidence(config, signals) if found is None else found
     from machine.graph import organizations  # noqa: PLC0415 - a cycle at import time (it imports graph)
     if locked or unusable_profiles(db) or organizations.misfiled(db) or own_addresses.unsaved(  # the counters: before_signals
             db, own_addresses.detect(config, own_addresses.fetched(db, config), found, team)):
@@ -56,7 +57,7 @@ def prepare(db, config, signals, team, now, locked, fence=None, still=None):
         if not locked:
             db.execute('COMMIT')
     owner = graph.Owner(config, db)
-    if locked:  # reads the signals again, as every build once did (tests/test_graph_skip.py compares the two)
+    if locked and signals is not None:  # reads the signals again, as every build once did (tests/test_graph_skip.py compares the two)
         owner.learn(signals)
     else:
         learn_sent(owner, found['sent_by'])
@@ -69,13 +70,13 @@ def prepare(db, config, signals, team, now, locked, fence=None, still=None):
 IDENTITY = ('accounts', 'owner_emails', 'not_owner_emails', 'owner_phones', 'owner_name')
 
 
-def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None, run=None):
+def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None, run=None, lists=True):
     """graph.build's tries: BUILD_TRIES (tries) computed from a read snapshot, then one under the write lock throughout
     (unless lock_last=False: Outdated). The connection carries no authorizer of its own: an unlocked try guards its
     computing with reads_only and lifts it after. saved: config.json's path: each try builds from the owner identities
     it reads there (IDENTITY) and publishes only when they are the same right before its publish, locked or not, so a
     sign-in any writer removed never comes back. run(locked): one try elsewhere (a child of its own, machine/graph/apart.py:
-    it reads config.json itself), None when it can't. The summary's identity: the digest the published try built from."""
+    it reads config.json itself), None when it can't. lists: graph._build's; a try that fails with them is made once more without. The summary's identity: the digest the published try built from."""
     tries = graph.BUILD_TRIES if tries is None else tries
     last = tries + (1 if lock_last or not tries else 0)
     for i in range(last):
@@ -84,8 +85,17 @@ def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None
             if run is not None:
                 return run(locked)
             built_from, digest = owner_config(config, saved)
-            built = graph._build(db, built_from, now, team, kin, locked=locked, history=history,
-                                 still=None if saved is None else lambda: owner_config(config, saved)[1] == digest)
+            one = lambda lists: graph._build(db, built_from, now, team, kin, locked=locked, history=history, lists=lists,
+                                             still=None if saved is None else lambda: owner_config(config, saved)[1] == digest)
+            try:
+                built = one(lists)
+            except graph.Outdated:
+                raise
+            except Exception as error:  # noqa: BLE001 - the lists could not be written (a full disk) or read: rolled back, and the messages say the same
+                if locked or lists is not True:
+                    raise
+                logging.getLogger('personal-assistant').error('graph build with the lists failed, made again from the messages error=%s', type(error).__name__)
+                built = one(False)
             return {**built, 'identity': digest}
         except graph.Outdated:
             if i == last - 1:

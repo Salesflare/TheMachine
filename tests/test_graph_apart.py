@@ -73,12 +73,12 @@ class Apart(unittest.TestCase):
             with self.assertRaises(graph.Outdated):
                 apart.run(self.stores[0], CONFIG, tg.NOW.isoformat(), set(), {}, history=True, lock_last=False)
         with mock.patch.object(graph, 'build', side_effect=graph.Outdated()):  # the child says so, and nothing else
-            self.assertEqual(apart.build(None, {'config': CONFIG, 'now': '', 'team': set(), 'kin': {}, 'history': True, 'lock_last': False}),
+            self.assertEqual(apart.build(None, {'config': CONFIG, 'now': '', 'team': set(), 'kin': {}, 'history': True, 'lock_last': False, 'lists': True}),
                              {'outdated': True})
 
     def test_a_slow_write_in_the_child_is_in_the_servers_log(self):
         request = {'path': str(self.stores[0].path), 'key': getattr(self.stores[0], '_seal_key', None), 'protected': bool(self.stores[0].protected),
-                   'config': CONFIG, 'now': tg.NOW.isoformat(), 'team': set(), 'kin': {}, 'history': True, 'lock_last': True}
+                   'config': CONFIG, 'now': tg.NOW.isoformat(), 'team': set(), 'kin': {}, 'history': True, 'lock_last': True, 'lists': True}
         with mock.patch.object(timing, 'SLOW_WRITE_SECONDS', -1), mock.patch.dict(timing._SLOW_WRITES, clear=True), \
                 self.assertLogs(apart.LOG, 'WARNING'):
             found = apart.work(request)
