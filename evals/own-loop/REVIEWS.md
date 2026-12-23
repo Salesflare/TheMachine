@@ -468,6 +468,14 @@ around a review, not how good it is: the rounds on this page do that. Rehearsed 
 - **Short of its mark:** one-shot calls through our engine, 1 where 3 were asked. Of the three batches meant for it, one was answered with "too many requests" and went to OpenClaw's way at once, and one took the way with lookups.
 - Afterwards the database, settings and notes were as before (checked), and no message of the test was left.
 
+**The two missing one-shot reviews (2026-12-23, 21:14, the app at f3fa1983e, same Machine, model, messages and marks): the count is still short, and one clear ask was missed.**
+
+- **First batch, one-shot through our engine:** ok in 3.1 seconds, 10,064 tokens in and 252 out. All four messages were read and closed once. Of the two that ask something, one got its to-do; a neighbor's
+  question to borrow a ladder ("Let me know if that works for you") got none. This is one call, so it says nothing about how often that happens.
+- **Second batch:** the app gave it to a review with lookups, also in our engine. All four messages right.
+- So over both runs 2 one-shot calls went through our engine on an installed Machine, where 3 were asked.
+- Afterwards the database, settings and notes were as before (checked), and no message of the test was left.
+
 ## The owner's notes next to the messages (flag `review_notes`), fixed on 2026-12-23 before its first run
 
 Neither engine ever opened a note by itself. With the flag the app finds the few lines that look related, by words, and gives them with the messages (`machine/app/review_notes.py`).
