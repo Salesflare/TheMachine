@@ -257,18 +257,18 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
         self.assertEqual(self.rows("SELECT kind FROM error_feed WHERE kind LIKE 'BatchReview.%'"), [])
 
-    def test_bad_news_the_review_calls_handled_brings_the_to_do_back(self):
-        """A last retry that failed was filed as handled ("so the owner needs to follow up"), and could close the to-do."""
-        first = self.commit(message('one', 'Payment failed', 'We try your card again on Tuesday.'))['one']
+    def test_a_failed_payment_the_review_calls_handled_brings_the_to_do_back(self):
+        """The last retry failed: filed as handled ("so the owner needs to follow up"), it could close the to-do that watched it."""
+        first = self.commit(message('one', 'Payment failed', 'We try the card again on Tuesday.'))['one']
         sid = self.store.suggest('watch', 'Watch the payment', 'They try again on Tuesday.', [first])['id']
         with self.store.connect() as db:
             db.execute('UPDATE events SET analyzed_version=version')  # reviewed before
-        ids = self.commit(message('two', 'Payment failed for good', "We won't try again: ask for a new card."))
-        news = {'suggestion_id': sid, 'reason': 'Looks handled: the last try failed', 'event_ids': [ids['two']], 'plan_changed': True}
-        back = {'todos': [{'card_id': sid, 'event_ids': [ids['two']], 'title': 'Ask for a new card', 'body': 'The last try failed.'}]}
-        model = Model({'handled': [{**news, 'left': 'Ask for a new card'}]}, back)
+        failed = {**message('two', 'Payment failed: Acme', 'No automatic retry scheduled.'), 'kind': 'stripe.event', 'metadata': {'type': 'invoice.payment_failed'}}
+        ids = self.commit(failed)
+        model = Model({'handled': [{'suggestion_id': sid, 'reason': 'Looks handled: the last try failed', 'event_ids': [ids['two']], 'plan_changed': True}]},
+                      {'todos': [{'card_id': sid, 'event_ids': [ids['two']], 'title': 'Ask for a new card', 'body': 'The last try failed.'}]})
         self.assertEqual(self.review(model)[0], 'ok')
-        self.assertIn('Not handled: the owner still has a step', model.prompts[1])
+        self.assertIn('settles nothing', model.prompts[1])
         row = self.rows('SELECT status,title,handled_hint FROM suggestions')
         self.assertEqual([(r['status'], r['title'], r['handled_hint']) for r in row], [('pending', 'Ask for a new card', None)])
 
@@ -309,7 +309,7 @@ class BatchedReview(unittest.TestCase):
             return original(name, args, owner_dashboard)
         self.app.action = apply
         self.review(Model({'todos': [{'event_ids': [ids['one']], 'title': 'Sign the order form', 'body': 'Sam asks.'}],
-                           'handled': [{'suggestion_id': 'nope', 'left': None, 'reason': 'Signed', 'event_ids': [ids['one']]}],
+                           'handled': [{'suggestion_id': 'nope', 'reason': 'Signed', 'event_ids': [ids['one']]}],
                            'facts': [{'id': 999999, 'ended': True, 'reason': 'Moved', 'event_ids': [ids['one']]}],
                            'handoffs_taken': [{'ask_id': 'x', 'event_id': ids['one']}]}, {}, {}))
         run = self.run_id()

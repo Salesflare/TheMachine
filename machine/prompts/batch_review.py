@@ -34,7 +34,7 @@ ANSWER = '''{
    "prepare_ahead": false, "owner_step": false, "waiting_on": "...", "project": "...", "org": "...", "done_when": "...",
    "done_check": {"url": "...", "expect": ["..."]}, "bill": {"payee", "invoice", "amount"}, "asks": ["..."], "expires_at": "...", "expires_what": "...", "mail_asks": "...",
    "reopen": false, "separate": false, "based_on": id, "family_with": "node_id", "handoff_to": "email", "newer_checked": [ids]}],
- "handled": [{"suggestion_id": "...", "left": "the owner's next step on it, or null", "reason": "...", "event_ids": [ids], "paid": false, "plan_changed": false, "owner_quote": "..."}],
+ "handled": [{"suggestion_id": "...", "reason": "...", "event_ids": [ids], "paid": false, "plan_changed": false, "owner_quote": "..."}],
  "promises": [{"direction": "mine | theirs", "event_id": id, "who": "...", "what": "...", "due": "YYYY-MM-DD", "owner_step": false, "personal": false,
                "refund": {"amount", "currency", "ref", "contact"}, "owner_quote": "...", "work": false, "company": "..."}
               or {"id": open promise id, "status": "kept | dropped", "due": "...", "reason": "...", "event_ids": [ids]}],

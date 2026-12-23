@@ -77,7 +77,7 @@ class Bills(unittest.TestCase):
 
     def paid(self, sid, event_ids, when=LATER):
         with at(when):
-            return self.app().action('looks_handled', {'suggestion_id': sid, 'paid': True, 'left': None, 'reason': 'Payment received on Nov 10',
+            return self.app().action('looks_handled', {'suggestion_id': sid, 'paid': True, 'reason': 'Payment received on Nov 10',
                                                        'event_ids': event_ids})
 
     def confirmation(self, when=LATER):
@@ -149,7 +149,7 @@ class Bills(unittest.TestCase):
         self.assertEqual(card['status'], 'pending')
         self.assertTrue(card['handled_hint'])
         with self.assertRaisesRegex(ValueError, 'short plain reason'):
-            self.app().action('looks_handled', {'suggestion_id': sid, 'paid': True, 'left': None, 'reason': 'no', 'event_ids': [self.id('us')]})
+            self.app().action('looks_handled', {'suggestion_id': sid, 'paid': True, 'reason': 'no', 'event_ids': [self.id('us')]})
 
 
 class SameBill(unittest.TestCase):
