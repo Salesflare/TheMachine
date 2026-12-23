@@ -38,7 +38,7 @@ async function aiSourceCall(body){try{const r=await fetch('/_machine/ai',{creden
   if(!r.ok)throw Error(r.status===401?'Can’t reach your account right now. Try again.':'Can’t reach your Machine right now. Try again in a moment.');
   const v=await r.json();if(acct.data&&!acct.data.error)acct.data.ai=v}catch(e){errCaught(e);if(body)notice(t(e.message))}aiSourceDraw()}
 // a pick, or Try again after a switch to their own that didn't finish (the account queues it anew)
-const aiPost=async body=>{if(aiSrc.busy)return;aiSrc.busy=true;aiSourceDraw();try{await aiSourceCall(body)}finally{aiSrc.busy=false;aiSourceDraw()}};
-const aiPick=v=>aiPost({source:v});
+const aiSourcePost=async body=>{if(aiSrc.busy)return;aiSrc.busy=true;aiSourceDraw();try{await aiSourceCall(body)}finally{aiSrc.busy=false;aiSourceDraw()}};
+const aiPick=v=>aiSourcePost({source:v});
 $('#settings-model').addEventListener('change',e=>{const i=e.target.closest('input[name="ai-source"]');if(i)aiPick(i.value)});
-$('#settings-model').addEventListener('click',e=>{if(e.target.closest('[data-ai-retry]'))aiPick('own');const o=e.target.closest('[data-ai-over]');if(o)aiPost({source:'over',on:o.dataset.aiOver==='on'})});
+$('#settings-model').addEventListener('click',e=>{if(e.target.closest('[data-ai-retry]'))aiPick('own');const o=e.target.closest('[data-ai-over]');if(o)aiSourcePost({source:'over',on:o.dataset.aiOver==='on'})});
