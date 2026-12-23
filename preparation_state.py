@@ -412,6 +412,14 @@ def slack_parked(db, job_id, ended=False):
                       + (' AND finished_at IS NOT NULL' if ended else ''), (str(job_id),)).fetchone() is not None
 
 
+def waits_for_result(db, job_id):
+    """Whether a run that ends now leaves its to-do without a result: neither saved nor blocked, snoozed, stopped or moved
+    on, no save of it held (held), and not carrying on by itself after Slack's reads. The app gives such a run its retry
+    (preparation_step, which looks at the same three itself); our own engine first tells it so once, in the same run (machine/engine/finish.py)."""
+    row = db.execute('SELECT status FROM preparations WHERE job_id=?', (str(job_id),)).fetchone()
+    return row is not None and row[0] in ('starting', 'running') and not held(db, job_id) and not slack_parked(db, job_id)
+
+
 def note_slack_resume(db, job_id, stamp):
     """The run's blocker waits for its Slack reads since stamp; None: it no longer does (resumed or given up)."""
     db.execute('UPDATE preparation_runs SET slack_resume_at=? WHERE job_id=?', (stamp, str(job_id)))

@@ -544,7 +544,7 @@ class StartMessage(unittest.TestCase):
             self.assertEqual(lines.count(part), 1, part)
         for begin in rules.LINES:
             self.assertEqual(sum(line.startswith(begin) for line in lines), 1, begin)
-        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), whole)
+        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), whole.replace(rules.NOT_HERE[0], ''))  # all but what is told to OpenClaw alone
         less = rules.fitting(whole, {'assistant_signals'})
         self.assertLess(len(less), len(whole) - 5000)
         left_out = [line for line in lines if line and line not in less.split('\n')]
@@ -593,7 +593,7 @@ class RunnerTest(Base):
         self.assertFalse(runner.Runner(self.app(fake, own_loop=False), self.engine).takes(start))
         runs = runner.Runner(self.app(fake), self.engine)
         self.assertFalse(runs.takes({**start, 'kind': 'routine'}))
-        self.assertFalse(runs.takes({**start, 'attachments': [{}]}))
+        self.assertFalse(runs.takes({**start, 'attachments': [{'type': 'image', 'mimeType': 'image/png', 'fileName': 'a.png', 'content': 'AAAA'}]}))  # a model not known to read pictures
         self.assertFalse(runs.takes({**start, 'provider': 'openai', 'model': 'gpt-6.2-sol'}))
         self.assertFalse(runs.takes({'action': 'status', 'job_id': 'e' * 32}))
         self.assertIsNone(route({'openclaw_config': str(self.folder / 'none.json')}))

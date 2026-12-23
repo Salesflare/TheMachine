@@ -17,7 +17,7 @@ const ODD: usize = 4_000; // bytes kept of lines that are no event: an error pag
 pub trait Format: Send + Sync {
     fn url(&self) -> String;
     /// Its headers; the key's are among them.
-    fn headers(&self) -> Vec<(&str, String)>;
+    fn headers(&self, request: &Request) -> Vec<(&str, String)>;
     /// The same bytes for the same start every time, for the provider's prompt cache.
     fn body(&self, request: &Request) -> Value;
     /// Reads one answer.
@@ -53,7 +53,7 @@ impl Streamed {
         let begun = Instant::now();
         let (before, quiet) = self.format.patience(&request);
         let mut call = self.client.post(self.format.url()).header("Content-Type", "application/json").header("Accept", "text/event-stream");
-        for (name, value) in self.format.headers() {
+        for (name, value) in self.format.headers(&request) {
             let mut value = HeaderValue::from_str(&value).map_err(|_| Failed::from("auth_failed"))?; // a key no header can hold
             value.set_sensitive(true);
             call = call.header(name, value);
@@ -152,7 +152,7 @@ mod tests {
         fn url(&self) -> String {
             self.0.clone()
         }
-        fn headers(&self) -> Vec<(&str, String)> {
+        fn headers(&self, _: &Request) -> Vec<(&str, String)> {
             vec![]
         }
         fn body(&self, _: &Request) -> Value {

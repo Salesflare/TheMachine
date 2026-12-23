@@ -13,6 +13,8 @@ LIMIT = 30_000  # characters, the newest ones
 NAMES = {'owner': 'The owner', 'reply': 'You', 'asked': 'You asked', 'stopped': 'You, until the owner pressed Stop'}
 BEFORE = ('(This to-do was worked on before, and only what was said is left of that. Oldest first; look things up again '
           'where you count on them.)')
+PICTURES = ('(Pictures the owner added to earlier messages here are not shown to you now. Where one matters, ask for it again; '
+            'don\'t guess what was in it.)')
 LOST = ('(Your earlier work on this to-do is no longer here: something in it was deleted, or it was long ago. Where the text below '
         'counts on it, look the to-do and its messages up first.)')
 
@@ -32,7 +34,15 @@ def elsewhere(db, session, job, ours):
         return ''
     lines = [f'{NAMES[turn["role"]]}: {turn["text"]}' for turn in run_record.conversation(db, runs[0][1]) if turn['run_id'] in missed and turn['text']]
     text = '\n\n'.join(lines)
-    return f'{BEFORE}\n\n{text if len(text) <= LIMIT else "[…]" + text[-LIMIT:]}' if text else ''
+    before = f'{BEFORE}\n{PICTURES}' if had_pictures(db, runs[0][1]) else BEFORE
+    return f'{before}\n\n{text if len(text) <= LIMIT else "[…]" + text[-LIMIT:]}' if text else ''
+
+
+def had_pictures(db, suggestion):
+    """Whether a message of the owner's in this to-do came with a picture (chat_files.py; not a to-do's own files, which every run hears of)."""
+    return (db.execute('PRAGMA table_info(chat_files)').fetchone() is not None
+            and db.execute("SELECT 1 FROM chat_files WHERE suggestion_id=? AND decision_id IS NOT NULL AND decision_id NOT LIKE 'card:%' AND mime LIKE 'image/%' LIMIT 1",
+                           (suggestion,)).fetchone() is not None)
 
 
 NOT_DONE = '{"error": "Not done: The Machine started again before it. Ask for it again if it is still needed."}'
