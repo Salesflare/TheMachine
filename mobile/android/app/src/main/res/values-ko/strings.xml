@@ -51,4 +51,7 @@
     <string name="record_waiting">연결을 기다리는 중이에요. 자동으로 보내져요.</string>
     <string name="record_sign_in">먼저 앱에서 내 Machine에 로그인하세요.</string>
     <string name="record_discard_failed">이 녹음을 삭제할 수 없어요. 다시 시도해 주세요.</string>
+    <string name="chatgpt_channel">ChatGPT 로그인</string>
+    <string name="chatgpt_waiting">ChatGPT 로그인을 기다리는 중</string>
+    <string name="chatgpt_back">The Machine으로 돌아가기</string>
 </resources>

@@ -88,6 +88,14 @@ The WebView only opens the saved Machine (and, for a hosted Machine, other `*.ap
 rename). Every other link opens in the system browser, except a connection's sign-in (the sheet, above) and, on
 Android, a Gmail link, which opens in the Gmail app when it is installed. Only the app's own start page can change the saved Machine.
 
+## ChatGPT's sign-in
+
+On a self-hosted Machine the owner can sign in with ChatGPT in Settings, Model (docs/credential-broker.md, "Our own sign-in"). OpenAI's page
+comes back only to `127.0.0.1`, which is the phone. So when that page's address leaves for the browser, the app listens on the port in it
+(`SignInAnswer`), for one answer with the state of that address, 5 minutes at most, and gives it to the dashboard as `machinesignin`. On iOS it
+opens in the sign-in sheet; on Android in the browser, with a `shortService` (`SignInForeground`) so Android doesn't freeze the app meanwhile. The app
+keeps and logs nothing: the code is worth nothing without the verifier, which never leaves the Machine.
+
 ## Push
 
 1. The app gets a push token (APNs or FCM) and hands it to the Machine (`www/inject.js`, action `app_push_register`).
@@ -383,7 +391,7 @@ npm run sync      # the Capacitor CLI, pinned, through npx
 **Android** (any OS): JDK 21 and the Android SDK (platform 37). `cd android && ./gradlew :app:assembleDebug :wear:assembleDebug`.
 The Java and Kotlin unit tests (`android/app/src/test`, `android/wear/src/test`) run with
 `./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest`. CI has no Android SDK: it runs only
-the pure classes' tests (`PairingTest`, `UploadHostTest`, `PhoneNotesTest`, `PhoneCallsTest`, `PushTextTest`) with the
+the pure classes' tests (`PairingTest`, `UploadHostTest`, `PhoneNotesTest`, `PhoneCallsTest`, `PushTextTest`, `SignInAnswerTest`) with the
 JDK alone, in `tests/test_mobile_shell.py`; run the rest after changing the app's code. FCM needs
 `android/app/google-services.json` from the Firebase project (not in git); without it the app works without push.
 

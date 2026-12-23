@@ -40,9 +40,11 @@ On a computer of your own, your Machine can offer **Continue with ChatGPT** unde
 
 Your question and the messages needed to answer it go to OpenAI. A question someone in your Family asks never uses this sign-in.
 
-Signing in happens on ChatGPT's own page, in a browser on the computer your Machine runs on. The button only shows there, not on your phone or another computer, and your Machine keeps the sign-in on that computer only. Once you're signed in, you see it and can sign out from any device.
+Signing in happens on ChatGPT's own page. In The Machine's app, on your phone or computer, and on the computer your Machine runs on, you come back signed in by itself. In another browser you copy one address at the end: after you say yes, a page shows that doesn't open. Copy its address and paste it in **Settings**, **Model**.
 
-A ChatGPT Business plan needs one setting first: a global admin opens [this page](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) and sets **Use ChatGPT plan** to **Allowed**. Until then ChatGPT says your organization restricts access. Not the admin? **Copy a note for your admin** has the text to send. Then press **Continue with ChatGPT** again.
+Your Machine keeps the sign-in on its own computer only. Once you're signed in, you see it and can sign out from any device.
+
+A ChatGPT Business plan needs one setting first: a global admin opens [this page](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) and sets **Use ChatGPT plan** to **Allowed**. Until then ChatGPT says your organization restricts access. Not the admin? **Copy a note for them** has the text to send. Then press **Continue with ChatGPT** again.
 
 Once you're signed in, **Also for work it does by itself** is a second choice, off until you turn it on: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.
 
