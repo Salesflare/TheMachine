@@ -147,6 +147,8 @@ def initialize(db):
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_seq INTEGER')
     if 'held_note' not in run_columns:  # what a handed-back save's next run is told to read (sealed: names, ids)
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_note TEXT')
+    if 'words_asked' not in run_columns:  # when its result in words alone was asked about, once (machine/app/words_only.py)
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN words_asked TEXT')
     db.execute('UPDATE preparations SET session_job_id=job_id WHERE session_job_id IS NULL')
     # Preserve pre-upgrade runtime custody. Closed historical rows aren't proof of a live run.
     for job in db.execute('''SELECT * FROM preparations p WHERE status IN ('starting','running')
@@ -357,6 +359,11 @@ def prepared_ahead(db, run):
     kind = basis.get('kind')
     # Work carried on after the owner's snooze is judged by the card's early flag alone, as before its basis was kept
     return (kind == 'ahead' and not basis.get('resumed')) or (bool(run['early']) and kind not in OWNER_ASKED)
+
+
+def claim_words(db, job_id, stamp):
+    """Take the run's one question about its result in words alone (machine/app/words_only.py); False when it was asked."""
+    return db.execute('UPDATE preparation_runs SET words_asked=? WHERE job_id=? AND words_asked IS NULL', (stamp, job_id)).rowcount == 1
 
 
 def note_saved(db, job_id, stamp):

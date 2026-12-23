@@ -400,6 +400,9 @@ class CardActionsApp:
             early=db.execute('SELECT early FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0]
             finishing=confirmed_step(db,args['suggestion_id'],args.get('job_id'))
         wait_fields(args, outcome, turn)
+        if not held:  # it says something was made, and nothing is there (machine/app/words_only.py): back to the run, once
+            why=self.words_only(args,outcome,next_actions.actions(action),turn)
+            if why:raise ValueError(why)
         doable=[a for a in next_actions.actions(action) if doable_now(a)]
         if 'rename' in args and not isinstance(args['rename'],bool):raise ValueError('rename is true or false')
         if args.get('rename') is True and (early or not turn):  # their own title only on their own word, like the dashboard's Rename
