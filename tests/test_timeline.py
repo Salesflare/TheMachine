@@ -4,7 +4,9 @@ they were in; the cards, promises and project moves around them; a source filter
 import unittest
 import json
 from types import SimpleNamespace
+from unittest.mock import patch
 
+from machine.shared_graph import copies
 from machine.shared_graph import core as sg
 from machine.shared_graph.lines import event_key
 
@@ -71,6 +73,28 @@ class Timeline(unittest.TestCase):
         export = next(i for i in found['items'] if i.get('title') == 'Export fails')
         self.assertEqual((export['state'], export['source'], export['source_url']), ('open', 'intercom', 'https://app.intercom.com/a/inbox/w/conversation/101'))
         self.assertEqual(next(i for i in found['items'] if i.get('title') == 'Invoice copy')['state'], 'closed')
+
+    def test_a_message_is_opened_once_for_its_copies_and_again_when_it_changed(self):
+        """Telling copies apart needs what is sealed in every message of the record: a second look, or its next page, opens
+        none of them, and one that changed is opened again."""
+        node, real, opened = 'email:ivy@globex.example', copies.event_key, []
+
+        def counted(kind, *args):
+            opened.append(kind)
+            return real(kind, *args)
+        copies._identities.clear()
+        with patch.object(copies, 'event_key', counted):
+            first = self.timeline(node)
+            self.assertGreater(len(opened), 3)
+            opened.clear()
+            self.assertEqual(self.timeline(node), first)
+            self.assertEqual(opened, [])
+            mails = [i['id'] for i in first['items'] if i['kind'] == 'gmail.message']
+            with self.store.connect() as db:  # two of them turn out to be one message
+                db.execute("""UPDATE events SET metadata=json_set(metadata,'$."message-id"','<same@globex.example>') WHERE id IN (?,?)""", mails[:2])
+            again = [i['id'] for i in self.timeline(node)['items'] if i['kind'] == 'gmail.message']
+        self.assertEqual(opened, ['gmail.message'] * 2)
+        self.assertEqual(again, [i for i in mails if i != min(mails[:2])])
 
     def test_mail_sent_by_address_alone_shows_who_by_the_graphs_name(self):
         self.add(tg.mail(0, 'ivy@globex.example', 'sam@acme.com'))
