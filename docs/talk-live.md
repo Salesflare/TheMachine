@@ -450,7 +450,8 @@ for a ready one why a yes can't do it.
 
 - **Told instead of read.** An event or a status change is said in the owner's own language, so it isn't compared word for
   word. `readback.facts` checks what must have been said before a yes counts: at least half of the title's words, the day,
-  and every guest (by name only when the owner knows that address).
+  the time it starts (`readback.times`: "3 pm", "half vier", "15:00"), when it ends if that isn't after half an hour or an
+  hour, and every guest (by name only when the owner knows that address).
 - **Several at once.** `all` puts a to-do's steps under one question that names each. More than six events are summed up:
   how many, the first and the last with their dates, and everyone invited.
 - **Sent already.** A message that went out is told as sent, to whom and when, whatever list the to-do is on. `read_draft`
