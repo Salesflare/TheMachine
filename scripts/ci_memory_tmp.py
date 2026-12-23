@@ -49,7 +49,7 @@ def main(command, place=PLACE, limit=LIMIT_MB, free=free_mb, pause=2.0):
     folder, peak, over = tempfile.mkdtemp(prefix='tests.', dir=place), 0.0, False
     process = subprocess.Popen(command, env={**os.environ, 'TMPDIR': folder}, start_new_session=True)
 
-    def stop(number, frame):  # a cancelled job: its command goes with it, as without this script
+    def stop(number, frame):  # a job someone stops: its command goes with it, as without this script
         os.killpg(process.pid, signal.SIGTERM)
     before = {name: signal.signal(name, stop) for name in (signal.SIGTERM, signal.SIGINT)}
     try:
