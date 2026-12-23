@@ -146,7 +146,7 @@ class Checked(Settings):
         for name in routes.CHECKED:
             provider, _, family = name.partition(' ')
             with self.subTest(name=name):
-                self.assertIn(f'`{family}' if '-' in family else {'included': 'Included AI', 'azure': 'Azure', 'anthropic': 'Anthropic', 'chatgpt': 'Your ChatGPT plan'}[provider], told)
+                self.assertIn(f'`{family}' if '-' in family else {'included': 'Included AI', 'azure': 'Azure', 'anthropic': 'Anthropic', 'chatgpt': 'Your ChatGPT plan', 'openclaw': 'A ChatGPT sign-in OpenClaw keeps'}[provider], told)
 
     def test_only_those_run_here(self):
         self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})

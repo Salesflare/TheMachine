@@ -215,6 +215,8 @@ class InANetworkOfItsOwn(unittest.TestCase):
     def test_what_an_update_could_break(self):
         if not package():
             self.skipTest('no OpenClaw installed')
+        if (Path.home() / '.local/share/personal-assistant').exists():
+            self.skipTest('a Machine lives here (sealed.sh)')
         if subprocess.run(['unshare', '--map-root-user', '--net', '--mount', 'ip', 'link', 'set', 'lo', 'up'], capture_output=True).returncode:
             self.skipTest('this computer allows no network of its own')
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:

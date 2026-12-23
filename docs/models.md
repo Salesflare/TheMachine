@@ -239,6 +239,7 @@ real calls at its own address (`CHECKED` in `machine/engine/route.py`, each with
 - Models on Azure (OpenAI's Responses format)
 - Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model and OpenClaw has no OpenAI sign-in or key
 - Your ChatGPT plan, when you signed in with ChatGPT in The Machine itself, also for ChatGPT's own web search
+- A ChatGPT sign-in OpenClaw keeps, with `own_loop_through_openclaw` on ([Through OpenClaw](#through-openclaw))
 - Anthropic with an API key
 - Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen` and `gemini-4-helium`
 - OpenRouter: `nvidia/nemotron-3-ultra`
@@ -265,7 +266,7 @@ engine never see a token. No agent, session or tool of OpenClaw's starts, and no
 - **Limits and sign-outs** end a run with the same message as a run in OpenClaw.
 - **Thinking level max** stays with OpenClaw.
 
-Once a Machine's runs, chats and channels have all left OpenClaw, it can run lean: only the sign-in and these calls. `machine/openclaw_lean.py` has the settings (scheduled jobs, memory search and its own web page off, and only the small plugin in `openclaw-plugin/route/`). On a server with 4 GB it took about 900 MB idle, where the whole one takes 1,100 (measured on 2026-12-23), and nothing of a run comes on top. Nothing switches it on by itself.
+Once a Machine's runs, chats and channels have all left OpenClaw, it can run lean: only the sign-in and these calls. `machine/openclaw_lean.py` has the settings (scheduled jobs, memory search and its own web page off, and only the small plugin in `openclaw-plugin/route/`). On a server with 4 GB it took 966 MB five minutes after its start, the whole one 1,388 (measured on 2026-12-23). Nothing switches it on by itself.
 
 ## Model and thinking for chats
 
