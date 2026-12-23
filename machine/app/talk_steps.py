@@ -31,6 +31,11 @@ def many(names):
     return ', '.join(names[:-1]) + ' and ' + names[-1] if len(names) > 1 else ''.join(names)
 
 
+def bare(person):
+    """“Dana <dana@example.com>” as the voice says it: the name alone."""
+    return person.partition('<')[0].strip() or person
+
+
 class TalkSteps:
     def talk_steps(self, sid):
         """This to-do's steps as its buttons show them, numbered: {'step', 'action', 'state': ready, going or sent, 'why':
@@ -103,7 +108,7 @@ class TalkSteps:
         """What a step does, as words for a question: "Send this reply to Dana by email"."""
         kind = action['kind']
         if kind == 'calendar':
-            guests = [re.sub(r'\s*<[^>]*>$', '', x) for x in self.talk_people(action.get('guests') or ())]
+            guests = [bare(x) for x in self.talk_people(action.get('guests') or ())]
             verb = {'create': 'Add', 'update': 'Change', 'delete': 'Delete'}[action['op']]
             text = '%s %s on %s, %s' % (verb, quoted(action['title']), action.get('calendar_name') or 'the calendar', action.get('when') or '')
             return text + (', and invite ' + (many(guests) if len(guests) <= NAMED else '%d people' % len(guests)) if guests else '')
@@ -127,7 +132,7 @@ class TalkSteps:
             return {'title': action['title'], 'days': [int(day[1])] if day else [],
                     **({'time': [clock[0][0][1:], None if usual else clock[1][0][1:]]} if clock[0] and action['op'] != 'delete' and not action.get('all_day') else {}), 'people': self.talk_people(action.get('guests') or ())}
         if action['kind'] == 'linear' and action['op'] in ('state', 'assign'):
-            number = re.search(r'\d+$', str(action.get('identifier') or ''))
+            number = re.search(r'\d{1,9}$', str(action.get('identifier') or ''))
             return {'title': '', 'days': [int(number[0])] if number else [], 'people': [action['assignee']] if action['op'] == 'assign' else []}
         return None
 
@@ -203,7 +208,7 @@ class TalkSteps:
         """Words of the question a yes may repeat: adding events, and who is invited."""
         if not all(a['kind'] == 'calendar' and a['op'] == 'create' for a in steps):
             return ()
-        return (*talk_live.ADD_WORDS, *(re.sub(r'\s*<[^>]*>$', '', x).split()[0] for a in steps for x in self.talk_people(a.get('guests') or ())))
+        return (*talk_live.ADD_WORDS, *(bare(x).split()[0] for a in steps for x in self.talk_people(a.get('guests') or ())))
 
     def talk_question(self, steps, names):
         """One question for these steps together, naming each. Many of one kind on the calendar are summed up: how many,
@@ -213,7 +218,7 @@ class TalkSteps:
             return talk_live.question(a, names[0]) if a['kind'] in talk_live.SEND_KINDS else self.talk_phrase(a) + '?'
         if len(steps) > NAMED and all(a['kind'] == 'calendar' and a['op'] == steps[0]['op'] for a in steps):
             rows = sorted(steps, key=lambda a: str(a.get('start') or ''))
-            guests = list(dict.fromkeys(re.sub(r'\s*<[^>]*>$', '', x) for a in rows for x in self.talk_people(a.get('guests') or ())))
+            guests = list(dict.fromkeys(bare(x) for a in rows for x in self.talk_people(a.get('guests') or ())))
             return '%s these %d events: the first is %s, %s, the last is %s, %s%s?' % (
                 {'create': 'Add', 'update': 'Change', 'delete': 'Delete'}[rows[0]['op']], len(rows), quoted(rows[0]['title']), rows[0].get('when') or '',
                 quoted(rows[-1]['title']), rows[-1].get('when') or '',
