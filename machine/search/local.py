@@ -1,0 +1,44 @@
+"""Search by meaning without a server to set up (`meaning_search` in config.json, off): the `embeddings` block for the small
+program this release names in pins/search-pin.json, once machine/app/search_files.py has fetched and checked it and its model.
+
+The record of what was checked is good for one pin only. After an update that names other files there is no block until those
+are in, so search is by words meanwhile, and going back to an older release finds what that one had."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from machine import feature_flags
+from machine.config import ROOT
+
+FLAG = 'meaning_search'
+PIN = ROOT / 'pins' / 'search-pin.json'
+DIMS = 256
+
+
+def pin():
+    """(what the signed release names, the mark of exactly that)."""
+    text = PIN.read_bytes()
+    return json.loads(text), hashlib.sha256(text).hexdigest()[:16]
+
+
+def folder(config):
+    return Path(config['database']).expanduser().parent / 'search'
+
+
+def record(config, mark):
+    return folder(config) / f'checked-{mark}.json'
+
+
+def settings(config):
+    """{'program', 'file', 'model', 'dims'}, or None: the flag is off, or not everything is here yet."""
+    if not feature_flags.on(config, FLAG) or not config.get('database'):
+        return None
+    try:
+        found = json.loads(record(config, pin()[1]).read_text(encoding='utf-8'))
+        if Path(found['program']).is_file() and Path(found['file']).is_file():
+            return {'program': found['program'], 'file': found['file'], 'model': found['model'], 'dims': DIMS, 'closeness_ranking': True}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
