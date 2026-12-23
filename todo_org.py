@@ -6,7 +6,7 @@ import re
 
 import crm
 import enrichment
-import graph
+from machine.graph import core as graph
 
 
 def card_org(db, value):

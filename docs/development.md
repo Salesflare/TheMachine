@@ -24,8 +24,13 @@ Run the tests with `python3 scripts/test.py` (see [CONTRIBUTING.md](../CONTRIBUT
   after those slots are online. It routes the plan, Linux shards, gate and map job for main and release tag pushes,
   merge groups and manual `own_runner` runs (including `full-run/*`). Reserved slots carry `themachine-ci-main`
   instead of `themachine-ci`, so ordinary PR jobs cannot use them. Priority runs can still wait for each other.
+- A round's pull request (a `batch/` branch) takes any free slot, reserved ones too, and so does the short closing
+  check of every pull request, except from `contrib/`. Both only when the branch is in this repository, never for a
+  fork. GitHub has no priority between waiting jobs and stops no running one, so a merge group or release that comes
+  after a round can wait for the round's shards: up to about 13 minutes for each time they fill the reserved slots.
+  Start a round when no merge or release is waiting.
 - With `CI_PRIORITY_RUNNER` unset, these runs use `CI_PR_RUNNER` or the shared `themachine-ci` labels as before.
-  Ordinary PRs and the nightly run keep using the shared pool; `contrib/` PRs, weekly tests and ordinary manual tests
+  Other PRs and the nightly run keep using the shared pool; `contrib/` PRs, weekly tests and ordinary manual tests
   stay on GitHub's runners. To send both pools to GitHub during an outage, unset `CI_PRIORITY_RUNNER` and set
   `CI_PR_RUNNER` to `"ubuntu-24.04"` (including the quotes).
 

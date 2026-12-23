@@ -20,7 +20,7 @@ def verified(account, headers):
     if len(senders) != 1 or '@' not in senders[0] or service == 'imap' or service != 'outlook' and not results.strip().lower().startswith('mx.google.com;'):
         return False
     domain = senders[0].rpartition('@')[2].lower().rstrip('.')
-    plain = re.sub(r'"(?:[^"\\]|\\.)*"', '', results)  # what a sender can put words in: a quoted part or a comment
+    plain = re.sub(r'"(?:[^"\\]|\\[\s\S]?)*(?:"|\Z)', '', results)  # what a sender can put words in: a quoted part or a comment
     while (cut := re.sub(r'\([^()]*\)', ' ', plain)) != plain:
         plain = cut
     for part in plain.split(';'):

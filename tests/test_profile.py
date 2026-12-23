@@ -4,7 +4,7 @@ import concurrent.futures, contextlib, datetime as dt, importlib.util, io, json,
 from pathlib import Path
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
-import graph
+from machine.graph import core as graph
 import machine.app.profile as machine_app_profile
 import machine.main as machine_main
 import machine.prompts.profile as machine_prompts_profile

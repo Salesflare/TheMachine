@@ -80,7 +80,7 @@ def _has(db, table):
 def forget_events(db, event_ids):
     """Messages that were deleted: their first-pass verdicts and the memory-use lines that a prompt read them go.
     Returns how many rows."""
-    from machine.store import action_effects, action_outcomes, first_pass, runtime_items  # graph.py imports this module, and the store's modules import graph
+    from machine.store import action_effects, action_outcomes, first_pass, runtime_items  # machine/graph/core.py imports this module, and the store's modules import graph
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
     runtime_items.forget(db, run_record.given(db, ids))  # before the rows that say which starts were given them go
     kept = run_record.forget_events(db, ids)  # run_record.py: before the memory-use lines that say which starts read them go

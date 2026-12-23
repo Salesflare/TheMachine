@@ -34,8 +34,8 @@ POINTS = ('model 0', 'events', 'model 1', 'prepare', 'model 2')
 class App:
     """What the runner needs of the app, with every action written to a file as it begins."""
 
-    def __init__(self, folder, slow=0.4):
-        self.folder, self.slow, self.store = Path(folder), slow, self
+    def __init__(self, folder, slow=0.4, purpose=None):
+        self.folder, self.slow, self.store, self.purpose = Path(folder), slow, self, purpose
         self.config = {'own_loop': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder)}
 
     def connect(self):
@@ -55,6 +55,8 @@ class App:
     def action(self, name, args):
         if name == 'preparation_tool_intent':
             return {'active': True}
+        if name == 'run_purpose':
+            return {'purpose': self.purpose}
         if name in ('events', 'prepare'):
             with open(self.folder / 'done', 'a') as file:
                 file.write(name + '\n')
@@ -188,18 +190,55 @@ class Restart(test_own_loop.Base):
         good = runs.route({})
         bad = dataclasses.replace(good, base_url='http://127.0.0.1:9/v1', model='first')
 
-        def after(config, tried, error, background):
-            seen.append(([way.model for way in tried], background))
+        def after(config, tried, error, background, asked):
+            seen.append(([way.model for way in tried], background, asked))
             return good
         with mock.patch.object(runner, 'route', lambda *args: bad), mock.patch.object(runner, 'after', after):
-            runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it', 'background': False})
+            runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it', 'background': False, 'thinking': 'low'})
             self.reach('events')
             engine.proc.kill()
             self.assertEqual(self.wait(runs)['status'], 'ok')
-        self.assertEqual((seen, self.actions()), ([(['first'], False)], ['events', 'prepare']))
+        self.assertEqual((seen, self.actions()), ([(['first'], False, 'low')], ['events', 'prepare']))
         with self.connect() as db:
-            self.assertFalse(runtime_items.run(db, self.job)['background'])
+            kept = runtime_items.run(db, self.job)  # what the app goes by when it starts again itself
+        self.assertEqual((kept['background'], kept['thinking']), (False, 'low'))
         engine.close()
+
+    def test_included_ai_hears_what_a_run_is_for(self):
+        """At its start as the request says; taken up by a new app what that one works out, or nothing: never a guess."""
+        def cut():
+            job = uuid.uuid4().hex
+            with self.connect() as db:
+                runtime_items.open_run(db, job, job, 'preparation', None, None, timeutil.now())
+            runtime_items.Record(self.connect, job, job, timeutil.now).add([{'type': 'message', 'role': 'user', 'text': 'Do it'}])
+            return job
+        heard, fake = [], FakeModel(*[lambda handler, body: heard.append(handler.headers.get('X-Machine-Purpose')) or [says('Saved.')]] * 6)
+        self.app(fake)
+        self.job = uuid.uuid4().hex
+        for request in ({'purpose': 'change'}, {}, {'purpose': 'Words of theirs'}):
+            runs = runner.Runner(App(self.folder), self.engine)
+            runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it', **request})
+            self.wait(runs)
+            self.job = uuid.uuid4().hex
+        for app in (App(self.folder, purpose='draft'), App(self.folder)):
+            self.assertEqual(self.wait(runner.Runner(app, self.engine), cut())['status'], 'ok')
+        broken = App(self.folder)
+        broken.action = mock.Mock(side_effect=OSError('away'))
+        self.assertEqual(self.wait(runner.Runner(broken, self.engine), cut())['status'], 'ok')
+        self.assertEqual(heard, ['change', None, None, 'draft', None, None])
+
+    def test_no_other_provider_hears_it_and_included_ai_does_after_one(self):
+        heard = {'own': [], 'included': []}
+        note_it = lambda name, then: lambda handler, body: heard[name].append(handler.headers.get('X-Machine-Purpose')) or then  # noqa: E731
+        own, included = FakeModel(note_it('own', (401, 'no'))), FakeModel(note_it('included', [says('Saved.')]))
+        self.app(own)
+        self.addCleanup(included.close)
+        runs = runner.Runner(App(self.folder), self.engine)
+        with mock.patch.object(runner, 'route', lambda *args: dataclasses.replace(own.route, provider='mine')), \
+                mock.patch.object(runner, 'after', lambda *args: included.route):
+            runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it', 'purpose': 'do_it'})
+            self.assertEqual(self.wait(runs)['status'], 'ok')
+        self.assertEqual(heard, {'own': [None], 'included': ['do_it']})
 
     def test_an_engine_that_cannot_start_leaves_the_run_to_openclaw(self):
         self.model()
@@ -231,6 +270,7 @@ class Shortened(Restart):
     ('folded'). The run before ended in a save, and that save is never taken for this run's."""
     test_the_engine_is_killed = test_once_only_and_not_after_a_stop_or_long_ago = None
     test_what_cannot_be_kept_ends_the_run = test_an_engine_that_cannot_start_leaves_the_run_to_openclaw = test_another_model_is_kept_when_the_engine_is_killed = None
+    test_included_ai_hears_what_a_run_is_for = test_no_other_provider_hears_it_and_included_ai_does_after_one = None
 
     def begin(self, point):
         self.fresh(point)
@@ -295,6 +335,7 @@ class AppKilled(Restart):
     """The real app, killed while the model thinks, in a lookup, and just before and just after its save is there."""
     test_the_engine_is_killed = test_once_only_and_not_after_a_stop_or_long_ago = None
     test_what_cannot_be_kept_ends_the_run = test_an_engine_that_cannot_start_leaves_the_run_to_openclaw = test_another_model_is_kept_when_the_engine_is_killed = None
+    test_included_ai_hears_what_a_run_is_for = test_no_other_provider_hears_it_and_included_ai_does_after_one = None
 
     def begin(self, point):
         self.fresh(point)

@@ -10,7 +10,7 @@ import time
 import abilities
 import activity
 import chat_model
-import graph
+from machine.graph import core as graph
 from machine import claude_signin, openclaw_cli
 from machine.app import offers
 from machine.config import LOG

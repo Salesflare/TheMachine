@@ -105,7 +105,7 @@ def _named(db, names, allowed, config):
     """{word: [person ids, closest first]} for the telling words in people's names: capitalized, at least
     fact_ties.MIN_WORD letters, not a word of the owner's own name or company, nor what the Machine's tools are called.
     Unlike fact_ties, a first name many people share still counts: the closest NAMED of them are offered."""
-    import graph
+    from machine.graph import core as graph
     owner = graph.Owner(config or {}, None)
     mine = {w.casefold() for w, _ in fact_links.words((config or {}).get('owner_name'))}
     mine |= {d.split('.')[0].casefold() for d in owner.domains} | set(fact_links.tools())
@@ -129,7 +129,7 @@ def _candidates(named, text):
 
 def _close(db, allowed):
     """Family and friends by their role, closest first: candidates for every fact."""
-    import graph
+    from machine.graph import core as graph
     out = []
     for r in db.execute("SELECT id,info FROM graph_nodes WHERE kind='person' AND json_extract(info,'$.role') IS NOT NULL ORDER BY strength DESC"):
         if r['id'] in allowed and graph.personal_relation(json.loads(r['info'] or '{}').get('role')):

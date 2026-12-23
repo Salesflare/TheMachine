@@ -21,7 +21,7 @@ from machine.app.recall import recall  # noqa: E402
 from machine.store import facts  # noqa: E402
 from machine.store import voices  # noqa: E402
 from machine.search import embeddings
-import graph
+from machine.graph import core as graph
 import machine.config as machine_config
 import machine.main as machine_main
 import timeutil

@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from test_assistant import event
-import graph
+from machine.graph import core as graph
 from seams import patch_everywhere  # noqa: E402
 from machine.store.views import DONE_FIRST  # noqa: E402
 import machine.cards as machine_cards

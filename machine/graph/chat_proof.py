@@ -17,14 +17,14 @@ a question only with one of those, and nothing without.
 Anybody can call themselves Sam in a chat and write, or book with, the address of a Sam the owner already deals with. So
 an address the owner was in touch with before (mail both ways, or a meeting) joins only on more than the chat's own word:
 the surname on both (never between a work contact and a personal chat, where a full name is no proof either:
-graph_joins.py), or their company named in the chat by the owner. Else it is a question. A guest's "accepted" is no proof:
+machine/graph/join_keys.py), or their company named in the chat by the owner. Else it is a question. A guest's "accepted" is no proof:
 booking tools set it for whoever is typed in."""
 import collections
 import datetime as dt
 import json
 import re
 
-from graph import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time
+from machine.graph.core import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time
 from mail_senders import address_name, addresses, bulk, owner_sent
 from whatsapp_images import MARK
 import enrichment
@@ -34,7 +34,7 @@ SPACES = ('li', 'wa', 'tg', 'sig', 'x')
 SURE = dt.timedelta(days=7)   # from the owner's link to the meeting, when something besides the first name agrees
 ASK = dt.timedelta(hours=72)  # ... when nothing does, and from a message both ways when there was no link
 LINK = re.compile(r'https?://[^\s<>"\'\])]+', re.I)
-ADDRESS = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+ADDRESS = re.compile(r'(?:(?<![\w.+-])[\w.+-]+|[\w.+-]{1,64})@[\w-]+(?:\.[\w-]+)+')
 # Where booking pages live. A link there is a booking link, and a meeting whose text has one was booked on such a page.
 BOOKING = re.compile(
     r'https?://(?:[\w-]+\.)*(?:calendly\.com|cal\.com|cal\.eu|savvycal\.com|youcanbook\.me|tidycal\.com|zcal\.co|koalendar\.com|'

@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from machine.people import crm_fields
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 import person_summary
 import test_graph as tg

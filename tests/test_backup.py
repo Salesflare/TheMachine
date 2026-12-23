@@ -22,7 +22,7 @@ from unittest.mock import patch
 
 import ai_access
 import backup
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 from machine import backup_watch
 from machine.app import backup_settings, graph_actions

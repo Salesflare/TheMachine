@@ -13,7 +13,7 @@ import uuid
 import chat_files
 import deletion_reach
 from machine.fleet import family_done
-import graph
+from machine.graph import core as graph
 import i18n
 import todo_org
 import locale_prefs

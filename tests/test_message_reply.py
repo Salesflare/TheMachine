@@ -16,7 +16,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import follow_ups
-import graph
+from machine.graph import core as graph
 import imap_mail
 import mail_senders
 import machine.main as machine_main

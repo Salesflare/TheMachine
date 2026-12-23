@@ -552,7 +552,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'preparation_tool_intent': 'preparation_tool_action',
                'preparation_tool_result': 'preparation_tool_action', 'preparation_history': 'preparation_tool_action',
-               'preparation_run_said': 'preparation_tool_action',
+               'preparation_run_said': 'preparation_tool_action', 'run_purpose': 'run_purpose_action',
                'tool_approval_proposal': 'tool_approval_proposal_action',
                'preparation_blocked': 'preparation_blocked_action'}
 
@@ -890,9 +890,11 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if not fast:
                 with self.store.connect() as db:fast=False if chat_model.fast_reset(db,request['session_job_id']) else None
             if fast is not None:request['fast']=fast
+            turn=None if chosen or changing else self.change_turn(job,request,card)  # a Change of a draft, rewritten while the full run's start is put together (one_turn_change.py)
             start=start_message.StartMessage(PROMPT_LIMIT,self.start_tail(job,request))
             start.spans['before']=start.marked-begun  # the card, the confirmed step, the model and the files it carries
             chat=str(job.get('decision_id') or '').startswith('chat-') and request['session_job_id']!=job['job_id'] and not job.get('finish') and not job['ahead'] and not changing
+            request['purpose']=self.run_purpose(job,changing)
             memory=(self.chat_start if chat else self.full_start)(job,request,start,changing)
             if not job.get('finish'):
                 with self.store.connect() as db:
@@ -918,7 +920,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                     if self.owner_preparation_waiting(db):
                         self.yield_ahead(db, job['job_id'])
                         return
-            if self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
+            if turn and self.change_done(job,turn):return  # their Change is in the draft, saved and on record already, or not wanted anymore
+            if not turn and self.one_turn(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
             if self.open_draft_ended(job):return  # written on opening, or not at all (draft_on_open.py)
         built=time.monotonic()
         result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)
@@ -1229,7 +1232,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             raise OwnerError('No preparation')
         running = job['status'] in ('starting', 'running')
         draft = self.one_turn_draft(job['job_id']) if running else ''
-        if draft or running and open_drafts.mine(job['decision_id']):  # written as they opened it: that is all it does
+        if draft or running and (open_drafts.mine(job['decision_id']) or job['job_id'] in self.change_turns):  # written as they opened it: that is all it does
             steps = [{'title': PREPARING_DRAFT, 'at': None}]
         elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
             steps[-1] = {'title': PREPARING_THINKING, 'at': None}
@@ -1291,6 +1294,32 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         loop=self.own_loop()
         return loop.tool_names(request) if loop and loop.takes({**request,'action':'start'}) else None
 
+    def run_purpose(self, job, changing=''):
+        """What a to-do's run is for, one word, counted with its model calls on Included AI (openclaw-plugin/purpose.ts): `draft`
+        (prepared ahead), `change` (the owner's words on a to-do with a draft), `chat` (their words on another), else `do_it`. One that carries on (after a wait, a snooze or Try again) is for what it carries on."""
+        if job.get('ahead'):return 'draft'
+        with self.store.connect() as db:
+            ref=str(job.get('decision_id') or '')
+            own=db.execute('SELECT rowid,choice,created_at FROM decisions WHERE id=?',(ref,)).fetchone()
+            snoozed=ref.startswith(action_basis.SNOOZE_RESUMED)  # its id says when, and it has no row
+            if snoozed or own and own['choice'] in ('continue','retry'):
+                own=db.execute("""SELECT choice FROM decisions WHERE suggestion_id=? AND choice IN ('accept','other','prepare_ahead') AND (created_at,rowid)<(?,?)
+                    ORDER BY created_at DESC,rowid DESC LIMIT 1""",(job['suggestion_id'],*((ref[len(action_basis.SNOOZE_RESUMED):],0) if snoozed else (own['created_at'],own['rowid'])))).fetchone()
+            words=own and own['choice']=='other'
+            row=db.execute('SELECT next_action FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
+        if not (words or changing):return 'do_it'
+        drafted=next_actions.actions(row['next_action']) if row and row['next_action'] else []
+        return 'change' if changing or any(str(a.get('body') or '').strip() for a in drafted) else 'chat'
+
+    def run_purpose_action(self, name, args, owner_dashboard=False):
+        """What a run is for, for the count of its model calls (openclaw-plugin/purpose.ts): as its start said, after a restart worked out again. None when the app doesn't know the run."""
+        job_id=str(args.get('job_id') or '')
+        known=self.__dict__.get('run_purposes',{}).get(job_id)
+        if known:return {'purpose':known}
+        with self.store.connect() as db:
+            job=db.execute('SELECT p.*,s.early AS ahead FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.job_id=?',(job_id,)).fetchone()
+        return {'purpose':self.run_purpose(dict(job),self.follow_up_change_note(dict(job))) if job else None}
+
     def preparation_gateway(self, request):
         """One call to preparation-run.mjs. A start sends exactly what the first start under its run id sent
         (preparation_state.same_start), with fresh, private browsing context outside its stored message."""
@@ -1311,6 +1340,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if start_message.too_long(sent.get('message'),PROMPT_LIMIT):  # the runner would refuse it on every retry
                 LOG.error('start refused kind=%s error=prompt_too_long chars=%s limit=%s',request.get('kind') or 'preparation',len(sent['message']),PROMPT_LIMIT)
                 return {'run_id':request['job_id'],'status':'error','error':'prompt_too_long','error_phase':'runtime'}
+        if sent.get('action')=='start' and sent.get('purpose'):
+            purposes=self.__dict__.setdefault('run_purposes',{})
+            purposes[sent['job_id']]=sent['purpose']
+            for old in list(purposes)[:-200]:purposes.pop(old,None)
         payload={k:v for k,v in sent.items() if not k.startswith('_')}
         if browsing_for and sent.get('action') == 'start' and sent.get('kind', 'preparation') == 'preparation':
             try:
@@ -1386,6 +1419,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             except Exception as error:loop_failed(LOG,'ranked drafts ahead',error)
             try:self.preparation_step()
             except Exception as error:loop_failed(LOG,'preparation',error)
+            try:self.change_lessons()  # what a Change done in one turn teaches, when that isn't kept yet (one_turn_change.py)
+            except Exception as error:loop_failed(LOG,'change lessons',error)
             try:self.release_finished_browser_lease()
             except Exception as error:LOG.error('browser lease error=%s',type(error).__name__)
             try:self.flag_browser_waits()

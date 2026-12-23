@@ -11,7 +11,7 @@ from unittest.mock import patch
 from pinned import pinned
 from seams import patch_everywhere  # noqa: E402
 import datetime as dt
-import graph
+from machine.graph import core as graph
 import machine.actions as machine_actions
 import machine.delivery.deliver as machine_delivery_deliver
 import machine.delivery.telegram as machine_delivery_telegram
@@ -372,7 +372,7 @@ class NewCard(unittest.TestCase):
 
     def test_an_address_in_its_words_places_it_where_the_graph_has_that_person(self):
         # The person is found by the address the Graph holds for them (from their messages, or one the owner added in
-        # Edit), stored as graph.py stores it: identifiers, and info.emails as {'value', 'by'}
+        # Edit), stored as machine/graph/core.py stores it: identifiers, and info.emails as {'value', 'by'}
         from machine.app.new_cards import owner_card_area
         with self.store.connect() as db:
             db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,?,?,?),(?,?,?,?,?,?)",

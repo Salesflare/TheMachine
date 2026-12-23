@@ -25,7 +25,7 @@ from machine.app.recall import recall  # noqa: E402
 from machine.export import knowledge  # noqa: E402
 from machine.store.facts import AI_FACTS_HEAD, suggestion_scope  # noqa: E402
 from machine.search import embeddings
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 import machine.store.facts as machine_store_facts
 import timeutil

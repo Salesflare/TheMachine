@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def replay(case, owner_email, after):
-    import graph
+    from machine.graph import core as graph
     import machine.main as machine_main
     from machine.projects import spread as project_spread
     base = dt.datetime(2026, 9, 1, 9, tzinfo=dt.timezone.utc)

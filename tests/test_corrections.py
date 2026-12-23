@@ -15,7 +15,7 @@ import machine.main as machine_main
 import timeutil
 
 import corrections
-import graph
+from machine.graph import core as graph
 import learning_loop
 
 ROOT = Path(__file__).resolve().parent.parent

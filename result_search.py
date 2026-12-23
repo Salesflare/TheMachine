@@ -271,7 +271,7 @@ def whole(db, file_id):
 
 def side_of(row, accounts):
     """Work or personal for a to-do row (account_ids, area), as a connected AI judges a to-do (AiApp.ai_card_area)."""
-    import graph  # noqa: PLC0415
+    from machine.graph import core as graph  # noqa: PLC0415
     if row['area'] == 'personal':
         return 'personal'
     ids = set(_account_ids(row['account_ids']))
@@ -427,7 +427,7 @@ def _ai_gate(app, db, connection, area):
     given kept private (share_private) or on a project the team doesn't see (graph.hidden_project_ids: picked by hand
     or its messages'); and none of the to-do's or the run's messages kept from it (ai_experience.Rules.hidden, as
     get_todo's sources) or on such a project."""
-    import graph  # noqa: PLC0415
+    from machine.graph import core as graph  # noqa: PLC0415
     from machine import todo_states  # noqa: PLC0415
     if not connection.get('messages'):
         return None

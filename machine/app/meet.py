@@ -11,7 +11,7 @@ import re
 import threading
 
 from machine.sending import calendar_writes
-import graph
+from machine.graph import core as graph
 import i18n
 from machine.fleet import meet
 import meet_link

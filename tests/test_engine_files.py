@@ -3,6 +3,7 @@ gate's refusals on the very path that is opened."""
 import contextlib
 import json
 import os
+import re
 import secrets
 import shutil
 import sqlite3
@@ -22,8 +23,19 @@ import follow_ups  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import commands, files, policy  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
+from machine.engine import kinds  # noqa: E402
+from machine.engine.route import Route  # noqa: E402
+from machine.engine.tools import documents, file_work  # noqa: E402
+import office_fixtures  # noqa: E402
 from test_engine_commands import manager  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
+from test_file_text import pdf, stream, two_pages  # noqa: E402
+
+PNG = b'\x89PNG\r\n\x1a\n made up'
+# What each kind's start and instructions are written in; a new kind adds its own here
+PROMPTS = {'preparation': ('PREPARATION.md', 'chat_files.py', 'follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py'),
+           'profile': ('machine/prompts/profile.py', 'machine/prompts/review.py')}
+TOLD_TO_READ = re.compile(r'(?i)\bread (?:the file|it by its path|by path|documents with your tools)|`saved`')
 
 
 class Files(Case):
@@ -96,12 +108,69 @@ class Files(Case):
         self.put('data.bin', b'a\0b')
         self.put('empty', '')
         os.mkfifo(self.work / 'pipe')
-        for path, words in (('notes/b.md', f'{self.work}/notes: list it'), ('no/such/x', f'is {self.work}: list it'), ('notes', 'is a folder'), ('pic.png', 'an image (png)'),
+        for path, words in (('notes/b.md', f'{self.work}/notes: list it'), ('no/such/x', f'is {self.work}: list it'), ('notes', 'is a folder'), ('pic.png', 'is a picture (png), and this model can\'t be shown one'),
                             ('data.bin', 'not text'), ('pipe', 'not an ordinary file'), ('empty', '(empty)')):
             self.assertIn(words, self.ask('read', path=path), path)
         self.assertIn('Give path', self.ask('read'))
         self.assertIn('is a file', self.ask('ls', path='notes/a.md'))
         self.assertIn('offset is a whole number', self.ask('read', path='empty', offset='2'))
+
+    def test_documents_as_text(self):
+        self.put('invoice.pdf', two_pages(compress=True))
+        self.put('no-name', two_pages())
+        self.put('terms.docx', office_fixtures.word([('Heading1', 'Terms'), ('', 'Payment within 30 days.')]))
+        self.put('Prices.XLSX', office_fixtures.workbook({'Prices': [['Item', 'Price'], ['Blue widget', 42.5]], 'Old': [['Item'], ['Lamp']]}))
+        self.put('deck.pptx', office_fixtures.deck([['Pricing', 'The Pro tier costs 49'], ['Timeline', 'Ship in March']]))
+        for name in ('invoice.pdf', 'no-name'):  # a PDF is known by its first bytes
+            said = self.ask('read', path=name)
+            self.assertLess(said.index('[Page 1]\nInvoice 4471'), said.index('[Page 2]\nPlease pay by 20 November 2026.'))
+        self.assertEqual(self.ask('read', path='terms.docx'), 'Terms\nPayment within 30 days.')
+        self.assertEqual(self.ask('read', path='Prices.XLSX'), '[Sheet Prices]\n1: Item | Price\n2: Blue widget | 42.5\n[Sheet Old]\n1: Item\n2: Lamp')
+        self.assertEqual(self.ask('read', path='deck.pptx'), '[Slide 1]\nPricing\nThe Pro tier costs 49\n[Slide 2]\nTimeline\nShip in March')
+        self.assertEqual(self.ask('read', path='deck.pptx', offset=4, limit=1), '[Slide 2]\n\n[Lines 4 to 4; the rest: offset=5]')
+
+    def test_a_scan_a_broken_and_a_huge_document(self):
+        self.put('scan.pdf', pdf([b'<</Type/Catalog/Pages 2 0 R>>', b'<</Type/Pages/Kids[3 0 R]/Count 1>>', b'<</Type/Page/Parent 2 0 R/Contents 4 0 R>>', stream(b'q 600 0 0 800 0 0 cm /Im0 Do Q')]))
+        self.put('broken.docx', b'PK\x03\x04 not a zip')
+        for name, what in (('scan.pdf', 'PDF'), ('broken.docx', 'Word file')):
+            said = self.ask('read', path=name)
+            self.assertIn(f'No text could be read from {self.work / name} ({what}', said)
+            self.assertIn("don't guess", said)
+        with mock.patch.object(file_work, 'WHOLE', 20), mock.patch.object(files, '_elsewhere', lambda full: False):
+            self.assertIn('too big for read', self.ask('read', path='scan.pdf'))
+        self.put('long.docx', office_fixtures.word([('', 'A made-up line of a long file. ' * 20)] * 120))
+        said = self.ask('read', path='long.docx')
+        last = self.ask('read', path='long.docx', offset=int(said.rpartition('offset=')[2].rstrip(']')))
+        self.assertTrue(last.endswith('[This file may go on: read stops here in a file this long.]'), last[-200:])
+
+    def test_a_picture_for_a_model_that_sees(self):
+        path = self.put('photo.png', PNG)
+        see = lambda way, config=None: tools.call(run_of('preparation', tools=('read',), way=way, config=config), 'c', 'read', '{"path": "photo.png"}')  # noqa: E731
+        claude = Route('https://api.anthropic.com/v1', 'k', 'claude-opus-5-6', 'anthropic', api='messages')
+        said = see(claude)
+        self.assertEqual((said, said.image, documents.url(said.image)[:22]), (f'The picture {path} (png) is with this answer.', PNG, 'data:image/png;base64,'))
+        included = Route('https://cloud.example/ai/v1', 'k', 'gpt-6-luna', 'included')
+        with mock.patch.object(documents.models, 'takes_images', lambda config, ref: ref == 'included/gpt-6-luna'):
+            self.assertEqual(see(included).image, PNG)
+        for blind in (None, included, Route('http://127.0.0.1:11434', '', 'x', 'ollama', api='ollama'), Route('https://chatgpt.com/x', 'k', 'gpt-6-sol', 'openai', api='chatgpt')):
+            said = see(blind)
+            self.assertIn("this model can't be shown one", said)
+            self.assertIsNone(getattr(said, 'image', None))
+        with mock.patch.object(documents, 'PICTURE', 5):
+            self.assertIn('up to', see(claude))
+        run = run_of('preparation', tools=('read',), way=claude)
+        with mock.patch.object(documents, 'PICTURES', 2 * len(PNG)):
+            got = [getattr(tools.call(run, 'c', 'read', '{"path": "photo.png"}'), 'image', None) for _ in range(3)]
+        self.assertEqual(got, [PNG, PNG, None])
+
+    def test_a_kind_told_to_read_a_file_has_read(self):
+        with_a_start = {name: kind for name, kind in kinds.KINDS.items() if kind.session}
+        self.assertEqual(set(PROMPTS), set(with_a_start), 'say in PROMPTS what the new kind is told with')
+        for name, kind in with_a_start.items():
+            told = [file for file in {*PROMPTS[name], *(p for p in kind.parts if p != 'USER.md')} if TOLD_TO_READ.search((ROOT / file).read_text(encoding='utf-8'))]
+            self.assertTrue('read' in kind.tools or not told, f'{name} has no `read` but is told to read files in {told}')
+        self.assertTrue(TOLD_TO_READ.search((ROOT / 'chat_files.py').read_text(encoding='utf-8')))
+        self.assertTrue(TOLD_TO_READ.search((ROOT / 'PREPARATION.md').read_text(encoding='utf-8')))
 
     def test_a_folder_in_parts(self):
         for n in range(files.NAMES + 3):

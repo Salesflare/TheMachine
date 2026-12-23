@@ -4,7 +4,7 @@ A publish read the same rows every five minutes (every shared thread, the people
 megabytes and seconds a round on a big mailbox) to find that little or nothing had changed. Now:
 
 - Nothing it reads changed since a round that sent everything: the same records and threads would go, so it reads
-  nothing and sends nothing. What it reads is what its last collect read (shared_graph_apart.reading), by the change
+  nothing and sends nothing. What it reads is what its last collect read (machine.shared_graph.apart.reading), by the change
   counters of those tables (machine/stamps.py); events, graph_nodes and graph_links by narrower ones that count only
   what a publish reads of them (not the review's bookkeeping on each message, nor a graph build's rewrite of every
   person's and link's strength). The digest also holds what the round hands the collect (accounts, keys, grants, what
@@ -24,7 +24,7 @@ import sqlite3
 import time
 
 from machine import stamps
-import shared_graph_apart as apart
+from machine.shared_graph import apart
 import timeutil
 
 PUBLISH_EVERY = 1800  # seconds: the read-and-publish part of a round (publish), unless forced or choices() moved
@@ -94,7 +94,7 @@ def watch_reads(db, counters):
 def collect(box, fleet, request, round_, state, due):
     """(the collect's answer as graph_publish uses it, what to keep once the round sent everything (kept()) or None), or
     (None, None) when nothing it reads changed since a round that did: then there is nothing to send. request: the
-    collect's arguments (shared_graph_apart.collect); round_: what else of the round goes into what is sent (order: the
+    collect's arguments (machine.shared_graph.apart.collect); round_: what else of the round goes into what is sent (order: the
     grants and who has each, to, kv, learned: the team learnings); state: graph_out's; due: the daily snapshot goes this
     round (read in full)."""
     from machine.shared_graph import core as sg
@@ -118,7 +118,7 @@ def collect(box, fleet, request, round_, state, due):
             found = rescored(db, last['found'], last['top'], request['secret'])
         top = last['top']
     if found is None:
-        # The reads themselves in a process of their own (shared_graph_apart.py): page requests don't wait on them
+        # The reads themselves in a process of their own (machine/shared_graph/apart.py): page requests don't wait on them
         try:
             found = apart.run(getattr(box.connect, '__self__', None), request['scope'], request['keys'], request['secret'],
                               request['kept'], request['grants'], reads=True)
@@ -144,7 +144,7 @@ def choices(box, db, fleet):
     projects and their messages, the connections that feed the Fleet), who is the owner's own life (Personal, Family,
     Friends), the company's and the owner's addresses, and the threads that went and are now kept back (the owner's Only
     you, or the review's call no longer client). (a digest of all of it, the tags of those threads)."""
-    import graph
+    from machine.graph import core as graph
     from machine.shared_graph import core as sg
     secret = box.graph_secret()
     went = {r[0] for r in db.execute("SELECT key FROM share_out WHERE fleet=? AND kind='thread'", (fleet,))}

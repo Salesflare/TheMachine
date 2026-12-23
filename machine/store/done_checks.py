@@ -51,7 +51,7 @@ RETRY = dt.timedelta(hours=1)     # a page that couldn't be read is read again a
 HOLD = dt.timedelta(hours=6)      # return_waiting waits for a check at most this long past its time
 PREFIX = 'done-check:'            # its chat lines (decisions), shown by card_chat
 VERIFIED = outcomes.VERIFIED       # the close a page check made (its decision id)
-URLS = re.compile(r'(?i)\b(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/[^\s"\'<>()\[\]]*)?')
+URLS = re.compile(r'(?i)\b(?:https?://)?(?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,}(?:/[^\s"\'<>()\[\]]*)?')
 
 
 def _load(text):

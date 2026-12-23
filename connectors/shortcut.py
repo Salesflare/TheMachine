@@ -29,6 +29,7 @@ import urllib.request
 
 import i18n
 import locale_prefs
+from machine.text import without_tags
 
 KINDS = {'shortcut.move': 'Shortcut'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in
@@ -113,7 +114,7 @@ def timestamp(value, helpers):
 
 
 def plain(value):
-    value = html.unescape(re.sub(r'<[^>]*>', '', str(value or '')))
+    value = html.unescape(without_tags(value, ''))
     return re.sub(r'(?i)\b(password|passcode|one[- ]time code|verification code|otp)\s*[:=]\s*\S+',
                   r'\1: [omitted]', value)
 

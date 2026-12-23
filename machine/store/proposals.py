@@ -90,10 +90,10 @@ def keep_out(db, name, kinds_in):
                f'WHEN (SELECT kind FROM events WHERE id=new.event_id) IN {kinds_in} BEGIN SELECT RAISE(IGNORE); END')
 
 
-def evidence_on(db, kinds):
-    """How many evidence rows rest on a message of these kinds (browsing_refs.legacy: counted, never changed)."""
-    return db.execute('SELECT count(*) FROM proposal_evidence WHERE event_id IN (SELECT id FROM events WHERE kind IN '
-                      '(SELECT value FROM json_each(?)))', (json.dumps(list(kinds)),)).fetchone()[0]
+def evidence_on(db, kinds_in):
+    """How many evidence rows rest on a message of these kinds (kinds_in as for keep_out; browsing_refs.legacy: counted,
+    never changed)."""
+    return db.execute(f'SELECT count(*) FROM proposal_evidence WHERE event_id IN (SELECT id FROM events WHERE kind IN {kinds_in})').fetchone()[0]
 
 
 def on(db):

@@ -39,6 +39,7 @@ import email.utils
 import hashlib
 import logging
 import http.client
+import itertools
 import portable
 import json
 import mail_grants
@@ -804,18 +805,33 @@ def _content_type(node):
         return kind if re.fullmatch(r'[a-z0-9!#$&^_.+-]+/[a-z0-9!#$&^_.+-]+', kind) else 'text/plain'
 
 
+HOLDER = re.compile(rb'(?im)^(content-type:\s{0,9})(?:multipart|message)/')
+HOLDERS_READ = 100  # parts that hold other parts, read in a mail nested too deep to read whole
+FORWARDS_WHOLE = 10  # attached mails inside each other that are kept as a file too
+
+
 def payload(mime):
+    """_payload, or for a mail nested deeper than Python can follow (a mail loop's bounces) its first HOLDERS_READ levels."""
+    try:
+        return _payload(mime)
+    except RecursionError:
+        seen = itertools.count(1)
+        return _payload(HOLDER.sub(lambda m: m[0] if next(seen) <= HOLDERS_READ else m[1] + b'application/', mime))
+
+
+def _payload(mime):
     """A MIME message as Gmail's "full" payload: headers, parts, and each part's decoded body (base64url). Text parts
     are UTF-8, whatever charset they came in. A header Python can't parse never costs the message (_header)."""
-    def part(node, part_id):
+    def part(node, part_id, forwards=0):
         kind = _content_type(node)
         out = {'partId': part_id, 'mimeType': kind, 'filename': _quietly(node.get_filename, None) or '',
                'headers': [{'name': k, 'value': _header(k, v)} for k, v in node.raw_items()]}
         if node.is_multipart():
             children = node.get_payload()
-            whole = (_quietly(lambda: children[0].as_bytes(), b'') or b'') if kind == 'message/rfc822' else b''  # an attached mail is a file too
+            forwards += kind == 'message/rfc822'
+            whole = (_quietly(lambda: children[0].as_bytes(), b'') or b'') if kind == 'message/rfc822' and forwards <= FORWARDS_WHOLE else b''  # an attached mail is a file too
             out['body'] = {'size': len(whole), **({'data': base64.urlsafe_b64encode(whole).decode().rstrip('=')} if whole else {})}
-            out['parts'] = [part(child, f'{part_id}.{i}' if part_id else str(i)) for i, child in enumerate(children)]
+            out['parts'] = [part(child, f'{part_id}.{i}' if part_id else str(i), forwards) for i, child in enumerate(children)]
             return out
         try:
             if kind.startswith('text/'):

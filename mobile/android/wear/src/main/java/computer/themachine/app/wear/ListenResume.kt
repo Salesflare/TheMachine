@@ -92,7 +92,10 @@ object ListenResume {
     }
 }
 
-/** An app update or a restart of the watch: Listen all day is offered back when the owner left it on (ListenResume). */
+/**
+ * An app update or a restart of the watch: fresh to-dos for the face and the tiles, without opening the app, and Listen
+ * all day is offered back when the owner left it on (ListenResume).
+ */
 class ListenRestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val why = when (intent.action) {
@@ -100,6 +103,8 @@ class ListenRestartReceiver : BroadcastReceiver() {
             Intent.ACTION_BOOT_COMPLETED -> ListenResume.Why.RESTART
             else -> return
         }
+        PhoneBridge.retryWhileAsleep(context, asleep = false) // a fresh start: a sleeping face retries after a minute again
+        PhoneBridge.checkConnectionAndSync(context)
         ListenResume.offer(context, why)
     }
 }

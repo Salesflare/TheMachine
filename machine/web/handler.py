@@ -28,8 +28,8 @@ from machine.people import crm_import
 from machine.search import embeddings
 import enrichment
 from machine.fleet import core as fleet
-import graph
-import graph_updates
+from machine.graph import core as graph
+from machine.graph import updates as graph_updates
 import i18n
 import locale_prefs
 from machine.setup import login_import
@@ -113,6 +113,9 @@ PAGE_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 's
 
 
 # What the dashboard says when an action fails on something other than a ValueError (which says what to do itself)
+# What an open page posts by itself: no decision of the owner's, so the next status needn't wait for a build begun after it
+# (StatusApp.status_written). Its error and speed reports aren't in the status at all (views.STATUS_QUIET).
+PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed')
 ACTION_FAILED = 'That didn’t go through. Reload the page and try again.'
 
 
@@ -942,7 +945,7 @@ def make_handler(app):
                         found['org_countries'] = crm.countries_in_use(db)  # the Organizations filter's Country
                         found['describe'] = app.can_describe()  # the search field also takes a description (graph_describe)
                         found['currency'] = app.currency()  # project values are in it
-                        try:  # what The Machine updated today: the quiet line on top of each list (graph_updates.py)
+                        try:  # what The Machine updated today: the quiet line on top of each list (machine/graph/updates.py)
                             found['updated_today'] = graph_updates.today(db)
                         except (sqlite3.Error, ValueError) as error:
                             LOG.info('updated today error=%s', type(error).__name__)
@@ -1572,7 +1575,7 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                marks_status = dashboard and request['action'] not in ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched')  # neither is an owner's change
+                marks_status = dashboard and request['action'] not in PAGES_OWN
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written()
                 try:

@@ -500,7 +500,7 @@ def direct(config, picked=True):
     """The way to OpenAI's transcription with the owner's own key, straight from here (`own_loop`, machine/engine/hearing.py),
     or None: then OpenClaw does it, as it does for a ChatGPT sign-in and for whoever set up sound there. picked: the owner
     chose OpenAI for this. Else only while their main model is OpenAI's: the one case where OpenClaw surely sends a clip to
-    OpenAI too."""
+    OpenAI too. The same for Azure's, where the owner listed a model for it (OpenClaw has no sound there)."""
     if not feature_flags.on(config, 'own_loop'):
         return None
     from machine.engine import hearing, route  # here: only with the flag
@@ -508,10 +508,10 @@ def direct(config, picked=True):
     media = (found.get('tools') or {}).get('media') or {}
     main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''
     main = str(main.get('primary') or '' if isinstance(main, dict) else main)
-    if media.get('audio') or media.get('models') or not picked and not main.startswith('openai/'):
+    if media.get('audio') or media.get('models'):
         return None
     way = hearing.by(config)
-    return way if way and way.kind() == 'openai' else None
+    return way if way and way.kind() in ('openai', 'azure') and (picked or main.startswith(way.provider + '/')) else None
 
 
 def openai_ready(config, run=openclaw_cli.try_run):
@@ -546,10 +546,14 @@ def openai_transcribe(config, root, frames, language, run=openclaw_cli.run):
     way = direct(config)
     if way:
         from machine.engine import hearing
+        if way.kind() == 'openai':
+            way = dataclasses.replace(way, model=OPENAI_MODEL.split('/', 1)[1])
         try:
-            return {'text': hearing.written(dataclasses.replace(way, model=OPENAI_MODEL.split('/', 1)[1]), wav_bytes(frames), 'wav', language or None),
+            return {'text': hearing.written(way, wav_bytes(frames), 'wav', language or None),
                     'language': language or None}
         except hearing.Failed as error:
+            if way.kind() == 'azure':
+                raise OwnerError('Azure didn’t answer. Try again, or use this Machine for voice in Settings.') from error
             raise OwnerError('OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.') from error
     Path(root).mkdir(parents=True, exist_ok=True, mode=0o700)
     folder = Path(tempfile.mkdtemp(prefix='clip-', dir=root))

@@ -20,7 +20,7 @@ import re
 import sqlite3
 import time
 
-import graph
+from machine.graph import core as graph
 from machine.people import logo_image
 from machine import stamps
 from machine.fleet import network_crypto as nc

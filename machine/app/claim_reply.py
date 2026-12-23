@@ -7,7 +7,7 @@ rest of a board is one lookup away: graph {"board": name}."""
 import json
 import sqlite3
 
-import graph
+from machine.graph import core as graph
 from machine.store.review import REVIEW_PAGE_CHARS
 from machine.text import encoded
 

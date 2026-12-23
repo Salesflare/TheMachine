@@ -7,7 +7,7 @@ import logging
 import threading
 
 import gbrain
-import graph
+from machine.graph import core as graph
 from machine.app.card_chat import save_hours
 from timeutil import now
 from machine.owner_error import OwnerError

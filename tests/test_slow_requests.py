@@ -46,15 +46,17 @@ class SlowRequests(unittest.TestCase):
                 db.execute('INSERT INTO slow_write(body) VALUES(?)', ('non-loggable content',))
 
         with patch.object(timing, '_SLOW_WRITES', {}), patch.object(timing, 'time') as clock, self.assertLogs(a.LOG, 'WARNING') as lines:
-            clock.monotonic.side_effect = [10, 16, 20, 26, 50, 56, 610, 616]
-            clock.thread_time.side_effect = [1, 2, 3, 4, 5, 6, 7, 9]
+            clock.monotonic.side_effect = [10, 16, 20, 60, 70, 77, 610, 616, 1300, 1306]
+            clock.thread_time.side_effect = [1, 2, 3, 4, 5, 6, 7, 9, 9, 10]
             with self.app.store.connect() as db:
                 db.execute('SELECT 1').fetchone()
-            for _ in range(4):
+            for _ in range(5):
                 holding()
         prefix = f'slow database write holder=holding thread={threading.current_thread().name} held=6.000s'
         self.assertEqual([r.getMessage() for r in lines.records],
-                         [f'{prefix} cpu=1.000s suppressed=0', f'{prefix} cpu=2.000s suppressed=2'])
+                         [f'{prefix} cpu=1.000s suppressed=0 longest=0.000s',
+                          f'{prefix} cpu=2.000s suppressed=2 longest=40.000s',  # of the two not logged, not the last one's 7 s
+                          f'{prefix} cpu=1.000s suppressed=0 longest=0.000s'])
 
     def test_a_short_write_stays_quiet_and_a_request_that_holds_the_lock_is_named(self):
         with self.app.store.connect() as db:

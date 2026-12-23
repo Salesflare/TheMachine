@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import graph
+from machine.graph import core as graph
 import timeutil
 from seams import patch_everywhere
 

@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 import bounces
 import follow_ups
-import graph
+from machine.graph import core as graph
 import ms_graph
 import test_ux as ux
 import timeutil

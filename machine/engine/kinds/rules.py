@@ -27,6 +27,23 @@ def for_reviews(text):
     return '\n## '.join([parts[0], *(p for p in parts[1:] if p.split('\n', 1)[0].strip() not in NOT_FOR_REVIEWS)])[1:]
 
 
+ONLY = ('In this run you have one tool, assistant_signals; there is no browser, shell or file access, so where the rules below name '
+        'those, use what you have or say what is left.')
+KINDS_OF_TOOLS = (('browser', BROWSER), ('shell', SHELL), ('file access', 'read'))
+GOES_ON = ' What you start in the background goes on after this run; any other command ends with it.'
+
+
+def tools_told(names):
+    """The sentence of a kind's first words ({tools}) on what this run has, true for the tools it really got."""
+    if set(names) <= {'assistant_signals'}:
+        return ONLY
+    without = [word for word, tool in KINDS_OF_TOOLS if tool not in names]
+    said = 'In this run you have the tools listed with it, and no others.'
+    if without:
+        said += f" There is no {' or '.join([', '.join(without[:-1]), without[-1]] if without[1:] else without)}, so where the rules below name that, use what you have or say what is left."
+    return said + (GOES_ON if SHELL in names else '')
+
+
 def fitting(text, names):
     """The rules without those for tools that are not among names."""
     kept, inside = [], 0  # inside: the level of the heading whose part is left out, 0 for none

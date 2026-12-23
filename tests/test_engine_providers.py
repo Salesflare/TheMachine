@@ -245,6 +245,8 @@ class Server:
                 self.end_headers()
                 pieces = step if not isinstance(step, bytes) else [step[i:i + piece] for i in range(0, len(step), piece)] if piece else [step]
                 with contextlib.suppress(OSError):
+                    if pieces == [step]:  # whole: its end comes with it, so what a test sees next doesn't hang on when a second write arrives
+                        return self.wfile.write(b'%x\r\n%s\r\n0\r\n\r\n' % (len(step), step) if step else b'0\r\n\r\n')
                     for part in pieces:
                         if part is None:  # the connection breaks off
                             self.close_connection = True
@@ -296,7 +298,7 @@ class Providers(unittest.TestCase):
                      'tools': [{'name': n, 'description': 'd', 'parameters': {'type': 'object', 'properties': {}}} for n in ('mail', 'events')], **start})
         return f'r{self.runs}'
 
-    def run_of(self, route, others=(), **start):
+    def run_of(self, route, others=(), images_back=(), output='fine', **start):
         """All lines of one run; its tool calls get 'fine', and a question for another route the next of `others`."""
         others, said = list(others), []
         run = self.engine_starts(route, routes=bool(others), **start)
@@ -308,7 +310,7 @@ class Providers(unittest.TestCase):
             if line['type'] == 'done':
                 return said
             if line['type'] == 'call':
-                self.tell(type='result', run=run, call=line['call'], output='fine')
+                self.tell(type='result', run=run, call=line['call'], output=output, images=list(images_back))
             if line['type'] == 'route':
                 self.tell(type='route', run=run, route=others.pop(0) if others else None)
 
@@ -329,7 +331,7 @@ class Providers(unittest.TestCase):
                     # What was sent before is sent again as it was, or no provider's prompt cache holds
                     plain = [json.dumps({**{k: v for k, v in body.items() if k not in ('messages', 'input')}}).replace(', "cache_control": {"type": "ephemeral"}', '') for body in server.asked]
                     self.assertEqual(*plain)
-                    if not piece:  # its last bytes, one by one, may still be coming when the next call goes out
+                    if not piece:  # one by one, its end may come after the next call went out: that one doesn't wait, and opens another
                         self.assertEqual(len(server.links), 1)  # over the same connection
 
     def test_recorded_answers(self):
@@ -358,6 +360,35 @@ class Providers(unittest.TestCase):
                 self.assertEqual(said[-1]['text'], '{"ok":true}')
                 self.assertEqual((speaks.picture(server.asked[0]), speaks.shape(server.asked[0])), (picture, SHAPE))
                 self.assertEqual(said[0]['items'][0]['images'], 1)  # the app's record gets no picture
+
+    def test_a_picture_in_a_tools_answer(self):
+        """With the words where the provider takes it and the model sees; else, also after a move to another model, words that say so."""
+        picture, blind = 'data:image/png;base64,' + PNG, "You can't be shown the picture here"
+        for speaks in SPEAKS:
+            for sees, image in ((True, picture), (False, picture), (True, 'http://made.up/x.png')):
+                with self.subTest(api=speaks.api, sees=sees, image=image[:4]):
+                    server = self.server(speaks.answer('', CALLS[:1]), speaks.answer(SAID))
+                    said = self.run_of(server.route(speaks, sees=sees), images_back=[image])
+                    self.assertEqual(said[-1]['status'], 'ok')
+                    sent = json.dumps(server.asked[1])
+                    there = sees and image == picture and speaks.api in ('responses', 'chatgpt', 'messages')
+                    self.assertEqual((PNG in sent, blind in sent, 'fine' in sent), (there, not there, True))
+                    kept = [i for line in said if line['type'] == 'items' for i in line['items'] if i['type'] == 'result']
+                    self.assertEqual([(i['output'], i['images']) for i in kept], [('fine', 1)])  # the app's record gets no picture
+        first, claude = Responses(), Messages()
+        bare = self.server(claude.answer('', CALLS[:1]), claude.answer(SAID))
+        self.run_of(bare.route(claude, sees=True), images_back=[picture], output='')
+        self.assertEqual([part['type'] for part in bare.asked[1]['messages'][2]['content'][0]['content']], ['image'])  # Claude takes no empty text
+        one, two = self.server(first.answer('', CALLS[:1]), (401, {}, 'no')), self.server(claude.answer(SAID))
+        said = self.run_of(one.route(first, sees=True), [two.route(claude, sees=False)], images_back=[picture])
+        self.assertEqual(said[-1]['status'], 'ok')
+        self.assertIn(PNG, json.dumps(one.asked[1]))
+        self.assertNotIn(PNG, json.dumps(two.asked[0]))
+        self.assertIn(blind, json.dumps(two.asked[0]))
+        kept = [{'type': 'message', 'role': 'user', 'text': 'Look'}, {'type': 'call', 'id': 'c1', 'name': 'mail', 'arguments': '{}'}, {'type': 'result', 'call': 'c1', 'output': 'fine', 'images': 1}]
+        again = self.server(first.answer(SAID))
+        self.run_of(again.route(first, sees=True), items=kept)
+        self.assertIn('The picture is no longer here', json.dumps(again.asked[0]))
 
     def test_a_look_on_the_web(self):
         """The provider's own search: asked for as each names it, and what comes of it before the answer is not ours to run."""
@@ -448,9 +479,13 @@ class Providers(unittest.TestCase):
         self.assertEqual((body['input'][0]['role'], body['input'][0]['content'][0]['text'], body['reasoning']), ('developer', 'Be brief.', {'effort': 'low'}))
         self.assertEqual(sent(Responses(), 'gpt-6-luna', 'none')['reasoning'], {'effort': 'none'})
         old = sent(Messages(), 'claude-haiku-4-5', 'high')
-        self.assertFalse({'thinking', 'output_config'} & set(old))
+        self.assertEqual((old['thinking'], 'output_config' in old), ({'type': 'enabled', 'budget_tokens': 14_976}, False))  # what 16,000 leaves for it
+        for model, off in (('claude-haiku-5-5', 'disabled'), ('claude-opus-5', 'disabled'), ('claude-sonnet-5-5', 'between_tools')):
+            body = sent(Messages(), model, 'none')
+            self.assertEqual((body['thinking'], 'output_config' in body), ({'type': off}, False))
         self.assertEqual(sent(Messages(), 'claude-sonnet-5-6', 'none')['output_config'], {'effort': 'low'})
         self.assertEqual(sent(Gemini(), 'gemini-3-pro', 'none')['reasoning_effort'], 'low')
+        self.assertEqual(sent(Gemini(), 'gemini-3.5-flash-lite', 'none')['reasoning_effort'], 'minimal')
 
     def test_thoughts_written_into_the_text(self):
         speaks = Completions()

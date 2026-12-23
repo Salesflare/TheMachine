@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 from machine.routines import opportunities
 import timeutil

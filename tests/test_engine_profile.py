@@ -19,7 +19,7 @@ SENT = ('The walnut chairs ship on Monday, tracking follows by noon.', 'Can we m
 
 class Profile(test_own_loop.Base):
     def machine(self, fake, **config):
-        given = self.app(fake, **config).config
+        given = self.app(fake, **{'own_loop_kinds': ['profile'], **config}).config
         app = object.__new__(main.App)
         app.store = main.Store(self.folder / 'events.sqlite')
         app.config = {**given, 'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'robin@acme.example'}], 'database': str(self.folder / 'events.sqlite'), 'engine': self.program}
@@ -67,6 +67,8 @@ class Profile(test_own_loop.Base):
 
     def test_a_kind_the_owner_left_out_is_openclaws(self):
         app = self.machine(FakeModel(), own_loop_kinds=['review'])
+        self.assertFalse(app.own_loop().takes({'kind': 'profile', 'action': 'start', 'job_id': '1' * 32, 'message': 'x'}))
+        app.config['own_loop_kinds'] = None  # not named: OpenClaw's too
         self.assertFalse(app.own_loop().takes({'kind': 'profile', 'action': 'start', 'job_id': '1' * 32, 'message': 'x'}))
         app.config['own_loop_kinds'] = ['profile']
         self.assertTrue(app.own_loop().takes({'kind': 'profile', 'action': 'start', 'job_id': '1' * 32, 'message': 'x'}))

@@ -16,7 +16,7 @@ import doc_writes
 from machine.sending import linear_writes
 from machine.fleet import core as fleet
 import follow_ups
-import graph
+from machine.graph import core as graph
 import i18n
 import lookalike
 import mail_senders
