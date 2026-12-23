@@ -27,6 +27,8 @@ class Lean(unittest.TestCase):
         # one that is on by name is loaded whatever `allow` says
         self.assertEqual(made['plugins']['entries'], {'personal-assistant-bridge': {'enabled': False, 'config': {'a': 1}}, 'openai': {'enabled': True}, lean.PLUGIN: {'enabled': True}})
         self.assertEqual(lean.settings(made, '/app'), made)  # twice is once
+        shown = {'plugins': {'entries': {'browser': {'enabled': True}}}}
+        self.assertEqual(lean.settings(shown, '/app')['plugins']['entries']['browser'], {'enabled': True})  # the owner's Browser panel stays
         made['cron']['enabled'] = True
         self.assertFalse(lean.OFF['cron']['enabled'])
 
