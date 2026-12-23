@@ -7,7 +7,7 @@ graph_on      who is on it: weight in whole units, role and what else that messa
 graph_days    per person and day, graph_names per person and name, graph_accounts per person and account, graph_talks
               per person and conversation, graph_pairs per two people and day: graph_on added up
 graph_own     what the messages tell of the owner's own addresses (own_addresses.Evidence), added up
-graph_root    who an identifier was joined into at the last build, when into another
+graph_root    who an identifier was joined into at the last build, and the person it was published as (0: nobody)
 graph_due     messages the lists have as they are now and the Graph's rows not yet
 graph_says    what else a message says of a person or company: a CRM's name for it, an X handle
 graph_touched messages that came, changed or went since the lists were last brought up to date (triggers)
@@ -69,7 +69,7 @@ TABLES = (
     'CREATE TABLE IF NOT EXISTS graph_own(what INTEGER NOT NULL,address INTEGER NOT NULL,name INTEGER NOT NULL,c INTEGER NOT NULL,'
     'PRIMARY KEY(what,address,name)) WITHOUT ROWID',
     'CREATE INDEX IF NOT EXISTS graph_own_name ON graph_own(what,name)',
-    'CREATE TABLE IF NOT EXISTS graph_root(n INTEGER PRIMARY KEY,root INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS graph_root(n INTEGER PRIMARY KEY,root INTEGER NOT NULL,node INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS graph_due(event_id INTEGER PRIMARY KEY)',
     'CREATE TABLE IF NOT EXISTS graph_touched(event_id INTEGER PRIMARY KEY)',
     'CREATE TABLE IF NOT EXISTS graph_lists(id INTEGER PRIMARY KEY CHECK(id=1),state TEXT NOT NULL)',

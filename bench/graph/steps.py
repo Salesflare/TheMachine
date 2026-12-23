@@ -17,7 +17,7 @@ import timeutil  # noqa: E402
 timeutil.pin(g.NOW)
 from machine.graph import core, gather, setup  # noqa: E402
 
-rnd = random.Random(seed)
+rnd, some = random.Random(seed), []
 store, rows = g.make(folder / 'store', kind, n, seed=seed)
 g.build(store)
 
@@ -30,7 +30,9 @@ def kept():
             db.execute('COMMIT')
     with store.connect() as db:
         try:
-            core._build_in(db, g.CONFIG, g.NOW.isoformat(), (), None, False, True, gathered=gather.Gathered(db))
+            it = gather.Gathered(db)
+            core._build_in(db, g.CONFIG, g.NOW.isoformat(), (), None, False, True, gathered=it)
+            some.append(it.some_rows)
         finally:
             setup.end(db, ())
 
@@ -83,4 +85,4 @@ for step in range(steps + 1):
             break
     else:
         print('equal', step, what)
-print('differ', bad)
+print('differ', bad, 'only changed rows in', sum(some), 'of', len(some))

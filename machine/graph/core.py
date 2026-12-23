@@ -943,8 +943,8 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
             event_rows = history_rows = None  # already staged on this connection, still inside the read snapshot
         hidden = mailings.hidden(nodes)
         if not locked:  # what the publish will write, found in the snapshot too
-            compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows)
-            graph_history.compare(db)
+            compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows, bool(gathered and gathered.some_rows))
+            graph_history.compare(db, bool(gathered and gathered.some_rows))
             lap('compare')
         took = int((timeutil.clock() - started).total_seconds() * 1000)
     except sqlite3.DatabaseError as error:
@@ -962,6 +962,8 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
         lap('wait')  # for the lock: what follows is how long the publish holds it
     pre = setup.counters(db)
     holds = not locked and graph_publish.holds(before, pre)
+    if gathered and not holds:
+        raise Outdated()  # it made only the rows that differ from what was there
     side_rows = side_changes(db, nodes, now)
     if side_rows is not None:
         db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
@@ -974,6 +976,8 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
     graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
     mailings.publish(db, hidden)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, read, took))
+    if gathered:
+        gathered.published(db)
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
     mark = setup.mark(before, pre, setup.counters(db))  # before the fold: what it changes, the next build reads
     fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you (read as folded: identities.py)

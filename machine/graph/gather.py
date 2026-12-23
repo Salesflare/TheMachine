@@ -77,7 +77,8 @@ class Gathered:
     """One build's reader of the lists: core._build_in asks it what it asks of the messages otherwise."""
 
     def __init__(self, db, only=None):
-        self.db, self.only, self._on = db, only, {}
+        self.db, self.only, self._on, self._labelled = db, only, {}, None
+        self.nodes, self.some_rows = None, False
         self.read, self.past = db.execute(f'SELECT total(bits&{LIVE}!=0),total(bits&{LIVE}=0 AND event_id IN (SELECT event_id FROM graph_on WHERE bits&{COUNTS})) '
                                           'FROM graph_message').fetchone()
         self.read, self.past = int(self.read), int(self.past)
@@ -164,20 +165,15 @@ class Gathered:
 
     def labelled_with(self, identifiers, labelled):
         """The messages with a project that are theirs, or in a conversation of theirs."""
-        if not hasattr(self, '_labelled_talks'):
-            self._labelled_talks = collections.defaultdict(set)
-            for e, talk, account in self.db.execute('SELECT m.event_id,m.talk,m.account FROM json_each(?) w JOIN graph_message m ON m.event_id=w.value',
-                                                    (json.dumps(sorted(labelled)),)):
-                self._labelled_talks[talk, account].add(e)
-        ask = {self.number(i) for i in identifiers} - {None}
-        out = set()
-        for (talk, account), events in self._labelled_talks.items():
-            for (n,) in self.db.execute('SELECT n FROM graph_on WHERE event_id IN (SELECT event_id FROM graph_message WHERE talk=? AND account IS ?) '
-                                        f'AND bits&{COUNTS}', (talk, account)):
-                if n in ask:
-                    out |= events
-                    break
-        return out
+        if self._labelled is None:  # once for everyone: {person's number: those messages}
+            self._labelled, talks = collections.defaultdict(set), collections.defaultdict(set)
+            for e, talk, account in self._message('m.event_id,m.talk,m.account', labelled):
+                talks[talk, account].add(e)
+            for (talk, account), events in talks.items():
+                for (n,) in self.db.execute('SELECT DISTINCT o.n FROM graph_message m JOIN graph_on o ON o.event_id=m.event_id WHERE m.talk=? AND m.account IS ? '
+                                            f'AND o.bits&{COUNTS}', (talk, account)):
+                    self._labelled[n] |= events
+        return set().union(*(self._labelled.get(self.number(i), ()) for i in identifiers))
 
     def named_together(self, full, group, thread):
         """The identities of group that carry this full name in one message (or, thread, one exact conversation)."""
@@ -413,11 +409,12 @@ class Gathered:
             group[node].append(n)
         self.root = {n: ns[0] for ns in (sorted(v) for v in group.values()) for n in ns}
         moved = [n for n, root in self.root.items() if self.it.root(n) != root]
-        self.moved_events = {r[0] for chunk in lists.chunks(moved) for r in self.db.execute(
+        moved_events = {r[0] for chunk in lists.chunks(moved) for r in self.db.execute(
             f'SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&{COUNTS}', (json.dumps(chunk),))}
-        self.moved_pairs = change = collections.Counter()
-        self.it.pairs(self.moved_events, self.it.root, -1, change)
-        self.it.pairs(self.moved_events, lambda n: self.root.get(n, n), 1, change)
+        change = collections.Counter()
+        self.it.pairs(moved_events, self.it.root, -1, change)
+        self.it.pairs(moved_events, lambda n: self.root.get(n, n), 1, change)
+        self.pairs_moved = dict(change)
         fades, last, total, cap = {}, {}, collections.defaultdict(int), PAIR_UNIT // 2
 
         def rows():
@@ -444,12 +441,40 @@ class Gathered:
     def history_rows(self, kept):
         return ((node, e, at, direct) for node, e, at, _, direct in self._rows(kept, False))
 
+    def _changed(self, kept):
+        """Into temp.changed_events: the messages whose rows may differ from what the last build published, those read again
+        since and those of anyone who is now somebody else's, another's or nobody. Every message without such a build."""
+        who = self.who
+        self.nodes = {n: who.number(node, make=False) or 0 if node in kept else 0 for n, node in self.node_of.items()}
+        had = {n: (root, node) for n, root, node in self.db.execute('SELECT n,root,node FROM graph_root')}
+        self.roots = {n: (self.root[n], self.nodes[n]) for n in self.node_of if self.root[n] != n or self.nodes[n]}
+        self.had = had
+        self.some_rows = lists.state(self.db).get('published') == published_mark(self.db)
+        self.db.execute('CREATE TEMP TABLE changed_events(event_id INTEGER PRIMARY KEY)')
+        if not self.some_rows:
+            self.db.execute('INSERT INTO temp.changed_events SELECT event_id FROM graph_message')
+            return
+        self.db.execute('INSERT INTO temp.changed_events SELECT event_id FROM graph_due')
+        for chunk in lists.chunks([n for n in {*self.node_of, *had} if had.get(n, (n, 0))[1] != self.nodes.get(n, 0)]):
+            self.db.execute(f'INSERT OR IGNORE INTO temp.changed_events SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&{COUNTS}',
+                            (json.dumps(chunk),))
+
+    def published(self, db):
+        """In the publish: what the next build starts from."""
+        db.executemany('INSERT OR REPLACE INTO graph_root(n,root,node) VALUES(?,?,?)', [(n, *v) for n, v in self.roots.items() if self.had.get(n) != v])
+        db.executemany('DELETE FROM graph_root WHERE n=?', [(n,) for n in self.had if n not in self.roots])
+        self.it.add_pairs(self.pairs_moved)
+        db.execute('DELETE FROM graph_due')
+        lists.set_state(db, {**lists.state(db), 'published': published_mark(db)})
+
     def _rows(self, kept, live):
-        """Everyone kept with their messages, two of their identities on one message once."""
+        """Everyone kept with the changed messages, two of their identities on one message once."""
+        if self.nodes is None:
+            self._changed(kept)
         last, on = None, {}
         for event_id, n, role, at in self.db.execute(
-                f'SELECT o.event_id,o.n,o.role,e.occurred_at FROM graph_on o JOIN events e ON e.id=o.event_id '
-                f'WHERE o.bits&{COUNTS} AND (o.bits&{LIVE}!=0)=? ORDER BY o.event_id', (int(live),)):
+                f'SELECT o.event_id,o.n,o.role,e.occurred_at FROM temp.changed_events c CROSS JOIN graph_on o ON o.event_id=c.event_id JOIN events e ON e.id=o.event_id '
+                f'WHERE o.bits&{COUNTS} AND (o.bits&{LIVE}!=0)=? ORDER BY c.event_id', (int(live),)):
             if event_id != last:
                 yield from ((node, last, when, 0, direct) for node, direct in on.items())
                 last, on, when = event_id, {}, graph.parse_time(at).isoformat()
@@ -492,6 +517,12 @@ class Counted(dict):
 
     def __missing__(self, key):
         return self.Many(0)
+
+
+def published_mark(db):
+    """The counters of the tables a build from the lists leaves alone where nothing changed: others, and somebody else wrote there."""
+    found = setup.counters(db) or {}
+    return [found.get(t) for t in ('graph_nodes', 'graph_events', 'graph_history_events')]
 
 
 def owner_of(db, config, found):
@@ -538,7 +569,7 @@ def catch_up(db, config, now):
             it.apply(ids)
             db.execute('DELETE FROM graph_touched')
             read += len(ids)
-        lists.set_state(db, {'with': wanted, 'since': it.since})
+        lists.set_state(db, {**({} if everything else state), 'with': wanted, 'since': it.since})
         if not ids:
             return read, everything
     raise RuntimeError('who the owner is changes with every reading')
