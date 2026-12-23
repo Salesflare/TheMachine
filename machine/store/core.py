@@ -726,6 +726,8 @@ class StoreCore:
             db.execute('CREATE INDEX IF NOT EXISTS events_signal_counts ON events(account_id,ingested_at,analyzed_version,version,deferrals) WHERE history=0')
             # and the few of them not checked yet, which nearly every message changes
             db.execute('CREATE INDEX IF NOT EXISTS events_unchecked ON events(account_id,analyzed_version,version,deferrals) WHERE history=0 AND analyzed_version<version')
+            # The backup's journal looks for messages deleted at their source every ten minutes: a pass over every message
+            db.execute('CREATE INDEX IF NOT EXISTS events_deleted ON events(account_id,source_id) WHERE deleted=1')
             # A to-do's decisions: the to-do list and the Done list ask each to-do's latest one, a pass over all decisions each
             db.execute('CREATE INDEX IF NOT EXISTS decisions_suggestion ON decisions(suggestion_id,created_at)')
             db.execute("CREATE INDEX IF NOT EXISTS deliveries_active ON deliveries(status,reminder DESC) WHERE status='queued' OR status='sending' OR status='uncertain'")
