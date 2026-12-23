@@ -89,6 +89,12 @@ try {
   res = await call(request('POST', ASK));
   assert.deepEqual([res.status, res.heads['Retry-After']], [429, '91']);
   assert.match(res.text, /usage_limit_reached/);
+  events = [{type: 'error', error: {errorMessage: 'You have hit your ChatGPT usage limit (free plan). Try again in ~60 min.', errorCode: 'usage_limit_reached', errorBody: '{"status":429}'}}];
+  res = await call(request('POST', ASK));
+  assert.equal(res.heads['Retry-After'], '3600');  // when it lifts, which OpenClaw says in words only
+  const {retry_after} = failure({errorCode: 'usage_limit_reached', errorBody: JSON.stringify({type: 'usage_limit_reached', resets_at: Math.round(Date.now() / 1000) + 5000})}).error;
+  assert.ok(Math.abs(retry_after - 5000) < 3, String(retry_after));
+  assert.equal(failure({errorMessage: 'Server busy. Try again in ~5 min.'}).error.retry_after, undefined);
   events = [{type: 'text_delta', delta: 'He'}, ...events];
   assert.equal(said(await call(request('POST', ASK))).at(-1).type, 'response.failed');
   events = [{type: 'text_delta', delta: 'He'}, new Error('gone')];

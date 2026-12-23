@@ -67,6 +67,7 @@ class Run:
         self.work = WORK.get(kind.name)
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
         self.handed = False  # its to-do goes on in OpenClaw
+        self.lifts = None  # when the usage limit it ran into is over, as its provider said
         self.told_open = 0  # how often it stopped too early and heard what is still open
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
@@ -80,6 +81,8 @@ class Run:
         return self.ways[-1] if self.ways else None
 
     def end(self, said):
+        if said.get('error') == 'usage_limited' and self.lifts:
+            said = {**said, 'retry_at': self.lifts}  # as OpenClaw's runs say it: the app waits until then (model_pacing.note_usage_limit)
         self.done = self.done or said
         self.over.set()
 
@@ -356,6 +359,8 @@ class Runner:
     @staticmethod
     def hear(run, said):
         """On the one reader of all runs, so nothing here waits: not for the disk, not for a tool."""
+        if said['type'] == 'route' and said['error'] == 'usage_limited' and said.get('wait'):
+            run.lifts = run.lifts or int(time.time()) + said['wait']  # of more than one: its own model's
         if said['type'] == 'done' and said['status'] == 'lost' and not run.stopped and not run.resumed:
             run.broke = True  # the engine ended: follow() goes on with it
         elif said['type'] == 'done' and said['status'] != 'ok' and (run.stopped or not run.held):
@@ -521,7 +526,7 @@ class Runner:
             status = 'timed_out'  # as helpers/preparation-run.mjs: a review is stopped for its time only, and its tries count that
         failed = {'timed_out': 'runtime_timeout', 'aborted': 'runtime_aborted', 'lost': 'runtime_lost', 'error': run.done.get('error') or 'runtime_error'}.get(status)
         return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {}),
-                **({'reason': failed} if failed == 'auth_failed' else {})}  # as OpenClaw's receipt: the owner's sign-in, not a bug
+                **({'reason': failed} if failed == 'auth_failed' else {}), **({'retry_at': run.done['retry_at']} if run.done.get('retry_at') else {})}  # as OpenClaw's receipt: the owner's sign-in, not a bug
 
     def halt(self, job):
         """The owner's Stop, at once: its steps do nothing more from here on. stop() then ends it."""

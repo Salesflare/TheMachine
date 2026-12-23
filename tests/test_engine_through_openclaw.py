@@ -7,6 +7,7 @@ installed OpenClaw's openclaw.mjs; REPEAT runs each case that often; LEAN=1: wit
 Nothing here ever reaches the real one: every token is made up."""
 import base64
 import contextlib
+import datetime as dt
 import http.client
 import http.server
 import json
@@ -29,6 +30,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import installer  # noqa: E402
+import machine.main as machine_main  # noqa: E402
 from machine import openclaw_lean  # noqa: E402
 from machine.engine import host, runner  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
@@ -392,6 +394,56 @@ class ThroughOpenClaw(test_own_loop.Base):
             self.assertEqual((receipt['status'], receipt['error']), ('error', 'usage_limited'))
             self.assertEqual(self.ran(), [])
             self.openai.refuses = None
+
+    def test_a_to_do_waits_until_the_limit_lifts_and_goes_on_where_it_was(self):
+        """The whole app: the plan is used up halfway a to-do. It waits until the moment OpenAI named, the person sees which limit and until when, and it goes on in
+        the same conversation without looking up again what it had."""
+        lifts = int(time.time()) + 3600
+
+        def last_one(_, body):  # answers, and the plan is used up from the next call on
+            self.openai.refuses = (429, {'error': {'type': 'usage_limit_reached', 'message': 'The usage limit has been reached', 'plan_type': 'plus', 'resets_at': lifts}})
+            return [calls('events', 1, event_ids=[1])]
+        fake = FakeModel(last_one)
+        self.addCleanup(fake.close)
+        self.openai.model = fake.server.server_port
+        (self.gateway.data / 'skills-catalog.json').write_text('{"skills": []}')  # as the app writes it once it knows OpenClaw's skills
+        app = object.__new__(machine_main.App)
+        app.config = {**self.gateway.config, 'accounts': []}
+        app.store = machine_main.Store(app.config['database'])
+        app.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'one', 'kind': 'gmail.message', 'occurred_at': machine_main.now(), 'title': 'Evidence',
+                                            'body': 'Made-up evidence', 'metadata': {}, 'deleted': False}])
+        sid = app.store.suggest('task:limit', 'Prepare a useful draft', 'I can draft this.', [1])['id']
+        app.store.decide(sid, 'accept', '', 'click', 'dashboard')
+
+        def prep():
+            with app.store.connect() as db:
+                return dict(db.execute('SELECT * FROM preparations WHERE suggestion_id=?', (sid,)).fetchone())
+
+        def steps(until, within=60):
+            end = time.monotonic() + within
+            while not until(prep()):
+                self.assertLess(time.monotonic(), end, prep())
+                app.preparation_step()
+                time.sleep(0.2)
+        with mock.patch.object(host, 'of', return_value=self.engine), mock.patch('machine.app.preparation.node_bin', side_effect=AssertionError('it went to OpenClaw')):
+            steps(lambda row: row['error'] == 'usage_limited')
+            row, asked = prep(), len(self.openai.calls)
+            self.assertEqual((row['status'], row['auto_retries']), ('queued', 0))
+            self.assertAlmostEqual(dt.datetime.fromisoformat(row['retry_at']).timestamp(), lifts, delta=5)
+            pause = app.model_pause()
+            self.assertAlmostEqual(pause['until'], lifts, delta=5)
+            self.assertIn('ChatGPT', pause['name'])
+            for _ in range(5):
+                app.preparation_step()
+            self.assertEqual((len(self.openai.calls), prep()['status']), (asked, 'queued'))  # not one call more while it waits
+            # The limit is over
+            self.openai.refuses, app.usage_limit = None, None
+            with app.store.connect() as db:
+                db.execute('UPDATE preparations SET retry_at=? WHERE suggestion_id=?', (machine_main.now(), sid))
+            steps(lambda row: len(self.openai.calls) > asked)
+        self.assertEqual(prep()['session_job_id'], row['session_job_id'])
+        went_on = [i['type'] for i in self.openai.calls[-1]['body']['input']]
+        self.assertIn('function_call_output', went_on)  # what it had looked up is still there
 
     def test_openclaw_ends_in_the_middle(self):
         """Restarted or killed between a run's look and its save: the run ends, and what it saved it saved once."""

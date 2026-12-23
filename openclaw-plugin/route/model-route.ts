@@ -83,7 +83,9 @@ export function failure(message: any): {status: number; error: any} {
   // Only the clear signs: OpenClaw adds "or re-authenticate" to any renewal that failed, a network that was away too.
   const over = /invalid_grant|refresh_token_(reused|expired|invalidated|revoked)|unauthori[sz]ed|\b(token|sign-in|session)\b[^.\n]{0,40}\b(expired|revoked|invalidated|already (been )?used)|no (api key|credential|route-compatible authentication source)/i.test(text);
   const status = over ? 401 : said || 502;
-  const wait = Number(message?.retryAfterMs);
+  // When a used-up ChatGPT plan is over: the moment OpenAI gave, else OpenClaw's own words ("Try again in ~60 min")
+  const at = /usage.limit/i.test(text) ? Number(/"resets_at":\s*(\d{10})\b/.exec(text)?.[1]) * 1000 - Date.now() : 0;
+  const wait = Number(message?.retryAfterMs) || at || Number(/usage limit\b.*\btry again in ~?(\d+) min\b/i.exec(text)?.[1]) * 60_000;
   return {status, error: {code: status, message: text, ...(wait > 0 ? {retry_after: Math.ceil(wait / 1000)} : {})}};
 }
 
