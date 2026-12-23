@@ -342,6 +342,23 @@ requests and answers the same way. So only our engine, 24 reviews: one of each o
 - **Reported, no mark:** input, cached and output tokens, seconds, and the weekly use before and after. Eight reviews are too few to say anything finer about quality.
 - **Stops:** 2 million input tokens, 75% of the week, 90% of any other limit, the first 429. It waits while one of the plan owner's own Do its runs.
 
+## The third blind round: 32 new mailboxes with a history and a filled Graph, fixed on 2026-12-23 before its first run
+
+One-shot reviews, which most reviews are, were compared only on mailboxes that had been read before, and in every round until now the Graph was almost empty.
+
+- **Mailboxes:** 32 new ones (t01 to t32), by two new writers who saw a brief and the six examples only, frozen before the first run. Nobody who works on the engine or the check reads them until the round
+  is over. Beside what the mailboxes of the last blind round had (without notes and papers), each has 40 older messages from February to November 2026 in which the same people come back, and two or three items
+  that lean on them (`earlier`). The older messages are in the app as reviewed long ago, and the app makes its Graph of them before the review; a review doesn't start with fewer than five people in it.
+- **Sides:** the newest engine branch with pull request 3750, ours against OpenClaw 2026.11.33, the same app, GPT-6 Luna without reasoning, started together on one server.
+- **First one-shot:** three reviews of each of the 32 mailboxes a side, 192. **Then with lookups:** three of every second one (t02, t04 to t32) a side, 96.
+- **Passed,** for each kind apart, when: missed is at most 2 in 100 more as measured and at most 10 at the high end; wrong and needless at most 10 at the high end; promises missed at most 15; usefulness
+  at most 0.4 lower at the low end; no slower on average; nothing left unread by us, but for what the app itself holds back after a refused to-do in a one-shot review. Input tokens: with lookups at
+  most 70% of OpenClaw's, one-shot no more than OpenClaw's (up to 2% is chance). Anything else is a fail, named by its mark.
+- **Beside the marks:** the items that lean on the history: how many were right a side, and how often either side looked at the Graph or at older messages.
+- **Items their writers were less sure of** count like the others and are listed with the result.
+- **Money:** a stop at 6 dollars at list price, judging included. When it runs short, repeats go and mailboxes stay.
+- No early look: until the last review of a kind only counts of finished ones. A review broken by the server or a 429 is done again on both sides, a bad answer never. Nothing is tuned on them afterwards.
+
 ## Reviews on an installed Machine, fixed on 2026-12-23 before the first run there
 
 Our own test Machine with the installed app, its own review worker and schedule, Included AI with GPT-6 Luna, and made-up messages that come in while it runs. It tests the way

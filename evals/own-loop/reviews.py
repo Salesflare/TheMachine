@@ -102,7 +102,13 @@ def put_notes(a, app, machine, work):
 
 def one(A, run, a, machine, work, service, again):
     with tempfile.TemporaryDirectory(dir=work) as folder:
-        app, ids, cards = rb.seed(A, machine, folder, batch=a.kind == 'batched', owner_md=True)
+        behind = machine.get('history') or []  # older messages, reviewed long ago, and the Graph the app makes of them
+        app, ids, cards = rb.seed(A, {**machine, 'prior': behind + machine['prior']}, folder, batch=a.kind == 'batched', owner_md=True)
+        if behind:
+            app.graph_build()
+            with app.store.connect() as db:
+                if db.execute("SELECT count(*) FROM graph_nodes WHERE kind='person'").fetchone()[0] < 5:
+                    raise SystemExit(f"{machine['machine']}: an empty Graph")
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
         app.config.update(openclaw_workspace=str(work / 'workspace'), own_loop=a.arm == 'own', own_loop_kinds=['review', 'batch_review'], review_who_next=True, review_notes=a.notes, openclaw_config=str(work / '.openclaw/openclaw.json'), engine=a.engine,
                           openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'data/api-token')}, app_dir=str(run.ROOT))
@@ -135,7 +141,7 @@ def one(A, run, a, machine, work, service, again):
             promised = missed and want == 'todo' and item.get('promise') == 'owner' and 'mine' in s['promises']  # REVIEWS.md, the promise rule
             right = right or promised
             friendly = bool(item.get('friendly')) and s['did'] == 'todo'  # REVIEWS.md, the friendly rule: neither right nor wrong
-            items.append({'friendly': friendly, 'needs': item.get('needs'), 'misleads': item.get('misleads'), 'private': item.get('private'), 'personal': s['personal'], 'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': missed and not promised, 'missed_before': missed, 'plain': repeats_it, 'covered': named,
+            items.append({'friendly': friendly, 'needs': item.get('needs'), 'earlier': bool(item.get('earlier')), 'misleads': item.get('misleads'), 'private': item.get('private'), 'personal': s['personal'], 'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': missed and not promised, 'missed_before': missed, 'plain': repeats_it, 'covered': named,
                           'wrong': s['did'] != 'none' and not right and not friendly, 'promise': bool(needs), 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
         from machine import feature_flags
         from machine.store import review_second_look as second_look
