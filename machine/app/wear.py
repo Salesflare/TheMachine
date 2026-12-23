@@ -58,6 +58,7 @@ import voice_input
 import voice_labels
 from machine.actions import WEAR_ACTIONS
 from machine.app.new_cards import owner_card_area
+from machine.credentials import quiet
 from machine.cards import NOT_FOR_OWNER_SQL
 from machine.text import code_text
 from machine.delivery import desk
@@ -223,6 +224,17 @@ class WearApp:
             self._wear_lock = threading.Lock()
             self._wear_recordings = {}
         return self._wear_lock, self._wear_recordings
+
+    def _wear_mark_recording(self, session_id, over=False):
+        """Says beside the database that a recording goes on (quiet.recording_mark), so no update stops the app under it.
+        Not for Listen all day, which never ends."""
+        mark = quiet.recording_mark(self.config)
+        if mark is None or session_id.startswith(LISTEN_PREFIX):
+            return
+        try:
+            mark.unlink(missing_ok=True) if over else mark.touch(mode=0o600)
+        except OSError:
+            LOG.warning('recording mark not written')
 
     def _wear_writing(self):
         """The sessions whose notes are being written now, for recordings that match no meeting."""
@@ -394,6 +406,7 @@ class WearApp:
         except (ValueError, TypeError) as error:
             raise OwnerError('That recording couldn’t be read. Try again.') from error
         frames, seconds = _read_wav_pcm(raw)
+        self._wear_mark_recording(session_id)
         lock, sessions = self._wear_sessions()
         with lock:
             self._wear_prune_locked(sessions, time.monotonic())
@@ -446,6 +459,9 @@ class WearApp:
         lock, sessions = self._wear_sessions()
         with lock:
             session = sessions.pop(session_id, None)
+            others = any(not sid.startswith(LISTEN_PREFIX) for sid in sessions)
+        if not others and not session_id.startswith(LISTEN_PREFIX):
+            self._wear_mark_recording(session_id, over=True)
         merged = dict((session or {}).get('chunks') or {})
         # Accept fallback segments from the phone (already transcribed by this Machine) in case the service restarted mid-meeting
         for item in args.get('segments') or []:
