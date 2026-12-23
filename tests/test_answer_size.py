@@ -21,7 +21,7 @@ def config(*models, main='x/a', fallbacks=(), **defaults):
 
 
 class Cut(unittest.TestCase):
-    def test_the_cut_follows_the_main_agents_model_and_its_fallbacks(self):
+    def test_the_cut_follows_the_main_agents_model(self):
         big, small = {'contextWindow': 1_050_000, 'contextTokens': 500_000}, {'contextWindow': 40_000}
         self.assertEqual(answer_size.cut_for(config(('x/a', big))), 64_000)
         self.assertEqual(answer_size.cut_for(config(('x/a', {}))), 32_000)  # no size written, as Included AI had
@@ -30,14 +30,14 @@ class Cut(unittest.TestCase):
         self.assertEqual(answer_size.cut_for(config(('x/a', {'contextWindow': 199_999}))), 32_000)
         self.assertEqual(answer_size.cut_for(config(('x/a', small))), 16_000)
         self.assertEqual(answer_size.cut_for(config(('x/a', {'contextWindow': 8_000}))), 9_600)
-        self.assertEqual(answer_size.cut_for(config(('x/a', big), ('y/b', small), fallbacks=['y/b'])), 16_000)
+        self.assertEqual(answer_size.cut_for(config(('x/a', big), ('y/b', small), fallbacks=['y/b'])), 64_000)  # a run on it says so itself
         self.assertEqual(answer_size.cut_for(config(('x/a', big), contextTokens=120_000)), 32_000)
         self.assertEqual(answer_size.cut_for(config(main='claude-cli/claude-opus-5-5', fallbacks=['x/a'])), 64_000)  # cuts nothing
 
     def test_what_else_the_config_lists_makes_no_answer_shorter(self):
-        # as on a Machine with a long list: a big main model and fallback, small helpers, allowed ones without a size
+        # as on a Machine with a long list: a big main model and first fallback, a small last one, small helpers, allowed ones without a size
         given = config(('x/main', {'contextWindow': 1_050_000, 'contextTokens': 500_000}), ('y/twin', {'contextWindow': 272_000}),
-                       *((f'z/helper{n}', {'contextWindow': 32_768}) for n in range(3)), main='x/main', fallbacks=['y/twin'],
+                       *((f'z/helper{n}', {'contextWindow': 32_768}) for n in range(3)), main='x/main', fallbacks=['y/twin', 'z/helper0'],
                        models={'x/main': {}, 'y/twin': {}, 'z/helper0': {}, 'w/unsized': {}, 'w/other': {}, 'v/*': {}})
         given['agents']['entries'] = {'summary': {'model': 'z/helper1'}, 'old': {'model': {'primary': 'w/unsized', 'fallbacks': ['z/helper2']}, 'contextTokens': 20_000}}
         self.assertEqual(answer_size.cut_for(given), 64_000)
@@ -238,6 +238,30 @@ class Reviews(unittest.TestCase):
             self.call('analysis_page', 16_000, analysis_id=claim['analysis_id'], page=page)
         self.finish(claim)
         self.assertEqual(len(self.waiting()), 100)
+
+    def test_a_run_that_falls_back_to_a_small_model_halfway_loses_nothing(self):
+        self.store.commit_page('work', {}, [mail(n, f'Start {n}. ' + 'Evidence ' * 150 + f'end {n}') for n in range(120)])
+        claim = self.begin(64_000)
+        seen = {e['id'] for e in claim['events']}
+        self.assertGreater(claim['pages'], 2)
+        page, offset, small = 1, 0, answer_size.cut_at(32_768)
+        for _ in range(3):  # its first answers on the small model: each arrives whole there (call checks it)
+            part = self.call('analysis_page', small, analysis_id=claim['analysis_id'], page=page, row_offset=offset)
+            seen |= {e['id'] for e in part['events'] if not e.get('body_clipped')}
+            offset = part['next_row_offset'] or 0
+            page += not offset
+        every = [r['id'] for r in self.store.events(['work'], pending=True, limit=200)]
+        with self.assertRaises(ValueError):  # asked once about what it never read, though it says it judged all
+            self.finish(claim, reviewed_ids=every)
+        self.assertEqual(self.finish(claim, reviewed_ids=every)['status'], 'complete')
+        left = self.waiting()
+        self.assertEqual(left & seen, set())
+        self.assertEqual(left | seen, set(every))  # what it didn't see waits
+        again = self.begin(small)  # and the next review, still on the small model, takes a small batch of it
+        with self.store.connect() as db:
+            batch = {i['id'] for i in json.loads(db.execute('SELECT items FROM analyses WHERE id=?', (again['analysis_id'],)).fetchone()[0])}
+        self.assertEqual(len(batch), 30)
+        self.assertLessEqual(batch, left)
 
     def test_a_row_offset_of_another_answer_says_where_it_belongs(self):
         self.store.commit_page('work', {}, [mail(1, 'Short')])
