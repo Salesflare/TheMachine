@@ -59,6 +59,7 @@ def agent_work_status(job):
 
 
 CLOSED = todo_states.CLOSED
+QUALITY_FIRST = threading.Lock()  # one counts the first quality figures, the others wait for them
 STATUS_RECENT = 180  # seconds a kept status may be a page's first read (StatusApp.status_recent)
 # A build that takes this much CPU (seconds) rests before the polls start the next: at most a tenth of a core goes to it.
 # While a Machine reads mail, something changes all the time, and each poll of an open dashboard started a new one. A
@@ -583,7 +584,9 @@ class StatusApp:
 
     def status_quality(self):
         if '_status_quality' not in self.__dict__:
-            self.status_quality_count()
+            with QUALITY_FIRST:  # once: right after a start every open page asks
+                if '_status_quality' not in self.__dict__:
+                    self.status_quality_count()
         return self.__dict__['_status_quality']
 
     def status_fresh(self, built, agent=''):
