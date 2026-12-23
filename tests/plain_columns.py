@@ -64,7 +64,7 @@ goals.area goals.importance goals.step goals.suppress goal_runs.inputs experimen
 notify_queue.batch notify_queue.channel notify_queue.delivery notify_queue.ref org_aliases.alias org_aliases.target org_apart.a org_apart.b
 own_addresses.sources pacing_starts.win person_facts.field person_orgs.via person_photos.type chat_groups.photo_type
 preparations.use_events preparations.connect preparations.provider_wait preparations.update_retry preparations.move_to preparation_runs.held_end
-preparation_runs.explanation
+preparation_runs.explanation preparation_runs.words_asked
 project_org_checks.verdict project_splits.made project_success.proof promises.area projects.outcome projects.about_sources
 projects.visibility push_subscriptions.p256dh push_subscriptions.auth push_subscriptions.computer purchases.price purchases.currency
 purchases.area recap_items.week recap_items.ref recaps.week record_changes.field changes.tbl changes.field changes.actor changes.why recurring_offers.rule recurring_offers.anchor recurring_series.rule
