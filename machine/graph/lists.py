@@ -1,7 +1,8 @@
 """What a touched build reads instead of all messages (docs/graph-incremental.md): who is on each message, and their
 contact added up in whole numbers, so a message that changes is taken off and put back exactly.
 
-graph_who     a person's or name's number, a keyed mark to find it by, and its text, sealed: the only place with text
+graph_who     a person's or name's number, a keyed mark to find it by, and its text, sealed: the only place with text, and
+              none for someone deleted for good
 graph_message a message the Graph counts: when, its conversation, its Message-ID and its phone chat as marks
 graph_on      who is on it: weight in whole units, role and what else that message says of them (the bits below)
 graph_days    per person and day, graph_names per person and name, graph_accounts per person and account, graph_talks
@@ -11,6 +12,9 @@ graph_root    who an identifier was joined into at the last build, and the perso
 graph_due     messages the lists have as they are now and the Graph's rows not yet
 graph_says    what else a message says of a person or company: a CRM's name for it, an X handle
 graph_touched messages that came, changed or went since the lists were last brought up to date (triggers)
+
+graph_kept    whom and what the owner's word or work was on when the lists were last brought up to date, as marks
+graph_left    ranges of history not read yet (machine/graph/fill.py)
 
 read_identities (machine/graph/identities.py) says who is on a message, for these lists and the full build alike."""
 import array
@@ -77,9 +81,11 @@ TABLES = (
     'CREATE TABLE IF NOT EXISTS graph_root(n INTEGER PRIMARY KEY,root INTEGER NOT NULL,node INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS graph_due(event_id INTEGER PRIMARY KEY)',
     'CREATE TABLE IF NOT EXISTS graph_touched(event_id INTEGER PRIMARY KEY)',
+    'CREATE TABLE IF NOT EXISTS graph_kept(mark INTEGER PRIMARY KEY,event_id INTEGER)',
+    'CREATE TABLE IF NOT EXISTS graph_left(first INTEGER PRIMARY KEY,last INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS graph_lists(id INTEGER PRIMARY KEY CHECK(id=1),state TEXT NOT NULL)',
 )
-OF_MESSAGES = ('graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts', 'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root', 'graph_due')
+OF_MESSAGES = ('graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts', 'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root', 'graph_due', 'graph_kept')
 CHANGED = 'id,account_id,kind,occurred_at,title,metadata,deleted,history'
 TRIGGERS = (
     'CREATE TRIGGER IF NOT EXISTS graph_touched_insert AFTER INSERT ON events BEGIN INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
@@ -102,9 +108,10 @@ def moment(value):
 
 
 class Who:
-    """People and names by their number, and back."""
+    """People and names by their number, and back. hidden(text): one whose text is never kept."""
 
-    def __init__(self, db):
+    def __init__(self, db, hidden=lambda text: False):
+        self.hidden = hidden
         self.db, self.sealer, self.numbers, self.texts = db, getattr(db, 'sealer', None), {}, {}
         key = self.sealer.mark_key() if self.sealer else b''
         self.mark = functools.lru_cache(maxsize=50_000)(
@@ -114,13 +121,16 @@ class Who:
         found = self.numbers.get(text)
         if found is None:
             mark = self.mark(text)
-            row = self.db.execute('SELECT n FROM graph_who WHERE mark=?', (mark,)).fetchone()
-            if row is None:
-                if not make:
-                    return None
-                found = self.db.execute('INSERT INTO graph_who(mark,who) VALUES(?,?)', (mark, self.sealer.seal(text) if self.sealer else text)).lastrowid
-            else:
-                found = row[0]
+            row = self.db.execute('SELECT n,who IS NULL FROM graph_who WHERE mark=?', (mark,)).fetchone()
+            if row is None and not make:
+                return None
+            if make and (row is None or row[1]):
+                kept = None if self.hidden(text) else self.sealer.seal(text) if self.sealer else text
+                if row is None:
+                    found = self.db.execute('INSERT INTO graph_who(mark,who) VALUES(?,?)', (mark, kept)).lastrowid
+                elif kept is not None:  # deleted for good once, and back
+                    self.db.execute('UPDATE graph_who SET who=? WHERE n=?', (kept, row[0]))
+            found = row[0] if row else found
             self.numbers[text], self.texts[found] = found, text
         return found
 
@@ -132,7 +142,7 @@ class Who:
     def read(self, numbers):
         """Several at once, for text."""
         for chunk in chunks([n for n in numbers if n not in self.texts]):
-            for n, who in self.db.execute('SELECT n,who FROM graph_who WHERE n IN (SELECT value FROM json_each(?))', (json.dumps(chunk),)):
+            for n, who in self.db.execute('SELECT n,who FROM graph_who WHERE who IS NOT NULL AND n IN (SELECT value FROM json_each(?))', (json.dumps(chunk),)):
                 text = self.sealer.open(who) if self.sealer else who
                 if text is not None:
                     self.texts[n], self.numbers[text] = text, n
@@ -148,7 +158,7 @@ class Lists:
 
     def __init__(self, db, owner, rules, config, current):
         self.db, self.owner, self.rules, self.current = db, owner, rules, current
-        self.tz, self.who, self.reader = graph.owner_tz(config), Who(db), Reader(db)
+        self.tz, self.who, self.reader = graph.owner_tz(config), Who(db, rules.gone), Reader(db)
         self.now = micros(current)
         self.horizon = (current - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat()
         self.since = max(graph_history.since(db) or '9999', self.horizon)
@@ -251,6 +261,8 @@ class Lists:
     def told(self, account_id, kind, m):
         told = array.array('i')
         for what, address, name in self.evidence.of(account_id, kind, m):
+            if self.rules.gone('email:' + address):
+                continue
             told.extend((TOLD.index(what), self.who.number('email:' + address), self.who.number('name:' + name) if name else 0))
         return told.tobytes() or None
 
@@ -473,6 +485,6 @@ def set_state(db, value):
 
 def empty(db):
     """Nothing of any message left: they are made again from the messages."""
-    for table in (*OF_MESSAGES, 'graph_who', 'graph_touched', 'graph_lists'):
+    for table in (*OF_MESSAGES, 'graph_who', 'graph_touched', 'graph_left', 'graph_lists'):
         if graph._table(db, table):
             db.execute(f'DELETE FROM {table}')

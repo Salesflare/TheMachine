@@ -15,9 +15,9 @@ os.environ['HOME'] = str(folder)
 import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
 timeutil.pin(g.NOW)
-from machine.graph import core, gather, setup  # noqa: E402
+from machine.graph import core, fill, gather, setup  # noqa: E402
 
-rnd, some, ids = random.Random(seed), [], '--ids' in sys.argv
+rnd, some, filled, ids = random.Random(seed), [], [], '--ids' in sys.argv
 ACCOUNTS = [{'id': 'phone', 'service': 'whatsapp', 'email': 'WhatsApp'}, {'id': 'li', 'service': 'linkedin', 'email': 'LinkedIn'},
             {'id': 'team', 'service': 'slack', 'email': 'Slack', 'boundary': 'work:Example'}, {'id': 'x', 'service': 'x', 'email': 'X'}]
 if '--accounts' in sys.argv:
@@ -33,10 +33,13 @@ g.build(store)
 
 def kept():
     """What changed, into the lists, then the Graph from them."""
-    with store.connect() as db:
-        gather.catch_up(db, g.CONFIG, g.NOW.isoformat())
-        if db.in_transaction:
-            db.execute('COMMIT')
+    now = g.NOW.isoformat()
+    if not fill.catch_up(store.connect, g.CONFIG, now):
+        filled.append(1)
+        while not fill.some(store.connect, g.CONFIG, now, rnd.random()):  # a full build in the middle of the filling changes nothing
+            if rnd.random() < 0.3:
+                g.build(store)
+        assert fill.catch_up(store.connect, g.CONFIG, now), 'filled and still not ready'
     with store.connect() as db:
         try:
             it = gather.Gathered(db)
@@ -130,4 +133,4 @@ for step in range(steps + 1):
             break
     else:
         print('equal', step, what)
-print('differ', bad, 'only changed rows in', sum(some), 'of', len(some))
+print('differ', bad, 'only changed rows in', sum(some), 'of', len(some), 'filled', len(filled), 'times')

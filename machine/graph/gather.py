@@ -2,7 +2,6 @@
 same names, keys and contact as read_identities and weigh_contact give, for everyone or for some people only."""
 import collections
 import datetime as dt
-import hashlib
 import json
 import math
 import types
@@ -535,62 +534,3 @@ def published_mark(db):
     """The counters of the tables a build from the lists leaves alone where nothing changed: others, and somebody else wrote there."""
     found = setup.counters(db) or {}
     return [found.get(t) for t in ('graph_nodes', 'graph_events', 'graph_history_events')]
-
-
-def owner_of(db, config, found):
-    """The owner as a build knows them (machine/graph/setup.py prepare), without writing. found: own_addresses.evidence."""
-    owner = graph.Owner(config, db)
-    setup.learn_sent(owner, found['sent_by'])
-    for identifier in graph.self_records(db, owner):
-        owner.phones.update(graph.self_record_numbers(db.execute('SELECT fields FROM person_edits WHERE identifier=?', (identifier,))))
-    return owner
-
-
-def made_with(db, owner, rules, it):
-    """What besides the messages decides the lists' rows, as one digest: who the owner is, who never counts (deleted for
-    good, rooms, warm-up traffic), whom the owner's word keeps, the apps whose chats come from the phone, and the
-    owner's accounts (own_addresses.Evidence). Another one: the lists are made again."""
-    gone = [list(r) for r in db.execute('SELECT * FROM forgotten_people').fetchall()] if graph._table(db, 'forgotten_people') else []
-    said = [sorted((k, sorted(map(str, v)) if isinstance(v, (set, frozenset)) else str(v)) for k, v in vars(owner).items() if isinstance(v, (set, frozenset, str, tuple))),
-            sorted(map(str, rules.kept)), sorted(rules.warmup), sorted(rules.rooms), sorted(rules.people_kept), sorted(map(str, gone)), sorted(graph.self_records(db, owner)), sorted(it.apps),
-            sorted((str(i), str(a.get('email')), str(a.get('service'))) for i, a in it.evidence.accounts.items()), sorted(map(str, it.evidence.mine))]
-    return hashlib.blake2b(json.dumps(said).encode(), digest_size=16).hexdigest()
-
-
-def catch_up(db, config, now):
-    """The lists as the messages are now: what changed since, or everything when they can't be trusted. Returns (how many
-    messages were read, whether that was all of them). In the caller's transaction."""
-    lists.ensure(db)
-    current, read, everything = graph.parse_time(now), 0, False
-    for _ in range(4):  # the messages say whose addresses are the owner's, and that decides how messages count
-        owner = owner_of(db, config, lists.own_evidence(db, config, lists.Who(db)))
-        rules, state = Rules(db, owner), lists.state(db)
-        it = lists.Lists(db, owner, rules, config, current)
-        wanted = made_with(db, owner, rules, it)
-        if state.get('with') != wanted:
-            if state:
-                lists.empty(db)
-                it = lists.Lists(db, owner, rules, config, current)
-            ids, everything = [r[0] for r in db.execute('SELECT id FROM events')], True
-        else:
-            ids = {r[0] for r in db.execute('SELECT event_id FROM graph_touched')}
-            ids |= {r[0] for r in db.execute(f'SELECT event_id FROM graph_message WHERE bits&{COMING} AND at<=?', (it.now,))}  # a meeting that began
-            if not read:
-                ids |= {r[0] for r in db.execute(f'SELECT event_id FROM graph_message WHERE bits&{lists.ASKS}')}  # who the Graph knows may be others now
-            ids |= {r[0] for r in db.execute(f'SELECT event_id FROM graph_message WHERE at<CASE WHEN bits&{LIVE} THEN ? ELSE ? END',
-                                             (lists.micros(graph.parse_time(it.horizon)), _micros(it.since)))}  # too old now
-            if it.since != state['since']:  # history reaches further back (or less far)
-                ids |= {r[0] for r in db.execute('SELECT id FROM events WHERE history=1 AND occurred_at>=? AND occurred_at<?',
-                                                 (min(it.since, state['since']), max(it.since, state['since'])))}
-        if ids:
-            it.apply(ids)
-            db.execute('DELETE FROM graph_touched')
-            read += len(ids)
-        lists.set_state(db, {**({} if everything else state), 'with': wanted, 'since': it.since})
-        if not ids:
-            return read, everything
-    raise RuntimeError('who the owner is changes with every reading')
-
-
-def _micros(text):
-    return lists.micros(graph.parse_time(text)) if text[:4] != '9999' else 1 << 62

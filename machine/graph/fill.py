@@ -1,0 +1,197 @@
+"""The lists (machine/graph/lists.py) brought up to date: a little at a time on a Machine that has none yet, and what
+changed since before each build.
+
+Not read yet: graph_touched has every message that came, changed or went (triggers), and graph_left the ranges of history
+ids still to read (as machine/store/mail_met.py has them). Recent messages go first: they say which addresses are the
+owner's, and that decides how all others count. Each piece is a short transaction of its own, so a stop at any moment
+loses nothing, and a message read twice only replaces its own rows. When what the rows depend on besides the messages
+changes (made_with), everything is to be read again, over the rows that are there. The lists are used once nothing is
+left (ready); until then every build reads the messages."""
+import hashlib
+import json
+import time
+
+from machine.graph import core as graph, lists, setup
+from machine.graph.identities import Rules
+from machine.graph.lists import ASKS, COMING, GATE, LIVE
+
+PIECE = 500  # messages in one transaction: about a tenth of a second
+END = 2 ** 62  # past every message id
+STEP_SECONDS = 5
+
+
+def owner_of(db, config, found):
+    """The owner as a build knows them (machine/graph/setup.py prepare), without writing. found: own_addresses.evidence."""
+    owner = graph.Owner(config, db)
+    setup.learn_sent(owner, found['sent_by'])
+    for identifier in graph.self_records(db, owner):
+        owner.phones.update(graph.self_record_numbers(db.execute('SELECT fields FROM person_edits WHERE identifier=?', (identifier,))))
+    return owner
+
+
+def made_with(db, it):
+    """What besides the messages decides the lists' rows, as one digest: how they are read (lists.VERSION), who the owner
+    is and their accounts, who never counts (rooms, warm-up traffic) and the apps whose chats come from the phone. Whom the
+    owner's word is on and who was deleted for good change more often: those are followed (_kept, _gone)."""
+    owner, rules, plain = it.owner, it.rules, lambda values: sorted(map(str, values))
+    said = [lists.VERSION, sorted((k, plain(v) if isinstance(v, (set, frozenset)) else str(v)) for k, v in vars(owner).items()
+                                  if isinstance(v, (set, frozenset, str, tuple))),
+            *map(plain, (rules.warmup, rules.rooms, rules.people_kept, it.apps, it.evidence.mine)),
+            sorted((str(i), str(a.get('email')), str(a.get('service'))) for i, a in it.evidence.accounts.items())]
+    return hashlib.blake2b(json.dumps(said).encode(), digest_size=16).hexdigest()
+
+
+def _lists(db, config, now):
+    """(the lists as a build would read them now, their digest)."""
+    owner = owner_of(db, config, lists.own_evidence(db, config, lists.Who(db)))
+    it = lists.Lists(db, owner, Rules(db, owner), config, graph.parse_time(now))
+    return it, made_with(db, it)
+
+
+def _everything(db):
+    """All messages to be read (again)."""
+    db.execute('INSERT OR IGNORE INTO graph_touched SELECT id FROM events WHERE history=0')
+    db.execute('DELETE FROM graph_left')
+    db.execute('INSERT INTO graph_left(first,last) VALUES(1,?)', (END,))
+
+
+def _touch(db, numbers, where):
+    """The messages these people are on are to be read again. where: this module's own words."""
+    for chunk in lists.chunks(numbers):
+        db.execute(f'INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND {where}', (json.dumps(chunk),))
+
+
+def _kept(db, it):
+    """Whom and what the owner's word or work is on (identities.Rules.kept): a mailing of theirs counts its sender, so of
+    who came or went since, the mail they sent is read again."""
+    now = {it.who.mark(str(k)): k if isinstance(k, int) else None for k in it.rules.kept}
+    had = dict(db.execute('SELECT mark,event_id FROM graph_kept').fetchall())
+    changed = now.keys() ^ had.keys()
+    if not changed:
+        return
+    marks, events = [], []
+    for mark in changed:
+        event_id = now.get(mark, had.get(mark))
+        (marks if event_id is None else events).append(mark if event_id is None else event_id)
+    _touch(db, [r[0] for c in lists.chunks(marks) for r in db.execute(
+        'SELECT n FROM graph_who WHERE mark IN (SELECT value FROM json_each(?))', (json.dumps(c),))], f'bits&{GATE}')
+    db.executemany('INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE event_id=?', [(e,) for e in events])
+    db.executemany('DELETE FROM graph_kept WHERE mark=?', [(mark,) for mark in had.keys() - now.keys()])
+    db.executemany('INSERT INTO graph_kept(mark,event_id) VALUES(?,?)', [(mark, now[mark]) for mark in now.keys() - had.keys()])
+
+
+def _gone(db, it, state):
+    """Someone deleted for good (or folded into About you): their text goes at once, only the number and its keyed mark
+    stay, and the messages they were on are read again without them. One back again: nothing here says where they were on,
+    so everything is read again."""
+    rows = db.execute('SELECT * FROM forgotten_people').fetchall() if graph._table(db, 'forgotten_people') else []
+    now = sorted(hashlib.blake2b(repr(r).encode(), digest_size=8).hexdigest() for r in (*map(tuple, rows), *graph.self_records(db, it.owner)))
+    had = state.get('gone', [])
+    if now == had:
+        return
+    if set(had) - set(now):
+        _everything(db)
+    out = [n for n, who in db.execute('SELECT n,who FROM graph_who WHERE who IS NOT NULL').fetchall()
+           if not (text := it.who.sealer.open(who) if it.who.sealer else who).startswith('name:') and it.rules.gone(text)]
+    _touch(db, out, '1')
+    names = {r[0] for c in lists.chunks(out) for r in db.execute('SELECT name FROM graph_on WHERE name IS NOT NULL AND n IN (SELECT value FROM json_each(?)) '
+                                                                'UNION SELECT name FROM graph_own WHERE name AND address IN (SELECT value FROM json_each(?))', (json.dumps(c),) * 2)}
+    db.executemany('UPDATE graph_who SET who=NULL WHERE n=?', [(n,) for n in out])
+    state.update(gone=now, names=sorted({*state.get('names', ()), *names}))
+    lists.set_state(db, state)
+
+
+def _unused(db, state):
+    """The names only someone deleted for good had, once their messages are read again: gone too."""
+    names = json.dumps(state.pop('names'))
+    used = {r[0] for sql in ('SELECT name FROM graph_on WHERE name', 'SELECT name FROM graph_names_on WHERE name', 'SELECT name FROM graph_own WHERE name',
+                             'SELECT value FROM graph_says WHERE value') for r in db.execute(f'{sql} IN (SELECT value FROM json_each(?))', (names,))}
+    db.executemany('DELETE FROM graph_who WHERE n=?', [(n,) for n in json.loads(names) if n not in used])
+    lists.set_state(db, state)
+
+
+def _next(db):
+    """The next piece: the messages that changed, then a range of history. Taken off what is left, in the caller's transaction."""
+    ids = [r[0] for r in db.execute('SELECT event_id FROM graph_touched ORDER BY event_id LIMIT ?', (PIECE,))]
+    if ids:
+        db.execute('DELETE FROM graph_touched WHERE event_id<=?', (ids[-1],))
+        return ids
+    row = db.execute('SELECT first,last FROM graph_left ORDER BY first LIMIT 1').fetchone()
+    if row is None:
+        return []
+    ids = [r[0] for r in db.execute('SELECT id FROM events WHERE history=1 AND id BETWEEN ? AND ? ORDER BY id LIMIT ?', (row[0], row[1], PIECE))]
+    db.execute('DELETE FROM graph_left WHERE first=?', (row[0],))
+    if len(ids) == PIECE:
+        db.execute('INSERT INTO graph_left(first,last) VALUES(?,?)', (ids[-1] + 1, row[1]))
+    return ids
+
+
+def step(db, config, now):
+    """One piece, in the caller's transaction. True when there may be more."""
+    lists.ensure(db)
+    it, wanted = _lists(db, config, now)
+    state = lists.state(db)
+    if state.get('with') != wanted:
+        _everything(db)
+        state = {**state, 'with': wanted, 'since': it.since}
+        state.pop('published', None)
+        lists.set_state(db, state)
+    elif state['since'] != it.since:  # history reaches further back than when it was read, or less far
+        low, high = sorted((state['since'], it.since))
+        db.execute('INSERT OR IGNORE INTO graph_touched SELECT id FROM events WHERE history=1 AND occurred_at>=? AND occurred_at<?', (low, high))
+        state['since'] = it.since
+        lists.set_state(db, state)
+    _kept(db, it)
+    _gone(db, it, state)
+    ids = _next(db)
+    if ids:
+        it.apply(ids)
+    elif state.get('names'):
+        _unused(db, state)
+    return bool(ids)
+
+
+def some(connect, config, now, seconds=STEP_SECONDS):
+    """Pieces for so many seconds at most, each on a connection from connect() and in a transaction of its own, with a
+    breath for other writers in between. True when nothing is left."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        with connect() as db:
+            if not step(db, config, now):
+                return True
+        time.sleep(0.02)
+    return False
+
+
+def ready(db, config, now):
+    """Whether a build may read the lists: every message was read, as they would be read now."""
+    if not graph._table(db, 'graph_lists') or db.execute('SELECT 1 FROM graph_left LIMIT 1').fetchone():
+        return False
+    return lists.state(db).get('with') == _lists(db, config, now)[1]
+
+
+def due(db, now):
+    """Time went by: the meetings that began and the messages too old now are to be read again, and those whose sender the
+    Graph may know by now. In the caller's transaction, before the pieces of a build."""
+    since = lists.state(db)['since']
+    current = graph.parse_time(now)
+    old = lists.micros(current - graph.dt.timedelta(days=graph.HORIZON_DAYS))
+    history = lists.micros(graph.parse_time(since)) if not since.startswith('9999') else END
+    db.execute(f'INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE bits&{COMING} AND at<=?', (lists.micros(current),))
+    db.execute(f'INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE at<? OR at<? AND NOT bits&{LIVE}', (old, max(old, history)))
+    db.execute(f'INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE bits&{ASKS}')
+
+
+def catch_up(connect, config, now, pieces=200):
+    """Before a build: the lists as the messages are now. False when they can't be used (never filled, or not up to date
+    after so many pieces): the build reads the messages."""
+    with connect() as db:
+        lists.ensure(db)
+        if not ready(db, config, now):
+            return False
+        due(db, now)
+    for _ in range(pieces):
+        with connect() as db:
+            if not step(db, config, now):
+                return ready(db, config, now)
+    return False

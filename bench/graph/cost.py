@@ -16,7 +16,7 @@ import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
 timeutil.pin(g.NOW)
 import machine.main as machine_main  # noqa: E402
-from machine.graph import core, gather, setup  # noqa: E402
+from machine.graph import core, fill, gather, setup  # noqa: E402
 
 path = next(p for p in (folder / 'events.sqlite', folder / 'store' / 'events.sqlite') if p.exists())
 store = machine_main.Store(path)
@@ -43,12 +43,18 @@ if what == 'mails':
     g.put(store, {}, [rows.row(rows.when(0, 1)) if kind != 'h' else rows.mail(rows.when(0, 1), g.fmt(int(rows.rnd.paretovariate(1.1)) % 3000), g.OWNER)
                       for _ in range(int(sys.argv[3]))])
     sys.exit()
+if what == 'fill':
+    while True:
+        begun = time.perf_counter()
+        with store.connect() as db:
+            more = fill.step(db, g.CONFIG, now)
+        out['longest piece'], out['pieces'] = max(out.get('longest piece', 0), round(time.perf_counter() - begun, 3)), out.get('pieces', 0) + 1
+        if not more:
+            break
+elif what == 'lists':
+    out['ready'] = fill.catch_up(store.connect, g.CONFIG, now)
+    out['catch up'], out['peak then'] = since(start), peak()
 with store.connect() as db:
-    if what in ('fill', 'lists'):
-        out['read'], _ = gather.catch_up(db, g.CONFIG, now)
-        if db.in_transaction:
-            db.execute('COMMIT')
-        out['catch up'], out['peak then'] = since(start), peak()
     if what != 'fill':
         begun = clock()
         try:
