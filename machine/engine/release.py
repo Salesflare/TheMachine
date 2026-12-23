@@ -4,7 +4,10 @@ against its sha256 and started once before it is put in place.
 A program is kept under its own checksum in the data folder (engine/the-machine-engine-<checksum>), so one that runs is never
 written over, an older release finds its own again without a download, and which one is used follows from the release alone.
 `source` in the pin is the checksum of the engine/ it was built from: scripts/engine_pin.py check fails a release whose
-engine/ is another one."""
+engine/ is another one.
+
+SEARCH is a second program that takes the same way (search-core/, pins/search-pin.json, kept in search/): the one that makes
+vectors for search by meaning. Each has its own pin, so one that is missing never holds back the other."""
 from __future__ import annotations
 
 import contextlib
@@ -18,6 +21,7 @@ import tempfile
 import urllib.request
 import zlib
 from pathlib import Path
+from typing import NamedTuple
 
 from machine.config import ROOT
 
@@ -30,13 +34,27 @@ STARTS = 10  # seconds
 PROTOCOL = 1  # the lines of engine/src/main.rs; an engine of another protocol is not used
 
 
+class Program(NamedTuple):
+    name: str  # of the program and its files
+    source: str  # the folder it is built from
+    pin: Path
+    kept: str  # its folder in the data folder
+    called: str  # in a message
+    protocol: int
+
+
+ENGINE = Program('the-machine-engine', 'engine', PIN, 'engine', 'the engine', PROTOCOL)
+SEARCH = Program('the-machine-search', 'search-core', ROOT / 'pins' / 'search-pin.json', 'search', 'the search program', 1)
+PROGRAMS = {'engine': ENGINE, 'search': SEARCH}
+
+
 def pin(path=PIN):
     return json.loads(Path(path).read_text(encoding='utf-8'))
 
 
-def source(root=ROOT):
-    """The checksum of what the engine is built from: every file of engine/ that is in git, by name and content."""
-    folder, found = Path(root) / 'engine', hashlib.sha256()
+def source(root=ROOT, what=ENGINE):
+    """The checksum of what a program is built from: every file of its folder that is in git, by name and content."""
+    folder, found = Path(root) / what.source, hashlib.sha256()
     files = [f for f in folder.rglob('*') if f.is_file() and 'target' not in f.relative_to(folder).parts[:1]]
     for file in sorted(files, key=lambda f: f.relative_to(folder).as_posix()):
         content = file.read_bytes()
@@ -51,18 +69,18 @@ def computer(system=None, machine=None):
     return key if key in TARGETS else None
 
 
-def asset(key):
-    return f'the-machine-engine-{key}.gz'
+def asset(key, what=ENGINE):
+    return f'{what.name}-{key}.gz'
 
 
-def folder(config):
-    return Path(config['database']).expanduser().parent / 'engine'
+def folder(config, what=ENGINE):
+    return Path(config['database']).expanduser().parent / what.kept
 
 
-def named(where, data=None, key=None):
+def named(where, data=None, key=None, what=ENGINE):
     """Where this release's program for this computer is kept, there or not; None when the release has none for it."""
-    digest = ((data or pin()).get('sha256') or {}).get(key or computer() or '')
-    return Path(where) / f'the-machine-engine-{digest[:16]}' if digest else None
+    digest = ((data or pin(what.pin)).get('sha256') or {}).get(key or computer() or '')
+    return Path(where) / f'{what.name}-{digest[:16]}' if digest else None
 
 
 def _fetch(url):
@@ -77,7 +95,7 @@ def _digest(path):
         return ''
 
 
-def starts(path):
+def starts(path, protocol=PROTOCOL):
     """Whether it runs on this computer and says it is ready, in the protocol this app speaks."""
     try:
         proc = subprocess.Popen([str(path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={})
@@ -85,7 +103,7 @@ def starts(path):
         return False
     try:
         said = json.loads(proc.stdout.readline()) if select.select([proc.stdout], [], [], STARTS)[0] else {}
-        return said.get('type') == 'ready' and said.get('protocol') == PROTOCOL
+        return said.get('type') == 'ready' and said.get('protocol') == protocol
     except ValueError:
         return False
     finally:
@@ -93,25 +111,25 @@ def starts(path):
         proc.communicate()
 
 
-def install(where, data=None, key=None, fetch=_fetch, runs=starts):
+def install(where, data=None, key=None, fetch=_fetch, runs=starts, what=ENGINE):
     """This release's program, put in `where` when it isn't there yet. None when the release names none for this computer;
     RuntimeError or OSError when it can't be fetched, is not what the release says, or doesn't start here."""
-    data, key = data or pin(), key or computer()
-    target = named(where, data, key)
+    data, key = data or pin(what.pin), key or computer()
+    target = named(where, data, key, what)
     if target is None:
         return None
     digest = data['sha256'][key]
     if _digest(target) == digest:
         os.utime(target)  # the newest in use, for _clear
         return target
-    packed = fetch(f"https://github.com/{data['repository']}/releases/download/{data['tag']}/{asset(key)}")
+    packed = fetch(f"https://github.com/{data['repository']}/releases/download/{data['tag']}/{asset(key, what)}")
     unpack = zlib.decompressobj(31)
     try:
         program = unpack.decompress(packed, LARGEST)
     except zlib.error:
         program = b''
     if hashlib.sha256(program).hexdigest() != digest:
-        raise RuntimeError('the engine is not the one this release names')
+        raise RuntimeError(f'{what.called} is not the one this release names')
     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     handle, fresh = tempfile.mkstemp(prefix='.new-', dir=target.parent)
     try:
@@ -120,13 +138,13 @@ def install(where, data=None, key=None, fetch=_fetch, runs=starts):
             file.flush()
             os.fsync(file.fileno())
         os.chmod(fresh, 0o700)
-        if not runs(fresh):
-            raise RuntimeError('the engine does not start on this computer')
+        if not runs(fresh, what.protocol):
+            raise RuntimeError(f'{what.called} does not start on this computer')
         os.replace(fresh, target)
     finally:
         with contextlib.suppress(FileNotFoundError):
             os.unlink(fresh)
-    _clear(target)
+    _clear(target, what)
     return target
 
 
@@ -141,8 +159,8 @@ def installed(data, say):
         return False
 
 
-def _clear(current):
+def _clear(current, what=ENGINE):
     """The newest KEPT stay. One that still runs goes on: its file is only taken off the list."""
-    others = sorted((f for f in current.parent.glob('the-machine-engine-*') if f != current), key=lambda f: f.stat().st_mtime, reverse=True)
+    others = sorted((f for f in current.parent.glob(what.name + '-*') if f != current), key=lambda f: f.stat().st_mtime, reverse=True)
     for file in others[KEPT - 1:]:
         file.unlink(missing_ok=True)

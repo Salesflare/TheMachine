@@ -390,15 +390,20 @@ def translation_problems(sha):
 
 
 def require_engine(sha):
-    """Raises RuntimeError when this commit pins an engine built from another engine/ than its own: Machines would get an
-    app and an engine that were never tested together."""
+    """Raises RuntimeError when this commit pins an engine built from another engine/ than its own, or a search program from
+    another search-core/: Machines would get an app and a program that were never tested together."""
+    for what in engine_pin.release.PROGRAMS.values():
+        require_program(sha, what)
+
+
+def require_program(sha, what):
     with tempfile.TemporaryDirectory() as folder:
         packed = Path(folder) / 'engine.tar'
-        if git('archive', '-o', str(packed), sha, 'engine', 'pins/engine-pin.json', check=False).returncode:
-            return  # a commit from before the engine
+        if git('archive', '-o', str(packed), sha, what.source, f'pins/{what.pin.name}', check=False).returncode:
+            return  # a commit from before this program
         with tarfile.open(packed) as archive:
             archive.extractall(folder, filter='data')
-        wrong = engine_pin.check(engine_pin.release.pin(Path(folder) / 'pins/engine-pin.json'), engine_pin.release.source(folder))
+        wrong = engine_pin.check(engine_pin.release.pin(Path(folder) / 'pins' / what.pin.name), engine_pin.release.source(folder, what), what)
     if wrong:
         raise RuntimeError(wrong)
 

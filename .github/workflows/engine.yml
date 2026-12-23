@@ -4,11 +4,13 @@ name: Engine
 # built, packed, published as a release of its own with GitHub's word that this workflow made it, and pinned by a pull
 # request (pins/engine-pin.json). A Machine installs what its signed release pins (machine/engine/release.py).
 # On an engine-build/... branch it only builds: nothing is published.
+# The program for search by meaning (search-core/, pins/search-pin.json) goes the same way: a release of its own, built only
+# when that source isn't published yet, and on a search-build/... branch only built.
 
 on:
   push:
-    branches: [main, 'engine-build/**']
-    paths: ['engine/**', '.github/workflows/engine.yml']
+    branches: [main, 'engine-build/**', 'search-build/**']
+    paths: ['engine/**', 'search-core/**', '.github/workflows/engine.yml']
   workflow_dispatch:
 
 permissions:
@@ -19,10 +21,46 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  which:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      programs: ${{ steps.which.outputs.programs }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - id: which
+        run: |
+          set -euo pipefail
+          case $GITHUB_REF_NAME in
+            engine-build/*) echo 'programs=["engine"]' >> "$GITHUB_OUTPUT"; exit 0 ;;
+            search-build/*) echo 'programs=["search"]' >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          found=()
+          for program in engine search; do
+            source=$(python3 scripts/engine_pin.py $([ "$program" = engine ] || echo --search) source)
+            if gh release view "$program-${source:0:12}" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              echo "$program-${source:0:12} is published already: its files stay as they are"
+            else
+              found+=("\"$program\"")
+            fi
+          done
+          echo "programs=[$(IFS=,; echo "${found[*]-}")]" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: which
+    if: needs.which.outputs.programs != '[]'
     strategy:
       fail-fast: false
       matrix:
+        program: ${{ fromJSON(needs.which.outputs.programs) }}
+        on: [ubuntu-24.04, ubuntu-24.04-arm, macos-26]
         include:
           - { on: ubuntu-24.04, builds: 'linux_amd64=x86_64-unknown-linux-musl' }
           - { on: ubuntu-24.04-arm, builds: 'linux_arm64=aarch64-unknown-linux-musl' }
@@ -31,6 +69,7 @@ jobs:
     timeout-minutes: 30
     env:
       BUILDS: ${{ matrix.builds }}
+      PROGRAM: ${{ matrix.program }}
       MACOSX_DEPLOYMENT_TARGET: '12.0'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -43,17 +82,22 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$(uname)" = Linux ]; then sudo apt-get update -qq && sudo apt-get install -yqq musl-tools; fi
-          bash scripts/engine_build.sh out
+          bash scripts/engine_build.sh out "$PROGRAM"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: engine-${{ matrix.on }}
+          name: ${{ matrix.program }}-${{ matrix.on }}
           path: out/*.gz
           if-no-files-found: error
           retention-days: 14
 
   publish:
-    needs: build
-    if: github.ref == 'refs/heads/main'
+    needs: [which, build]
+    # also when the other program's build failed: one that misses a computer stops below, before anything is published
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.which.result == 'success' && needs.which.outputs.programs != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        program: ${{ fromJSON(needs.which.outputs.programs) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -64,6 +108,7 @@ jobs:
       attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
+      PROGRAM: ${{ matrix.program }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -73,7 +118,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: engine-*
+          pattern: ${{ matrix.program }}-*
           merge-multiple: true
           path: out
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -82,23 +127,28 @@ jobs:
       - name: Publish and pin
         run: |
           set -euo pipefail
-          source=$(python3 scripts/engine_pin.py source)
-          tag="engine-${source:0:12}"
+          if [ "$PROGRAM" = search ]; then
+            which=(--search) folder=search-core title="The Machine's search program" does='makes the vectors for search by meaning'
+          else
+            which=() folder=engine title="The Machine's engine" does='runs its AI work'
+          fi
+          source=$(python3 scripts/engine_pin.py "${which[@]}" source)
+          tag="$PROGRAM-${source:0:12}"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "$tag is published already: its files stay as they are"; exit 0
           fi
+          python3 scripts/engine_pin.py "${which[@]}" write "$tag" out
+          python3 scripts/engine_pin.py "${which[@]}" check
           # Never the latest release: the desktop app updates itself from releases/latest
-          gh release create "$tag" out/*.gz --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "The Machine's engine ${source:0:12}" \
-            --notes "The engine The Machine runs its AI work with, built from engine/ at $GITHUB_SHA. A Machine installs it by itself; to check a file: gh attestation verify <file> -R $GITHUB_REPOSITORY"
-          python3 scripts/engine_pin.py write "$tag" out
-          python3 scripts/engine_pin.py check
-          branch="engine-pin/$tag"
+          gh release create "$tag" out/*.gz --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "$title ${source:0:12}" \
+            --notes "The program that $does, built from $folder/ at $GITHUB_SHA. A Machine installs it by itself; to check a file: gh attestation verify <file> -R $GITHUB_REPOSITORY"
+          branch="$PROGRAM-pin/$tag"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
-          git commit -m "engine: pin $tag" -- pins/engine-pin.json
+          git commit -m "$PROGRAM: pin $tag" -- "pins/$PROGRAM-pin.json"
           git push --force origin "$branch"
-          body="Pins the engine built from engine/ at $GITHUB_SHA (release $tag). Merge, then cut a release so Machines install it."
-          if ! gh pr create --base main --head "$branch" --title "engine: pin $tag" --body "$body"; then
-            gh issue create --title "engine: pin $tag" --body "$body Open the pull request: https://github.com/${GITHUB_REPOSITORY}/compare/main...$branch?expand=1"
+          body="Pins the program built from $folder/ at $GITHUB_SHA (release $tag). Merge, then cut a release so Machines install it."
+          if ! gh pr create --base main --head "$branch" --title "$PROGRAM: pin $tag" --body "$body"; then
+            gh issue create --title "$PROGRAM: pin $tag" --body "$body Open the pull request: https://github.com/${GITHUB_REPOSITORY}/compare/main...$branch?expand=1"
           fi
