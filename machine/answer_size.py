@@ -93,14 +93,16 @@ def cut_for(given):
     OpenClaw doesn't cut its tool answers."""
     whole = (((given.get('agents') or {}).get('defaults') or {}).get('contextTokens'),)
     cuts = []
-    for ref in {m for m in models(given) if isinstance(m, str) and '/' in m and not m.endswith('/*') and not m.startswith('claude-cli/')}:
+    named = {m for m in models(given) if isinstance(m, str) and '/' in m and not m.endswith('/*')}
+    refs = {m for m in named if not m.startswith('claude-cli/')}
+    for ref in refs:
         provider, _, name = ref.partition('/')
         listed = ((given.get('models') or {}).get('providers') or {}).get(provider) or {}
         entry = next((m for m in listed.get('models') or [] if isinstance(m, dict) and m.get('id') == name), {})
         sizes = [n for n in (entry.get('contextWindow'), entry.get('contextTokens')) if isinstance(n, (int, float)) and n > 0]
         known = min([*sizes, *(n for n in whole if isinstance(n, (int, float)) and n > 0)]) if sizes else None
         cuts.append(cut_at(known) if known else UNSIZED)
-    return min(cuts, default=UNSIZED)
+    return min(cuts, default=FULL if named else UNSIZED)  # only Claude's program: nothing is cut
 
 
 _read = {}
