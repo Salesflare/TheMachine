@@ -14,7 +14,7 @@ translated: 62cc22a181888392
 - Sua própria Machine: se hospedada, ela roda na nuvem da UE, só para você, nunca é compartilhada. Ou você pode rodá-la no seu próprio computador.
 - Não lemos seus e-mails: as mensagens são armazenadas com criptografia, e nossas ferramentas de suporte não conseguem abri-las.
 - Nada é enviado sem sua autorização: ela lê e cria rascunhos, e você decide o que é enviado. Veja [Fazer](do-it.md).
-- Seus dados não são usados para treinar IA: não treinamos modelos de IA. Seu provedor trabalha na sua conta e segue os termos dele. Se você escolher a IA incluída, ela roda no Microsoft Azure OpenAI,. As solicitações também podem ser processadas fora da UE.
+- Seus dados não são usados para treinar IA: não treinamos modelos de IA. Seu provedor trabalha na sua conta e segue os termos dele. Se você escolher a IA incluída, ela roda no Microsoft Azure OpenAI. As solicitações também podem ser processadas fora da UE.
 - Aprendizados para a equipe, a menos que você desative o compartilhamento: de vez em quando, algumas dicas gerais, nada pessoal, são verificadas antes de serem enviadas. Veja [Compartilhar aprendizados](share-learnings.md).
 - Relatórios de erro, a menos que você desative o envio: quando algo dá errado, eles informam o tipo de erro e onde ele ocorreu no código. Nunca incluem suas mensagens, nomes ou endereços. Veja [Relatórios de erro](error-reports.md).
 - Contagens de uso em uma Machine hospedada: contagens diárias do que você fez, como tarefas abertas ou e-mails enviados, nunca o conteúdo; a hora em que você usou The Machine pela última vez e concluiu uma tarefa pela última vez; e a velocidade de abertura do painel, apenas os tempos de carregamento, no celular ou computador, no app ou no navegador.
