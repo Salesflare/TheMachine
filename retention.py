@@ -17,7 +17,7 @@ run), the service:
 - deletes a connected AI's activity detail (`ai_activity`, `ai_writes`) after 90 days; its content-free ledger lines
   (`ai_ledger`, ai_access.py) stay;
 - deletes a to-do session of our own engine (`runtime_items`, a working copy) 30 days after its last turn, once its
-  to-do is closed;
+  to-do is closed; the working copy of a review a day after it;
 - deletes procedures that wait for a learned skill's check (`learned_drafts`) after 7 days;
 - compacts what it keeps, losslessly, once its run is done (compact_tick, never in the 01:30-03:30 window, paced and
   at most COMPACT_ROWS tool calls and PACK_RUNS runs a night): the bodies of tool calls older than 90 days whose run

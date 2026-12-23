@@ -98,6 +98,16 @@ class Skills(Case):
             self.assertEqual((bool(self.of().keeps(['exec'])), self.of().keeps(['read'])), (kept, []), entries)
             self.assertNotIn('made up', str(self.of().unmapped))
 
+    def test_a_run_that_is_offered_none(self):
+        """A review reads files but needs no skills: a list that isn't there doesn't keep it on OpenClaw, an openclaw.json we can't read does."""
+        review = kinds.KINDS['review']
+        found = owner_settings.of(self.config, None, review.skills)
+        self.assertEqual((found.keeps(review.tools), found.skills), ([], ''))
+        self.assertNotIn('## Skills', runner.instructions(self.config, dt.datetime(2026, 12, 10, 10, tzinfo=dt.timezone.utc), review, found))
+        self.assertEqual(self.of().keeps(['assistant_signals', 'read']), ['the list of skills is not there yet'])
+        Path(self.home, STATE, 'openclaw.json').write_text('{broken')
+        self.assertEqual(owner_settings.of(self.config, None, review.skills).keeps(review.tools), ['openclaw.json'])
+
     def test_many_get_shorter_lines_and_none_is_dropped(self):
         about = 'Use this made-up skill when somebody asks for a summary, a table or a plan of the week, with sources, dates and the names of the people in it.'
         for many in (3, 30, 120):

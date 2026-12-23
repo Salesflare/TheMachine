@@ -219,6 +219,10 @@ out what came from the provider's prompt cache (`cached`). A dash is a count nob
 their own record (`run_attempts`); a run in our own engine also has each model call and tool call with its time
 (`runtime_calls`, 90 days).
 
+With `own_loop` on, the to-do runs and the one-shot calls run in our own engine. A review of new signals only does when
+[`own_loop_kinds`](configuration.md) names it (`["preparation", "once", "review"]`), with the tools our plugin lets a review have. It
+stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once. `own_loop` turns them all off.
+
 ## Which providers run in our own engine
 
 `own_loop` (off) lets The Machine's own engine do the work instead of OpenClaw, only with a provider that passed a check with

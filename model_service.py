@@ -404,7 +404,7 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:
                 raise late(timeout) from None
-    if once.takes(config, model):  # `own_loop`: our own engine (machine/engine)
+    if once.takes(config, model, purpose):  # `own_loop`: our own engine (machine/engine)
         way.append('engine')
         start = time.monotonic()
         try:

@@ -10,6 +10,7 @@ import threading
 import time
 from pathlib import Path
 
+import run_record
 import timeutil
 from machine import feature_flags
 from machine.engine import checks, finish, host, kinds, sessions, tools
@@ -26,19 +27,21 @@ GO_ON = '(The Machine started again in the middle of this. Go on from the last s
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
 WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
+NOT_FINISHED = {'type': 'done', 'status': 'error', 'error': 'review_not_finished'}  # stopped without the save its kind must end with, however often it was told
 RECENT = dt.timedelta(minutes=30)  # a run cut off longer ago isn't taken up again: what it was looking at has changed
 
 
 def instructions(config, now, kind=kinds.KINDS['preparation'], switched=None):
     """The same for every run of a kind on a day, the date last, so the model's prompt cache holds it."""
-    def part(path, heading, limit):
+    def part(path, heading, limit, only=str):
         try:
-            text = path.read_text(encoding='utf-8').strip()
+            text = only(path.read_text(encoding='utf-8')).strip()
         except OSError:
             return ''
         return f'\n\n## {heading}\n' + (text if len(text) <= limit else text[:limit] + '\n[…shortened]')
     workspace = Path((config or {}).get('openclaw_workspace') or Path.home() / '.openclaw' / 'workspace').expanduser()
-    parts = {'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
+    parts = {'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000),
+             'AGENTS.md': (ROOT / 'AGENTS.md', 'Assistant instructions (AGENTS.md, the parts for reviews)', 50_000, rules.for_reviews), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
     has = {tool['name'] for tool in tools.tools_for(kind, switched)}
     offered = getattr(switched, 'skills', '') if 'read' in has else ''
     return kind.who.replace('{tools}', rules.tools_told(has)) + ''.join(rules.fitting(part(*parts[name]), has) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + (f'\n\n## Skills\n{offered}' if offered else '') + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
@@ -56,6 +59,7 @@ class Run:
         self.kept, self.message, self.connect = None, '', None
         self.work = WORK.get(kind.name)
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
+        self.told_open = 0  # how often it stopped too early and heard what is still open
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
         self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
@@ -93,6 +97,8 @@ class Runner:
         kind = kinds.of(request.get('kind'))
         if not feature_flags.on(self.app.config, FLAG) or kind is None or request.get('attachments') or (way := self.route(request)) is None:
             return False
+        if not kinds.on(self.app.config, kind.name) or kind.name == 'review' and not self.reviews(request):
+            return False
         kept = owner_settings.of(self.app.config, way, kind.skills).keeps(kind.tools)
         if kept:
             LOG.info('run stays with OpenClaw settings=%s', ', '.join(kept))
@@ -106,6 +112,16 @@ class Runner:
             return False
         with self.app.store.connect() as db:
             return runtime_items.last_error(db, session) in NO_ANSWER
+
+    def reviews(self, request):
+        """Whether this review is ours. OpenClaw's: every one while GBrain is on (its lookups aren't here yet), and the first one after a
+        review of ours that failed, so one that can't go well here never keeps the owner's signals waiting."""
+        gbrain = self.app.config.get('gbrain')
+        if isinstance(gbrain, dict) and gbrain.get('on') is True:
+            return False
+        with self.app.store.connect() as db:
+            last = db.execute('SELECT run_id,status FROM review_runs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1').fetchone()
+            return not last or last[1] == 'ok' or not runtime_items.known(db, last[0])
 
     def tool_names(self, request):
         kind = kinds.of(request.get('kind'))
@@ -165,14 +181,14 @@ class Runner:
         threading.Thread(target=self.follow, args=(run,), name='engine-run', daemon=True).start()
         return {'run_id': job, 'status': 'admitted'}
 
-    def ask(self, run, message):
-        """The engine goes on with what is kept of this run's session, and this message."""
+    def ask(self, run, message, seconds=None, rounds=None):
+        """The engine goes on with what is kept of this run's session, and this message; with what is left of its time and rounds."""
         way, kind, session = run.way, run.kind, run.session
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
         told = {'route': self.told(run, way), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message,
-                'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
+                'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}
         run.read = checks.given(told)
         self.engine.start(run.job, told, lambda said: self.hear(run, said))
@@ -211,7 +227,8 @@ class Runner:
             with self.app.store.connect() as db:
                 for call in waiting:
                     if not tools.together(run, call['name'], call['arguments']):
-                        ended[call['id']] = sessions.outcome(db, job, call) if policy.RULES[kind.name].journal else None
+                        ended[call['id']] = (sessions.outcome(db, job, call) if policy.RULES[kind.name].journal else
+                                             sessions.reviewed(db, job, call) if kind.name == 'review' else None)
                 if None in ended.values():
                     runtime_items.mark(db, job, status='lost', error='cut_off')
                     return None
@@ -239,14 +256,44 @@ class Runner:
         except Exception as error:  # noqa: BLE001 - only a count hangs on it, never the run
             LOG.warning('run purpose unknown error=%s', type(error).__name__)
 
-    @staticmethod
-    def answered(run, items):
-        """How this run had ended when only its end wasn't written down: with its last word, or with a save that ends it."""
+    def answered(self, run, items):
+        """How this run had ended when only its end wasn't written down: with its last word, or with a save that ends it. None
+        when it goes on: also when it may not stop yet and can still be told so."""
         last = items[-1] if items else {}
         if last.get('type') == 'message' and last.get('role') == 'assistant':
-            return {'status': 'ok', 'text': last.get('text')}
+            if not self.left_open(run):
+                return {'status': 'ok', 'text': last.get('text')}
+            return NOT_FINISHED if self.told_open(run) >= kinds.TOLD else None
         call = next((i for i in items if i.get('type') == 'call' and i['id'] == last.get('call')), None)
         return {'status': 'ok', 'text': ''} if call and finish.ends(run.kind, call['arguments'], last['output']) else None
+
+    def left_open(self, run):
+        if not run.kind.must_end:
+            return ''
+        with self.app.store.connect() as db:
+            return finish.left_open(run.kind, db, run.job)
+
+    @staticmethod
+    def told_open(run):  # what is kept can have been folded away
+        return max(run.told_open, finish.told_open(run.kind, run.kept.left()[0]))
+
+    def stopped_early(self, run, said):
+        """Its end, or None when it goes on: a kind that must end with a save and stopped without one is told so, twice at
+        most, in the same run and within its time and rounds. After that, or with nothing left, it failed: its claim goes back."""
+        if said['status'] != 'ok' or run.stopped or not (words := self.left_open(run)):
+            return said
+        seconds, rounds = int(run.kind.seconds - (time.monotonic() - run.times['request'])), run.kind.rounds - len(run.asked)
+        if seconds > 30 and rounds > 0 and self.told_open(run) < kinds.TOLD:
+            try:
+                run.told_open += 1
+                self.ask(run, words, seconds, rounds)
+                LOG.info('engine run told what is still open')
+                if run.stopped:  # meanwhile, when the engine didn't have it
+                    self.engine.send({'type': 'stop', 'run': run.job})
+                return None
+            except (OSError, RuntimeError) as error:
+                LOG.error('engine run not finished error=%s', type(error).__name__)
+        return NOT_FINISHED
 
     def again(self, run):
         """This run goes on in a fresh engine, once. Raises when it can't."""
@@ -314,6 +361,9 @@ class Runner:
                     said = self.went_on(run) or said
                     if said['type'] != 'done':
                         continue
+                said = self.stopped_early(run, said)
+                if said is None:
+                    continue
                 return self.over(run, said)
 
     def reroute(self, run, error):
@@ -387,8 +437,14 @@ class Runner:
     def said(self, run, done):
         """What the run said and used, for The Machine's own record (run_record.said), as the plugin reports it."""
         used = [a['usage'] for a in run.asked if a.get('usage')]  # of both engines, for a run that went on in a second one
-        self.app.action('preparation_run_said', {'job_id': run.job, 'provider': run.way and run.way.provider, 'model': run.way and run.way.model, 'tokens_in': sum(u.get('input') or 0 for u in used) if used else done.get('tokens_in'),
-                                                 'tokens_out': sum(u.get('output') or 0 for u in used) if used else done.get('tokens_out'), 'text': [{'text': done['text']}] if done.get('text') else []})
+        provider, model = (run.way.provider, run.way.model) if run.way else (None, None)
+        tokens = [sum(u.get(k) or 0 for u in used) if used else done.get(of) for k, of in (('input', 'tokens_in'), ('output', 'tokens_out'))]
+        if run.kind.name != 'preparation':  # nobody reads its words; of a review OpenClaw's own files say which model it was (run_stamp.models)
+            with self.app.store.connect() as db:
+                run_record.report(db, run.job, self.now().isoformat(), provider, model, *tokens)
+            return
+        self.app.action('preparation_run_said', {'job_id': run.job, 'provider': provider, 'model': model, 'tokens_in': tokens[0], 'tokens_out': tokens[1],
+                                                 'text': [{'text': done['text']}] if done.get('text') else []})
 
     def status(self, request):
         job = request['job_id']
@@ -398,6 +454,8 @@ class Runner:
         if run.done is None:
             return {'run_id': job, 'status': 'pending'}
         status = run.done['status']
+        if status == 'aborted' and run.kind.name != 'preparation':
+            status = 'timed_out'  # as helpers/preparation-run.mjs: a review is stopped for its time only, and its tries count that
         failed = {'timed_out': 'runtime_timeout', 'aborted': 'runtime_aborted', 'lost': 'runtime_lost', 'error': run.done.get('error') or 'runtime_error'}.get(status)
         return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {})}
 

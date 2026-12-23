@@ -946,7 +946,7 @@ class ReviewApp:
                 # agent turn could read (batch_read), and an ERROR (review_loop.py)
                 unfinished = status == 'ok' and bool(self.review_read(lambda: review_loop.unfinished_claim(db, run['run_id']), None, notes))
                 db.execute("UPDATE analyses SET status='retryable',last_error=CASE WHEN ? THEN ? ELSE coalesce(last_error,'run_interrupted') END,error_at=?,failures=failures+? WHERE owner_session=? AND owner_run=? AND status IN ('running','retryable')",
-                           (int(unfinished), review_loop.UNFINISHED, now(), int(on_batch or unfinished), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
+                           (int(unfinished or error == review_loop.UNFINISHED), review_loop.UNFINISHED, now(), int(on_batch or unfinished), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
                 if unfinished:
                     notes.append(lambda: self.review_loop_noted('unfinished', 'review ended ok without finishing its batch, the batch goes again', 'review_end'))
                 if resumed:

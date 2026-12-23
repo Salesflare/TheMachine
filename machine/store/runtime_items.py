@@ -202,7 +202,8 @@ def _texts(item):
 
 def prune(connect, now, closed, days=KEEP_DAYS):
     """The nightly pass (retention.run): sessions with nothing new for `days` go once their to-do is closed (closed: those
-    statuses) or gone. An open to-do keeps its session, however old."""
+    statuses) or gone. An open to-do keeps its session, however old. A session no to-do goes on in (a review) goes after a day: it is
+    kept only for a run cut off halfway."""
     cutoff = (now.astimezone(dt.timezone.utc) - dt.timedelta(days=days)).isoformat()
     marks = ','.join('?' * len(closed))
     with connect() as db:
@@ -211,6 +212,8 @@ def prune(connect, now, closed, days=KEEP_DAYS):
         gone = _go(db, f"""SELECT i.session FROM runtime_items i GROUP BY i.session HAVING max(datetime(i.at))<datetime(?)
             AND NOT EXISTS(SELECT 1 FROM preparation_runs r JOIN suggestions s ON s.id=r.suggestion_id
                            WHERE coalesce(r.session_job_id,r.job_id)=i.session AND s.status NOT IN ({marks}))""", (cutoff, *closed))
+        gone += _go(db, "SELECT i.session FROM runtime_items i JOIN runtime_runs r ON r.id=i.run_id WHERE r.kind!='preparation' GROUP BY i.session HAVING max(datetime(i.at))<datetime(?)",
+                    ((now.astimezone(dt.timezone.utc) - dt.timedelta(days=1)).isoformat(),))
         db.execute('DELETE FROM runtime_runs WHERE datetime(at)<datetime(?) AND session NOT IN (SELECT session FROM runtime_items)', (cutoff,))
         model_use.nightly(db, now)
         return gone
