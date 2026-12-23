@@ -1687,25 +1687,6 @@ class LinkedInBusy(Exception):
     """The shared browser is busy: try again shortly; nothing was sent."""
 
 
-def browser_env(config, action, prefix, *, extra=None):
-    """A LinkedIn or X send goes out from the browser its account reads with, when it has its own."""
-    account = next((a for a in config.get('accounts', []) if a.get('id') == action.get('account_id')), {})
-    own = {f'{prefix}_{key.upper()}': account[key] for key in ('browser_profile', 'browser_cdp') if account.get(key)}
-    return {**os.environ, **(extra or {}), **own} if own or extra else None
-
-
-@contextlib.contextmanager
-def reader_env(config, action, prefix, busy, *, extra=None):
-    """browser_env, in the browser we start ourselves while OpenClaw is off (machine/reader_browser.py). None to be had: busy."""
-    account = next((a for a in config.get('accounts', []) if a.get('id') == action.get('account_id')), {})
-    with contextlib.ExitStack() as stack:
-        try:
-            env = stack.enter_context(reader_browser.env(config, account, prefix, browser_env(config, action, prefix, extra=extra)))
-        except reader_browser.Away:
-            raise busy() from None
-        yield env
-
-
 class LinkedInTransport:
     """Sends one owner-approved LinkedIn message through integrations/linkedin_inbox.py (config
     "linkedin_inbox" overrides the path). The job id is the idempotency token: the reader logs the
@@ -1722,7 +1703,7 @@ class LinkedInTransport:
 
     def run(self, action, args, timeout=240, **kwargs):
         cdp = self.config.get('browser_cdp_url') if args[0] in ('reply', 'react') and self.cli(action) == str(LINKEDIN_INBOX) else None
-        with reader_env(self.config, action, 'LINKEDIN_INBOX', LinkedInBusy, extra={'LINKEDIN_INBOX_REPLY_CDP': cdp} if cdp else None) as env:
+        with reader_browser.sending(self.config, action, 'LINKEDIN_INBOX', LinkedInBusy, {'LINKEDIN_INBOX_REPLY_CDP': cdp} if cdp else {}) as env:
             result = subprocess.run([self.cli(action), *args], capture_output=True, text=True, timeout=timeout, env=env, **kwargs)
         if result.returncode == 2 and 'busy' in result.stderr.lower():
             raise LinkedInBusy()
@@ -1835,7 +1816,7 @@ class XTransport:
                 *(['--long'] if action.get('reply_to') and account.get('long_posts') else [])]
 
     def run(self, action, args, timeout=TIMEOUT):
-        with reader_env(self.config, action, 'X_INBOX', XBusy) as env:
+        with reader_browser.sending(self.config, action, 'X_INBOX', XBusy) as env:
             result = subprocess.run([self.cli(action), *args], capture_output=True, text=True, timeout=timeout, env=env)
         if result.returncode == 2 and 'busy' in result.stderr.lower():
             raise XBusy()

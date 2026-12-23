@@ -143,7 +143,7 @@ def begin(line):
         started = subprocess.run(['systemd-run', '--user', '--quiet', '--collect', f'--unit=the-machine-browser-{os.urandom(4).hex()}.service',
                                   '--description=The Machine: the assistant’s browser', '--service-type=exec', '--property=TimeoutStopSec=20',
                                   '--property=StandardOutput=null', '--property=StandardError=null',
-                                  *(f'--setenv={name}' for name in SCREEN if os.environ.get(name)), '--', *line],
+                                  *(f'--setenv={name}={os.environ[name]}' for name in SCREEN if os.environ.get(name)), '--', *line],
                                  stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
         raise Unsure('Chrome did not start.') from None

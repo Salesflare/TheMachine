@@ -848,7 +848,7 @@ class Start(unittest.TestCase):
             browser_start.begin(['/x/chrome', '--a'])
             line = run.call_args[0][0]
             self.assertEqual((line[0], line[-3:]), ('systemd-run', ['--', '/x/chrome', '--a']))
-            self.assertIn('--setenv=DISPLAY', line)
+            self.assertIn('--setenv=DISPLAY=:9', line)  # a name alone: only from systemd 248
             self.assertFalse([part for part in line if 'BindsTo' in part or 'PrivateTmp' in part or 'KEY' in part])  # it outlives the app, sees the real /tmp
             run.return_value.returncode = 1
             self.assertRaises(browser_start.Unsure, browser_start.begin, ['/x/chrome'])

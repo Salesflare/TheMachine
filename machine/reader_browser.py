@@ -31,3 +31,22 @@ def env(config, account, prefix, given=None):
     finally:
         if ours and not browser_start.busy(where):
             browser_start.stop(where)
+
+
+def own(account, prefix, extra=None):
+    """The environment for the browser an account reads and sends with, when it has its own; None: this process's as it is."""
+    found = {**(extra or {}), **{f'{prefix}_{key.upper()}': account[key] for key in ('browser_profile', 'browser_cdp') if account.get(key)}}
+    return {**os.environ, **found} if found else None
+
+
+@contextlib.contextmanager
+def sending(config, action, prefix, busy, extra=None):
+    """The environment a LinkedIn or X send goes out with: the browser its account reads with. `busy` is raised when there is none
+    just now, so nothing was sent."""
+    account = next((a for a in config.get('accounts', []) if a.get('id') == action.get('account_id')), {})
+    with contextlib.ExitStack() as stack:
+        try:
+            given = stack.enter_context(env(config, account, prefix, own(account, prefix, extra)))
+        except Away:
+            raise busy() from None
+        yield given

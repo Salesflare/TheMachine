@@ -997,8 +997,7 @@ class Reader:
         self.config, self.account, self.dry = config, account, dry
 
     def __call__(self, *args):
-        import next_actions
-        env = next_actions.browser_env(self.config, {'account_id': self.account['id']}, 'LINKEDIN_INBOX') or dict(os.environ)
+        env = reader_browser.own(self.account, 'LINKEDIN_INBOX') or dict(os.environ)
         if self.dry:
             env = {**env, 'LINKEDIN_INBOX_DRY_RUN': '1'}
         try:
