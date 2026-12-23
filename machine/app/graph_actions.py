@@ -884,9 +884,9 @@ class GraphActionsApp:
                 for start in range(0, len(invited), 400):
                     chunk = ['email:' + e for e in sorted(invited)[start:start + 400]]
                     marks = ','.join('?' * len(chunk))
-                    for n in db.execute(f"SELECT id,name,id identifier FROM graph_nodes WHERE kind='person' AND id IN ({marks}) UNION ALL "
-                                        f"SELECT n.id,n.name,j.value FROM graph_nodes n, json_each(n.info,'$.identifiers') j WHERE n.kind='person' AND j.value IN ({marks})",
-                                        (*chunk, *chunk)):
+                    for n in (*db.execute(f"SELECT id,name,id identifier FROM graph_nodes WHERE kind='person' AND id IN ({marks})", chunk),
+                              *db.execute("SELECT n.id,n.name,i.identifier FROM graph_identifiers i CROSS JOIN graph_nodes n ON n.id=i.node_id "
+                                          f"WHERE n.kind='person' AND i.identifier IN ({marks}) ORDER BY n.rowid", chunk)):
                         address = n['identifier'][6:]
                         nodes.setdefault(address, n['id'])
                         if n['name'] and '@' not in n['name']:
