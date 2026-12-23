@@ -1,5 +1,6 @@
 """The engine's browser tool (machine/engine/tools/browser*.py) on pages that do what real sites do, in a headless Chromium of
 its own behind the tests' fence."""
+import base64
 import contextlib
 import json
 import os
@@ -333,7 +334,7 @@ class Pages(unittest.TestCase):
             waits.append(timeout)
             if draw.call_count < 2:
                 raise Late('The page did not answer in time.')
-            return call(method, params, session, timeout)
+            return {'data': base64.b64encode(b'\xff\xd8 drawn').decode()}  # not Chrome's own: on a busy computer that one can stay away too
         with mock.patch.object(self.b.chrome, 'call', undrawn), mock.patch.object(self.b.chrome, 'draw', wraps=self.b.chrome.draw) as draw:
             self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
             self.assertEqual((draw.call_count, sum(waits)), (2, 20))  # and never longer than before
