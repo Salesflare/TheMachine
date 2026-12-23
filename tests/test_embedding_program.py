@@ -1,6 +1,7 @@
 """Vectors from the program on this computer instead of a server (embeddings.Helper): started when needed, ended when quiet, and
 on its own terms: only with the flag or a block that names it."""
 import os
+import re
 import stat
 import sys
 import tempfile
@@ -50,6 +51,13 @@ class Program(unittest.TestCase):
             came.assert_not_called()
         self.assertIsNone(emb.settings({}))
         self.assertIsNone(emb.settings(None))
+
+    def test_one_place_says_where_vectors_come_from(self):
+        """embeddings.settings: a module that reads the block itself misses the program that comes with the flag."""
+        root = Path(__file__).resolve().parent.parent
+        reads = re.compile(r'''(?:\.get\(|\[)['"]embeddings['"]''')
+        code = [*root.glob('*.py'), *(root / 'machine').rglob('*.py')]
+        self.assertEqual([str(f.relative_to(root)) for f in code if reads.search(f.read_text(encoding='utf-8'))], ['machine/search/embeddings.py'])
 
     def test_searches_share_one_and_the_background_has_its_own(self):
         first, second = self.ask('one'), self.ask('three')

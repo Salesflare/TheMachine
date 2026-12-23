@@ -1,6 +1,7 @@
 """The graph worker's build in a process of its own (machine.graph.apart): the child builds exactly the graph a build in the
 server's process makes, on a plain and on a protected (sealed) store; an edit meanwhile is Outdated there as here;
 where no child can run, or it fails, the caller builds in-process."""
+import json
 import subprocess
 import tempfile
 import threading
@@ -13,10 +14,11 @@ from machine.graph import core as graph
 from machine.graph import apart
 from machine import openclaw_cli, timing
 from machine.app import graph_actions
+from machine.search import embeddings, local
 import timeutil
 import machine.main as machine_main
 
-CONFIG = {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}
+CONFIG = {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}
 GRAPH = ('SELECT id,kind,name,strength,signals FROM graph_nodes ORDER BY id', 'SELECT * FROM graph_links ORDER BY 1,2,3',
          'SELECT node_id,event_id,probable,direct FROM graph_events ORDER BY 1,2')
 
@@ -56,6 +58,30 @@ class Apart(unittest.TestCase):
         self.assertEqual(self.built(self.stores[1]), self.built(self.stores[0]))
         self.assertEqual({k: v for k, v in there.items() if k not in ('took_ms', 'passes_ms', 'code')},
                          {k: v for k, v in here.items() if k not in ('took_ms', 'passes_ms', 'code')})
+
+    def test_the_child_finds_the_vectors_with_only_the_flag_on(self):
+        """meaning_search without an `embeddings` block: the program's files say where vectors come from, in the child too."""
+        store = self.stores[0]
+        config = {**tg.CONFIG, 'database': str(store.path), 'meaning_search': True}
+        build = lambda: apart.run(store, config, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True)
+        mails = [tg.mail(5, 'Cy <cy@client.example>', 'sam@acme.com', title='Pricing'), tg.mail(4, 'Cy <cy@client.example>', 'sam@acme.com')]
+        for e in mails:
+            store.commit_page(e['account_id'], {}, [e])
+        with store.connect() as db:
+            ids = [db.execute('SELECT id FROM events WHERE source_id=?', (e['source_id'],)).fetchone()[0] for e in mails]
+            graph.label(db, ids[:1], 'Acme deal', 'review', tg.NOW.isoformat())
+        folder = local.folder(config); folder.mkdir()
+        (folder / 'program').write_text(''); (folder / 'model').write_text('')
+        local.record(config, local.pin()[1]).write_text(json.dumps({'program': str(folder / 'program'), 'file': str(folder / 'model'), 'model': 'm'}))
+        with store.connect() as db:
+            embeddings.save(db, embeddings.settings(config), [{'id': i, 'version': 1} for i in ids], [[1.0] + [0.0] * 255, [0.98, 0.199] + [0.0] * 254])
+        with store.connect() as db:
+            found = lambda: [r[0] for r in db.execute("SELECT DISTINCT event_id FROM graph_events WHERE probable=1")]
+            self.assertIsNotNone(build(), 'the child ran')
+            self.assertEqual(found(), ids[1:])
+            config['meaning_search'] = False
+            self.assertIsNotNone(build())
+            self.assertEqual(found(), [])
 
     def test_a_service_from_before_the_update_starts_it_by_its_old_path(self):
         start = subprocess.Popen
