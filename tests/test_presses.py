@@ -56,6 +56,13 @@ class Presses(unittest.TestCase):
         folder = self.path.parent / 'presses'
         return sorted(folder.iterdir()) if folder.exists() else []
 
+    def left(self):
+        """The notes still there once those of finished presses had their time to go: a press ends just before its note does."""
+        end = time.monotonic() + 10
+        while self.notes() and time.monotonic() < end:
+            time.sleep(0.01)
+        return self.notes()
+
     def locked(self):
         """Another writer holds the database."""
         db = sqlite3.connect(self.path, isolation_level=None, check_same_thread=False)
@@ -67,7 +74,7 @@ class Presses(unittest.TestCase):
         self.assertEqual(self.app.press(self.args())['status'], 'accepted')
         self.assertEqual(self.status(), 'accepted')
         self.settled(self.app)
-        self.assertEqual(self.notes(), [])
+        self.assertEqual(self.left(), [])
 
     def test_a_refusal_known_in_time_is_the_answer(self):
         with self.assertRaises((OwnerError, ValueError)):
@@ -84,7 +91,7 @@ class Presses(unittest.TestCase):
         self.assertEqual([s['status'] for s in shown['suggestions']], ['accepted', 'pending'])
         writer.execute('ROLLBACK')
         self.settled(self.app)
-        self.assertEqual((self.status(), self.notes()), ('accepted', []))
+        self.assertEqual((self.status(), self.left()), ('accepted', []))
 
     def test_presses_go_in_in_the_order_pressed(self):
         writer = self.locked()
@@ -110,7 +117,7 @@ class Presses(unittest.TestCase):
         again = self.service()
         again.presses_resume()
         self.settled(again)
-        self.assertEqual((self.status(), self.notes()), ('accepted', []))
+        self.assertEqual((self.status(), self.left()), ('accepted', []))
         self.app._note_press(entry)  # carried out just before a crash took its note's deletion
         again.presses_resume()
         self.settled(again)

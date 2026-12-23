@@ -69,9 +69,11 @@ class StatusKept(unittest.TestCase):
         self.assertEqual(self.builds, [None])
 
     def test_the_first_page_after_a_start_has_the_list_made_before_the_workers(self):
-        waited = []
+        waited, self.app.stop = [], threading.Event()
+        self.app.__dict__.pop('_status_quality', None)
         self.app.first_list()
         self.assertEqual(self.builds, [DONE_FIRST])
+        self.assertIn('_status_quality', self.app.__dict__, 'with its figures: no page counts them beside the workers')
         found = self.app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': True}, owner_dashboard=True)
         self.assertEqual((len(self.builds), 'suggestions' in found), (1, True))  # that one, with nothing built again
         with patch.object(self.app, 'status_kept', side_effect=ValueError), self.assertLogs(level='ERROR'):
@@ -124,6 +126,24 @@ class StatusKept(unittest.TestCase):
     def test_the_first_status_since_the_start_has_the_quality_figures(self):
         del self.app.__dict__['_status_quality'], self.app.__dict__['_status_kept']
         self.assertEqual(self.as_a_request()['quality'], self.store.quality_report())
+
+    def test_the_first_figures_are_counted_once_for_every_page_that_asks(self):
+        del self.app.__dict__['_status_quality']
+        count, asked, together = self.store.quality_report, [], threading.Barrier(4)
+
+        def slow():
+            asked.append(1)
+            time.sleep(0.2)
+            return count()
+
+        def page():
+            together.wait(10)
+            found.append(self.app.status_quality())
+        found = []
+        with patch.object(self.store, 'quality_report', slow):
+            pages = [threading.Thread(target=page) for _ in range(4)]
+            [p.start() for p in pages]; [p.join(20) for p in pages]
+        self.assertEqual((asked, found), ([1], [count()] * 4))
 
     def test_the_command_line_s_status_does_not_take_the_dashboard_s_away(self):
         first = self.status()
