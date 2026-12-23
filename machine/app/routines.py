@@ -869,9 +869,11 @@ class RoutinesApp:
             return 0
         self._routines_own_at = time.time()
         done, made = routines.sorted_origins(db, skipped=False), 0
-        for job in routine_imports.jobs(self.config, now.date(), self.routines_tz(), own=True):
+        jobs = routine_imports.jobs(self.config, now.date(), self.routines_tz(), own=True)
+        calls = routine_asks.job_calls(db, openclaw_jobs.MAKERS, openclaw_jobs.adds) if jobs else []
+        for job in jobs:
             origin = 'openclaw:' + job['id']
-            todo = origin not in done and routine_asks.job_todo(db, job['id'], openclaw_jobs.adds)
+            todo = origin not in done and routine_asks.job_todo(calls, job['id'])
             if todo:
                 routines.unskip(db, origin)
                 card = db.execute('SELECT * FROM suggestions WHERE id=?', (todo,)).fetchone()

@@ -5,6 +5,7 @@ routines). Reading, changing or removing a job someone made is no business of th
 from machine.engine.tools import shell
 
 TOOLS = frozenset(('cron', 'automations'))
+MAKERS = TOOLS | shell.TOOLS  # the tools adds() looks at
 REFUSED = ('Nothing is scheduled. Not an OpenClaw job: use assistant_signals routines with do: add (when, what, who), so it shows on the Routines page and '
            "on this to-do, and its drafts come as a to-do to send. To do this same to-do once more later, save outcome:'snoozed' with snooze_until and recheck:true.")
 

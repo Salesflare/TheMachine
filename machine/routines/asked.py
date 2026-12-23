@@ -51,18 +51,25 @@ def by_chat(row):
     return row['origin'] == 'chat' or bool(row['todo'])
 
 
-def job_todo(db, job_id, adds):
-    """The to-do whose run made this OpenClaw job (a cron call of its own that answered with the job's id), or None: a job
-    someone made themselves is in no run's calls. adds: engine/tools/openclaw_jobs.adds."""
-    for r in db.execute("SELECT c.tool,c.params,p.suggestion_id FROM preparation_calls c JOIN preparation_runs p ON p.job_id=c.job_id "
-                        'WHERE c.error IS NULL AND instr(c.result,?)>0 ORDER BY c.started_at', (str(job_id),)):
+def job_calls(db, tools, adds):
+    """[(what it answered, the to-do)] of every call of our runs that made an OpenClaw job, oldest first. tools, adds:
+    engine/tools/openclaw_jobs. The words are sealed, so they are read here and never searched in SQL."""
+    out = []
+    for r in db.execute("SELECT c.tool,c.params,c.result,p.suggestion_id FROM preparation_calls c JOIN preparation_runs p ON p.job_id=c.job_id "
+                        'WHERE c.error IS NULL AND c.tool IN (SELECT value FROM json_each(?)) ORDER BY c.started_at', (json.dumps(sorted(tools)),)):
         try:
             params = json.loads(r['params'])
-        except ValueError:
+        except (TypeError, ValueError):
             continue
         if adds(r['tool'], params if isinstance(params, dict) else {}):
-            return r['suggestion_id']
-    return None
+            out.append((str(r['result'] or ''), r['suggestion_id']))
+    return out
+
+
+def job_todo(calls, job_id):
+    """The to-do whose run made this OpenClaw job (its call answered with the job's id), or None: a job someone made
+    themselves is in no run's calls (job_calls)."""
+    return next((todo for result, todo in calls if str(job_id) in result), None)
 
 
 def of_job(db, job_id):

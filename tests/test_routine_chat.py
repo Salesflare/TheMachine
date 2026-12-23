@@ -29,7 +29,7 @@ WHAT = 'Look for used standing desks near Ghent under 300 euro and draft a messa
 class Asked(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
-        self.store = machine_main.Store(Path(self.temp.name) / 'e.sqlite')
+        self.store = machine_main.Store(Path(self.temp.name) / 'e.sqlite', protect=True)  # sealed, as every Machine is
         self.app = object.__new__(machine_main.App); self.app.store = self.store
         self.app.config = {'accounts': [{'id': 'p', 'boundary': 'personal', 'service': 'gmail'}, {'id': 'w', 'boundary': 'work:acme.example', 'service': 'gmail'}],
                            'timezone': 'Europe/Brussels', 'openclaw_state': self.temp.name + '/openclaw.sqlite'}
@@ -284,6 +284,13 @@ class Asked(unittest.TestCase):
     def step(self):
         with self.store.connect() as db:
             return self.app.routines_own_jobs(db, self.now, self.app.routines_stamp())
+
+    def test_a_job_is_found_with_message_protection_on(self):
+        self.own_job()
+        with closing(sqlite3.connect(self.store.path)) as raw:  # what a call answered is sealed: SQL can't search it
+            self.assertNotIn(JOB, raw.execute('SELECT result FROM preparation_calls').fetchone()[0])
+        self.assertEqual(self.step(), 1)
+        self.assertEqual(self.rows('SELECT todo FROM routines')[0]['todo'], self.sid)
 
     def test_a_job_our_run_made_is_offered_once_and_goes_off_when_taken(self):
         self.own_job()
