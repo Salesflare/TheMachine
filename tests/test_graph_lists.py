@@ -1,6 +1,8 @@
 """The Graph built from the lists of who is on each message (machine/graph/lists.py, fill.py, gather.py): the same rows as
 reading every message, after every kind of change; filled a little at a time; and nothing of whom the owner deleted stays."""
+import contextlib
 import random
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -9,6 +11,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
+import chat_mirrors  # noqa: E402
 import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
 import work_removal  # noqa: E402
@@ -191,6 +194,18 @@ class Gone(Base):
             want = self.from_messages()
             self.assertTrue(g.build(self.store)['from_lists'])
             self.assertSame(want)
+
+    def test_a_backup_or_an_export_has_none_of_them(self):
+        self.fill()
+        with self.store.connect() as db:
+            whos = [r[0] for r in db.execute('SELECT mark FROM graph_who')]
+        copy = self.folder / 'copy.sqlite'
+        chat_mirrors.scrubbed_copy(self.store.path, copy)
+        with contextlib.closing(sqlite3.connect(copy)) as db:
+            for table in (*lists.OF_MESSAGES, 'graph_who', 'graph_lists'):
+                self.assertEqual(db.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0, table)
+        self.assertTrue(whos and all(mark.to_bytes(8, 'big', signed=True) not in copy.read_bytes() for mark in whos))
+        self.assertTrue(self.all_text())  # the Machine's own stay
 
     def test_under_another_message_key_they_are_made_again(self):
         self.fill()

@@ -39,12 +39,11 @@ tries (#2565, #2617) still walked all history and improved repeat builds by abou
   builds of one day a row changes only when something happened to it. The build after 04:00 fades every score.
 - **Sealed.** Stored text that identifies a person is sealed like messages; stored data without the key shows
   numbers, counts and dates only.
-- **Copies.** Exports, backups and before-change copies carry no stored totals. The full rebuild regenerates them
+- **Copies.** Exports and backups carry no stored totals (`chat_mirrors.scrubbed_copy`). The full rebuild regenerates them
   from the retained events and the other Graph inputs (owner decisions, merges, manual records).
 - **Concurrency.** A build racing a change or another build publishes nothing stale; a crash leaves the change feed
   as it was.
-- **Fallbacks.** A weekly full recompute replaces any stored total that differs and logs how many did. A sampled
-  self-check, non-destructive and behind a flag, may run in between.
+- **Fallbacks.** A daily full build replaces any row that differs and logs how many did.
 
 ## Phase order
 
@@ -54,29 +53,37 @@ tries (#2565, #2617) still walked all history and improved repeat builds by abou
 | 1 | The smallest stage that gives a real repeat-build gain, with its own spec. | Phase 0's harness, and a measured repeat-build win. |
 | 2+ | Further stages, one PR each, until repeat builds no longer walk all history. Signals last. | The same. |
 
-## Phase 1 and on: only what was touched
+## Phase 1: who is on a message, kept in lists
 
-A build after new mail redoes the people that mail touches, and writes their rows only. Everyone else's rows stand.
+A build reads small lists instead of every message (`machine/graph/lists.py`, `fill.py`, `gather.py`).
 
-1. **What changed.** Triggers list the messages that came, changed or went (`graph_touched`). Meetings that began since
-   the last build and messages that left the horizon count as changed. The counters (`setup.GRAPH_INPUTS`) say which
-   other tables changed: one this phase doesn't follow yet means a full build.
-2. **Who is on a message** (`graph_on`): a person's number, the day, the message, the weight and the role, as the full
-   build's own reader decides them. A mail that is left out (a mailing, a bulk sender) keeps a row for its sender with
-   no weight: when the owner writes to them, those mails are read again. Addresses and names are in one place only
-   (`graph_who`), sealed, found by a keyed mark. Forgetting someone wipes that text; the mark stays, so they never
-   come back.
-3. **Which people.** Those on a changed message before or after it, plus everyone they are or could be joined with: the
-   same full name, a pair in one message or conversation, the same profile, a chat and an address with one first name.
-   Names are found by keyed marks too. The joins run on that group with the full build's own code.
-4. **Their rows.** Contact per day comes from `graph_on`; the passes that make a person, an organization, a link and a
-   question run on that group. An organization adds up its members' stored totals (whole numbers, so exact).
-5. **Publish** writes the group's rows and takes away the ones it no longer has.
+1. **What changed.** Triggers list the messages that came, changed or went (`graph_touched`). Meetings that began since the
+   last build and messages that left the horizon count as changed. Before a build those are read again, with the full
+   build's own reader, and their old rows are replaced.
+2. **Who is on a message** (`graph_on`): a person's number, the time, the message, the weight and the role. Totals per
+   person and day, name, account and conversation are kept in whole numbers. A mail that is left out (a mailing, a bulk
+   sender) keeps a row for its sender with no weight: when the owner writes to them, those mails are read again.
+   Addresses and names are in one place only (`graph_who`), sealed, found by a keyed mark.
+3. **The passes** are the full build's own. Where one asks about single messages, it asks an object that answers from the
+   messages (`messages.py`) or from the lists (`gather.py`). All people are still joined and weighed on each build.
+4. **Publish.** Only the rows of changed messages, and of people who became somebody else's, are made and compared.
 
-**When the list can't be trusted** (the first build, a missing trigger or counter, another owner identity or setting, a
-newer version of the reader, a failed check), the build is a full one. So is the first one after 04:00: it fades every
-score, and compares every row with what the touched builds left. A row that differs is repaired, counted in the log,
-and the lists are made again.
+**Filling.** A Machine without lists fills them between two builds, in the Graph's own process and never beside a build or
+a run: 500 messages per transaction, 20 seconds at a time. A stop loses nothing. Until everything is in, builds read the
+messages.
 
-**Order never decides.** The full build breaks ties by the rows themselves (the most used name, then alphabetically;
-joins by reason, then by address), not by the order messages are read in. A touched build reads them in another order.
+**When the lists are not used:** until they are filled, when the last try holds the write lock throughout, and when what
+they were made with changed: the owner's addresses or accounts, warm-up or room rules, another message key, or a newer
+version of the reader. Then everything is read again, in the same small pieces.
+
+**The check.** Once a day, right after a timed build, the same Graph is built from the messages. It writes whatever
+differs. If anything did, the log says how many rows per table, never whose, and the lists are made again from the start.
+
+**Forgetting.** Deleting someone permanently takes their text out of `graph_who` in the same transaction; the mark stays, so
+they never come back. Leaving a Work Fleet empties all lists. A message deleted at its source is taken out of the totals
+before the next build; until then they hold numbers only.
+
+## Next: only the people a change touches
+
+Names, joins, weights and the people pass still go over everyone. A new name can change a join, a name read from an
+address or a lookalike for people it never wrote to, so those need an index per name and per domain first.
