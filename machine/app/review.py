@@ -22,6 +22,7 @@ from machine.projects import next as project_next
 from machine.projects import org_checks as project_org_checks
 import i18n
 import meeting_prep
+import meeting_titles
 import memory_use
 import model_check
 import run_stamp
@@ -1312,6 +1313,25 @@ class ReviewApp:
     def review_accounts(self):
         return [a['id'] for a in self.config['accounts']] + coding_chats.account_ids(self.config, getattr(self, 'store', None))
 
+    def meetings_for_run(self, rows, args):
+        """What a search found, for a Work to-do's run: a meeting its start wouldn't name is only a time (meeting_titles.private_rows).
+        Any other reader's, and a Personal to-do's, stay as they are."""
+        run = args.get('_prep_run')
+        if not run or not any(r['kind'] == 'calendar.event' for r in rows):
+            return rows
+        with self.store.connect() as db:
+            todo = db.execute('SELECT suggestion_id FROM preparations WHERE job_id=? UNION SELECT suggestion_id FROM preparation_runs WHERE job_id=?', (str(run), str(run))).fetchone()
+        return self.meetings_for_todo(rows, todo[0]) if todo else rows
+
+    def meetings_for_todo(self, rows, suggestion_id):
+        """meetings_for_run, by the to-do: also for its start's own list (related_lines)."""
+        side = self.lookup_side(suggestion_id) if any(r['kind'] == 'calendar.event' for r in rows) else None
+        if not side or side[2] != 'work':
+            return rows
+        with self.store.connect() as db:
+            own = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]
+            return meeting_titles.private_rows(db, rows, side, set(json.loads(own or '[]')))
+
     def events_action(self, name, args, owner_dashboard=False):
         # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only; never
         # Browser history stays out of the general events and related tools (browser_history.readable).
@@ -1348,6 +1368,7 @@ class ReviewApp:
                                            min(int(args.get('limit') or 8), embeddings.MAX_LIMIT), args.get('exclude_event_ids') or ())
             score = dict(found)
             rows = marked(sorted(self.store.events(selected, event_ids=list(score)), key=lambda r: list(score).index(r['id'])), args.get('_prep_run'), owner=owner_dashboard)
+            rows = self.meetings_for_run(rows, args)
             rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             rows, known = read_once(self.run_reads, args, rows, embeddings.starts(found))  # a to-do's run: what it read whole already is a note
             result = event_page(rows, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=embeddings.starts(found),
@@ -1405,6 +1426,7 @@ class ReviewApp:
             if kinds is not None and not (isinstance(kinds, list) and all(isinstance(k, str) and re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in kinds)):
                 raise ValueError('kinds is a list of event kinds')
             rows = marked(self.store.events(selected, args.get('query', ''), args.get('limit', 40), event_ids=args.get('event_ids'), kinds=kinds), args.get('_prep_run'), owner=owner_dashboard)
+            rows = self.meetings_for_run(rows, args)
             rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             if args.get('semantic') and args.get('event_ids') is not None:
                 rows.sort(key=lambda r: args['event_ids'].index(r['id']) if r['id'] in args['event_ids'] else 0)

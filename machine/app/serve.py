@@ -74,6 +74,7 @@ class ServeApp:
             finally:
                 # A caller can set stop directly, and startup or request handling can raise. Wake idle lanes on every exit.
                 self.stop_all()
+                peak_work.stop()
                 for worker in reply_workers:
                     worker.join()
 

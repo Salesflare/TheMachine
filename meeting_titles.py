@@ -78,6 +78,23 @@ def on_side(db, meetings, side):
     return {i: titles.get(i) or PRIVATE for i in meetings}
 
 
+TIMES = ('start', 'end', 'end_at', 'all_day', 'timezone', 'status', 'transparency')  # what a private meeting's row keeps of its metadata
+
+
+def private_rows(db, rows, side, own=()):
+    """Rows a Work to-do's run searched or opened (Store.events), in the same order: a meeting its start wouldn't name (on_side's
+    rule) keeps only its time. own: the to-do's own messages and meetings, which it is about."""
+    meetings = {r['id']: r for r in rows if r['kind'] == 'calendar.event' and r['id'] not in own}
+    titles = shown(db, {i: r['title'] for i, r in meetings.items() if r['account_id'] in side[1]}, side[2]) if meetings else {}
+    out = []
+    for r in rows:
+        if r['id'] in meetings and titles.get(r['id']) is None:
+            known = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
+            r = {**r, 'title': PRIVATE, 'body': '', 'metadata': {k: known[k] for k in TIMES if k in known}}
+        out.append(r)
+    return out
+
+
 def mark(text):
     """A meeting title (or its place or a guest's invite name) as it goes to a connected AI: other people's text."""
     return ai_access.untrusted(text, SOURCE)
