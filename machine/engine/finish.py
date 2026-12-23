@@ -32,9 +32,9 @@ def left_open(kind, db, job):
 
 
 def told_open(kind, items):
-    """Whether these items of a run have that already: it is said once, also over a restart."""
+    """How often these items of a run have that already, so it is counted over a restart too."""
     begins = kind.must_end.split('{', 1)[0]
-    return bool(begins) and any(i.get('type') == 'message' and i.get('role') == 'user' and str(i.get('text')).startswith(begins) for i in items)
+    return sum(bool(begins) and i.get('type') == 'message' and i.get('role') == 'user' and str(i.get('text')).startswith(begins) for i in items)
 
 
 def ends(kind, arguments, output):

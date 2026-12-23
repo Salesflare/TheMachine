@@ -208,7 +208,7 @@ class Reviews(test_own_loop.Base):
         event = self.rows(app, 'SELECT id FROM events')[0][0]
         self.assertIn(f'these event ids: {event}.', json.dumps(fake.asked[-1]['input'], ensure_ascii=False))
         self.assertEqual(self.rows(app, 'SELECT status FROM analyses'), [('complete',)])
-        self.assertEqual(self.rows(app, 'SELECT status,error,resumed FROM runtime_runs'), [('ok', None, 0)])
+        self.assertEqual(self.rows(app, 'SELECT status,error,resumed FROM runtime_runs'), [('ok', '', 0)])
 
     def test_its_only_finish_was_refused(self):
         fake = FakeModel(self.BEGIN, lambda handler, body: self.finishes(handler, body, reviewed_ids=[999999]), [says('Done.')], self.finishes)
@@ -217,12 +217,13 @@ class Reviews(test_own_loop.Base):
         self.assertEqual(self.asked_open(fake), [0, 0, 0, 1])
         self.assertEqual(self.rows(app, 'SELECT status FROM analyses'), [('complete',)])
 
-    def test_it_stops_twice(self):
+    def test_it_stops_every_time(self):
         """Failed, with its own code: the claim goes back, nothing in it is reviewed, and the next review is OpenClaw's."""
-        fake = FakeModel(self.BEGIN, [says('Done.')], [says('Done.')])
+        fake = FakeModel(self.BEGIN, [says('Done.')], [says('Done.')], [says('Done.')])
         app = self.machine(fake)
         self.assertEqual(self.review(app), 'error')
-        self.assertEqual(self.asked_open(fake), [0, 0, 1])
+        self.assertEqual(self.asked_open(fake), [0, 0, 1, 2])
+        self.assertEqual(self.rows(app, 'SELECT deferrals FROM events'), [(0,)])  # nobody judged it, so it isn't set aside for that either
         self.assertEqual(self.rows(app, 'SELECT status,error FROM runtime_runs'), [('error', 'review_not_finished')])
         self.assertEqual(self.rows(app, 'SELECT status,error FROM review_runs'), [('error', 'review_not_finished')])
         self.assertEqual(self.rows(app, 'SELECT status,last_error FROM analyses'), [('retryable', 'review_not_finished')])
@@ -269,14 +270,27 @@ class Reviews(test_own_loop.Base):
             time.sleep(0.02)
         return got, fake
 
-    def test_a_restart_in_between(self):
-        for name, said, status, asked in (('stopped, not told yet', [('assistant', 'Done.')], 'ok', 1),
-                                          ('told, not answered yet', [('assistant', 'Done.'), ('user', '')], 'ok', 1),
-                                          ('told, and stopped again', [('assistant', 'Done.'), ('user', ''), ('assistant', 'Done.')], 'error', 0)):
-            with self.subTest(name):
-                got, fake = self.after_a_restart(*said)
-                self.assertEqual((got['status'], len(fake.asked)), (status, asked))
-                self.assertEqual(got.get('error'), 'review_not_finished' if status == 'error' else None)
+    def check_restart(self, said, status, asked):
+        got, fake = self.after_a_restart(*said)
+        self.assertEqual((got['status'], len(fake.asked)), (status, asked))
+        self.assertEqual(got.get('error'), 'review_not_finished' if status == 'error' else None)
+
+    def test_a_restart_before_it_was_told(self):
+        self.check_restart([('assistant', 'Done.')], 'ok', 1)
+
+    def test_a_restart_after_it_was_told(self):
+        self.check_restart([('assistant', 'Done.'), ('user', '')], 'ok', 1)
+
+    def test_a_restart_after_it_stopped_again(self):
+        self.check_restart([('assistant', 'Done.'), ('user', ''), ('assistant', 'Done.')], 'ok', 1)
+
+    def test_a_restart_after_the_last_time(self):
+        self.check_restart([('assistant', 'Done.'), ('user', ''), ('assistant', 'Done.'), ('user', ''), ('assistant', 'Done.')], 'error', 0)
+
+    def test_it_is_told_as_often_as_in_openclaw(self):
+        plugin = (test_own_loop.ROOT / 'openclaw-plugin/review-recovery.ts').read_text()
+        said = plugin.split("idempotencyKey:'assistant-review-finish', maxAttempts:", 1)[1]
+        self.assertEqual(int(said.split('}', 1)[0]), kinds.TOLD)
 
     def test_only_a_review_must_end(self):
         self.assertEqual({name for name, kind in kinds.KINDS.items() if kind.must_end}, {'review'})

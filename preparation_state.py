@@ -15,7 +15,7 @@ TERMINAL = ('ok', 'error', 'aborted', 'timed_out', 'lost')
 # error report.
 REVIEW_FAILURES = {'runtime_error','runtime_timeout','runtime_aborted','runtime_lost',
                    'model_idle_timeout','bridge_error','bridge_missing','rate_limited','usage_limited','connection_error','prompt_too_long',
-                   'review_not_finished'}  # our own engine: it stopped twice without finish_analysis (machine/engine/runner.py)
+                   'review_not_finished'}  # our own engine: it kept stopping without finish_analysis (machine/engine/runner.py)
 
 
 REVIEW_FAILURE_PHASES = {'runtime','model','bridge','connection','queue','provider','tool','gateway_draining'}

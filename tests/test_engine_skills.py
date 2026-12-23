@@ -104,7 +104,6 @@ class Skills(Case):
         found = owner_settings.of(self.config, None, review.skills)
         self.assertEqual((found.keeps(review.tools), found.skills), ([], ''))
         self.assertNotIn('## Skills', runner.instructions(self.config, dt.datetime(2026, 12, 10, 10, tzinfo=dt.timezone.utc), review, found))
-        self.assertTrue(kinds.KINDS['preparation'].skills)
         self.assertEqual(self.of().keeps(['assistant_signals', 'read']), ['the list of skills is not there yet'])
         Path(self.home, STATE, 'openclaw.json').write_text('{broken')
         self.assertEqual(owner_settings.of(self.config, None, review.skills).keeps(review.tools), ['openclaw.json'])

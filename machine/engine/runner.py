@@ -27,7 +27,7 @@ GO_ON = '(The Machine started again in the middle of this. Go on from the last s
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
 WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
-NOT_FINISHED = {'type': 'done', 'status': 'error', 'error': 'review_not_finished'}  # stopped twice without the save its kind must end with
+NOT_FINISHED = {'type': 'done', 'status': 'error', 'error': 'review_not_finished'}  # stopped without the save its kind must end with, however often it was told
 RECENT = dt.timedelta(minutes=30)  # a run cut off longer ago isn't taken up again: what it was looking at has changed
 
 
@@ -59,6 +59,7 @@ class Run:
         self.kept, self.message, self.connect = None, '', None
         self.work = WORK.get(kind.name)
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
+        self.told_open = 0  # how often it stopped too early and heard what is still open
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
         self.closing, self.closed, self.blocked = threading.Lock(), False, False  # blocked: it ended on something the owner has to do
@@ -257,12 +258,12 @@ class Runner:
 
     def answered(self, run, items):
         """How this run had ended when only its end wasn't written down: with its last word, or with a save that ends it. None
-        when it goes on: also when it may not stop yet and wasn't told so."""
+        when it goes on: also when it may not stop yet and can still be told so."""
         last = items[-1] if items else {}
         if last.get('type') == 'message' and last.get('role') == 'assistant':
             if not self.left_open(run):
                 return {'status': 'ok', 'text': last.get('text')}
-            return NOT_FINISHED if finish.told_open(run.kind, run.kept.left()[0]) else None
+            return NOT_FINISHED if self.told_open(run) >= kinds.TOLD else None
         call = next((i for i in items if i.get('type') == 'call' and i['id'] == last.get('call')), None)
         return {'status': 'ok', 'text': ''} if call and finish.ends(run.kind, call['arguments'], last['output']) else None
 
@@ -272,14 +273,19 @@ class Runner:
         with self.app.store.connect() as db:
             return finish.left_open(run.kind, db, run.job)
 
+    @staticmethod
+    def told_open(run):  # what is kept can have been folded away
+        return max(run.told_open, finish.told_open(run.kind, run.kept.left()[0]))
+
     def stopped_early(self, run, said):
-        """Its end, or None when it goes on: a kind that must end with a save and stopped without one is told so once, in
-        the same run and within its time and rounds. Stopped again, or with nothing left, it failed: its claim goes back."""
+        """Its end, or None when it goes on: a kind that must end with a save and stopped without one is told so, twice at
+        most, in the same run and within its time and rounds. After that, or with nothing left, it failed: its claim goes back."""
         if said['status'] != 'ok' or run.stopped or not (words := self.left_open(run)):
             return said
         seconds, rounds = int(run.kind.seconds - (time.monotonic() - run.times['request'])), run.kind.rounds - len(run.asked)
-        if seconds > 30 and rounds > 0 and not finish.told_open(run.kind, run.kept.left()[0]):
+        if seconds > 30 and rounds > 0 and self.told_open(run) < kinds.TOLD:
             try:
+                run.told_open += 1
                 self.ask(run, words, seconds, rounds)
                 LOG.info('engine run told what is still open')
                 if run.stopped:  # meanwhile, when the engine didn't have it
