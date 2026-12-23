@@ -503,7 +503,7 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    recipient), then the owner's last line, which must be a clear yes in their languages (`talk_live.clear_answer`: only
    words from `talk_live.YES`, no negation, no question). "yes, but change the date" sends nothing. `no` drops the
    question. The question expires after `ASK_SECONDS` (3 minutes) and is dropped when the focus moves.
-   A yes answers only the question it directly follows (`last_question`): when the voice said or asked anything else in
+   A yes answers only the question it directly follows (`asked_last`): when the voice said or asked anything else in
    between ("Shall I read it again?"), it counts for nothing. An answer that isn't clear is asked again: on Realtime the
    question stays open (`unclear`), and the voice's new one has to be about the same people or step; on GPT-Live it is
    dropped (`ask_again`) and only a new `ask_to_send` opens it, without reading a draft again. On GPT-Live the page also

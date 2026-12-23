@@ -513,20 +513,29 @@ def clear_answer(text, languages=('en',), names=()):
     return 'unclear'
 
 
-def last_question(voice):
-    """(how many questions the voice asked, what it said from the one before up to the last one, the words after that): a yes
-    answers a confirm question only when that is the last thing the voice said. A quoted title may have a question mark of its own."""
-    marks = list(re.finditer(r'[?？](?![”"’»」])', voice))
-    if not marks:
-        return 0, voice, []
-    return len(marks), voice[marks[-2].end() if len(marks) > 1 else 0:marks[-1].end()], answer_words(voice[marks[-1].end():])
-
-
 # One or two words of the voice after its question ("Kim?" "Mm-hm.") are no new subject; more is, and a yes then answers that
-CHATTER = 2
+def chatter(text):
+    words = answer_words(text)
+    return len(words) <= 2 and len(re.findall(r'[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]', ' '.join(words))) <= 4   # written without spaces
 
 
-def live_answer(spans, clock):
+def asked_last(voice, question):
+    """Whether the last thing the voice said is this question, in its own words or another language: nothing after it, and
+    most of the question's words that it said are in what it asked last. The question itself can have more than one
+    question mark ("Do these three together? Add the viewing on Elm Street ...?"); "Shall I read it again?" isn't it."""
+    *parts, rest = re.split(r'[?？](?![”"’»」])|か[。.]', voice)
+    if not parts:
+        return True
+    if not chatter(rest):
+        return False
+    while len(parts) > 1 and chatter(parts[-1]):
+        parts.pop()
+    whole, last = (' '.join(answer_words(x)) for x in (voice, parts[-1]))
+    said = [w for w in dict.fromkeys(answer_words(question)) if len(w) > 2 and w in whole]
+    return len(parts) == 1 or bool(said) and sum(w in last for w in said) * 4 >= len(said) * 3
+
+
+def live_answer(spans, clock, question=''):
     """The owner's answer on GPT-Live, where both sides can speak at once and nothing says a reply is over. spans: what was
     said, {'role','text','from','to'} on the session's own clock; clock: that clock when the app had the question asked, None
     before that. Returns (status, what the voice asked, the answer), status '' when there is an answer to judge.
@@ -545,16 +554,15 @@ def live_answer(spans, clock):
             voice.append(r['text'])
             if end is not None or re.search(r'[?？]|か[。.]?\s*$', r['text']):
                 end = r['to']
-        elif len(answer_words(r['text'])) > CHATTER:
+        elif not chatter(r['text']):
             moved = True
     voice = ' '.join(voice)
     if end is None:
         return 'not_asked', voice, ''
     if any(clear_answer(' '.join(x)) == 'no' for x in (over, later) if x):
         return 'unclear' if answer else 'no', voice, ''
-    asked, _, after = last_question(voice)
     if answer:
-        return ('unclear' if asked > 1 or len(after) > CHATTER else ''), voice, ' '.join(answer)
+        return ('' if asked_last(voice, question) else 'unclear'), voice, ' '.join(answer)
     return ('unclear' if over else 'no_answer'), voice, ''
 
 
@@ -1367,7 +1375,7 @@ class Talk:
             return 'expired', None
         if 'spans' in found:
             c['clock'] = max((x for x in (c.get('clock'), clock) if isinstance(x, int)), default=None)
-            status, voice, words = live_answer(found['spans'], c['clock'])
+            status, voice, words = live_answer(found['spans'], c['clock'], c['question'])
         else:
             status, voice, words = self.answered(db, talk_id, found, c)
         if status in ('not_asked', 'no_answer'):
@@ -1408,7 +1416,7 @@ class Talk:
         if spoke is None:              # the voice hasn't asked (again) yet: the question stays open
             return ('no_answer' if c.get('again') else 'not_asked'), '', ''
         first = next(n for n in range(spoke, len(said) + 1) if n == len(said) or said[n]['role'] == 'user')
-        then = next((n for n in range(first, len(said)) if said[n]['role'] == 'assistant' and len(answer_words(said[n]['text'])) > CHATTER), len(said))
+        then = next((n for n in range(first, len(said)) if said[n]['role'] == 'assistant' and not chatter(said[n]['text'])), len(said))
         owner, later = [[r['text'] for r in rows if r['role'] == 'user'] for rows in (said[first:then], said[then:])]
         if 'picks' in c and any(r['role'] == 'user' for r in said[next((n for n in range(first, len(said)) if said[n]['role'] == 'assistant'), len(said)):]):
             found.pop('confirm', None)   # the voice said more after the owner's answer, and they answered that: not the readback
@@ -1418,10 +1426,9 @@ class Talk:
             return 'no_answer', voice, ''
         # A yes answers the last thing the voice said, so that has to be this question, in whatever words: nothing after it,
         # and about the same people or the same step
-        _, last, after = last_question(voice)
-        about = [w for w in answer_words(c['name'] or c['question']) if len(w) > 2 or w.isdigit()]
-        same = 'picks' in c or c['name'] == 'them' and not c.get('again') or any(w in ' '.join(answer_words(last)) for w in about)
-        if len(after) > CHATTER or not same or any(clear_answer(x) == 'no' for x in later):
+        about = answer_words(c['name'] if c['name'] not in ('', 'them') else c['question'])
+        same = not c.get('again') or 'picks' in c or any(w in ' '.join(answer_words(voice)) for w in about if len(w) > 2 or w.isdigit())
+        if not same or not asked_last(voice, c['question']) or any(clear_answer(x) == 'no' for x in later):
             return 'unclear', voice, ''
         return '', voice, owner[-1]
 

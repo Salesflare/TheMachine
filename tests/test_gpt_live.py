@@ -11,6 +11,7 @@ import locale_prefs
 import model_key
 import voice_input
 from machine import gpt_live
+import talk_live
 import test_talk_live as base
 
 ANSWER, OFFER, SID, t = base.ANSWER, base.OFFER, base.SID, base.t
@@ -199,6 +200,20 @@ class Live(unittest.TestCase):
         self.act('talk_end', {'id': self.talk})
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('assistant', 'You also have a meeting with Kim at four.', 12100, 14000), ('user', 'Yes.', 14300, 14700)), 'ask_again')
         self.assertEqual(self.jobs(), [])
+
+    def test_the_last_thing_asked(self):
+        three = 'Do these 3 together: Add “Viewing Elm Street” on Work, Jan 5, 2027, 15:00 to 15:30; Add “Viewing Oak Lane” on Work, Jan 7, 2027, 15:00 to 15:30?'
+        said = 'Add “Viewing Elm Street” on Work, January fifth, three to three-thirty; and add “Viewing Oak Lane” on Work, January seventh, three to three-thirty?'
+        for voice, question, is_it in (
+                ('Do these three together? ' + said, three, True),       # its own question mark, as heard in a call
+                ('Zal ik ze samen toevoegen? “Viewing Elm Street” op 5 januari en “Viewing Oak Lane” op 7 januari?', three, True),
+                ('Do these three together? ' + said + ' Shall I read them again?', three, False),
+                (said + ' You also have a call with Kim at four.', three, False),
+                (QUESTION, QUESTION, True), (QUESTION + ' OK?', QUESTION, True), (QUESTION + ' Mm-hm.', QUESTION, True),
+                (QUESTION + ' ' + QUESTION, QUESTION, True),
+                (QUESTION + ' Or shall I read the reply again?', QUESTION, False),
+                ('Danaに返信を送りますか。', QUESTION, True), ('Danaに返信を送りますか。もう一度読みますか。', QUESTION, False)):
+            self.assertEqual(talk_live.asked_last(voice, question), is_it, voice)
 
     def test_a_no_over_the_question_is_a_no(self):
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'No, wait.', 11000, 11900)), 'no')

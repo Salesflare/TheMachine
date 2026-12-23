@@ -203,6 +203,13 @@ class Yes(Steps):
         self.assertEqual(self.judged('Add Viewing Elm Street on January 6th at four, and Viewing Oak Lane on January 5th at three?', one, two), 'not_read')
         self.assertEqual(self.judged('Add Viewing Elm Street on January 5th at three, and Viewing Oak Lane on the 6th at four?', one, two), 'queued')
 
+    def test_three_events_as_heard_in_a_call(self):
+        three = [{**EVENT, 'title': 'Viewing ' + street, 'start': '2027-01-%02dT15:00:00+01:00' % day, 'end': '2027-01-%02dT15:30:00+01:00' % day,
+                  'when': 'Jan %d, 2027, 15:00 to 15:30' % day, 'revision': 'c%d' % day} for day, street in ((5, 'Elm Street'), (7, 'Oak Lane'), (12, 'Mill Road'))]
+        said = ', '.join('%sadd “Viewing %s” on Work, January %s, twenty twenty-seven, three to three-thirty, and invite sam at example dot com' % x
+                         for x in (('', 'Elm Street', 'fifth'), ('', 'Oak Lane', 'seventh'), ('and ', 'Mill Road', 'twelfth')))
+        self.assertEqual(self.judged('Do these three together? ' + said + '?', *three), 'queued')
+
     def test_just_that_one_is_a_new_choice(self):
         one, two = {**EVENT, 'guests': []}, {**EVENT, 'guests': [], 'title': 'Viewing Oak Lane', 'revision': 'c2'}
         for owner in ('Yes, just that one.', 'Yes, only the first.', 'Ja, alleen die ene.', 'Yes, the last one.'):
