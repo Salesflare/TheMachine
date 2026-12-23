@@ -11,7 +11,7 @@ import time
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
-from machine import ai_training, claude_signin
+from machine import ai_training, claude_signin, openclaw_off
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 from machine.upkeep import model_discovery
 import model_budget
@@ -405,7 +405,7 @@ class ModelPacingApp:
         while not self.stop.is_set():
             self.model_usage_wake.clear()
             try:
-                if model_discovery.step(self.config, self.store.path.parent):
+                if not openclaw_off.on(self.config) and model_discovery.step(self.config, self.store.path.parent):
                     catalog = getattr(self, 'chat_catalog', None)
                     if catalog:
                         catalog.read_at = 0.0

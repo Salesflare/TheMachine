@@ -41,7 +41,6 @@ from machine.cards import (
     back_to_chase,
     blocker_questions,
     action_busy,
-    card_draft,
     card_recipients,
     group_sender,
     hiding_shown,
@@ -813,9 +812,6 @@ class ViewsStore(ConversationStore):
             if suggestion.get('status') in (todo_states.SNOOZED,todo_states.PREPARED) and (not pre or suggestion['id'] in pre['later']):
                 later=send_later.view(db,suggestion['id'])  # Send later: when it goes, with Send now, Change time and Cancel
                 if later:extra['send_later']=later
-            # The draft Telegram shows in full on the card, so its Send there confirms directly (card_draft).
-            shown=card_draft({**suggestion,**extra})
-            if shown and shown['full']:extra['card_send']=shown['action']['revision']
         verb = next_actions.do_label(next_actions.todo_visible(extra.get('next_actions', ())))
         if verb != 'Do it':
             extra['do_label'] = verb
@@ -1312,7 +1308,7 @@ class ViewsStore(ConversationStore):
                     from machine.sources import phone_app, phone_calls
                     live, calls = phone_app.phones(db, account['id']), phone_calls.received(db, account['id'])
                     # its calls (phone_calls.py) on this same card, counted apart from its notifications
-                    channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined', 'calls')}
+                    channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined', 'calls', 'away')}
                                                                                             for p in live],
                                       **({'phone_waiting': True} if phone_app.waiting(live) else {}), **({'calls': calls} if calls else {})}
             if account.get('transport') == 'extension':  # the extension's browsers, each with Remove (browser_history.browsers)

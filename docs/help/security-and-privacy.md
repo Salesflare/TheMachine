@@ -13,7 +13,7 @@ keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, ke
 - Your own Machine: a hosted one runs in the EU cloud, just for you, never shared. Or run it on your own computer.
 - We don't read your email: messages are stored encrypted, and our support tools can't open them.
 - Nothing is sent without your OK: it reads and drafts; you decide what goes out. See [Do it](do-it.md).
-- Not used to train AI: we don't train AI models. Your provider works under your account and their terms. If you choose Included AI, it runs on Microsoft Azure OpenAI in the EU.
+- Not used to train AI: we don't train AI models. Your provider works under your account and their terms. If you choose Included AI, it runs on Microsoft Azure OpenAI. Requests can also be processed outside the EU.
 - Learnings for the team, unless you turn them off: now and then a few general tips, nothing personal, checked before they go. See [Share learnings](share-learnings.md).
 - Error reports, unless you turn them off: when something breaks, the type of error and where in the code. Never your messages, names or addresses. See [Error reports](error-reports.md).
 - Usage counts on a hosted Machine: daily counts of what you did (like to-dos opened or emails sent), never their content, the hour you last used The Machine and last handled a to-do, and how fast your dashboard opens (load times only, by phone or computer, app or browser).

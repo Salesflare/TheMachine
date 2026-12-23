@@ -468,7 +468,7 @@ class ThroughOpenClaw(test_own_loop.Base):
             runs = runner.Runner(self.app(FakeModel()), self.engine)
             runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
             receipt = self.end(runs, self.job)
-            self.assertEqual((receipt['status'], receipt['error']), ('error', 'auth_failed'))
+            self.assertEqual((receipt['status'], receipt['error'], receipt['reason']), ('error', 'auth_failed', 'auth_failed'))
             self.openai.signed_out = False
             self.anew(self.openai.pair())
             self.job = uuid.uuid4().hex

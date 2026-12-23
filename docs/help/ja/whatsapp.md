@@ -5,7 +5,7 @@ summary: リンクしたデバイスとしてWhatsAppのチャットを読み込
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, whatsapp_images.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: b80a8e4043418b21
+translated: f2f0ede5e9f022d6
 ---
 ## 読み込む内容
 
@@ -37,7 +37,7 @@ ToDoとメッセージには写真が表示されます。タップすると拡�
 
 音声メッセージは文字起こしされます。メッセージには長さ、**文字起こし**、発話内容が表示されます。保存されるのはテキストのみで、メッセージと同じように暗号化されます。音声は文字起こしの直後に削除されます。すでに利用中のAI接続による音声認識を使います。OpenAIキー、ChatGPTへのログイン、Googleキー、またはDeepgramキーが必要です。いずれもない場合、音声メッセージは「送信された音声」のまま表示されます。
 
-Included AIでは、メッセージのテキストと同じように、音声メッセージの文字起こしのためにMicrosoft Azure OpenAIのEUリージョンに送信されます。月間利用量に含まれ、月間利用量の最大4分の1まで利用できます。
+Included AIでは、メッセージのテキストと同じように、音声メッセージの文字起こしのためにMicrosoft Azure OpenAIに送信されます。月間利用量に含まれ、月間利用量の最大4分の1まで利用できます。リクエストはEU外で処理されることもあります。
 
 対象は、オンにした後に届いた音声メッセージのみです。長さは最大10分、サイズは最大3 MBで、1日200件までです。どちらかのスイッチをオフにすると、その時点で処理待ちの写真や音声メッセージは破棄されます。再びオンにしても処理されません。一度限りのコードは読み取りません。
 

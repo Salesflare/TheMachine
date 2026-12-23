@@ -34,15 +34,20 @@ def _port(text, pattern):
     return port if 0 < port < 65536 else None
 
 
-def unit(run=subprocess.run):
-    """The Gateway's systemd user unit (a service with openclaw in its name, a gateway one first), or None."""
+def units(run=subprocess.run):
+    """Every systemd user unit that can be the Gateway: those with openclaw and gateway in their name, else with openclaw."""
     try:
         listed = run(['systemctl', '--user', 'list-unit-files', '--type=service', '--no-legend', '--plain', '*openclaw*'],
                      capture_output=True, text=True, timeout=15).stdout or ''
     except (OSError, subprocess.SubprocessError):
-        return None
-    units = sorted((u for u in listed.split() if u.endswith('.service')), key=lambda u: 'gateway' not in u)
-    return units[0] if units else None
+        return []
+    found = sorted({u for u in listed.split() if u.endswith('.service')})
+    return [u for u in found if 'gateway' in u] or found
+
+
+def unit(run=subprocess.run):
+    """The Gateway's systemd user unit (a service with openclaw in its name, a gateway one first), or None."""
+    return next(iter(units(run)), None)
 
 
 def show(run=subprocess.run, name=None):
@@ -93,6 +98,12 @@ def accepts(number, timeout=1):
             return True
     except OSError:
         return False
+
+
+def running(config, run=subprocess.run):
+    """Whether the Gateway runs here or is starting."""
+    props = show(run)
+    return props.get('ActiveState') in ('active', 'activating', 'reloading') or accepts(port(config, run, props))
 
 
 def _seconds(props, key):

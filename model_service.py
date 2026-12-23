@@ -34,7 +34,7 @@ import claude_print
 import help_chat
 import model_direct
 import model_key
-from machine import chatgpt_plan, feature_flags
+from machine import chatgpt_plan, feature_flags, openclaw_off
 from machine.store import model_use
 from machine.model_usage import node_bin, node_env
 
@@ -372,15 +372,14 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
 def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way, work=None):
     """One model turn, as help_chat.openclaw_model_run (same arguments, same reply and errors), through the helper;
     through the CLI, once, when the helper can't take it. A Claude sign-in goes straight there: the helper's Gateway
-    call never takes the Claude CLI route (claude_print.py). With the sign-in service on, a turn on the ChatGPT sign-in
-    goes straight to it first (model_direct.py), and this way only when that one did not send it; with `direct_key_calls`
-    so does one on Included AI or an API key (model_key.py), and with `own_loop` one on any provider our own engine knows
-    (machine/engine/kinds/once.py). With The Machine's own ChatGPT sign-in, a turn on a ChatGPT
+    call never takes the Claude CLI route (claude_print.py). With `direct_key_calls` a turn on Included AI or an API
+    key goes straight to it first (model_key.py), and this way only when that one did not send it; with `own_loop` so does one
+    on any provider our own engine knows (machine/engine/kinds/once.py). With The Machine's own ChatGPT sign-in, a turn on a ChatGPT
     model asks OpenAI itself before any of these (machine/chatgpt_plan.py); `asked` says the owner asked for this very turn
     and waits for it: without it the turn counts as the Machine's own work, which needs the owner's second yes. A caller that passes
-    a list as `usage` gets what an answered turn used added to it (counted): the helper's and the sign-in service's
-    turns say it, a CLI turn doesn't. `purpose` (a fixed name: batch_review, first_pass, ...) gives a sign-in service
-    turn its Machine's prompt cache key for that purpose (model_direct.cache_key); the helper's and the CLI's turns keep
+    a list as `usage` gets what an answered turn used added to it (counted): the helper's turns
+    and those that go straight say it, a CLI turn doesn't. `purpose` (a fixed name: batch_review, first_pass, ...) gives a turn that goes
+    straight its Machine's prompt cache key for that purpose (model_direct.cache_key); the helper's and the CLI's turns keep
     OpenClaw's own, a new session each: the Gateway's `agent` call takes no cache key apart from its session, and a
     session used again could carry its earlier turns into the next. `on_text` gets the text so far while it is written, on
     the turns that go straight to the provider only: the other ways answer at once. `way` gets the name of each way tried."""
@@ -389,16 +388,6 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
         start = time.monotonic()
         try:
             return chatgpt_plan.run(config, text, model, thinking, timeout, usage, purpose, on_text, asked)
-        except model_direct.Down:
-            timeout = float(timeout) - (time.monotonic() - start)
-            if timeout < CLI_MIN_SECONDS:
-                raise late(timeout) from None
-    if model_direct.takes(config, model):
-        way.append('sign_in')
-        start = time.monotonic()
-        try:
-            return model_direct.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose,
-                                    **({'on_text': on_text} if on_text else {}))
         except model_direct.Down:
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:
@@ -423,7 +412,7 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:
                 raise late(timeout) from None
-    if not takes(config, model, thinking):
+    if openclaw_off.on(config) or not takes(config, model, thinking):  # off: Claude Code's own mode, or nothing
         way.append('cli')
         return help_chat.openclaw_model_run(config, text, model, thinking, timeout=timeout)
     way.append('gateway')

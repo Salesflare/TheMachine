@@ -82,15 +82,19 @@ class Kind:
 
 
 KINDS = {kind.name: kind for kind in (
-    # read: the owner's own skills are named in its start with their files (follow_ups.prep_skill_note)
-    Kind('preparation', 'agent:main:assistant-review-preparation-', ('assistant_signals', 'read'), WHO, ('PREPARATION.md', 'USER.md'), ends_with=('prepare', 'preparation_blocked'),
-         must_end=UNSAVED, told=1, skills=False),  # not OpenClaw's list yet: with it the right one was opened in 18 of 42 tries
+    # Every tool there is here but the browser, which comes after its live test. The owner's own skills are named in its start with their files
+    # (follow_ups.prep_skill_note). `*__*`: the tools of the owner's servers, GBrain's too, found with tool_search (tools/mcp.py)
+    Kind('preparation', 'agent:main:assistant-review-preparation-', (*READS, 'write', 'edit', 'exec', 'process', 'web_search', 'web_fetch', 'tool_search', 'tool_call', '*__*', 'hand_over'),
+         WHO, ('PREPARATION.md', 'USER.md'), rounds=60, ends_with=('prepare', 'preparation_blocked'),
+         must_end=UNSAVED, told=1),  # and OpenClaw's list of skills: the right one was opened in 18 of 42 tries here, in 1 of 42 there
     Kind('review', 'agent:main:assistant-review-signals-', READS, REVIEWER, ('USER.md', 'AGENTS.md'), rounds=60, last=REVIEW_LAST, fold=REVIEW_FOLD,
          ends_with=('finish_analysis',), must_end=REVIEW_OPEN, skills=False),  # needs none (review-recovery.ts READ_ONLY_RUN)
     # The owner's profile, roles, organizations, voices, what was learned (App.profile_step): one session prefix, each with its own message
     Kind('profile', 'agent:main:assistant-review-profile-', READS, PROFILER, ('USER.md',), seconds=900, rounds=60, last=PROFILE_LAST, fold=PROFILE_FOLD, skills=False),
+    # Find my skills (App.skills_find_start): the app has read the accounts itself, so this only judges its list and needs no browser (skills_find_prompt)
+    Kind('skills', 'agent:main:assistant-review-skills-', ('assistant_signals',), PROFILER, ('USER.md',), seconds=900, last=PROFILE_LAST, fold=PROFILE_FOLD, skills=False),
     # The browser, to look only, isn't named yet: what a routine may do with it the gate knows already (policy.RULES)
-    Kind('routine', 'agent:main:assistant-review-routine-', (*READS, 'web_search', 'web_fetch', 'exec', 'process'), ROUTINER, ('USER.md',), seconds=900, rounds=60,
+    Kind('routine', 'agent:main:assistant-review-routine-', (*READS, 'web_search', 'web_fetch', 'exec'), ROUTINER, ('USER.md',), seconds=900, rounds=60,
          last=ROUTINE_LAST, fold=PROFILE_FOLD, ends_with=('routine_result',), skills=False),
     # A question with its whole context in it (once.py): no session, no gate, one call, never folded
     Kind('once', '', (), 'Current model identity: {ref}. If asked what model you are, answer with this value for the current run.', rounds=1, last='', fold=''),

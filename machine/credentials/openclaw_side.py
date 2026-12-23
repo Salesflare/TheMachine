@@ -142,12 +142,16 @@ def _stores(db):
     return found
 
 
+def settings_file(config):
+    """OpenClaw's own settings file, by the same rules for everything that reads it: the one The Machine was told of, else
+    OPENCLAW_CONFIG_PATH, else the one in its state folder."""
+    return Path((config or {}).get('openclaw_config') or os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() or state_dir(config) / 'openclaw.json').expanduser()
+
+
 def configured(config):
     """The ChatGPT profile ids openclaw.json's `auth.profiles` names (read for those ids only)."""
-    path = (config or {}).get('openclaw_config') or os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() \
-        or state_dir(config) / 'openclaw.json'
     try:
-        named = (json.loads(Path(path).expanduser().read_text()).get('auth') or {}).get('profiles') or {}
+        named = (json.loads(settings_file(config).read_text()).get('auth') or {}).get('profiles') or {}
     except (OSError, ValueError, AttributeError):
         return set()
     return {pid for pid, entry in named.items() if isinstance(entry, dict) and entry.get('provider') in PROVIDERS} \

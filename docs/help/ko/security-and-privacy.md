@@ -7,14 +7,14 @@ code: message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: e6a930cff78b7865
+translated: 62cc22a181888392
 ---
 ## 핵심 내용
 
 - 나만 사용하는 Machine: 호스팅 Machine은 EU 클라우드에서 나만 사용할 수 있도록 운영되며, 다른 사람과 공유되지 않아요. 또는 내 컴퓨터에서 직접 실행할 수 있어요.
 - 저희는 이메일을 읽지 않아요. 메시지는 암호화되어 저장되고, 지원 도구로도 열 수 없어요.
 - 동의 없이는 아무것도 전송되지 않아요. Machine은 내용을 읽고 초안을 작성하지만, 전송할 내용은 직접 결정해요. [실행](do-it.md)을 참고하세요.
-- AI 학습에 사용되지 않아요. 저희는 AI 모델을 학습시키지 않아요. AI 제공업체는 내 계정과 해당 업체의 약관에 따라 작동해요. 포함된 AI를 선택하면 EU의 Microsoft Azure OpenAI에서 실행돼요.
+- AI 학습에 사용되지 않아요. 저희는 AI 모델을 학습시키지 않아요. AI 제공업체는 내 계정과 해당 업체의 약관에 따라 작동해요. 포함된 AI를 선택하면 Microsoft Azure OpenAI에서 실행돼요. 요청은 EU 밖에서 처리될 수도 있어요.
 - 끄지 않으면 팀과 배운 점을 공유해요. 가끔 일반적인 팁 몇 가지를 공유하며, 개인적인 내용은 포함하지 않고 전송 전에 확인해요. [배운 점 공유하기](share-learnings.md)를 참고하세요.
 - 끄지 않으면 오류 보고서를 보내요. 문제가 발생하면 오류 유형과 코드에서 문제가 발생한 위치가 전송돼요. 메시지, 이름, 주소는 전송되지 않아요. [오류 보고서](error-reports.md)를 참고하세요.
 - 호스팅 Machine의 사용량 집계: 매일 실행한 작업 수(예: 할 일을 열거나 이메일을 보낸 횟수)만 집계하며, 내용은 집계하지 않아요. The Machine을 마지막으로 사용한 시각과 할 일을 마지막으로 처리한 시각, 대시보드가 열리는 속도도 기록해요. 로딩 시간만 기록하며, 휴대폰 또는 컴퓨터에서 앱이나 브라우저로 이용한 경우를 구분해요.

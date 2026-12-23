@@ -5,11 +5,11 @@ summary: Запустите свою Machine на моделях Mistral с API-
 covers: mistral
 code: docs/models.md, dashboard/settings-models.js
 site: Other AI services, Save key, Keys, Remove
-translated: 0d1449e0fa408542
+translated: 0479f4cb460cb2a1
 ---
 ## Для чего это нужно
 
-Mistral является европейским поставщиком ИИ. С API-ключом Mistral ваша Machine читает и составляет черновики с помощью моделей Mistral. Мы не обучаем модели ИИ: запросы отправляются напрямую в Mistral, через ваш аккаунт и на условиях Mistral. Если выбрать встроенный ИИ, он будет работать на Microsoft Azure OpenAI в ЕС.
+Mistral является европейским поставщиком ИИ. С API-ключом Mistral ваша Machine читает и составляет черновики с помощью моделей Mistral. Мы не обучаем модели ИИ: запросы отправляются напрямую в Mistral, через ваш аккаунт и на условиях Mistral. Если выбрать встроенный ИИ, он будет работать на Microsoft Azure OpenAI. Запросы могут обрабатываться и за пределами ЕС.
 
 ## Получить ключ
 

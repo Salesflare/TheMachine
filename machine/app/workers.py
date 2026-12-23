@@ -41,7 +41,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, feature_flags, update_watch
+from machine import backup_watch, feature_flags, openclaw_off, peak_work, update_watch
 import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -425,19 +425,19 @@ class WorkersApp:
                 LOG.warning('chat store delete retry error=%s', type(error).__name__)
             try:  # the built-in backup, when it is on: before retention, so a copy made before a change is kept as a snapshot first (backup.py)
                 if backup.settings(self.config)['on'] and getattr(self, 'config_path', None):
-                    backup.step(self.config_path, timeutil.clock(), local_tz())
+                    peak_work.mark('backup')(backup.step)(self.config_path, timeutil.clock(), local_tz())
                 on = backup.settings(self.config)['on']
                 self.store.backup_card(own_notes_account(self.config), backup_watch.check(on, backup.load_state(self.config['database']) if on else {}, timeutil.clock()))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('backup error=%s', type(error).__name__)
             try:
                 if retention.due(self.store.connect, timeutil.clock(), local_tz()):
-                    report = retention.run(self.store.connect, str(self.store.path), local_tz=local_tz(), config=self.config)
+                    report = peak_work.mark('cleanup')(retention.run)(self.store.connect, str(self.store.path), local_tz=local_tz(), config=self.config)
                     LOG.info('retention %s', json.dumps(report, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention error=%s', type(error).__name__)
             try:  # tonight's compaction, once its run is done and outside 01:30-03:30 (retention.compact_tick)
-                compacted = retention.compact_tick(self.store.connect, timeutil.clock(), local_tz(), self.config)
+                compacted = peak_work.mark('cleanup')(retention.compact_tick)(self.store.connect, timeutil.clock(), local_tz(), self.config)
                 if compacted is not None:
                     LOG.info('retention compaction %s', json.dumps(compacted, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
@@ -484,6 +484,7 @@ class WorkersApp:
         return None
 
     def memory_rebuild_step(self):
+        if openclaw_off.on(self.config):return None  # its index isn't used
         import onboarding
         return memory_rebuild.step(Path(self.store.path).parent, str(self.config.get('openclaw') or 'openclaw'),
                                    onboarding.openclaw_settings(), onboarding.openclaw_dir(), time.time(),
@@ -504,7 +505,7 @@ class WorkersApp:
         wait,down,told=10,None,False
         while not self.stop.wait(wait):
             try:
-                with embeddings.background():wait=self.embed_pass(embeddings.settings(self.config))
+                with embeddings.background(),peak_work.mark('meaning'):wait=self.embed_pass(embeddings.settings(self.config))
                 down,told=None,False
             except Exception as error:
                 if not embeddings.waiting(error):

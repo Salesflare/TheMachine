@@ -73,6 +73,17 @@ try {
   events = [{type: 'done', message: {stopReason: 'length', content: []}}];
   assert.deepEqual(said(await call(request('POST', ASK))).at(-1).response, {status: 'incomplete', incomplete_details: {reason: 'max_output_tokens'}});
 
+  // It thinks for a minute before its first word: the engine hears that it is there, and no line of it counts as one
+  events = [{type: 'thinking_start'}, {type: 'thinking_delta', delta: 'secret thought'}, {type: 'text_delta', delta: 'Yes'}];
+  res = await call(request('POST', ASK));
+  assert.deepEqual([res.status, res.text.startsWith(':\n\n:\n\nevent: '), res.text.includes('secret'), said(res).length], [200, true, false, 1]);
+  events = [];
+  res = await call(request('POST', ASK));
+  assert.equal(res.status, 502);
+  const began = response(), {onResponse} = asked[1].options;
+  onResponse({status: 429, headers: {}});
+  assert.equal(began.headersSent, false);
+
   // What goes wrong: before a word the status it means, so the engine says the same as anywhere; after one, a failed answer
   events = [{type: 'error', error: {errorMessage: '429 {"error":{"type":"usage_limit_reached"}}', retryAfterMs: 90_500}}];
   res = await call(request('POST', ASK));

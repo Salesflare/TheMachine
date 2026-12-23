@@ -28,6 +28,7 @@ from pathlib import Path
 
 import moving
 import portable
+from machine import peak_work
 from machine.export import staged as staged_import
 from machine.owner_error import OwnerError
 
@@ -150,6 +151,7 @@ class ExportApp:
             threading.Thread(target=self._export_run, args=(passphrase, keys, job), name='export', daemon=True).start()
         return {'started': True, 'export': self.export_view()}
 
+    @peak_work.mark('export')
     def _export_run(self, passphrase, keys, job):
         out = self._export_root() / 'out'
         try:

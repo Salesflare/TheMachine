@@ -29,7 +29,7 @@ from machine.sources.calendar import all_day_span, calendar_owned, calendar_owne
 from machine.sources.gateway import add_review_evidence
 from machine.sources.gmail import MAIL_KINDS
 from machine.sources.slack import slack_named, slack_named_out
-from machine.store import evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_last_look, review_saves, review_split, review_wait, review_whys, todo_likely
+from machine.store import evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_last_look, review_saves, review_second_look, review_split, review_wait, review_whys, todo_likely
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.text import UNREADABLE, _address, clamp, encoded, mail_people
 from machine import own_addresses
@@ -714,26 +714,6 @@ def waiting_cards_unmoved(db, items, reviewed, answered):
         if state not in ('waiting', 'still_waiting') or set(event_ids) & {int(i) for i in json.loads(card['event_ids'] or '[]')}:
             continue
         out.append({'card_id': card_id, 'title': str(card['title'] or '')[:80], 'event_ids': sorted(event_ids)})
-    return out
-
-
-def no_todo_open(db, items, no_todo):
-    """The no_todo lines that can't stand as they are: next says the owner acts next, or names a to-do that isn't open,
-    and the message is on no to-do and no promise. [{'event_id', 'why', 'next'}]; a line without next is left alone."""
-    batch, out = {i['id'] for i in items if not i.get('excluded')}, []
-    for line in no_todo if isinstance(no_todo, list) else ():
-        if not isinstance(line, dict) or not str(line.get('event_id') or '').isdigit() or int(line['event_id']) not in batch:
-            continue
-        event_id, who = int(line['event_id']), str(line.get('next') or '').strip()
-        if who.lower() in ('', 'other', 'nobody'):
-            continue
-        card = db.execute('SELECT status FROM suggestions WHERE id=?', (who,)).fetchone()
-        if card and card['status'] in todo_states.OPEN:
-            continue
-        if db.execute('SELECT 1 FROM suggestions s, json_each(s.event_ids) e WHERE e.value=? UNION ALL SELECT 1 FROM promises WHERE event_id=? LIMIT 1',
-                      (event_id, event_id)).fetchone():
-            continue
-        out.append({'event_id': event_id, 'why': ' '.join(str(line.get('why') or '').split())[:200], 'next': who[:60]})
     return out
 
 
@@ -1703,31 +1683,35 @@ class ReviewStore:
                   'next_row_offset': row_offset + len(shown) if row_offset + len(shown) < len(views) else None}
         return {'analysis_id': analysis_id, 'page': int(page), 'pages': pages, **result}
 
-    def ask_no_todo(self, analysis_id, owner_session, owner_run, no_todo):
-        """Once per claim: the review looks again at the threads it gives no to-do while its own line says the owner acts next.
-        That it asked is saved first, so the next finish is taken as it is. Only with the flag review_who_next."""
-        if not feature_flags.on(self.own_config(), 'review_who_next') or not isinstance(no_todo, list) or not any(isinstance(n, dict) and n.get('next') for n in no_todo):
-            return
+    def second_look(self, analysis_id, owner_session, owner_run, reviewed_ids, no_todo, replies):
+        """Once per claim: the review is asked about the messages it leaves without an answer (review_second_look). That it asked,
+        and why, is saved first, so the next finish is taken as it is. Only with the flag review_who_next."""
+        from machine.sources.coding_chats import private_evidence
         with self.connect() as db:
             row = db.execute("SELECT items FROM analyses WHERE id=? AND status='running' AND owner_session IS ? AND owner_run IS ?",
                              (analysis_id, owner_session, owner_run)).fetchone()
             items = json.loads(row['items']) if row else []
-            left = [] if any(i.get('asked_next') for i in items) else no_todo_open(db, items, no_todo)
-            if not left:
+            if any(i.get('asked_next') for i in items):
+                return
+            hidden = {r['id'] for r in private_evidence(db, [i['id'] for i in items])}
+            left = review_second_look.left(db, items, reviewed_ids, no_todo, replies, review_second_look.since(), hidden)
+            words, named = review_second_look.question(left)
+            if not named:
                 return
             for item in items:
-                item['asked_next'] = True
-            db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items), analysis_id))
-        raise NotFinished('Not finished yet. These have no to-do, while your line says the owner acts next or names a to-do that is not open: '
-                          + '; '.join(f"{n['event_id']} \"{n['why']}\" (next: {n['next']})" for n in left)
-                          + '. Look at each once more. When the owner really has to act, save it with suggest (card_id when an open to-do is '
-                            'about it). When not, correct its next. No to-do is fine when nothing waits on the owner. Then finish again.')
+                item['asked_next'] = named.get(item['id'], True)
+                if item['id'] not in left:  # judged already: the next finish often lists only what it was asked about
+                    item['judged'] = True
+            lines = review_second_look.lines(no_todo, replies, {*left, *hidden})
+            db.execute('UPDATE analyses SET items=?,whys=? WHERE id=?', (json.dumps(items), review_whys.text(lines), analysis_id))
+        raise NotFinished(words)
 
     def finish_analysis(self, analysis_id, summary='', owner_session=None, owner_run=None, reviewed_ids=None, projects=None, stages=None, team=None, replies=None, read=None,
                         no_todo=None, released_ids=None, next_steps=None):
         """released_ids: messages the service itself didn't get to (a batched run's cap or deadline,
         machine/app/batch_review.py): unreviewed like deferred ones, but not the review's choice to wait, so they count
-        no deferral and keep their place in the queue. Host-owned: the plugin never takes it from a model."""
+        no deferral and keep their place in the queue. Host-owned: the plugin never takes it from a model. A list, also an empty
+        one, means a batched run, which can't be asked anything back (second_look)."""
         from machine.sources.coding_chats import private_evidence
         owner_run = service_run(owner_session, owner_run)
         released = set(released_ids or ())
@@ -1738,7 +1722,9 @@ class ReviewStore:
                 hidden = {str(r['id']) for r in private_evidence(db, [m.get('event_id') for m in stage_moves])}
             stage_moves = [m for m in stage_moves if str(m.get('event_id')) not in hidden]
         checked = project_success.check_links(self.connect, self.accounts, stage_moves)
-        self.ask_no_todo(analysis_id, owner_session, owner_run, no_todo)
+        looks_back = released_ids is None and feature_flags.on(self.own_config(), 'review_who_next')
+        if looks_back:
+            self.second_look(analysis_id, owner_session, owner_run, reviewed_ids, no_todo, replies)
         with self.connect() as db:
             begin_review_write(db)
             row = db.execute('SELECT * FROM analyses WHERE id=?', (analysis_id,)).fetchone()
@@ -1755,9 +1741,14 @@ class ReviewStore:
             reviewed = set(reviewed_ids) if reviewed_ids is not None else {i['id'] for i in items}
             if not reviewed <= {i['id'] for i in items}:
                 raise OwnerError('Reviewed IDs must belong to this batch' + not_in_batch(reviewed, items))
+            if looks_back:
+                no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
+                reviewed |= review_second_look.judged(items, no_todo)
             # a message whose to-do save failed is not reviewed: deferred, so a later review tries it again
             since = (timeutil.clock() - dt.timedelta(hours=review_saves.FAILED_HOURS)).isoformat()
             not_saved = review_saves.take(db, [i['id'] for i in items], since) & reviewed
+            if looks_back:  # decided another way since: a promise, or its own line
+                not_saved -= review_second_look.decided(db, not_saved, no_todo)
             reviewed -= not_saved
             if projects is not None:
                 # Signals that belong to an ongoing piece of work, named for the people and projects graph.

@@ -95,7 +95,7 @@ let statusSaved=0,statusSig='';
 // Who this page is for, asked once: the CSRF token a page copy lacks, and whether this device keeps data for this owner
 let sessionAsked=false;
 async function sessionCheck(){if(sessionAsked||!localCache.on&&csrfLive)return;sessionAsked=true;
- try{const s=await request('api/session',{redirect:'manual'});if(s.csrf&&!csrfLive){csrfLive=s.csrf;csrfSet?.()}
+ try{const s=await inTime(signal=>request('api/session',{redirect:'manual',signal}));if(s.csrf&&!csrfLive){csrfLive=s.csrf;csrfSet?.()}
   if(localCache.on&&s.cache_scope&&s.cache_scope!==CACHE_SCOPE)await cacheGone('owner')}
  catch(e){sessionAsked=false;if(e.sessionGone||e.status===401||e.status===403)await cacheGone(!!e.sessionGone)}}
 // api/status as the changes since the answer this page holds (machine/web/status_delta.py): a part left out is the

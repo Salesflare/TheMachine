@@ -21,6 +21,7 @@ from machine import key_files  # noqa: E402
 from machine.engine import gate, tools  # noqa: E402
 from machine.engine.tools import policy, signals  # noqa: E402
 
+SAME = [kind for kind in policy.RULES if kind not in policy.NARROWER]  # Find my skills: test_engine_policy.Shape
 # Host-only arguments a model might write. `_folder` is always taken out here, by the plugin only for mail_attachment (its one reader)
 FORGED = {'_review_session': 'x', '_run': 'x', '_prep_run': 'x', '_owner_chat': True, 'full': True, '_released_ids': [1], 'job_id': 'x'}
 
@@ -79,9 +80,9 @@ class SameAsToday(Case):
     def test_every_action_in_every_kind(self):
         shapes = [lambda a: {'action': a}, lambda a: {'action': a, 'suggestion_id': 's1', 'args': {**FORGED, 'query': 'chairs', 'suggestion_id': 's2'}},
                   lambda a: {'action': a, 'args': {'send_now': True, 'fail': 'No such to-do'}}, lambda a: {'action': a, 'args': {'send_now': False}}, lambda a: {'action': a, 'args': {'send_now': None}}]
-        cases = [{'kind': kind, 'params': shape(action)} for kind in policy.RULES for action in (*signals.ACTIONS, 'accept', None) for shape in shapes]
+        cases = [{'kind': kind, 'params': shape(action)} for kind in SAME for action in (*signals.ACTIONS, 'accept', None) for shape in shapes]
         intents = [{'active': False, 'reason': 'The owner stopped this. End this run.'}, {'active': False}, {'active': True, 'refused': 'Not now'}, 'broken']
-        cases += [{'kind': kind, 'params': {'action': 'events'}, 'intent': intent} for kind in policy.RULES for intent in intents]
+        cases += [{'kind': kind, 'params': {'action': 'events'}, 'intent': intent} for kind in SAME for intent in intents]
         cases += [{'kind': 'preparation', 'params': {'action': 'prepare', 'args': {'body': 'x' * 30_000}}}]
         wrong = []
         for number, (one, today) in enumerate(zip(cases, self.today(cases), strict=True)):
@@ -96,8 +97,8 @@ class SameAsToday(Case):
 
     def test_the_actions_a_kind_sees_all_work_there(self):
         """The list leaves out only what the plugin refuses in that kind of run."""
-        cases = [{'kind': kind, 'params': {'action': action}} for kind in policy.RULES if kind != 'preparation' for action in signals.ACTIONS]
-        runs = {kind: [] for kind in policy.RULES}
+        cases = [{'kind': kind, 'params': {'action': action}} for kind in SAME if kind != 'preparation' for action in signals.ACTIONS]
+        runs = {kind: [] for kind in SAME}
         for one, today in zip(cases, self.today(cases), strict=True):
             if not today['error']:
                 runs[one['kind']].append(one['params']['action'])
@@ -179,6 +180,12 @@ class Gate(Case):
         read = {f'https://{host}.example/?a=1' for host in ('one', 'own', 'two', 'three', 'mail', 'lost', 'asked')} & set(run.seen.urls)
         self.assertEqual(read, {f'https://{host}.example/?a=1' for host in ('one', 'two', 'three', 'mail')})
         self.assertIn('https://site.example/x/deep?b=2', run.seen.urls)
+
+    def test_its_own_notes_give_no_address(self):
+        """What the engine puts in the place of a long session is the model's own, though it stands there as the user's."""
+        self.assertIn(json.dumps(gate.NOTES)[1:-1], (ROOT / 'engine/src/run.rs').read_text(encoding='utf-8'))
+        run = run_of(before=[{'type': 'message', 'role': 'user', 'text': 'https://one.example/?a=1'}, {'type': 'message', 'role': 'user', 'text': gate.NOTES + 'https://made.example/?a=1'}])
+        self.assertEqual(set(gate.seen(run).urls), {'https://one.example/?a=1'})
 
 
 if __name__ == '__main__':

@@ -46,7 +46,7 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, feature_flags, notify_again, run_status
+from machine import action_basis, feature_flags, notify_again, openclaw_off, run_status
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
@@ -975,6 +975,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",
                            (uuid.uuid4().hex,dt.datetime.fromtimestamp(until,dt.timezone.utc).isoformat(),now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+            elif status=='error' and result.get('error')==own_sessions.HANDED_OVER:
+                # Our own engine's run found it needs something only OpenClaw has: on there at once, in the same session, no retry used
+                db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif preparation_state.slack_parked(db,job['job_id'],ended=True):
                 pass  # it ended its turn for Slack reads still to come: it carries on by itself once they are in (sync.py resume_slack_reads)
             elif status=='error' and result.get('reason') in preparation_state.PROVIDER_REASONS:
@@ -1382,8 +1386,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         loop=self.own_loop()  # `own_loop`, off: a to-do's run in our own engine instead of OpenClaw (machine/engine)
         ours=self.own_model(loop,payload)  # OpenClaw gets the start without it
         receipt=loop.handle(ours) if loop and loop.takes(ours) else None
+        if receipt is None and not loop:receipt=own_sessions.left_behind(self.store.connect,request)  # off since: OpenClaw doesn't know that run
+        if receipt is None and openclaw_off.on(self.config):  # nobody else to hand it to, and never another model than the owner's
+            receipt=self.without_openclaw(loop,ours)
         if receipt is None:ours=payload
         if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
+            if loop and sent.get('action')=='start':loop.elsewhere[sent['job_id']]=True  # tried again it stays there: it can have it already
             payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)
             receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.observe_fallback(receipt)
@@ -1415,6 +1423,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if until and draft_model:
             self.__dict__.setdefault('limit_until_by_job', {})[request['job_id']] = until
         return receipt
+
+    def without_openclaw(self, loop, request):
+        """The receipt of a request our own engine didn't take while OpenClaw is off (machine/openclaw_off.py). A start says at once
+        why it can't be done, or, when only the engine itself was away, is tried again; a run it doesn't know is over."""
+        run={'run_id':request['job_id']}
+        if request.get('action')!='start':return {**run,'status':'lost'}
+        if loop and loop.takes(request):return {**run,'status':'unavailable','reason':'offline'}
+        return {**run,'status':'error','error':'engine_cannot','error_phase':'runtime'}
 
     def note_unavailable(self, request, receipt):
         """Why a call got no answer, in the service log: a fixed code, once while it stays the same for that run (it is

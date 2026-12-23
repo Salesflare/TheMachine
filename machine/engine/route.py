@@ -47,6 +47,8 @@ CHECKED = {  # what may run here, with the day and the outcome of its last check
     # Not `openai`: Azure passed, but OpenAI's own address has had no real call. evals/own-loop/check_provider.py does one, for all three
     'included': '2026-12-22: ten calls on our own test Machine: plain, tools, two at once, a stop, a long stream, the cache',
     'azure': '2026-12-22: GPT-6 Luna and GPT-6.1 Terra, two tools at once and thoughts given back; through our own gateway to Azure',
+    'chatgpt': '2026-12-23: the owner\'s plan over their own sign-in here: two tools at once and their results given back, with GPT-6.2 Sol',
+    'chatgpt search': '2026-12-23: one look on the web with GPT-6.2 Sol',
     'anthropic': '2026-12-22: Haiku 5.5 on everything, Opus 5.6 on tools and thoughts, Opus 5.5 on the cache, Haiku 4.5 on tools',
     'anthropic search': '2026-12-22: one look on the web with Haiku 5.5',
     'azure search': '2026-12-22: one look on the web with GPT-6 Luna, through our own gateway to Azure',
@@ -82,7 +84,7 @@ class Route:
         """Its name in CHECKED; '' for an address of the owner's own."""
         if self.api in ('chatgpt', claude_program.API):
             return self.api  # the owner's plan: not what a key gets
-        if self.base_url.endswith(THROUGH):
+        if self.base_url.startswith('http://127.0.0.1:') and self.base_url.endswith(THROUGH):
             return 'openclaw'
         if self.api == 'responses' and self.provider == 'included':
             return 'included'
@@ -112,9 +114,8 @@ class Route:
 
 
 def settings(config):
-    path = Path((config or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser()
     try:
-        found = json.loads(path.read_text(encoding='utf-8'))
+        found = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return {}
     return found if isinstance(found, dict) else {}
@@ -281,7 +282,7 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
     if not (provider and model):
         main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''
         provider, _, model = str(main.get('primary') or '' if isinstance(main, dict) else main).partition('/')
-    model = str(model or '').split('@', 1)[0]  # what follows names a sign-in of OpenClaw's
+    model, pinned, _ = str(model or '').partition('@')  # what follows names a sign-in of OpenClaw's
     ref = f'{provider}/{model}'
     if not provider or not model or chat_model.claude_code(config, ref):
         return None
@@ -291,7 +292,7 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
     if provider == 'ollama' or provider not in PROVIDERS:
         return None
     own = signed_in(config, model, background, asked=asked) if provider == 'openai' else None
-    own = own or (through_openclaw(config, model, asked) if provider == 'openai' else None)
+    own = own or (through_openclaw(config, model, asked) if provider == 'openai' and not pinned else None)  # the route can't say which sign-in
     way, address, names = PROVIDERS[provider]
     key = '' if own else stored(config, found, provider, names)
     return own or (Route(address, key, model, provider, effort=thinking.effort(config, provider, model, asked, way), api=way) if key else None)

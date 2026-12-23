@@ -48,6 +48,7 @@ Telegram uses OpenClaw's existing bot and message route, never a second poller.
 - **Do it**, **Change**, **Snooze** (2 hours, tomorrow, 3 days, 1 week, pick a date), **Mark done** and **Undo** (five minutes).
 - **Not needed** (Dismiss) asks for a reason. When the reason holds beyond this to-do ("I do those myself"), the next review keeps it as a fact and stops suggesting that.
 - Buttons edit the existing to-do instead of sending new messages. A finished Do it sends one short Ready notice.
+- **Send** sends only the draft that message shows. When the draft changed since, nothing goes out and the message gets the new one.
 - A step only you can do, in person or offline (go to a shop, pick something up, attend), has no Do it. **Done** leads, with **Plan it** for what the Machine can do around it: a calendar event at a sensible time, a link to the place with directions and opening hours, a message to the other side if plans change. Each still waits for your tap. Then **Snooze** and **Not needed**. The review judges which steps those are.
 - A promise to-do says what was promised in its title, and only who and when in its one line.
 - Each row holds up to three buttons that fit a phone's width, in order, so a Send shares its row with Mark done (`controls()` in `machine/cards.py` and `packRows` in the plugin follow the same rule).
@@ -552,6 +553,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant doctor` | Checks the service, OpenClaw bridge, Telegram approval, every source, reviews, dashboard and `USER.md`; every problem comes with its fix. Exits 1 when something is broken |
 | `assistant service status\|start\|stop\|restart\|logs` | The background service (systemd on Linux, launchd on macOS); `logs -n 200`, `-f` |
 | `assistant report-bug "<their words>" --summary "<one sentence>"` | Writes up a problem with The Machine the owner told an agent about and prints the link that opens **Report a bug** with it filled in. Nothing is sent until the owner taps **Send** |
+| `assistant openclaw status\|off\|lean\|back` | Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (`lean`), or bring it back; `status` says what still needs it, and what does less without it (`off --yes` accepts that) ([Operations](operations.md#without-openclaw)) |
 | `assistant support-bundle` | Versions, doctor and recent logs in one file to send when asking for help, with keys and tokens taken out ([Operations](operations.md#operations)) |
 | `assistant message-key status\|to-keyring\|to-file` | Where the message key is kept ([Configuration](configuration.md#the-key-in-your-keyring-linux-desktop)) |
 | `assistant enrich [domain]` | Organization and work contact data from your enrichment service: status, or look up one domain now |

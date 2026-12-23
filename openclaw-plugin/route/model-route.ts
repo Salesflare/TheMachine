@@ -116,15 +116,22 @@ export async function modelRoute(api: any, req: any, res: any, sdk: () => Promis
     // Each time anew: OpenClaw renews the sign-in here when it is due
     const prepared = await use.prepare({cfg, agentId: 'main', modelRef: ask.model.includes('/') ? ask.model : `openai/${ask.model}`, signal: stop.signal});
     if (!prepared || prepared.error) { const {status, error} = failure({errorMessage: prepared?.error || 'no api key'}); return answer(status, {error}); }
+    // Nothing to say yet, but it is thinking: the engine takes a silent address for one that is gone
+    const alive = () => {
+      if (!res.headersSent) res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store'});
+      res.write(':\n\n');
+    };
     const {instructions} = split(ask);
     const events = use.stream(prepared.model, {...(instructions ? {systemPrompt: instructions} : {}), messages: [{role: 'user', content: '.', timestamp: Date.now()}]}, {
       apiKey: prepared.auth?.apiKey, signal: stop.signal, transport: 'sse', reasoning: ask.reasoning?.effort === 'none' ? 'off' : ask.reasoning?.effort,
-      ...(ask.prompt_cache_key ? {sessionId: String(ask.prompt_cache_key)} : {}), onPayload: (body: any) => filled(body, ask)});
+      ...(ask.prompt_cache_key ? {sessionId: String(ask.prompt_cache_key)} : {}), onPayload: (body: any) => filled(body, ask),
+      onResponse: (got: any) => { if (got?.status === 200) alive(); }});
     const send = (event: any) => {
       if (!res.headersSent) res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store'});
       res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
     };
     for await (const event of events) {
+      if (/^(thinking|toolcall)_/.test(event.type)) alive();
       if (event.type === 'text_delta') send({type: 'response.output_text.delta', delta: event.delta});
       if (event.type === 'error') {
         const {status, error} = failure(event.error);

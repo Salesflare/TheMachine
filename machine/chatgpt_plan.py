@@ -45,7 +45,7 @@ UNSUPPORTED = 'subscription_sharing_unsupported_capability'
 OWN = frozenset('''
     ai_draft batch_review board_stages bot bring_in bug_gate change_lesson discoveries done_elsewhere draft_check
     experiments fact_ties first_pass goals graph_describe handled_step help history_notes kept_lessons learned_skills
-    meeting_notes meeting_prep memory_import message_reply missed_work notes_people one_turn one_turn_change
+    meeting_notes meeting_prep memory_import message_reply missed_work model_check notes_people one_turn one_turn_change
     opportunities owed_check person_summary project_about project_split project_stalled promise_check promise_twins
     reading_digest recurring reorder result_check routine_trigger same_item search_answer search_plan secondhand
     shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
@@ -105,6 +105,10 @@ def request(config, text, model, thinking, purpose, client_id, without=()):
 def _send(url, token, body, timeout, opener):
     headers = {'Authorization': f'Bearer {token}', 'User-Agent': AGENT, 'Accept': 'text/event-stream' if body else 'application/json',
                **({'Content-Type': 'application/json'} if body else {})}
+    if body and body.get('prompt_cache_key'):
+        # The plan reuses the start of a prompt only within a session named here; the key alone did nothing (our own calls on
+        # 2026-12-23: 0 of 5 follow-ups without it, all with it; not in OpenAI's docs)
+        headers['session-id'] = body['prompt_cache_key']
     call = urllib.request.Request(url, data=json.dumps(body, ensure_ascii=False).encode() if body else None, headers=headers)
     return (opener or own_chatgpt.send)(call, timeout=timeout)
 

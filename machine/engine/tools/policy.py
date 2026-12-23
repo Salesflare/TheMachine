@@ -1,6 +1,6 @@
 """What each kind of run may do: one table (RULES), read by the gate, the tool list and the tests. It decides exactly as
 the OpenClaw plugin does (openclaw-plugin/review-recovery.ts, index.ts, outbound-urls.ts), nothing wider and nothing
-tighter: tests/test_engine_policy.py runs the same calls through both. Guards against mistakes, no sandbox."""
+tighter: tests/test_engine_policy.py runs the same calls through both. Only Find my skills gets less here than there (NARROWER). Guards against mistakes, no sandbox."""
 from __future__ import annotations
 
 import json
@@ -45,13 +45,15 @@ RULES = {
     'preparation': Rule(None, actions=(*ACTIONS, SHOP), addresses='ask', journal=True, wait=(120, 600)),
     'review': Rule(READ_TOOLS, 'Signal reviews and profile drafts only read: use assistant_signals, memory lookups or read-only file tools.', gbrain=True),
     'profile': Rule(READ_TOOLS, 'Signal reviews and profile drafts only read: use assistant_signals, memory lookups or read-only file tools.'),
-    'skills': Rule(READ_TOOLS | {'browser'}, "Find my skills reads the owner's accounts in the browser and reports with assistant_signals skills_found; nothing else."),
+    # The app has read the accounts and has the whole list in the run's message: it only says which of those to pick
+    'skills': Rule(frozenset((SIGNALS,)), 'Find my skills only picks from its list: report with assistant_signals skills_found; nothing else.', actions=('skills_found',)),
     'routine': Rule(READ_TOOLS, (
         'A routine reads but never posts, sends or changes anything: web pages and searches, the browser to open, read and scroll (no clicking or '
         'typing), read-only gh or git, assistant_signals status, events, related or graph, memory lookups and read-only file tools, then '
         'routine_result. Put what it would post or send in the result as a draft.'),
         actions=('status', 'events', 'related', 'graph', 'routine_result'), gbrain=True, looks=True, addresses='refuse', wait=(120, 120)),
 }
+NARROWER = ('skills',)
 REPEATS = "This run already has the Machine's own rules; that skill repeats them. Carry on without it."
 EDITS = ('Preparations do not edit the running assistant or Gateway. For The Machine, fix a git clone under its fix folder and offer a merge '
          '(PREPARATION.md); otherwise describe the fix in the result.')
@@ -72,6 +74,12 @@ class Decision:
 
 def kind_of(session):
     return next((kind for kind, prefix in run_record.SESSIONS.items() if session.startswith(prefix)), None)
+
+
+def only_reads(kind):
+    """Whether a run of this kind may change nothing at all."""
+    rule = RULES.get(kind)
+    return rule is not None and rule.tools is not None
 
 
 def plain_name(name):

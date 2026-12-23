@@ -5,9 +5,11 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -19,8 +21,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 
 import engine_pages  # noqa: E402
 import machine.browser as app_browser  # noqa: E402
+from machine import browser_control  # noqa: E402
 from machine.engine import tools  # noqa: E402
-from machine.engine.tools import browser, browser_start  # noqa: E402
+from machine.engine.tools import browser, browser_owner, browser_start, owner_settings  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -44,12 +47,18 @@ class Pages(unittest.TestCase):
         cls.site.shutdown()
         shutil.rmtree(cls.home, ignore_errors=True)
 
+    def browser(self, config=None, **more):
+        return browser.Browser(config or {}, **{'where': self.place, 'owner': lambda: self.controlled, 'commands': True, **more})
+
     def setUp(self):
-        self.ended = False
-        self.b = browser.Browser({'browser_upload_dir': str(self.uploads), 'browser_downloads': str(self.files)}, stopped=lambda: self.ended, where=self.place)
+        self.ended = self.controlled = False
+        patch = mock.patch.object(browser_owner, 'Owner', lambda config: lambda: self.controlled)  # never asks a real Gateway
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.b = self.browser({'browser_upload_dir': str(self.uploads), 'browser_downloads': str(self.files)}, stopped=lambda: self.ended)
 
     def tearDown(self):
-        self.ended = False
+        self.ended = self.controlled = False
         self.b.over()
         for target, url in browser_start.browser_cdp.pages(self.place.base):
             if self.origin in url:
@@ -205,7 +214,7 @@ class Pages(unittest.TestCase):
     def test_a_download_and_an_upload(self):
         self.open('/files')
         said = self.act('click', ref=self.ref('Get the report'))
-        self.assertIn('A download began: report.csv, saved as ' + str(self.files / 'report'), said)
+        self.assertIn('A download began: report.csv (its place on disk is not known)', said)  # saved by its name, as the owner's own are
         good, bad = self.uploads / 'invoice.pdf', self.home / 'private.txt'
         good.write_text('x')
         bad.write_text('x')
@@ -314,7 +323,7 @@ class Pages(unittest.TestCase):
         self.open('/files')
         kept = re.search(r'is kept as (\S+)', self.do('pdf'))[1]
         self.assertEqual((b'%PDF', self.files), (Path(kept).read_bytes()[:4], Path(kept).parent))
-        self.assertIn('saved as ' + str(self.files / 'report'), self.do('download', ref=self.ref('Get the report')))
+        self.assertIn('A download began: report.csv', self.do('download', ref=self.ref('Get the report')))
         self.assertIn('No download began.', self.do('download', ref=self.ref('Add a file')))
 
     def test_a_picture(self):
@@ -344,7 +353,7 @@ class Pages(unittest.TestCase):
 
     def run_of(self, kind='preparation', **more):
         self.asked = []
-        return SimpleNamespace(job='f' * 32, session='f' * 32, kind=SimpleNamespace(name=kind, session='s-', tools=('assistant_signals', 'browser')), config={}, config_path='', stopped=False,
+        return SimpleNamespace(job='f' * 32, session='f' * 32, kind=SimpleNamespace(name=kind, session='s-', tools=('assistant_signals', 'browser')), config={'openclaw': '/nowhere/openclaw'}, config_path='', stopped=False,
                                told=(self.origin + '/plain',), act=lambda name, args: self.asked.append((name, args)) or {'active': True}, **more)
 
     def gated(self, run, **args):
@@ -395,6 +404,260 @@ class Pages(unittest.TestCase):
         for kind in browser.KINDS:  # a run that only looks gets nothing by it
             self.assertIn('error', json.loads(self.gated(run, action=kind, ref='e1', key='PageDown')))
 
+    def test_the_owner_switched_scripts_off(self):
+        self.open('/form')
+        self.place.scripts = False
+        try:
+            for call in ({'action': 'act', 'kind': 'evaluate', 'fn': '() => { document.title = "ran" }'}, {'action': 'evaluate', 'fn': '() => { document.title = "ran" }'},
+                         {'action': 'act', 'request': {'kind': 'evaluate', 'fn': '() => { document.title = "ran" }'}},
+                         {'action': 'act', 'kind': 'batch', 'actions': [{'kind': 'type', 'name': 'Full name', 'text': 'Ada'}, {'kind': 'evaluate', 'fn': '() => { document.title = "ran" }'}]}):
+                self.assertIn('switched off by the owner', self.b.call(call))
+            self.assertNotIn('Ada', self.do('snapshot'))
+            self.assertNotIn('ran', self.b.tab.title)
+        finally:
+            self.place.scripts = True
+        config = self.home / 'openclaw.json'
+        for said, scripts in (({}, True), ({'evaluateEnabled': True}, True), ({'evaluateEnabled': False}, False), ({'evaluateEnabled': False, 'cdpUrl': 'http://127.0.0.1:1'}, False)):
+            config.write_text(json.dumps({'browser': said}))
+            self.assertIs(browser_start.place({'openclaw_config': str(config)}).scripts, scripts)
+
+    def test_words_that_look_like_a_control(self):
+        said = self.open('/tricks')
+        self.assertRegex(said, r'\[e\d+ button "Pay now"\]')
+        self.assertEqual(len(re.findall(r'\[\s*e\d+ ', said)), 2, said)  # the two buttons
+        for name in ('Read more', 'Read less'):
+            self.assertIn('nothing is called', self.act('click', name=name))
+        self.assertNotIn('paid', self.do('snapshot'))
+        self.assertIn('paid', self.act('click', name='Pay now'))
+
+    def test_tabs_left_for_the_owner(self):
+        self.open('/form')
+        self.act('type', ref=self.ref('"Full name"'), text='Ada')
+        left = self.b.tab.target
+        self.b.over()
+        for call in ({'action': 'tabs'}, {'action': 'snapshot', 'targetId': left}):
+            self.b = self.browser(known=lambda: {left})
+            self.b.call(call)
+            self.assertEqual(len(self.b.chrome.tabs), 1)
+            self.b.over()
+            time.sleep(0.3)
+            self.assertIn(left, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
+        self.b = self.browser(known=lambda: {left})
+        self.assertIn('Closed', self.do('close', targetId=left))
+
+    def test_a_followed_link_that_is_work(self):
+        for words, work, new in (('Return it', True, None), ('Read on', False, None), ('Read beside', False, False), ('Return beside', True, True)):
+            with self.subTest(words):
+                self.open('/draft')
+                tab = self.b.tab
+                self.act('click', ref=next(r for r, c in tab.controls.items() if c['name'] == words))
+                self.assertIs(tab.acted, work)
+                if new is None:
+                    self.assertIs(self.b.tab, tab)
+                else:
+                    self.assertIsNot(self.b.tab, tab)
+                    self.assertIs(self.b.tab.acted, new)
+
+    def test_a_frame_of_its_own_waits_until_its_requests_are_held(self):
+        where = browser_start.Place(self.place.base, self.place.folder, policy={'allowedHostnames': ['127.0.0.1', 'localhost'], 'blockedHostnames': ['far.localhost']})
+        self.b = self.browser(where=where)
+        self.site.asked.clear()
+        for _ in range(5):  # its first script goes to a forbidden address at once
+            self.open('/hops')
+            time.sleep(0.3)
+        self.assertGreaterEqual(sum(a.startswith('localhost') and '/hop' in a for a in self.site.asked), 5)  # the frame itself did load
+        self.assertEqual([a for a in self.site.asked if a.startswith('far.')], [])
+
+    def test_while_the_owner_has_control(self):
+        self.open('/form')
+        name = self.ref('"Full name"')
+        for self.controlled, words in ((True, 'The owner has taken control'), (None, 'can’t be seen now whether')):
+            for call in ({'action': 'act', 'kind': 'type', 'ref': name, 'text': 'Ada'}, {'action': 'click', 'ref': name}, {'action': 'act', 'kind': 'evaluate', 'fn': '() => { document.title = "ran" }'},
+                         {'action': 'navigate', 'url': self.origin + '/plain'}, {'action': 'open', 'url': self.origin + '/plain'}, {'action': 'close'}, {'action': 'press', 'key': 'Tab'}):
+                self.assertIn(words, self.b.call(call))
+            said = self.do('snapshot')
+            self.assertTrue('Full name' in said and 'Ada' not in said and 'ran' not in self.b.tab.title, said)
+        self.controlled = False
+        real = self.b.chrome.run
+
+        def taken(tab, frame, session, function, *args, **more):  # just before the press
+            self.controlled = self.controlled or 'machine.arm' in function
+            return real(tab, frame, session, function, *args, **more)
+        with mock.patch.object(self.b.chrome, 'run', taken):
+            self.assertIn('The owner has taken control', self.act('click', name='Send'))
+        self.controlled = False
+        self.assertNotIn('sent', self.do('snapshot').lower().replace('send', ''))
+        self.assertIn('= "Ada"', self.act('type', ref=name, text='Ada') + self.do('snapshot'))
+
+    def test_a_stop_right_before_a_click(self):
+        for how in ('stopped', 'done'):
+            with self.subTest(how), mock.patch.object(tools, 'MODULES', [browser]), mock.patch.object(browser_start, 'place', lambda config: self.place):
+                run = self.run_of()
+                self.gated(run, action='open', url=self.origin + '/plain')
+                self.b, sent = run.browser, []
+                real, reals = self.b.chrome.run, self.b.chrome.socket.send
+
+                def over(tab, frame, session, function, *args, **more):
+                    said = real(tab, frame, session, function, *args, **more)
+                    if 'machine.arm' in function:
+                        setattr(run, how, True if how == 'stopped' else {'status': 'failed'})
+                    return said
+                with mock.patch.object(self.b.chrome, 'run', over), mock.patch.object(self.b.chrome.socket, 'send', lambda text: (sent.append(text), reals(text))):
+                    self.assertIn('This run is over', self.gated(run, action='act', kind='batch', actions=[{'kind': 'click', 'name': 'Press'}, {'kind': 'press', 'key': 'Tab'}]))
+                self.assertEqual([t for t in sent if 'mousePressed' in t or 'keyDown' in t.lower()], [])
+                target = self.b.tab.target
+                browser.over(run).join(20)
+                self.assertIn('This run is over', self.b.call({'action': 'open', 'url': self.origin + '/plain'}))  # one that waited its turn
+                self.assertIsNone(self.b.chrome)
+                self.assertTrue(target)
+
+    def heard_after(self, kind, act):
+        """What the page hears of an act when the run is stopped right after `kind` went out, and what was sent from there on."""
+        self.act('evaluate', fn="""() => { window.heard = []; for (const k of ['mousedown', 'mouseup', 'click', 'keydown', 'keyup'])
+            document.addEventListener(k, () => heard.push(k), true) }""")
+        sent, real = [], self.b.chrome.socket.send
+
+        def send(text):
+            sent.append(json.loads(text)['params'].get('type'))
+            real(text)
+            self.ended = self.ended or sent[-1] == kind
+        with mock.patch.object(self.b.chrome.socket, 'send', send):
+            self.assertIn('This run is over', act())
+        self.ended = False
+        time.sleep(0.5)  # the browser passes a click on to the page by a way of its own
+        return sent[sent.index(kind) + 1:], self.act('evaluate', fn='() => heard.join()')
+
+    def test_what_was_pressed_is_let_go_after_a_stop(self):
+        self.open('/plain')
+        sent, heard = self.heard_after('mousePressed', lambda: self.act('click', name='Press'))
+        self.assertEqual(sent, ['mouseReleased'])
+        self.assertIn('mousedown,mouseup', heard)
+        self.assertNotIn('pressed', heard + self.do('snapshot'))  # the button itself was not clicked
+        sent, heard = self.heard_after('rawKeyDown', lambda: self.act('press', key='Tab'))
+        self.assertEqual(sent, ['keyUp'])
+        self.assertIn('keydown,keyup', heard)
+        self.open('/drag')
+        knob, goal = self.ref('Knob'), self.ref('Goal')
+        for kind in ('mousePressed', 'mouseMoved'):
+            sent, _ = self.heard_after(kind, lambda: self.act('drag', startRef=knob, endRef=goal))
+            self.assertEqual(sent, ['mouseReleased'] if kind == 'mousePressed' else [])  # stopped before the press: nothing to let go
+        with mock.patch.object(self.b.chrome, '_mouse', self.taken_after_press(self.b.chrome._mouse)):
+            sent = []
+            real = self.b.chrome.socket.send
+            with mock.patch.object(self.b.chrome.socket, 'send', lambda text: (sent.append(json.loads(text)['params'].get('type')), real(text))):
+                self.assertIn('The owner has taken control', self.act('drag', startRef=knob, endRef=goal))
+        self.assertEqual([t for t in sent if t and t.startswith('mouse')][-2:], ['mousePressed', 'mouseReleased'])
+
+    def taken_after_press(self, real):
+        def mouse(tab, kind, *args, **more):
+            said = real(tab, kind, *args, **more)
+            self.controlled = self.controlled or kind == 'mousePressed'
+            return said
+        return mouse
+
+    def test_a_dialog_without_an_answer(self):
+        self.open('/plain')
+        self.act('evaluate', fn='() => { setTimeout(() => { document.title = "said " + confirm("Delete it?") }, 50) }')
+        time.sleep(0.5)
+        for wrong in ({}, {'accept': 'yes'}, {'accept': None}, {'accept': 1}):
+            self.assertIn('The dialog was not touched', self.do('dialog', **wrong))
+            self.assertTrue(self.b.tab.dialog)
+        self.do('dialog', accept=False)
+        self.assertEqual(self.b.tab.title, 'said false')
+
+    def test_a_tab_left_for_the_owner_waits_for_nobody(self):
+        self.open('/form')
+        self.act('type', ref=self.ref('"Full name"'), text='Ada')
+        target, sent = self.b.tab.target, []
+        chrome = self.b.chrome
+        real = chrome.socket.send
+        with mock.patch.object(chrome.socket, 'send', lambda text: (sent.append(json.loads(text)['method']), real(text))):
+            self.b.over()
+        self.assertIn('Fetch.disable', sent)
+        chrome.reader.join(3)  # closing wakes it
+        self.assertFalse(chrome.reader.is_alive())
+        self.site.asked.clear()
+        browser_start.browser_cdp._call(self.place.base, target, 'Page.navigate', {'url': self.origin + '/next'}, 5)
+        time.sleep(0.5)
+        self.assertTrue(any('/next' in a for a in self.site.asked))
+
+    def test_a_forbidden_address_never_hears_of_it(self):
+        where = browser_start.Place(self.place.base, self.place.folder, policy={'allowedHostnames': ['127.0.0.1'], 'blockedHostnames': ['localhost']})
+        self.b = self.browser(where=where)
+        self.site.asked.clear()
+        self.assertIn('blocked in the owner', self.open('/away'))
+        self.open('/plain')
+        self.assertIn('not opened', self.act('evaluate', fn='() => { location.href = "/away" }'))
+        self.assertIn('# Plain page', self.do('snapshot'))
+        self.assertIn('Between', self.open('/frames'))
+        self.assertEqual([a for a in self.site.asked if a.startswith('localhost')], [])
+        self.assertEqual(sum('/away' in a for a in self.site.asked), 2)
+
+    def kept(self, run, **args):
+        """What the run's steps and its conversation keep of a call and its answer."""
+        self.asked.clear()
+        before = tools.kept(run, {'type': 'call', 'id': 'c1', 'name': 'browser', 'arguments': json.dumps(args)})
+        self.said = self.gated(run, **args)
+        after = tools.kept(run, {'type': 'result', 'call': 'c1', 'output': self.said})
+        return json.dumps([before, after, *self.asked], ensure_ascii=False)
+
+    def test_a_typed_code_is_not_saved(self):
+        with mock.patch.object(tools, 'MODULES', [browser]), mock.patch.object(browser_start, 'place', lambda config: self.place):
+            run = self.run_of()
+            self.gated(run, action='open', url=self.origin + '/codes')
+            self.b = run.browser
+            refs = {c['name']: f'e{r}' for r, c in run.browser.tab.controls.items()}
+            code, word = '48' + '1532', 'made-up-' + 'Secret7'
+            for args in ({'kind': 'type', 'ref': refs['Enter the code we sent'], 'text': code}, {'kind': 'type', 'ref': refs[''], 'text': word}, {'kind': 'fill', 'fields': [{'ref': refs[''], 'text': word}]},
+                         {'kind': 'batch', 'actions': [{'kind': 'type', 'name': 'the code we sent', 'text': code}, {'kind': 'press', 'key': '7'}]}, {'request': {'kind': 'type', 'ref': refs['Full name'], 'text': code}},
+                         {'kind': 'type', 'name': 'a field still to come', 'text': word}, {'kind': 'evaluate', 'fn': f'() => {{ bare.value = "{word}"; return bare.value }}'},
+                         {'kind': 'evaluate', 'fn': f'() => {{ throw new Error("{code}") }}'}):
+                saved = self.kept(run, action='act', **args)
+                self.assertNotIn(code, saved)
+                self.assertNotIn(word, saved)
+            self.assertIn('failed', self.said)
+            self.assertIn(code, self.said)  # the model itself is told
+            saved = self.kept(run, action='act', kind='type', ref=refs['Full name'], text='Ada Lovelace')
+            self.assertEqual(saved.count('Ada Lovelace'), 4, saved)  # what is no secret is kept, in the call and the answer
+            script = self.kept(run, action='act', kind='evaluate', fn='() => { const w = "a b"; const pass = "correct horse"; return 1 }')
+            self.assertTrue('correct horse' not in script and 'const w' not in script and 'a script of' in script, script)
+            page = self.gated(run, action='snapshot')  # one check for both: a field that says nothing isn't shown either
+            self.assertFalse(word in page or code in page, page)
+            self.assertIn(self.b.tab.target, self.kept(run, action='snapshot'))  # and so is where it was
+            self.assertNotIn(code, json.dumps(tools.kept(run, {'type': 'message', 'role': 'assistant', 'text': f'I typed {code}.'})))
+            self.assertEqual(tools.kept(run, {'type': 'call', 'id': 'c2', 'name': 'read', 'arguments': '{"path": "x"}'})['arguments'], '{"path": "x"}')
+
+    def test_where_a_download_is(self):
+        self.open('/files')
+        elsewhere = self.home / 'elsewhere'
+        self.b.config['browser_downloads'] = str(elsewhere)
+        elsewhere.mkdir()
+        same = elsewhere / 'report.csv'  # the owner's, of the same name, size and moment
+        same.write_text('1,2\na,b\n')
+        self.assertIn('not known', self.do('download', ref=self.ref('Get the report')))
+        self.b.chrome.tabs.clear()
+        self.b.drop()
+        with mock.patch.object(browser.shutil, 'which', lambda name: None):  # no OpenClaw here: Chrome is told
+            self.open('/files')
+            said = self.do('download', ref=self.ref('Get the report'))
+        found = Path(re.search(r'saved as (\S+)', said)[1])
+        self.assertEqual((found.parent, found.read_text()), (elsewhere, 'a,b\n1,2\n'))
+        self.assertNotEqual(found, same)
+        self.assertEqual(len(list(elsewhere.iterdir())), 2)  # nothing left under its number
+        self.assertEqual(same.read_text(), '1,2\na,b\n')
+
+    def test_a_download_that_openclaw_s_connection_keeps(self):
+        item = {'name': '../My report.pdf', 'guid': 'made-up-0001', 'at': time.time(), 'size': 4, 'state': 'completed'}
+        folder = self.home / 'playwright-artifacts-x'
+        folder.mkdir()
+        (folder / item['guid']).write_bytes(b'%PDF')
+        with mock.patch.object(browser.tempfile, 'gettempdir', lambda: str(self.home)):
+            found = self.b.saved(item)
+            self.assertEqual((found.parent, found.suffix, found.read_bytes()), (self.files, '.pdf', b'%PDF'))
+            self.assertIsNone(self.b.saved({**item, 'size': 5}))
+            (self.files / 'My report.pdf').write_bytes(b'%PDF')
+            self.assertIsNone(self.b.saved({**item, 'guid': 'made-up-0002'}))
+
     def test_a_page_only_read_stays_when_the_run_says_so(self):
         self.do('open', url=self.origin + '/plain', keep=True)
         self.b.over()
@@ -403,7 +666,6 @@ class Pages(unittest.TestCase):
 
     def test_stop_ends_a_wait_at_once(self):
         self.open('/plain')
-        import threading
         threading.Timer(0.3, lambda: setattr(self, 'ended', True)).start()
         started = time.monotonic()
         self.assertIn('This run is over', self.act('wait', text='never', timeMs=20_000))
@@ -419,6 +681,97 @@ class Pages(unittest.TestCase):
         self.b.chrome.over = True
         self.assertIn('tabs are gone', self.do('snapshot'))
         self.assertIn('# Plain page', self.open('/plain'))
+
+
+class Gateway(threading.Thread):
+    """A made-up one: says hello, lets the made-up token in, and gives `answer` to who asks for control (None: nothing at all)."""
+
+    def __init__(self, answer, token='made-up'):
+        super().__init__(daemon=True)
+        self.answer, self.token, self.asked, self.server = answer, token, [], socket.create_server(('127.0.0.1', 0))
+        self.port = self.server.getsockname()[1]
+        self.start()
+
+    def run(self):
+        with contextlib.suppress(OSError):
+            while True:
+                threading.Thread(target=self.one, args=(self.server.accept()[0],), daemon=True).start()
+
+    def one(self, line):
+        with contextlib.suppress(OSError, TypeError, ValueError), line:
+            read = line.makefile('rb')
+            while read.readline().strip():
+                pass
+            tell = lambda m: line.sendall(browser_control.ws_frame(json.dumps(m).encode(), 1))  # noqa: E731
+            line.sendall(b'HTTP/1.1 101 Switching Protocols\r\n\r\n')
+            tell({'type': 'event', 'event': 'connect.challenge', 'payload': {'nonce': 'n', 'ts': 1}})
+            while True:
+                said = json.loads(browser_control.ws_read(read.read)[2])
+                self.asked.append(said)
+                tell({'type': 'event', 'event': 'tick', 'payload': {}})
+                if said['method'] == 'connect':
+                    good = said['params']['auth'] == {'token': self.token}
+                    tell({'type': 'res', 'id': said['id'], 'ok': good, 'payload': {}})
+                elif self.answer is not None:
+                    tell({'type': 'res', 'id': said['id'], **self.answer})
+
+
+class WhoHasControl(unittest.TestCase):
+    """browser_owner.Owner: only a clear answer of the Gateway's is one."""
+
+    def setUp(self):
+        self.home = Path(tempfile.mkdtemp(prefix='engine-owner-'))
+        self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
+        (self.home / 'openclaw.json').write_text('{"gateway": {"auth": {"token": "made-up"}}}')
+        for patch in (mock.patch.object(browser_owner, 'FRESH', 0), mock.patch.object(browser_owner, 'WAIT', 1), mock.patch.dict(os.environ)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        for name in ('OPENCLAW_GATEWAY_TOKEN', 'OPENCLAW_GATEWAY_PASSWORD'):
+            os.environ.pop(name, None)
+
+    def owner(self, port, **more):
+        patch = mock.patch.object(browser_owner.openclaw_gateway, 'port', lambda config: port)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return browser_owner.Owner({'openclaw': sys.executable, 'openclaw_config': str(self.home / 'openclaw.json'), **more})
+
+    def gateway(self, answer, **more):
+        gateway = Gateway(answer, **more)
+        self.addCleanup(gateway.server.close)
+        return gateway
+
+    def test_the_gateway_is_asked(self):
+        gateway = self.gateway({'ok': True, 'payload': {'controlled': False}})
+        owner = self.owner(gateway.port)
+        self.assertIs(owner(), False)
+        gateway.answer = {'ok': True, 'payload': {'controlled': True}}
+        self.assertIs(owner(), True)
+        with mock.patch.object(browser_owner, 'FRESH', 60):
+            asked = len(gateway.asked)
+            self.assertIs(owner(), True)
+            self.assertEqual(len(gateway.asked), asked)
+        self.assertEqual({(a['params'].get('method'), a['params'].get('path')) for a in gateway.asked if a['method'] != 'connect'}, {('GET', '/control')})  # it only looks
+
+    def test_no_answer_is_not_no(self):
+        for answer in (None, {'ok': False}, {'ok': True}, {'ok': True, 'payload': {}}, {'ok': True, 'payload': {'controlled': 'no'}}, {'ok': True, 'payload': []}):
+            with self.subTest(answer):
+                self.assertIsNone(self.owner(self.gateway(answer).port)())
+        good = {'ok': True, 'payload': {'controlled': False}}
+        self.assertIsNone(self.owner(self.gateway(good, token='another').port)())
+        with socket.create_server(('127.0.0.1', 0)) as gone:
+            port = gone.getsockname()[1]
+        self.assertIsNone(self.owner(port)())  # it doesn't run, or somewhere else
+        self.assertIsNone(self.owner(self.gateway(good).port, openclaw_config='/nowhere/openclaw.json')())
+
+    def test_without_openclaw_there_is_no_panel(self):
+        self.assertIs(self.owner(1, openclaw='/nowhere/openclaw')(), False)
+
+    def test_it_speaks_the_protocol_of_the_pinned_openclaw(self):
+        package = Path(os.environ.get('OPENCLAW_PACKAGE_DIR') or '/usr/local/lib/node_modules/openclaw')
+        if not package.is_dir():
+            self.skipTest('no OpenClaw here')
+        said = (package / 'docs/gateway/protocol/handshake.md').read_text(encoding='utf-8')
+        self.assertIn(f'"minProtocol": {browser_owner.PROTOCOL},', said)
 
 
 class Start(unittest.TestCase):
@@ -471,11 +824,25 @@ class Start(unittest.TestCase):
         own, hosted = self.place, browser_start.Place('http://127.0.0.1:9222')
         with mock.patch.object(browser_start, 'inside', return_value=False):
             self.assertIsNone(browser_start.refused(own, 'https://example.com/a'))
-            self.assertIsNone(browser_start.refused(own, 'http://localhost:8080/'))
+            here = 'http://localhost:8080/'
+            self.assertIsNotNone(browser_start.refused(own, here, True))  # nobody has the profile: whose browser is it?
+            (self.folder / 'SingletonLock').symlink_to(f'{browser_start.socket.gethostname()}-{os.getpid()}')
+            self.assertIsNone(browser_start.refused(own, here, True))
+            self.assertIsNotNone(browser_start.refused(own, here))  # a run that may not start any command
+            for place in (browser_start.Place(own.base, self.folder, policy={}), browser_start.Place(own.base, self.folder, attached=True), hosted):
+                self.assertIsNotNone(browser_start.refused(place, here, True))
+            for policy in ({'hostnameAllowlist': ['example.com']}, {'dangerouslyAllowPrivateNetwork': False}, {'allowRfc2544BenchmarkRange': True}, {'allowedHostnames': 'example.com'}, 'x'):
+                self.assertIn('doesn’t follow', browser_start.refused(browser_start.Place(own.base, self.folder, policy=policy), 'https://example.com/'), policy)
+                found = owner_settings.Settings()
+                owner_settings._read(found, {'browser': {'ssrfPolicy': policy}}) if isinstance(policy, dict) else None
+                self.assertTrue(not isinstance(policy, dict) or found.keeps(['browser']) and not found.keeps(['exec']), policy)
             for where, url in ((hosted, 'http://localhost:8080/'), (own, 'http://169.254.169.254/latest'), (own, 'http://192.168.1.1/'), (own, 'file:///etc/passwd'), (own, 'chrome://settings'), (own, 'javascript:1'), (own, 'x')):
                 self.assertIsNotNone(browser_start.refused(where, url), url)
         with mock.patch.object(browser_start.socket, 'getaddrinfo', return_value=[(2, 1, 6, '', ('10.0.0.4', 0))]):
             self.assertIsNotNone(browser_start.refused(own, 'https://example.com/'))
+        named = browser_start.Place('x', policy={'allowedHostnames': ['*.lan.example'], 'blockedHostnames': ['*.bad.example'], 'dangerouslyAllowPrivateNetwork': True})
+        self.assertIsNotNone(browser_start.refused(named, 'https://a.bad.example/'))
+        self.assertIsNone(browser_start.refused(named, 'https://bad.example/'))
         self.assertIsNone(browser_start.refused(browser_start.Place('x', policy={'dangerouslyAllowPrivateNetwork': True}), 'http://192.168.1.1/'))
 
 

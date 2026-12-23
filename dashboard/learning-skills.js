@@ -177,8 +177,8 @@ function renderImport(){const v=importView,list=$('#import-list'),status=$('#imp
  const missed=busy?[]:src.filter(x=>IMPORT_BUSY[x.key]!==undefined&&!x.found&&x.state!=='signed_out');
  if(busy)notes.push(items.length?'Showing what’s in so far. More can still come in.':'Looking…');
  else if(running&&src.length)notes.push('Picking the ones for your work…');
+ else if(v.finding?.status==='error')notes.push(items.length?`Found ${plural(items.length,'skill')}, but couldn’t pick the ones for your work this time.`:'Couldn’t check your accounts this time.');
  else if(src.length&&items.length)notes.push(`Found ${plural(items.length,'skill')}, ${picked||'none'} picked for your work.`);
- else if(v.finding?.status==='error')notes.push('Couldn’t check your accounts this time.');
  if(!items.length&&!busy&&!running)notes.push('No skills found.');
  for(const x of missed)notes.push(`${IMPORT_LABELS[x.key]}: looked in ${x.where?x.where.replace(/^https:\/\//,''):IMPORT_LABELS[x.key]}, ${x.detail||(x.state==='done'?'none you made yourself':IMPORT_STATES[x.state]||x.state)}.`);
  if(missed.length){$('#import-own').open=true;$('#import-how').textContent=missed.map(x=>IMPORT_HOW[x.key]).join(' ')}
