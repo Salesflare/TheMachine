@@ -72,7 +72,7 @@ LEFT_OUT = {
         'ai_event_subs', 'ai_event_seen', 'ai_event_outbox', 'ai_event_verified',  # an AI's webhook keys and what it was sent
     },
     'message contents and their search index (only references go in)': {
-        'chat_files', 'chats', 'mail_met', 'mail_met_left', 'doc_passages', 'doc_passage_state', 'passage_search', 'attachment_files', 'attachment_scan', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
+        'chat_files', 'chats', 'kinds_held', 'mail_met', 'mail_met_left', 'doc_passages', 'doc_passage_state', 'passage_search', 'attachment_files', 'attachment_scan', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
         'talk_lines', 'team_mail', 'android_inbox', 'browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_retired', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead', 'obsidian_notes', 'imessage_receipts', 'signal_chats', 'signal_messages', 'signal_outbox',
         'whatsapp_voice_notes',  # what a voice note said: in its message's text too
     },
@@ -112,7 +112,7 @@ LEFT_OUT = {
     'an AI visibility service\'s numbers per question, for experiments on goals: kept by the full export': {'ai_questions', 'ai_question_days'},
     'in the owner\'s own GBrain already': {'gbrain_meta', 'gbrain_notes', 'gbrain_pages'},
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
-    'their parts and word index, found by later work (result_search.py): made again from result_files': {
+    'their parts and word index, found by later work (machine/search/result_search.py): made again from result_files': {
         'result_passages', 'result_passage_state', 'result_passage_search'},
     'what our own engine\'s memory_search finds (machine/search/recall_index.py): made again from the notes files, run_turns and talk_lines': {
         'recall_files', 'recall_passages', 'recall_vectors', 'recall_search'},

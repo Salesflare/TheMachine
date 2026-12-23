@@ -394,9 +394,58 @@ class FirstReviewDig(unittest.TestCase):
                 db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,error,planned,promising) "
                            "VALUES(?,'error',?,?,?,?,?,1)", (f'refused{n}', start, start, start, error, a.FIRST_LOOK_NEXT_SIGNALS))
             self.assertFalse(self.app.first_dig_spent(db, start))
-            # runs that failed otherwise (the model answered, then the run broke) still count, as before
+            # nor do runs that broke otherwise: what they set out to read was not read (2026-12-23)
             db.execute("UPDATE review_runs SET error='runtime_error' WHERE run_id LIKE 'refused%'")
-            self.assertTrue(self.app.first_dig_spent(db, start))
+            self.assertFalse(self.app.first_dig_spent(db, start))
+
+    def test_on_included_ai_it_reads_the_whole_week_and_an_own_key_stops_at_its_share(self):
+        self.store.commit_page('work', {}, [mail(f'm{n}', hours_ago=n / 4 + 1) for n in range(a.FIRST_DIG_SIGNALS + 60)])
+        self.step(Runner('admitted'))
+        self.review(1)
+        with self.store.connect() as db:
+            start = db.execute('SELECT min(started_at) FROM review_runs').fetchone()[0]
+            db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,promising) VALUES('ran','ok',?,?,?,1)", (start,) * 3)
+            read = lambda count: db.execute("INSERT OR REPLACE INTO analyses(id,status,started_at,items,owner_run) VALUES('read','complete',?,?,'ran')",
+                                            (start, json.dumps([{'id': n} for n in range(count)])))
+            for model, most in (('included/gpt-6-luna', 1000), ('anthropic/claude-opus-5-5', a.FIRST_DIG_SIGNALS)):
+                with self.subTest(model=model), patch('models.openclaw_model', return_value=model):
+                    read(most - a.QUICK_LOOK_SIGNALS - 1)
+                    self.assertFalse(self.app.first_dig_spent(db, start))
+                    read(most - a.QUICK_LOOK_SIGNALS)
+                    self.assertTrue(self.app.first_dig_spent(db, start))
+
+    def test_a_batch_that_ends_unfinished_goes_again_within_seconds_and_counts_once(self):
+        # 2026-12-23, a new sign-up: one batch of 40 ended ok without finishing, waited a minute, and counted as 160 of the
+        # 300 signals (its 40, and 120 for the run that took it again), so the look ended as "usage" after 180
+        self.store.commit_page('work', {}, [mail(f'm{n}', hours_ago=n / 2 + 1) for n in range(225)])
+        self.step(Runner('admitted'))
+        self.review(1)
+        self.assertEqual(self.step(Runner('admitted'), 1), 'admitted')
+        with self.assertLogs(a.LOG, 'ERROR'):
+            lost = self.review(3, save=False)  # ends ok, its batch unfinished
+        self.assertIsNone(self.step(Runner('admitted'), 3))  # not in the same moment
+        self.assertEqual(self.step(Runner('admitted'), 3 + 6 / 60), 'admitted')
+        self.assertEqual(self.review(4), lost)  # the same batch
+        minutes = 4
+        while 'left' in self.dig(minutes):
+            self.assertEqual(self.step(Runner('admitted'), minutes + 2), 'admitted')
+            minutes += 3
+            self.review(minutes)
+        self.assertEqual(self.dig(minutes), {'done': 'covered'})  # all 225 read, not stopped at 180
+        with self.store.connect() as db:
+            self.assertEqual(a.first_cards_report(db, self.app.config['accounts'])['batch_reasons'], {'unfinished': 1})
+
+    def test_the_report_counts_what_went_differently_as_fixed_codes(self):
+        from machine.app.first_look import LOOK_REASONS, look_reasons
+        self.app.note_look_reason('too_long')
+        self.app.note_look_reason('too_long')
+        self.app.note_look_reason('cut')
+        with self.store.connect() as db:
+            marks = {name: (at, detail) for name, at, detail in db.execute('SELECT name,at,detail FROM milestones')}
+        found = look_reasons(marks, [None, 'usage_limited', 'rate_limited', 'runtime_error'], 1)
+        self.assertEqual(found, {'too_long': 2, 'cut': 1, 'unfinished': 1, 'usage': 2, 'error': 1})
+        self.assertEqual(tuple(found), LOOK_REASONS)
+        self.assertEqual(look_reasons({}, [None], 0), {})
 
     def test_a_first_look_ended_on_refused_runs_digs_again_once_the_ai_answers(self):
         # 2026-12-06: before refused runs stopped counting, a key that refused every turn ended the first look as
@@ -442,6 +491,8 @@ class FirstReviewDig(unittest.TestCase):
             db.execute("UPDATE suggestions SET created_at='2000-01-01T00:00:00+00:00'")  # from before the first look
             db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,planned,promising) "
                        "VALUES('ran','ok',?,?,?,?,1)", (start, start, start, a.FIRST_DIG_SIGNALS))
+            db.execute("INSERT INTO analyses(id,status,started_at,items,owner_run) VALUES('read','complete',?,?,'ran')",
+                       (start, json.dumps([{'id': n} for n in range(a.FIRST_DIG_SIGNALS)])))
         self.assertEqual(self.dig(3), {'done': 'usage'})  # runs that answered used the share
 
     def test_an_install_whose_first_review_was_long_ago_does_not_start_digging(self):

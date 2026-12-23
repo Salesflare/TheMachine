@@ -85,6 +85,7 @@ def _outcome(row):
     return found if isinstance(found, dict) else {}
 
 
+SKILL_DONE_PREFIX = 'skill-created:'  # decision id prefix of a to-do closed by approving the skill it asked for, then the skill's id
 STEP_OPEN = ('queued', 'sending', 'local_preparation', 'paused', 'uncertain', 'finish_uncertain')  # an approved step not known to be through
 
 

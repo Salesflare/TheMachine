@@ -2,9 +2,11 @@
 Create skill (or Update skill), and only the owner's tap installs it. A corrected proposal from the same to-do replaces
 the earlier one, the to-do is done once the skill is created, and the summary never ends on a pointer to a stripped path.
 All local; nothing is sent."""
+import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from machine.skills import core as skills
 from test_voices import mail
@@ -111,6 +113,63 @@ class SkillFromTodo(unittest.TestCase):
         self.app.action('skill_decide', {'id': out['id'], 'choice': 'approve', 'reviewed': shown['update']['review']}, owner_dashboard=True)
         self.assertEqual([(s['id'], s['status']) for s in self.app.skills.view()['skills']], [(mine['id'], 'on')])
         self.assertEqual((self.card()['status'], self.card()['proposed_skill']), ('completed', {'created': True, 'name': 'Payroll'}))
+
+    def approve(self, **row):
+        """Create skill on a prepared to-do that also has what `row` says: the to-do's status after it."""
+        self.start_run('job1')
+        out = self.propose('Payroll')
+        self.finish_run('Here it is.')
+        with self.store.connect() as db:
+            for key, value in {'next_action': None, 'outcome': None, 'done_when': None, 'owner_step': 0, **row}.items():
+                db.execute({'next_action': 'UPDATE suggestions SET next_action=? WHERE id=?', 'outcome': 'UPDATE suggestions SET outcome=? WHERE id=?',
+                            'done_when': 'UPDATE suggestions SET done_when=? WHERE id=?',
+                            'owner_step': 'UPDATE suggestions SET owner_step=? WHERE id=?'}[key],
+                           (json.dumps(value) if isinstance(value, dict) else value, self.sid))
+        self.app.action('skill_decide', {'id': out['id'], 'choice': 'approve'}, owner_dashboard=True)
+        self.assertEqual([s['status'] for s in self.app.skills.view()['skills']], ['on'])  # saved either way
+        self.assertEqual(self.card()['proposed_skill'], {'created': True, 'name': 'Payroll'})
+        return self.card()['status']
+
+    def step(self, status):
+        with self.store.connect() as db:
+            db.execute("INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id) "
+                       "VALUES('step1',?,'abcabcabcabc','{}',?,?,?,'approval1','dashboard','<step1@example.com>')",
+                       (self.sid, status, '2026-10-30T09:00:00+00:00', '2026-10-30T09:00:00+00:00'))
+
+    DRAFT = {'kind': 'email', 'label': 'Send reply', 'to': ['sam@example.com'], 'subject': 'Hello', 'body': 'Hi Sam,', 'revision': 'abcabcabcabc'}
+
+    def test_an_unsent_message_keeps_the_todo_open(self):
+        self.assertEqual(self.approve(next_action=self.DRAFT, outcome={'state': 'needs_you', 'needs': 'send the reply'}), 'prepared')
+        self.assertEqual([a['revision'] for a in self.card()['next_actions']], ['abcabcabcabc'])  # still there to send
+
+    def test_a_message_that_went_out_does_not(self):
+        self.step('sent')
+        self.assertEqual(self.approve(next_action=self.DRAFT), 'completed')
+
+    def test_a_final_step_that_was_never_confirmed_keeps_it_open(self):
+        self.step('finish_uncertain')
+        self.assertEqual(self.approve(), 'prepared')
+
+    def test_a_question_a_wait_or_a_date_keeps_it_open(self):
+        for left in ({'outcome': {'state': 'needs_you', 'needs': 'Which month first?'}},
+                     {'outcome': {'state': 'needs_you', 'needs': 'sign the form', 'owner_step': True}},
+                     {'outcome': {'state': 'waiting', 'waiting_on': 'the accountant'}},
+                     {'outcome': {'state': 'snoozed', 'until': '2026-11-02T09:00:00+00:00'}},
+                     {'owner_step': 1},
+                     {'done_when': 'the accountant confirmed'}):
+            with self.subTest(left=left):
+                self.assertEqual(self.approve(**left), 'prepared')
+                self.app.action('skill_delete', {'id': self.app.skills.view()['skills'][0]['id']}, owner_dashboard=True)
+
+    def test_when_only_the_skill_was_left_the_close_is_not_the_owners_mark_done(self):
+        self.assertEqual(self.approve(outcome={'state': 'needs_you', 'needs': 'approve the skill'}), 'completed')
+        with self.store.connect() as db:
+            row = db.execute("SELECT source,feedback FROM decisions WHERE choice='complete'").fetchone()
+        self.assertEqual(tuple(row), ('assistant', 'Done, now that the skill is saved'))
+        with patch.object(self.app, 'card_chat_gateway', return_value={'messages': []}):
+            items = self.app.card_chat(self.sid)['items']
+        said = [(i['text'], i.get('mine')) for i in items if i['kind'] == 'event']
+        self.assertEqual(said, [('Done, now that the skill is saved', None)])
 
     def test_a_sentence_that_only_pointed_at_a_stripped_path_goes_too(self):
         self.assertEqual(machine_delivery_push.strip_result_links('Proposed for approval, replacing the earlier version. The draft is at memory/assistant/x.md.'),

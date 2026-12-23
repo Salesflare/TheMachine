@@ -120,7 +120,10 @@ Identities join by themselves only on strong evidence:
 - an address their LeadDelta contact lists, once that contact matched them (by an address, or a name only one person
   and one contact carry) and while LeadDelta still lists it, unless the address is a shared inbox's, the owner's own,
   listed by another contact or already someone else's;
-- the same full name with one person carrying it per channel;
+- the same full name with one person carrying it per channel (a chat only the phone's notifications show, like Messenger, is
+  known by the full name on it, each app a channel: `machine/sources/phone_chats.py`). Two people the Graph knows by that name: it links to neither. As
+  with WhatsApp names, two people with one full name on two channels can be taken for one, and someone deleted can come back
+  under another name;
 - an address their one-to-one chat (LinkedIn, WhatsApp, Telegram, Signal, X) shows is theirs, with the same first name
   (`machine/graph/chat_proof.py`, below).
 
@@ -371,7 +374,8 @@ time passed.
   hides the older step until reviewed.
 - `begin_analysis` includes up to six projects with new evidence for their next step, held meetings first.
   `finish_analysis` requires `next_steps: [{"project", "next", "why"}]` (an empty `next` clears it), or `stands: true`
-  with a reason. Three unanswered reviews are enough for that version of the evidence. This uses the signal review.
+  with a reason. Three unanswered reviews are enough for that version of the evidence. This uses the signal review:
+  whichever runs next. Only when no review ended for an hour (`steps_gap_seconds`, default 3600) does it start one itself.
 - Adding a project to a board checks open projects on that board by organization, outside people, and calendar
   occurrence, including linked notes. Reuse the returned project ID, or give `separate: true` and `separate_reason`
   for a distinct deal. Existing matches ask the owner to merge or keep both. The owner can undo the merge.
@@ -1637,7 +1641,7 @@ API key or private key in it is kept as `[redacted:secret]`.
 
 ### Earlier results, found
 
-Later work builds on what earlier work concluded instead of doing it again (`result_search.py`). A file a Do it run's
+Later work builds on what earlier work concluded instead of doing it again (`machine/search/result_search.py`). A file a Do it run's
 own saved result links, read as that run saves it, is split the passage index's way (`passages.parts`: by headings and
 sentences, at most 900 characters a part) when it is a report, research or plan: a `.md` or `.txt` file of at least
 200 characters, not the results index (`README.md`) and not a file named as a draft. That version (its own

@@ -106,7 +106,7 @@ _BY_PART = {
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen search_order_counts load_speed speed_days faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass seal_backfills data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
-    'index': _names('recall_files recall_passages recall_vectors recall_search event_search event_vectors event_passages mail_met mail_met_left doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
+    'index': _names('recall_files recall_passages recall_vectors recall_search event_search event_vectors event_passages kinds_held mail_met mail_met_left doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
 TABLES = {table: part for part, names in _BY_PART.items() for table in names}
@@ -458,6 +458,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     edits_offered: ids and times
     email_bounce_cc_scan: a scan's last message id
     doc_mention_mark: the last message id read for document links
+    kinds_held: which kinds of message an account ever held, no message in it
     mail_met_left: the ranges of message ids not read yet for mail_met
     attachment_scan: the newest and oldest message ids looked at for email files
     email_bounce_scan: a scan's last message id
@@ -538,7 +539,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     recall_passages: the words the index matches on, as passage_search's, of run_turns, talk_lines and the notes files, by their ids; a deleted or emptied line takes its rows out by triggers, a file at the next minute's step
     recall_search: no rows of its own: the word index (FTS5, external content) of recall_passages, kept in step with its rows by triggers
     recall_vectors: numbers only, one row per recall_passages row, removed with it by a trigger
-    result_passage_state: the ids of kept result versions already split (result_search.py), no text
+    result_passage_state: the ids of kept result versions already split (machine/search/result_search.py), no text
     pacing_prefs: settings
     pacing_starts: when pacing ran
     person_summary_runs: a run's counts

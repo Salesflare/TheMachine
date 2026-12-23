@@ -10,7 +10,7 @@ they are a notes signal of their own (meeting_notes.OURS, plan_ours), shown next
 What it reads: the transcript when there is one, else the app's notes (or the owner's); the people on the invite as the
 Graph knows them (name, organization, what they are to the owner); the notes of earlier meetings with them and the open
 promises and to-dos with them (meeting_prep.evidence, as a briefing reads them); and the files sent to or by them by
-email around the meeting (attachment_passages.py keeps their text; the files on a Google invite are links only, never
+email around the meeting (machine/search/attachment_passages.py keeps their text; the files on a Google invite are links only, never
 read: files emailed with the same name come first), and the owner's own documents that fit it (the Docs connection's
 Google Docs and Word files, Notion pages, Obsidian notes, as machine/search/passages.py keeps them: by the meeting's title and
 organizations, or linked to its people, edited around it). Only what is connected already: no new scope, no new call.
@@ -401,12 +401,12 @@ def participants(db, meta, owner_emails, owner_domains, resolve):
 
 def file_emails(db, event, nodes, accounts):
     """The emails with these people (Graph nodes) on these accounts, from FILE_DAYS_BEFORE the meeting to
-    FILE_DAYS_AFTER it, whose files were read (attachment_passages.py): the ids of the emails that hold the files' text
+    FILE_DAYS_AFTER it, whose files were read (machine/search/attachment_passages.py): the ids of the emails that hold the files' text
     (one email of the mailbox holds a file sent several times), newest first."""
     start, end, _ = meeting_notes._span(dict(event))
     if not start or not nodes or not accounts:
         return []
-    import attachment_passages  # noqa: PLC0415 - the mail files' reader, only here
+    from machine.search import attachment_passages  # noqa: PLC0415 - the mail files' reader, only here
     try:
         ids = [r[0] for r in db.execute(
             f"SELECT DISTINCT e.id FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id IN ({','.join('?' * len(nodes))}) "

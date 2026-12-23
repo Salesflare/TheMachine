@@ -19,7 +19,7 @@ import clear_pace
 import doc_writes
 import follow_ups
 import gap_note
-from machine.graph import core as graph
+from machine.graph import card_lead, core as graph
 import i18n
 from machine.people import lookalike
 from machine.learning import loop as learning_loop
@@ -137,7 +137,7 @@ STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts',
                 'android_inbox', 'android_receipts', 'browser_inbox', 'chat_fast_sessions', 'digest_spend', 'draft_seen', 'email_bounce_cc_scan',
                 'email_bounce_scan', 'error_feed', 'event_passages', 'event_vector_changes', 'event_vector_skips', 'event_vectors',
                 'fact_vectors', 'forgotten_vectors', 'fleet_learn_vectors',
-                'gateway_starts', 'load_speed', 'speed_days', 'mail_met', 'mail_met_left', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
+                'gateway_starts', 'load_speed', 'speed_days', 'kinds_held', 'mail_met', 'mail_met_left', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
                 'network_sealed', 'network_taken', 'network_twins', 'person_summary_runs', 'plain_key_pass', 'proposal_evidence', 'record_changes',
                 'action_states', 'outcomes', 'outcome_links', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns', 'action_effects',
                 'recall_files', 'recall_passages', 'recall_vectors', 'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'talk_lines',
@@ -229,10 +229,13 @@ def area_hint(db, suggestion, accounts, here, areas=None):
         if not ids:
             return None
         marks = ','.join('?' for _ in ids)
-        rows = db.execute(f"SELECT DISTINCT n.info,o.info org_info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id LEFT JOIN graph_nodes o "
+        rows = db.execute(f"SELECT DISTINCT n.id,n.info,o.info org_info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id LEFT JOIN graph_nodes o "
                           f"ON o.id=json_extract(n.info,'$.org') WHERE g.direct=1 AND n.kind='person' AND g.event_id IN ({marks})", ids).fetchall()
+        away = card_lead.apart(db, ids, suggestion)[0] if rows else ()  # only background to it
         people = []
         for r in rows:
+            if r['id'] in away:
+                continue
             info, org = json.loads(r['info'] or '{}'), json.loads(r['org_info'] or '{}')
             people.append({'side': info.get('side'), 'accounts': info.get('accounts') or [], 'org_domain': org.get('domain')})
     except (sqlite3.Error, ValueError, TypeError):
@@ -990,22 +993,21 @@ class ViewsStore(ConversationStore):
             projects = {}  # a project's chip, read once per name
             gaps = gap_note.Lines(db, [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
                                   lambda e: own_message(e, self.owner_user_ids), now())
-            heads = {}
+            resting = set()
             for c in cards:
                 try:
                     ids = json.loads(c.get('event_ids') or '[]')
                 except ValueError:
                     continue
-                if isinstance(ids, list) and ids and isinstance(ids[0], int):
-                    heads[c['id']] = ids[0]
-            firsts = {r['id']: r for r in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
-                                                     (json.dumps(sorted(set(heads.values()))),))} if heads else {}  # who each one's sender is, read once
+                if isinstance(ids, list):
+                    resting.update(i for i in ids[:card_lead.EVIDENCE] if isinstance(i, int))
+            rows = card_lead.evidence(db, resting) if resting else {}  # what each one rests on, read once
             for suggestion in cards:
                 if looks_done(suggestion):  # where it sits in Done, among the closed ones (dashboard doneAt)
                     suggestion['looks_done_at'] = looks_done_at(db, suggestion)
                 try:  # who it's about (its chip, also on a done to-do), and their weight to rank open cards by
                     suggestion['people'], weight = graph.card_people(db, json.loads(suggestion['event_ids'] or '[]'),
-                                                                     first=firsts.get(heads.get(suggestion['id']), {}), unlinked=True)
+                                                                     unlinked=True, card=suggestion, rows=rows)
                     suggestion['source_line'] = lookalike.source_line(suggestion.get('source_line'), suggestion['people'])  # never the borrowed name
                     if suggestion['status'] not in todo_states.CLOSED:
                         suggestion['weight'] = weight
@@ -1014,7 +1016,7 @@ class ViewsStore(ConversationStore):
                 suggestion['source_line'] = source_kind_shown(suggestion.get('source_line'))  # last: its icon and lookalike read the stored word
                 if suggestion['status'] in gap_note.OPEN_STATUSES and suggestion.get('people'):
                     try:  # one short line on what isn't known about them, only where it helps (gap_note.card_gap)
-                        gap = gaps.of(json.loads(suggestion['event_ids'] or '[]'))
+                        gap = gaps.of(suggestion['people'])
                         if gap:
                             suggestion['gap'] = gap
                     except (sqlite3.Error, ValueError, TypeError, KeyError):

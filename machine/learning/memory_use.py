@@ -44,7 +44,7 @@ PURPOSES = ('review', 'preparation', 'ask', 'routine', 'talk', 'chat', 'todo_cha
 # What a piece of memory is, by the table its row id is in:
 # fact, rule: facts (kind fact, draft); promise: promises; history: suggestions (the owner's recent to-dos, 30 days);
 # record: graph_nodes (a person or project); signal: events; skill: skills (by slug); team_learning: by fingerprint;
-# voice: voices (by channel); result: result_files (an earlier Do it result's version, result_search.py).
+# voice: voices (by channel); result: result_files (an earlier Do it result's version, machine/search/result_search.py).
 KINDS = ('fact', 'rule', 'promise', 'history', 'record', 'signal', 'skill', 'team_learning', 'voice', 'result')
 # How it was picked: always (all of them, while they fit), own (learned on this to-do), closeness (by meaning, with a
 # score), weight (what counts most, when meaning can't be ranked), recency (a window of days), match (by name or

@@ -11,6 +11,7 @@ import itertools
 import json
 
 from machine.sources import browser_history
+from machine.store import kinds_held
 
 FEW = 5000  # matches put in order at once; a word that more messages have is common enough to walk from the newest
 READ = 50  # full rows per read
@@ -71,6 +72,8 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
     """The messages of these accounts, in order, one at a time: stop reading and the rest is never looked at. match: an
     FTS expression (message_seal.match), None for no words. current: from when a meeting is still to come."""
     accounts, bounds, args = list(dict.fromkeys(accounts)), '', []
+    if kinds:
+        accounts = kinds_held.accounts(db, accounts, kinds)
     if since:
         bounds, args = bounds + ' AND occurred_at>=?', [*args, since]
     if days:
@@ -122,16 +125,16 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
 def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=False, who=None, among=None, match=None):
     """The ids of the first `limit` messages of these kinds, newest first or oldest first (after: from then on, before:
     until then). who: small letters that are in From or To. among: only these ids. match: only with these words (an FTS
-    expression). Without ids or words the same walk, from either end. What these accounts hardly have or don't have: past
+    expression). Without ids or words the same walk, from either end. What these accounts hardly have: past
     LOOKED messages (more on a large store) one query sorts all there is of it, which reads every message of the accounts."""
-    after, before = after or None, before or None
+    accounts, after, before = kinds_held.accounts(db, dict.fromkeys(accounts), kinds), after or None, before or None
     asked = {'after': after, 'before': before, 'limit': limit, 'who': who, 'match': match,
              'kinds': json.dumps(list(kinds)), 'accounts': json.dumps(list(accounts)), 'among': json.dumps(list(among or ()))}
     if among is not None:
         return [r[0] for r in db.execute(AMONG_OLDEST if oldest else AMONG_NEWEST, asked)]
     if match is not None:
         return [r[0] for r in db.execute(WORDS_OLDEST if oldest else WORDS_NEWEST, asked)]
-    walks = [db.execute(WALK_OLDEST if oldest else WALK_NEWEST, {'account': a, 'after': after, 'before': before}) for a in dict.fromkeys(accounts)]
+    walks = [db.execute(WALK_OLDEST if oldest else WALK_NEWEST, {'account': a, 'after': after, 'before': before}) for a in accounts]
     walk = heapq.merge(*(map(tuple, w) for w in walks), reverse=not oldest)
     most = max(LOOKED, (db.execute('SELECT max(id) FROM events').fetchone()[0] or 0) // LOOKED_SHARE)
     found, walked, size = [], 0, STRETCH

@@ -32,6 +32,7 @@ from machine.app.first_look import (
     FIRST_DIG_HOURS,
     first_look_batch,
     FIRST_LOOK_NEXT_SIGNALS,
+    look_reasons,
     FIRST_LOOK_RETRY_SECONDS,
     QUICK_LOOK_HOURS,
     QUICK_LOOK_SIGNALS,
@@ -234,6 +235,9 @@ def review_steps(db, run, agent_db=None, limit=8):
 KIND_WORDS = {'gmail.message': ('email', 'emails'), 'calendar.event': ('meeting', 'meetings'), 'slack.message': ('Slack message', 'Slack messages'), 'teams.message': ('Teams message', 'Teams messages'),
               'whatsapp.message': ('WhatsApp message', 'WhatsApp messages'), 'telegram.message': ('Telegram message', 'Telegram messages'), 'signal.message': ('Signal message', 'Signal messages'), 'imessage.message': ('iMessage', 'iMessages'), 'linkedin.message': ('LinkedIn message', 'LinkedIn messages'),
               'android.notification': ('Android notification', 'Android notifications'), 'x.message': ('X message', 'X messages')}
+
+
+FIRST_LOOK_RESUME_SECONDS = 5  # a first look's batch that ended unfinished goes again this soon, once
 
 
 REVIEW_LOOK_SECONDS = 300  # how long App.review_look keeps an answer
@@ -450,6 +454,10 @@ def first_cards_report(db, accounts=(), current=None):
         cards = sum(rows('SELECT count(*) FROM suggestions WHERE created_at>=? AND created_at<=?', (r[2], r[3] or current.isoformat()))[0][0] for r in part)
         out[name] = {'started_at': part[0][2], 'finished_at': part[-1][3], 'status': part[-1][1], 'reason': part[-1][4],
                      'tries': len(part), 'planned': part[-1][6], 'cards': cards}
+    ids = [r[0] for r in runs]
+    unfinished = rows(f"SELECT count(*) FROM analyses WHERE last_error=? AND owner_run IN ({','.join('?' * len(ids))})", (review_loop.UNFINISHED, *ids))[0][0]
+    if reasons := look_reasons(marks, [r[4] for r in runs], unfinished):
+        out['batch_reasons'] = reasons
     if marks.get('first_dig_done'):
         out['dig'] = marks['first_dig_done'][1]  # why the first review stopped digging: cards, covered or usage (App.first_dig)
     first = rows('SELECT min(created_at),count(*) FROM suggestions')[0]
@@ -613,6 +621,8 @@ class ReviewApp:
                 # (machine/app/review_loop.py): a minute apart, it was resumed about 35 times an hour
                 if recovery and not failed:
                     retry = review_loop.resume_gap(active['attempts'], settings)
+                    if active['attempts'] <= 1 and self.store.first_look_run(active['owner_run'], db):
+                        retry = FIRST_LOOK_RESUME_SECONDS  # a new owner is waiting; once, then it backs off
                 # The first review digs on (first_dig): its next batch right away, after a failure within the backoff above
                 dig = None if recovery else self.first_dig(db, stamp)
                 dig = dig if dig and 'left' in dig else None
@@ -621,8 +631,12 @@ class ReviewApp:
                 if dig or not db.execute("SELECT 1 FROM review_runs WHERE status='ok' LIMIT 1").fetchone():
                     retry = min(retry, FIRST_LOOK_RETRY_SECONDS)
                 # Projects the owner just put on a board are sorted within minutes, with or without new signals
+                # A next step to check gets no review of its own while signals come in: whichever review runs next gets it
+                # (project_next.claim). Every message about a project on a board makes one due, so each used to start a
+                # review within minutes. Alone, it goes once no review ended for steps_gap_seconds
+                quiet = not last or (stamp - dt.datetime.fromisoformat(last['finished_at'])).total_seconds() >= settings.get('steps_gap_seconds', 3600)
                 sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or \
-                    self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
+                    quiet and self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
                 # A new board looks through the history in rounds a few minutes apart, while the model's limits have room
                 backfill_due = not sort_due and self.model_room() and not self.history_paced() and \
                     self.review_look('boards', last, lambda: graph_board_reviews.backfill_due(db, now()))
@@ -1409,6 +1423,7 @@ class ReviewApp:
                 result['note'] = 'Nothing in those mailboxes matches. Try other words (the person\'s address, part of the subject).'
             return result
         starts, room = {}, REVIEW_PAGE_CHARS  # where a search matched in a long body, and how much one answer may hold
+        asked, close = str(args.get('query') or ''), {}  # what was searched, and how close in meaning each message is to it
         if name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None and embeddings.settings(self.config):
             # Meaning and keywords fused, best first; the plain keyword search stays the default.
             # The dashboard waits for it: a slow embedding server falls back to keywords in seconds, not minutes.
@@ -1420,7 +1435,7 @@ class ReviewApp:
                     found, semantic = [(i, None) for i in found], False
             else:
                 found, semantic = self.related(selected, (), str(args['query']), min(int(args.get('limit') or 40), 40), timeout=8 if args.get('full') else 30)
-            order, starts = [i for i, _ in found], embeddings.starts(found)
+            order, starts, close = [i for i, _ in found], embeddings.starts(found), dict(found)
             if semantic:  # the best match by words stays in the first three: a name or place asked is never buried
                 with self.store.connect() as db:
                     order = embeddings.words_lead(order, embeddings.best_word_hits(db, selected, str(args['query']), 1), 3)
@@ -1454,6 +1469,10 @@ class ReviewApp:
                 rows = fold_previews(rows)  # a phone's preview of a message found in full shows once, as the message
             # The CLI reads whole rows; agent tool results must stay under OpenClaw's size cut.
             if args.get('full'):
+                if args.get('weigh') and asked.strip():  # the owner's own search: which of them hardly have to do with it
+                    with self.store.connect() as db:
+                        far = embeddings.weak(db, asked, rows, close)
+                    rows = [{**r, 'weak': True} if r['id'] in far else r for r in rows if not (r['id'] in far and embeddings.few_words(asked))]
                 return marked(rows, whole=True, owner=owner_dashboard)
             if args.get('metadata_offset') is not None:
                 if len(args.get('event_ids') or []) != 1 or len(rows) != 1:

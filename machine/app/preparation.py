@@ -63,7 +63,7 @@ from machine.skills import learned as learned_skills
 import meeting_prep
 from machine.learning import memory_use
 from machine.runs import note_history
-import result_search
+from machine.search import result_search
 from machine.runs import run_record
 from machine.runs import run_stamp
 import model_budget
@@ -1227,7 +1227,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:start.add('files',memory.text('files'),start_message.RELATED,lambda:memory.drop('files'))  # parts of email files (attachment_passages.prep_lines)
         except prep_context.FilesLate:start.add('files_late',prep_context.FILES_LATE,start_message.RELATED)  # the run looks itself when it needs one
         except Exception as error:LOG.error('files error=%s',type(error).__name__)
-        try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (result_search.py)
+        try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (machine/search/result_search.py)
             start.add('results',memory.text('results',result_search.prep_room(notes,PREP_NOTES_CHARS)),start_message.RELATED,lambda:memory.drop('results'))
         except Exception as error:LOG.error('results error=%s',type(error).__name__)
         if getattr(self,'skills',None) and not job.get('finish'):

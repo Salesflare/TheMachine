@@ -45,7 +45,7 @@ from machine.sources.exclusions import calendar_title_excluded, email_subject_ex
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
-from machine.store import action_outcomes, browsing_refs, list_refs, mail_met, mail_spacing, proposals, row_sides, schema_version
+from machine.store import action_outcomes, browsing_refs, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, schema_version
 from machine.search import recall_index
 from machine.store import runtime_items, todo_context, tool_server_use
 from machine.store.views import CARD_TABLES
@@ -62,11 +62,11 @@ from machine.runs import run_record
 from machine.runs import run_stamp
 from machine.runs import note_history
 from machine.runs import result_files
-import result_search
+from machine.search import result_search
 import message_seal
 from machine.knowledge import note_pages
 from machine.search import passages
-import attachment_passages
+from machine.search import attachment_passages
 import trip_notes
 import pacing
 from machine.people import leaddelta as leaddelta_people
@@ -726,6 +726,8 @@ class StoreCore:
             db.execute('CREATE INDEX IF NOT EXISTS events_signal_counts ON events(account_id,ingested_at,analyzed_version,version,deferrals) WHERE history=0')
             # and the few of them not checked yet, which nearly every message changes
             db.execute('CREATE INDEX IF NOT EXISTS events_unchecked ON events(account_id,analyzed_version,version,deferrals) WHERE history=0 AND analyzed_version<version')
+            # The backup's journal looks for messages deleted at their source every ten minutes: a pass over every message
+            db.execute('CREATE INDEX IF NOT EXISTS events_deleted ON events(account_id,source_id) WHERE deleted=1')
             # A to-do's decisions: the to-do list and the Done list ask each to-do's latest one, a pass over all decisions each
             db.execute('CREATE INDEX IF NOT EXISTS decisions_suggestion ON decisions(suggestion_id,created_at)')
             db.execute("CREATE INDEX IF NOT EXISTS deliveries_active ON deliveries(status,reminder DESC) WHERE status='queued' OR status='sending' OR status='uncertain'")
@@ -742,7 +744,7 @@ class StoreCore:
             db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
-            attachment_passages.ensure(db)  # email files' parts (attachment_passages.py): new tables, filled in history's gaps
+            attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
             follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
@@ -760,7 +762,7 @@ class StoreCore:
             run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (machine/runs/run_stamp.py): a new table, empty
             note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (machine/runs/note_history.py): a new table, empty
             result_files.ensure(db)  # Do it result files kept as records (machine/runs/result_files.py): a new table, empty
-            result_search.ensure(db)  # their parts, found by later work (result_search.py): new tables, filled a batch at a time
+            result_search.ensure(db)  # their parts, found by later work (machine/search/result_search.py): new tables, filled a batch at a time
             linkedin_sequences.ensure(db)  # LinkedIn sequences (linkedin_sequences.py): their tables, sent texts sealed; the welcome's moved in
             chat_groups.ensure(db)  # a chat group's own picture and members from its source (chat_groups.py): a new table, empty
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL
@@ -809,6 +811,7 @@ class StoreCore:
                 LOG.info('Moved %d meeting transcript(s) out of Notes into Transcript: %s', len(moved), moved)
             list_refs.ensure(db)  # the ids of six JSON lists as rows, with their triggers (every list table is made by now)
             browsing_refs.ensure(db)  # the owner's browsing never stored as evidence or a link (every such table is made by now)
+            kinds_held.ensure(db)  # which kinds each account ever held; filled after the first list (serve.late_indexes)
             mail_met.ensure(db)  # who the owner wrote to and who wrote to them, filled a little at a time (history_step)
             schema_version.ensure(db)  # last, with every table made: user_version and its schema_migrations row
         with self.connect() as db:  # a connection of its own: the guards of a column just made are there

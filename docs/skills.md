@@ -107,7 +107,9 @@ from (`todo` in the skills view), and its instructions or the before and after. 
 
 When you ask for a skill in a to-do, its run proposes it with `--job <job id>`. The to-do then shows the skill under
 **Read the skill** (or **Read the change** for an update) and leads with **Create skill** (or **Update skill**, which opens
-the before and after first). That tap is the same Approve as in Learning > Skills, and it marks the to-do done. A corrected
+the before and after first). That tap is the same Approve as in Learning > Skills. It marks the to-do done when the skill was
+all that was left. When a message is still unsent, a step waits or wasn't confirmed, a question is open, or the to-do waits
+for someone, a result or a date, it stays open; with a message to send, **Send** leads and the skill has a second button. A corrected
 proposal from the same to-do replaces its earlier one, so a renamed draft doesn't leave the old name waiting.
 
 A to-do that repeats keeps its own way of doing it instead (see [Recurring to-dos](help/recurring.md)): its run saves the

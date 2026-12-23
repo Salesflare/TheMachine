@@ -38,6 +38,7 @@ from machine.sources.calendar import (
 from machine.sources.exclusions import (CONNECTED_APPS, CONNECTED_APPS_VERSION, connected_app, connected_apps, default_exclusions,
                                         excluded_by_rules, first_rule, healthy as connections_healthy, routine_rules)
 from machine.sources.gmail import machine_notice
+from machine.sources import phone_chats
 from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo
@@ -653,7 +654,7 @@ class EventsStore:
         if first_rule(routine_rules((getattr(self, 'exclusions', None) or {}).get(account))[0], event) is not None:
             return True
         return bool(isinstance(event.get('metadata'), dict) and graph.anyone_forgotten(db)
-                    and graph.from_forgotten(event['kind'], event['metadata'], graph.Owner({}), graph.forgotten(db)))
+                    and graph.from_forgotten(event['kind'], phone_chats.of(event), graph.Owner({}), graph.forgotten(db)))
 
     def update_event_details(self, db, event_id, metadata, *, refile_as=None):
         """Update bookkeeping on a reading, optionally filing the same reading as a reviewed kind."""
@@ -742,7 +743,7 @@ class EventsStore:
             by_rule += repeats
             if events and graph.anyone_forgotten(db):  # someone the owner deleted permanently: what they send is not kept or learned from
                 gone, owner = graph.forgotten(db), graph.Owner({})
-                dropped = [e['source_id'] for e in events if isinstance(e.get('metadata'), dict) and graph.from_forgotten(e['kind'], e['metadata'], owner, gone)]
+                dropped = [e['source_id'] for e in events if isinstance(e.get('metadata'), dict) and graph.from_forgotten(e['kind'], phone_chats.of(e), owner, gone)]
                 if dropped:
                     events = [e for e in events if e['source_id'] not in set(dropped)]
                     excluded_source_ids, forgotten = [*excluded_source_ids, *dropped], len(set(dropped))
