@@ -105,7 +105,7 @@ SAID_BY = ('person', 'owner', 'both')
 NONE = re.compile(r'^\W*NONE\W*$')
 SHORT = '[0]'               # the answer's mark that what it read doesn't answer the question, or not all of it (parse)
 SIGNS = 6                   # words by which messages may show who someone is (plan)
-WHO = re.compile(r'[\s*_#(\[]*\bWHO\b[*_: \t]*((?:\d\b[*_ ,;.&]*)+)(?:\|[ \t]*([^|\n]*))?(?:\|[ \t]*([^|\n]*))?$', re.M)  # its line before that: who the one asked about may be, the question to ask and the relation
+WHO = re.compile(r'[\s*_#(\[]*\bWHO\b[*_: \t]*((?:[A-J0]\b[*_ ,;.&]*)+)(?:\|[ \t]*([^|\n]*))?(?:\|[ \t]*([^|\n]*))?$', re.M)  # its line before that: who the one asked about may be, the question to ask and the relation
 ABOUT = re.compile(r'[\s*_#(\[]*\bABOUT\b[^\w\n]*((?:[PFSMDR]?\d{1,2}\b[^\w\n]*)*)$', re.M)  # its end, on a line of its own or not: every message that is about the question, used or not
 CITE = re.compile(r'\[([PFSMDR]?)(\d{1,2})\]')  # [2] a message; [P1] a promise, [F1] learned, [S1] a summary, [M1] meeting notes, [D1] a document's part, [R1] an earlier AI result
 DAY = re.compile(r'^\d{4}-\d{2}-\d{2}$')
@@ -454,15 +454,17 @@ def _maybe_lines(scope, found):
         return []
     at = {s['id']: n for n, s in enumerate(found, 1)}
     asked = _data(scope['unknown'])
-    each = '; '.join(f"{n} = {_data(p['name'])}" + (f" (set as {_data(p['label'])} to them)" if p.get('label') else '') + (', the same last name as theirs' if p.get('namesake') else '')
+    each = '; '.join(f"{chr(64 + n)} = {_data(p['name'])}" + (f" (set as {_data(p['label'])} to them)" if p.get('label') else '') + (', the same last name as theirs' if p.get('namesake') else '')
                      + (f" (messages {', '.join(map(str, sorted(at[i] for i in p['ids'] if i in at)))})" if any(i in at for i in p['ids']) else '') for n, p in enumerate(scope['maybe'], 1))
     return [f'Who “{asked}” is, was never told. It may be one of these people, or none: {each}. First weigh from the messages whether one of them is. It is plain when they sign as it, '
             'do that work for them, are called it by them, or speak with them as only such a person does. One set as something else is that, and not this, unless both go together. '
             'Someone who writes of their own (“my doctor”) means the writer\'s, so leave that out altogether: it isn\'t what they ask, and doesn\'t make the writer one.',
             f'When it is plain that one is: answer from that person\'s messages, and start with the word for Probably in the language of the question and their name, like “Probably Ann Lee: ”. Never '
             f'state it as sure. When it is not plain: name no one, tell nothing these people wrote or want, and say in one short sentence that you do not know yet who that is, never that nothing is from or with them. '
-            f'Then, on a line of its own, WHO, the numbers of these people it could really be, the likeliest first (0 when none), | the short question who that is | and the relation alone, written as inside a sentence, both in the language of the question: '
-            f'WHO 2, 1 | Who is your doctor? | doctor']
+            'In both cases, also after Probably, then add a line of its own: WHO, the letters of the people here to ask them about, the likeliest first, | the short question who that is | and the '
+            'relation alone, written as inside a sentence, both in the language of the question. Those are the one you named, or else everyone it could well be: called or saved as it, with that work or '
+            'title, or for family the way family writes, or the same last name when all else fits. Not one set as something else, who only writes of their own, or who plainly can\'t be it. 0 when none could be, and then also say above it that they can set it on that person\'s page in the Graph: '
+            'WHO B, A | Who is your doctor? | doctor']
 
 
 def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=''):
@@ -565,8 +567,8 @@ def parse(answer, found, memory=None):
     out = {'answer': shown, 'sources': [{k: s[k] for k in ('id', 'kind', 'title', 'from', 'at')} for s in picked]}
     if SHORT in text:  # what it read doesn't answer it all (machine/app/search_ask.py may look once more)
         out['short'] = True
-    if who:  # who it may be, to ask: numbers of scope['maybe'], and the question in their words
-        out['who'] = {'may': list(dict.fromkeys(int(n) for n in re.findall(r'\d', who[1]) if n != '0')), 'ask': ' '.join((who[2] or '').split())[:120], 'role': ' '.join((who[3] or '').split())[:60]}
+    if who:  # who it may be, to ask: places in scope['maybe'] (A is 1), and the question in their words
+        out['who'] = {'may': list(dict.fromkeys(ord(x) - 64 for x in re.findall(r'[A-J]', who[1]))), 'ask': ' '.join((who[2] or '').split())[:120], 'role': ' '.join((who[3] or '').split())[:60]}
     if about:  # the ids of what is about the question: the only messages the page lists with it
         out['about'] = [found[n - 1]['id'] for n in dict.fromkeys([*cited, *map(int, re.findall(r'\b\d+', about[1]))]) if 1 <= n <= len(found)]
     if kept:

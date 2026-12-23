@@ -872,6 +872,7 @@ class SearchAskApp:
         about, who, found = found.get('about'), found.get('who'), {k: v for k, v in found.items() if k not in ('about', 'who')}
         maybe = (scope or {}).get('maybe') or ()
         if maybe and who and (may := [maybe[n - 1] for n in who['may'] if n <= len(maybe)]):  # who it may be, to pick from (graph_role keeps it)
+            may = [p for p in maybe if p['name'] in found['answer']] or may  # the one the answer names, never another
             role = who['role'] or scope['means'] or scope['unknown']
             found['who'] = {'as': role, 'ask': who['ask'] or i18n.t('Who is “{}”?', scope['unknown']), 'people': [
                 {'id': p['id'], 'name': p['name'], 'role': _with_label(p['label'], role)} for p in may]}

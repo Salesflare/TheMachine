@@ -24,10 +24,10 @@ class AskWho(unittest.TestCase):
     def numbers(self):
         """{name: its number} of the people the turn may pick from."""
         line = next(x for x in self.prompts[-1].splitlines() if x.startswith('Who “my plumber” is'))
-        return {name: int(n) for n, name in re.findall(r'(\d) = ([^(;,.]+?)(?= \(|;|,|\.)', line)}
+        return {name: ord(x) - 64 for x, name in re.findall(r'([A-J]) = ([^(;,.]+?)(?= \(|;|,|\.)', line)}
 
     def test_who_it_may_be_is_asked_with_the_likely_people(self):
-        self.reply = 'I do not know yet who that is. [0]\nWHO 1 | Who is your plumber? | plumber\nABOUT 0'
+        self.reply = 'I do not know yet who that is. [0]\nWHO A | Who is your plumber? | plumber\nABOUT 0'
         found = self.ask('when does my plumber come?')
         self.assertIn('Otto Finn', self.numbers())
         first = next(n for n, i in self.numbers().items() if i == 1)
@@ -37,7 +37,7 @@ class AskWho(unittest.TestCase):
         self.assertNotIn('Nothing in their mail', self.prompts[-1])  # never told that nothing is from or with them
 
     def test_picked_once_it_is_known(self):
-        self.reply = 'I do not know yet who that is. [0]\nWHO 1, 2, 3 | Who is your plumber? | plumber'
+        self.reply = 'I do not know yet who that is. [0]\nWHO A, B, C | Who is your plumber? | plumber'
         found = self.ask('when does my plumber come?')
         otto = next(p for p in found['who']['people'] if p['name'] == 'Otto Finn')
         self.app.action('graph_role', {'node_id': otto['id'], 'role': otto['role']}, owner_dashboard=True)
@@ -52,7 +52,7 @@ class AskWho(unittest.TestCase):
         with self.store.connect() as db:
             node = db.execute("SELECT id FROM graph_nodes WHERE name='Otto Finn'").fetchone()[0]
             graph.set_role(db, node, 'Friend', 'owner', tg.NOW.isoformat())
-        self.reply = 'I do not know yet who that is. [0]\nWHO 1, 2, 3 | Who is your plumber? | plumber'
+        self.reply = 'I do not know yet who that is. [0]\nWHO A, B, C | Who is your plumber? | plumber'
         who = self.ask('when does my plumber come?')['who']
         roles = {p['name']: p['role'] for p in who['people']}
         self.assertEqual(who['as'], 'plumber')  # what a pick adds, the same words on every row
@@ -60,7 +60,7 @@ class AskWho(unittest.TestCase):
         self.assertIn('set as Friend to them', self.prompts[-1])
 
     def test_only_people_and_messages_of_the_area_in_view(self):
-        self.reply = 'I do not know yet who that is. [0]\nWHO 1 | Who is your plumber? | plumber'
+        self.reply = 'I do not know yet who that is. [0]\nWHO A | Who is your plumber? | plumber'
         self.ask('when does my plumber come?', 'personal')
         self.assertNotIn('Otto Finn', self.prompts[-1])
         self.assertNotIn('Finn Plumbing', self.prompts[-1])
@@ -71,8 +71,12 @@ class AskWho(unittest.TestCase):
     def test_nobody_likely_is_no_one_to_pick(self):
         self.reply = 'I do not know yet who that is. [0]\nWHO 0 | Who is your plumber? | plumber'
         self.assertNotIn('who', self.ask('when does my plumber come?'))
-        self.reply = 'I do not know yet who that is. [0]\nWHO 9 | Who is your plumber? | plumber'  # no such number
+        self.reply = 'I do not know yet who that is. [0]\nWHO J | Who is your plumber? | plumber'  # no such number
         self.assertNotIn('who', self.ask('when does my plumber come?'))
+
+    def test_the_one_the_answer_names_is_the_one_to_pick(self):
+        self.reply = 'Probably Otto Finn: he comes on Thursday at 8 [1].\nWHO A, B, C | Who is your plumber? | plumber'
+        self.assertEqual([p['name'] for p in self.ask('when does my plumber come?')['who']['people']], ['Otto Finn'])
 
     def test_a_name_is_never_asked_about(self):
         self.plan = {**self.plan, 'person': 'Otto Finn', 'called': 'name'}
@@ -81,7 +85,7 @@ class AskWho(unittest.TestCase):
         self.assertNotIn('It may be one of these people', self.prompts[-1])
 
     def test_the_turn_s_line(self):
-        for line, who in (('WHO 2, 1 | Who is it? | Doctor', ([2, 1], 'Who is it?', 'Doctor')), ('**WHO:** 1', ([1], '', '')), ('WHO 0 | Wie is je arts?', ([], 'Wie is je arts?', ''))):
+        for line, who in (('WHO B, A | Who is it? | Doctor', ([2, 1], 'Who is it?', 'Doctor')), ('**WHO:** A', ([1], '', '')), ('WHO 0 | Wie is je arts?', ([], 'Wie is je arts?', ''))):
             for reply in (f'Probably Ann.\n{line}\nABOUT 0', f'Probably Ann.\nABOUT 0\n{line}', f'Probably Ann. {line}\nABOUT 1, S1'):
                 got = search_ask.parse(reply, [])
                 self.assertEqual((got['answer'], (got['who']['may'], got['who']['ask'], got['who']['role'])), ('Probably Ann.', who), reply)
