@@ -291,15 +291,14 @@ def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES,
 def browsing_shared(db, sid):
     """A shared to-do, coming in or going out. Fleet tables may not exist on a Machine that has never been paired."""
     checks = (
-        ('fleet_out', 'context IN (?, ?)', ('handoff:' + sid, 'review:' + sid)),
-        ('fleet_requests', 'card_id=?', (sid,)),
-        ('fleet_reviews', 'card_id=?', (sid,)),
-        ('handoff_mails', 'card_id=? AND state!=?', (sid, 'drafted')),
+        ('fleet_out', 'SELECT 1 FROM fleet_out WHERE context IN (?, ?) LIMIT 1', ('handoff:' + sid, 'review:' + sid)),
+        ('fleet_requests', 'SELECT 1 FROM fleet_requests WHERE card_id=? LIMIT 1', (sid,)),
+        ('fleet_reviews', 'SELECT 1 FROM fleet_reviews WHERE card_id=? LIMIT 1', (sid,)),
+        ('handoff_mails', 'SELECT 1 FROM handoff_mails WHERE card_id=? AND state!=? LIMIT 1', (sid, 'drafted')),
     )
     tables = {r[0] for r in db.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('fleet_out','fleet_requests','fleet_reviews','handoff_mails')")}
-    return any(db.execute(f'SELECT 1 FROM {table} WHERE {where} LIMIT 1', args).fetchone()
-               for table, where, args in checks if table in tables)
+    return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
 
 
 def browsing_block(app, job):
