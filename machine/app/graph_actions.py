@@ -25,7 +25,7 @@ from machine.people import forgotten_people
 import gap_note
 import gbrain
 from machine.graph import core as graph
-from machine.graph import apart as graph_apart
+from machine.graph import apart as graph_apart, labels
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
@@ -527,8 +527,8 @@ class GraphActionsApp:
                                           'node_id + keep_private true to keep this out of the team\'s Graph.')
                 return graph.with_fleet(db, found, marks)
             if args.get('query'):
-                hits = graph.find(db, args['query'], limit, also={k: m['name'] for k, m in marks.items() if m['name']})
-                return graph.with_fleet(db, {'found': [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits],
+                hits = labels.first(db, args['query'], graph.find(db, args['query'], limit, also={k: m['name'] for k, m in marks.items() if m['name']}))
+                return graph.with_fleet(db, {**(labels.hint(db, args['query'], hits) or {}), 'found': [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits],
                                              'hint': 'Open one with node_id for its links, recent signals and what is alive around it.'}, marks)
             if args.get('event_ids') and not args.get('project'):
                 return graph.with_fleet(db, {'on_these_signals': [graph.node_view(r, graph.neighbours(db, r['id'], 6))
@@ -542,7 +542,7 @@ class GraphActionsApp:
         offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit), 50))
         with self.store.connect() as db:
             marks = self.graph_fleet_marks(db)
-            hits = graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind)
+            hits = labels.first(db, query, graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind))
             found = [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits[offset:offset + limit]]
             if not offset and self.about_you_match(db, query):  # the owner's own address or name: About you, first
                 found.insert(0, {'id': graph.ME, 'kind': graph.ME, 'name': graph.ABOUT_YOU, 'links': []})
