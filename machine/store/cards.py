@@ -17,7 +17,7 @@ from machine.graph import core as graph
 import i18n
 import todo_org
 import locale_prefs
-import mail_senders
+from machine import mail_senders
 from machine.meetings import meeting_mail
 import meeting_prep
 import priority

@@ -33,7 +33,7 @@ from machine.graph import show as graph_show
 from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
-import mail_senders
+from machine import mail_senders
 import note_history
 from machine.people import person_summary
 import signal_store
@@ -55,7 +55,7 @@ from machine.web.handler import event_glance
 import meeting_notes
 import memory_use
 from machine.store import browsing_refs, proposals
-import own_addresses
+from machine import own_addresses
 from machine.people import person_birthday
 from machine.projects import split as project_split
 import result_files
@@ -618,7 +618,7 @@ class GraphActionsApp:
         here: Send there is Store.confirm_action, as for any draft. An open one for the same person is opened again."""
         import i18n
         import next_actions
-        import own_addresses
+        from machine import own_addresses
         if not owner_dashboard:
             raise OwnerError('Only the owner invites someone, from the dashboard')
         node = str(args.get('node_id') or '')
@@ -682,7 +682,7 @@ class GraphActionsApp:
 
     def graph_list(self, name, sort='', cursor=0, limit=30, filters=None):
         with self.store.connect() as db:
-            if name == 'hidden_senders':  # mailings the Graph left out (mail_senders.py)
+            if name == 'hidden_senders':  # mailings the Graph left out (machine/mail_senders.py)
                 return mail_senders.hidden_page(db, cursor, limit)
             found = graph.with_fleet(db, graph.page(db, name, sort, cursor, limit, filters), self.graph_fleet_marks(db))
             if name in graph.PAGED:  # a row The Machine updated today has a quiet mark (machine/graph/updates.py)

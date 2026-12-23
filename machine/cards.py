@@ -7,7 +7,7 @@ import sqlite3
 
 import i18n
 import locale_prefs
-import mail_senders
+from machine import mail_senders
 from machine.kinds import SEND
 from machine.sources.android import android_app_shown
 from machine.sources.slack import SLACK_ID

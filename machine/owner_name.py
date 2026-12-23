@@ -172,7 +172,7 @@ def listed_name(db, account_id, address):
 def sent_name(db, account_id, address):
     """The name the owner's newest sent mail in this mailbox goes out under from this address, the most common one, as
     the stored messages say it: their From and labels are never sealed, nothing is asked of a provider."""
-    from mail_senders import addresses
+    from machine.mail_senders import addresses
     from machine.people_names import person_name
     names = collections.Counter()
     for r in db.execute("SELECT json_extract(metadata,'$.from') FROM (SELECT metadata FROM events WHERE account_id=? AND kind='gmail.message' AND "

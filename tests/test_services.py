@@ -162,8 +162,8 @@ BEFORE = {
         'icloud_calendar': 'iCloud Calendar', 'caldav': 'Other calendar', 'proton_calendar': 'Proton Calendar',
         'ics': 'Calendar link (ICS)', 'exchange': 'Exchange Server'},
     # tuples keep their order: code may read them in it
-    'own_addresses.MAIL_SERVICES': ('gmail', 'outlook', 'imap'),
-    'own_addresses.CALENDAR_SERVICES': ('calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'),
+    'machine.own_addresses.MAIL_SERVICES': ('gmail', 'outlook', 'imap'),
+    'machine.own_addresses.CALENDAR_SERVICES': ('calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'),
     'sources.MAIL_SERVICES': ('gmail', 'outlook', 'imap'),
     'sources.MICROSOFT_SERVICES': ('outlook', 'outlook_calendar'),
     'sources.CALENDAR_SERVICES': ('calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'),

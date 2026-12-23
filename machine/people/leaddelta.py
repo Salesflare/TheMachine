@@ -26,7 +26,7 @@ import re
 from machine.people import crm
 import enrichment
 from machine.graph import core as graph
-import mail_senders
+from machine import mail_senders
 
 SCHEMA = ('CREATE TABLE IF NOT EXISTS leaddelta_people(account_id TEXT NOT NULL,id TEXT NOT NULL,name TEXT,emails TEXT NOT NULL,'
           'phones TEXT NOT NULL,title TEXT,company TEXT,location TEXT,node TEXT,matched_by TEXT,moved_from TEXT,'

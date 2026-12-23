@@ -14,7 +14,7 @@ import follow_ups
 from machine.graph import core as graph
 import i18n
 import locale_prefs
-import mail_senders
+from machine import mail_senders
 from machine.action_basis import OWNER_SOURCES
 from machine.sources.slack import slack_ids_named, slack_name_table
 from machine.store import action_outcomes, decision_rows, graph_identifiers, todo_moves

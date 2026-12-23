@@ -428,7 +428,7 @@ NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'm
                  'dashboard_parts.py', 'machine/ai/reach.py', 'backup.py'}  # machine/ai/reach.py: errors go to the log; Settings shows its state; backup.py: `assistant backup` only
 # Functions whose strings are lines the dashboard shows as the server wrote them (a reason, a sync line, a hint).
 SERVER_TEXT = {
-    'own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
+    'machine/own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
     'onboarding.py': ['WHAT', 'LABELS', 'TELEGRAM_ASKS', 'TELEGRAM_SECRET', 'WEB_TOKEN_LABELS'],
     'machine/services.py': ['SERVICES', 'SWITCHES'],  # each service's names, what its card counts (the page's SERVICE_ROWS) and its switches' words
     'abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added

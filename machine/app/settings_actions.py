@@ -23,7 +23,7 @@ from machine.delivery.push import setup_hints
 from machine.sources.scope_check import scope_hints
 from machine.model_usage import telegram_on, usage_status, use_model_reset
 import notify
-import own_addresses
+from machine import own_addresses
 import security_levels
 import team_learnings
 from timeutil import hour_minute, digest_floor, local_tz, now, set_timezone, set_work_hours, WORK_HOURS, work_hours, WORK_HOURS_DEFAULT, zone, zone_name

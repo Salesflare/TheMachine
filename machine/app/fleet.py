@@ -726,7 +726,7 @@ class FleetApp:
 
     def fleet_addresses(self):
         """The addresses of the people in the owner's Fleets (Work, Family, Friends): one they use too is never the
-        owner's own (own_addresses.py)."""
+        owner's own (machine/own_addresses.py)."""
         if not getattr(self, 'fleet', None):
             return set()
         try:

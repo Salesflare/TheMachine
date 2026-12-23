@@ -12,7 +12,7 @@ import google_api
 import google_pair
 import machine.main
 import onboarding
-import own_addresses
+from machine import own_addresses
 from machine.app import setup_nudge
 from machine.app.workers import live_changes
 

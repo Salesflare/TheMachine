@@ -7,13 +7,13 @@ import itertools
 import math
 
 from machine.graph import join_keys as graph_joins
-import mail_senders
+from machine import mail_senders
 from machine.sources import verified_sender
 from machine.graph.core import (
     FLOOR, FREEMAIL, GENERIC_NAMES, HALF_LIFE, SOURCE_NAMES, account_side, forgotten, hidden, not_resources, org_from_name,
     owner_tz, person_name, plain_name, relayed, resources, room_like, self_records, thread_key, touches,
 )
-from mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay, unsubscribe_like
+from machine.mail_senders import addresses, automated, list_unsubscribes, mass_mail, owner_kept, relay, unsubscribe_like
 from machine.graph.units import faded_days, units
 
 # What the passes after this one read of a history row's metadata (graph.thread_key, machine/graph/chat_proof.py,

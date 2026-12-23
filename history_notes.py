@@ -100,7 +100,7 @@ from machine.kinds import CHAT, KINDS as EVENT_KINDS, MAIL
 from machine.store.message_view import in_group
 from machine.store import history as history_store
 from machine.store.facts import history_fact, word_scores
-from mail_senders import recipients
+from machine.mail_senders import recipients
 from machine.shared_graph.kept import slack_places
 from machine.text import quoted_in, unquoted, without_forward
 import timeutil

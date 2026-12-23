@@ -33,7 +33,7 @@ from machine.graph import updates as graph_updates
 import i18n
 import locale_prefs
 from machine.setup import login_import
-import own_addresses
+from machine import own_addresses
 import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY

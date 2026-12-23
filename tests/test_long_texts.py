@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from machine.routines import mail_cleanup  # noqa: E402
-import mail_senders  # noqa: E402
+from machine import mail_senders  # noqa: E402
 from machine.meetings import bookings  # noqa: E402
 from machine.text import without_tags  # noqa: E402
 

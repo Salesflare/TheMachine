@@ -56,7 +56,7 @@ Left out:
 <a id="your-addresses"></a>
 ### Your addresses
 
-Your addresses help the Graph identify you and the review tell which mail was sent to you (`own_addresses.py`).
+Your addresses help the Graph identify you and the review tell which mail was sent to you (`machine/own_addresses.py`).
 An email counts as yours if Gmail labels it Sent, Outlook or IMAP finds it in Sent, or its From is the primary address
 of one of your connected mailboxes. An alias in From alone doesn't make an incoming message yours. Writing style
 learns from mail in Sent, excluding drafts The Machine wrote for you.

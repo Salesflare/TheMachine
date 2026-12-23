@@ -486,7 +486,7 @@ class Microsoft(unittest.TestCase):
         self.assertIsNone(self.store.checkpoint(ACCOUNT['id'])['shared_again'])
 
     def test_docs_alone_reads_with_its_own_sign_in_and_mail_and_calendar_ignore_it(self):
-        import own_addresses
+        from machine import own_addresses
         alone = {**ACCOUNT, 'provider': 'microsoft', 'transport': 'broker', 'own_grant': True}
         config = {**self.config, 'accounts': [alone]}  # no Outlook on this Machine at all
         self.assertEqual(docs.signin(config, alone, helpers_for()), {'id': 'acme-docs', 'email': OWNER, 'transport': 'broker'})

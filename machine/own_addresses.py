@@ -26,10 +26,11 @@ from __future__ import annotations
 import json
 import re
 
-import mail_senders
-from machine import people_names, services, stamps
+from machine import mail_senders, people_names, services, stamps
 import shared_connectors
 from machine.owner_error import OwnerError
+
+LAYER = 0  # the owner's own addresses and company domains
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS own_addresses(address TEXT PRIMARY KEY,sources TEXT NOT NULL,state TEXT NOT NULL,reason TEXT,updated_at TEXT NOT NULL);
