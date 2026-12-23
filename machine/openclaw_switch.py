@@ -135,8 +135,12 @@ def own_use(config, lean=False):
             out.append('OpenClaw’s own jobs could not be read, so it isn’t sure whether you have any.')
     else:
         mine = [j for j in jobs[0] if j['enabled'] and not str(j['description'] or '').startswith('[managed-by=')]
-        if mine:
-            out.append('OpenClaw still runs scheduled jobs of your own: ' + listed(j['name'] or 'one without a name' for j in mine) + '.')
+        offered = {row[0] for row in rows(config, "SELECT origin FROM routines WHERE state='suggested' AND todo IS NOT NULL")}  # Add turns these jobs off
+        ours, theirs = ([j['name'] or 'one without a name' for j in mine if ('openclaw:' + j['job_id'] in offered) is one] for one in (True, False))
+        if ours:
+            out.append('OpenClaw still runs scheduled jobs that to-dos made: ' + listed(ours) + '. Add them in The Machine under Routines > Suggested, and it runs them itself.')
+        if theirs:
+            out.append('OpenClaw still runs scheduled jobs of your own: ' + listed(theirs) + '. Turn off there what you no longer need.')
     try:
         path = Path(config.get('openclaw_config') or state / 'openclaw.json').expanduser()
         settings = json.loads(path.read_text(encoding='utf-8'))
@@ -293,8 +297,10 @@ def state(path, run=onboarding.run):
     unit = last.get('unit') or openclaw_gateway.unit(run)
     lean_ = openclaw_off.lean(config)
     off_ = openclaw_off.on(config) and not lean_
+    needed = [] if off_ else needs(config)
     return {'off': off_, 'lean': lean_, 'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
-            'unfinished': last.get('to') if last and not last.get('done') else None, 'needs': [] if off_ else needs(config), 'less': less(config, lean_)}
+            'unfinished': last.get('to') if last and not last.get('done') else None, 'needs': needed,
+            'can_lean': bool(needed) and not lean_ and not needs(config, lean=True), 'less': less(config, lean_)}
 
 
 def write(path, value=None):

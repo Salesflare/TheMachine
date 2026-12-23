@@ -753,6 +753,8 @@ def cmd_openclaw(config, args):
         print('OpenClaw is off on this Machine. Its files are still here; back on: assistant openclaw back' if found['off'] else
               'OpenClaw only signs in to ChatGPT on this Machine. All of it again: assistant openclaw back' if found['lean'] else
               'OpenClaw is on. ' + ('It is still needed here:\n  ' + '\n  '.join(found['needs']) if found['needs'] else 'Nothing here needs it; turn it off with: assistant openclaw off'))
+        if found['can_lean']:
+            print('It can run with only its ChatGPT sign-in, which takes less memory: assistant openclaw lean')
     if args.state == 'status' and not args.json:
         print(f"Running now: The Machine {'yes' if found['app'] else 'no'}, OpenClaw’s Gateway {'yes' if found['gateway'] == 'active' else found['gateway'] or 'no'}")
     if args.state == 'status' and not args.json and not found['needs']:
