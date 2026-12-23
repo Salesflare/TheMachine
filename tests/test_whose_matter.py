@@ -38,6 +38,7 @@ class WhoseMatter(unittest.TestCase):
         app = object.__new__(a.App)
         app.store = a.Store(Path(temp.name) / 'e.sqlite', protect=protect)
         app.config = {'accounts': m['accounts'], 'prepare_ahead': False, 'database': str(Path(temp.name) / 'e.sqlite'), 'openclaw_config': str(Path(temp.name) / 'openclaw.json')}
+        app.store.config = app.config
         ids = {}
         for signal in [*m['prior'], *m['signals']]:
             app.store.commit_page(signal['account'], {}, [row(signal, m)])
@@ -209,6 +210,30 @@ class WhoseMatter(unittest.TestCase):
             with app.store.connect() as db:  # a step of the review, not a failed save
                 self.assertFalse(db.execute("SELECT count(*) FROM sqlite_master WHERE name='review_save_failures'").fetchone()[0]
                                  and db.execute('SELECT count(*) FROM review_save_failures').fetchone()[0])
+
+    def test_a_project_the_review_says_they_share_counts_unless_it_is_the_first_customers(self):
+        for project, own in (('Kitchen renovation', False), ('Alder', True)):
+            with self.subTest(project=project):
+                app = self.shop()
+                first = self.mail(app, 'm1', 'Lin <lin@alder.example>', 'The quote', 'Here is the quote.')
+                second = self.mail(app, 'm2', 'Tom <tom@birch.example>', 'The loan', 'The loan is approved.')
+                old = self.suggest(app, 'Answer the quote', [first], project=project)['id']
+                saved = self.suggest(app, 'Sign the quote now the loan is there', [second], project=project, card_id=old)
+                self.assertEqual(saved['id'] != old, own)
+
+    def test_a_colleague_on_slack_still_updates_the_todo(self):
+        app = self.shop()
+        asked = self.mail(app, 'm1', 'Lin <lin@alder.example>', 'Our order', 'When does it ship?')
+        note = self.signal(app, {'account_id': 'chat', 'source_id': 's1', 'kind': 'slack.message', 'title': 'Bo in #orders', 'body': 'It leaves on Friday after all.',
+                                 'metadata': {'channel_id': 'C1', 'ts': '1.1', 'user_id': 'U7', 'user_name': 'Bo'}})
+        old = self.suggest(app, 'Tell Lin when it ships', [asked])['id']
+        with app.store.connect() as db:
+            card = db.execute('SELECT * FROM suggestions WHERE id=?', (old,)).fetchone()
+            sender = next(i for i, *_ in a.graph.touches('slack.message', {'channel_id': 'C1', 'ts': '1.1', 'user_id': 'U7', 'user_name': 'Bo'}, a.graph.Owner(app.config, db), set()))
+            self.assertEqual(whose_matter.apart(db, card, [note], app.config), [note])  # nobody knows who that is
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:bo@shop.example','person','Bo',1,1,'{}')")
+            db.execute("INSERT INTO graph_identifiers(identifier,node_id) VALUES(?,'email:bo@shop.example')", (sender,))
+            self.assertEqual(whose_matter.apart(db, card, [note], app.config), [])
 
     def test_every_real_update_of_the_frozen_sets_still_updates(self):
         for protect in (False, True):

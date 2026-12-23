@@ -62,7 +62,7 @@ class ReviewSavesApp:
             card = db.execute('SELECT * FROM suggestions WHERE id=?', (args['card_id'],)).fetchone() if args.get('card_id') else db.execute(
                 'SELECT * FROM suggestions WHERE dedupe_key=? OR id=(SELECT suggestion_id FROM suggestion_keys WHERE dedupe_key=?)',
                 (args['dedupe_key'],) * 2).fetchone()
-            added = whose_matter.apart(db, card, args['event_ids'], self.config) if card else []
+            added = whose_matter.apart(db, card, args['event_ids'], self.config, args.get('project')) if card else []
             if not added:
                 return args, None
             if args.get('waiting_on'):
