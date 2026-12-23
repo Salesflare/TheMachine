@@ -19,7 +19,7 @@ import machine.main as machine_main
 import message_seal
 from machine.fleet import network
 from machine import timing
-import verified_sender
+from machine.sources import verified_sender
 from machine.owner_error import OwnerError
 
 RUG = 'Any news about the carpet?'

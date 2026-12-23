@@ -67,7 +67,7 @@ import locale_prefs
 import notify
 import clear_pace
 import todo_areas
-import mail_attachments
+from machine.sources import mail_attachments
 import message_seal
 import enrichment
 from machine.fleet import core as fleet
@@ -102,7 +102,7 @@ from machine.people import person_summary
 from machine.fleet import learnings as fleet_learnings
 import google_api
 import ms_graph
-import signatures
+from machine.sending import signatures
 import next_actions
 from machine.sending import calendar_writes
 import doc_writes
@@ -140,7 +140,7 @@ from machine.app.gbrain import GBrainApp
 from machine.app.meet import MeetApp
 from machine.app.recurring import RecurringApp
 from machine.app.routines import RoutinesApp
-from mail_cleanup_app import CleanupTemplate  # noqa: F401  (listed in machine/main.py)
+from machine.app.mail_cleanup import CleanupTemplate  # noqa: F401  (listed in machine/main.py)
 from machine.app.reading_digest import DigestTemplate  # noqa: F401  (listed in machine/main.py)
 from machine.app.subscriptions import SubscriptionsTemplate  # noqa: F401  (listed in machine/main.py)
 from machine.app.birthdays import Birthdays  # noqa: F401  (composed in machine/main.py)

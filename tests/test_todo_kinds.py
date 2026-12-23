@@ -74,7 +74,7 @@ class TodoKindsTest(unittest.TestCase):
         self.assertEqual(todo_kinds.views(db, 's1', []), {})
 
     def test_reads_and_views_agree_with_one_by_one(self):
-        import mail_cleanup
+        from machine.routines import mail_cleanup
         from machine.routines import reading_digest
         from machine.routines import subscriptions
         db = sqlite3.connect(':memory:')

@@ -15,7 +15,7 @@ import chat_groups
 from connectors import ticktick
 import enrichment
 from machine.graph import core as graph
-import imap_mail
+from machine.sources import imap_mail
 from machine.bot import collector as bot_collector
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import db_busy, DB_BUSY_RETRY

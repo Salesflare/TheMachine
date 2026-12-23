@@ -1162,7 +1162,7 @@ class CardsStore:
             return db.execute('SELECT id FROM events WHERE account_id=? AND source_id=?', (account_id, source_id)).fetchone()[0]
 
     def cleanup_grow(self, suggestion_id, event_id, title, body, meta, kind='routine.cleanup', notify=False):
-        """A routine's open to-do with more items (mail_cleanup_app.cleanup_todos, machine.app.secondhand.secondhand_todo): its
+        """A routine's open to-do with more items (machine.app.mail_cleanup.cleanup_todos, machine.app.secondhand.secondhand_todo): its
         title, text and evidence (an event of this kind) brought up to date in place, and where it is stays. Quiet, as
         a cleanup is; notify: delivered again, its message edited and a notification, as a new result is (Second-hand
         finds: a good listing goes fast). False when it was closed meanwhile."""

@@ -38,7 +38,7 @@ import unicodedata
 
 from i18n import t
 from machine.meetings import bookings as bookings_mail
-import mail_cleanup
+from machine.routines import mail_cleanup
 import timeutil
 import todo_areas
 

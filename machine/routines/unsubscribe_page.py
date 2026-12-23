@@ -1,6 +1,6 @@
 """Newsletter cleanup's unsubscribe page (docs/help/routines.md, "Templates"): a list with neither a one-click link nor
 an unsubscribe email the Machine may send is unsubscribed on its own page, in this Machine's browser, the way the owner
-would. Only after the owner picked Unsubscribe and confirmed (mail_cleanup_app.cleanup_unsubscribe), and only the page
+would. Only after the owner picked Unsubscribe and confirmed (machine.app.mail_cleanup.cleanup_unsubscribe), and only the page
 from the list's own List-Unsubscribe header (mail_cleanup.unsubscribe_ways: https, never a relaying group's,
 relay_ways), at a public address.
 

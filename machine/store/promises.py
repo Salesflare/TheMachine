@@ -246,7 +246,7 @@ def unknown_sender(db, event, own):
     """True when an email's sender is someone the owner doesn't know: they never wrote to them (mail_cleanup.Known: getting
     mail is not knowing someone), they are no colleague (the owner's own domain) and the owner gave them no role. Their
     promise is kept, marked unverified: their word only, like a role a review read in their own message."""
-    import mail_cleanup  # here, not at the top: it reads the store's review_wait
+    from machine.routines import mail_cleanup  # here, not at the top: it reads the store's review_wait
     m = event['metadata'] if isinstance(event['metadata'], dict) else json.loads(event['metadata'] or '{}')
     address = _address(m.get('from')) if event['kind'] == 'gmail.message' else ''
     if not address or '@' not in address:

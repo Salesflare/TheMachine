@@ -9,7 +9,7 @@ payment the review sorted as a notification is no newsletter (notifications). Ma
 info@) counts under its original sender and is never unsubscribed through the list (relay_ways).
 
 Nothing changes until the owner picks Keep or Unsubscribe (Not spam or Spam) per item and confirms on the to-do. Then
-each item is done with what this Machine may already do, never with more permission (mail_cleanup_app.py):
+each item is done with what this Machine may already do, never with more permission (machine/app/mail_cleanup.py):
 unsubscribe by the list's one-click link (RFC 8058, an HTTPS POST to a public address) or by its mailto address from
 the owner's mailbox when sending is on, else on the list's page in this Machine's own browser (machine/routines/unsubscribe_page.py),
 else the to-do offers that page to open, with why; spam is moved to Junk (Outlook,
@@ -686,7 +686,7 @@ def view(db, suggestion_id, metas, have=None):
             items.append({'n': n, 'from': item.get('from') or '', 'address': item.get('address') or '', 'title': item.get('title') or '',
                           'event': item.get('event') if item.get('event') in kept else None,  # its mail, to read in the viewer while still kept
                           'count': item.get('count') or 1, 'why': item.get('why') or '', 'state': row['state'], 'how': row['how'],
-                          'plan': item.get('how'),  # what the pick will do, read when the run made it (mail_cleanup_app.py)
+                          'plan': item.get('how'),  # what the pick will do, read when the run made it (machine/app/mail_cleanup.py)
                           'pick': item.get('pick') if row['state'] == 'open' else None,  # picked already: Spam before (spam_candidates)
                           'link': row['link'] if row['state'] == 'yours' else None})
         return {'kind': m['cleanup'], 'items': items}

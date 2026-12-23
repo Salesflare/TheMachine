@@ -34,7 +34,7 @@ MIGRATIONS = {
     12: "whatsapp_media_left_out: messages whose photo or voice note the owner's rules left out, ids only (whatsapp_images.py), a new table, empty",
     13: 'done_elsewhere_judged and done_elsewhere_turns: what a Mark done read and the turns it spent (done_elsewhere.py), new tables, empty',
     14: "browser_devices, browser_inbox and browser_forgotten: browsers that send their history through The Machine's extension (browser_history.py), new tables, empty",
-    15: 'mail_cleanup_spam: Spam cleanup picks per mailbox and address (mail_cleanup.py), new table, empty',
+    15: 'mail_cleanup_spam: Spam cleanup picks per mailbox and address (machine/routines/mail_cleanup.py), new table, empty',
     salesflare_links.STEP: "Salesflare links: stored account links to the broken info page open the account's feed (salesflare_links.py)",
     17: 'task_links: which task in a task app (Todoist) is which to-do (task_sync.py), a new table, empty',
     18: 'leaddelta_people: LeadDelta connections as listed (machine/people/leaddelta.py), a new table, empty',

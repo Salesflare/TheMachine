@@ -598,7 +598,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
                         _add_bytes(archive, entry, moved)
                         files[entry] = {'bytes': len(moved), 'sha256': hashlib.sha256(moved).hexdigest()}
                         continue
-                    if not database and message_seal.is_sealed_file(path):  # an email attachment kept sealed (mail_attachments.py)
+                    if not database and message_seal.is_sealed_file(path):  # an email attachment kept sealed (machine/sources/mail_attachments.py)
                         data = _open_file(path, config)
                         _add_bytes(archive, entry, data)
                         files[entry] = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}

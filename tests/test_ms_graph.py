@@ -16,7 +16,7 @@ from unittest import mock
 
 import ms_graph
 from machine.fleet import core as fleet
-import signatures
+from machine.sending import signatures
 import types
 import next_actions as n
 import onboarding

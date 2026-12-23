@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import dashboard_parts
-import mail_cleanup
+from machine.routines import mail_cleanup
 import timeutil
 from seams import patch_everywhere  # noqa: E402
 

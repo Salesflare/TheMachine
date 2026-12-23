@@ -66,7 +66,7 @@ from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
 from models import background_swap, claude_plan_route, job_model
 from machine.store import browsing_refs, done_checks, message_view, open_drafts, outcomes, promises, result_checks, send_later, todo_context
-from outlook_snooze import snooze_send_status
+from machine.sending.outlook_snooze import snooze_send_status
 import recurring
 import run_record
 import talk_live

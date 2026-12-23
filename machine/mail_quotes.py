@@ -1,6 +1,6 @@
 """Which lines of an email its sender wrote and which they quote, told by structure, in any language: lines with ">", the
 attribution above them, a header block (From, Sent, To, Subject by its shape), and in HTML the containers mail programs
-put a quote in. Used for a mail's text (machine/text.py), the owner's signature (signatures.py) and what a mail asks
+put a quote in. Used for a mail's text (machine/text.py), the owner's signature (machine/sending/signatures.py) and what a mail asks
 (machine/store/promises.py). And the quote under a reply the reply window sends (quote_tail)."""
 import html
 from html.parser import HTMLParser
