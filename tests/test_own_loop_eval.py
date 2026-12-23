@@ -183,7 +183,8 @@ class CompareTest(unittest.TestCase):
         self.addCleanup(relay.server.server_close)
         self.addCleanup(relay.server.shutdown)
         with tempfile.TemporaryDirectory() as folder:
-            env = {'PATH': os.environ['PATH'], 'LANG': 'C.UTF-8', 'HOME': folder, 'TMPDIR': folder, 'PYTHONWARNINGS': 'ignore', 'PYTHONFAULTHANDLER': '1', 'TZ': 'Europe/Brussels'}
+            env = {'PATH': os.environ['PATH'], 'LANG': 'C.UTF-8', 'HOME': folder, 'TMPDIR': folder, 'PYTHONWARNINGS': 'ignore', 'PYTHONFAULTHANDLER': '1', 'TZ': 'Europe/Brussels',
+                   **{k: os.environ[k] for k in ('LD_LIBRARY_PATH',) if k in os.environ}}  # where CI's Python finds its own library
             out = Path(folder) / 'out.json'
             ran = subprocess.run([sys.executable, str(ROOT / 'evals/own-loop/run.py'), '--arm', name, '--relay', f'http://127.0.0.1:{relay.server.server_port}', '--home', folder + '/home',
                                   '--openclaw', OPENCLAW or folder, '--node', shutil.which('node') or 'node', '--port', str(free_port()), '--only', 'a01,d01', '--out', str(out), *more],
@@ -227,7 +228,7 @@ class CompareTest(unittest.TestCase):
             package = folder.name + '/node_modules/@earendil-works/pi-coding-agent'
         self.speed('--pi', package)
         rows, calls = self.arm('pi', '--pi', package)
-        self.assertTrue(all(c['names'] == ['assistant_signals', 'read'] for c in calls))
+        self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
 
     @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
     def test_openclaw_with_the_same_tool(self):

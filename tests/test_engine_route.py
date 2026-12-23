@@ -230,6 +230,14 @@ class Route(Open):
                 self.assertEqual((way.api, way.base_url, way.model, way.key), (api, address, model, KEY + provider))
                 self.assertNotIn(KEY, repr(way))
 
+    def test_two_keys_for_one_provider_are_left_to_openclaw(self):
+        self.openclaw('openai/gpt-6-luna@work', profiles={'home': ('openai', 'api_key'), 'work': ('openai', 'api_key')})
+        keys = [{'profile': name, 'provider': 'openai', 'key': KEY + name} for name in ('home', 'work')]
+        with mock.patch.object(routes.openclaw_side.Side, 'read_api_keys', return_value=keys):
+            self.assertIsNone(route(self.config))
+        with mock.patch.object(routes.openclaw_side.Side, 'read_api_keys', return_value=keys[1:]):
+            self.assertEqual(route(self.config).key, KEY + 'work')
+
     def test_no_way_around_a_sign_in(self):
         self.openclaw('anthropic/claude-opus-5-6', profiles={'a': ('anthropic', 'oauth')})
         self.assertIsNone(route(self.config))

@@ -29,7 +29,7 @@ _WRITE = re.compile(r'^\s*(?:BEGIN\s+(?:IMMEDIATE|EXCLUSIVE)\b|'
 # reads them from the triggers). Preparing a write to one opens that index; when another connection changed any table since
 # this one read the schema, SQLite drops the schema the write is being prepared with, and the write fails with "no such
 # table: events" or "vtable constructor failed", though nothing is wrong with the database.
-INDEXED_TABLES = ('doc_passages', 'events', 'facts', 'result_files', 'result_passages')
+INDEXED_TABLES = ('doc_passages', 'events', 'facts', 'recall_files', 'recall_passages', 'result_files', 'result_passages', 'run_turns', 'talk_lines')
 _INDEXED_WRITE = re.compile(r'\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)'
                             rf'\s+"?(?:{'|'.join(INDEXED_TABLES)})\b', re.IGNORECASE)
 
