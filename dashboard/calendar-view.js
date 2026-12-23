@@ -27,27 +27,26 @@ const calRange=()=>calMode==='month'?calMonthDays(calMonth):calMode==='week'?(DE
 const calMondays=(from,to)=>{const out=[];for(let d=calMonday(from);d<to;d=calAdd(d,7))out.push(d);return out};
 // Weeks ask together: one ask from the first Monday to the Monday after the last (at most six, a month's view), each
 // week keeping the meetings that overlap it (one that runs over a Monday in both). A week asked for less than a minute
-// ago, or on its way, is not asked again. After a change (calAgain) one on its way from before it doesn't count: the week
+// ago, or on its way, is not asked again. After a change (calAgain) one on its way from before it is forgotten: the week
 // is asked again, and the older answer, whenever it lands, is dropped (it would show a deleted meeting again).
-let calAsk=0;
 const calFresh=(w,force)=>w&&!w.failed&&!force&&Date.now()-w.at<60000;
 const calIn=(m,a,b)=>{const [s,e0]=calTimes(m);if(isNaN(s))return true;const e=isNaN(e0)||e0<=s?new Date(s.getTime()+1):e0;return s<b&&e>a};
 function calFetchSpan(mons,force){const busy=[],want=[];
- for(const mon of mons){const w=calWeeks.get(localDay(mon));if(w?.loading&&w.ask===calAsk)busy.push(w.loading);else if(!calFresh(w,force))want.push(mon)}
+ for(const mon of mons){const w=calWeeks.get(localDay(mon));if(w?.loading)busy.push(w.loading);else if(!calFresh(w,force))want.push(mon)}
  if(!want.length)return Promise.all(busy);
- const first=want[0],end=calAdd(want[want.length-1],7),was=new Map(want.map(mon=>[localDay(mon),calWeeks.get(localDay(mon))])),mine=k=>calWeeks.get(k)?.loading===loading;
+ const first=want[0],end=calAdd(want[want.length-1],7);
  const q='from='+encodeURIComponent(first.toISOString())+'&to='+encodeURIComponent(end.toISOString());
  // Each week read is kept on the device too (encrypted, like the cards), so the Calendar opens offline with what it had
  const loading=request('api/calendar?'+q).then(r=>{if(Array.isArray(r?.calendars))calCals=r.calendars;if(r&&'starts' in r)calStarts=r.starts?.day?r.starts:null;
    if(r?.checking)calCheckAgain();const all=Array.isArray(r?.meetings)?r.meetings:[],dated=Array.isArray(r?.notes)?r.notes:[];
-   for(const mon of want){const k=localDay(mon);if(!mine(k))continue;const meetings=want.length>1?all.filter(m=>calIn(m,mon,calAdd(mon,7))):all,notes=dated.filter(n=>n.starts<=localDay(calAdd(mon,6))&&n.ends>=k);
+   for(const mon of want){const k=localDay(mon);if(calWeeks.get(k)?.loading!==loading)continue;const meetings=want.length>1?all.filter(m=>calIn(m,mon,calAdd(mon,7))):all,notes=dated.filter(n=>n.starts<=localDay(calAdd(mon,6))&&n.ends>=k);
     calWeeks.set(k,{meetings,notes,failed:false,at:Date.now()});localCache.put('cal:'+k,{...r,meetings,notes})}})
-  .catch(async e=>{for(const mon of want){const k=localDay(mon),w=was.get(k);if(!mine(k))continue;
-   if(e?.offline){const kept=w?.meetings&&!w.failed,hit=kept?null:await localCache.read('cal:'+k);if(!mine(k))continue;
-    if(kept||hit){if(hit){if(Array.isArray(hit.value?.calendars)&&!calCals?.length)calCals=hit.value.calendars;if(hit.value?.starts?.day&&!calStarts)calStarts=hit.value.starts;staleMark(hit.at)}
-     calWeeks.set(k,{meetings:kept?w.meetings:Array.isArray(hit.value?.meetings)?hit.value.meetings:[],notes:kept?w.notes||[]:Array.isArray(hit.value?.notes)?hit.value.notes:[],failed:false,at:0});continue}}
-   calWeeks.set(k,{meetings:w?.meetings||[],notes:w?.notes||[],failed:true,at:Date.now()})}}).finally(calUnion);
- for(const mon of want){const w=was.get(localDay(mon));calWeeks.set(localDay(mon),{meetings:w?.meetings||null,notes:w?.notes||[],failed:!!w?.failed,at:w?.at||0,loading,ask:calAsk})}
+  .catch(async e=>{for(const mon of want){const k=localDay(mon),w=calWeeks.get(k);if(w?.loading!==loading)continue;
+   if(e?.offline){const mine=w.meetings&&!w.failed,hit=mine?null:await localCache.read('cal:'+k);
+    if(mine||hit){if(hit){if(Array.isArray(hit.value?.calendars)&&!calCals?.length)calCals=hit.value.calendars;if(hit.value?.starts?.day&&!calStarts)calStarts=hit.value.starts;staleMark(hit.at)}
+     calWeeks.set(k,{meetings:mine?w.meetings:Array.isArray(hit.value?.meetings)?hit.value.meetings:[],notes:mine?w.notes:Array.isArray(hit.value?.notes)?hit.value.notes:[],failed:false,at:0});continue}}
+   calWeeks.set(k,{meetings:w.meetings||[],notes:w.notes,failed:true,at:Date.now()})}}).finally(calUnion);
+ for(const mon of want){const k=localDay(mon),w=calWeeks.get(k);calWeeks.set(k,{meetings:w?.meetings||null,notes:w?.notes||[],failed:!!w?.failed,at:w?.at||0,loading})}
  return Promise.all([...busy,loading])}
 // Mondays (sorted) in runs of next weeks, at most six to an ask
 function calRuns(mons){const out=[];for(const d of [...mons].sort((x,y)=>x-y)){const run=out[out.length-1];
@@ -79,7 +78,7 @@ function calFetch(force){const [a,b]=calRange(),weeks=calMondays(a,b),has=(l,d)=
  if(!$('#calendar').hidden){const last=seen[seen.length-1],rest=[...weeks.filter(d=>!has(first,d)),calAdd(seen[0],-7),calAdd(last,7)];shown.finally(()=>calQueue(rest))}
  return shown}
 async function calendarView(force){calRender();await calFetch(force);calRender()}
-function calAgain(){calAsk++;return calendarView(true)}
+function calAgain(){for(const w of calWeeks.values())w.loading=0;return calendarView(true)}
 // A meeting's [start, end) as Dates. All day: midnight to midnight on its own dates (day, until) here, so it stays on
 // its calendar date in whatever zone the device is in.
 const calTimes=m=>m.all_day&&m.day&&m.until?[new Date(m.day+'T00:00:00'),new Date(m.until+'T00:00:00')]:[new Date(m.start),new Date(m.end)];
