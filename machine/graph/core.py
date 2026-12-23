@@ -1215,10 +1215,15 @@ def read_counts(db):
     return dict(found)
 
 
+# What counts() asks, as one fixed text; its projects are PAGED's open ones (tests/test_graph.py keeps the two the same)
+SIDEBAR_COUNTS = ("SELECT kind,count(*) FROM graph_nodes WHERE kind IN ('person','org') "
+                  "OR kind='project' AND json_extract(info,'$.closed_at') IS NULL GROUP BY kind")
+
+
 def counts(db):
-    """How many people and organizations the graph knows, and how many projects are open: the sidebar's Graph rows."""
-    found = _node_counts(db)
-    return {'person': found['people'], 'org': found['orgs'], 'project': found['projects']}
+    """How many people and organizations the graph knows, and how many projects are open: the sidebar's Graph rows. By
+    themselves: every status after a graph build asks, and the other lists' counts read each person's details."""
+    return {'person': 0, 'org': 0, 'project': 0, **KEPT.get('sidebar', stamps.stamp(db, ('graph_nodes',)), lambda: dict(db.execute(SIDEBAR_COUNTS).fetchall()))}
 
 
 def _week_ago(db):
@@ -1325,7 +1330,10 @@ def _node_counts(db):
     wheres = [_paged_where(db, n) for n in PAGED]
     args = tuple(a for _, found in wheres for a in found)
     sql = 'SELECT ' + ','.join(f'coalesce(sum(({where})),0)' for where, _ in wheres) + ' FROM graph_nodes'
-    return dict(KEPT.get(('counts', args), stamps.stamp(db, ('graph_nodes',)), lambda: dict(zip(PAGED, db.execute(sql, args).fetchone()))))
+    at = stamps.stamp(db, ('graph_nodes',))
+    found = dict(KEPT.get(('counts', args), at, lambda: dict(zip(PAGED, db.execute(sql, args).fetchone()))))
+    KEPT.get('sidebar', at, lambda: {'person': found['people'], 'org': found['orgs'], 'project': found['projects']})  # counts() needs no pass of its own
+    return found
 
 
 def headline(db, node_id):
