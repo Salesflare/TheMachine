@@ -53,6 +53,16 @@ Here the dashboard sets its own tools, and a spoken yes counts only under [Sendi
 allows 60, and 30 keeps an API key's cost bounded). At most one conversation per to-do and two in all. A session's secret
 is forgotten at its end, or 30 s after its limit.
 
+**One that was left open.** The page ends its conversation when it goes away: a reload, a closed tab, the update. That can
+fail (a crash, a phone without a connection), so an old one never blocks a new one for long:
+
+- A browser has one conversation at a time. `talk_start` carries a random ID the browser keeps (`talkClient`), and one still
+  open from the same browser ends without a question. Another tab that was still talking stops and says so.
+- The page says it is there every 10 seconds (`talk_alive`). One that has been quiet for a minute (`QUIET_SECONDS`) no longer
+  stands in the way. It isn't ended for being quiet, so a phone with its screen off keeps its conversation.
+- Open on another device: the bar says so, with **End it and start here** (`replace`). At the limit of two, that ends the
+  oldest.
+
 OpenAI's server-side turn detection lets the owner interrupt: the voice stops and listens.
 
 ## On GPT-Live

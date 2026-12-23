@@ -296,6 +296,7 @@ OWNER_ACTIONS |= {'draft_on_open'}  # the draft of a to-do they opened (machine/
 # to-do's chat as a typed message would, and sends one draft on screen only after a confirm question and a clear yes.
 TALK_ACTIONS = {
     'draft_seen',
+    'talk_alive',
     'talk_ask_send',
     'talk_end',
     'talk_focus',
