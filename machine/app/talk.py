@@ -210,6 +210,8 @@ class TalkApp(TalkSteps):
         if name == 'talk_offer':
             return self.talk.offer(args.get('id'), args.get('sdp'), env)
         if name == 'talk_alive':
+            if sent := gpt_live.sent_log(args.get('sent')):
+                LOG.info('talk live to the voice: %s', sent)
             return self.talk.alive(args.get('id'))
         if name == 'talk_end':
             if isinstance(args.get('audio'), dict):

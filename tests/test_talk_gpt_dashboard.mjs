@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {dashboardPage} from './dashboard-page.mjs';
+import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Talk on GPT-Live (dashboard/todos-chat-talk-gpt.js), against a stand-in for its session: the events it sends are the
@@ -32,7 +32,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    card_chat:()=>({session:true,status:'done',active:false,items:[]}),
   }[r.action]?.()||{};
   res.end(JSON.stringify(out));return}
- if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(new URL('..'+(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname),import.meta.url));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
+ if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(brandFile(url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const SHOTS=process.env.SHOT_DIR;
@@ -63,7 +63,7 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const open=async()=>{actions.length=0;focus=null;answer='queued';await page.goto('http://127.0.0.1:'+server.address().port+'/#');if(phone)await page.evaluate(()=>drawerOpen());await page.waitForSelector('#side-talk:not([hidden])');await page.locator('#side-talk').click();await page.waitForFunction(()=>window.__dc?.readyState==='open')};
   const live=()=>page.waitForFunction(()=>document.querySelector('#talk-view .talk-live strong')?.textContent==='Live');
-  const shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}-${w}-${scheme}.png`})};
+  const shot=async n=>{if(SHOTS)await screenshot(page,`${SHOTS}/${n}-${w}-${scheme}.png`)};
   const say=(...events)=>page.evaluate(x=>x.forEach(e=>__say(e)),events);
   const sent=(type)=>page.evaluate(type=>window.__dc.sent.filter(x=>!type||x.type===type),type);
   // Speech, in pieces of 200 ms on the session's clock
@@ -189,11 +189,19 @@ try{
    await read([1000,0,.2],[1000,0,.2],[1000,0,.2],[rest,0,0]);const said='Yes'+(counts?', please.':'.');assert.equal(await yes(said)>over,counts,said)}
   await page.evaluate(()=>{talk.askClock=null;window.__skew=window.__at-window.__real();window.__at=0;const v=talk;v.ear=setInterval(()=>gptHear(v),60)});
 
+  // A to-do that comes in is a note at the next pause
+  await page.evaluate(()=>{talk.known.delete(talkNeeds()[0].id);talkNew(talk)});
+  await page.waitForFunction(()=>window.__dc.sent.some(x=>x.type==='session.commentary.append'&&/^New: /.test(x.content)),null,{timeout:20000});await page.waitForTimeout(1000);
+
   // Goodbye: no turn of the backend after it, and the session is closed so nothing goes on being paid for
   const creates=(await sent('response.create')).length;await speak('user','Bye!',clock+800);await work('end_talk');await speak('assistant','Bye, talk soon.',clock+200);
   assert.equal((await sent('response.create')).length,creates);
   await page.waitForFunction(()=>window.__dc.sent.at(-1).type==='session.close'&&window.__dc.readyState==='closed',null,{timeout:8000});
   await until(()=>actions.some(a=>a.action==='talk_end'));
+  // What went to the voice, for the log: when, the kind and the to-do, with no words of it
+  await until(()=>actions.some(a=>a.args?.sent?.some(x=>x[1]==='close')));const wire=actions.filter(a=>a.action==='talk_alive').flatMap(a=>a.args.sent||[]);
+  for(const kind of ['new','text','question'])assert.ok(wire.some(x=>x[1]===kind),kind+' in '+JSON.stringify(wire));
+  for(const [at,kind,id] of wire){assert.ok(Number.isInteger(at));assert.match(kind,/^[a-z_]+$/);assert.match(id,/^([a-f0-9]{16})?$/)}
 
   // It can't start: the Realtime session instead, without a word about it
   fallback=true;await open();await page.waitForFunction(()=>window.__dc.sent[0]?.type==='session.update');await live();fallback=false;

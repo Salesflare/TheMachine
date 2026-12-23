@@ -119,6 +119,13 @@ says a reply is over, so `talk_live.live_answer` goes by the session's own clock
 The page has the answer judged as soon as the owner has spoken (`gptJudge`) and tells the voice after a clear yes. The
 backend's `send_answer` then gets the same result.
 
+**What came in** (a new to-do, a finished chat, a sent message) is told in a note of its own (`gpt_live.NOTES`), once and at a
+pause. The voice's instructions say nothing about news: told to mention what came in, it once made some up during a reading.
+
+**In the log**, `talk live to the voice:` lists what the page sent it: seconds into the conversation, the kind (`new`, `text`,
+`question`, a tool's name for its answer) and the to-do's ID. Never the words. It goes along with `talk_alive`, every 10
+seconds and at the end.
+
 **Taking turns is the model's.** GPT-Live hears the owner while it talks, and decides itself when to start, wait and stop.
 The page never lowers, mutes or holds back its sound. What we give it is OpenAI's own wording for interruptions and patience,
 and one line of our own: a sentence that breaks off isn't finished, so it stays silent until the rest has come. Azure refuses
