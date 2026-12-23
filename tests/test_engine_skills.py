@@ -32,7 +32,7 @@ class Skills(Case):
 
     def openclaw(self, found):
         Path(self.home, STATE).mkdir(exist_ok=True)
-        Path(self.home, STATE, 'openclaw.json').write_text(json.dumps(found))
+        Path(self.home, STATE, 'openclaw.json').write_text(json.dumps({'gateway': {'auth': {'token': 'made-up'}}, **found}))  # its setup writes a token: without one nobody can ask who has the browser
 
     def put(self, folder, name, about='A made-up way of working', more=''):
         file = Path(self.home, folder, 'SKILL.md')

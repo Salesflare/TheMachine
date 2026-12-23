@@ -218,7 +218,7 @@ class CompareTest(unittest.TestCase):
         if not program:
             self.skipTest('no Rust here')
         self.speed('--engine', program)
-        rows, calls = self.arm('own', '--engine', program)
+        rows, calls = self.arm('own', '--engine', program, '--tools', 'full')
         self.assertTrue(all({'assistant_signals', 'read', 'write', 'exec'} <= set(c['names']) for c in calls))
         self.assertTrue(all(row['tools'] == sorted(calls[0]['names']) for row in rows))  # the results say what the model was really offered
 

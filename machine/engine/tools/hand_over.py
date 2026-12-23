@@ -35,7 +35,7 @@ def has(name):
 
 
 def tools(kind, owner_choices=None):
-    here = set(kinds.KINDS[kind].tools)
+    here = set(kinds.KINDS[kind].tools if kind in kinds.KINDS else ())
     if owner_choices and owner_choices.off_there('browser'):  # OpenClaw has none either
         here.add('browser')
     elif owner_choices and owner_choices.off('browser'):  # only ours is held back

@@ -5,7 +5,7 @@ summary: Deine WhatsApp-Chats werden wie auf einem verknüpften Gerät gelesen. 
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, whatsapp_images.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: b80a8e4043418b21
+translated: f2f0ede5e9f022d6
 ---
 ## Was gelesen wird
 
@@ -37,7 +37,7 @@ Die Aufgabe und die Nachricht zeigen das Foto. Tippe darauf, um es groß anzuseh
 
 Eine Sprachnachricht wird transkribiert: Die Nachricht zeigt ihre Länge, **Transkript** und den gesprochenen Text. Gespeichert wird nur der Text, verschlüsselt wie die Nachricht. Die Audiodatei wird sofort danach gelöscht. Dafür wird die Spracherkennung verwendet, die deine KI-Verbindung bereits unterstützt: ein OpenAI-Schlüssel oder eine ChatGPT-Anmeldung, ein Google-Schlüssel oder ein Deepgram-Schlüssel. Ist nichts davon verfügbar, bleibt eine Sprachnachricht als „Gesendete Audiodatei“ stehen.
 
-Bei Included AI werden deine Sprachnachrichten in der EU über Microsoft Azure OpenAI transkribiert, genau wie der Text deiner Nachrichten. Sie werden auf deine monatliche Nutzung angerechnet, bis zu einem Viertel davon.
+Bei Included AI werden deine Sprachnachrichten über Microsoft Azure OpenAI transkribiert, genau wie der Text deiner Nachrichten. Sie werden auf deine monatliche Nutzung angerechnet, bis zu einem Viertel davon. Anfragen können auch außerhalb der EU verarbeitet werden.
 
 Unterstützt werden Sprachnachrichten mit einer Länge von bis zu 10 Minuten und einer Größe von bis zu 3 MB, höchstens 200 pro Tag. Erfasst werden nur Sprachnachrichten, die nach dem Aktivieren der Funktion eingehen. Wenn du einen der beiden Schalter ausschaltest, werden die Fotos und Sprachnachrichten, die noch darauf warten, verworfen. Das gilt auch, wenn du die Funktion wieder einschaltest. Ein Einmalcode darin wird ausgelassen.
 

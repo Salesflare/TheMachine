@@ -3,8 +3,7 @@ into something, so it must have nothing to do it with.
 
 - A Claude sign-in: Claude Code says which tools it has in its first line, before it asks the model. The turn goes on only
   when that list is empty (claude_print.without_tools).
-- OpenClaw's one-shot turn (and the sign-in service's own copy of it, model_direct.py, whose request this app builds): only
-  on the versions in PROVEN. tests/test_experiments_turns.py runs a Gateway of each against a stand-in model and reads what
+- OpenClaw's one-shot turn: only on the versions in PROVEN. tests/test_experiments_turns.py runs a Gateway of each against a stand-in model and reads what
   the model was sent: no tools, next to an ordinary turn that has them. A new pin has to pass there to be added here.
 
 Anything else raises NotShown: no turn, and the goal says so."""

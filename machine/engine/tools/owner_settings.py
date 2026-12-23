@@ -47,9 +47,9 @@ class Settings:
         self.search = ''  # who searches the web for this run (search.by)
         self.tool_servers = []  # the names of those that are on, for tools/mcp.py
         self.skills = ''  # the skills OpenClaw offers, for the start of a run that has `read` (tools/skill_list.py)
-        self.fetch = {}  # the limits of web_fetch the owner set: maxRedirects, maxResponseBytes, timeoutSeconds
         self.skills_there = []  # and the names of those only OpenClaw can open
         self.openclaw = False  # whether a run can be handed to OpenClaw (tools/hand_over.py)
+        self.fetch = {}  # the limits of web_fetch the owner set: maxRedirects, maxResponseBytes, timeoutSeconds
         self.rules, self.closed, self.unmapped = [], set(), {}  # unmapped: {setting: the tools it is about, None for all}
 
     def off(self, name):
@@ -131,6 +131,8 @@ def _read(out, found):
         if len(more) > 1:  # which of the two counts is OpenClaw's to say
             out.unmapped['tools.alsoAllow'] = None
         out.rules.append(_one_of([*PROFILES[profile], *(more[0] if more else ())]))
+    if 'bundle-mcp' in (_part(found, 'plugins').get('deny') or ()):  # OpenClaw's plugin for them
+        out.rules.append(lambda tool: '__' not in tool)
     out.tool_servers = sorted(name for name, server in _part(_part(found, 'mcp'), 'servers').items() if isinstance(server, dict) and server.get('enabled') is not False)
     if _part(found, 'browser').get('enabled') is False:
         out.closed.add('browser')

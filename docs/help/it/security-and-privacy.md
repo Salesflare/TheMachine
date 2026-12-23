@@ -7,14 +7,14 @@ code: message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: e6a930cff78b7865
+translated: 62cc22a181888392
 ---
 ## In breve
 
 - La tua Machine, tutta per te: se è ospitata, funziona nel cloud dell’UE ed è riservata a te. Oppure puoi usarla sul tuo computer.
 - Non leggiamo le tue email: i messaggi sono archiviati in forma crittografata e i nostri strumenti di assistenza non possono aprirli.
 - Niente viene inviato senza il tuo consenso: la tua Machine legge e prepara bozze, ma decidi tu cosa inviare. Vedi [Fallo](do-it.md).
-- I tuoi dati non vengono usati per addestrare l’IA: non addestriamo modelli di IA. Il tuo provider lavora con il tuo account e secondo i suoi termini. Se scegli l’IA inclusa, viene eseguita su Microsoft Azure OpenAI nell’UE.
+- I tuoi dati non vengono usati per addestrare l’IA: non addestriamo modelli di IA. Il tuo provider lavora con il tuo account e secondo i suoi termini. Se scegli l’IA inclusa, viene eseguita su Microsoft Azure OpenAI. Le richieste possono essere elaborate anche fuori dall’UE.
 - Apprendimenti condivisi con il team, a meno che tu non li disattivi: ogni tanto vengono condivisi alcuni consigli generali, mai dati personali, dopo averli controllati. Vedi [Condividere gli apprendimenti](share-learnings.md).
 - Segnalazioni di errore, a meno che tu non le disattivi: se qualcosa si rompe, viene segnalato il tipo di errore e il punto del codice in cui si è verificato. Mai i tuoi messaggi, nomi o indirizzi. Vedi [Segnalazioni di errore](error-reports.md).
 - Dati di utilizzo su una Machine ospitata: conteggi giornalieri delle tue attività, ad esempio le attività aperte o le email inviate, mai il loro contenuto; l’ora dell’ultimo utilizzo di The Machine e dell’ultima attività gestita; e la velocità di apertura del dashboard (solo tempi di caricamento, da telefono o computer, app o browser).
