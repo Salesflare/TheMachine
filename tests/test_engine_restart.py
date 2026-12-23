@@ -152,6 +152,29 @@ class Restart(test_own_loop.Base):
                 self.assertEqual(self.actions(), ['events', 'prepare'])
                 engine.close()
 
+    def test_the_service_is_stopped(self):
+        """systemd ends the engine and the app at the same moment: the app that is on its way out leaves the run alone, and the next one ends it."""
+        self.model()
+        for point in POINTS:
+            with self.subTest(point):
+                self.fresh(point)
+                app, engine = App(self.folder), host.Host([self.program])
+                app.stop = threading.Event()
+                runs = runner.Runner(app, engine)
+                runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+                self.reach(point)
+                engine.proc.terminate()
+                time.sleep(0.05)  # the app may hear of the engine's end before of its own
+                app.stop.set()
+                time.sleep(1.2)
+                with self.connect() as db:
+                    self.assertEqual(db.execute('SELECT resumed,status FROM runtime_runs WHERE id=?', (self.job,)).fetchone(), (0, None))
+                engine.close()
+                after = host.Host([self.program])
+                self.assertIn(self.wait(runner.Runner(App(self.folder), after))['status'], ('ok', 'lost') if point == 'prepare' else ('ok',))
+                self.assertEqual(self.actions().count('prepare'), 1)
+                after.close()
+
     def test_once_only_and_not_after_a_stop_or_long_ago(self):
         def cut(*items, **row):
             job = uuid.uuid4().hex
@@ -268,7 +291,7 @@ class SavingApp(App):
 class Shortened(Restart):
     """The second run of a chat that is too long: killed while its notes are written ('fold'), and just after they are kept
     ('folded'). The run before ended in a save, and that save is never taken for this run's."""
-    test_the_engine_is_killed = test_once_only_and_not_after_a_stop_or_long_ago = None
+    test_the_engine_is_killed = test_the_service_is_stopped = test_once_only_and_not_after_a_stop_or_long_ago = None
     test_what_cannot_be_kept_ends_the_run = test_an_engine_that_cannot_start_leaves_the_run_to_openclaw = test_another_model_is_kept_when_the_engine_is_killed = None
     test_included_ai_hears_what_a_run_is_for = test_no_other_provider_hears_it_and_included_ai_does_after_one = None
 
@@ -333,7 +356,7 @@ class Shortened(Restart):
 
 class AppKilled(Restart):
     """The real app, killed while the model thinks, in a lookup, and just before and just after its save is there."""
-    test_the_engine_is_killed = test_once_only_and_not_after_a_stop_or_long_ago = None
+    test_the_engine_is_killed = test_the_service_is_stopped = test_once_only_and_not_after_a_stop_or_long_ago = None
     test_what_cannot_be_kept_ends_the_run = test_an_engine_that_cannot_start_leaves_the_run_to_openclaw = test_another_model_is_kept_when_the_engine_is_killed = None
     test_included_ai_hears_what_a_run_is_for = test_no_other_provider_hears_it_and_included_ai_does_after_one = None
 
