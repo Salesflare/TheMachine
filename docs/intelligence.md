@@ -1439,6 +1439,9 @@ in `openclaw.json`, over 16,000 below, with a Chinese, Japanese or Korean charac
 sizes each page for the smallest model a run can get, so what doesn't fit comes as a next page, never as a gap. A review
 closes only the messages an answer brought it (`machine/store/review_delivery.py`): one on a page it never read is asked
 about once and then stays unreviewed. Should an answer still come back cut, the messages in it are unreviewed again, once.
+Such a model also gets fewer messages in one review: 60 instead of 120 below 200,000 tokens, 30 below 100,000, so that
+they fit in its context together. The rest waits for the next review. Messages a review or a to-do's run asks for
+together come with at least 1,500 characters of text each (or all that is left), the others on the next page.
 The app's own one-shot reviews aren't cut and read full pages.
 
 Once the run is admitted, the builder logs those items in one insert (`memory_use`: when, purpose, the run and the
