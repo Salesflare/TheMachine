@@ -1638,7 +1638,7 @@ API key or private key in it is kept as `[redacted:secret]`.
 
 ### Earlier results, found
 
-Later work builds on what earlier work concluded instead of doing it again (`result_search.py`). A file a Do it run's
+Later work builds on what earlier work concluded instead of doing it again (`machine/search/result_search.py`). A file a Do it run's
 own saved result links, read as that run saves it, is split the passage index's way (`passages.parts`: by headings and
 sentences, at most 900 characters a part) when it is a report, research or plan: a `.md` or `.txt` file of at least
 200 characters, not the results index (`README.md`) and not a file named as a draft. That version (its own

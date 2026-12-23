@@ -147,7 +147,7 @@ class ObsidianApp:
         """The notes and documents that answer the words (notes_found), and with Messages on the parts of earlier
         results of The Machine's own work that do (`results`, result_search.ai_parts), apart from them and said to be
         an AI's conclusions."""
-        import result_search
+        from machine.search import result_search
         out, line = self.notes_found(connection, args)
         query = ' '.join(str(args.get('query') or '').split())[:120]
         found = result_search.ai_parts(self, connection, args.get('area'), query) if query else []
@@ -155,8 +155,8 @@ class ObsidianApp:
 
     def ai_tool_get_note(self, connection, args):
         import i18n
-        if args.get('result') is not None:  # an earlier result search_notes gave (result_search.py)
-            import result_search
+        if args.get('result') is not None:  # an earlier result search_notes gave (machine/search/result_search.py)
+            from machine.search import result_search
             return {'result': result_search.ai_whole(self, connection, args.get('result'), NOTE_CHARS), 'about': result_search.AI_NOTE}, i18n.t('{} notes read', 1)
         try:
             event = int(args.get('id'))

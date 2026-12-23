@@ -1,4 +1,4 @@
-"""Earlier results, found (result_search.py): the newest version of a Do it result that is a report, research or plan is
+"""Earlier results, found (machine/search/result_search.py): the newest version of a Do it result that is a report, research or plan is
 split the passage index's way; a later to-do's preparation in the same area finds it (never its own, never the other
 area's), and so do a routine, Ask (tag R) and a connected AI with Messages on; every line says it is an AI's
 conclusion; it goes with its to-do, a trim and Delete permanently; under message protection its words are hashed. A
@@ -17,7 +17,7 @@ from machine.app import ask_memory, recall
 from machine.export import coverage, inventory
 import message_seal
 from machine.runs import result_files
-import result_search
+from machine.search import result_search
 from machine.runs import run_record
 import search_ask
 import timeutil

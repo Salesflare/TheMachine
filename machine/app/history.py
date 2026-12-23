@@ -9,7 +9,7 @@ the disk and in memory, at the lowest CPU and disk priority, one small step at a
 setup, Connected and the first to-dos never wait for it. Every Machine starts it by itself after an update; each step
 saves where it got, so a restart goes on from there. No model reads what it brings in here; once a mailbox's history is
 in, machine/learning/history_notes.py reads the owner's own mail in it once, for how they work. Every other step (each one with history
-off) reads email files instead, new mail's and older mail's (attachment_passages.py), under the same holds."""
+off) reads email files instead, new mail's and older mail's (machine/search/attachment_passages.py), under the same holds."""
 import contextlib
 import datetime as dt
 import json
@@ -25,7 +25,7 @@ import threading
 import time
 
 import abilities
-import attachment_passages
+from machine.search import attachment_passages
 from machine import peak_work
 from machine.meetings import bookings
 import bounces
@@ -325,7 +325,7 @@ class HistoryApp:
             return True
         if why != 'off' or not self.history_hold(current):
             self.history_part('mail_met', self.history_mail_met)  # beside the rest: it reads no source
-        # every other step, or each with history off: email files (attachment_passages.py), new mail's first
+        # every other step, or each with history off: email files (machine/search/attachment_passages.py), new mail's first
         turn = self.__dict__['attachments_turn'] = not self.__dict__.get('attachments_turn')
         if (turn if why != 'off' else not self.history_hold(current)) and self.history_part('attachments', self.history_attachments):
             self.history_waits(None)
@@ -580,7 +580,7 @@ class HistoryApp:
             time.sleep(0.02)  # others write in between
 
     def history_attachments(self):
-        """One step of reading email files (attachment_passages.py). True when it did one. A 429 rests all history work."""
+        """One step of reading email files (machine/search/attachment_passages.py). True when it did one. A 429 rests all history work."""
         try:
             return attachment_passages.step(self)
         except SourceError as error:
