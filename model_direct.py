@@ -92,9 +92,9 @@ def takes(config, model=None):
     return enabled(config) and chatgpt_ref(config, model) is not None
 
 
-def level(config, model_ref, thinking=None):
+def level(config, model_ref, thinking=None, default=DEFAULT_LEVEL):
     """The thinking level OpenClaw would use for this turn: the turn's own, else the default agent's thinkingDefault,
-    the model's `thinking` param, agents.defaults.thinkingDefault, else medium (agent-command, model-thinking-default)."""
+    the model's `thinking` param, agents.defaults.thinkingDefault, else medium (agent-command, model-thinking-default). default: '' to know that nobody set one."""
     settings = _openclaw_json(config)
     agents = settings.get('agents') if isinstance(settings.get('agents'), dict) else {}
     defaults = agents.get('defaults') if isinstance(agents.get('defaults'), dict) else {}
@@ -108,7 +108,7 @@ def level(config, model_ref, thinking=None):
         if isinstance(found, str) and found.strip():
             word = found.strip().lower()
             return ALIASES.get(word, word)
-    return DEFAULT_LEVEL
+    return default
 
 
 def api_key_route(config, ref):

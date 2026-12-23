@@ -525,13 +525,13 @@ STORE_PARTS = {'machine/store/cards.py', 'machine/store/core.py', 'machine/store
                'machine/store/done_checks.py', 'machine/store/result_checks.py', 'machine/store/decision_rows.py', 'machine/store/row_sides.py', 'machine/main.py'}  # Store and App themselves, out of assistant.py
 
 
-# Tables another program makes, never The Machine: the one module that may write each (and no module creates them).
+# Tables another program makes, never The Machine: the module that may write each, or the ones (and no module creates them).
 # OpenClaw's auth store cells (machine/credentials/openclaw_side.py CELL_SQL), and SQLite's own list of row ids, which
 # the Store's connection writes nothing to, to take the write lock (machine/timing.py SCHEMA_CHECK).
 OTHER_PROGRAM_TABLES = {
     'auth_profile_store': 'machine/credentials/openclaw_side.py',
     'config_machine_state': 'machine/credentials/openclaw_side.py',
-    'sqlite_sequence': 'machine/timing.py',
+    'sqlite_sequence': ('evals/one-turn/run.py', 'machine/timing.py'),  # the eval: its made-up Machine has gaps in its ids
 }
 
 
@@ -810,10 +810,10 @@ class Architecture(unittest.TestCase):
 
     def test_another_programs_tables_have_one_writer_and_no_creator(self):
         creates, writes = schema_and_writes(other_programs=True)
-        for table, module in sorted(OTHER_PROGRAM_TABLES.items()):
+        for table, modules in sorted(OTHER_PROGRAM_TABLES.items()):
             with self.subTest(table=table):
                 self.assertNotIn(table, creates, f'{table} is another program\'s table: The Machine never creates it')
-                self.assertEqual(sorted(writes.get(table, {})), [module], f'only {module} writes {table}')
+                self.assertEqual(sorted(writes.get(table, {})), [modules] if isinstance(modules, str) else sorted(modules), f'only {modules} write {table}')
 
     def test_listed_other_writers_still_write(self):
         creates, writes = schema_and_writes()
@@ -1536,6 +1536,7 @@ OPENCLAW_DIRECT = {
     'browser_viewer.py:install': 'a setup step run from the command line, not by the running app',
     'integrations/linkedin_inbox.py:oc': 'a reader run as a program of its own; it cannot import the app',
     'integrations/x_inbox.py:oc': 'a reader run as a program of its own; it cannot import the app',
+    'machine/engine/tools/search.py:_provider': "holds an openclaw_cli.slot and starts through child_oom; its own Popen, so that the run's Stop ends it",
 }
 
 

@@ -1328,7 +1328,8 @@ message a finished review read and left without a to-do or promise). A miss carr
 needed nothing (finish_analysis `no_todo`), so the pass can add a fact reviews read ("A question in a group chat that
 names you needs a to-do"). With the flag `review_who_next` (off) that line also says who acts next; when it says the owner
 does, the review is asked once to look at that thread again, together with every other message it left without an answer
-(`machine/store/review_second_look.py`). It costs no turn of its own.
+(`machine/store/review_second_look.py`). It costs no turn of its own. What it had answered before the question stays
+answered, with its reason, when it finishes with only the messages it was asked about.
 
 - At most every 12 hours, with at least three signals waiting, one small background turn (kind `tune`, one page with
   the oldest 30 waiting signals plus the current voices, rules and facts) proposes at most three changes: a voice block
@@ -2731,7 +2732,8 @@ What stays on purpose:
   older mail) stays without the words it quoted, also in the kept old value it replaced (`source_quotes.py`).
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
-  versions of USER.md and MEMORY.md, OpenClaw job records, kept result files); the
+  versions of USER.md and MEMORY.md, OpenClaw job records, kept result files; a session of our own agent engine goes
+  whole); the
   others are listed in the registry (`TEXT`) and keep their words.
 
 ## Ids in a list, as rows

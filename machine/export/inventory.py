@@ -69,7 +69,7 @@ _BY_PART = {
         recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown try_log try_state routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
-        runs run_attempts run_inputs run_turns run_imports prompt_parts result_files
+        runs run_attempts run_inputs run_turns runtime_items runtime_runs runtime_calls model_use run_imports prompt_parts result_files
         ref_suggestion_events ref_suggestion_accounts ref_analysis_events ref_card_use_events'''),
     'drafts': _names('''draft_edits draft_saves draft_seen proposal_revisions proposal_evidence deliveries action_jobs action_states outcomes outcome_links outcome_reply_scan done_elsewhere_judged done_elsewhere_turns action_effects scheduled_sends scheduled_send_log calendar_writes meeting_writes handoff_mails
         follow_up_sends merge_effects edits_offered linkedin_sequences linkedin_limits linkedin_welcome_people linkedin_welcome_steps'''),
@@ -106,7 +106,7 @@ _BY_PART = {
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen search_order_counts load_speed faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass seal_backfills data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
-    'index': _names('event_search event_vectors event_passages doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
+    'index': _names('recall_files recall_passages recall_vectors recall_search event_search event_vectors event_passages doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
 TABLES = {table: part for part, names in _BY_PART.items() for table in names}
@@ -122,7 +122,7 @@ OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activi
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
     help_topics learned_drafts load_speed meet_seen network_aliases network_replies network_request_nodes network_sealed
-    network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs secondhand_spend
+    network_taken network_twins notify_queue opportunity_asked pacing_starts photo_asks group_asks retention_runs runtime_calls runtime_items runtime_runs secondhand_spend
     sync_activity whatsapp_media_left_out''')
 EPHEMERAL = _names('notify_app_lines')
 OWNER_LIMIT = _names('memory_use first_pass')  # kept, unless the owner set days (retention.py, _prune_days)
@@ -344,6 +344,8 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     run_inputs message:event_id todo:suggestion_id
     run_turns todo:suggestion_id decision:decision_id
     runs todo:suggestion_id decision:decision_id
+    runtime_items job:session job:run_id
+    runtime_runs job:id job:session
     scheduled_send_log todo:suggestion_id
     scheduled_sends todo:suggestion_id
     secondhand_todos todo:suggestion_id
@@ -406,7 +408,7 @@ TEXT = _names('''agent_relayed ai_folded android_inbox browser_inbox board_fits 
     linkedin_welcome_steps meet_log
     meeting_prep_web memory_seed_pages merge_effects network_outbox note_versions network_replies note_page_lines note_pages
     note_writeups notify_app_lines notify_queue openclaw_jobs opportunity_facts profile_runs project_splits promise_log recap_items
-    recaps recurring_offers recurring_series result_files result_passages routine_runs routines rule_changes run_turns section_topics share_people
+    recaps recurring_offers recurring_series result_files result_passages routine_runs routines rule_changes run_turns runtime_items section_topics share_people
     share_rules skill_clusters skills slack_members team_learning_votes team_learnings team_pending
     todo_private_notes tool_approval_proposals topic_routes voice_merges voices''')
 NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for line in '''
@@ -530,6 +532,10 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     owner_numbers: the owner's own phone numbers
     passage_search: no rows of its own: the word index (FTS5, external content) of doc_passages, kept in step with its rows by triggers; an event's deletion removes them
     result_passage_search: no rows of its own: the word index (FTS5, external content) of result_passages, kept in step with its rows by triggers; a kept result's deletion removes them
+    recall_files: the names of the owner's notes files (sealed) and when they changed; a file that is gone takes its row out
+    recall_passages: the words the index matches on, as passage_search's, of run_turns, talk_lines and the notes files, by their ids; a deleted or emptied line takes its rows out by triggers, a file at the next minute's step
+    recall_search: no rows of its own: the word index (FTS5, external content) of recall_passages, kept in step with its rows by triggers
+    recall_vectors: numbers only, one row per recall_passages row, removed with it by a trigger
     result_passage_state: the ids of kept result versions already split (result_search.py), no text
     pacing_prefs: settings
     pacing_starts: when pacing ran
@@ -573,6 +579,8 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     review_runs: a review run's state and counts
     routine_offers: keys and counts
     run_attempts: which model ran a run and its counts
+    runtime_calls: a run's id, its model and tool calls by name, and their counts and times
+    model_use: how many tokens each kind of one-shot model call used in a day
     run_imports: what was imported: counts
     schema_migrations: the schema's own steps
     seal_backfills: hashes of the seal guards in place
@@ -726,6 +734,7 @@ HOME_OTHER = {
     '.local/bin': 'installed programs',
     '.local/state/x-inbox/run.lock': 'a lock file',
     '.cache': 'caches',
+    '.agents/skills': 'skills for every AI on that computer, not only this one: only read here (machine/engine/tools/skill_list.py)',
     '.codex': "Codex's own folder: the transcripts of agent jobs are exported, its sign-in is not",
     '.claude': "Claude Code's own folder: the transcripts of agent jobs are exported, its sign-in is not",
     'Library/Application Support/gogcli/keyring': 'Google sign-in keys: included only with keys',

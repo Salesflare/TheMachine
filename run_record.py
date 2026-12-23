@@ -739,6 +739,15 @@ def _readers(db, kinds, row_ids):
     return found
 
 
+def given(db, event_ids=(), facts=()):
+    """The runs whose start was given these messages (as its to-do's, or read as related ones) or read these notes."""
+    if not _has(db):
+        return set()
+    ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
+    packed = _ids(db, 'SELECT DISTINCT run_id FROM run_inputs WHERE event_id IN ({})', ids) | set(_packs(db, 'event_id', ids))
+    return packed | _readers(db, ['signal'], ids) | _readers(db, ['fact', 'rule'], facts)
+
+
 def forget_events(db, event_ids):
     """Messages that were deleted or excluded: the rows that link a run to them go, and the start message of every run
     that was given them (as its to-do's messages, or read as related ones) loses its text. Call before the memory-use

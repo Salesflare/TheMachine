@@ -31,6 +31,7 @@ among the app's languages."""
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import hashlib
 import io
 import json
@@ -49,7 +50,7 @@ from pathlib import Path
 
 import locale_prefs
 from machine.owner_error import OwnerError
-from machine import openclaw_cli
+from machine import feature_flags, openclaw_cli
 
 ROOT = Path(__file__).resolve().parent
 REQUIREMENTS = ROOT / 'pins' / 'voice-requirements.txt'
@@ -495,9 +496,29 @@ class Voice:
                 process.kill()
 
 
+def direct(config, picked=True):
+    """The way to OpenAI's transcription with the owner's own key, straight from here (`own_loop`, machine/engine/hearing.py),
+    or None: then OpenClaw does it, as it does for a ChatGPT sign-in and for whoever set up sound there. picked: the owner
+    chose OpenAI for this. Else only while their main model is OpenAI's: the one case where OpenClaw surely sends a clip to
+    OpenAI too. The same for Azure's, where the owner listed a model for it (OpenClaw has no sound there)."""
+    if not feature_flags.on(config, 'own_loop'):
+        return None
+    from machine.engine import hearing, route  # here: only with the flag
+    found = route.settings(config)
+    media = (found.get('tools') or {}).get('media') or {}
+    main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''
+    main = str(main.get('primary') or '' if isinstance(main, dict) else main)
+    if media.get('audio') or media.get('models'):
+        return None
+    way = hearing.by(config)
+    return way if way and way.kind() in ('openai', 'azure') and (picked or main.startswith(way.provider + '/')) else None
+
+
 def openai_ready(config, run=openclaw_cli.try_run):
     """Whether OpenClaw can transcribe with OpenAI (an API key, or a ChatGPT sign-in where the account allows it): its
     audio providers list. Raises openclaw_cli.SlotBusy when it got no slot: not known yet (never kept as a no)."""
+    if direct(config):
+        return True
     try:
         result = run([str(config.get('openclaw') or 'openclaw'), 'infer', 'audio', 'providers', '--json'],
                      capture_output=True, text=True, timeout=90)
@@ -520,7 +541,20 @@ def wav_bytes(frames):
 
 
 def openai_transcribe(config, root, frames, language, run=openclaw_cli.run):
-    """Text for the PCM through the owner's OpenAI access in OpenClaw. The clip is in a private file only for the call."""
+    """Text for the PCM through the owner's OpenAI access in OpenClaw. The clip is in a private file only for the call,
+    and in none when it goes straight there (direct): then it is sent once, never through OpenClaw as well."""
+    way = direct(config)
+    if way:
+        from machine.engine import hearing
+        if way.kind() == 'openai':
+            way = dataclasses.replace(way, model=OPENAI_MODEL.split('/', 1)[1])
+        try:
+            return {'text': hearing.written(way, wav_bytes(frames), 'wav', language or None),
+                    'language': language or None}
+        except hearing.Failed as error:
+            if way.kind() == 'azure':
+                raise OwnerError('Azure didn’t answer. Try again, or use this Machine for voice in Settings.') from error
+            raise OwnerError('OpenAI didn’t answer. Try again, or use this Machine for voice in Settings.') from error
     Path(root).mkdir(parents=True, exist_ok=True, mode=0o700)
     folder = Path(tempfile.mkdtemp(prefix='clip-', dir=root))
     clip = folder / (secrets.token_hex(8) + '.wav')

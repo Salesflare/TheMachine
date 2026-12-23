@@ -40,7 +40,8 @@ brought in, and no to-do is deleted by the owner (Not needed and Done keep it): 
 reaches these stores.
 Each of the deletes reaches the run record too (run_record.py): the links to the messages go, a turn that names the
 person or whose start was given those messages or notes loses its text, and the runs of the to-dos that go, go
-whole. Forget takes the text of the starts that read the note. Account deletion wipes the whole Machine. Each
+whole. And our own engine's working copy of a to-do's session (machine/store/runtime_items.py, which no setting keeps
+for good): a session tied to one of them, or that names or carries one, goes whole. Forget takes the text of the starts that read the note. Account deletion wipes the whole Machine. Each
 store's owner does the delete (preparation_state.forget_calls, retention.clear_evidence, memory_use.forget_reads,
 first_pass.forget, action_outcomes.forget_events, action_effects.forget_events,
 run_record.forget_*, learning_loop.forget_* for the learning trail's links to messages and deleted facts). STORES lists what is kept; tests/test_kept_experience.py checks each delete
@@ -79,8 +80,10 @@ def _has(db, table):
 def forget_events(db, event_ids):
     """Messages that were deleted: their first-pass verdicts and the memory-use lines that a prompt read them go.
     Returns how many rows."""
-    from machine.store import action_effects, action_outcomes, first_pass  # machine/graph/core.py imports this module, and the store's modules import graph
+    from machine.store import action_effects, action_outcomes, first_pass, runtime_items  # machine/graph/core.py imports this module, and the store's modules import graph
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
+    if runtime_items.any_kept(db):
+        runtime_items.forget(db, run_record.given(db, ids))  # before the rows that say which starts were given them go
     kept = run_record.forget_events(db, ids)  # run_record.py: before the memory-use lines that say which starts read them go
     return (kept + first_pass.forget(db, ids) + memory_use.forget_reads(db, ['signal'], ids) + action_outcomes.forget_events(db, ids)
             + action_effects.forget_events(db, ids) + learning_loop.forget_events(db, ids))
@@ -206,7 +209,8 @@ def forget_messages(db, found):
     if not found:
         return {'calls': 0, 'evidence': 0, 'lines': 0}
     gone = quoting(db, found, _tied(db, set(found)))
-    return {**_forget_quoting(db, gone), 'lines': forget_events(db, set(found))}
+    done = _forget_quoting(db, gone)
+    return {'calls': done['calls'], 'evidence': done['evidence'], 'lines': forget_events(db, set(found))}
 
 
 def ties(db, found):
@@ -222,11 +226,11 @@ def forget_quoting(connect, found, tied, batch=200):
     of its own, which holds no write lock, and what it found goes `batch` rows per short write. Returns {'calls',
     'evidence'}: counts only."""
     if not found:
-        return {'calls': 0, 'evidence': 0}
+        return {'calls': 0, 'evidence': 0, 'items': 0}
     with connect() as db:  # SELECTs only: no write transaction begins, so every other writer goes on meanwhile
         gone = quoting(db, found, tied)
     done = {'calls': 0, 'evidence': 0}
-    for start in range(0, max(len(gone['calls']), len(gone['evidence'])), batch):
+    for start in range(0, max(map(len, gone.values())), batch):
         with connect() as db:
             part = _forget_quoting(db, {k: v[start:start + batch] for k, v in gone.items()})
         done = {k: done[k] + part[k] for k in done}
@@ -235,25 +239,27 @@ def forget_quoting(connect, found, tied, batch=200):
 
 def _forget_quoting(db, gone):
     import retention  # it imports this module
+    from machine.store import runtime_items
     preparation_state.forget_calls(db, rowids=gone['calls'])
-    return {'calls': len(gone['calls']),
+    return {'calls': len(gone['calls']), 'items': runtime_items.forget_rows(db, gone['items']),
             'evidence': retention.clear_evidence(db, gone['evidence']) if gone['evidence'] else 0}
 
 
 def quoting(db, found, tied):
     """The tool calls and run evidence of the jobs and runs in tied, or whose text names or carries one of these
-    messages (found: messages()): {'calls': rowids, 'evidence': rowids}. Reads only."""
+    messages (found: messages()): {'calls': rowids, 'evidence': rowids, 'items': rowids of our own engine's sessions}. Reads only."""
     event_ids, names = set(found), {n for f in found.values() for n in f['names']}
     prints = {p for f in found.values() for p in f['prints']}
     times = [f['since'] for f in found.values() if f['since']]
     first = min(times) if len(times) == len(found) else None  # one with no time: every row is read
-    gone = {'calls': [], 'evidence': []}
-    tables = (('calls', 'preparation_calls', 'job_id', 'params,result,error'), ('evidence', 'profile_runs', 'run_id', 'evidence'))
-    for name, table, key, columns in tables:
+    gone = {'calls': [], 'evidence': [], 'items': []}
+    tables = (('calls', 'preparation_calls', 'job_id', 'params,result,error', 'started_at'), ('evidence', 'profile_runs', 'run_id', 'evidence', 'started_at'),
+              ('items', 'runtime_items', 'run_id', 'item', 'at'))
+    for name, table, key, columns, began in tables:
         if not _has(db, table) or columns.split(',')[0] not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
             continue
         rest = []
-        for rowid, owner, started in db.execute(f'SELECT rowid,{key},started_at FROM {table}').fetchall():
+        for rowid, owner, started in db.execute(f'SELECT rowid,{key},{began} FROM {table}').fetchall():
             when = _when(started)
             if first is not None and when is not None and when < first:
                 continue  # it ran before any of them existed
@@ -272,6 +278,9 @@ def quoting(db, found, tied):
 
 def forget_facts(db, fact_ids):
     """Notes that were deleted: the memory-use lines that a prompt read them go. Returns how many."""
+    from machine.store import runtime_items
+    if runtime_items.any_kept(db):
+        runtime_items.forget(db, run_record.given(db, facts=fact_ids))
     return run_record.forget_facts(db, fact_ids) + memory_use.forget_reads(db, ['fact', 'rule'], fact_ids) + learning_loop.forget_facts(db, fact_ids)
 
 
@@ -292,6 +301,8 @@ def jobs(db, suggestion_ids):
 
 def forget_jobs(db, job_ids):
     """The tool calls of these Do it jobs go. Returns how many."""
+    from machine.store import runtime_items
+    runtime_items.forget(db, job_ids)
     return preparation_state.forget_calls(db, job_ids=job_ids) + run_record.forget_runs(db, job_ids)
 
 
@@ -300,6 +311,7 @@ def forget_mentions(db, about, cards=None):
     {suggestion_id: about} for to-dos about it, whose tool calls go on a looser test (a first name). The texts are
     sealed at rest, so they are read through this connection and tested here. Returns {'calls', 'evidence'}."""
     import retention  # it imports this module
+    from machine.store import runtime_items
     loose = {job: test for card, test in (cards or {}).items() for job in jobs(db, [card])}
     calls, evidence = [], []
     if _has(db, 'preparation_calls'):
@@ -314,6 +326,7 @@ def forget_mentions(db, about, cards=None):
     preparation_state.forget_calls(db, rowids=calls)
     if evidence:
         retention.clear_evidence(db, evidence)
+    runtime_items.forget_mentions(db, about, loose)
     return {'calls': len(calls), 'evidence': len(evidence), 'turns': run_record.forget_mentions(db, about, cards)}
 
 

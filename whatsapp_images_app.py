@@ -13,6 +13,7 @@ import message_seal
 import model_check
 import models
 import run_stamp
+import voice_input
 import whatsapp_images
 import whatsapp_voice
 from machine import openclaw_cli
@@ -368,7 +369,7 @@ class WhatsAppImagesApp:
         if not live:
             return False  # its message isn't stored (yet), went or is left out: the sweep decides
         event_id, row = live['id'], {**row, 'version': live['version']}
-        if through == 'openclaw' and run is openclaw_cli.try_run and not openclaw_cli.free():  # no download only to find the slot taken
+        if through == 'openclaw' and run is openclaw_cli.try_run and not openclaw_cli.free() and not voice_input.direct(self.config, picked=False):  # no download only to find the slot taken
             raise openclaw_cli.SlotBusy('openclaw', 0)
         folder, seen, length, size, text, run_id, attempt = whatsapp_voice.private_dir(self.config), {}, None, 0, None, None, None
         try:
