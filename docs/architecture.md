@@ -428,6 +428,11 @@ Each review prompt also gets up to five "Possibly slipped" lines of each kind:
 Anything already on a to-do is skipped. The `slipped` table records which review got each one; it's offered again only
 if that review didn't save within six hours. The review checks for an answer elsewhere before making a to-do.
 
+Who you have emailed, and when somebody first wrote to you, comes from `mail_met`: one row per address per mail
+(`machine/store/mail_met.py`). It is read from your messages a little at a time while nothing else runs. Until then a
+review reads what is left itself, so its answer is the same. A mail that goes takes its rows along, and the table can be
+made again from the messages at any time.
+
 ### Promises
 
 Reviews record every promise they find in a message, with `promise`, instead of making a to-do:
