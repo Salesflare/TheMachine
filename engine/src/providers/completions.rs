@@ -25,7 +25,7 @@ impl Format for Completions {
         format!("{}/chat/completions", self.route.base_url)
     }
 
-    fn headers(&self) -> Vec<(&str, String)> {
+    fn headers(&self, _: &Request) -> Vec<(&str, String)> {
         self.route.bearer()
     }
 

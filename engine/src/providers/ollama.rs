@@ -17,7 +17,7 @@ impl Format for Ollama {
         format!("{}/api/chat", self.route.base_url.trim_end_matches("/v1").trim_end_matches("/api"))
     }
 
-    fn headers(&self) -> Vec<(&str, String)> {
+    fn headers(&self, _: &Request) -> Vec<(&str, String)> {
         self.route.bearer()
     }
 
