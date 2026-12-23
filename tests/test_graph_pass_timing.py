@@ -24,6 +24,7 @@ class PassTiming(unittest.TestCase):
         self.assertIsNone(slow_build_line(quick))
         slow = {'took_ms': 11_000, 'passes_ms': {'setup': 500.0, 'identities': 2500.5, 'people': 8000.0, 'publish': 250.0}}
         self.assertEqual(slow_build_line(slow), 'graph build slow total_ms=11250 people=8000 identities=2500.5 setup=500 publish=250')
+        self.assertEqual(slow_build_line(slow, why='change'), 'graph build slow why=change total_ms=11250 people=8000 identities=2500.5 setup=500 publish=250')
         self.assertIsNone(slow_build_line(None))
         self.assertTrue(slow_build_line({'took_ms': GRAPH_SLOW_MS}))  # a summary without parts goes by its compute time
 
