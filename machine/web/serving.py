@@ -13,6 +13,7 @@ import dashboard_parts
 import locale_prefs
 from machine.config import PROXY_KEY_NAME, ROOT, proxy_key_path
 from machine.web import comments
+from machine import todo_states
 import portable
 
 
@@ -302,7 +303,8 @@ def dashboard_status(status):
     """api/status as the dashboard needs it: without what it never reads. A finished review's signal list (only its
     count shows, and checked_count has it), its session names, a card's dedupe key and saved pre-close state, a
     delivery's message bookkeeping (its row shows status, to-do, time and error), a card's next_action when next_actions
-    has it (the page reads next_actions first), and of a connector's sync state (a Slack one is tens of KB of cursors)
+    has it (the page reads next_actions first), settled promises (To-dos and the Calendar show the open ones), and of a
+    connector's sync state (a Slack one is tens of KB of cursors)
     all but what Connections reads, and the newest reviews only. A promise's bookkeeping (its row shows who, what, when
     and where it stands), a run's technical details unless it is blocked (only then shown), and the learnings shared
     with The Machine team (Settings, Activity reads them from api/activity). The status action
@@ -313,6 +315,9 @@ def dashboard_status(status):
                                   'deliveries': {'previous_message_ids', 'notification_message_id', 'last_notified_at',
                                                  'edit_retry_at', 'edit_failures', 'message_id', 'send_kind', 'reminder', 'pushed_at', 'shown_drafts'},
                                   'promises': {'note', 'account_id', 'area', 'event_id','created_at', 'updated_at', 'card_status'}}
+    if isinstance(status.get('promises'), list):  # the settled ones are only counted, but for one whose to-do is still open
+        shown = [p for p in status['promises'] if p.get('state', 'open') in ('open', 'card') or p.get('card_status') and p['card_status'] not in todo_states.CLOSED]
+        status.update(promises_settled=len(status['promises']) - len(shown), promises=shown)
     for name, keys in drop.items():
         if isinstance(status.get(name), list):
             status[name] = without(status[name], keys)
