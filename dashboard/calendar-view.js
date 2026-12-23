@@ -34,19 +34,19 @@ const calIn=(m,a,b)=>{const [s,e0]=calTimes(m);if(isNaN(s))return true;const e=i
 function calFetchSpan(mons,force){const busy=[],want=[];
  for(const mon of mons){const w=calWeeks.get(localDay(mon));if(w?.loading)busy.push(w.loading);else if(!calFresh(w,force))want.push(mon)}
  if(!want.length)return Promise.all(busy);
- const first=want[0],end=calAdd(want[want.length-1],7),was=new Map(want.map(mon=>[localDay(mon),calWeeks.get(localDay(mon))])),ours=()=>want.filter(mon=>calWeeks.get(localDay(mon))?.loading===loading);
+ const first=want[0],end=calAdd(want[want.length-1],7);
  const q='from='+encodeURIComponent(first.toISOString())+'&to='+encodeURIComponent(end.toISOString());
  // Each week read is kept on the device too (encrypted, like the cards), so the Calendar opens offline with what it had
  const loading=request('api/calendar?'+q).then(r=>{if(Array.isArray(r?.calendars))calCals=r.calendars;if(r&&'starts' in r)calStarts=r.starts?.day?r.starts:null;
    if(r?.checking)calCheckAgain();const all=Array.isArray(r?.meetings)?r.meetings:[],dated=Array.isArray(r?.notes)?r.notes:[];
-   for(const mon of ours()){const k=localDay(mon),meetings=want.length>1?all.filter(m=>calIn(m,mon,calAdd(mon,7))):all,notes=dated.filter(n=>n.starts<=localDay(calAdd(mon,6))&&n.ends>=k);
+   for(const mon of want){const k=localDay(mon);if(calWeeks.get(k)?.loading!==loading)continue;const meetings=want.length>1?all.filter(m=>calIn(m,mon,calAdd(mon,7))):all,notes=dated.filter(n=>n.starts<=localDay(calAdd(mon,6))&&n.ends>=k);
     calWeeks.set(k,{meetings,notes,failed:false,at:Date.now()});localCache.put('cal:'+k,{...r,meetings,notes})}})
-  .catch(async e=>{for(const mon of ours()){const k=localDay(mon),w=was.get(k);
-   if(e?.offline){const mine=w?.meetings&&!w.failed,hit=mine?null:await localCache.read('cal:'+k);
+  .catch(async e=>{for(const mon of want){const k=localDay(mon),w=calWeeks.get(k);if(w?.loading!==loading)continue;
+   if(e?.offline){const mine=w.meetings&&!w.failed,hit=mine?null:await localCache.read('cal:'+k);
     if(mine||hit){if(hit){if(Array.isArray(hit.value?.calendars)&&!calCals?.length)calCals=hit.value.calendars;if(hit.value?.starts?.day&&!calStarts)calStarts=hit.value.starts;staleMark(hit.at)}
-     calWeeks.set(k,{meetings:mine?w.meetings:Array.isArray(hit.value?.meetings)?hit.value.meetings:[],notes:mine?w.notes||[]:Array.isArray(hit.value?.notes)?hit.value.notes:[],failed:false,at:0});continue}}
-   calWeeks.set(k,{meetings:w?.meetings||[],notes:w?.notes||[],failed:true,at:Date.now()})}}).finally(calUnion);
- for(const [k,w] of was)calWeeks.set(k,{meetings:w?.meetings||null,notes:w?.notes||[],failed:!!w?.failed,at:w?.at||0,loading});
+     calWeeks.set(k,{meetings:mine?w.meetings:Array.isArray(hit.value?.meetings)?hit.value.meetings:[],notes:mine?w.notes:Array.isArray(hit.value?.notes)?hit.value.notes:[],failed:false,at:0});continue}}
+   calWeeks.set(k,{meetings:w.meetings||[],notes:w.notes,failed:true,at:Date.now()})}}).finally(calUnion);
+ for(const mon of want){const k=localDay(mon),w=calWeeks.get(k);calWeeks.set(k,{meetings:w?.meetings||null,notes:w?.notes||[],failed:!!w?.failed,at:w?.at||0,loading})}
  return Promise.all([...busy,loading])}
 // Mondays (sorted) in runs of next weeks, at most six to an ask
 function calRuns(mons){const out=[];for(const d of [...mons].sort((x,y)=>x-y)){const run=out[out.length-1];
