@@ -2,6 +2,7 @@
 layer; stacking a greeting over an idle loop once showed two robots' arms at the same time when the face replayed
 the greeting. Every robot image the face names exists."""
 from pathlib import Path
+import datetime
 import math
 import re
 import xml.etree.ElementTree as ET
@@ -57,29 +58,46 @@ class WatchFaceTest(unittest.TestCase):
         return {a.get('expression', 'wave'): [i.get('resource') for i in a.iter() if i.tag in ('Image', 'AnimatedImage')]
                 for c in group.iter('Condition') for a in c if a.tag != 'Expressions'}
 
-    def pose_at(self, month, day, hour, minute, weekday):
-        """The pose the face picks then, by its own expressions, read as Python."""
-        now = {'MONTH': month, 'DAY': day, 'HOUR_0_23': hour, 'MINUTE': minute, 'DAY_OF_WEEK': weekday}
-        def value(e):
-            e = e.strip()
-            depth, mark = 0, None
+    def pose_at(self, group, default):
+        """The face's own expressions as one function: (month, day, hour, minute, weekday) -> the pose the group shows then."""
+        def python(e):
+            depth, mark, nested = 0, None, 0
             for i, ch in enumerate(e):  # a ? b : c, the outermost one
                 depth += (ch == '(') - (ch == ')')
-                if ch == '?' and not depth and mark is None:
-                    mark = i
-                elif ch == ':' and not depth and mark is not None:
-                    return value(e[mark + 1:i]) if value(e[:mark]) else value(e[i + 1:])
-            if e.startswith('(') and '?' in e:
-                depth = 0
-                for i, ch in enumerate(e):
-                    depth += (ch == '(') - (ch == ')')
-                    if not depth:
-                        return eval(f'{value(e[1:i])!r} {e[i + 1:]}')  # noqa: S307 our own file
-            return eval(re.sub(r'\[(\w+)\]', lambda m: str(now[m[1]]), e).replace('&&', ' and ').replace('||', ' or '), {'floor': math.floor})
-        group = next(g for g in ET.fromstring(self.xml).iter('Group') if g.get('name') == 'needs_you')
-        hits = [e.get('name') for e in next(group.iter('Expressions')) if value(e.text)]
-        self.assertLessEqual(len(hits), 1)
-        return hits[0] if hits else 'wave'
+                if ch == '?' and not depth:
+                    mark, nested = (i if mark is None else mark), nested + 1
+                elif ch == ':' and not depth:
+                    nested -= 1
+                    if not nested:
+                        return f'({python(e[mark + 1:i])} if {python(e[:mark])} else {python(e[i + 1:])})'
+            out, i = '', 0
+            while i < len(e):  # and what stands between brackets
+                if e[i] == '(':
+                    depth, j = 1, i + 1
+                    while depth:
+                        depth, j = depth + (e[j] == '(') - (e[j] == ')'), j + 1
+                    out, i = out + f'({python(e[i + 1:j - 1])})', j
+                else:
+                    out, i = out + e[i], i + 1
+            return out
+        node = next(g for g in ET.fromstring(self.xml).iter('Group') if g.get('name') == group)
+        rules = [(e.get('name'), python(e.text)) for e in next(node.iter('Expressions'))]
+        code = '[' + ', '.join(f'({name!r}, {re.sub(r"\[(\w+)\]", r"\1", e).replace("&&", " and ").replace("||", " or ")})' for name, e in rules) + ']'
+        code = compile(code, group, 'eval')  # our own file
+        def at(month, day, hour, minute, weekday):
+            hits = [n for n, yes in eval(code, {'floor': math.floor, 'MONTH': month, 'DAY': day, 'HOUR_0_23': hour, 'MINUTE': minute, 'DAY_OF_WEEK': weekday}) if yes]  # noqa: S307
+            self.assertLessEqual(len(hits), 1)
+            return hits[0] if hits else default
+        return at
+
+    def day(self, group, default, date):
+        """The pose in each three minutes of a day and of the first hour of the next one, the same in all three."""
+        at, minutes = self.pose_at(group, default), []
+        for hour in range(25):
+            d = date + datetime.timedelta(days=hour // 24)
+            minutes += [at(d.month, d.day, hour % 24, m, d.isoweekday() % 7 + 1) for m in range(60)]
+        self.assertEqual(minutes, [p for p in minutes[::3] for _ in range(3)])
+        return minutes[::3]
 
     def test_always_on_keeps_the_pose_of_the_lit_robot(self):
         """At a look he stands exactly as he stood in always-on, and before any data came he does too."""
@@ -186,16 +204,36 @@ class WatchFaceTest(unittest.TestCase):
                 self.assertEqual(len(set(times)), 1)
                 self.assertLess(sum(times), 2600)
 
-    def test_each_occasion_has_its_own_poses(self):
-        """Another pose every ten minutes, out of the occasion's own, and every one of them gets its turn."""
-        at = lambda *when: [self.pose_at(*when[:2], when[2], m, when[3]) for m in (0, 9, 10, 20, 30)]
-        self.assertEqual(at(1, 6, 14, 4), ['wave', 'wave', 'read', 'wiggle', 'coffee'])  # any day
-        self.assertEqual(at(1, 6, 8, 4), ['coffee', 'coffee', 'stretch', 'read', 'coffee'])  # morning
-        self.assertEqual(at(1, 6, 23, 4), ['yawn', 'yawn', 'read', 'stretch', 'yawn'])  # late evening
-        self.assertEqual(at(1, 9, 14, 7), ['plant', 'plant', 'music', 'butterfly', 'plant'])  # weekend
-        self.assertEqual(at(12, 23, 8, 4), ['santa', 'santa', 'coffee', 'music', 'read'])  # Christmas comes before the morning
-        self.assertEqual(at(12, 31, 23, 5), ['party', 'party', 'wave', 'music', 'party'])  # and New Year before the late evening
-        self.assertEqual(at(1, 1, 2, 6)[0], 'party')
+    def test_a_new_pose_every_three_minutes(self):
+        """Through whole days, midnight included: never the same pose twice in a row, every pose of the moment gets its turn, by day
+        at least six different ones in any half hour, and always-on follows. 100036 kept one for ten minutes, out of
+        four: at every look in between he had his coffee."""
+        ordinary = {'wave', 'wiggle', 'coffee', 'read', 'stretch', 'music', 'plant'}
+        calm = {'read', 'stretch', 'music', 'plant', 'yawn'}
+        alike = {'wave', 'wiggle', 'stretch', 'yawn'}  # standing still, and in always-on, you hardly see a difference
+        seen = set()
+        for date, extra in (((2027, 1, 6), set()), ((2027, 1, 8), set()), ((2027, 1, 9), {'butterfly'}), ((2027, 1, 10), {'butterfly'}), ((2026, 12, 19), {'butterfly'}),
+                            ((2026, 12, 20), {'santa'}), ((2026, 12, 23), {'santa'}), ((2026, 12, 26), {'santa'}), ((2026, 12, 30), set()), ((2026, 12, 31), {'party'}), ((2027, 1, 1), {'party'})):
+            with self.subTest(date=date):
+                day = self.day('needs_you', 'wave', datetime.date(*date))
+                self.assertFalse([i for i in range(len(day) - 1) if day[i] == day[i + 1] or {day[i], day[i + 1]} <= alike])
+                self.assertEqual(set(day[5 * 20:22 * 20]), ordinary | extra)
+                self.assertGreaterEqual(min(len(set(day[i:i + 10])) for i in range(5 * 20, 22 * 20 - 9)), 6)
+                self.assertEqual(set(day[22 * 20:24 * 20]), ordinary | extra if extra == {'party'} else calm)
+                self.assertGreater(len({tuple(day[h * 20:h * 20 + 7]) for h in range(8, 20)}), 1)  # another order per hour
+                for block in range(20):  # who looks at the same minute each hour sees another one too
+                    at = [day[h * 20 + block] for h in range(8, 20)]
+                    self.assertLessEqual(max(map(at.count, at)), 6)
+                for group in ('ambient_calm', 'lit_no_data', 'ambient_no_data'):
+                    self.assertEqual(self.day(group, 'wave', datetime.date(*date)), day, group)
+                seen |= set(day)
+        self.assertEqual(len(seen), 11)
+
+    def test_a_new_working_pose_every_three_minutes(self):
+        day = self.day('needs_you_working', 'pose2', datetime.date(2027, 1, 6))
+        self.assertFalse([i for i in range(len(day) - 1) if day[i] == day[i + 1]])
+        self.assertEqual(set(day), {'pose0', 'pose1', 'pose2'})
+        self.assertEqual(self.day('ambient_calm_working', 'pose2', datetime.date(2027, 1, 6)), day)
 
     def test_each_clip_is_named_once(self):
         """The runtime keeps what it has shown for each place that names a clip: with a pose under every occasion it belonged to,
