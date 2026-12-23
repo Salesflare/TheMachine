@@ -229,6 +229,7 @@ def _ensure(db):
     stamps.watch(db, (*shared_graph_kept.WATCHED, 'team_mail'))
     stamps.watch_graph_who(db)
     stamps.watch_events_shared(db)
+    stamps.watch_mail_moved(db)
     stamps.watch_graph_shared(db)
 
 
@@ -3026,7 +3027,9 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
     def team_for(self, db, node_id, refs=False):
         """(entry, section) for one entity; section None when nothing of it is the team's own (only echoes)."""
         ensure(db)
-        entry = next((e for e in self.team_graph(db) if node_id in (e['local'], e['key'])), None)
+        # an organization's from the team's organizations alone: people are most of the records, and none of them is read then
+        kinds = (('org',),) if str(node_id).startswith(('org:', 'team:org:')) else ()
+        entry = next((e for e in self.team_graph(db, *kinds) if node_id in (e['local'], e['key'])), None)
         if not entry:
             return None, None
         section = self.team_section(db, entry, refs)
