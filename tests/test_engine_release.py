@@ -3,6 +3,7 @@ one that runs, an older release finds its own again, a failure leaves what there
 pinned one is not cut. Stand-in programs: small Python scripts that say what the engine says first."""
 import gzip
 import hashlib
+import http.client
 import json
 import os
 import subprocess
@@ -76,6 +77,17 @@ class EngineRelease(unittest.TestCase):
         self.assertEqual(self.install(program('one')), one)
         self.assertEqual(len(self.asked), 2)
 
+    def test_a_release_that_names_one_starts_no_other(self):
+        """Not downloaded: the work goes through OpenClaw, never to a program that was built here."""
+        config = {'database': str(self.home / 'events.sqlite')}
+        with mock.patch.object(release, 'computer', return_value=KEY), mock.patch.object(release, 'pin', return_value=self.pin(program('one'))):
+            named = host.program(config)
+        self.assertEqual((named.parent, named.exists()), (self.where, False))
+        with self.assertRaises(OSError):
+            host.Host([str(named)]).running()
+        with mock.patch.object(release, 'pin', return_value={'sha256': {}}):
+            self.assertEqual(host.program(config).parent.name, 'release')
+
     def test_only_the_one_before_is_kept(self):
         paths = []
         for n, name in enumerate(('one', 'two', 'three')):
@@ -85,13 +97,13 @@ class EngineRelease(unittest.TestCase):
 
     def test_the_installer_goes_on_without_it(self):
         lines = []
-        for error in (OSError('no network'), RuntimeError('does not start')):
+        for error in (OSError('no network'), RuntimeError('does not start'), http.client.IncompleteRead(b'half')):
             with mock.patch.object(release, 'install', side_effect=error):
                 self.assertFalse(release.installed(self.home, lines.append))
         with mock.patch.object(release, 'install', return_value=None):
             self.assertTrue(release.installed(self.home, lines.append))  # nothing pinned: nothing said
         self.assertIn('engine_release.installed(paths.data, say)', (ROOT / 'installer.py').read_text())
-        self.assertEqual(len(lines), 2)
+        self.assertEqual(len(lines), 3)
         self.assertIn('goes through OpenClaw', lines[0])
 
     def test_which_computers(self):

@@ -141,7 +141,7 @@ def secret(config, found, key):
 
 def stored(config, found, provider, names):
     """The owner's key for a provider OpenClaw knows itself: from its key store, or a variable when that has nothing for it.
-    '' with a sign-in there: then a key is never billed without the owner's choice."""
+    '' with a sign-in there, or with more than one key: then none is billed without the owner's choice, and OpenClaw knows which."""
     named = ((found.get('auth') or {}).get('profiles') or {}).values()
     kinds = {str(p.get('mode')) for p in named if isinstance(p, dict) and p.get('provider') == provider}
     kinds |= {kind for of, kind, _ in openclaw_side.profile_routes(config) if of == provider}
@@ -151,7 +151,8 @@ def stored(config, found, provider, names):
     if kinds != {'api_key'}:
         return ''
     try:
-        return next((k['key'] for k in openclaw_side.Side(config).read_api_keys() if k['provider'] == provider), '')
+        keys = {k['key'] for k in openclaw_side.Side(config).read_api_keys() if k['provider'] == provider}
+        return keys.pop() if len(keys) == 1 else ''
     except openclaw_side.OpenClawError:
         return ''
 

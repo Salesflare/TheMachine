@@ -6,6 +6,7 @@ import datetime as dt
 import http.server
 import json
 import os
+import queue
 import re
 import sqlite3
 import subprocess
@@ -472,6 +473,16 @@ class LoopTest(Base):
         runs.handle({'action': 'start', 'job_id': job, 'message': 'Again'})
         self.assertEqual(self.wait(runs, job)['status'], 'ok')
         self.assertEqual(len(fake.asked), 3)
+
+    def test_started_again_at_once(self):
+        """The same run, right after its `done` (it was told what is still open): never dropped."""
+        fake = FakeModel(*[[says('Done.')]] * 60)
+        self.addCleanup(fake.close)
+        told = {'route': {'base_url': fake.route.base_url, 'key': 'fake-key', 'model': 'm', 'window': 9000}, 'instructions': '', 'items': [], 'message': 'x', 'tools': []}
+        said, run = queue.SimpleQueue(), uuid.uuid4().hex
+        for _ in range(60):
+            self.engine.start(run, told, lambda line: line['type'] == 'done' and said.put(line['status']))
+            self.assertEqual(said.get(timeout=10), 'ok')
 
     def test_the_app_gone(self):
         """Its stdin closed: the engine ends at once, also with a call waiting for an answer."""
