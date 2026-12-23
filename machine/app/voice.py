@@ -191,7 +191,7 @@ class VoiceApp:
                 with self.store.connect() as db:
                     prefs = voice_input.prefs(db)
                     live = db.execute("SELECT 1 FROM review_runs WHERE status='ok' AND NOT COALESCE(window_hours,0) LIMIT 1").fetchone()
-                    busy = apart.running(db)
+                    busy = apart.running(db, self.config)
                 openai = self.voice_openai(True, wait=True)   # kept 10 minutes: OpenAI connected later switches Automatic to it
                 quiet = quiet + 1 if live and not busy and voice_input.idle() else 0
                 status = self.dictation.status(prefs['model'])

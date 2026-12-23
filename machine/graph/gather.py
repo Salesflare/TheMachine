@@ -1,5 +1,5 @@
 """What the passes of a Graph build work on, from the lists (machine/graph/lists.py) instead of from every message: the
-same names, keys and contact as read_identities and weigh_contact give, for everyone or for some people only."""
+same names, keys and contact as read_identities and weigh_contact give."""
 import collections
 import datetime as dt
 import json
@@ -8,7 +8,7 @@ import types
 
 from machine.graph import chat_proof, core as graph, fill, join_keys, lists, setup
 from machine.graph.identities import Rules, count_name
-from machine.graph.lists import ALONE, CHECKED, COMING, COUNTS, FIRST, HEADLINE, HIDDEN, LIVE, MAIL, MEETING, ONCE, SENDER, WORK_LIKE, WROTE
+from machine.graph.lists import HEADLINE, LIVE, MEETING, ONCE  # the other bits are in the SQL, as numbers
 from machine.graph.strength import PAIR_UNIT
 from machine.graph.units import FIXED, UNIT, day_age, fade_day, faded_days, units
 from machine import mail_senders
@@ -16,21 +16,9 @@ from machine import mail_senders
 ORDINAL = dt.date.fromordinal
 
 
-class Some:
-    """Rows of a list for everyone, or for these people's numbers only."""
-
-    def __init__(self, db, only):
-        self.db, self.only = db, only
-
-    def rows(self, columns, table, where='1', order=''):
-        """Each row as a tuple. columns, table, where and order are this module's own words, never a message's."""
-        cursor = self.db.cursor()
-        cursor.row_factory = None
-        if self.only is None:
-            yield from cursor.execute(f'SELECT {columns} FROM {table} t WHERE {where} {order}')
-            return
-        for chunk in lists.chunks(sorted(self.only)):
-            yield from cursor.execute(f'SELECT {columns} FROM json_each(?) w CROSS JOIN {table} t ON t.n=w.value WHERE {where} {order}', (json.dumps(chunk),))
+NAMED_ON_A_MESSAGE = ('SELECT DISTINCT event_id FROM graph_on WHERE n=? AND bits&1 AND name IN (SELECT value FROM json_each(?))')
+NAMED_IN_A_TALK = ("SELECT DISTINCT m.account||' '||m.talk FROM graph_on o JOIN graph_message m ON m.event_id=o.event_id WHERE o.n=? AND o.bits&1 "
+                   'AND o.name IN (SELECT value FROM json_each(?)) AND m.exact')
 
 
 class Keys(join_keys.Keys):
@@ -80,18 +68,18 @@ class Earliest:
 
     def get(self, identifier):
         n = self.found.number(identifier)
-        row = n is not None and self.found.db.execute(f'SELECT min(event_id) FROM graph_on WHERE n=? AND bits&{COUNTS}', (n,)).fetchone()
+        row = n is not None and self.found.db.execute('SELECT min(event_id) FROM graph_on WHERE n=? AND bits&1', (n,)).fetchone()
         return row and row[0] is not None and (row[0],) or None
 
 
 class Gathered:
     """One build's reader of the lists: core._build_in asks it what it asks of the messages otherwise."""
 
-    def __init__(self, db, only=None, every=False):
+    def __init__(self, db, every=False):
         self.every = every  # everyone's rows, not only those of what changed since the last build from the lists
-        self.db, self.only, self._on, self._labelled = db, only, {}, None
+        self.db, self._on, self._labelled = db, {}, None
         self.nodes, self.some_rows = None, False
-        self.read, self.past = db.execute(f'SELECT total(bits&{LIVE}!=0),total(bits&{LIVE}=0 AND event_id IN (SELECT event_id FROM graph_on WHERE bits&{COUNTS})) '
+        self.read, self.past = db.execute('SELECT total(bits&8!=0),total(bits&8=0 AND event_id IN (SELECT event_id FROM graph_on WHERE bits&1)) '
                                           'FROM graph_message').fetchone()
         self.read, self.past = int(self.read), int(self.past)
 
@@ -105,7 +93,7 @@ class Gathered:
         self.who, self.current, self.tz, self.owner = it.who, current, it.tz, owner
         if lists.state(db).get('with') != fill.made_with(db, it):
             raise graph.Outdated()  # an address of the owner's was found just now (setup.prepare): their messages count another way
-        self.some, self.cap = Some(db, self.only), units(graph.DAY_CAP)
+        self.cap = units(graph.DAY_CAP)
         self._identities(config)
         return (self.rules.kept, self.mailings, self.listed, self.rules.warmup, self.rules.gone, None, self.names, self.x_names, self.crm_names,
                 self.paying_names, self.said_orgs, self.appears, None, self.headlines, self.keys, self.senders, self.wrote, self.call_only)
@@ -113,11 +101,17 @@ class Gathered:
     def id(self, n):
         return self.who.text(n)
 
+    def plain(self, sql):
+        """Rows as tuples."""
+        cursor = self.db.cursor()
+        cursor.row_factory = None
+        return cursor.execute(sql)
+
     def _identities(self, config):
-        some, id_ = self.some, self.id
-        flags = {r[0]: r[1:] for r in some.rows('t.n,t.written,t.listed,t.list_id,t.headline,t.calls,t.signals,t.sender', 'graph_flags t'.split()[0])}
+        id_ = self.id
+        flags = {r[0]: r[1:] for r in self.plain('SELECT n,written,listed,list_id,headline,calls,signals,sender FROM graph_flags')}
         self.numbers = {n for n, f in flags.items() if f[4] or f[5]}  # on some message that counts
-        names = list(some.rows('t.n,t.name,t.c', 'graph_names_on'))
+        names = list(self.plain('SELECT n,name,c FROM graph_names_on'))
         self.who.read({*flags, *(r[1] for r in names)})
         self.known = {id_(n) for n in self.numbers} - {None}
         self.listed = {id_(n) for n, f in flags.items() if f[1]}
@@ -134,12 +128,12 @@ class Gathered:
             full = keys.carries(identifier, text)
             if full:
                 self.named[n][full].add(name)
-        for n, account, crm in some.rows('t.n,t.account,t.crm', 'graph_accounts'):
+        for n, account, crm in self.plain('SELECT n,account,crm FROM graph_accounts'):
             keys.seen(id_(n), 'work' if crm else keys.side_of_account.get(account or None))
         self._says()
         self.wrote = {}
-        for n, last, checked in some.rows(f'DISTINCT t.n,(SELECT max(o.at) FROM graph_on o WHERE o.n=t.n AND o.bits&{WROTE}),'
-                                          f'(SELECT max(o.at) FROM graph_on o WHERE o.n=t.n AND o.bits&{CHECKED})', 'graph_flags', 't.sender+t.written+t.signals>0'):
+        for n, last, checked in self.plain('SELECT t.n,(SELECT max(o.at) FROM graph_on o WHERE o.n=t.n AND o.bits&4096),'
+                                          '(SELECT max(o.at) FROM graph_on o WHERE o.n=t.n AND o.bits&8192) FROM graph_flags t WHERE t.sender+t.written+t.signals>0'):
             if last is not None:
                 self.wrote[id_(n)] = [lists.moment(last), None if checked is None else lists.moment(checked)]
         self._mailings()
@@ -162,7 +156,7 @@ class Gathered:
         self.mailings = mail_senders.Hidden(graph.FLOOR, lambda at: at.astimezone(self.tz).date(), lambda n: n,
                                             lambda days: faded_days(days, today, graph.HALF_LIFE['person'], math.inf))
         why_of = {v: k for k, v in lists.SAID.items()}
-        rows = list(self.some.rows('t.n,t.at,t.units,t.name,t.why', 'graph_on', f't.bits&{HIDDEN}', 'ORDER BY t.n,t.at'))
+        rows = list(self.plain('SELECT n,at,units,name,why FROM graph_on WHERE bits&16384 ORDER BY n,at'))
         self.who.read({r[0] for r in rows} | {r[3] for r in rows if r[3]})
         for n, at, unit, name, why in rows:
             self.mailings.add([(self.id(n), self.id(name).removeprefix('name:') if name else None, unit, None)], why_of[why], lists.moment(at))
@@ -175,36 +169,36 @@ class Gathered:
 
     def events_of(self, identifiers):
         return {r[0] for i in identifiers if (n := self.number(i)) is not None
-                for r in self.db.execute(f'SELECT event_id FROM graph_on WHERE n=? AND bits&{COUNTS}', (n,))}
+                for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&1', (n,))}
 
     def labelled_with(self, identifiers, labelled):
         """The messages with a project that are theirs, or in a conversation of theirs."""
         if self._labelled is None:  # once for everyone: {person's number: those messages}
             self._labelled, talks = collections.defaultdict(set), collections.defaultdict(set)
-            counted = f'EXISTS(SELECT 1 FROM graph_on o WHERE o.event_id=m.event_id AND o.bits&{COUNTS})'  # one with nobody on it (moved to Spam) says nothing of its conversation
-            for e, talk, account in self._message('m.event_id,m.talk,m.account', labelled, counted):
+            # one with nobody on it (moved to Spam) says nothing of its conversation
+            for e, talk, account in self._of('SELECT m.event_id,m.talk,m.account FROM json_each(?) w JOIN graph_message m ON m.event_id=w.value '
+                                             'WHERE EXISTS(SELECT 1 FROM graph_on o WHERE o.event_id=m.event_id AND o.bits&1)', labelled):
                 talks[talk, account].add(e)
             for (talk, account), events in talks.items():
                 for (n,) in self.db.execute('SELECT DISTINCT o.n FROM graph_message m JOIN graph_on o ON o.event_id=m.event_id WHERE m.talk=? AND m.account IS ? '
-                                            f'AND o.bits&{COUNTS}', (talk, account)):
+                                            'AND o.bits&1', (talk, account)):
                     self._labelled[n] |= events
         return set().union(*(self._labelled.get(self.number(i), ()) for i in identifiers))
 
     def named_together(self, full, group, thread):
         """The identities of group that carry this full name in one message (or, thread, one exact conversation)."""
         where = collections.defaultdict(set)
-        column = "m.account||' '||m.talk" if thread else 'o.event_id'
+        sql = NAMED_IN_A_TALK if thread else NAMED_ON_A_MESSAGE
         for identifier in group:
             n = self.number(identifier)
             names = json.dumps(sorted(self.named[n][full]))
-            for (key,) in self.db.execute(f'SELECT DISTINCT {column} FROM graph_on o JOIN graph_message m ON m.event_id=o.event_id WHERE o.n=? AND o.bits&{COUNTS} '
-                                          'AND o.name IN (SELECT value FROM json_each(?))' + (' AND m.exact' if thread else ''), (n, names)):
+            for (key,) in self.db.execute(sql, (n, names)):
                 where[key].add(identifier)
         return {frozenset(v) for v in where.values() if len(v) > 1}
 
     def mails(self, identifier, limit):
         """The latest signals an address wrote (signature_pairs)."""
-        return [r[0] for r in self.db.execute(f'SELECT event_id FROM graph_on WHERE n=? AND bits&{SENDER} ORDER BY at DESC,event_id DESC LIMIT ?',
+        return [r[0] for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&2048 ORDER BY at DESC,event_id DESC LIMIT ?',
                                               (self.senders[identifier], limit))]
 
     def chats(self):
@@ -213,7 +207,7 @@ class Gathered:
         for n in sorted(self.numbers):
             identifier = self.id(n)
             if identifier.split(':', 1)[0] in chat_proof.SPACES:
-                for at, event_id, role, bits in self.db.execute(f'SELECT at,event_id,role,bits FROM graph_on WHERE n=? AND bits&{FIRST} AND role IN (0,1)', (n,)):
+                for at, event_id, role, bits in self.db.execute('SELECT at,event_id,role,bits FROM graph_on WHERE n=? AND bits&4 AND role IN (0,1)', (n,)):
                     chats[identifier].append((lists.moment(at), event_id, role == 0))
                     if bits & HEADLINE:
                         latest[identifier] = event_id  # rows come by time
@@ -225,22 +219,22 @@ class Gathered:
         mail, meetings = {}, []
         for i in sorted(wanted):
             n = self.number(i)
-            row = self.db.execute(f'SELECT at FROM graph_on WHERE n=? AND bits&{COUNTS} AND bits&{MAIL} ORDER BY at LIMIT 1', (n,)).fetchone()
+            row = self.db.execute('SELECT at FROM graph_on WHERE n=? AND bits&1 AND bits&131072 ORDER BY at LIMIT 1', (n,)).fetchone()
             if row:
                 mail[i] = lists.moment(row[0])
-            for (event_id,) in self.db.execute(f'SELECT DISTINCT event_id FROM graph_on WHERE n=? AND bits&{COUNTS} AND bits&{ALONE} AND role=2', (n,)):
+            for (event_id,) in self.db.execute('SELECT DISTINCT event_id FROM graph_on WHERE n=? AND bits&1 AND bits&524288 AND role=2', (n,)):
                 if [x for x, role in self.on(event_id) if role == 2 and x.rsplit('@', 1)[-1] not in own_domains] == [i]:
                     meetings.append((i, event_id))
         found = self._metadata(e for _, e in meetings)
         return mail, [(i, e, found[e].get('created'), found[e].get('updated')) for i, e in meetings if e in found]
 
     def met_before(self, identifier, before):
-        return self.db.execute(f'SELECT 1 FROM graph_on WHERE n=? AND at<? AND role=2 AND bits&{COUNTS} LIMIT 1',
+        return self.db.execute('SELECT 1 FROM graph_on WHERE n=? AND at<? AND role=2 AND bits&1 LIMIT 1',
                                (self.number(identifier), lists.micros(before))).fetchone() is not None
 
     def between(self, start, end):
-        rows = self.db.execute(f'SELECT DISTINCT o.n FROM graph_message m JOIN graph_on o ON o.event_id=m.event_id WHERE m.at BETWEEN ? AND ? '
-                               f'AND o.bits&{COUNTS} AND o.role!=3', (lists.micros(start), lists.micros(end))).fetchall()
+        rows = self.db.execute('SELECT DISTINCT o.n FROM graph_message m JOIN graph_on o ON o.event_id=m.event_id WHERE m.at BETWEEN ? AND ? '
+                               'AND o.bits&1 AND o.role!=3', (lists.micros(start), lists.micros(end))).fetchall()
         self.who.read({r[0] for r in rows})
         return [self.id(r[0]) for r in rows]
 
@@ -271,40 +265,41 @@ class Gathered:
         out = {}
         for chunk in lists.chunks(sorted(events)):
             out.update((e, graph.parse_time(at)) for e, at in self.db.execute(
-                f'SELECT m.event_id,e.occurred_at FROM json_each(?) w JOIN graph_message m ON m.event_id=w.value AND (m.bits&{LIVE} OR ?) JOIN events e ON e.id=m.event_id',
+                'SELECT m.event_id,e.occurred_at FROM json_each(?) w JOIN graph_message m ON m.event_id=w.value AND (m.bits&8 OR ?) JOIN events e ON e.id=m.event_id',
                 (json.dumps(chunk), not live)))
         return out
 
-    def _message(self, columns, events, where='1'):
+    def _of(self, sql, events):
+        """The rows of these messages; sql reads their ids from json_each(?)."""
         for chunk in lists.chunks(sorted(events)):
-            yield from self.db.execute(f'SELECT {columns} FROM json_each(?) w JOIN graph_message m ON m.event_id=w.value WHERE {where}', (json.dumps(chunk),))
+            yield from self.db.execute(sql, (json.dumps(chunk),))
 
     def accounts(self, events):
         self.fetch(events)
-        return {e: account for e, account in self._message('m.event_id,m.account', events) if self._on.get(e)}
+        return {e: account for e, account in self._of('SELECT m.event_id,m.account FROM json_each(?) w JOIN graph_message m ON m.event_id=w.value', events) if self._on.get(e)}
 
     def talks(self, labelled):
         out = []
-        for talk, account in {(r[0], r[1]) for r in self._message('m.talk,m.account', labelled, f'm.bits&{LIVE}')}:
+        for talk, account in {(r[0], r[1]) for r in self._of('SELECT m.talk,m.account FROM json_each(?) w JOIN graph_message m ON m.event_id=w.value WHERE m.bits&8', labelled)}:
             out.append([(lists.moment(at), e, bool(exact)) for at, e, exact in self.db.execute(
-                f'SELECT at,event_id,exact FROM graph_message WHERE talk=? AND account IS ? AND bits&{LIVE}', (talk, account))])
+                'SELECT at,event_id,exact FROM graph_message WHERE talk=? AND account IS ? AND bits&8', (talk, account))])
         return out
 
     def signals_only(self, events):
         self.fetch(events)
-        return [r[0] for r in self._message('m.event_id', events, f'm.bits&{LIVE}') if self._on.get(r[0])]
+        return [r[0] for r in self._of('SELECT m.event_id FROM json_each(?) w JOIN graph_message m ON m.event_id=w.value WHERE m.bits&8', events) if self._on.get(r[0])]
 
     def with_any(self, people, until):
         out = set()
         for n, node in self.node_of.items():
             if node in people:
-                out |= {r[0] for r in self.db.execute(f'SELECT event_id FROM graph_on WHERE n=? AND bits&{COUNTS} AND bits&{LIVE} AND NOT bits&{MEETING} AND at<=?',
+                out |= {r[0] for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&1 AND bits&8 AND NOT bits&262144 AND at<=?',
                                                       (n, lists.micros(until)))}
         self.fetch(out)
         return sorted(out)
 
     def recent(self, kinds, since, until):
-        rows = self.db.execute(f'SELECT event_id,talk,account,exact,bits,at FROM graph_message WHERE at BETWEEN ? AND ? AND bits&{LIVE} AND bits&{WORK_LIKE}',
+        rows = self.db.execute('SELECT event_id,talk,account,exact,bits,at FROM graph_message WHERE at BETWEEN ? AND ? AND bits&8 AND bits&1048576',
                                (lists.micros(since), lists.micros(until))).fetchall()
         self.fetch({r[0] for r in rows})
         return [(e, (account, talk) if exact else None, bool(bits & MEETING), lists.moment(at), any(role in (0, 2) for _, role in self._on[e]))
@@ -313,7 +308,7 @@ class Gathered:
     def in_talks(self, sides):
         """(person, conversation) for who was in contact in these conversations."""
         marks = {self.who.mark(thread): thread for thread in sides}
-        for n, talk in self.some.rows('t.n,t.talk', 'graph_talks'):
+        for n, talk in self.plain('SELECT n,talk FROM graph_talks'):
             if talk in marks and n in self.node_of:
                 yield self.node_of[n], marks[talk]
 
@@ -323,7 +318,7 @@ class Gathered:
             n = self.number(i)
             if n is not None:
                 out |= {r[0] for r in self.db.execute(
-                    f'SELECT DISTINCT p.n FROM graph_on o JOIN graph_on p ON p.event_id=o.event_id AND p.bits&{COUNTS} WHERE o.n=? AND o.bits&{COUNTS} AND o.bits&{LIVE}', (n,))}
+                    'SELECT DISTINCT p.n FROM graph_on o JOIN graph_on p ON p.event_id=o.event_id AND p.bits&1 WHERE o.n=? AND o.bits&1 AND o.bits&8', (n,))}
         self.who.read(out)
         return {self.union.find(self.id(n)) for n in out} - {node}
 
@@ -333,7 +328,7 @@ class Gathered:
         for chunk in lists.chunks(want):
             for e in chunk:
                 self._on[e] = []
-            for e, n, role in self.db.execute(f'SELECT event_id,n,role FROM graph_on WHERE event_id IN (SELECT value FROM json_each(?)) AND bits&{COUNTS} '
+            for e, n, role in self.db.execute('SELECT event_id,n,role FROM graph_on WHERE event_id IN (SELECT value FROM json_each(?)) AND bits&1 '
                                               'ORDER BY event_id,seq', (json.dumps(chunk),)):
                 self._on[e].append((n, role))
         self.who.read({n for e in want for n, _ in self._on[e]})
@@ -366,8 +361,8 @@ class Gathered:
             if f is None:
                 f = faded[day] = graph.fade(1.0, day_age(today, dates[day]), graph.HALF_LIFE['person'])
             return round(min(self.cap, n) / UNIT * f * FIXED)
-        for n, day, unit, live, o, t, m, s, lo, lt, lm, dated, sig, hist in self.some.rows(
-                't.n,' + ','.join('t.' + c for c in ('day', *lists.DAYS)), 'graph_days'):
+        for n, day, unit, live, o, t, m, s, lo, lt, lm, dated, sig, hist in self.plain(
+                'SELECT n,day,units,live,owner,them,met,seen,live_owner,live_them,live_met,dated,signals,history FROM graph_days'):
             node = node_of.get(n)
             if node is None:
                 continue
@@ -396,11 +391,11 @@ class Gathered:
         for sums, store in ((total, out.strength), (live_total, out.live)):
             for node in sorted(sums):
                 store[node] = sums[node] / FIXED
-        for n, account in self.some.rows('t.n,t.account', 'graph_accounts', 't.past>0'):
+        for n, account in self.plain('SELECT n,account FROM graph_accounts WHERE past>0'):
             if n in node_of:
                 out.accounts[node_of[n]].add(account or None)
-        coming = self.db.execute(f'SELECT o.n,o.at,o.event_id,o.role,o.bits FROM graph_message m JOIN graph_on o ON o.event_id=m.event_id '
-                                 f'WHERE m.bits&{COMING} AND o.bits&{COUNTS}').fetchall()
+        coming = self.db.execute('SELECT o.n,o.at,o.event_id,o.role,o.bits FROM graph_message m CROSS JOIN graph_on o ON o.event_id=m.event_id '
+                                 'WHERE m.bits&16 AND o.bits&1').fetchall()
         for n, at, event_id, role, bits in coming:
             node = node_of.get(n)
             if node is None:
@@ -425,7 +420,7 @@ class Gathered:
         self.root = {n: ns[0] for ns in (sorted(v) for v in group.values()) for n in ns}
         moved = [n for n, root in self.root.items() if self.it.root(n) != root]
         moved_events = {r[0] for chunk in lists.chunks(moved) for r in self.db.execute(
-            f'SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&{COUNTS}', (json.dumps(chunk),))}
+            'SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&1', (json.dumps(chunk),))}
         change = collections.Counter()
         self.it.pairs(moved_events, self.it.root, -1, change)
         self.it.pairs(moved_events, lambda n: self.root.get(n, n), 1, change)
@@ -471,7 +466,7 @@ class Gathered:
             return
         self.db.execute('INSERT INTO temp.changed_events SELECT event_id FROM graph_due')
         for chunk in lists.chunks([n for n in {*self.node_of, *had} if had.get(n, (n, 0))[1] != self.nodes.get(n, 0)]):
-            self.db.execute(f'INSERT OR IGNORE INTO temp.changed_events SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&{COUNTS}',
+            self.db.execute('INSERT OR IGNORE INTO temp.changed_events SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&1',
                             (json.dumps(chunk),))
 
     def published(self, db):
@@ -485,8 +480,8 @@ class Gathered:
             self._changed(kept)
         last, on = None, {}
         for event_id, n, role, at in self.db.execute(
-                f'SELECT o.event_id,o.n,o.role,e.occurred_at FROM temp.changed_events c CROSS JOIN graph_on o ON o.event_id=c.event_id JOIN events e ON e.id=o.event_id '
-                f'WHERE o.bits&{COUNTS} AND (o.bits&{LIVE}!=0)=? ORDER BY c.event_id', (int(live),)):
+                'SELECT o.event_id,o.n,o.role,e.occurred_at FROM temp.changed_events c CROSS JOIN graph_on o ON o.event_id=c.event_id JOIN events e ON e.id=o.event_id '
+                'WHERE o.bits&1 AND (o.bits&8!=0)=? ORDER BY c.event_id', (int(live),)):
             if event_id != last:
                 yield from ((node, last, when, 0, direct) for node, direct in on.items())
                 last, on, when = event_id, {}, graph.parse_time(at).isoformat()
@@ -497,8 +492,8 @@ class Gathered:
 
     def _distinct(self, group):
         ns = json.dumps(sorted(n for n in (self.number(i) for i in group) if n is not None))
-        row = self.db.execute(f'SELECT count(DISTINCT CASE WHEN bits&{LIVE} THEN event_id END),count(DISTINCT CASE WHEN NOT bits&{LIVE} THEN event_id END) '
-                              f'FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&{COUNTS}', (ns,)).fetchone()
+        row = self.db.execute('SELECT count(DISTINCT CASE WHEN bits&8 THEN event_id END),count(DISTINCT CASE WHEN NOT bits&8 THEN event_id END) '
+                              'FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&1', (ns,)).fetchone()
         return row[0], row[1]
 
     def first_seen(self, nodes):
@@ -507,7 +502,7 @@ class Gathered:
         for node in nodes:
             for i in self.union.members.get(node, (node,)):
                 n = self.number(i)
-                row = n is not None and self.db.execute(f'SELECT at FROM graph_on WHERE n=? AND bits&{COUNTS} ORDER BY at LIMIT 1', (n,)).fetchone()
+                row = n is not None and self.db.execute('SELECT at FROM graph_on WHERE n=? AND bits&1 ORDER BY at LIMIT 1', (n,)).fetchone()
                 if row and (node not in out or row[0] < out[node]):
                     out[node] = row[0]
         return {node: lists.moment(at) for node, at in out.items()}
