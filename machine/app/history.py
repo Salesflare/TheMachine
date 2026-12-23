@@ -277,10 +277,10 @@ class HistoryApp:
         if db.execute("SELECT 1 FROM milestones WHERE name='first_dig_done'").fetchone():
             return False
         current = current or dt.datetime.fromisoformat(now())
-        first = db.execute("SELECT min(at) FROM sync_activity WHERE status='success'").fetchone()[0]
-        return bool(not first or db.execute('SELECT 1 FROM review_runs WHERE preview=1 AND auto=1 AND status IN '
-                                            "('starting','running','recovering') LIMIT 1").fetchone()
-                    or dt.datetime.fromisoformat(first) > current - FIRST_LOOK_GRACE)
+        # any read from before then will do, and the first row is one: the earliest took going through every read there was
+        before = (current - FIRST_LOOK_GRACE).astimezone(dt.timezone.utc).isoformat()
+        return not db.execute("SELECT 1 FROM sync_activity WHERE status='success' AND at<=? LIMIT 1", (before,)).fetchone() or bool(
+            db.execute("SELECT 1 FROM review_runs WHERE preview=1 AND auto=1 AND status IN ('starting','running','recovering') LIMIT 1").fetchone())
 
     def history_hold(self, current=None):
         """What holds back every kind of history work (the backfill, a Graph pass over history, history embeddings),
