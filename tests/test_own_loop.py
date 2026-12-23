@@ -127,7 +127,7 @@ class Base(unittest.TestCase):
             'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': fake.route.base_url, 'models': [{'id': 'fake-model', 'contextWindow': 40_000}],
                                                   'apiKey': {'source': 'file', 'provider': 'k', 'id': 'value'}}}}}))
         (self.folder / 'USER.md').write_text('Robin likes short mails.')
-        return types.SimpleNamespace(config={'own_loop': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder), **config},
+        return types.SimpleNamespace(config={'own_loop': True, 'own_loop_browser': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder), **config},
                                      store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), action=self.act)
 
     def wait(self, runs, job=None):

@@ -85,6 +85,9 @@ def engine(config, lean=False):
             for setting in kept_from(config, way, kind, lean)}
     if any(owner_settings.of(config, way).search == 'provider' for way in ways.values() if way):
         out.append('Web searches go through a search provider that is set up in OpenClaw.')
+    if owner_settings.NO_BROWSER in kept:
+        kept.discard(owner_settings.NO_BROWSER)
+        out.append('The Machine’s own engine doesn’t work in a browser yet (own_loop_browser).')
     if kept:  # as the runner decides for each run (Runner.takes)
         out.append('Your OpenClaw settings have something the own engine doesn’t follow yet: ' + ', '.join(sorted(kept)) + '.')
     return out

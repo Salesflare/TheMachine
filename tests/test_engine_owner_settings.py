@@ -11,6 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine.engine import tools  # noqa: E402
+from machine.engine.kinds import KINDS  # noqa: E402
 from machine.engine.tools import mcp_settings, memory, owner_settings  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
 
@@ -19,12 +20,12 @@ FILES, SHELL, WEB = {'read', 'ls', 'write', 'edit'}, {'exec', 'process'}, {'web_
 
 
 class OwnerSettings(Case):
-    def of(self, found, openclaw='/nowhere/openclaw'):
+    def of(self, found, openclaw='/nowhere/openclaw', browser=True):
         folder = Path(self.home, '.openclaw')
         folder.mkdir(exist_ok=True)
         (folder / '.env').write_text('BRAVE_API_KEY=made-up\n')  # web_search is there only with someone to do it: test_engine_search.py
         (folder / 'openclaw.json').write_text(found if isinstance(found, str) else json.dumps(found))
-        return owner_settings.of({'openclaw': openclaw})
+        return owner_settings.of({'openclaw': openclaw, 'own_loop_browser': browser})
 
     def off(self, found):
         said = self.of(found)
@@ -100,6 +101,17 @@ class OwnerSettings(Case):
         for wrong in ({'maxRedirects': 'x'}, {'maxResponseBytes': True}, {'timeoutSeconds': 0}):  # not a limit we can keep to
             said = self.of({'tools': {'web': {'fetch': wrong}}})
             self.assertTrue(said.keeps(['web_fetch']) and said.off('web_fetch') and not said.keeps(['exec']), wrong)
+
+    def test_our_browser_waits_for_its_own_switch(self):
+        """own_loop_browser is off: a to-do that needs a browser is handed to OpenClaw, a routine runs there whole, and a review is ours."""
+        for on in (None, False, 'yes'):
+            said = self.of({'gateway': {'auth': {'token': 'made-up'}}}, sys.executable, on)
+            do = {t['name']: t['description'] for t in tools.tools_for(KINDS['preparation'], said)}
+            self.assertNotIn('browser', do, on)
+            self.assertIn('work in a browser', do['hand_over'])
+            self.assertEqual([said.keeps(KINDS[kind].tools) for kind in ('preparation', 'review', 'profile', 'routine')], [[], [], [], [owner_settings.NO_BROWSER]])
+            self.assertEqual(self.of({'gateway': {'auth': {'token': 'made-up'}}}, browser=on).keeps(KINDS['preparation'].tools), [owner_settings.NO_BROWSER])  # nobody to hand it to
+        self.assertIn('browser', {t['name'] for t in tools.tools_for(KINDS['preparation'], self.of({'gateway': {'auth': {'token': 'made-up'}}}, sys.executable))})
 
     def test_everything_reads_the_same_settings(self):
         """The file may be named in the app's settings, in the environment, or lie in OpenClaw's state folder."""

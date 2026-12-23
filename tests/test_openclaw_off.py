@@ -46,7 +46,7 @@ class Here(unittest.TestCase):
                          'models': {'providers': {'included': {'baseUrl': 'https://ai.example.com/v1', 'api': 'openai-responses', 'apiKey': 'made-up',
                                                                'models': [{'id': 'gpt-6-luna'}]}}}}
         self.config = {'database': str(self.folder / 'assistant.sqlite'), 'openclaw_config': str(self.folder / 'openclaw.json'),
-                       'openclaw_state': str(self.folder / 'state' / 'openclaw.sqlite'), 'own_loop': True, 'own_loop_kinds': KINDS, 'accounts': []}
+                       'openclaw_state': str(self.folder / 'state' / 'openclaw.sqlite'), 'own_loop': True, 'own_loop_browser': True, 'own_loop_kinds': KINDS, 'accounts': []}
         self.write_settings()
         (self.folder / 'skills-catalog.json').write_text('{"skills": []}')
         with contextlib.closing(sqlite3.connect(self.config['database'])) as db, db:
@@ -88,6 +88,10 @@ class Needs(Here):
             with self.subTest(name):
                 self.config['own_loop_kinds'] = [k for k in KINDS if k != name]
                 self.one(words)
+
+    def test_our_browser_is_not_switched_on(self):
+        self.config['own_loop_browser'] = False
+        self.assertEqual(openclaw_switch.needs(self.config), ['The Machine’s own engine doesn’t work in a browser yet (own_loop_browser).'])
 
     def test_a_kind_that_is_not_built(self):
         with mock.patch.dict(kinds.KINDS):

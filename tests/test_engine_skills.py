@@ -179,7 +179,7 @@ class Skills(Case):
         preparation = kinds.KINDS['preparation']
         self.openclaw({'gateway': {'auth': {'token': 'made-up'}}})  # its setup writes one: without it nobody can ask who has the browser
         for off, kept in ((None, True), (False, True), ('', True), (True, False), ('lean', False)):
-            self.config['openclaw_off'] = off
+            self.config.update(openclaw_off=off, own_loop_browser=True)
             found = self.of()
             self.assertEqual((bool(found.keeps(preparation.tools)), found.skills), (kept, ''), off)
         # The Machine's own don't come from that list: the app names them in the to-do's message, and `read` opens them
