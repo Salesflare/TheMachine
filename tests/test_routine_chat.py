@@ -14,8 +14,7 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 import recurring
-from machine.engine.tools import policy
-from machine.routines import openclaw_jobs
+from machine.engine.tools import openclaw_jobs, policy
 from machine.owner_error import OwnerError
 from machine.routines import asked
 from machine.routines import core as rt

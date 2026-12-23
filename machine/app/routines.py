@@ -39,6 +39,7 @@ from machine.app import passkey_notice, start_message
 from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
 from machine.config import WORKSPACE
+from machine.engine.tools import openclaw_jobs
 from machine.faults import loop_failed
 from machine.prompts import bias
 from machine.text import encoded
@@ -870,7 +871,7 @@ class RoutinesApp:
         done, made = routines.sorted_origins(db, skipped=False), 0
         for job in routine_imports.jobs(self.config, now.date(), self.routines_tz(), own=True):
             origin = 'openclaw:' + job['id']
-            todo = origin not in done and routine_asks.job_todo(db, job['id'])
+            todo = origin not in done and routine_asks.job_todo(db, job['id'], openclaw_jobs.adds)
             if todo:
                 routines.unskip(db, origin)
                 card = db.execute('SELECT * FROM suggestions WHERE id=?', (todo,)).fetchone()

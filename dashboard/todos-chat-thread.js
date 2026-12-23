@@ -269,7 +269,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
   else if(i.kind==='learned')push(i,chatLearned(i));
   else if(i.kind==='fixed')lazyIn('ask')?push(i,chatFixed(i)):lazyRun('ask',paintChat);
   else if(i.kind==='recipe')push(i,lazyIn('recipe')?chatRecipe(i):(lazyRun('recipe',paintChat),''));
-  else if(i.kind==='routine'){const ready=lazyIn('routines')&&lazyIn('chatroutine');if(ready)push(i,chatRoutine(i));else{lazyRun('routines',paintChat);lazyRun('chatroutine',paintChat)}}
+  else if(i.kind==='routine'){const ready=lazyIn('routines')&&lazyIn('routinetodos');if(ready)push(i,chatRoutine(i));else{lazyRun('routines',paintChat);lazyRun('routinetodos',paintChat)}}
   else if(i.kind==='rc')push(i,i.html);
   else if(i.kind==='you'){const to=i.to||'',via=i.private_context,label=via||(to&&to!==lastTo?'to '+to:'');lastTo=to;
    push(i,html`<div class="chat-msg you">${label?html`<div class="chat-to">${label}</div>`:''}${chatAttHTML(i.files)}${via&&i.files?.length?html`<button type="button" class="link" data-private-remove="${i.files[0].id}">Remove file</button>`:''}${i.text?html`<div class="bubble${via?' chat-context':''}" translate="no">${via?i.text:chatMarkdown(i.text)}</div>`:''}${tm(i.at)}</div>`)}

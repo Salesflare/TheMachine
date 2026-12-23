@@ -12,7 +12,6 @@ Tables (this module owns them): routine_asks."""
 import json
 import re
 
-from machine.routines import openclaw_jobs
 
 DID = ('added', 'changed', 'paused', 'resumed', 'stopped', 'running')
 RESULT_CHARS = 1500  # of the to-do's result in a run
@@ -52,16 +51,16 @@ def by_chat(row):
     return row['origin'] == 'chat' or bool(row['todo'])
 
 
-def job_todo(db, job_id):
+def job_todo(db, job_id, adds):
     """The to-do whose run made this OpenClaw job (a cron call of its own that answered with the job's id), or None: a job
-    someone made themselves is in no run's calls."""
+    someone made themselves is in no run's calls. adds: engine/tools/openclaw_jobs.adds."""
     for r in db.execute("SELECT c.tool,c.params,p.suggestion_id FROM preparation_calls c JOIN preparation_runs p ON p.job_id=c.job_id "
                         'WHERE c.error IS NULL AND instr(c.result,?)>0 ORDER BY c.started_at', (str(job_id),)):
         try:
             params = json.loads(r['params'])
         except ValueError:
             continue
-        if openclaw_jobs.adds(r['tool'], params if isinstance(params, dict) else {}):
+        if adds(r['tool'], params if isinstance(params, dict) else {}):
             return r['suggestion_id']
     return None
 

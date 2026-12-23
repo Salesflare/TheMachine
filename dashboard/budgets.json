@@ -136,10 +136,9 @@
     "ibfresh": 1550,
     "iblink": 1350,
     "ibmove": 600,
-    "routines": 12600,
+    "routines": 12800,
     "rtmore": 2045,
-    "routinetodos": 5700,
-    "chatroutine": 1500,
+    "routinetodos": 6100,
     "secondhand": 1800,
     "sendlater": 1500,
     "redo": 1250,
@@ -161,7 +160,7 @@
     "talk": 21200,
     "voice": 5700,
     "practice": 3150,
-    "whatsnew": 6780,
+    "whatsnew": 6840,
     "trynext": 2150
   },
   "apps": {

@@ -296,7 +296,7 @@ function journalValue(value:any) {
 
 // A call that makes a new OpenClaw scheduled job: the cron tool (automations) with add, or its command in a shell. A to-do's
 // run never makes one: what the owner asks to repeat becomes a routine of the app's own. Same rule as
-// machine/routines/openclaw_jobs.py; reading, changing or removing a job someone made is no business of this.
+// machine/engine/tools/openclaw_jobs.py; reading, changing or removing a job someone made is no business of this.
 const JOB_TOOLS = new Set(['cron', 'automations']);
 const JOB_REFUSAL = 'Nothing is scheduled. Not an OpenClaw job: use assistant_signals routines with do: add (when, what, who), so it shows on the Routines page and on this to-do, and its drafts come as a to-do to send. To do this same to-do once more later, save outcome:\'snoozed\' with snooze_until and recheck:true.';
 const jobAdds = (verb: any) => typeof verb === 'string' && ['add', 'create'].includes(verb.toLowerCase());

@@ -10,8 +10,7 @@ from dataclasses import dataclass, field
 
 import run_record
 from machine import key_files
-from machine.routines import openclaw_jobs
-from machine.engine.tools import addresses, js, shell
+from machine.engine.tools import addresses, js, openclaw_jobs, shell
 
 SIGNALS = 'assistant_signals'
 READ_TOOLS = frozenset((SIGNALS, 'memory_search', 'memory_get', 'read', 'file_fetch', 'dir_list', 'dir_fetch', 'ls'))
