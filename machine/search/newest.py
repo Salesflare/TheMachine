@@ -80,17 +80,17 @@ def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=Fal
     LOOKED messages one query sorts all of that kind, which reads every message of the accounts."""
     way = 'ASC' if oldest else 'DESC'
     bounds = (' AND occurred_at>=?' if after else '') + (' AND occurred_at<?' if before else '')
-    args, wanted = [v for v in (after, before) if v], json.dumps(list(kinds))
+    args = [v for v in (after, before) if v]
     walks = [db.execute(f'SELECT occurred_at,id FROM events WHERE account_id=?{bounds} ORDER BY occurred_at {way},id {way}', (a, *args))
              for a in dict.fromkeys(accounts)]
     walk = heapq.merge(*(map(tuple, w) for w in walks), reverse=not oldest)
-    held = 'deleted=0 AND kind IN (SELECT value FROM json_each(?))'
+    held = f"deleted=0 AND kind IN ({','.join('?' * len(kinds))})"
     found, walked, size = [], 0, STRETCH
     while len(found) < limit and (stretch := [i for _, i in itertools.islice(walk, size)]):
         if walked >= LOOKED:
-            return [r[0] for r in db.execute(f'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND {held}{bounds} '
-                                             f'ORDER BY occurred_at {way},id {way} LIMIT ?', (json.dumps(list(accounts)), wanted, *args, limit))]
-        keep = {r[0] for r in db.execute(f'SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND {held}', (json.dumps(stretch), wanted))}
+            return [r[0] for r in db.execute(f"SELECT id FROM events WHERE account_id IN ({','.join('?' * len(accounts))}) AND {held}{bounds} "
+                                             f'ORDER BY occurred_at {way},id {way} LIMIT ?', (*accounts, *kinds, *args, limit))]
+        keep = {r[0] for r in db.execute(f'SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND {held}', (json.dumps(stretch), *kinds))}
         found += [i for i in stretch if i in keep]
         size, walked = min(size * 2, STRETCH_MOST), walked + len(stretch)
     return found[:limit]
