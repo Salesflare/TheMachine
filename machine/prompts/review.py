@@ -111,7 +111,7 @@ def source_notes(services):
 # As the batched review asks it (machine/prompts/batch_review.py): every thread decided before anything is saved. Asked only
 # to save what is useful, a review wrote threads that needed the owner off as "no to-do" when it finished (2026-12-22)
 DECIDE_EACH = ('When you have read the batch and before the first save, decide for each email thread or chat in it whether the owner needs a '
-               'to-do: a new one, an update of an open one (card_id), or none, which is normal, and whether it holds a promise. Then save every one you decided on, promises too. ')
+               'to-do: a new one, an update of an open one (card_id), or none, which is normal, and whether it holds a promise. A to-do is something the owner still has to do: news that a matter is settled, or that someone else will do the next step, gets none (or looks_handled on its open to-do), never a to-do that says nothing is left. Then save every one you decided on, promises too. ')
 # Who acts next on a thread without a to-do: finish_analysis asks once about those where it is the owner (review_second_look)
 NEXT_KEY = ', "next"'
 NEXT_RULE = (' next is who acts next on it: "owner", "other" or "nobody"; when an open to-do already says all of it, that to-do\'s '
