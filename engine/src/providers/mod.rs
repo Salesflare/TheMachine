@@ -61,7 +61,7 @@ impl Route {
             headers: route["headers"].as_object().into_iter().flatten().filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_string()))).collect(),
             model: text("model"),
             window: route["window"].as_u64().unwrap_or(200_000),
-            of: format!("{api} {}", text("model")),
+            of: format!("{api} {} {}", text("model"), text("base_url").trim_end_matches('/')), // another provider can't read them
         }
     }
 

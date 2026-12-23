@@ -226,7 +226,7 @@ model there. One-shot calls and reviews of new signals only do when [`own_loop_k
 (`["preparation", "once", "review"]`), a review with the tools our plugin lets it have. A review
 stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once. The background runs that learn about the
 owner (profile, roles, voices) run here only when it names `profile`, and routines only when it
-names `routine`: with web search, web pages and `gh` or `git` commands that only read, but no browser yet, and never while GBrain is on.
+names `routine`: with web search, web pages, `gh` or `git` commands that only read and the browser only to look, and never while GBrain is on.
 `own_loop` turns them all off.
 
 ## Which providers run in our own engine
@@ -239,19 +239,35 @@ real calls at its own address (`CHECKED` in `machine/engine/route.py`, each with
 - Models on Azure (OpenAI's Responses format)
 - Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model and OpenClaw has no OpenAI sign-in or key
 - Your ChatGPT plan, when you signed in with ChatGPT in The Machine itself, also for ChatGPT's own web search
+- A ChatGPT sign-in OpenClaw keeps, with `own_loop_through_openclaw` on ([Through OpenClaw](#through-openclaw))
 - Anthropic with an API key
 - Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen` and `gemini-4-helium`
 - OpenRouter: `nvidia/nemotron-3-ultra`
 
 **Stays on OpenClaw**
 - OpenAI with an API key, also for web search and transcription: only Azure was checked, not OpenAI's own address
-- A ChatGPT sign-in in OpenClaw, and a Claude sign-in
+- A Claude sign-in, and a ChatGPT sign-in OpenClaw keeps, unless its calls go [through OpenClaw](#through-openclaw)
 - Every other Gemini or OpenRouter model, Mistral, Ollama, and any other address of your own
 
-A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback.
+A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback. While the main model's usage limit is reached and such a fallback works, new runs start in OpenClaw at once, and a to-do that was waiting for the limit's reset goes on there. When the AI service doesn't answer, the to-do waits and tries again without using up its own retries, or goes on with that fallback.
 To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
 your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes three
 calls on your plan, with made-up messages; one of them looks on the web.
+
+### Through OpenClaw
+
+`own_loop_through_openclaw` (off) is for a ChatGPT sign-in that OpenClaw keeps. Our own engine does the run: its instructions, tools,
+permissions and saving. For each model call it asks OpenClaw on the same computer (`openclaw-plugin/route/model-route.ts`), which makes the
+call under its own name and passes the answer on while it is written. OpenClaw keeps the sign-in and renews it as before; the app and the
+engine never see a token. No agent, session or tool of OpenClaw's starts, and nothing is added to the instructions.
+
+- **When it can't:** before a run starts the app asks whether this OpenClaw can do it. If it can't (it is down, or a version without
+  the helpers the route uses), the whole run is OpenClaw's, as without the setting. A run that already began is never moved over.
+- **Limits and sign-outs** end a run with the same message as a run in OpenClaw. After a used-up plan the work waits until the time OpenAI named,
+  then goes on in the same conversation.
+- **Thinking level max** stays with OpenClaw.
+
+Once a Machine's runs, chats and channels have all left OpenClaw, it can run lean: only the sign-in and these calls. `machine/openclaw_lean.py` has the settings (scheduled jobs, memory search and its own web page off, and only the small plugin in `openclaw-plugin/route/`). On a server with 4 GB it took 966 MB five minutes after its start, the whole one 1,388 (measured on 2026-12-23). Nothing switches it on by itself.
 
 ## Model and thinking for chats
 

@@ -25,7 +25,7 @@ import grant_history
 import i18n
 import meeting_prep
 from preparation_state import provider_wait_note
-from machine import action_basis, names as display_names
+from machine import action_basis, names as display_names, openclaw_off
 from machine.app import draft_first
 from machine.browser import PREPARING_DRAFT, PREPARING_THINKING, preparation_steps, run_tab, same_browser
 from machine.cards import CHAT_HANDLE, blocker_questions
@@ -317,6 +317,8 @@ class CardChatApp:
             text = chat_reply(chat_text(flight.get('text'), chars=8000))[0] if flight and not notes else ''
         stopped = self.store.stop_chat(suggestion_id, job['job_id'], text, via)
         if stopped:
+            if own_loop := self.__dict__.get('_own_loop'):
+                own_loop.halt(job['job_id'])  # before anything that takes time: a run in the middle of several clicks makes no next one
             with self.store.connect() as db:
                 run_record.stopped(db, self.config, job['job_id'], suggestion_id, text, via, now())
         if stopped and via == 'browser':
@@ -792,6 +794,8 @@ class CardChatApp:
 
     def card_chat_gateway(self, request):
         """chat-history-run.mjs: the Gateway's chat.history for one preparation session; {'error'} when unavailable."""
+        if openclaw_off.on(self.config):
+            return {'error': 'unavailable'}
         env = {**node_env(self.config), 'ASSISTANT_STATE_DIR': str(Path(self.config['database']).expanduser().resolve().parent),
                'OPENCLAW_CONFIG_PATH': os.path.abspath(Path(self.config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser())}
         try:

@@ -23,7 +23,7 @@ from machine.config import LOG
 from machine.prompts.profile import SKILLS_LEASE, SKILLS_PAGES, SKILLS_READ, SKILLS_SIGNIN, SKILLS_SITES
 from machine.store.decisions import handoff_wait, skill_update_after
 from machine.store.voices import sentences
-from machine.store import outcomes, todo_moves
+from machine.store import outcomes, runtime_items, todo_moves
 from machine import todo_states
 import recurring
 from machine.skills import core as skills_module
@@ -452,8 +452,10 @@ class SkillsApp:
             if not run:
                 raise OwnerError('This Find my skills run is no longer active')
             db.execute('UPDATE profile_runs SET draft=?,updated_at=? WHERE run_id=?', (json.dumps({'reported': True}), now(), run_id))
+            ours = runtime_items.known(db, run_id)
         token = json.loads(run['evidence'])['token']
-        return self.skills.importer.report(token, args.get('found'), args.get('recommended'), args.get('browser'))
+        # In our own engine only the app says what is in the accounts (skills_find_begin); the run picks from that list
+        return self.skills.importer.report(token, None if ours else args.get('found'), args.get('recommended'), None if ours else args.get('browser'))
 
     def skills_lease_release(self):
         try:

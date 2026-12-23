@@ -37,6 +37,7 @@ WAITS = {
     'tests/test_browser_guard.mjs': 1,
     'tests/test_browser_pane_fit_dashboard.mjs': 8,
     'tests/test_browser_stop_dashboard.mjs': 3,
+    'tests/test_browser_turns_view.mjs': 2,
     'tests/test_calendar_dashboard.mjs': 4,
     'tests/test_calendar_grid_dashboard.mjs': 2,
     'tests/test_calendar_notes_dashboard.mjs': 1,

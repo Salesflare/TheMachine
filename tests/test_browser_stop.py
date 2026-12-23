@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 import threading
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
@@ -101,7 +102,9 @@ class BrowserStop(unittest.TestCase):
         now = self.app.browser_now()['working']
         self.assertEqual([(w['id'], w['title']) for w in now], [(sid, 'Pay the invoice')])  # what the Stop button stops
         job = self.job(sid)['job_id']
+        self.app._own_loop = SimpleNamespace(halt=lambda job: FakeTab.calls.append(('halted', job)))
         asked = self.stop(sid)
+        self.assertEqual(FakeTab.calls[0], ('halted', job))  # a run of our own engine clicks no more, before the browser is even reached
         # The same stop as the chat's: waiting, stopped, with Try again; no further step is let through
         after = self.job(sid)
         self.assertEqual((after['status'], after['error'], after['reason']), ('blocked', 'stopped', a.CHAT_STOPPED))

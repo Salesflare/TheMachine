@@ -16,9 +16,11 @@ from machine.search import embeddings
 import error_feed
 import grant_history
 from machine.actions import DASHBOARD_ACTIONS
+from machine.app import telegram_taps
 from machine import browser_control, browser_exit, peak_work
 from machine.browser import AGENT_DB
 from machine.config import LOG
+from machine.delivery import telegram_bot
 from machine.model_usage import node_bin
 import preparation_state
 from machine.store import kinds_held, review_requeue
@@ -174,6 +176,8 @@ class ServeApp:
             threading.Thread(target=coding_chats.collect, args=(self,), name='coding-chats', daemon=True).start()
         threading.Thread(target=self.live_arrival_worker, name='live-arrival', daemon=True).start()  # chats within seconds
         threading.Thread(target=self.delivery_worker, daemon=True).start()
+        if telegram_bot.direct(self.config):  # without OpenClaw the bot is read here
+            threading.Thread(target=telegram_taps.listen, args=(self,), name='telegram', daemon=True).start()
         threading.Thread(target=self.preparation_worker, daemon=True).start()
         threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
         threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
