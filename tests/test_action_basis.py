@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 from test_assistant import event
-import activity_log
+from machine.runs import activity_log
 import error_feed
 from machine import action_basis
 import preparation_state

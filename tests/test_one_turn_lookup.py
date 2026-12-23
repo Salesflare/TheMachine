@@ -2,6 +2,7 @@
 side, a second turn with what they found, and the full run when that isn't enough. Offline."""
 import datetime as dt
 import json
+import re
 import tempfile
 import threading
 import time
@@ -454,6 +455,106 @@ class Lookups(unittest.TestCase):
         self.assertEqual(self.do(draft()), [])
         self.assertEqual(self.asked, [])
         self.assertFalse(self.saved())
+
+
+    # What else came in, files and why the full run goes
+
+    def why(self):
+        with self.assertLogs(level='INFO') as log:
+            self.app.run_timed(self.job(), 'ok')
+        return re.search(r' why=(\S+) ', next(x for x in log.output if 'preparation run timing' in x))[1]
+
+    def since(self, *rows):
+        """Something came after the to-do's message, elsewhere: what handled_since finds (its own tests are in test_handled_elsewhere)."""
+        for row in rows:
+            self.store.commit_page(row['account_id'], {}, [row])
+        with self.store.connect() as db:
+            found = [{'id': r['id'], 'at': r['occurred_at'], 'channel': r['kind'].split('.')[0], 'who': 'them', 'where': 'elsewhere'}
+                     for r in db.execute('SELECT id,occurred_at,kind FROM events WHERE id>1 ORDER BY id')]
+        self.app.handled_since = lambda *a, **k: found
+
+    def test_a_meeting_with_them_since_is_read_and_a_private_one_is_only_its_time(self):
+        for name, extra in (('open', {}), ('private', {'visibility': 'private'})):
+            with self.subTest(name):
+                self.setUp()
+                self.since(meeting('c1', 'work-cal', '2026-11-20T13:00:00+00:00', '2026-11-20T13:30:00+00:00', 'Order review with Tobias', **extra))
+                if name == 'private':  # as the owner keeps one to themselves
+                    patcher = patch('meeting_titles.shown', lambda db, meetings, area: {i: None for i in meetings})
+                    patcher.start()
+                    self.addCleanup(patcher.stop)
+                self.assertEqual(self.do(draft()), [])
+                self.assertEqual('Order review with Tobias' in self.asked[0], name == 'open')
+                self.assertIn('2026-11-20T13', self.asked[0].replace(' ', 'T'))
+
+    def test_what_came_since_on_the_other_side_goes_to_the_full_run_unread(self):
+        self.since(mail('p1', 'th-9', 'About the order: the private bit.', account='home-mail', at='2026-11-20T12:00:00+00:00'))
+        self.assertEqual(len(self.do(draft())), 1)
+        self.assertEqual((self.asked, self.why()), ([], 'newer_unread'))
+
+    def test_a_file_on_a_message_is_named_and_the_turn_told_when_to_hand_over(self):
+        row = mail('m1', 'th-41', 'Which order number do you have? Our logo is in the footer.')
+        row['metadata']['attachments'] = [{'name': 'terms.pdf', 'type': 'application/pdf'}]
+        self.store.commit_page('work-mail', {}, [row])
+        self.assertEqual(self.do(draft()), [])
+        self.assertIn('Something came with event 1 ', self.asked[0])
+        self.assertIn('terms.pdf', self.asked[0])
+        self.setUp()
+        self.do(draft())
+        self.assertNotIn('Something came with event', self.asked[0])
+
+    def test_the_timing_line_says_what_kept_a_draft_made_ahead_from_one_turn(self):
+        self.app.config['one_turn_changes'] = True  # its own check comes first and says nothing about a run that is no Change
+        cases = (('no_messages', "UPDATE suggestions SET event_ids='[]'"), ('own_message', None), ('owner_step', 'UPDATE suggestions SET owner_step=1'))
+        for why, sql in cases:
+            with self.subTest(why):
+                self.setUp()
+                self.app.config['one_turn_changes'] = True
+                if sql is None:
+                    self.waiting()
+                    sql = 'UPDATE suggestions SET outcome=NULL'
+                with self.store.connect() as db:
+                    db.execute(sql)
+                    db.execute('UPDATE suggestions SET early=1')
+                self.do(draft())
+                self.assertEqual(self.asked, [])
+                self.assertIn(self.why(), (why, 'messages') if why == 'no_messages' else (why,))
+
+    def handed_back(self):
+        """A one-turn reply held for Slack's reads, and its people wrote since (handled_check.held_step)."""
+        self.do(draft())
+        first = self.job()
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='running' WHERE job_id=?", (first,))
+            db.execute("UPDATE suggestions SET status='accepted',next_action=NULL WHERE id=?", (self.sid,))  # a held save leaves it Preparing
+        self.since(mail('m2', 'th-41', 'And please add the delivery day.', at='2026-11-20T12:00:00+00:00'))
+        again = self.store.hand_back_held(self.sid, first, 'Read event 2 first.')
+        self.app.__dict__.setdefault('_handled_shown', {})['job:' + again] = {2}
+        return again
+
+    def step(self, *replies):
+        self.replies = [None] * len(self.asked) + list(replies)
+        sent = []
+        self.app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
+        return [r for r in sent if r.get('message')]
+
+    def test_a_held_one_turn_reply_that_came_back_is_written_again_with_what_they_wrote(self):
+        self.handed_back()
+        self.assertEqual(self.step(draft('Hi Tobias,\n\nIt is DL-88213, on Friday.\n\nRobin')), [])
+        self.assertIn('And please add the delivery day.', self.asked[1])
+        self.assertIn('on Friday', self.saved())
+
+    def test_after_a_restart_or_a_full_run_a_step_that_goes_on_stays_a_full_run(self):
+        for name in ('restart', 'full run'):
+            with self.subTest(name):
+                self.setUp()
+                self.handed_back()
+                if name == 'restart':
+                    self.app._handled_shown.clear()
+                else:
+                    with self.store.connect() as db:
+                        db.execute("UPDATE preparation_calls SET call_id='x1'")
+                self.assertEqual(len(self.step(draft())), 1)
+                self.assertEqual((len(self.asked), self.why()), (1, 'handed_back'))
 
 
 class Asked(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""Notes from the owner's older email (history_notes.py): once a mailbox's history and live sync are in, one bounded pass
+"""Notes from the owner's older email (machine/learning/history_notes.py): once a mailbox's history and live sync are in, one bounded pass
 reads only what the owner wrote themselves in history and keeps how they work as facts and rules, in their words, with
 the day they wrote it. Code decides over the model: the quote must be the owner's, a note says no more than it, a
 removed note never comes back, one client's deal stays theirs only when the owner's words say so, the newer wins, and
@@ -18,7 +18,7 @@ ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('history_notes_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import help_chat  # noqa: E402
-import history_notes  # noqa: E402
+from machine.learning import history_notes  # noqa: E402
 from machine.app import history_notes as history_notes_app  # noqa: E402
 import team_learnings  # noqa: E402
 from machine.store import history as history_store  # noqa: E402

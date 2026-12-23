@@ -545,7 +545,7 @@ def hand_back_note(db, job_id):
 
 
 def forget_calls(db, job_ids=(), rowids=()):
-    """Tool calls an owner's delete reaches (experience.py): all of these jobs, and these rows. Returns how many."""
+    """Tool calls an owner's delete reaches (machine/runs/experience.py): all of these jobs, and these rows. Returns how many."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='preparation_calls'").fetchone():
         return 0
     gone = 0

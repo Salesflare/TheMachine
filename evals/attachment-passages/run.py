@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
-import attachment_passages as ap  # noqa: E402
+from machine.search import attachment_passages as ap  # noqa: E402
 import machine.main as machine_main  # noqa: E402
 from machine.search import passages  # noqa: E402
 import timeutil  # noqa: E402

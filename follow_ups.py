@@ -115,7 +115,7 @@ import json
 import random
 import re
 
-import activity_log
+from machine.runs import activity_log
 import bounces
 import grant_history
 from machine import mail_senders
@@ -1133,7 +1133,7 @@ def hold(db, job_id, suggestion_id, why, news, now, line=None):
     the line the to-do shows; a new Send checks again."""
     line = line or (HELD if why == 'changed' else UNCHECKED)
     if db.execute("UPDATE action_jobs SET status='blocked',error=?,retry_at=NULL,updated_at=? WHERE id=? AND status='queued'", (line, now, job_id)).rowcount:
-        activity_log.note_block(db, job_id, line, now)  # Activity keeps the hold as history (activity_log.py)
+        activity_log.note_block(db, job_id, line, now)  # Activity keeps the hold as history (machine/runs/activity_log.py)
     note_hold(db, job_id, suggestion_id, why, news, now)
     return line
 

@@ -8,7 +8,7 @@ import threading
 import time
 
 import abilities
-import activity
+from machine.runs import activity
 import chat_model
 from machine.graph import core as graph
 from machine import claude_signin, openclaw_cli

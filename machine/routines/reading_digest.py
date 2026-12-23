@@ -91,9 +91,9 @@ def habits(db, accounts, now):
     out = {}
     if accounts:
         start = (now - dt.timedelta(days=LOOK_DAYS)).isoformat()
-        for r in db.execute(f"SELECT metadata FROM events WHERE kind IN ({','.join('?' * len(mail_cleanup.MAIL_KINDS))}) "
-                            f"AND account_id IN ({','.join('?' * len(accounts))}) AND deleted=0 AND occurred_at>=? "
-                            'ORDER BY occurred_at DESC LIMIT 5000', (*mail_cleanup.MAIL_KINDS, *accounts, start)):
+        for r in db.execute("SELECT metadata FROM events WHERE kind IN (SELECT value FROM json_each(?)) "
+                            "AND account_id IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? "
+                            'ORDER BY occurred_at DESC LIMIT 5000', (json.dumps(mail_cleanup.MAIL_KINDS), json.dumps(accounts), start)):
             m = _meta(r['metadata'])  # the list headers are sealed with the rest: read here, not in SQL
             labels = set(m.get('labels') or ())
             if not (m.get('list_unsubscribe') or m.get('list_id')) or m.get('from_me') or labels & {'SENT', 'DRAFT', 'SPAM'}:
@@ -370,7 +370,7 @@ def view(db, suggestion_id, metas, rows=None):
             continue
         items = m.get('items') or []
         ids = [i.get('event') for i in items if isinstance(i, dict) and isinstance(i.get('event'), int)]
-        kept = {r[0] for r in db.execute(f"SELECT id FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0", ids)} if ids else set()
+        kept = {r[0] for r in db.execute("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0", (json.dumps(ids),))} if ids else set()
         out = []
         for n, item in enumerate(items):
             if n not in rows or not isinstance(item, dict):

@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Learning, How it's going, Missed to-dos (missed_work.py): the weekly check's one number with its range, the misses to
+// Learning, How it's going, Missed to-dos (machine/learning/missed_work.py): the weekly check's one number with its range, the misses to
 // check (each opens the message, Real miss or Not a miss; Real miss adds the to-do, with Undo), how often the check is
 // right; nothing before the first check. All mocked; SHOTS=dir saves screenshots.
 const dashboard=await dashboardPage();
@@ -32,7 +32,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
  if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='missed_work_label'){const was=missed.misses.find(m=>m.event_id===args.event_id)?.label;missed={...missed,misses:missed.misses.map(m=>m.event_id===args.event_id?{...m,label:args.label||null}:m)};
-   // Real miss adds the to-do (missed_work_app.py); taking the label back takes it away
+   // Real miss adds the to-do (machine/app/missed_work.py); taking the label back takes it away
    if(args.label==='real')missed={...missed,misses:missed.misses.map(m=>m.event_id===args.event_id?{...m,card:'c'+args.event_id}:m)};
   else if(was==='real')missed={...missed,misses:missed.misses.map(m=>m.event_id===args.event_id?{...m,card:null}:m)};
   res.end(JSON.stringify({missed_work:missed,...(args.label==='real'?{card:{id:'c'+args.event_id,title:'A partner waits'}}:was==='real'&&args.event_id===41?{removed:'c41'}:{})}));return}}

@@ -591,7 +591,7 @@ The code is in `work_removal.py`.
 
 ### Lessons about how you work
 
-A removal treats the facts and rules learned from that work like this (`kept_lessons.py`). With
+A removal treats the facts and rules learned from that work like this (`machine/learning/kept_lessons.py`). With
 `"keep_own_lessons": false` in config.json it deletes them all instead.
 
 - **Which may wait.** Only a lesson you confirmed yourself, about your own habits or preferences, that names no

@@ -1,6 +1,6 @@
 """The Fleet log (fleet_log): a line for each question, answer and request to and from teammates and friends, both
 ways, with what the owner's rules or the owner answered (fleet.Fleet.log). The dashboard's Fleet tab and Activity
-read it (activity_log.py).
+read it (machine/runs/activity_log.py).
 
 It keeps LOG_LINES lines, besides the owner's decisions on requests, which stay. A request (a seat in the owner's Fleet,
 a friend request) is a notice (machine/fleet/core.py, fleet_notices) that goes after fleet.NOTICE_DAYS; the owner's Confirm,

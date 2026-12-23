@@ -85,12 +85,11 @@ def _rows(db, accounts, since, lag=False):
     before then that first came in after it (the run before could not have seen it), never mail that only changed."""
     if not accounts:
         return []
-    marks = ','.join('?' * len(accounts))
     start = (dt.datetime.fromisoformat(since) - SYNC_LAG).isoformat() if lag else since
     out = []
-    for r in db.execute(f"SELECT id,account_id,source_id,kind,title,body,metadata,occurred_at,ingested_at,version,deleted FROM events WHERE kind IN ({','.join('?' * len(MAIL_KINDS))}) "
-                        f"AND account_id IN ({marks}) AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC LIMIT 2000",
-                        (*MAIL_KINDS, *accounts, start)):
+    for r in db.execute("SELECT id,account_id,source_id,kind,title,body,metadata,occurred_at,ingested_at,version,deleted FROM events WHERE kind IN (SELECT value FROM json_each(?)) "
+                        "AND account_id IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC LIMIT 2000",
+                        (json.dumps(MAIL_KINDS), json.dumps(accounts), start)):
         if r['occurred_at'] < since and not (r['version'] == 1 and str(r['ingested_at'] or '') >= since):
             continue
         m = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
@@ -393,7 +392,7 @@ _KNOWN = {
     'to': 'SELECT 1 FROM graph_identifiers i JOIN graph_events g ON g.node_id=i.node_id JOIN events e '
           f'ON e.id=g.event_id WHERE i.identifier=? AND e.deleted=0 AND {_BY_OWNER.format("e")} LIMIT 1',
     'shown': 'SELECT 1 FROM mail_shown WHERE identifier=? LIMIT 1',
-    'in': f"SELECT 1 FROM events e WHERE e.account_id=? AND e.kind IN ({','.join('?' * len(MAIL_KINDS))}) "
+    'in': "SELECT 1 FROM events e WHERE e.account_id=? AND e.kind IN (SELECT value FROM json_each(?)) "
           f"AND e.deleted=0 AND json_extract(e.metadata,'$.thread_id')=? AND {_BY_OWNER.format('e')} LIMIT 1",
 }
 
@@ -422,7 +421,7 @@ class Known:
 
     def wrote_in(self, account, thread):
         """The owner sent mail in this thread: a reply in it is a conversation."""
-        return bool(thread) and self._one('in', account, *MAIL_KINDS, thread)
+        return bool(thread) and self._one('in', account, json.dumps(MAIL_KINDS), thread)
 
 
 def known_senders(db, addresses):
@@ -439,10 +438,10 @@ def _marked_rows(db, accounts, days=MARKS_DAYS):
     if not accounts:
         return []
     start = (timeutil.clock() - dt.timedelta(days=days)).isoformat()
-    rows = db.execute(f"SELECT id,account_id,kind,title,body,metadata,ingested_at,deleted FROM events WHERE kind IN ({','.join('?' * len(MAIL_KINDS))}) "
-                      f"AND account_id IN ({','.join('?' * len(accounts))}) AND deleted=0 AND occurred_at>=? AND version>1 "
+    rows = db.execute("SELECT id,account_id,kind,title,body,metadata,ingested_at,deleted FROM events WHERE kind IN (SELECT value FROM json_each(?)) "
+                      "AND account_id IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? AND version>1 "
                       "AND instr(json_extract(metadata,'$.labels'),'\"SPAM\"')>0 ORDER BY ingested_at DESC LIMIT 500",
-                      (*MAIL_KINDS, *accounts, start)).fetchall()
+                      (json.dumps(MAIL_KINDS), json.dumps(accounts), start)).fetchall()
     proven = event_store.once_without(db, [r['id'] for r in rows], 'SPAM')
     out = []
     for r in rows:
@@ -698,7 +697,7 @@ def _kept(db, events):
     ids = [e for e in events if isinstance(e, int) and not isinstance(e, bool)]
     if not ids:
         return set()
-    return {r[0] for r in db.execute(f"SELECT id FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0", ids)}
+    return {r[0] for r in db.execute("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0", (json.dumps(ids),))}
 
 
 def details(metas, n):

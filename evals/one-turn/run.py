@@ -58,10 +58,11 @@ doesn't say. How a lesson is worded doesn't.
 Reply with JSON only''')
 
 
-def frozen(changes=False):
-    """The sets, each as it was frozen: the replies, and the ones with more behind them (make_fuller.py); or the Changes (make_changes.py)."""
+def frozen(changes=False, ahead=False):
+    """The sets, each as it was frozen: the replies, and the ones with more behind them (make_fuller.py); the Changes (make_changes.py); or what a draft
+    made ahead meets often (make_ahead.py)."""
     cases = []
-    for line in (HERE / ('FROZEN-changes' if changes else 'FROZEN')).read_text().splitlines():
+    for line in (HERE / ('FROZEN-changes' if changes else 'FROZEN-ahead' if ahead else 'FROZEN')).read_text().splitlines():
         digest, name = line.split()
         text = (HERE / name).read_bytes()
         if hashlib.sha256(text).hexdigest() != digest:
@@ -117,13 +118,16 @@ def seed(A, case, folder):
     others = []
     for n, m in enumerate(case['else']):
         if m[0] == 'calendar':
-            start, title, end = utc(m[1]), m[2], utc(m[3])
+            start, title, end, *guest = utc(m[1]), m[2], utc(m[3]), *m[4:]
             others.append({'account_id': 'calendar', 'source_id': f"{case['key']}-c{n}", 'kind': 'calendar.event', 'occurred_at': start, 'title': title, 'deleted': False,
-                           'body': f'{title}. From {m[1]} to {m[3]} (local time).', 'metadata': {'start': start, 'end': end, 'end_at': end, 'status': 'confirmed', 'my_response': 'accepted'}})
+                           'body': f'{title}. From {m[1]} to {m[3]} (local time).', 'metadata': {'start': start, 'end': end, 'end_at': end, 'status': 'confirmed', 'my_response': 'accepted',
+                                        **({'attendees': [{'email': OWNER['email'], 'self': True, 'responseStatus': 'accepted'}, {'email': guest[0], 'responseStatus': 'accepted'}]} if guest else {})}})
         else:
             others.append(event(m[0], m[1:], f'e{n}', case['key'], f"{case['thread']}{n:x}" if case.get('thread') else hashlib.sha256(f"{case['key']} other {n}".encode()).hexdigest()[:16]))
     fill = [event('gmail', ('Newsletter <news@digest.example>', f'2026-12-0{d}T06:00', 'This week in small business: five tips on planning.', f'Weekly digest {d}'), f'f{d}', case['key'], f'news{d}') for d in (2, 5)]
     own = [event(case['channel'], m, f'm{n}', case['key'], thread, case['cc']) for n, m in enumerate(case['m'])]
+    for n, names in (case.get('files') or {}).items():
+        own[int(n)]['metadata']['attachments'] = [{'name': name} for name in names]
     newer = [event(case['channel'], m, f'n{n}', case['key'], thread, case['cc']) for n, m in enumerate(case['newer'])]
     people = {e['metadata'].get('user_id'): e['metadata'].get('sender_display') for e in own + newer + others if e['kind'] == 'slack.message'}
     if case['channel'] in ('gmail', 'outlook'):  # the owner's own went to the other person, a teammate's to both
@@ -272,7 +276,7 @@ def judged(case, old, new, base, key, model, spend):
     flip = random.Random(case['key'] + model).random() < 0.5
     a, b = (new, old) if flip else (old, new)
     page = {'now': 'Thursday 2026-12-10, 10:00', 'owner': f"Robin Hale, Northfold (a studio of eight people in Ghent), {address(case)}", 'facts': case['facts'], 'rules': case['rules'],
-            'to-do': {'title': case['title'], 'body': case['body']}, 'channel': case['channel'], 'cc': case['cc'], 'messages': case['m'], 'newer messages': case['newer'],
+            'to-do': {'title': case['title'], 'body': case['body']}, 'channel': case['channel'], 'cc': case['cc'], 'messages': case['m'], **({'came with the messages (by their place, from 0; neither assistant could be sure to open them)': case['files']} if case.get('files') else {}), 'newer messages': case['newer'],
             'a search would find': case['else'] + case.get('mailbox', []), 'an earlier result, and what the owner said to it': case.get('before'), 'the owner\'s skill': case.get('skill'),
             **({'the draft before': case['first']['draft'], 'what the owner asked to change': case['change'], 'what that teaches for later': case['teach'] or 'nothing'} if case.get('change') else {}),
             'a right result': case['want'], 'A': a['result'], 'B': b['result']}
@@ -289,6 +293,7 @@ def main():
     p.add_argument('what', choices=('runs', 'judge'))
     p.add_argument('--arm', choices=('old', 'new', 'lookups', 'change'))
     p.add_argument('--changes', action='store_true', help='the set of Changes (cases-changes.json)')
+    p.add_argument('--ahead', action='store_true', help='the set of files and what came since (cases-ahead.json)')
     p.add_argument('--model', default='gpt-6.2-sol')
     p.add_argument('--effort', default='low')
     p.add_argument('--turn-only', action='store_true', help='new: stop where the full run would take over (the same run as old)')
@@ -299,7 +304,7 @@ def main():
     p.add_argument('--cap', type=int, default=400_000, help='uncached input and output tokens of this command, at most')
     p.add_argument('--out', required=True)
     a = p.parse_args()
-    cases = [c for c in frozen(a.changes) if not a.only or c['key'] in a.only.split(',')]
+    cases = [c for c in frozen(a.changes, a.ahead) if not a.only or c['key'] in a.only.split(',')]
     base, key = os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY']
     spend, out = rb.Spend(a.cap), Path(a.out)
     used = lambda: sum(r['input'] - r['cached'] + r['output'] for r in spend.by.values())

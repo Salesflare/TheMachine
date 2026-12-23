@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-import corrections
+from machine.learning import corrections
 from machine.app import prep_starts
 import machine.main as machine_main
 import timeutil

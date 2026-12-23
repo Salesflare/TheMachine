@@ -8,7 +8,7 @@ import json
 import threading
 from pathlib import Path
 
-import run_stamp
+from machine.runs import run_stamp
 from machine.engine.tools import policy
 
 NAME = policy.SIGNALS
