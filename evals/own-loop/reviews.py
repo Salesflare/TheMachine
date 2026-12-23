@@ -300,6 +300,8 @@ def main():
     run.openclaw_json(a, work)
     if a.think:
         thinks(work / '.openclaw/openclaw.json', a.think)
+        from machine.engine import route
+        route.Route.checked = lambda way: True  # in this program only: the relay's address is none the engine knows
     service = run.Service()
     (work / 'data/config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'data/api-token')}, 'app_dir': str(run.ROOT)}))
     A = rb.load_app()
