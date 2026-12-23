@@ -1,0 +1,168 @@
+"""The owner's days ahead in the start of a run (machine/app/days_ahead.py). Made-up calendars, no model."""
+import datetime as dt
+import unittest
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+
+import test_one_turn_lookup as lookup
+from machine.app import days_ahead
+from machine.knowledge import core as knowledge
+from test_one_turn_lookup import meeting
+
+BRUSSELS = ZoneInfo('Europe/Brussels')
+NOW = dt.datetime(2026, 12, 10, 9, 0, tzinfo=BRUSSELS)  # a Thursday
+
+
+class DaysAhead(unittest.TestCase):
+    setUp = lookup.Lookups.setUp
+    model = lookup.Lookups.model
+
+    def calendars(self, work=(), home=(), until='2027-02-01T00:00:00+00:00', success=NOW):
+        state = {'mode': 'incremental', 'read_from': '2026-12-01T00:00:00+00:00', 'read_until': until}
+        self.store.commit_page('work-cal', state, list(work))
+        self.store.commit_page('home-cal', state, list(home))
+        with self.store.connect() as db:
+            db.execute('UPDATE checkpoints SET last_success=?', (success.astimezone(dt.timezone.utc).isoformat(),))
+
+    def block(self, *days, ids=('work-mail', 'work-cal'), area='work', tz=BRUSSELS):
+        with self.store.connect() as db:
+            return days_ahead.block(db, self.app.config, NOW, tz, [dt.date(2026, 12, d) for d in days], ids, area)
+
+    def test_the_days_in_the_owners_time_with_only_this_sides_titles(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-10T13:00:00+00:00', '2026-12-10T14:00:00+00:00', 'Budget round'),
+                        meeting('c2', 'work-cal', '2026-12-11T09:00:00+00:00', '2026-12-11T10:00:00+00:00', 'Turned down', attendees=[{'self': True, 'responseStatus': 'declined'}]),
+                        meeting('c4', 'work-cal', '2026-12-11T12:00:00+00:00', '2026-12-11T13:00:00+00:00', 'Lunch hold', transparency='transparent'),
+                        meeting('c5', 'work-cal', '2026-12-14T12:00:00+00:00', '2026-12-14T13:00:00+00:00', 'Another day')],
+                       [meeting('c6', 'home-cal', '2026-12-12T09:00:00+00:00', '2026-12-12T12:00:00+00:00', 'Dentist')])
+        found = self.block(10, 11, 12)
+        self.assertIn('- Thu 2026-12-10: 14:00-15:00 Budget round\n- Fri 2026-12-11: nothing planned\n- Sat 2026-12-12: 10:00-13:00 taken (private)', found)
+        for hidden in ('Dentist', 'Turned down', 'Lunch hold', 'Another day'):
+            self.assertNotIn(hidden, found)
+        self.assertLess(len(found), 520)  # three days: about 130 tokens
+        self.assertIn('- Thu 2026-12-10: 22:00-23:00 Budget round', self.block(10, tz=ZoneInfo('Asia/Tokyo')))
+        with patch.object(knowledge, 'held', lambda db, rows, area=None: {r['id'] for r in rows}):
+            self.assertNotIn('Budget', self.block(10))
+
+    def test_an_empty_today_only_when_a_time_is_asked(self):
+        self.calendars()
+        self.assertEqual(self.block(10), '')
+        self.assertIn('- Fri 2026-12-11: nothing planned', self.block(10, 11))
+        with self.store.connect() as db:
+            asked = days_ahead.times_named([('Today, Thursday 10 December, at 11:00?', dt.datetime(2026, 12, 10, 8), 1)], NOW.date())
+            self.assertIn('- Thu 2026-12-10: nothing planned', days_ahead.block(db, self.app.config, NOW, BRUSSELS, [NOW.date()], (), None, asked))
+
+    def test_several_days_and_a_night(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-08T23:00:00+00:00', '2026-12-12T23:00:00+00:00', 'Fair', all_day=True, transparency='opaque'),
+                        meeting('c2', 'work-cal', '2026-12-14T21:00:00+00:00', '2026-12-15T01:00:00+00:00', 'Release')])
+        self.assertIn('- Sat 2026-12-12: all day Fair\n- Sun 2026-12-13: nothing planned\n- Mon 2026-12-14: 22:00-24:00 Release\n- Tue 2026-12-15: 00:00-02:00 Release', self.block(12, 13, 14, 15))
+
+    def test_only_days_that_are_known(self):
+        one = meeting('c1', 'work-cal', '2026-12-10T13:00:00+00:00', '2026-12-10T14:00:00+00:00', 'Budget round')
+        self.calendars([one], until='2026-12-12T12:00:00+00:00')
+        found = self.block(11, 12)
+        self.assertIn('2026-12-11', found)
+        self.assertNotIn('2026-12-12', found)
+        self.assertEqual(self.block(), '')
+        self.calendars([one], success=NOW - dt.timedelta(days=2))  # not read since: nothing is known
+        self.assertEqual(self.block(10), '')
+        self.app.config = {**self.app.config, 'accounts': self.app.config['accounts'][:1]}
+        self.assertEqual(self.block(10), '')
+
+    def test_which_days_a_message_is_about(self):
+        sent, today = dt.datetime(2026, 12, 9, 15), dt.date(2026, 12, 10)  # sent on a Wednesday, read on Thursday
+        for words, days in (('Can we meet Tuesday at 14:00?', [15]), ('Past vrijdag of maandag?', [11, 14]), ('Mardi 15 décembre ou jeudi ?', [10, 15]),
+                            ('Passt Ihnen Mittwoch?', [16]), ('Am 17. Dezember um 14 Uhr?', [17]), ('Donnerstag, der 17. Dezember, passt', [17]), ('Friday the 18th?', [18]), ('Dinsdag 14 uur?', [15]), ('Dinsdag 22, 10:00?', [22]), ('水曜日はいかがですか', [16]), ('周五下午可以吗？', [11]), ('수요일에 만날까요?', [16]),
+                            ('Wednesday, December 16 works', [16]), ('On December 3 we spoke; thanks!', []), ('Mon ami, merci. Tu as le set ?', []), ('How are you?', []), ('Tomorrow at 10?', [10]), ('Overmorgen dan?', [11]),
+                            ('Monday, Tuesday, Wednesday, Thursday or Friday?', [])):
+            with self.subTest(words):
+                self.assertEqual([d.day for d in days_ahead.about([(words, sent, 1)], today)], days)
+
+    def test_a_named_week_is_its_monday_to_friday(self):
+        sent, today = dt.datetime(2026, 12, 9, 15), dt.date(2026, 12, 10)
+        weeks = lambda words, at=sent: [f'{m:%m-%d}' for m in days_ahead.weeks([(words, at, 5)], today)]  # noqa: E731
+        for words, mondays in (('Our truck comes in week 2 of the new year.', ['01-11']), ('KW 2 passt', ['01-11']), ('Dans la semaine 2 ?', ['01-11']), ('En la semana 2', ['01-11']), ('第2周可以', ['01-11']),
+                               ('Next week?', ['12-14']), ('Volgende week dan', ['12-14']), ('Nächste Woche', ['12-14']), ('La semaine prochaine', ['12-14']), ('来週', ['12-14']), ('下周', ['12-14']), ('다음 주', ['12-14']),
+                               ('Week 2 or week 3?', ['01-11', '01-18']), ('Week 2, 3 people', ['01-11']), ('This week 3 people come', []), ('It takes 2 weeks', []), ('In week 48 it was fine', []),
+                               ('Week 60', []), ('Week 1, week 2 or week 3', [])):
+            with self.subTest(words):
+                self.assertEqual(weeks(words), mondays)
+        self.assertEqual(weeks('Next week?', dt.datetime(2026, 12, 2, 9)), ['12-07'])  # counted from the day it was sent
+        about = lambda words: [f'{d:%m-%d}' for d in days_ahead.about([(words, sent, 1)], today)]  # noqa: E731
+        self.assertEqual(about('Wednesday in week 2 at 14:00. And see you Friday!'), ['12-11', '01-13'])
+        self.assertEqual(about('Next week Thursday, or 下周五'), ['12-17', '12-18'])
+
+    def test_a_closed_day_in_a_named_week_stands_in_the_start(self):
+        self.calendars([meeting('c1', 'work-cal', '2027-01-13T07:00:00+00:00', '2027-01-13T16:00:00+00:00', 'Goods-in closed')])
+        self.store.commit_page('work-mail', {}, [{'account_id': 'work-mail', 'source_id': 'wk1', 'kind': 'gmail.message', 'occurred_at': '2026-12-08T09:00:00+00:00', 'title': 'Plywood', 'deleted': False,
+                                                  'body': 'Our truck passes in week 2 of the new year. On which days can you take it in?', 'metadata': {'from': 'Ann <ann@acme.example>', 'to': 'me@acme.example'}}])
+        with self.store.connect() as db:
+            shown = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='wk1'")]
+        found = days_ahead.lines(self.app, shown, ('work', ['work-mail', 'work-cal'], 'work'), NOW, BRUSSELS)
+        self.assertIn('is Mon 2027-01-11 to Sun 2027-01-17.', found)
+        self.assertIn('- Tue 2027-01-12: nothing planned\n- Wed 2027-01-13: 08:00-17:00 Goods-in closed\n- Thu 2027-01-14: nothing planned', found)
+        self.assertLess(len(found), 700)  # a whole week: about 200 tokens
+
+    def test_the_times_a_message_names_are_worked_out(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-14T09:00:00+00:00', '2026-12-14T11:30:00+00:00', 'Board'), meeting('c2', 'work-cal', '2026-12-14T15:00:00+00:00', '2026-12-14T15:30:00+00:00', 'Bank')])
+        sent, today = dt.datetime(2026, 12, 9, 15), NOW.date()
+        with self.store.connect() as db:
+            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], (), None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
+            self.assertIn('10:00-12:30 taken (private); 16:00-16:30 taken (private); so 11:00 is taken until 12:30<', read('Monday at 11:00, or 2 pm?').replace('</', '<'))
+            for words, says in (('I am off on Monday. Could you take my demo at 11:00?', 'so 11:00 is taken until 12:30'), ('Lundi à 9 h 30 ?', 'so 09:30 is open until 10:00'), ('Maandag om 10u?', 'so 10:00 is taken'),
+                                ('Montag um 16.30 Uhr?', 'so 16:30 is open<'), ('Monday at 2 pm?', 'so 14:00 is open until 16:00')):
+                with self.subTest(words):
+                    self.assertIn(says, read(words).replace('</', '<'))
+            for words in ('Monday from 14:00 to 16:00?', 'Monday between 9:00 and 13:00', 'Maandag om half 10 uur?', 'Monday?', 'Monday, it takes 2 hours'):
+                self.assertNotIn('so ', read(words))
+        self.assertEqual(days_ahead.times_named([('Friday at 9:00 or Monday at 11:00?', sent, 1)], today), {})  # whose time is whose can't be told
+        two = 'Friday at 9:00 is fine.\nMonday at 11:00 as well.'
+        self.assertEqual(days_ahead.times_named([(two, sent, 1)], today), {dt.date(2026, 12, 11): {dt.time(9): ('Friday at 9:00 is fine.', two)}, dt.date(2026, 12, 14): {dt.time(11): ('Monday at 11:00 as well.', two)}})
+
+    def test_a_time_in_another_zone_is_counted_over(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-14T09:00:00+00:00', '2026-12-14T10:00:00+00:00', 'Tax adviser')])
+        sent, today = dt.datetime(2026, 12, 9, 15), NOW.date()
+        with self.store.connect() as db:
+            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], (), None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
+            for words, says in (('The people in Toronto propose Monday the 14th at 10:00 their time.', '10:00, if that is Toronto time, is 16:00 for the owner, open'),
+                                ('Monday at 4am ET?', '04:00, if that is ET time, is 10:00 for the owner, taken'), ('Montag um 9:15 Uhr Londoner Zeit?', '09:15, if that is London time, is 10:15 for the owner, taken'), ('Monday 9:15 (GMT) works', '09:15, if that is GMT time, is 10:15 for the owner, taken'),
+                                ('Monday 20:00 in Los Angeles?', '20:00, if that is Los Angeles time, is 05:00 for the owner on Tue 2026-12-15')):
+                with self.subTest(words):
+                    self.assertIn(says, read(words))
+                    self.assertNotIn('so ', read(words))
+            self.assertIn('so 10:00 is taken until 11:00', read('Monday at 10:00 in Paris?'))  # the same clock
+            for words in ('Monday at 10:00, Tokyo and New York join', 'Monday at 10:00, says Tokyo', 'Monday at 10:00?\nSam, Sales, New York'):
+                self.assertNotIn('so ', read(words))  # never counted as the owner's own time
+            for words in ('Monday at 10:00, Tokyo and New York join', 'Monday at 10:00?\nSam, Sales, New York'):
+                self.assertNotIn('if that is', read(words))  # two places: whose clock can't be told
+        self.assertEqual(days_ahead.zone_named('Merry Christmas from Victoria', NOW), None)
+
+    def test_tomorrow_in_an_older_message(self):
+        sent, today = dt.datetime(2026, 12, 8, 22, 10), dt.date(2026, 12, 10)
+        said = lambda words, at=sent: days_ahead.meant([(words, at, 7)], today)  # noqa: E731
+        self.assertEqual(said('Mag ik de ladder morgen lenen?'), '\n\nCounted from the day it was sent: "morgen" in event 7 (sent Tue 2026-12-08) is Wed 2026-12-09, already past.')
+        self.assertIn('is Thu 2026-12-10, today', said('See you the day after tomorrow!'))
+        for words in ('Ich komme morgen.', 'On vient demain matin', 'Nos vemos mañana por la mañana', 'Arrivo domani', 'Chego amanhã', 'Приеду завтра', '明天见', '明日伺います', '내일 갈게요', 'tot morgenvroeg'):
+            with self.subTest(words):
+                self.assertIn('is Wed 2026-12-09', said(words))
+        for words in ('Guten Morgen Robin', 'Morgen! Hoe gaat het?', 'Goede morgen', 'Maandag morgen past', 'Am Morgen geht es', 'Llega por la mañana', 'After lunch', 'Lendemain'):
+            with self.subTest(words):
+                self.assertEqual(said(words), '')
+        self.assertEqual(said('Tomorrow?', dt.datetime(2026, 12, 10, 8)), '')  # from today: as it says
+        self.assertEqual(said('Tomorrow?', dt.datetime(2026, 12, 9, 0, 30)), '')  # after midnight: which day can't be told
+
+    def test_the_lines_for_a_run_unless_the_flag_is_off_and_without_quoted_words(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-10T13:00:00+00:00', '2026-12-10T14:00:00+00:00', 'Budget round')])
+        self.store.commit_page('work-mail', {}, [{'account_id': 'work-mail', 'source_id': 'tm1', 'kind': 'gmail.message', 'occurred_at': '2026-12-09T09:00:00+00:00', 'title': 'Re: Visit', 'deleted': False,
+                                                  'body': 'Can I come by tomorrow?\n\nOn Tue, Dec 1, 2026 at 9:00 AM Ann <ann@acme.example> wrote:\n> The day after tomorrow is fine.', 'metadata': {'from': 'Ann <ann@acme.example>', 'to': 'me@acme.example'}}])
+        with self.store.connect() as db:
+            shown = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='tm1'")]
+        read = lambda: days_ahead.lines(self.app, shown, ('work', ['work-mail', 'work-cal'], 'work'), NOW, BRUSSELS)  # noqa: E731
+        self.assertIn('is Thu 2026-12-10, today.', read())
+        self.assertIn('- Thu 2026-12-10: 14:00-15:00 Budget round', read())
+        self.assertNotIn('after', read())
+        self.app.config = {**self.app.config, 'days_ahead': False}
+        self.assertEqual(read(), '')
+
+
+if __name__ == '__main__':
+    unittest.main()
