@@ -443,6 +443,7 @@ OTHER_WRITERS = {
     'graph_org_asks': {'assistant.py'},
     'graph_role_asks': {'assistant.py'},
     'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (machine/graph/core.py is at its line budget)
+    'graph_state': {'machine/graph/resume.py'},  # its kept column only: the record of the published build for the next start (machine/graph/core.py is at its line budget)
     'graph_same': {'machine/graph/publish.py'},
     'graph_unnamed': {'machine/graph/publish.py'},
     'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names

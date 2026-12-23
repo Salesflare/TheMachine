@@ -23,6 +23,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 from machine import child_oom, openclaw_cli
@@ -132,6 +133,7 @@ def work(request):
 
 
 def main():
+    started = time.time()
     child_oom.raise_score()
     from machine.store import graph_history
     gc.disable()  # it ends after one build: looking for cycles in millions of rows that all stay finds nothing and takes seconds
@@ -139,7 +141,11 @@ def main():
     threading.current_thread().name = 'graph-build'  # in its slow write lines
     request = _loads(sys.stdin.buffer.read())
     _set_state(request['state'])
-    sys.stdout.buffer.write(_dumps(work(request)))
+    found = work(request)
+    if found.get('built'):
+        from machine.graph import resume
+        found['built']['code'] = resume.code(started)
+    sys.stdout.buffer.write(_dumps(found))
     sys.stdout.buffer.flush()
 
 
