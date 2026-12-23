@@ -85,7 +85,7 @@ def machine(world, folder, lang):
     store.accounts = world['accounts']
     app = object.__new__(main.App)
     app.mailbox_find = app.mailbox_lookup = lambda ids, query, limit=5, stop=None: ([], {})  # no mailbox behind it: nothing older
-    app.store, app.config = store, {'accounts': world['accounts'], 'owner_emails': world['owner_emails'], 'language': lang, 'timezone': 'UTC'}
+    app.store, app.config = store, {'accounts': world['accounts'], 'owner_emails': world['owner_emails'], 'owner_name': world['owner'], 'language': lang, 'timezone': 'UTC'}
     if not (Path(folder) / f'{lang}.ready').exists():
         for n, row in enumerate(world['messages']):
             clock.pin(NOW - dt.timedelta(days=world['read'].get(row[0], 0)))  # when it was last read

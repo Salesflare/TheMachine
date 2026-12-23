@@ -80,7 +80,7 @@ function palRows(){const q=pal.q.trim(),ctx=pal.ctx,recent=palRecent(),groups=[]
  if(pal.todos){if(!q){const open=(state.suggestions||[]).filter(s=>!closed(s)).slice(0,5);if(open.length)groups.unshift(['To-dos',open.map(s=>({a:{id:'card:'+s.id,run:()=>chatGo(s.id),entity:true},label:s.title,sub:palCardSub(s)}))])}
   else groups.sort((x,y)=>['To-dos','Done'].includes(y[0])-['To-dos','Done'].includes(x[0]))}
  // A question's answer on top, its messages under it (palAsk)
- const a=pal.ask;if(q&&a&&a.q===q&&(a.state==='done'||(a.mark||a.plan||a.mailboxes)&&a.state!=='none'))groups.unshift(['Answer',[...a.sources.map(m=>({a:{id:'ask:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.from||t('Message'),sub:[m.title?m.from:'',m.at?humanTime(m.at):''].filter(Boolean).join(' · ')})),...(a.memory||[]).map(palMemoryRow)],a]);
+ const a=pal.ask;if(q&&a&&a.q===q&&(a.state==='done'||(a.mark||a.plan||a.mailboxes)&&a.state!=='none'))groups.unshift(['Answer',[...a.sources.map(m=>({a:{id:'ask:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.from||t('Message'),sub:[m.title?m.from:'',m.at?humanTime(m.at):''].filter(Boolean).join(' · ')})),...(a.memory||[]).map(palMemoryRow)],a],...(a.who?[[a.who.ask,a.who.people.map(p=>({a:{id:'who:'+p.id,who:p,entity:true},label:p.name,sub:t('Set as {}',p.role)}))]]:[]));
  // Words shaped like a question (a question mark, or a sentence of a few words) and no answer yet: Ask on top, so Enter
  // asks and shows it working; whether it is a question stays the model's call (a 'none' takes the row away)
  else if(palAskable()&&(/[?？¿؟]\s*$/.test(q)||q.split(/\s+/).length>=PAL_SENTENCE)&&!(a?.q===q&&a.state==='none'))groups.unshift(['',[{a:{id:'ask',ask:true,entity:true},label:t('Ask: {}',q)}]]);
@@ -105,7 +105,9 @@ function palRender(){const d=$('#palette');if(!d?.open)return;palAskShow();const
  if(!pal.items.length&&!groups.some(g=>g[2]))html=`<p class="pal-empty">${pal.q.trim().length>=2&&pal.found===null?'Looking…':'Nothing matches.'}</p>`;
  // an answer that comes in keeps the row the keyboard was on (it never jumps to the answer's messages)
  const kept=pal.keep&&was?pal.items.findIndex(x=>x.a.id===was):-1;pal.keep=false;if(kept>=0)pal.sel=kept;
- list.innerHTML=html;pal.sel=Math.min(pal.sel,Math.max(0,pal.items.length-1));palPaint(kept<0)}
+ list.innerHTML=html;pal.sel=Math.min(pal.sel,Math.max(0,pal.items.length-1));
+ if(kept<0&&pal.items[pal.sel]?.a.who)pal.sel=Math.max(0,pal.items.findIndex(x=>!x.a.who));  // who someone is, is only ever picked on purpose
+ palPaint(kept<0)}
 function palPaint(scroll=true){const d=$('#palette');if(!d)return;const q=d.querySelector('#pal-q');
  for(const o of d.querySelectorAll('[data-pal]'))o.setAttribute('aria-selected',String(+o.dataset.pal===pal.sel));
  const on=d.querySelector(`#pal-o-${pal.sel}`);if(on){q.setAttribute('aria-activedescendant',on.id);if(scroll)on.scrollIntoView({block:'nearest'})}else q.removeAttribute('aria-activedescendant')}
@@ -161,11 +163,15 @@ function palAsk(q,seq,now){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)
   else if(a.asked)Object.assign(a,{state:'error',none:true,why:t('Nothing found.')});
   else a.state='none';
   if(!$('#palette')?.open)return;pal.keep=true;palRender();if(a.state==='done')palReveal(a)},plan||now?0:ASK_REST)}
-function palAnswered(a,r){Object.assign(a,{state:'done',text:r.answer.trim(),shown:0,sources:Array.isArray(r.sources)?r.sources:[],memory:Array.isArray(r.memory)?r.memory:[],messages:Array.isArray(r.messages)?r.messages:undefined})}
+function palAnswered(a,r){Object.assign(a,{state:'done',text:r.answer.trim(),shown:0,sources:Array.isArray(r.sources)?r.sources:[],memory:Array.isArray(r.memory)?r.memory:[],messages:Array.isArray(r.messages)?r.messages:undefined,who:Array.isArray(r.who?.people)?r.who:null})}
+// Who the one asked about is, picked from the likely people: kept as What they are to you, then asked again
+async function palWho(p){const a=pal.ask;if(!a?.who||a.saving)return;a.saving=true;
+ try{await graphPost('graph_role',{node_id:p.id,role:p.role})}catch(e){errCaught(e);a.saving=false;toast(e.message,true);return}
+ if(pal.ask===a&&$('#palette')?.open)palAskNow()}
 // The answer comes in a few words at a time, as it is read
 function palReveal(a){const step=()=>{if(pal.ask!==a)return;a.shown=Math.min(a.text.length,(a.text.indexOf(' ',a.shown+4)+1||a.text.length));
  const p=$('#pal-answer');if(p)p.textContent=a.text.slice(0,a.shown);if(a.shown<a.text.length)setTimeout(step,28)};step()}
-function palPick(i){const x=pal.items[i];if(!x)return;if(x.a.ask){palAskNow();return}const ctx=pal.ctx;palClose();if(!x.a.entity)palRemember(x.a.id);actRun(x.a,ctx)}
+function palPick(i){const x=pal.items[i];if(!x)return;if(x.a.ask){palAskNow();return}if(x.a.who){palWho(x.a.who);return}const ctx=pal.ctx;palClose();if(!x.a.entity)palRemember(x.a.id);actRun(x.a,ctx)}
 
 // The shortcut sheet (?), from the same registry.
 function keysShow(){let d=$('#keys-sheet');if(!d?.open&&modalOpen())return;

@@ -47,5 +47,15 @@ tell what a contact's cousin is looking for, as that contact's cousin; before, i
 no label here. In an earlier wording "mon frère" was once answered with the sister, so the answer's turn now reads the label again.
 The set was in view while this was made. The questions of `cases.json` stay as they were (49/52 and 17/18, now 50/52 and 18/18).
 
+With who a person nobody is known as may be (`search_ask_maybe`), three runs again, against the version with the staged answer:
+
+| | Before | Now |
+| --- | --- | --- |
+| known, right / wrong / asks / nothing (81) | 58 / 0 / 21 / 2 | 75 / 3 / 2 / 1 |
+| not known, right / wrong / asks / nothing (18) | 0 / 3 / 15 / 0 | 0 / 0 / 18 / 0 |
+
+Of the three wrong ones, two name the right person after "Probably", as they should, and one gives only the first of two lawyers. The set was in
+view while this was made. The first turn's pick from the label list was also tried on four new questions, 48 of 48.
+
 There are no local embeddings here, so a subject is found by its words only. Run it with `run.py` (see its first lines
 for the model and the key).

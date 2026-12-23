@@ -1087,7 +1087,7 @@ class OwnConnections(unittest.TestCase):
         many = [{'name': 'Gmail ' + 'x' * 54, 'side': 'personal', 'mail': True}] * ask_connections.LISTED
         day = search_ask.dt.date(2026, 10, 16)
         small, large = len(search_ask.plan_prompt('a question', day)), len(search_ask.plan_prompt('a question', day, 'en', many))
-        self.assertLess(small, 2850)  # with how someone is called: by name, or by what they are to the owner
+        self.assertLess(small, 3150)  # with how someone is called, and the words that show who someone nobody is known as may be
         self.assertLess(large - small, ask_connections.LISTED * (ask_connections.NAME_CHARS + 20))
 
     def test_its_newest_messages_only_newest_first(self):
