@@ -26,6 +26,7 @@ FULL = 64_000  # what the app's page sizes are written for
 CUTS = ((200_000, FULL), (100_000, 32_000), (0, 16_000))  # (context from, in tokens; characters of one answer)
 UNSIZED = 32_000  # a model whose size the config doesn't say
 SHARE = 1.2  # characters of one answer per token of context, at most
+BATCH = 120  # messages one review takes at most, with FULL
 WRAPPED = 200  # what a tool called through another one adds around its answer
 # Characters OpenClaw counts as more than one (its cjk-chars.ts): what each adds to its own length, and their ranges
 HEAVY = (
@@ -56,6 +57,14 @@ def room(chars):
     """A page size written for FULL, for the answer being made now."""
     cut = _cut.get()
     return chars if cut is None else chars * cut // FULL - WRAPPED
+
+
+def batch(messages):
+    """How many of these messages one review takes: with less room in its context fewer, by the same measure as the answers.
+    120 long messages that all arrive whole fill a context of 128,000 tokens; OpenClaw then sums the chat up and the review
+    reads every page again, round after round (2026-12-23)."""
+    cut = _cut.get()
+    return messages if cut is None else min(messages, max(10, BATCH * cut // FULL))
 
 
 def cut_at(context):

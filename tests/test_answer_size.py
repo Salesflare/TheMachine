@@ -123,7 +123,7 @@ class Reviews(unittest.TestCase):
     def test_a_claim_and_its_pages_arrive_whole_and_hold_every_message_once(self):
         for cut in (16_000, 32_000, 64_000):
             for word in ('Evidence "quoted" ', '確認してください。'):
-                self.store.commit_page('work', {}, [mail(n, word * 300 + str(cut)) for n in range(60)])
+                self.store.commit_page('work', {}, [mail(n, word * 300 + str(cut)) for n in range(min(60, 120 * cut // 64_000))])
                 claim = self.begin(cut)
                 seen = [e['id'] for e in claim['events']]
                 for page in range(1, claim['pages']):
@@ -185,6 +185,23 @@ class Reviews(unittest.TestCase):
                 waiting.append(([e['id'] for e in page['events'] if e['body_next_offset'] == more], more, 0))
         self.assertTrue(all(text.endswith(f'end {n}') for n, text in texts.items()))
         self.assertLess(calls, 10)
+
+    def test_a_model_with_less_room_gets_a_smaller_batch_and_the_rest_waits(self):
+        self.store.commit_page('work', {}, [mail(n, 'Evidence ' * 30) for n in range(130)])
+
+        def claimed(claim):
+            with self.store.connect() as db:
+                return len(json.loads(db.execute('SELECT items FROM analyses WHERE id=?', (claim['analysis_id'],)).fetchone()[0]))
+        self.assertEqual(claimed(self.begin(64_000)), 120)
+        for cut, most in ((32_000, 60), (16_000, 30)):  # the same claim, taken up by a run whose model has less room
+            with self.store.connect() as db:
+                db.execute("UPDATE analyses SET status='retryable',owner_session=? WHERE status='running'", (SESSION + f'{self.run_number:032x}',))
+            claim = self.begin(cut)
+            self.assertEqual(claimed(claim), most)
+        for page in range(1, claim['pages']):
+            self.call('analysis_page', 16_000, analysis_id=claim['analysis_id'], page=page)
+        self.finish(claim)
+        self.assertEqual(len(self.waiting()), 100)
 
     def test_a_row_offset_of_another_answer_says_where_it_belongs(self):
         self.store.commit_page('work', {}, [mail(1, 'Short')])
