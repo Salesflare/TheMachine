@@ -23,7 +23,7 @@ import engine_pages  # noqa: E402
 import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
 from machine.engine import tools  # noqa: E402
-from machine.engine.tools import browser, browser_owner, browser_start, owner_settings  # noqa: E402
+from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -329,6 +329,72 @@ class Pages(unittest.TestCase):
     def test_a_picture(self):
         self.open('/plain')
         self.assertTrue(self.do('screenshot').image.startswith(b'\xff\xd8'))
+
+    def test_a_long_page_in_one_picture(self):
+        self.open('/broken')
+        part, whole = self.do('screenshot'), self.do('screenshot', fullPage=True)
+        self.assertIn('The page is in the picture.', whole)
+        height = lambda image: int.from_bytes(image[image.index(b'\xff\xc0') + 5:][:2], 'big')  # noqa: E731
+        self.assertGreater(height(whole.image), 2500)
+        self.assertGreater(height(whole.image), height(part.image))
+
+    def test_a_picture_that_does_not_come_is_asked_again(self):
+        self.open('/plain')
+        real, times = self.b.chrome.call, []
+
+        def late(method, *args, **more):
+            if method == 'Page.captureScreenshot':
+                times.append(more['timeout'])
+                if len(times) < 3:
+                    raise browser_chrome.Trouble('The page did not answer in time.')
+            return real(method, *args, **more)
+        with mock.patch.object(self.b.chrome, 'call', late):
+            self.assertTrue(self.do('screenshot').image)
+        self.assertEqual(times, [2, 4, 14])
+
+    def test_what_a_page_wrote_and_asked_for(self):
+        self.open('/broken')
+        time.sleep(0.5)
+        said = self.do('console')
+        self.assertIn('log: ready 42', said)
+        self.assertIn('error: no such list', said)
+        self.assertEqual(self.do('console').count('ready 42'), 1)  # not twice
+        errors = self.do('errors')
+        self.assertIn('it fell over', errors)
+        self.assertNotIn('ready 42', errors)
+        self.assertRegex(self.do('requests', query='gone'), r'404 fetch \d+ ms http\S+/gone')
+        self.assertIn('asked for nothing more', self.do('requests', query='made-up'))
+        self.open('/next')
+        self.assertIn('wrote nothing', self.do('console'))
+        self.assertIn('no errors', self.do('errors'))
+
+    def test_a_place_in_the_picture_and_another_size_or_look(self):
+        self.open('/broken')
+        box = json.loads(re.search(r'\{.*\}', self.act('evaluate', fn='() => { const b = c.getBoundingClientRect(); return {x: b.x, y: b.y} }'))[0])
+        self.assertIn('drawn 20,30', self.act('clickCoords', x=box['x'] + 20, y=box['y'] + 30))
+        self.assertTrue(self.b.tab.acted)
+        for wrong in ({}, {'x': 5}, {'x': -1, 'y': 5}, {'x': 'a', 'y': 5}, {'x': True, 'y': 5}):
+            self.assertIn('needs x and y', self.act('clickCoords', **wrong))
+        self.controlled = True
+        self.assertIn('The owner has taken control', self.act('clickCoords', x=5, y=5))
+        self.controlled = False
+        self.act('resize', width=500, height=700)
+        self.assertIn('500,700', self.act('evaluate', fn='() => innerWidth + "," + innerHeight'))
+        self.do('emulate', colorScheme='dark', timezoneId='Asia/Tokyo')
+        self.assertIn('dark Asia/Tokyo', self.do('navigate', url=self.origin + '/broken'))
+        self.assertIn('Done.', self.act('wait', url='/broken'))
+        self.assertIn('Still no', self.act('wait', url='/elsewhere', timeMs=300))
+
+    def test_a_download_that_takes_its_time(self):
+        self.open('/files')
+        item = {'name': 'big.zip', 'guid': 'made-up-0009', 'at': time.time(), 'size': None, 'state': 'inProgress'}
+        self.b.tab.downloads = [item]
+        self.assertIn('still coming in', ' '.join(self.b.downloads(self.b.tab, 0.1)))
+        threading.Timer(0.5, lambda: ((self.files / item['guid']).write_bytes(b'zip'), item.update(state='completed', size=3))).start()
+        found = re.search(r'saved as (\S+)', self.do('waitfordownload'))[1]
+        self.assertEqual(Path(found).read_bytes(), b'zip')
+        with mock.patch.object(browser, 'WAIT', 0.2):
+            self.assertIn('No download began.', self.do('waitfordownload'))
 
     def test_only_tabs_of_this_task(self):
         other = browser_start.browser_cdp.open_tab(self.place.base, self.origin + '/next')
@@ -651,9 +717,9 @@ class Pages(unittest.TestCase):
         folder = self.home / 'playwright-artifacts-x'
         folder.mkdir()
         (folder / item['guid']).write_bytes(b'%PDF')
-        with mock.patch.object(browser.tempfile, 'gettempdir', lambda: str(self.home)):
+        with mock.patch.object(browser_files.tempfile, 'gettempdir', lambda: str(self.home)):
             found = self.b.saved(item)
-            self.assertEqual((found.parent, found.suffix, found.read_bytes()), (self.files, '.pdf', b'%PDF'))
+            self.assertEqual((Path(found).parent, Path(found).suffix, Path(found).read_bytes()), (self.files, '.pdf', b'%PDF'))
             self.assertIsNone(self.b.saved({**item, 'size': 5}))
             (self.files / 'My report.pdf').write_bytes(b'%PDF')
             self.assertIsNone(self.b.saved({**item, 'guid': 'made-up-0002'}))
@@ -714,6 +780,44 @@ class Gateway(threading.Thread):
                     tell({'type': 'res', 'id': said['id'], 'ok': good, 'payload': {}})
                 elif self.answer is not None:
                     tell({'type': 'res', 'id': said['id'], **self.answer})
+
+
+class Files(unittest.TestCase):
+    """browser_files: where the app's service has a /tmp of its own, the work is done outside it."""
+
+    def setUp(self):
+        self.home = Path(tempfile.mkdtemp(prefix='engine-files-'))
+        self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
+
+    def test_done_by_the_program_outside_the_app(self):
+        lines = []
+
+        def line(unit, owner, folder):
+            lines.append((unit, owner, folder))
+            return ['env', f'TMPDIR={self.home}']  # in place of systemd-run
+        with mock.patch.object(commands, '_owner', lambda: 'made-up.service'), mock.patch.object(commands, 'unit_line', line):
+            with mock.patch.object(commands.subprocess, 'run', wraps=subprocess.run):
+                place = browser_files.outside('put', str(self.home / 'new'), 'pagé.pdf', 'JVBERg==')
+            self.assertEqual((Path(place).read_bytes(), Path(place).suffix), (b'%PDF', '.pdf'))
+            (self.home / 'playwright-artifacts-x').mkdir()
+            (self.home / 'playwright-artifacts-x' / 'made-up-0001').write_bytes(b'1234')
+            kept = browser_files.outside('keep', str(self.home / 'new'), 'made-up-0001', '../a.csv', 4)
+            self.assertEqual((Path(kept).read_bytes(), Path(kept).parent), (b'1234', self.home / 'new'))
+            self.assertIsNone(browser_files.outside('keep', str(self.home / 'new'), '../../a', 'a.csv', 4))
+        self.assertEqual({n[1:] for n in lines}, {('made-up.service', '/')})
+        with mock.patch.object(commands, '_owner', lambda: 'made-up.service'), mock.patch.object(commands, 'unit_line', lambda *a: ['false']), self.assertRaises(OSError):
+            browser_files.outside('put', str(self.home), 'a', '')
+
+    def test_only_files_of_the_folder(self):
+        root, out = self.home / 'uploads', self.home / 'private.txt'
+        root.mkdir()
+        out.write_text('x')
+        (root / 'good.pdf').write_text('x')
+        (root / 'link.pdf').symlink_to(out)
+        good = str(root / 'good.pdf')
+        self.assertEqual(browser_files.among(str(root), [good]), [os.path.realpath(good)])
+        for wrong in ([], [str(out)], [good, str(out)], [str(root / 'link.pdf')], [str(root / '../private.txt')], [str(root)], [str(root / 'none')]):
+            self.assertIsNone(browser_files.among(str(root), wrong), wrong)
 
 
 class WhoHasControl(unittest.TestCase):

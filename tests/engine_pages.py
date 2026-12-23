@@ -46,6 +46,10 @@ PAGES = {
     '/modal': page('Modal', f'<h1>Behind</h1><button onclick="say(\'behind\')">Behind button</button><dialog id="q"><h2>Really?</h2><button onclick="q.close();say(\'yes\')">Yes</button></dialog>{SAID}', 'q.showModal();'),
     '/banner': page('Banner', f'''<h1>Shop</h1><button style="position:absolute;top:120px;left:20px" onclick="say('bought')">Buy</button>
       <div id="c" style="position:fixed;inset:0;background:#0008"><p>We use cookies</p><button onclick="c.remove()">Accept cookies</button></div><div style="height:200px"></div>{SAID}'''),
+    '/broken': page('Broken', '<h1>Broken</h1><canvas id="c" width="300" height="100" onclick="say(`drawn ${event.offsetX},${event.offsetY}`)"></canvas><p id="how"></p>' + SAID + '''<div style="height:2500px"></div><p>The end</p>
+      <script>console.log('ready', 42); console.error('no such list'); fetch('/gone');
+      how.textContent = [matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', Intl.DateTimeFormat().resolvedOptions().timeZone].join(' ');
+      setTimeout(() => { throw new Error('it fell over') })</script>'''),
     '/tabs': page('Tabs', '<h1>Tabs</h1><a href="/next" target="_blank">In a new tab</a> <button onclick="window.open(\'/plain\')">Pop up</button>'),
     '/files': page('Files', f'<h1>Files</h1><a href="/report.csv" download>Get the report</a><button type="button" onclick="f.click()">Add a file</button><input id="f" type="file" style="display:none" onchange="say(\'got \' + this.files[0].name)">{SAID}'),
     '/moving': page('Moving', f'''<h1>Moving</h1><div style="position:relative;height:120px"><button id="b" style="position:absolute;left:0" onclick="say('caught')">Catch me</button></div>

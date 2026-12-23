@@ -4,6 +4,7 @@ import contextlib
 import dataclasses
 import datetime as dt
 import http.server
+import functools
 import json
 import os
 import queue
@@ -544,7 +545,9 @@ class StartMessage(unittest.TestCase):
             self.assertEqual(lines.count(part), 1, part)
         for begin in rules.LINES:
             self.assertEqual(sum(line.startswith(begin) for line in lines), 1, begin)
-        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), whole.replace(rules.NOT_HERE[0], ''))  # all but what is told to OpenClaw alone
+        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), functools.reduce(lambda text, change: text.replace(*change), [(words, '') for words in rules.NOT_HERE] + list(rules.OTHERWISE), whole))  # all but what is told to OpenClaw alone
+        for words in (*rules.NOT_HERE, rules.OTHERWISE[0][0]):
+            self.assertEqual(whole.count(words), 1, words)
         less = rules.fitting(whole, {'assistant_signals'})
         self.assertLess(len(less), len(whole) - 5000)
         left_out = [line for line in lines if line and line not in less.split('\n')]
