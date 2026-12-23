@@ -742,15 +742,18 @@ class HistoryApp:
             graph_history.ensure(db)
             return graph_history.advance(db, horizon, stamp)
 
+    def makes_vectors(self):
+        """Whether embedding_worker has work here: something makes vectors, or its files are still to come (`meaning_search`)."""
+        return bool(embeddings.settings(self.config) or local.wanted(self.config))
+
     def embed_pass(self, settings):
         """One pass of embedding_worker: vectors for facts just learned, edited or brought back (Store.embed_new_facts,
         a few), for new and changed signals, newest first, then history's at a slower pace once none waits. Seconds
         until the next pass."""
         if not settings:
             wait = self.search_files_step()
-            if wait is not None:
-                return wait
-        own = bool(settings and settings.get('program'))
+            return WAIT_SECONDS if wait is None else wait
+        own = bool(settings.get('program'))
         if own and self.computer_needed():
             return STEP_GAP_SECONDS
         self.warm_search_step(settings)

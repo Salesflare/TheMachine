@@ -18,6 +18,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import machine.main as machine_main
+import served
 import timeutil
 from machine.app import history, search_files
 from machine.engine import release
@@ -219,10 +220,29 @@ class MakesWay(unittest.TestCase):
                               cwd=Path(__file__).resolve().parent.parent, capture_output=True, text=True, check=True).stdout
         self.assertEqual(said.strip(), 'False')
 
+    def test_the_worker_starts_before_the_files_are_in(self):
+        """Through the real start: the files come from the worker itself, so one that waits for them would never fetch any."""
+        for config, starts in ((ON, True), ({}, False), ({**ON, 'embeddings': {'enabled': False}}, False), ({'embeddings': {'url': 'http://127.0.0.1:9'}}, True)):
+            with self.subTest(config):
+                self.start_once(config, starts)
+
+    def start_once(self, config, starts):
+        case = unittest.TestCase()
+        temp = tempfile.TemporaryDirectory(); case.addCleanup(temp.cleanup)
+        (Path(temp.name) / 'token').write_text('t' * 40)
+        case.app = machine_main.App({'accounts': [], 'database': str(Path(temp.name) / 'events.sqlite'), 'port': 0,
+                                     'credentials': {'api-token': str(Path(temp.name) / 'token')}, **config})
+        began = threading.Event()
+        try:
+            served.serve(case, patches=[patch.object(machine_main.App, 'embedding_worker', lambda app: began.set())])
+            self.assertEqual(began.wait(5 if starts else 0.5), starts)
+        finally:
+            case.doCleanups()
+
     def test_a_refused_file_waits_a_day_and_is_told_once(self):
         with patch.object(search_files, 'ready', side_effect=RuntimeError('not the one')) as asked, self.assertLogs('personal-assistant', 'INFO') as said:
-            self.app.search_files_step()
-            self.assertIsNone(self.app.search_files_step())
+            for _ in range(2):  # the whole pass, with nothing to make vectors with yet
+                self.assertEqual(self.app.embed_pass(None), history.WAIT_SECONDS)
         self.assertEqual((asked.call_count, len(said.output)), (1, 1))
 
 

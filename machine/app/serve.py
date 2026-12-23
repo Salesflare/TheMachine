@@ -171,7 +171,7 @@ class ServeApp:
         self.gbrain_start()  # GBrain (gbrain.py): only when the owner turned it on
         if getattr(self, 'skills', None) and self.skills.catalog:  # what OpenClaw has, for Learning > Skills and skill hints
             threading.Thread(target=self.skills.catalog.worker, args=(self.stop,), daemon=True).start()
-        if embeddings.settings(self.config):
+        if self.makes_vectors():
             threading.Thread(target=self.embedding_worker, daemon=True).start()
         threading.Thread(target=self.recall_worker, name='recall', daemon=True).start()  # for memory_search of our own engine; idle while own_loop is off
         # Always: photos and facts from the owner's own connections need no look-up service (its steps skip themselves).
