@@ -66,7 +66,7 @@ class ReviewWorker(unittest.TestCase):
         self.app.model_room=lambda:True;self.app.history_paced=lambda:False
         self.assertEqual(self.step(Runner('admitted'),T),'admitted');self.assertEqual(self.step(Runner('ok'),at(1)),'ok')
         with self.store.connect() as db:db.execute('UPDATE events SET deferrals=?',(a.SET_ASIDE_AFTER,))  # nothing waits
-        with patch('machine.projects.next.pending',return_value=[]) as steps,patch('machine.graph.board_reviews.backfill_due',return_value=False) as boards:
+        with patch('machine.projects.next.pending',return_value=[]) as steps,patch('machine.graph.board_reviews.backfill_due',return_value=False) as boards,patch('machine.projects.next.claim',return_value=[]):
             for minute in (2,2.5,3,6.9):self.assertIsNone(self.step(Runner(),at(minute)))
             self.assertEqual((steps.call_count,boards.call_count),(1,1))
             steps.return_value=['a project']
