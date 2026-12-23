@@ -121,6 +121,17 @@ class WhichCalendars(unittest.TestCase):
             t[0] = 3000 + cw.TOLD + 1
             told()
             self.assertEqual((len(asks), len(later)), (6, 2), 'older than an hour: asked first')
+        cw.GRANTS.clear()
+        answers = [OSError('the program failed'), {'https://www.googleapis.com/auth/calendar'}]
+        def after_a_failure(config, credential, account):
+            if isinstance(answer := answers.pop(0), Exception):
+                raise answer
+            return answer
+        ask = lambda: cw.may_write(CONFIG, None, CONFIG['accounts'][0], after_a_failure, clock=lambda: t[0], told=True)
+        with patch.object(cw, '_later', later.append):
+            self.assertFalse(ask())
+            t[0] += 120
+            self.assertTrue(ask(), 'an old no is never passed on')
 
     def test_the_calendar_page_never_checks_inside_its_ask(self):
         # 2026-11-10 speed audit: each week's ask ran gog auth list (or the Graph check) inline, 43 asks at once, and

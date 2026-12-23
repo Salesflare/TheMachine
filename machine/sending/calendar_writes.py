@@ -64,7 +64,7 @@ def calendars(config, allowed=None):
 
 
 GRANTS = {}
-TOLD = 3600  # seconds an answer still does for what a run is told
+TOLD = 3600  # seconds a yes still does for what a run is told
 _CHECKING = set()  # sign-ins whose check runs in the background now
 _LOCK = threading.Lock()
 
@@ -80,8 +80,8 @@ def may_write(config, credential, account, scopes, ttl=600, clock=time.monotonic
     first) and starts one in the background when that is missing or old, one per sign-in at a time, so a page that
     asks for several weeks at once never runs gog auth list or the Graph check once per ask (2026-11-10 speed audit:
     43 asks in 3 s, each waiting 5 to 8 s).
-    told: for what a run is told as it starts: waits only when there is no answer of the last hour (TOLD); an older one
-    than ttl is given and asked again beside it, as github_route.access does."""
+    told: for what a run is told as it starts: a yes of the last hour (TOLD) is given at once and asked again beside
+    it, as github_route.access does. An old no is asked first: it may be one failed check, or access given since."""
     key = (account.get('id'), account.get('email'), account.get('client'), account.get('transport'))
     hit, now = GRANTS.get(key), clock()
     if hit and now - hit[0] < hit[2]:
@@ -95,7 +95,7 @@ def may_write(config, credential, account, scopes, ttl=600, clock=time.monotonic
         GRANTS[key] = (clock(), ok, life)
         return ok
 
-    if wait and not (told and hit and now - hit[0] < TOLD):
+    if wait and not (told and hit and hit[1] and now - hit[0] < TOLD):
         return check()
     with _LOCK:
         if key in _CHECKING:
