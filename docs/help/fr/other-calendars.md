@@ -1,39 +1,39 @@
 ---
 title: iCloud et autres agendas (CalDAV)
 area: connections
-summary: Les réunions d’iCloud Calendar ou de tout agenda CalDAV, comme Fastmail, Nextcloud ou Zoho. Lecture seule.
+summary: Réunions d’iCloud Calendar ou de tout agenda CalDAV, comme Fastmail, Nextcloud ou Zoho. Lecture seule.
 covers: connector:icloud_calendar, connector:caldav
-code: caldav_calendar.py, ical.py, machine/sources/calendar_setup.py
+code: machine/sources/caldav_calendar.py, machine/sources/ical.py, machine/sources/calendar_setup.py
 order: 14
-translated: 0ff916ed2bb877e1
+translated: 265ca7be3a970814
 ---
-## Ce qu’il lit
+## Ce que l’agenda lit
 
-Vos réunions, avec leurs invités, salles et notes : la semaine passée et le mois à venir quand vous le connectez, puis chaque changement. Elles apparaissent dans l’Agenda et dans la préparation des réunions, comme les réunions Google ou Outlook. Chaque agenda du compte est lu, ou seulement celui que vous nommez.
+Vos réunions, avec leurs invités, salles et notes : celles de la semaine passée et du mois à venir au moment de la connexion, puis chaque modification. Elles apparaissent dans Agenda et dans la préparation des réunions, comme celles de Google ou Outlook. Tous les agendas du compte sont lus, ou seulement celui que vous indiquez.
 
-Il est en lecture seule : il n’ajoute, ne déplace et ne supprime jamais de réunion.
+L’accès est en lecture seule : aucune réunion n’est ajoutée, déplacée ni supprimée.
 
 ## Connecter iCloud Calendar
 
-1. Créez un mot de passe pour app sur [appleid.apple.com](https://appleid.apple.com), sous **Connexion et sécurité**. Celui créé pour iCloud Mail fonctionne aussi.
+1. Créez un mot de passe spécifique à l’app sur [appleid.apple.com](https://appleid.apple.com), dans **Connexion et sécurité**. Celui que vous avez créé pour iCloud Mail fonctionne aussi.
 2. Dans le tableau de bord, ouvrez **Connexions**, puis **Agenda**, et choisissez **iCloud Calendar**.
-3. Saisissez votre Apple ID et le mot de passe pour app, puis appuyez sur **Connecter**.
+3. Saisissez votre identifiant Apple et le mot de passe spécifique à l’app, puis appuyez sur **Connecter**.
 
 ## Connecter un autre agenda
 
 1. Ouvrez **Connexions**, puis **Agenda**, et choisissez **Autre agenda**.
-2. Saisissez votre adresse e-mail et votre mot de passe. Beaucoup de fournisseurs demandent ici un mot de passe d’application, créé dans les réglages de votre compte.
+2. Saisissez votre adresse e-mail et votre mot de passe. De nombreux fournisseurs demandent un mot de passe d’application, à créer dans les paramètres de votre compte.
 3. Appuyez sur **Connecter**.
 
-Le serveur est trouvé pour Fastmail, Yahoo, Zoho et les serveurs qui l’annoncent. Le vôtre n’est pas trouvé ? Ouvrez **Réglages du serveur** et saisissez son adresse CalDAV, comme `nextcloud.example.com/remote.php/dav`. **Seulement cet agenda** lit un seul agenda par son nom.
+Le serveur est détecté pour Fastmail, Yahoo, Zoho et les serveurs qui l’annoncent. Le vôtre n’est pas détecté ? Ouvrez **Réglages du serveur** et saisissez son adresse CalDAV, comme `nextcloud.example.com/remote.php/dav`. **Seulement cet agenda** permet de lire un seul agenda, indiqué par son nom.
 
-Des agendas Google ou Microsoft ? Choisissez plutôt **Google Agenda** ou **Outlook Calendar**.
+Pour les agendas Google ou Microsoft, choisissez plutôt **Google Agenda** ou **Outlook Calendar**.
 
-## Quand il s’arrête
+## En cas de problème
 
-- **Le serveur d’agenda a refusé le mot de passe** : vous l’avez changé, ou le mot de passe d’application a été supprimé. Reconnectez-le avec un nouveau.
-- **Le serveur d’agenda est injoignable** : il réessaie tout seul. Si cela continue, vérifiez l’adresse dans Réglages du serveur.
+- **Le serveur d’agenda a refusé le mot de passe** : vous l’avez modifié ou le mot de passe d’application a été supprimé. Connectez à nouveau l’agenda avec un nouveau mot de passe.
+- **Le serveur d’agenda est injoignable** : une nouvelle tentative est lancée automatiquement. Si le problème persiste, vérifiez l’adresse dans Réglages du serveur.
 
-## Le retirer
+## Supprimer la connexion
 
-**Connexions**, ouvrez l’agenda, **Détails**, puis **Déconnecter**. Ce qu’il a déjà récupéré reste. Supprimez aussi le mot de passe d’application chez votre fournisseur.
+Ouvrez **Connexions**, puis l’agenda, **Détails**, puis **Déconnecter**. Les données déjà importées restent. Supprimez aussi le mot de passe d’application auprès de votre fournisseur.

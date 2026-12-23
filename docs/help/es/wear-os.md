@@ -39,7 +39,7 @@ El reloj reconoce estas preguntas en su propio idioma. Toca una tarea de la resp
 
 ## Habla en directo desde la muñeca
 
-Pulsa **Hablar** en la pantalla principal o en el mosaico **Hablar**, o pregunta otra cosa al asistente que aparece al mantener pulsado, para iniciar la conversación completa de la barra lateral. Recorre **Para ti** tarea por tarea, lee y modifica borradores, pospone tareas, las marca como hechas, añade tareas, busca personas, proyectos, reuniones y promesas, recuerda conversaciones anteriores y admite «hazlo» e «informar de un error». Consulta [Hablar en directo](talk-live.md#on-your-watch).
+Pulsa **Hablar** en la pantalla principal o en el mosaico **Hablar**, o pregunta otra cosa al asistente que aparece al mantener pulsado, para iniciar la conversación completa de la barra lateral. Recorre **Para ti** tarea por tarea, lee y modifica borradores, pospone tareas, las marca como hechas, añade tareas, busca personas, proyectos, reuniones y promesas, recuerda conversaciones anteriores y admite «hazlo» e «informar de un error». Consulta [Hablar en vivo](talk-live.md#on-your-watch).
 
 Si otra app abre The Machine, Hablar espera a que pulses **Hablar**.
 
