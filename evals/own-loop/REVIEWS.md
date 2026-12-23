@@ -145,3 +145,8 @@ OpenClaw, 4 by ours); it finds nothing now.
 - **Run:** our engine only, three reviews of each mailbox, against our 96 of the blind round.
 - **Kept when:** needless ones outside that list fall from 14 to 9 or fewer, missed is at most 30 (it was 26), wrong is at most 54 (it was 49) and nothing is left unread.
   Otherwise the sentence goes out again. No second wording is tried on these mailboxes without saying so.
+
+**Result (2026-12-23, 96 reviews, $0.57): not kept, the sentence is out again.** Needless ones outside the list 14 to 13 (9 or fewer were needed), missed 26 to 26, wrong 49 to 45,
+left unread 4 to 0. The friendly ones fell from 13 to 6, which was not asked for. Of the 13 that remain, 7 are about something the owner had promised and only
+1 or 2 say that nothing is left to do: other cases than the round before, so the first count was mostly chance per mailbox. Nothing left unread is also what the
+fix for lost answers should give, with a real model for the first time.
