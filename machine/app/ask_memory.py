@@ -35,7 +35,7 @@ from machine.people import fact_links
 from machine.graph import core as graph
 import memory_use
 from machine.search import passages
-import person_summary
+from machine.people import person_summary
 from machine import folding, kinds
 from machine.app import retained_facts
 from machine.store.facts import COMMON, ai_fact_by, area_facts, fact_line, fact_weight, fact_words, key_words, note_facts, with_about, word_match

@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 import machine.main as machine_main
-import mail_cleanup_app
+from machine.app import mail_cleanup as mail_cleanup_app
 import sources
 
 from machine.routines import birthdays  # noqa: E402

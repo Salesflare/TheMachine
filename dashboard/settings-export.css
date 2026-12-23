@@ -18,7 +18,7 @@
 .act-sent{margin-top:4px;font-size:.85rem}.act-sent p{margin:4px 0 0}.act-sent pre{margin:4px 0 0;max-height:200px;overflow:auto;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--sunken);font-size:.75rem;white-space:pre-wrap}
 .act-more{margin-top:10px;padding-left:0;padding-right:0}.act-empty{padding:8px 0}
 .export-list>.export-body{display:block;border-top:0;padding:0 16px 14px}
-.export-body>*+*{margin-top:12px}
+.export-body>:where(:not(:first-child)){margin-top:12px}
 .export-form{display:grid;gap:8px;max-width:420px}
 .export-form label>span{display:block;font-weight:var(--fw-medium)}
 .export-form input[type=password]{width:100%;box-sizing:border-box;margin-top:4px}

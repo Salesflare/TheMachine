@@ -5,7 +5,7 @@ import threading
 import time
 
 import check_now
-import imap_mail
+from machine.sources import imap_mail
 import sources
 from machine.sources import live_arrival
 LOG = logging.getLogger('personal-assistant')

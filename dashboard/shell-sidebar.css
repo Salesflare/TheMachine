@@ -20,7 +20,6 @@ body main{padding-top:0}
 .side-search input::placeholder{color:var(--side-quiet);opacity:1}
 .app-side nav,[data-theme="light"] .app-side nav{order:2;flex:none;flex-direction:column;gap:1px;margin:0;padding:0;border:0;border-radius:0;background:none;overflow:visible}
 .app-side nav button,.app-side .head-side>.settings-link{position:relative;flex:none;display:flex;justify-content:flex-start;align-items:center;gap:10px;width:100%;min-height:34px;margin:0;padding:0 10px;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--side-ink);font:var(--fw-medium) var(--fs-sm)/1.2 var(--sans);text-decoration:none;white-space:nowrap}
-.app-side nav button[hidden]{display:none}
 @media(hover:hover) and (pointer:fine){.app-side nav button:hover,[data-theme="light"] .app-side nav button:hover,.app-side .head-side>.settings-link:hover{background:color-mix(in srgb,var(--text) 4%,transparent);color:var(--text)}}
 .app-side nav button.active,.app-side nav button.active:hover,.app-side .head-side>.settings-link[aria-current="page"]{background:color-mix(in srgb,var(--text) 11%,transparent);color:var(--text);box-shadow:none;font-weight:600}
 .app-side nav .ni,.app-side .head-side>.settings-link svg{display:block;flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -70,12 +69,11 @@ body main{padding-top:0}
 .side-cards a.fade{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
 .side-empty{margin:6px 10px;font-size:var(--fs-xs);color:var(--side-quiet)}
 .app-side .head-side{order:4;flex:none;align-self:stretch;display:flex;flex-direction:column;align-items:stretch;gap:1px;margin:0;padding:8px 0 0;border-top:1px solid var(--c-line)}
-.app-side .head-side>.settings-link[hidden]{display:none}
 /* the drawer has room for "Updated" */
 .app-side .head-side>.settings-link .lbl{display:inline}.app-side .live .lbl{display:inline}
 .app-side .head-side>.live,[data-theme="light"] .app-side .head-side>.live{display:flex;justify-content:flex-start;gap:10px;min-height:30px;margin:0;padding:0 10px 0 16px;border:0;background:none;color:var(--side-quiet);font:400 var(--fs-xs)/1 var(--sans);cursor:pointer}
 .app-side .head-side>.live::before{flex:none}
-.page-head{display:flex;align-items:center;gap:14px;margin:0 0 32px}.page-head[hidden]{display:none}
+.page-head{display:flex;align-items:center;gap:14px;margin:0 0 32px}
 /* Until the first drawing (pageHead) the head's place is kept by its outline in the page, a line and the count's line, unseen: the to-dos coming in don't push the page down */
 .page-head:has(>.ph-wait){visibility:hidden}
 .page-title{margin:0;font:var(--fw-display) 30px/1.2 var(--serif);letter-spacing:-.015em;color:var(--text);text-wrap:balance}
@@ -143,7 +141,7 @@ body main{padding-top:0}
 .app-side nav .side-fold svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--dur) var(--ease)}
 .app-side nav .side-fold[aria-expanded="false"] svg{transform:rotate(-90deg)}
 @media(hover:hover){.app-side nav .side-fold{opacity:0;transition:opacity var(--dur) var(--ease)}.side-row:hover .side-fold,.app-side nav .side-fold:focus-visible,.app-side nav .side-fold[aria-expanded="false"]{opacity:1}}  /* calm until wanted */
-.side-sub{display:flex;flex-direction:column;gap:1px}.side-sub[hidden]{display:none}
+.side-sub{display:flex;flex-direction:column;gap:1px}
 .side-sub a{display:flex;align-items:center;gap:10px;min-height:32px;padding:0 10px 0 20px;border-radius:var(--r-sm);color:var(--side-ink);font:var(--fw-medium) var(--fs-sm)/1.2 var(--sans);text-decoration:none;white-space:nowrap}
 @media(hover:hover) and (pointer:fine){.side-sub a:hover{background:color-mix(in srgb,var(--text) 4%,transparent);color:var(--text)}}
 .side-sub a[aria-current="page"]{background:color-mix(in srgb,var(--text) 11%,transparent);color:var(--text);font-weight:600}
@@ -151,7 +149,6 @@ body main{padding-top:0}
 .sq{display:grid;place-items:center;flex:none;width:16px;height:16px;border-radius:4px;background:var(--sq)}
 .sq svg{width:11px;height:11px;fill:none;stroke:var(--bg);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .sq-people{--sq:var(--lavender)}.sq-orgs{--sq:var(--mint)}.sq-projects{--sq:var(--amber)}
-.side-sub a[hidden]{display:none}
 .side-row:has(+.side-sub:not([hidden])) .badge{display:none}  /* the rows say it */
 .page-crumb{margin:0 0 2px;color:var(--side-quiet);font:var(--fw-medium) var(--fs-xs)/1.3 var(--sans);letter-spacing:.02em}
 .app-side nav button.active.sub-on{background:none;font-weight:600}
@@ -214,7 +211,7 @@ body main{padding-top:0}
   .topbar-menu{display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;color:var(--c-text-2);cursor:pointer}
   @media(hover:hover) and (pointer:fine){.topbar-menu:hover{background:var(--c-hover);color:var(--text)}}
   .topbar-menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .topbar-menu .dot{position:absolute;margin:-14px 0 0 16px;width:7px;height:7px;border-radius:50%;background:var(--c-orange)}.topbar-menu .dot[hidden]{display:none}
+  .topbar-menu .dot{position:absolute;margin:-14px 0 0 16px;width:7px;height:7px;border-radius:50%;background:var(--c-orange)}
   body.m-chat .topbar{display:none}
   /* Search on a phone: the search icon in the top bar opens the palette (cards, the Graph and commands in one field) */
   #side-search{display:none}

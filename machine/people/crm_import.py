@@ -25,7 +25,7 @@ import json
 import re
 
 import change_log
-import crm
+from machine.people import crm
 from machine.people import crm_fields
 import crm_fixes
 from machine.graph import core as graph

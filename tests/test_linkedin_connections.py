@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import test_ux as ux
-import crm
+from machine.people import crm
 import enrichment
 from machine.graph import core as graph
 from machine.people import linkedin_connections as lc

@@ -42,6 +42,7 @@ class StatusKept(unittest.TestCase):
         minute = patch('machine.app.status.now', return_value=NOW.isoformat()); minute.start(); self.addCleanup(minute.stop)
         self.status(); self.status(); self.builds.clear()  # a new database's first build makes its tables: one more build
         self.addCleanup(lambda: (self.app.__dict__.get('_status_kept') or {}).get('watch') and self.app._status_kept['watch'].close())
+        self.addCleanup(timing.aside_settled)  # first: what a poll left to the side thread still writes in the folder
 
     def status(self):
         return self.app.action('status', {'full': True, 'done': 25})

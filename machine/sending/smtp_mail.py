@@ -1,9 +1,9 @@
-"""Sending from any IMAP mailbox (Other email, imap_mail.py): the email the owner approved goes out through the
+"""Sending from any IMAP mailbox (Other email, machine/sources/imap_mail.py): the email the owner approved goes out through the
 mailbox's own SMTP server, and a copy goes in its Sent folder, as any mail app does. next_actions.EmailTransport hands
 an Other email send here (preflight, send); everything else about it (approval, admission, the one-send rule) is the
 same as for Gmail and Outlook.
 
-Python's own smtplib, nothing to install. Same rules as imap_mail.py: the password comes from the account's credential
+Python's own smtplib, nothing to install. Same rules as machine/sources/imap_mail.py: the password comes from the account's credential
 file and is only ever sent to the server, over TLS (implicit TLS on 465, or STARTTLS), never plaintext; certificates
 are verified except on this computer itself. Errors are fixed, content-free labels: what the server said is matched,
 never kept. The greeting names no computer ([127.0.0.1]), so the owner's computer name never reaches a mail server.
@@ -24,7 +24,7 @@ import socket
 import ssl
 import time
 
-import imap_mail
+from machine.sources import imap_mail
 from machine.owner_error import OwnerError
 
 SECURITY = imap_mail.SECURITY

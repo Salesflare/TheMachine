@@ -5,7 +5,7 @@ Their routine's run is the template's own (run, from machine.app.routines.routin
 code. Spam cleanup runs every hour: plain code lists the mail by unknown senders that is new since its last run (no model), and only when there is
 any, one small model call reads just that list (cleanup_spam_pass: no agent, no tools, the background model; it waits
 for the usage budget like any background turn). Either ends in at most one to-do per area with a choice per item
-(mail_cleanup.py), quiet: no buzz or push.
+(machine/routines/mail_cleanup.py), quiet: no buzz or push.
 
 An edited Newsletter or Spam cleanup runs as a normal routine on its new words (machine/routines/templates.py). Its turn still
 sees the mail its template would list (routine_cleanup_lines) and may pick from it (routine_result cleanup): its picks,
@@ -45,7 +45,7 @@ import browser_login
 import help_chat
 import model_service
 import i18n
-import mail_cleanup
+from machine.routines import mail_cleanup
 import ms_graph
 import next_actions
 from machine.routines import offers as routine_offers

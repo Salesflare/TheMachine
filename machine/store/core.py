@@ -52,7 +52,7 @@ from machine import stamps
 from machine.bot import jobs as bot_jobs
 from machine.text import QUOTED_HISTORY_KEPT, encoded, open_copy, seal_copy, trim_quoted_history
 from machine.timing import StoreConnection, _REQUEST_TIMING, _ROUND, aside
-import mail_cleanup
+from machine.routines import mail_cleanup
 from machine.routines import reading_digest
 from machine.routines import discoveries
 import meet_link
@@ -68,8 +68,8 @@ from machine.search import passages
 import attachment_passages
 import trip_notes
 import pacing
-import leaddelta_people
-import person_summary
+from machine.people import leaddelta as leaddelta_people
+from machine.people import person_summary
 import portable
 import preparation_state
 import recurring
@@ -161,7 +161,7 @@ def fix_done(db, name):
 # Where a row names a person or an organization by a string, and the column next to it for their permanent id
 # (machine/store/entities.py, entity_ids, off by default): (table, the string's column, the id's column). The columns
 # are only made on a Machine that turned entity_ids on, and nothing reads them yet. record_changes is a record's
-# timeline (crm.py): the history that names someone.
+# timeline (machine/people/crm.py): the history that names someone.
 ENTITY_REFS = (('promises', 'who', 'entity_id'), ('fact_about', 'node_id', 'entity_id'), ('suggestions', 'org', 'org_entity_id'),
                ('record_changes', 'node_id', 'entity_id'))
 # Where a row names a project by its name, and the column next to it for the project's own id (projects.id, which a
@@ -572,8 +572,8 @@ class StoreCore:
             obsidian.ensure(db)  # what the Machine has of an Obsidian vault: each note's key, hash and time (machine/sources/obsidian.py)
             pacing.ensure(db)  # how often background work paced (pacing.py): made here, not inside someone's write
             learning_loop.ensure(db)  # the learning loop's changes, each undoable (learning_loop.py)
-            person_summary.ensure(db)  # the summary on top of a person's page (person_summary.py)
-            leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (leaddelta_people.py)
+            person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
+            leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)
             # The dashboard's first view reads it: made here, never by the view itself, which would wait for the
             # write lock behind a first import (tests/test_first_view_no_lock_wait.py)
             help_topics.ensure(db)  # what help was asked about (help_topics.py)
@@ -744,7 +744,7 @@ class StoreCore:
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
             recurring.ensure(db)  # recurring to-dos (recurring.py): new tables only
             routines.ensure(db)  # routines (machine/routines/core.py): new tables only
-            mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (mail_cleanup.py): new tables only
+            mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (machine/routines/mail_cleanup.py): new tables only
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (machine/routines/reading_digest.py): new tables only
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only
             memory_use.ensure(db)  # what prompts read of what was learned (memory_use.py): a new table, empty

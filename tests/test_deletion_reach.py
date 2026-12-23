@@ -11,7 +11,7 @@ from pathlib import Path
 from machine.people import crm_fields
 from machine.graph import core as graph
 import machine.main as machine_main
-import person_summary
+from machine.people import person_summary
 import test_graph as tg
 import timeutil
 import work_removal
@@ -161,7 +161,8 @@ BODY = 'Here are the numbers for the Globex renewal we went over on Monday, with
 
 def make_tables(db):
     """The tables a module makes when it first needs them, as their own code makes them."""
-    import agent_jobs, contact_share, discovery, doc_links, enrichment  # noqa: E401
+    import agent_jobs, discovery, doc_links, enrichment  # noqa: E401
+    from machine.people import contact_share
     from machine.meetings import calendar_clashes
     from machine.routines import birthdays_facebook
     from machine.fleet import family_invites

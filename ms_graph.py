@@ -151,7 +151,7 @@ WRITE = {
     'todo.lists.update': ('PATCH', '/me/todo/lists/{id}', 'Tasks.ReadWrite'),  # its list from before, renamed once
     # only a copy The Machine made, moving to its other list (To Do has no move); never an owner's task
     'todo.tasks.delete': ('DELETE', '/me/todo/lists/{id}/tasks/{task}', 'Tasks.ReadWrite'),
-    # New-mail notices for the inbox at the control plane's address (mail_wake.py): no content, only a wake. Mail.Read
+    # New-mail notices for the inbox at the control plane's address (machine/fleet/mail_wake.py): no content, only a wake. Mail.Read
     # is what Graph asks for them; a write here only because a subscription is made, renewed or deleted
     'subscriptions.create': ('POST', '/subscriptions', 'Mail.Read'),
     'subscriptions.update': ('PATCH', '/subscriptions/{id}', 'Mail.Read'),
@@ -934,7 +934,7 @@ def send_as(me):
 
 
 # Not one of Gmail's: which kept messages were deleted for good, for a mailbox whose changes don't say (here and
-# imap_mail.py; machine/sources/gmail.py asks). Gmail's history does say (messagesDeleted).
+# machine/sources/imap_mail.py; machine/sources/gmail.py asks). Gmail's history does say (messagesDeleted).
 GONE_METHOD = 'machine.messages.gone'
 GONE_PAGES = 5  # pages of 1,000 message ids listed per check
 GONE_READS = 25  # messages missing from that list read one by one per check, to prove each is gone

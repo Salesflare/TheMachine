@@ -129,7 +129,7 @@ class MeetingWritesApp:
         from machine.graph import core as graph
         import meeting_prep
         from machine.search import passages
-        import person_summary
+        from machine.people import person_summary
         from machine.sources.calendar import calendar_owned
         from machine.store.review import CARD_OPEN
         sides = {a['id']: graph.account_side(a) for a in self.config.get('accounts', []) if a.get('id')}

@@ -8,7 +8,7 @@ import re
 
 from machine.fleet import family_question_sources as fqs
 from machine.shared_graph import private as shared_graph_private
-import verified_sender
+from machine.sources import verified_sender
 from machine import kinds
 from machine.text import QUOTED_MARK
 

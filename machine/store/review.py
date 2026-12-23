@@ -39,7 +39,7 @@ from machine.projects import success as project_success
 from machine.shared_graph import core as shared_graph
 from shared_connectors import received
 from timeutil import in_hours, is_work_day, local_tz, now
-from machine import kinds, services, todo_states
+from machine import feature_flags, kinds, services, todo_states
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -473,6 +473,13 @@ class NotFinished(ValueError):
     reviewer, who finishes again. A refusal that works as meant, never a fault (batch_review.batch_failed)."""
 
 
+def not_in_batch(ids, items):
+    """Which of these a finish has to leave out. A review also names earlier messages it read along the way; not told which
+    ones were wrong, it sent the same list again until it gave up."""
+    wrong = sorted({str(i)[:40] for i in ids} - {str(i['id']) for i in items}, key=lambda i: (len(i), i))
+    return f": leave out {', '.join(wrong[:40])}, and finish again with the rest" if wrong else ': give them as numbers'
+
+
 SERVICE_RUN_ID = re.compile(r'[a-f0-9]{32}')
 
 
@@ -707,6 +714,26 @@ def waiting_cards_unmoved(db, items, reviewed, answered):
         if state not in ('waiting', 'still_waiting') or set(event_ids) & {int(i) for i in json.loads(card['event_ids'] or '[]')}:
             continue
         out.append({'card_id': card_id, 'title': str(card['title'] or '')[:80], 'event_ids': sorted(event_ids)})
+    return out
+
+
+def no_todo_open(db, items, no_todo):
+    """The no_todo lines that can't stand as they are: next says the owner acts next, or names a to-do that isn't open,
+    and the message is on no to-do and no promise. [{'event_id', 'why', 'next'}]; a line without next is left alone."""
+    batch, out = {i['id'] for i in items if not i.get('excluded')}, []
+    for line in no_todo if isinstance(no_todo, list) else ():
+        if not isinstance(line, dict) or not str(line.get('event_id') or '').isdigit() or int(line['event_id']) not in batch:
+            continue
+        event_id, who = int(line['event_id']), str(line.get('next') or '').strip()
+        if who.lower() in ('', 'other', 'nobody'):
+            continue
+        card = db.execute('SELECT status FROM suggestions WHERE id=?', (who,)).fetchone()
+        if card and card['status'] in todo_states.OPEN:
+            continue
+        if db.execute('SELECT 1 FROM suggestions s, json_each(s.event_ids) e WHERE e.value=? UNION ALL SELECT 1 FROM promises WHERE event_id=? LIMIT 1',
+                      (event_id, event_id)).fetchone():
+            continue
+        out.append({'event_id': event_id, 'why': ' '.join(str(line.get('why') or '').split())[:200], 'next': who[:60]})
     return out
 
 
@@ -1547,7 +1574,7 @@ class ReviewStore:
                                 + (f'; LinkedIn headline: "{info["headline"]}"' if info.get('headline') else '') + ')')
         headed = lambda db, r: {**json.loads(r['info'] or '{}'), 'headline': graph.headline(db, r['id'])}
         parts = []
-        # a lookalike sender gets no role from a review (lookalike.py): never asked about
+        # a lookalike sender gets no role from a review (machine/people/lookalike.py): never asked about
         asked = f"AND json_extract(n.info,'$.lookalike') IS NULL AND n.id NOT IN ({ROLE_ASKED})"
         marks = ','.join('?' for _ in graph.OPEN_CARD)
         on_cards = db.execute(f"SELECT DISTINCT n.* FROM suggestions s JOIN json_each(s.event_ids) j JOIN graph_events g ON g.event_id=j.value AND g.direct=1 "
@@ -1676,6 +1703,26 @@ class ReviewStore:
                   'next_row_offset': row_offset + len(shown) if row_offset + len(shown) < len(views) else None}
         return {'analysis_id': analysis_id, 'page': int(page), 'pages': pages, **result}
 
+    def ask_no_todo(self, analysis_id, owner_session, owner_run, no_todo):
+        """Once per claim: the review looks again at the threads it gives no to-do while its own line says the owner acts next.
+        That it asked is saved first, so the next finish is taken as it is. Only with the flag review_who_next."""
+        if not feature_flags.on(self.own_config(), 'review_who_next') or not isinstance(no_todo, list) or not any(isinstance(n, dict) and n.get('next') for n in no_todo):
+            return
+        with self.connect() as db:
+            row = db.execute("SELECT items FROM analyses WHERE id=? AND status='running' AND owner_session IS ? AND owner_run IS ?",
+                             (analysis_id, owner_session, owner_run)).fetchone()
+            items = json.loads(row['items']) if row else []
+            left = [] if any(i.get('asked_next') for i in items) else no_todo_open(db, items, no_todo)
+            if not left:
+                return
+            for item in items:
+                item['asked_next'] = True
+            db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items), analysis_id))
+        raise NotFinished('Not finished yet. These have no to-do, while your line says the owner acts next or names a to-do that is not open: '
+                          + '; '.join(f"{n['event_id']} \"{n['why']}\" (next: {n['next']})" for n in left)
+                          + '. Look at each once more. When the owner really has to act, save it with suggest (card_id when an open to-do is '
+                            'about it). When not, correct its next. No to-do is fine when nothing waits on the owner. Then finish again.')
+
     def finish_analysis(self, analysis_id, summary='', owner_session=None, owner_run=None, reviewed_ids=None, projects=None, stages=None, team=None, replies=None, read=None,
                         no_todo=None, released_ids=None, next_steps=None):
         """released_ids: messages the service itself didn't get to (a batched run's cap or deadline,
@@ -1691,6 +1738,7 @@ class ReviewStore:
                 hidden = {str(r['id']) for r in private_evidence(db, [m.get('event_id') for m in stage_moves])}
             stage_moves = [m for m in stage_moves if str(m.get('event_id')) not in hidden]
         checked = project_success.check_links(self.connect, self.accounts, stage_moves)
+        self.ask_no_todo(analysis_id, owner_session, owner_run, no_todo)
         with self.connect() as db:
             begin_review_write(db)
             row = db.execute('SELECT * FROM analyses WHERE id=?', (analysis_id,)).fetchone()
@@ -1706,7 +1754,7 @@ class ReviewStore:
             private = {r['id'] for r in private_evidence(db, [item['id'] for item in items])}
             reviewed = set(reviewed_ids) if reviewed_ids is not None else {i['id'] for i in items}
             if not reviewed <= {i['id'] for i in items}:
-                raise OwnerError('Reviewed IDs must belong to this batch')
+                raise OwnerError('Reviewed IDs must belong to this batch' + not_in_batch(reviewed, items))
             # a message whose to-do save failed is not reviewed: deferred, so a later review tries it again
             since = (timeutil.clock() - dt.timedelta(hours=review_saves.FAILED_HOURS)).isoformat()
             not_saved = review_saves.take(db, [i['id'] for i in items], since) & reviewed
@@ -1718,7 +1766,7 @@ class ReviewStore:
                 batch = {i['id'] for i in items}
                 for name, ids in projects.items():
                     if not set(ids) <= batch:
-                        raise OwnerError('Project event IDs must belong to this batch')
+                        raise OwnerError('Project event IDs must belong to this batch' + not_in_batch({i for of in projects.values() for i in of}, items))
                 # through the catch-all guard: a thread with nobody on the project joins no catch-all (machine/projects/spread.py)
                 project_spread.label(db, {n: ids for n, ids in projects.items() if not (set(ids) & private)}, graph.Owner(self.own_config(), db), now())
             moved = []

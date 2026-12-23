@@ -27,7 +27,7 @@ from machine.graph import show as graph_show
 import history_untie
 import i18n
 from machine.knowledge import core as knowledge
-import person_summary
+from machine.people import person_summary
 from machine.projects import about as project_about
 from machine import todo_states
 from machine.store import action_outcomes, decision_rows, graph_promises
@@ -212,7 +212,7 @@ def _fact_ok(db, rules, f, private, checked):
 
 
 def record(db, rules, node_id, accounts, person=True):
-    """What is kept about one record: (a person's summary (person_summary.py), each line with who wrote it and the
+    """What is kept about one record: (a person's summary (machine/people/person_summary.py), each line with who wrote it and the
     messages it rests on; its facts, as get_learnings gives a fact; how many facts there are). A line goes out only when
     every fact it cites is still this record's and may go out itself."""
     facts = _facts(db, rules, node_id, accounts)

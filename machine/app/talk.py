@@ -52,7 +52,7 @@ def known_addresses(db, addresses):
     - the owner merged it into a person (graph_merges, source owner)
     The name is the owner's own name for the address when they gave one, else the Graph's. Everyone else picked their
     own name, so readback wants their address with its domain."""
-    import mail_cleanup  # here, not at the top: it reads the store's review_wait
+    from machine.routines import mail_cleanup  # here, not at the top: it reads the store's review_wait
     import mail_senders
     out = {}
     for address in sorted({str(x).strip().lower() for x in addresses if x}):
