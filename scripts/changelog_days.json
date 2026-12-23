@@ -1,4 +1,187 @@
 {
+ "2026-12-22": {
+  "added": [
+   {
+    "text": "To-do drafts can be prepared when opened (off by default)",
+    "refs": [
+     "o3614",
+     "o3574",
+     "o3553"
+    ]
+   },
+   {
+    "text": "Talk with GPT-Live is available as an optional feature (off by default)",
+    "refs": [
+     "o3574"
+    ]
+   },
+   {
+    "text": "ChatGPT sign-in is available on self-hosted Machines (off by default)",
+    "refs": [
+     "o3574"
+    ]
+   },
+   {
+    "text": "Pages can be shaped by voice or by hand, with live numbers",
+    "refs": [
+     "o3542"
+    ]
+   },
+   {
+    "text": "Optional goal experiments can suggest actions and show their results (off by default)",
+    "refs": [
+     "o3514"
+    ]
+   },
+   {
+    "text": "An optional Machine watch face is available in the Wear app",
+    "refs": [
+     "o3341"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Do it can search and read websites faster, and starts with the newest message in long threads",
+    "refs": [
+     "o3614",
+     "o3542"
+    ]
+   },
+   {
+    "text": "Do it can handle a nudge in one turn, and email file searches no longer slow down a run",
+    "refs": [
+     "o3614"
+    ]
+   },
+   {
+    "text": "One-turn replies can handle to-dos with more steps behind them (off by default)",
+    "refs": [
+     "o3542"
+    ]
+   },
+   {
+    "text": "AI replies can go straight to your chosen AI for one-turn requests (off by default)",
+    "refs": [
+     "o3553"
+    ]
+   },
+   {
+    "text": "Finished drafts appear while Slack is still being checked",
+    "refs": [
+     "o3574"
+    ]
+   },
+   {
+    "text": "Hosted setup makes the next step clearer when AI or mail is missing",
+    "refs": [
+     "o3464"
+    ]
+   },
+   {
+    "text": "To-do navigation keeps your place, with larger, easier-to-tap buttons",
+    "refs": [
+     "o3514"
+    ]
+   },
+   {
+    "text": "Pages and settings use a more consistent layout",
+    "refs": [
+     "o3514"
+    ]
+   },
+   {
+    "text": "Mails with very long words or wide gaps are read faster",
+    "refs": [
+     "o3602",
+     "o3614"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "A cut-off watch recording now becomes notes from the clips it saved",
+    "refs": [
+     "o3487"
+    ]
+   },
+   {
+    "text": "The desktop app no longer updates itself while recording a meeting",
+    "refs": [
+     "o3486"
+    ]
+   },
+   {
+    "text": "Sending a recording again no longer duplicates its transcript or notes",
+    "refs": [
+     "o3485"
+    ]
+   },
+   {
+    "text": "Unchanged calendar events no longer appear as new",
+    "refs": [
+     "o3482"
+    ]
+   },
+   {
+    "text": "Teams, IMAP, and Intercom no longer skip older messages when catching up",
+    "refs": [
+     "o3481"
+    ]
+   },
+   {
+    "text": "Intercom replies promising follow-up no longer close the to-do",
+    "refs": [
+     "o3475"
+    ]
+   },
+   {
+    "text": "Slack forwards, app posts, and shared files now include their message content",
+    "refs": [
+     "o3474"
+    ]
+   },
+   {
+    "text": "Organizations with names in different writing systems are recognized separately",
+    "refs": [
+     "o3473"
+    ]
+   },
+   {
+    "text": "Text you typed in one chat no longer turns up in another one",
+    "refs": [
+     "o3472"
+    ]
+   },
+   {
+    "text": "A person's page no longer closes the field you're editing, and an update never cuts off Talk or a recording",
+    "refs": [
+     "o3467"
+    ]
+   },
+   {
+    "text": "Digests are retried after delivery fails, without being sent twice",
+    "refs": [
+     "o3465"
+    ]
+   },
+   {
+    "text": "Leaving a Work Fleet no longer removes another company's accounts or messages",
+    "refs": [
+     "o3460"
+    ]
+   },
+   {
+    "text": "Work Fleets only share their own company's connections and information",
+    "refs": [
+     "o3457"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "29dae637558b5f10c598f20deef9e35f0ee11993",
+  "release": "release-20261222-2251"
+ },
  "2026-12-21": {
   "added": [
    {

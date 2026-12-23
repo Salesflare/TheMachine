@@ -42,6 +42,7 @@ def asked(db, run_id, at, way, said):
 
 
 def called(db, run_id, at, tool, whole_ms, error=None):
+    """One tool call. `held`: a save a look in code kept back once (machine/run_counts.py counts them)."""
     db.execute('INSERT INTO runtime_calls(run_id,at,tool,error,whole_ms) VALUES(?,?,?,?,?)', (run_id, at, tool, error, whole_ms))
 
 

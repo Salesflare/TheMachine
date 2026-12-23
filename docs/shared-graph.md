@@ -126,7 +126,7 @@ Work records are shared by default:
   it. It never makes a project go, nor gives one its next step, stage reason, to-dos, moves or description (`deep` in
   `collect`), nor a hand-off its team context (`line_only`). The history pass judges meetings the review never did, with their guests.
 
-- **The record's owner** is the one picked by hand (`owner_pick`, a Work Fleet member id; `crm.py`), else whoever in the
+- **The record's owner** is the one picked by hand (`owner_pick`, a Work Fleet member id; `machine/people/crm.py`), else whoever in the
   team is closest. It travels only with a record that is shared anyway, and so do its own fields and tags
   (`machine/people/crm_fields.py`). For a record several members share, the closest one's field values win and the tags add up.
 - **Keep private** on a person, organization or project shares nothing about it: no record, no timeline, none of their

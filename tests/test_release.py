@@ -695,6 +695,100 @@ class Releases(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, error):
                         REQUIRE_GREEN(sha)
 
+    def github(self, *runs):
+        """GitHub as release.py asks it, for runs on one commit: (event, status, conclusion, marker, {job: conclusion})."""
+        shown = [{'id': n, 'event': r[0], 'status': r[1], 'conclusion': r[2], 'run_attempt': r[5] if len(r) > 5 else 1, 'head_sha': 'a' * 40,
+                  'head_branch': 'main', 'html_url': f'https://example.invalid/run/{n}'} for n, r in enumerate(runs)]
+
+        def api(path):
+            number = int(re.search(r'/runs/(\d+)/', path)[1])
+            if '/artifacts' in path:
+                return {'artifacts': [{'name': runs[number][3]}] if runs[number][3] else []}
+            return {'jobs': [{'name': name, 'conclusion': conclusion, 'html_url': f'https://example.invalid/job/{number}'}
+                             for name, conclusion in runs[number][4].items()]}
+        return mock.patch.multiple(release, ci_runs=lambda query: shown if 'head_sha' in query else [], _gh_api=api)
+
+    SHARD, CLOSING = 'tests (3.12, 24.22.1, 2026.11.33, shard 1)', 'tests (3.12, 24.22.1, 2026.11.2)'
+
+    def test_a_red_job_stops_the_release_whatever_passed_elsewhere(self):
+        green = ('workflow_dispatch', 'completed', 'success', 'tested-full', {})
+        red = {'plan': 'success', self.CLOSING: 'failure', self.SHARD: 'failure'}
+        for other in (('push', 'completed', 'failure', 'tested-full', red),
+                      ('push', 'completed', 'failure', f'tested-since-{"b" * 40}', red),  # it tested less, and failed
+                      ('push', 'in_progress', None, 'tested-full', {self.SHARD: 'failure', 'plan': 'success'}),  # red already
+                      ('push', 'completed', 'cancelled', 'tested-full', red),  # stopped after a job failed
+                      ('schedule', 'completed', 'failure', 'tested-full', {self.SHARD: 'timed_out'})):
+            for runs in ((green, other), (other, green)):
+                with self.subTest(other=other), self.github(*runs):
+                    with self.assertRaises(release.Red) as stopped:
+                        REQUIRE_GREEN('a' * 40)
+                    said = str(stopped.exception)
+                    self.assertIn(self.SHARD + ' failed on aaaaaaa: https://example.invalid/job/', said)  # not the closing check
+                    self.assertNotIn('\n', said)
+
+    def test_a_red_job_that_passes_when_run_again_no_longer_stops_it(self):
+        green = ('workflow_dispatch', 'completed', 'success', 'tested-full', {})
+        with self.github(green, ('push', 'in_progress', None, 'tested-full', {self.SHARD: None}, 2)):
+            with self.assertRaisesRegex(release.Going, 'started again and is not done yet'):  # not green on the other run alone
+                REQUIRE_GREEN('a' * 40)
+        with self.github(('push', 'completed', 'success', 'tested-full', {self.SHARD: 'success'}, 2)):
+            REQUIRE_GREEN('a' * 40)
+        with self.github(green, ('push', 'completed', 'failure', 'tested-full', {self.SHARD: 'failure'}, 2)):
+            with self.assertRaises(release.Red):
+                REQUIRE_GREEN('a' * 40)
+
+    def test_only_jobs_a_release_runs_too_stop_it(self):
+        green = ('push', 'completed', 'success', 'tested-full', {})
+        for jobs in ({'portable (macos-15, shard 1)': 'failure'}, {'tests (3.14, 26, latest, shard 2)': 'failure', self.CLOSING: 'failure'}):
+            with self.subTest(jobs=jobs), self.github(green, ('schedule', 'completed', 'failure', 'tested-full', jobs)):
+                REQUIRE_GREEN('a' * 40)
+        with self.github(green, ('schedule', 'completed', 'failure', 'tested-full', {self.CLOSING: 'failure'})):
+            with self.assertRaises(release.Red):  # red with nothing else to blame
+                REQUIRE_GREEN('a' * 40)
+
+    def made_green(self, *steps):
+        """make_green through these states of GitHub, one per look (the last one stays): (started a run?, waited for, seconds)."""
+        clock, looks, waited = FakeClock(), [], []
+        start = clock.now
+
+        def look(sha):
+            looks.append(sha)
+            with self.github(*steps[min(len(looks), len(steps)) - 1]):
+                return REQUIRE_GREEN(sha)
+        self.green.side_effect = look
+        with mock.patch.object(release, 'full_run') as started, mock.patch.object(release, 'time', clock), \
+                mock.patch.object(release, 'wait_for', side_effect=lambda run: waited.append(run['id'])), \
+                mock.patch.object(release, 'drop_finished_branches'), contextlib.redirect_stdout(io.StringIO()):
+            release.make_green('a' * 40)
+        return started.called, waited, clock.now - start
+
+    def test_a_release_uses_mains_own_full_run(self):
+        going = ('push', 'in_progress', None, 'tested-full', {})
+        plan = ('push', 'in_progress', None, None, {})
+        green = ('push', 'completed', 'success', 'tested-full', {})
+        red = ('push', 'completed', 'failure', 'tested-full', {self.SHARD: 'failure'})
+        cancelled = ('push', 'completed', 'cancelled', None, {})
+        part = ('push', 'in_progress', None, f'tested-since-{"b" * 40}', {})
+        self.assertEqual(self.made_green([green]), (False, [], 0))
+        self.assertEqual(self.made_green([going], [green]), (False, [0], 0))
+        self.assertEqual(self.made_green([plan], [plan], [going], [green]), (False, [0], 60))  # its plan says it is a full one
+        self.assertEqual(self.made_green([plan], [part]), (True, [], 30))  # or that it isn't
+        self.assertEqual(self.made_green([cancelled]), (True, [], 0))
+        self.assertEqual(self.made_green([going], [cancelled]), (True, [0], 0))
+        for steps in (([red],), ([going], [red]), ([plan], [red])):
+            with self.assertRaises(release.Red):
+                self.made_green(*steps)
+        # red, then run again and green
+        self.assertEqual(self.made_green([(*red[:1], 'in_progress', None, 'tested-full', {}, 2)], [(*green, 2)]), (False, [0], 0))
+
+    def test_a_main_run_stuck_behind_another_is_waited_for_five_minutes(self):
+        for status in ('pending', 'queued'):
+            self.assertEqual(self.made_green([('push', status, None, None, {})]), (True, [], 300))
+        self.assertEqual(release.PLAN_LIMIT, 300)
+        with self.github(('push', 'pending', None, None, {})):  # without --full-run it says so and cuts nothing
+            with self.assertRaisesRegex(release.Undecided, 'no full test run passed on aaaaaaa yet'):
+                REQUIRE_GREEN('a' * 40)
+
     def test_cut_with_a_key_that_is_not_pinned_tags_nothing(self):
         self.commit('two')
         with self.assertRaises(SystemExit) as refused:

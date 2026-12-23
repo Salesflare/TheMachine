@@ -179,10 +179,11 @@ class Reviews(test_own_loop.Base):
         fake = FakeModel()
         config = self.app(fake).config
         start = {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
-        self.assertTrue(once.takes(config, 'included/fake-model'))
+        self.assertFalse(once.takes(config, 'included/fake-model'))  # without the setting: the to-do runs only
+        self.assertTrue(runner.Runner(self.app(fake), self.engine).takes(start))
         some = {**config, 'own_loop_kinds': ['review']}
         self.assertFalse(once.takes(some, 'included/fake-model'))
-        for named, purpose, ours in ((['batch_review'], 'batch_review', True), (['batch_review'], 'first_pass', False), (['batch_review'], None, False), (['once'], 'first_pass', True), (['once'], 'batch_review', False), (None, 'first_pass', True), (None, None, True), (None, 'batch_review', False),
+        for named, purpose, ours in ((['batch_review'], 'batch_review', True), (['batch_review'], 'first_pass', False), (['batch_review'], None, False), (['once'], 'first_pass', True), (['once'], 'batch_review', False), (None, 'first_pass', False), (None, None, False), (None, 'batch_review', False),
                                      (['review'], 'review', False), (['no_such_kind'], 'batch_review', False), ([], 'batch_review', False), ('review', 'batch_review', False)):
             with self.subTest(named=named, purpose=purpose):
                 self.assertEqual(once.takes({**config, 'own_loop_kinds': named}, 'included/fake-model', purpose), ours)

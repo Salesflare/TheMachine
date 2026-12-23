@@ -1,4 +1,4 @@
-"""Email attachments at rest (mail_attachments.py): what a run takes from an email is sealed with the message key, the
+"""Email attachments at rest (machine/sources/mail_attachments.py): what a run takes from an email is sealed with the message key, the
 run reads a private copy that goes afterwards, drafts and sends still get the real bytes, and files a run makes itself
 stay as they are."""
 import datetime as dt
@@ -14,7 +14,7 @@ import machine.app.mail as machine_app_mail
 import machine.main as machine_main
 
 ROOT = Path(__file__).resolve().parent.parent
-import mail_attachments
+from machine.sources import mail_attachments
 import message_seal
 import next_actions
 

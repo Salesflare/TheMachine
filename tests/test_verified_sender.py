@@ -1,4 +1,4 @@
-"""Whether a mail's sender address is verified (verified_sender.py): only what the owner's own mail service wrote about the
+"""Whether a mail's sender address is verified (machine/sources/verified_sender.py): only what the owner's own mail service wrote about the
 address's own domain counts, and it never makes a stored message a new version. Made-up mail only."""
 import base64
 import tempfile
@@ -8,7 +8,7 @@ from pathlib import Path
 import machine.main as machine_main
 import machine.sources.gmail as gmail
 import message_seal
-import verified_sender
+from machine.sources import verified_sender
 
 GMAIL, OUTLOOK, IMAP = ({'id': 'home', 'service': s, 'email': 'owner@example.com'} for s in ('gmail', 'outlook', 'imap'))
 PASS = 'mx.google.com; dkim=pass header.i=@rugs.example header.s=a; spf=pass smtp.mailfrom=b@rugs.example; dmarc=pass (p=NONE) header.from=rugs.example'

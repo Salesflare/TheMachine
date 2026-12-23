@@ -21,7 +21,7 @@ import follow_ups
 import gap_note
 from machine.graph import core as graph
 import i18n
-import lookalike
+from machine.people import lookalike
 import learning_loop
 import locale_prefs
 import mail_senders
@@ -659,7 +659,7 @@ class ViewsStore(ConversationStore):
             text, heard = whatsapp_voice.said(body, m) if r['kind'] == 'whatsapp.message' else (body, None)
             if heard is not None:  # a voice note written down (whatsapp_voice.py): its chip, then what was said
                 body = (text + '\n\n' if text else '') + heard
-            media = {} if photo else {'media': 'voice'} if heard is not None else message_view.media_shown(r['kind'], m, body)  # a photo not kept, a video: its chip
+            media = {} if photo else {'media': 'voice', 'media_seconds': m['voice'].get('seconds') or 0} if heard is not None else message_view.media_shown(r['kind'], m, body)  # a photo not kept, a video: its chip
             if r['kind'] == 'whatsapp.message' and m.get('mentions'):  # "@Name" shown as a mention
                 r.update(message_view.whatsapp_mention_view(body, m['mentions'], wa_nodes))
             person = message_view.chat_person(r['kind'], m) if chat and not mine else {}
@@ -1170,7 +1170,7 @@ class ViewsStore(ConversationStore):
         """The status. lean: without the dashboard's heaviest parts (promises, recent review runs, the quality report,
         the missed-work audit), for an agent's compact status (compact_status), which never reads them: a review asks
         for it on a busy Machine, where the whole status took longer than the tool's 30 seconds. connectors=False: an
-        empty list for them (the dashboard's status makes them apart, connector_views)."""
+        empty list for them and no quality report (the dashboard's status makes both apart: connector_views, quality_later)."""
         promises = [] if lean else self.promises()
         with self.connect() as db:
             result = {table: [dict(r) for r in db.execute('SELECT ' + what + ' FROM ' + table + ' ORDER BY ' + column + ' DESC LIMIT 100')]
@@ -1277,7 +1277,8 @@ class ViewsStore(ConversationStore):
                 review['recovered_count'] = sum(not i.get('excluded') for i in items) - outstanding if review['status']!='complete' else None
         if lean:
             return result
-        result['quality'] = self.quality_report()
+        if connectors:
+            result['quality'] = self.quality_report()
         result['missed_work'] = missed_work.status(self.connect)  # the weekly missed-work audit (missed_work.py)
         notes = bring_in.status(self.connect)  # lines of the owner's OpenClaw notes worth keeping (bring_in.py)
         if notes:  # nothing to bring in: nothing in the status, so nothing on the page
@@ -1342,8 +1343,8 @@ class ViewsStore(ConversationStore):
             if account.get('service') == 'linkedin' and not account.get('shared') and (
                     feature_flags.on(self.config, 'linkedin_sequences') or feature_flags.linkedin_welcome_on(self.config)):
                 channel_health = {'li_welcome': True}  # the welcome's card (linkedin_welcome.py), or its sequences while that flag is on
-            if account.get('service') == 'leaddelta':  # no messages: the connections it lists, and the people they are (leaddelta_people.py)
-                import leaddelta_people
+            if account.get('service') == 'leaddelta':  # no messages: the connections it lists, and the people they are (machine/people/leaddelta.py)
+                from machine.people import leaddelta as leaddelta_people
                 found = leaddelta_people.counts(db, account['id'])
                 channel_health = {'figures': [[found['connections'], 'connections'], [found['people'], 'people you know']]}
             if account.get('service') == 'intercom':  # who a reply goes out as, after the owner's Send; none: it only reads

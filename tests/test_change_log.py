@@ -15,7 +15,7 @@ import learning_loop
 import machine.main as machine_main
 from machine.store import facts, outcomes
 from machine.store.review import REVIEW_SESSION_PREFIX
-import person_summary
+from machine.people import person_summary
 import run_record
 import run_stamp
 import timeutil

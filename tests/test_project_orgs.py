@@ -4,7 +4,7 @@ organization's page listing its projects, merges moving them along, and a shared
 import json
 import unittest
 
-import crm
+from machine.people import crm
 from machine.shared_graph import core as sg
 import test_graph as tg
 from test_graph import NOW, graph, mail

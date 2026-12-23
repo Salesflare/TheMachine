@@ -119,7 +119,7 @@ Microsoft 365 and Outlook.com. `ms_graph.py` reads them through Microsoft Graph 
 
 ### Other email (IMAP)
 
-Any mailbox a mail app reads over IMAP: iCloud, Yahoo, Fastmail, an internet provider's mail (Telenet), a hosting company's mail on your own domain (OVHcloud, one.com, Combell) or a company's own server. `imap_mail.py` reads it with Python's own `imaplib`, nothing to install, and answers the same reads as Gmail, so its mail is stored like Gmail's (`gmail.message`) and to-dos, threads, History and the first look work the same.
+Any mailbox a mail app reads over IMAP: iCloud, Yahoo, Fastmail, an internet provider's mail (Telenet), a hosting company's mail on your own domain (OVHcloud, one.com, Combell) or a company's own server. `machine/sources/imap_mail.py` reads it with Python's own `imaplib`, nothing to install, and answers the same reads as Gmail, so its mail is stored like Gmail's (`gmail.message`) and to-dos, threads, History and the first look work the same.
 
 - **Read-only.** Folders are opened with EXAMINE and bodies fetched with `BODY.PEEK`, so nothing is marked read. INBOX and the Sent folder are read: the one the server marks `\Sent` (RFC 6154), else one with a usual name (Sent, Sent Items, Verzonden items, Gesendet…). Other folders are not read: the hourly check for deleted messages only searches them for a missing message's `Message-ID`. The one change it makes is the copy of an email it sent, put in the Sent folder (below).
 - **Changes:** each folder's `UIDVALIDITY` and next UID are the cursor. New messages come in every five minutes, and at once where the server offers IDLE (RFC 2177, checked in its `CAPABILITY` after login): a second connection of its own (`imap_mail.idle`, started by the collector, `CheckNowApp.imap_idler`) examines INBOX read-only and waits in IDLE, and each `* n EXISTS` wakes the account's read (`collector_wake`, as Check now does; one that lands mid-read is read right after). The IDLE is ended and sent again every 25 minutes. A dropped connection opens again after 30 seconds, then 1, 2, 5 and 15 minutes while it keeps failing. It logs in only while the account's reads work, so a refused password gets no logins of its own. A server without IDLE keeps the five-minute reads. When a folder's `UIDVALIDITY` changes (the server renumbered it), the last seven days are read again, as when Gmail's history expires. Flag changes aren't followed; deleted messages are found by an hourly check (see [Deleted at the source](#deleted-at-the-source)).
@@ -422,7 +422,7 @@ Granola's notes (`granola.notes`: its summary, plus the owner's own notes) and t
 
 ### LeadDelta
 
-The owner's LinkedIn connections as LeadDelta keeps them (`connectors/leaddelta.py`, `leaddelta_people.py`): GET only, one
+The owner's LinkedIn connections as LeadDelta keeps them (`connectors/leaddelta.py`, `machine/people/leaddelta.py`): GET only, one
 endpoint of LeadDelta's REST API (`api.leaddelta.com/profiles/v1/public`, paged with `skip` and `limit`), with an API
 key in an `apikey` header. LeadDelta has no OAuth, and its MCP server is in beta, so the connector uses the REST API and
 a pasted key. The key can also change the LeadDelta workspace, so the code asks nothing but that one GET, and never

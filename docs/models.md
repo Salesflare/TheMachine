@@ -122,7 +122,9 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   "/path/to/claude"` in config.json uses another binary.
 - WhatsApp voice notes (under Read photos and voice notes) go to OpenClaw's own speech-to-text
   (`openclaw infer audio transcribe`, no model named), so whatever audio provider the Machine has answers: an OpenAI
-  key or ChatGPT sign-in, a Google or Deepgram key. With none configured they wait, and stay "Sent audio".
+  key or ChatGPT sign-in, a Google or Deepgram key. Without one, a Machine on Included AI with `whatsapp_voice_included`
+  on sends the clip to its control plane (`POST /ai/v1/audio/transcriptions`), which passes it to Azure OpenAI and keeps
+  nothing of it. With neither they wait, and stay "Sent audio".
 - Photos (Read photos on WhatsApp, a second-hand listing's photo) go to OpenClaw's own image routing first
   (`openclaw infer image describe`), then, when the model they fall back to is Claude on Claude Code, through the same
   print mode with the photo inside the message (`claude_print.image`): still no tools, so Claude Code opens no file.
@@ -213,15 +215,19 @@ and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and
 Every one-shot turn leaves one line in the service log, whichever way it went: `one-shot purpose=first_pass status=ok
 way=gateway model=… input=… cached=… output=… seconds=…`. `purpose` is a fixed word per place in the code, `input` leaves
 out what came from the provider's prompt cache (`cached`). A dash is a count nobody said: Claude Code's turns and the
-`openclaw infer` fallback say none. With `own_loop` on, a turn on a provider our own engine knows goes there first
+`openclaw infer` fallback say none. With `own_loop` on and `once` in `own_loop_kinds`, a turn on a provider our own engine knows goes there first
 (`way=engine`, `machine/engine/kinds/once.py`); what the engine can't take goes on to the other ways. No text is ever in it. The same counts are kept per day in
 `model_use` (`machine/store/model_use.py`), and each night the log says the day before by purpose. Runs with tools have
 their own record (`run_attempts`); a run in our own engine also has each model call and tool call with its time
 (`runtime_calls`, 90 days).
 
-With `own_loop` on, the to-do runs and the one-shot calls run in our own engine. A review of new signals only does when
-[`own_loop_kinds`](configuration.md) names it (`["preparation", "once", "review"]`), with the tools our plugin lets a review have. It
-stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once. `own_loop` turns them all off.
+With `own_loop` on, the to-do runs run in our own engine; with `own_loop_terra` as well, those you asked for run on Included AI's better
+model there. One-shot calls and reviews of new signals only do when [`own_loop_kinds`](configuration.md) names them
+(`["preparation", "once", "review"]`), a review with the tools our plugin lets it have. A review
+stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once. The background runs that learn about the
+owner (profile, roles, voices) run here only when it names `profile`, and routines only when it
+names `routine`: with web search, web pages and `gh` or `git` commands that only read, but no browser yet, and never while GBrain is on.
+`own_loop` turns them all off.
 
 ## Which providers run in our own engine
 

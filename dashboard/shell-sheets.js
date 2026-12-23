@@ -42,7 +42,7 @@ dialog:not(#palette):not(#new-card)[data-line] .snooze-heading h2{flex:1;min-wid
   dialog:not(#palette):not(#new-card) :is(dialog>*,dialog>form>*,dialog>*>form>*,#snooze-calendar>*):is(.actions,.send-act,.ed-actions,.snooze-footer,#send-ask):not(#send-ask *){position:sticky;bottom:0;z-index:3;margin:auto -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--surface-2);box-shadow:0 -1px 0 var(--border)}
   dialog:not(#palette):not(#new-card)>:is(:last-child,:has(+#toast:last-child)):not([popover]):not(:has(:is(.actions,.send-act,.ed-actions,.snooze-footer,#send-ask))):not(:is(.actions,.send-act,.ed-actions,.snooze-footer,#send-ask)){margin-bottom:calc(16px + env(safe-area-inset-bottom))}
   dialog:not(#palette):not(#new-card)>form:not([method=dialog]:has(>.snooze-heading:only-child)):has(>:is(.actions,.send-act,.ed-actions)){display:flex;flex-direction:column;flex:1 0 auto}
-  dialog:not(#palette):not(#new-card)>form:not([method=dialog]:has(>.snooze-heading:only-child))>*{flex-shrink:0}
+  dialog:not(#palette):not(#new-card)>form>*{flex-shrink:0}
   #send-dialog[open]:not(#_){min-height:0}
   #send-dialog:not(#_) .send-top{border-top:0}
   #send-dialog:not(#_) #send-editor:not([hidden]),#send-dialog:not(#_) #send-rich:not([hidden]),#send-dialog:not(#_) #send-body-label:not([hidden]){display:flex;flex-direction:column;flex:1 1 0}

@@ -3,6 +3,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import assistant as a
 from machine.mail_quotes import sends_on
@@ -61,6 +62,18 @@ class Answered(unittest.TestCase):
         self.assertFalse(self.answered(forward('Kim Lee <kim@acme.example>'), forward('Lou <lou@other.example>')))
         self.assertTrue(self.answered(forward('Kim Lee <kim@acme.example>'), answer))
         self.assertFalse(self.answered(forward('Acme Support <support@acme.example>'), body='Is Acme down?'))  # its company's name is nobody's
+
+    def test_a_to_do_whose_mail_was_only_passed_on_still_waits(self):
+        """The hello of a new owner's status and a preparation read a to-do's mail without its words: a mail passed on
+        failed both, and with the first the whole status answer (KeyError: title)."""
+        self.assertFalse(self.answered(('Kim Lee <kim@acme.example>', 'Fwd: Contract', 'FYI\n\n' + HEADER['English'] + ASKED)))
+        self.assertTrue(self.answered(('Kim Lee <kim@other.example>', 'Fwd: Contract', 'FYI\n\n' + HEADER['English'] + ASKED), body='Talk to Kim please.'))
+        with self.store.connect() as db, mock.patch.object(review, 'now', lambda: '2027-06-01T10:00:00+00:00'):
+            for source, waits in (('1-0', True), ('2-0', False)):
+                mail = db.execute('SELECT id,occurred_at FROM events WHERE source_id=?', (source,)).fetchone()
+                card = {'event_ids': json.dumps([mail['id']])}
+                for found in (self.store.greeting_wait(db, card), self.store.card_waiting_since(db, card)):
+                    self.assertEqual(found and found[0], mail['occurred_at'] if waits else None, source)
 
     def test_whoever_is_theirs_on_it_or_named_is_answered(self):
         forward = lambda to, **extra: (to, 'Fwd: Contract', 'FYI\n\n' + HEADER['English'] + ASKED, extra)

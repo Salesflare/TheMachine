@@ -42,9 +42,9 @@ import gbrain
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 import moving
-import person_summary
+from machine.people import person_summary
 import security_levels
-import signatures
+from machine.sending import signatures
 from machine import owner_name
 from machine import todo_states
 from machine.export import experience_records

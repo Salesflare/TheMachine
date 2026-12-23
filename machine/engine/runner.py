@@ -100,6 +100,8 @@ class Runner:
             return False
         if not kinds.on(self.app.config, kind.name) or kind.name == 'review' and not self.reviews(request):
             return False
+        if kind.name == 'routine' and self.gbrain():
+            return False
         kept = owner_settings.of(self.app.config, way, kind.skills).keeps(kind.tools)
         if kept:
             LOG.info('run stays with OpenClaw settings=%s', ', '.join(kept))
@@ -117,12 +119,15 @@ class Runner:
     def reviews(self, request):
         """Whether this review is ours. OpenClaw's: every one while GBrain is on (its lookups aren't here yet), and the first one after a
         review of ours that failed, so one that can't go well here never keeps the owner's signals waiting."""
-        gbrain = self.app.config.get('gbrain')
-        if isinstance(gbrain, dict) and gbrain.get('on') is True:
+        if self.gbrain():
             return False
         with self.app.store.connect() as db:
             last = db.execute('SELECT run_id,status FROM review_runs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1').fetchone()
             return not last or last[1] == 'ok' or not runtime_items.known(db, last[0])
+
+    def gbrain(self):
+        given = self.app.config.get('gbrain')
+        return isinstance(given, dict) and given.get('on') is True
 
     def tool_names(self, request):
         kind = kinds.of(request.get('kind'))
@@ -405,7 +410,7 @@ class Runner:
         begun, broke = time.monotonic(), None
         said = checks.instead(run, said)
         output = checks.before(run, said['name'], said['arguments'], self.now())
-        run.held = said if output else run.held
+        run.held, held = said if output else run.held, bool(output)
         try:
             output = output or tools.call(run, said['call'], said['name'], said['arguments'])
         except Exception as error:  # noqa: BLE001 - a gate that breaks allows nothing
@@ -415,7 +420,7 @@ class Runner:
         if run.held is not said:
             checks.after(run, said['name'], said['arguments'], output)
         with self.app.store.connect() as db:
-            model_use.called(db, run.job, self.now().isoformat(), said['name'], int((time.monotonic() - begun) * 1000), broke)
+            model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], int((time.monotonic() - begun) * 1000), broke)
         run.outputs[said['call']] = output
         if run.kind.name == 'review' and finish.action(said['arguments']) == 'begin_analysis' and not run.shadowed and hasattr(self.app, 'shadow_claim'):
             run.shadowed = True  # before the model hears of these messages, so before anything is saved

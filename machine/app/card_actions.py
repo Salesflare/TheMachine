@@ -18,7 +18,7 @@ from machine.fleet import core as fleet
 import follow_ups
 from machine.graph import core as graph
 import i18n
-import lookalike
+from machine.people import lookalike
 import mail_senders
 from machine.browser import FINAL_STEPS
 from machine.cards import asked_snooze_time, owner_snooze_until, undated_card
@@ -316,7 +316,7 @@ class CardActionsApp:
             if not evidence or any(e['kind']!='assistant.test' or json.loads(e['metadata']).get('test') is not True for e in evidence):
                 raise OwnerError('Demo previews are only available on explicitly labeled assistant test tasks')
         problems=next_actions.check(action,args['body'],[a.get('email','') for a in self.config['accounts']])
-        with self.store.connect() as db:  # a recipient at a lookalike domain (lookalike.py): the address on record instead
+        with self.store.connect() as db:  # a recipient at a lookalike domain (machine/people/lookalike.py): the address on record instead
             problems+=lookalike.problems(next_actions.actions(action),lookalike.for_addresses(db,lookalike.recipients(next_actions.actions(action))))
         problems+=next_actions.reply_context(next_actions.actions(action),spots)
         with self.store.connect() as db:  # a routine's draft, saved ready with nothing that posts or sends it

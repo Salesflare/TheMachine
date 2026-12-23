@@ -31,6 +31,7 @@ import own_addresses
 from machine.skills import core as skills
 from sources import MICROSOFT_SERVICES, SourceError
 from timeutil import WORK_HOURS, days_since, in_hours, local_tz, now
+import todo_areas
 from machine import todo_states
 from machine.kinds import TO_PERSON
 from machine.owner_error import OwnerError
@@ -46,20 +47,20 @@ WINDOW_ROWS = 400  # rows read per conversation when they are filtered (keep) be
 NEWER_KINDS = ('gmail.message', 'slack.message', 'teams.message', 'whatsapp.message', 'telegram.message', 'signal.message', 'imessage.message', 'linkedin.message', 'x.dm')
 
 
-def newer_activity(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=5, after='', moments=None, until='9999', keep=None, narrow=('', ())):
+def newer_activity(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=5, after='', moments=None, until='9999', keep=None, only=None):
     """Messages already synced into a to-do's own conversations (its email thread, Slack thread or DM, chat) after its
     newest evidence in each (evidence_moments.py): someone may have answered or handled it since. Only who and when, from
     what is stored; no model call and no message text. Newest last, at most `limit`, shared between
     the conversations (a busy one doesn't hide the answer in another), each {'id', 'at', 'channel', 'who'}.
     after: nothing up to this moment in any of them (a follow-up's: it is about the whole exchange). until: nothing
     after it. keep(event, who): only what it keeps counts, before the limit (done_elsewhere.py: the owner's own, and it
-    keeps what it ruled out, so the next read goes past it). narrow:
-    an SQL condition on e (the events read) and its parameters, applied with the window (done_elsewhere.py: the
-    accounts it may read, and what it judged already)."""
+    keeps what it ruled out, so the next read goes past it). only: applied
+    with the window (action_outcomes.unjudged; done_elsewhere.py: the accounts it may read, and what it judged already)."""
     ids = [i for i in event_ids or [] if isinstance(i, int)]
     if not ids:
         return []
     moments = moments or Moments(db, ids)
+    extra, values = action_outcomes.unjudged(only)
     found, seen = [], set(ids)
     teammates = {str(e).lower(): name for e, name in dict(teammates).items()} if teammates else {}
     for row, m in moments.rows:
@@ -72,8 +73,8 @@ def newer_activity(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
         latest, found_here = max(moments.of(row['account_id'], row['kind'], m), after), []
         plus = thread_rows.plus(db, field, key)
         for e in db.execute(f"SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE {plus}e.account_id=? AND {plus}e.kind=? AND e.deleted=0 "
-                            f"AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.{field}')=? {narrow[0]} ORDER BY e.occurred_at DESC LIMIT ?",
-                            (row['account_id'], row['kind'], latest, until, key, *narrow[1], 50 if keep is None else WINDOW_ROWS)):
+                            f"AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.{field}')=? {extra} ORDER BY e.occurred_at DESC LIMIT ?",
+                            (row['account_id'], row['kind'], latest, until, key, *values, 50 if keep is None else WINDOW_ROWS)):
             if e['id'] in seen:
                 continue
             em = json.loads(e['metadata'] or '{}')
@@ -585,7 +586,9 @@ class FollowUpsApp:
         return '\n\n' + follow_ups.change_note([{**k, 'path': str(root / k['slug'] / 'SKILL.md')} for k in on])
 
     def promise_action(self, name, args, owner_dashboard=False):
-        return self.store.promise(args, self.config.get('digest_at', '08:30'))
+        args, company_note = todo_areas.company_meant(args, self.config.get('accounts') or [])
+        saved = self.store.promise(args, self.config.get('digest_at', '08:30'))
+        return {**saved, 'company': company_note} if company_note and isinstance(saved, dict) else saved
 
     def follow_up_change_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:

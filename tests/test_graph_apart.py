@@ -54,8 +54,8 @@ class Apart(unittest.TestCase):
         self.assertIsNotNone(there, 'the child ran')
         self.assertTrue(self.built(self.stores[0])[0], 'people to compare')
         self.assertEqual(self.built(self.stores[1]), self.built(self.stores[0]))
-        self.assertEqual({k: v for k, v in there.items() if k not in ('took_ms', 'passes_ms')},
-                         {k: v for k, v in here.items() if k not in ('took_ms', 'passes_ms')})
+        self.assertEqual({k: v for k, v in there.items() if k not in ('took_ms', 'passes_ms', 'code')},
+                         {k: v for k, v in here.items() if k not in ('took_ms', 'passes_ms', 'code')})
 
     def test_a_service_from_before_the_update_starts_it_by_its_old_path(self):
         start = subprocess.Popen

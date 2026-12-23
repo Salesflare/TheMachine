@@ -14,14 +14,14 @@ from email.utils import format_datetime
 import contextlib
 import hashlib
 import google_api
-import mail_attachments
+from machine.sources import mail_attachments
 import ms_graph
 from machine.sending import imessage_send, intercom_send, signal_send, smtp_mail, teams_send
 from machine.sending.intercom_send import IntercomTransport  # noqa: F401 (its callers name it here, with the other transports)
-from outlook_snooze import OutlookSnooze, SNOOZE_LABEL, outlook, snooze_send_status as snooze_send_status
+from machine.sending.outlook_snooze import OutlookSnooze, SNOOZE_LABEL, outlook, snooze_send_status as snooze_send_status
 from machine.sending.whatsapp_send import WhatsAppTransport  # noqa: F401  (next_actions.WhatsAppTransport, as callers use it)
 from slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_person, slack_text
-import signatures
+from machine.sending import signatures
 import html
 import i18n
 import locale_prefs

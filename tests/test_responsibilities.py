@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-import responsibilities as care
+from machine.people import responsibilities as care
 import timeutil
 import test_goals
 from machine.owner_error import OwnerError

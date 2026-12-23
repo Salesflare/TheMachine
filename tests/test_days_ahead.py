@@ -43,6 +43,14 @@ class DaysAhead(unittest.TestCase):
         with patch.object(knowledge, 'held', lambda db, rows, area=None: {r['id'] for r in rows}):
             self.assertNotIn('Budget', self.block(10))
 
+    def test_an_empty_today_only_when_a_time_is_asked(self):
+        self.calendars()
+        self.assertEqual(self.block(10), '')
+        self.assertIn('- Fri 2026-12-11: nothing planned', self.block(10, 11))
+        with self.store.connect() as db:
+            asked = days_ahead.times_named([('Today, Thursday 10 December, at 11:00?', dt.datetime(2026, 12, 10, 8), 1)], NOW.date())
+            self.assertIn('- Thu 2026-12-10: nothing planned', days_ahead.block(db, self.app.config, NOW, BRUSSELS, [NOW.date()], (), None, asked))
+
     def test_several_days_and_a_night(self):
         self.calendars([meeting('c1', 'work-cal', '2026-12-08T23:00:00+00:00', '2026-12-12T23:00:00+00:00', 'Fair', all_day=True, transparency='opaque'),
                         meeting('c2', 'work-cal', '2026-12-14T21:00:00+00:00', '2026-12-15T01:00:00+00:00', 'Release')])
@@ -68,6 +76,31 @@ class DaysAhead(unittest.TestCase):
                             ('Monday, Tuesday, Wednesday, Thursday or Friday?', [])):
             with self.subTest(words):
                 self.assertEqual([d.day for d in days_ahead.about([(words, sent, 1)], today)], days)
+
+    def test_a_named_week_is_its_monday_to_friday(self):
+        sent, today = dt.datetime(2026, 12, 9, 15), dt.date(2026, 12, 10)
+        weeks = lambda words, at=sent: [f'{m:%m-%d}' for m in days_ahead.weeks([(words, at, 5)], today)]  # noqa: E731
+        for words, mondays in (('Our truck comes in week 2 of the new year.', ['01-11']), ('KW 2 passt', ['01-11']), ('In Woche 2 passt es', ['01-11']), ('Diese Woche 2 Termine', []), ('Pro Woche 2 Stunden', []), ('In einer Woche 2 Termine', []), ('Dans la semaine 2 ?', ['01-11']), ('En la semana 2', ['01-11']), ('第2周可以', ['01-11']),
+                               ('Next week?', ['12-14']), ('Volgende week dan', ['12-14']), ('Nächste Woche', ['12-14']), ('La semaine prochaine', ['12-14']), ('来週', ['12-14']), ('下周', ['12-14']), ('다음 주', ['12-14']),
+                               ('Week 2 or week 3?', ['01-11', '01-18']), ('Week 2, 3 people', ['01-11']), ('This week 3 people come', []), ('It takes 2 weeks', []), ('In week 48 it was fine', []),
+                               ('Week 60', []), ('Week 1, week 2 or week 3', [])):
+            with self.subTest(words):
+                self.assertEqual(weeks(words), mondays)
+        self.assertEqual(weeks('Next week?', dt.datetime(2026, 12, 2, 9)), ['12-07'])  # counted from the day it was sent
+        about = lambda words: [f'{d:%m-%d}' for d in days_ahead.about([(words, sent, 1)], today)]  # noqa: E731
+        self.assertEqual(about('Wednesday in week 2 at 14:00. And see you Friday!'), ['12-11', '01-13'])
+        self.assertEqual(about('Next week Thursday, or 下周五'), ['12-17', '12-18'])
+
+    def test_a_closed_day_in_a_named_week_stands_in_the_start(self):
+        self.calendars([meeting('c1', 'work-cal', '2027-01-13T07:00:00+00:00', '2027-01-13T16:00:00+00:00', 'Goods-in closed')])
+        self.store.commit_page('work-mail', {}, [{'account_id': 'work-mail', 'source_id': 'wk1', 'kind': 'gmail.message', 'occurred_at': '2026-12-08T09:00:00+00:00', 'title': 'Plywood', 'deleted': False,
+                                                  'body': 'Our truck passes in week 2 of the new year. On which days can you take it in?', 'metadata': {'from': 'Ann <ann@acme.example>', 'to': 'me@acme.example'}}])
+        with self.store.connect() as db:
+            shown = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='wk1'")]
+        found = days_ahead.lines(self.app, shown, ('work', ['work-mail', 'work-cal'], 'work'), NOW, BRUSSELS, True)
+        self.assertIn('is Mon 2027-01-11 to Sun 2027-01-17.', found)
+        self.assertIn('- Tue 2027-01-12: nothing planned\n- Wed 2027-01-13: 08:00-17:00 Goods-in closed\n- Thu 2027-01-14: nothing planned', found)
+        self.assertLess(len(found), 700)  # a whole week: about 200 tokens
 
     def test_the_times_a_message_names_are_worked_out(self):
         self.calendars([meeting('c1', 'work-cal', '2026-12-14T09:00:00+00:00', '2026-12-14T11:30:00+00:00', 'Board'), meeting('c2', 'work-cal', '2026-12-14T15:00:00+00:00', '2026-12-14T15:30:00+00:00', 'Bank')])

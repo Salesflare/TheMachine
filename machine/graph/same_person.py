@@ -4,7 +4,7 @@ import collections
 import json
 import re
 
-import lookalike
+from machine.people import lookalike
 from machine.graph.core import FLOOR, FREEMAIL, name_match, name_words, shown_id
 
 SAME_BUCKET = 60         # more people than this with one first name: too common to compare
@@ -72,7 +72,7 @@ def likely_same(people, union, together, projects, never=lambda a, b: False, wei
                 if match == 'same' and (pa.get('derived') or pb.get('derived')):
                     match = 'similar'
                 if not match or union.kept_apart(union.find(pair[0]), union.find(pair[1])) or lookalike.apart(pa['domains'], pb['domains']) or never(*pair):
-                    continue  # nor when one's domain imitates the other's (lookalike.py), a lookalike or the owner's name
+                    continue  # nor when one's domain imitates the other's (machine/people/lookalike.py), a lookalike or the owner's name
                 shared = []
                 if pa['domains'] & pb['domains']:
                     shared.append(f"both at {sorted(pa['domains'] & pb['domains'])[0]}")

@@ -20,9 +20,9 @@ async function replyContext(id,hit=self.ibChatHit?.(id)||id){const key='event='+
    const h=sc.scrollHeight;draw();if(chat)sc.scrollTop+=sc.scrollHeight-h}catch(e){errCaught(e);more=0}busy=0;older()};
  // a chat's box: a line, growing as it's typed in (an email's page grows by itself)
  const text=$('#send-body'),grow=()=>{text.style.height='auto';text.style.height=Math.min(text.scrollHeight+2,Math.round(innerHeight*.4))+'px'};
- draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);sendDraft.named=`reply|${first.kind}|${first.chat}`;sendDraft.key=chat?`reply|${first.kind}|${sendDraft.thread}`:key;replyBox(d,chat,box);
+ draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);d.classList.add('ctx-on');sendDraft.named=`reply|${first.kind}|${first.chat}`;sendDraft.key=chat?`reply|${first.kind}|${sendDraft.thread}`:key;replyBox(d,chat,box);
  text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,hit,rows=>{added.push(...rows);draw()},hit!==id);older();
- d.addEventListener('close',()=>{sc.removeEventListener('scroll',older);box.remove();text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
+ d.addEventListener('close',()=>{sc.removeEventListener('scroll',older);box.remove();d.classList.remove('ctx-on');text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
 // The window couldn't open (the message can't be answered, the Machine didn't answer): it opens with only who it is with
 // (its Inbox row's name), why and Try again (reply-failed hides the rest), over whatever is open (the message viewer),
 // where a toast would sit behind it unseen

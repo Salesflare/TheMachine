@@ -33,7 +33,9 @@ from test_file_text import pdf, stream, two_pages  # noqa: E402
 
 PNG = b'\x89PNG\r\n\x1a\n made up'
 # What each kind's start and instructions are written in; a new kind adds its own here
-PROMPTS = {'preparation': ('PREPARATION.md', 'chat_files.py', 'follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py')}
+PROMPTS = {'preparation': ('PREPARATION.md', 'chat_files.py', 'follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py'),
+           'profile': ('machine/prompts/profile.py', 'machine/prompts/review.py'),
+           'routine': ('machine/app/routines.py',)}
 TOLD_TO_READ = re.compile(r'(?i)\bread (?:the file|it by its path|by path|documents with your tools)|`saved`')
 
 

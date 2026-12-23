@@ -38,7 +38,7 @@ Any Fleet, and any friend, can share:
 
 - **Skills**: how-tos your Machine follows. The other person reads and installs them themselves. A skill is
   instructions only and never changes your rules here. See [Skills](skills.md#sharing-with-your-fleet-or-a-friend).
-- **A contact** (`contact_share.py`). From a person's page or About you, pick one teammate, friend or Family member and
+- **A contact** (`machine/people/contact_share.py`). From a person's page or About you, pick one teammate, friend or Family member and
   the fields that go (name, then any emails, phones, organization, role and a note). You see exactly what goes before
   you send it, sealed like every ask. A Personal or private contact needs one more confirm. The receiving Machine keeps
   it under People, **Shared with you**, until its owner adds it (new, or merged into a person they have, adding only

@@ -28,7 +28,7 @@ its channel already ("Email to …"), so its `where` is only the address or name
 | `fleet` | questions and requests to and from teammates, with what the rules answered or declined; your Confirm or Decline on a server or friend request | `fleet_log` (machine/fleet/log.py) |
 | `learnings` | learnings sent to The Machine team (with Withdraw), withdrawn ones, votes | `team_learnings`, `team_learning_votes` |
 | `skills` | skills added, the owner's or a teammate's | `skills` |
-| `graph` | imports into the Graph, undone ones | `graph_imports` (crm.py) |
+| `graph` | imports into the Graph, undone ones | `graph_imports` (machine/people/crm.py) |
 | `connections` | a connection added or removed | `activity_accounts` (this module: a snapshot of the configured accounts, taken when the service starts and on each read) |
 | `access` | each look by The Machine team under Support access, and refused ones | the control plane (`/_machine/support-access`) or the Fleet (self-hosted); the dashboard adds them from what Settings, Security reads |
 | `ai` | calls from AIs connected over MCP, refused ones included | the MCP module, through `register('ai', read)` |

@@ -9,7 +9,7 @@ import time
 from unittest import mock
 
 import check_now
-import imap_mail
+from machine.sources import imap_mail
 import machine.app.check_now as machine_check_now
 import machine.main as machine_main
 import sources

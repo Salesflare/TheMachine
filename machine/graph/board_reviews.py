@@ -9,7 +9,7 @@ import secrets
 import sqlite3
 
 from machine.graph import core as graph
-import lookalike
+from machine.people import lookalike
 import timeutil
 from machine.owner_error import OwnerError
 
@@ -285,7 +285,7 @@ def split_plan(db, project_id):
 
 def counterpart_org(db, key):
     """The organization key of a look-through-the-history counterpart (an org:… node id), unless it is personal mail,
-    the owner's own or a lookalike domain (lookalike.py)."""
+    the owner's own or a lookalike domain (machine/people/lookalike.py)."""
     found = graph.org_key(key)
     return found if found and not graph.personal_mail(db, found) and not graph.own_domain(db, found) and not lookalike.of_domain(db, found) else None
 

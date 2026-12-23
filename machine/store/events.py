@@ -47,7 +47,7 @@ import message_seal
 from machine.search import passages
 from sources import NOT_SET_UP, OWNER_STOPS, transient
 from timeutil import local_tz, now
-import verified_sender
+from machine.sources import verified_sender
 from machine.owner_error import OwnerError
 
 

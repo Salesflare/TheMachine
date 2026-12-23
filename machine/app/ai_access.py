@@ -48,7 +48,7 @@ import model_check
 import next_actions
 import notify
 from machine.fleet import pairing
-import person_summary
+from machine.people import person_summary
 from machine.projects import about as project_about
 from machine.routines import core as routines
 from machine.shared_graph import core as shared_graph

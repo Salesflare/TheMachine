@@ -310,7 +310,7 @@ CLOCK_FILE = 'timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
-LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'grant_history.py', 'imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
+LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
                             'ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
 
 
@@ -433,8 +433,8 @@ OTHER_WRITERS = {
                      'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: which messages are whose
     'graph_imports': {'machine/people/crm_import.py'},
     'graph_links': {'machine/graph/publish.py', 'machine/graph/show.py', 'machine/projects/split.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up members and projects; graph_show: an edit on its page before the next build (machine/graph/core.py is at its line budget); project_split: a person taken off a project it splits up
-    'graph_names': {'crm.py', 'machine/people/crm_import.py'},
-    'graph_nodes': {'crm.py', 'machine/people/crm_fields.py', 'machine/graph/publish.py', 'machine/graph/show.py',
+    'graph_names': {'machine/people/crm.py', 'machine/people/crm_import.py'},
+    'graph_nodes': {'machine/people/crm.py', 'machine/people/crm_fields.py', 'machine/graph/publish.py', 'machine/graph/show.py',
                     'evals/learning-channels/run.py',  # the eval's made-up Machine: the people its owner knows
                     'evals/graph-filters/run.py',  # a made-up Graph to filter
                     'evals/skill-reads/run.py',  # and the organizations its made-up to-dos are about
@@ -443,6 +443,7 @@ OTHER_WRITERS = {
     'graph_org_asks': {'assistant.py'},
     'graph_role_asks': {'assistant.py'},
     'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (machine/graph/core.py is at its line budget)
+    'graph_state': {'machine/graph/resume.py'},  # its kept column only: the record of the published build for the next start (machine/graph/core.py is at its line budget)
     'graph_same': {'machine/graph/publish.py'},
     'graph_unnamed': {'machine/graph/publish.py'},
     'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
@@ -456,10 +457,10 @@ OTHER_WRITERS = {
                    'machine/app/setup_nudge.py'},  # setup_nudge: today's suggestion, read and kept in one transaction
     'network_people': {'machine/graph/core.py'},
     'network_request_nodes': {'machine/fleet/network.py'},
-    'org_edits': {'crm.py', 'machine/people/crm_import.py'},
+    'org_edits': {'machine/people/crm.py', 'machine/people/crm_import.py'},
     'org_profiles': {'enrichment.py', 'sandbox/load.py'},
     'outbox': {'telegram_mirror.py'},
-    'person_edits': {'contact_share.py', 'machine/people/crm_import.py'},
+    'person_edits': {'machine/people/contact_share.py', 'machine/people/crm_import.py'},
     'person_orgs': {'machine/people/crm_import.py'},
     'person_photos': {'enrichment.py'},
     'person_profiles': {'bounces.py', 'enrichment.py'},
@@ -472,7 +473,7 @@ OTHER_WRITERS = {
                      'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'team_learnings.py'},
     'project_moves': {'machine/people/crm_import.py', 'follow_ups.py'},
     'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (machine/graph/core.py is at its line budget)
-    'projects': {'crm.py', 'machine/people/crm_import.py', 'follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
+    'projects': {'machine/people/crm.py', 'machine/people/crm_import.py', 'follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
     'promises': {'machine/graph/core.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py',
                  'evals/priority/run.py'},  # the eval's made-up promise of the owner's on an item (its set has no reply to record one from)
     'push_subscriptions': {'machine/app/notifications.py', 'machine/delivery/push.py', 'machine/export/hold.py'},
@@ -1378,7 +1379,7 @@ class JournalScrub(unittest.TestCase):
 MODEL_RUN_SITES = {
     'machine/app/bring_in.py': 2, 'bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'goals_app.py': 1, 'machine/app/history_notes.py': 1, 'kept_lessons.py': 1,
     'machine/app/learned_skills.py': 1,
-    'mail_cleanup_app.py': 2, 'machine/app/memory_import.py': 1, 'missed_work.py': 1, 'machine/app/reading_digest.py': 1,
+    'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'missed_work.py': 1, 'machine/app/reading_digest.py': 1,
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
     'machine/experiments/turns.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,

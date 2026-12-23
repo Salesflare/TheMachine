@@ -1,0 +1,91 @@
+"""How the to-do runs went per day and engine (machine/run_counts.py), for the hosted health report: whole numbers only."""
+import json
+import sqlite3
+import unittest
+from zoneinfo import ZoneInfo
+
+import run_record
+from machine import run_counts
+from machine.store import runtime_items
+
+TZ, NOW = ZoneInfo('Europe/Brussels'), '2026-12-23T18:00:00+00:00'
+
+
+class RunCounts(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(':memory:')
+        self.addCleanup(self.db.close)
+        run_record.ensure(self.db)
+        runtime_items.ensure(self.db)
+        self.db.executescript('''CREATE TABLE decisions(id TEXT,suggestion_id TEXT,choice TEXT,feedback TEXT,source TEXT,created_at TEXT);
+            CREATE TABLE draft_edits(id TEXT,suggestion_id TEXT,after_body TEXT,source TEXT,created_at TEXT);
+            CREATE TABLE action_jobs(id TEXT,suggestion_id TEXT,payload TEXT,status TEXT,updated_at TEXT);''')
+
+    def run_of(self, n, todo, at, took=20, status='ok', ours=True, saved=True, kind='preparation'):
+        began, ended = f'2026-12-{at}:00+00:00', f'2026-12-{at}:{took:02d}+00:00'
+        self.db.execute('INSERT INTO runs(id,kind,suggestion_id,started_at,finished_at,status) VALUES(?,?,?,?,?,?)', (n, kind, todo, began, ended, status))
+        if saved:
+            self.db.execute("INSERT INTO run_turns(run_id,n,role,text,at,ref) VALUES(?,1,'reply','Secret words to Priya',?,'r')", (n, ended))
+        if ours:
+            runtime_items.open_run(self.db, n, n, kind, 'included', 'gpt-6.1-terra', began)
+
+    def press(self, todo, choice, at, source='dashboard'):
+        self.db.execute('INSERT INTO decisions VALUES(?,?,?,?,?,?)', (f'{todo}{choice}{at}', todo, choice, 'Secret words', source, f'2026-12-{at}:00+00:00'))
+
+    def edit(self, todo, at, source='dashboard'):
+        self.db.execute('INSERT INTO draft_edits VALUES(?,?,?,?,?)', (at, todo, 'Secret words', source, f'2026-12-{at}:00+00:00'))
+
+    def sent(self, todo, at, kind='email'):
+        self.db.execute('INSERT INTO action_jobs VALUES(?,?,?,?,?)', (at, todo, json.dumps({'kind': kind, 'body': 'Secret words'}), 'sent', f'2026-12-{at}:00+00:00'))
+
+    def report(self):
+        return {(e['day'][-2:], e['engine']): {k: v for k, v in e.items() if k not in ('day', 'engine') and v} for e in run_counts.report(self.db, TZ, NOW)}
+
+    def test_runs_per_day_and_engine(self):
+        self.run_of('a', 't1', '22T10:00', 10)
+        self.run_of('b', 't2', '22T11:00', 30)
+        self.run_of('c', 't3', '22T23:30', 50)  # past midnight for the owner
+        self.run_of('d', 't4', '23T09:00', status='timed_out', saved=False)
+        self.run_of('e', 't5', '23T09:10', 12, saved=False)
+        self.run_of('f', 't6', '23T09:20', status='aborted', saved=False)  # the owner stopped it
+        self.run_of('g', 't7', '23T09:30', 40, ours=False)
+        self.run_of('h', 't8', '10T09:30')  # too long ago
+        self.run_of('i', 't9', '23T09:40', kind='review')
+        self.assertEqual(self.report(), {('22', 'own'): {'runs': 2, 'median_s': 20, 'slowest_s': 30},
+                                         ('23', 'own'): {'runs': 3, 'failed': 1, 'empty': 1, 'median_s': 31, 'slowest_s': 50},
+                                         ('23', 'openclaw'): {'runs': 1, 'median_s': 40, 'slowest_s': 40}})
+
+    def test_what_the_owner_did_counts_for_the_last_run_before_it(self):
+        self.run_of('a', 't1', '20T10:00', ours=False)
+        self.press('t1', 'other', '20T11:00')
+        self.run_of('b', 't1', '20T11:01')
+        self.edit('t1', '21T09:00')
+        self.edit('t1', '21T09:05')  # still typing
+        self.edit('t1', '21T09:06', source='agent')
+        self.sent('t1', '21T09:10')
+        self.run_of('c', 't2', '21T10:00')
+        self.sent('t2', '21T10:30')
+        self.sent('t2', '21T10:31', kind='merge')
+        self.press('t2', 'undo', '21T10:40')
+        self.press('t2', 'reject', '21T10:50')
+        self.press('t2', 'reject', '21T10:55', source='handled')  # The Machine's own
+        self.press('t3', 'reject', '21T10:50')  # no run was ever on it
+        found = self.report()
+        self.assertEqual(found['20', 'openclaw']['changed'], 1)
+        self.assertEqual({k: v for k, v in found['21', 'own'].items() if not k.endswith('_s')},
+                         {'runs': 1, 'edited': 1, 'sent': 2, 'sent_as_is': 1, 'undone': 1, 'dismissed': 1})
+
+    def test_whole_numbers_and_nothing_else(self):
+        self.run_of('a', 'todo-secret-id', '22T10:00')
+        self.press('todo-secret-id', 'reject', '22T11:00')
+        self.db.execute("INSERT INTO runtime_calls(run_id,at,tool) VALUES('a','2026-12-22T10:00:05+00:00','held')")
+        found = run_counts.report(self.db, TZ, NOW)
+        self.assertEqual(found[0]['held'], 1)
+        self.assertEqual(set(found[0]), {'day', 'engine', *run_counts.COUNTS})
+        self.assertTrue(all(type(v) is int for k, v in found[0].items() if k not in ('day', 'engine')))
+        self.assertNotIn('ecret', json.dumps(found))
+        self.assertEqual(run_counts.report(sqlite3.connect(':memory:'), TZ, NOW), [])  # an older database
+
+
+if __name__ == '__main__':
+    unittest.main()

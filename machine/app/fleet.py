@@ -21,7 +21,7 @@ from machine.graph import core as graph
 import handoff_mail
 import i18n
 import locale_prefs
-import mail_wake
+from machine.fleet import mail_wake
 import next_actions
 from machine.actions import CONTACT_ACTIONS
 from machine.bot import jobs as bot_jobs
@@ -183,7 +183,7 @@ class FleetApp:
                 LOG.error('wake source=%s error=%s', source, type(error).__name__)
 
     def outlook_woken(self, item):
-        """Graph told the control plane of new mail in an Outlook inbox (mail_wake.py): that mailbox is checked now.
+        """Graph told the control plane of new mail in an Outlook inbox (machine/fleet/mail_wake.py): that mailbox is checked now.
         A lifecycle notice (renew) has its subscription renewed at the next mail wake round (mail_wake_worker)."""
         account_id = mail_wake.account_for(self.fleet.meta, item.get('route'))
         if account_id is None:

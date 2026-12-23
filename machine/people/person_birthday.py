@@ -138,7 +138,7 @@ def _put(db, identifier, value, now):
 def set_birthday(db, node_id, args, now, code=None):
     """The owner sets or corrects a person's birthday ({month, day, year}), or removes it ({remove: true}). Kept on the
     person's own node id, as the owner's (source owner): it wins over every source from now on."""
-    import crm
+    from machine.people import crm
     row = crm.node_row(db, node_id)
     if row['kind'] != 'person':
         raise OwnerError('A birthday is for a person')
