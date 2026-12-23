@@ -188,6 +188,8 @@ class CompareTest(unittest.TestCase):
         self.addCleanup(relay.server.shutdown)
         with tempfile.TemporaryDirectory() as folder:
             env = {'PATH': os.environ['PATH'], 'LANG': 'C.UTF-8', 'HOME': folder, 'TMPDIR': folder, 'PYTHONWARNINGS': 'ignore', 'PYTHONFAULTHANDLER': '1', 'TZ': 'Europe/Brussels',
+                   # OpenClaw's Gateway starts some twenty threads with a heap each, over 2 GB together: with these about 30% less (a CI slot has 5 GB)
+                   'NODE_OPTIONS': '--max-semi-space-size=1', 'MALLOC_ARENA_MAX': '2',
                    **{k: os.environ[k] for k in ('LD_LIBRARY_PATH',) if k in os.environ}}  # where CI's Python finds its own library
             out = Path(folder) / 'out.json'
             ran = subprocess.run([sys.executable, str(ROOT / 'evals/own-loop/run.py'), '--arm', name, '--relay', f'http://127.0.0.1:{relay.server.server_port}', '--home', folder + '/home',
