@@ -32,7 +32,7 @@ class Skills(Case):
 
     def openclaw(self, found):
         Path(self.home, STATE).mkdir(exist_ok=True)
-        Path(self.home, STATE, 'openclaw.json').write_text(json.dumps({'gateway': {'auth': {'token': 'made-up'}}, **found}))  # its setup writes a token: without one nobody can ask who has the browser
+        Path(self.home, STATE, 'openclaw.json').write_text(json.dumps(found))
 
     def put(self, folder, name, about='A made-up way of working', more=''):
         file = Path(self.home, folder, 'SKILL.md')
@@ -168,6 +168,7 @@ class Skills(Case):
 
     def test_nothing_waits_for_the_list_once_openclaw_is_off(self):
         preparation = kinds.KINDS['preparation']
+        self.openclaw({'gateway': {'auth': {'token': 'made-up'}}})  # its setup writes one: without it nobody can ask who has the browser
         for off, kept in ((None, True), (False, True), ('', True), (True, False), ('lean', False)):
             self.config['openclaw_off'] = off
             found = self.of()
