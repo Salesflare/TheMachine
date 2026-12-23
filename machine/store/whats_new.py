@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'voice-notes-included', 'date': '2026-12-23', 'weight': 2, 'flag': 'whatsapp_voice_included', 'service': 'whatsapp', 'title': 'WhatsApp voice notes, written out',
+     'text': 'Turn on Read photos and voice notes for WhatsApp, and I write down what a voice note says. Now on Included AI too.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'voicenote'},
     {'id': 'draft-before-slack', 'date': '2026-12-23', 'weight': 2, 'title': 'Your draft shows right away',
      'text': 'When you press Do it, I show the draft while I still check Slack. If something there changes it, I update it, unless you already edited or sent it.',
      'art': 'chats'},

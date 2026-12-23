@@ -368,6 +368,8 @@ def insert_events(db, events, base, analyzed=1):
         body = e['body']
         if meta.get('photo_fixture'):  # a WhatsApp photo, read (whatsapp_images.py): kept here as the Machine keeps it
             body, meta = load_photo(db, e, meta, base)
+        if meta.get('voice_fixture'):  # a WhatsApp voice note, written down (whatsapp_voice.py)
+            body, meta = load_voice(e, meta)
         at = meta['start']['dateTime'] if e['kind'] == 'calendar.event' else stamp(e['minutes_ago'], base)
         db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at) '
                    'VALUES(?,?,?,?,?,?,?,0,?,1,?,?)',
@@ -391,6 +393,14 @@ def load_photo(db, e, meta, base):
                                    'wp_' + hashlib.sha256(e['key'].encode()).hexdigest()[:20])
     whatsapp_images.set_prefs(db, e['account_id'], True, True, at)
     made = whatsapp_images.with_photo({'body': e['body'], 'metadata': meta}, row)
+    return made['body'], made['metadata']
+
+
+def load_voice(e, meta):
+    """A made-up voice note's text and metadata, as whatsapp_voice.with_voice makes them. Returns (body, metadata)."""
+    import whatsapp_voice
+    meta = dict(meta)
+    made = whatsapp_voice.with_voice({'body': e['body'], 'metadata': meta}, {'status': 'heard', **meta.pop('voice_fixture')})
     return made['body'], made['metadata']
 
 
