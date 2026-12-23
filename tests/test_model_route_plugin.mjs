@@ -62,6 +62,7 @@ try {
   assert.deepEqual(said(res)[4].response.usage, {input_tokens: 100, input_tokens_details: {cached_tokens: 90, cache_write_tokens: 0}, output_tokens: 5});
   assert.ok(!res.text.includes('token-of-openclaw'));
   assert.equal(asked[0].modelRef, 'openai/gpt-6.1-sol');
+  assert.equal('signal' in asked[0], false);  // OpenClaw keeps what this is given, and a signal would keep the whole request with it
   assert.deepEqual([asked[1].context.systemPrompt, asked[1].options.sessionId, asked[1].options.reasoning, asked[1].options.apiKey], ['Be short.', 'cache-1', 'high', 'token-of-openclaw']);
   // What goes out: ours word for word, in OpenClaw's own request
   const sent = asked[1].options.onPayload({model: 'm', store: false, stream: true, input: [{role: 'developer', content: 'Be short.'}, {role: 'user', content: '.'}], text: {verbosity: 'low'}, reasoning: {effort: 'high'}});
@@ -119,6 +120,12 @@ try {
   res.emit('close');
   await running;
   assert.equal(signal.aborted, true);
+  // The answer is out: a connection that closes after it stops nothing, so nothing is left holding on to it
+  events = [{type: 'done', message: {stopReason: 'stop', content: []}}];
+  res = await call(request('POST', ASK));
+  res.writableFinished = true;
+  res.emit('close');
+  assert.equal(asked[1].options.signal.aborted, false);
 
   assert.equal(item({type: 'image'}), null);
   const routes = [];

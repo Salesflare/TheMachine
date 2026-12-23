@@ -112,11 +112,13 @@ export async function modelRoute(api: any, req: any, res: any, sdk: () => Promis
   const ask = req.method === 'POST' ? await read(req) : null;
   if (!ask || typeof ask.model !== 'string' || !ask.model) return answer(400, {error: {message: 'Not a request'}});
   const stop = new AbortController();
-  res.on('close', () => stop.abort());  // the engine stopped: the call stops too
+  res.on('close', () => { if (!res.writableFinished) stop.abort(); });  // the engine stopped: the call stops too
   try {
     const cfg = api.runtime.config.current();
-    // Each time anew: OpenClaw renews the sign-in here when it is due
-    const prepared = await use.prepare({cfg, agentId: 'main', modelRef: ask.model.includes('/') ? ask.model : `openai/${ask.model}`, signal: stop.signal});
+    // Each time anew: OpenClaw renews the sign-in here when it is due. Without our signal: OpenClaw keeps what this is given
+    // until its Gateway stops, and an aborted signal holds on to the whole request it belongs to
+    const prepared = await use.prepare({cfg, agentId: 'main', modelRef: ask.model.includes('/') ? ask.model : `openai/${ask.model}`});
+    if (stop.signal.aborted) return true;
     if (!prepared || prepared.error) { const {status, error} = failure({errorMessage: prepared?.error || 'no api key'}); return answer(status, {error}); }
     // Nothing to say yet, but it is thinking: the engine takes a silent address for one that is gone
     const alive = () => {

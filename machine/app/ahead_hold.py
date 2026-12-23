@@ -109,7 +109,8 @@ class AheadHoldApp:
         """This Machine's Included AI month from its control plane (GET /api/included-ai/budget, with its broker
         credential, as Todoist's refresh), asked at most every BUDGET_SECONDS from ahead_hold_step, or now when `fresh`
         (a refusal for its cap: model_pacing.note_usage_limit): its amounts and reset as numbers, whether the account
-        counts the month as used up ('used_up', once it says), and when it was asked ('at'). The last answer while it
+        counts the month as used up ('used_up', once it says) and has their own AI doing the work meanwhile ('over'), and
+        when it was asked ('at'). The last answer while it
         can't be reached; None before any."""
         at, kept = getattr(self, 'included_budget_seen', (None, None))
         if at is not None and time.monotonic() - at < BUDGET_SECONDS and not fresh:
@@ -123,7 +124,7 @@ class AheadHoldApp:
             with urllib.request.build_opener(NoRedirect()).open(request, timeout=10) as answer:
                 found = json.loads(answer.read(10_000))
             kept = {k: float(found[k]) for k in ('used', 'drafts_used', 'cap', 'resets_at')} | {'at': now()} \
-                | ({'used_up': found['used_up']} if isinstance(found.get('used_up'), bool) else {})
+                | {k: found[k] for k in ('used_up', 'over') if isinstance(found.get(k), bool)}
         except (OSError, ValueError, KeyError, TypeError) as error:
             LOG.info('included budget unavailable error=%s', type(error).__name__)
         self.included_budget_seen = (time.monotonic(), kept)
@@ -158,8 +159,11 @@ class AheadHoldApp:
         """Every few seconds: the drafts that waited, dropped or started (ahead_hold.ready), inside the usage budget and
         the day's room, as many as can run. Pressing ones and those the owner opened first, the others one after
         another. Returns the to-dos started."""
-        if self.drafts_included():
-            self.included_budget()
+        beside = models.included_beside(self.config)
+        if beside or self.drafts_included():
+            # asked at once when the main model changes between the two: their own took over, or Included AI is back
+            fresh, self.included_was_beside = beside != getattr(self, 'included_was_beside', beside), beside
+            self.included_budget(fresh=fresh)
         current = dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
             if ahead_hold.empty(db):

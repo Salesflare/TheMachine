@@ -169,6 +169,34 @@ class ReviewPause(unittest.TestCase):
         self.app.included_budget = lambda fresh=False: budget(False)
         self.assertLess(self.app.note_usage_limit({'status': 'error', 'error': 'usage_limited'}), NOW + DAY)
 
+    def test_their_own_ai_does_the_work_while_included_ais_month_is_used_up(self):
+        """The control plane made their own AI the main model until the month resets (the budget's `over`): nothing waits for
+        the month, the banner has its line, and a chat with an Included AI model picked goes on with the main model."""
+        self.signed_in('included/gpt-6-luna')
+        month = NOW + 9 * DAY
+        self.app.usage_limit = {'until': month, 'at': NOW, 'provider': 'included', 'month': True}
+        self.step('limit', month)
+        budget = {'used': 9.96, 'drafts_used': 1.0, 'cap': 10.0, 'resets_at': float(month), 'at': a.now(), 'used_up': True, 'over': True}
+        self.app.included_budget_seen = (time.monotonic(), budget)
+        self.assertIsNone(self.app.included_over())  # on its way: still Included AI
+        picked = {'provider': 'included', 'model': 'gpt-6.1-terra', 'thinking': 'low'}
+        self.assertEqual(self.app.over_args(picked), picked)
+        config = json.loads(self.openclaw.read_text())
+        config['agents']['defaults']['model']['primary'] = 'openai/gpt-6.1-sol'
+        self.openclaw.write_text(json.dumps(config))
+        self.assertIsNone(self.app.included_over())  # Included AI isn't set up beside it: they left it
+        self.openclaw.write_text(json.dumps({**config, 'models': {'providers': {'included': {}}}}))
+        self.step(None)
+        self.assertIsNone(self.app.model_pause())
+        self.assertEqual(self.app.included_over(), {'until': month, 'name': 'ChatGPT'})
+        self.assertEqual(self.app.over_args(picked), {'provider': 'openai', 'model': 'gpt-6.1-sol'})
+        for own in ({}, {'provider': 'openai', 'model': 'gpt-6-astra'}):  # nothing picked, or another model of theirs
+            self.assertEqual(self.app.over_args(own), own)
+        self.app.included_budget_seen = (time.monotonic(), {**budget, 'over': False})  # a stand-in the other way round
+        self.assertIsNone(self.app.included_over())
+        self.app.included_budget_seen = (time.monotonic(), {**budget, 'resets_at': float(NOW - 1)})
+        self.assertIsNone(self.app.included_over())
+
     def test_a_full_window(self):
         self.signed_in('claude-cli/claude-opus-5-5', claude_usage=claude(100))
         self.step('5h', NOW + 2 * HOUR)

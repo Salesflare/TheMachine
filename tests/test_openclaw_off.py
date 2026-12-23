@@ -46,7 +46,7 @@ class Here(unittest.TestCase):
                          'models': {'providers': {'included': {'baseUrl': 'https://ai.example.com/v1', 'api': 'openai-responses', 'apiKey': 'made-up',
                                                                'models': [{'id': 'gpt-6-luna'}]}}}}
         self.config = {'database': str(self.folder / 'assistant.sqlite'), 'openclaw_config': str(self.folder / 'openclaw.json'),
-                       'openclaw_state': str(self.folder / 'state' / 'openclaw.sqlite'), 'own_loop': True, 'own_loop_kinds': KINDS, 'accounts': []}
+                       'openclaw_state': str(self.folder / 'state' / 'openclaw.sqlite'), 'own_loop': True, 'own_loop_browser': True, 'own_loop_kinds': KINDS, 'accounts': []}
         self.write_settings()
         (self.folder / 'skills-catalog.json').write_text('{"skills": []}')
         with contextlib.closing(sqlite3.connect(self.config['database'])) as db, db:
@@ -88,6 +88,10 @@ class Needs(Here):
             with self.subTest(name):
                 self.config['own_loop_kinds'] = [k for k in KINDS if k != name]
                 self.one(words)
+
+    def test_our_browser_is_not_switched_on(self):
+        self.config['own_loop_browser'] = False
+        self.assertEqual(openclaw_switch.needs(self.config), ['The Machine’s own engine doesn’t work in a browser yet (own_loop_browser).'])
 
     def test_a_kind_that_is_not_built(self):
         with mock.patch.dict(kinds.KINDS):
@@ -160,6 +164,23 @@ class Needs(Here):
         Path(self.config['openclaw_state']).unlink()
         self.jobs(('a', 'every morning', 1), ('b', '', 1))
         self.one('jobs of your own: A job.')
+
+    def test_a_job_that_a_to_do_made_points_to_its_suggestion(self):
+        self.jobs(('a', '', 1), ('gone', '', 0))
+        self.sql('CREATE TABLE routines(origin TEXT,state TEXT,todo TEXT)')
+        self.sql("INSERT INTO routines VALUES('openclaw:a','suggested','t'),('openclaw:gone','suggested','t')")
+        self.one('that to-dos made: A job. Add them in The Machine under Routines > Suggested')
+        self.sql("UPDATE routines SET state='skipped'")  # dismissed: not offered again
+        self.one('jobs of your own: A job. Turn off there')
+        self.sql("UPDATE routines SET state='suggested',todo=NULL")  # one they made themselves: adding it leaves the job on
+        self.one('jobs of your own')
+
+    def test_both_kinds_of_jobs_are_said_apart(self):
+        self.jobs(('a', '', 1), ('b', '', 1))
+        self.sql('CREATE TABLE routines(origin TEXT,state TEXT,todo TEXT)')
+        self.sql("INSERT INTO routines VALUES('openclaw:a','suggested','t')")
+        said = openclaw_switch.needs(self.config)
+        self.assertEqual(['that to-dos made' in said[0], 'of your own' in said[1], len(said)], [True, True, 2])
 
     def test_a_browser_we_can_start_ourselves(self):
         self.settings['browser'] = {}
@@ -479,6 +500,8 @@ class Switch(Here):
                 mock.patch.object(owner_settings, 'of', return_value=SimpleNamespace(keeps=lambda tools: (), search='')):
             self.assertIn('with your sign-in', ' '.join(openclaw_switch.needs(self.config)))
             self.assertEqual(openclaw_switch.needs(self.config, lean=True), [])
+            self.assertTrue(openclaw_switch.state(self.path, self.run_it)['can_lean'])
+        self.assertFalse(openclaw_switch.state(self.path, self.run_it)['can_lean'])
 
     def test_lean_waits_for_a_run_before_it_ends(self):
         self.lean()
@@ -526,6 +549,14 @@ class WhileOff(Here):
         for run in (openclaw_cli.run, openclaw_cli.try_run, openclaw_cli.run_any):
             with self.assertRaises(OSError):
                 run(['/home/x/.local/bin/openclaw', 'models', 'status'], timeout=5)
+
+    def test_the_skills_list_stays_as_last_read(self):
+        from machine.skills import core
+        catalog = core.Catalog(self.config, run=mock.Mock(side_effect=AssertionError('asked OpenClaw')))
+        with mock.patch.object(openclaw_cli, 'closed', True), self.assertNoLogs('personal-assistant', 'WARNING'):
+            catalog.raw, catalog.at = [], 1.0  # read long ago
+            found = catalog.view([], wait=False)
+        self.assertEqual((found['error'], found['checked_at'], 'updating' in found), ('', '1970-01-01T00:00:01+00:00', False))
 
     def test_a_one_shot_call_ends_instead_of_going_to_openclaw(self):
         self.config['own_loop'] = False  # so that none of our ways takes it

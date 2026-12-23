@@ -12,13 +12,13 @@ const {chromium}=await import('./browser.mjs');
 // Made-up data only. SHOTS=<dir> for screenshots.
 const dashboard=await dashboardPage(),shots=process.env.SHOTS;
 const NOW=Date.parse('2026-11-03T12:00:00-05:00'),soon=(NOW/1000|0)+5*3600+1800;  // the reset: 5:30 PM in New York
-let ai=null,pause=null,hosted=true;const posted=[];
+let ai=null,pause=null,over=null,hosted=true;const posted=[];
 const at=m=>new Date(NOW+m*6e4).toISOString();
 const card={id:'c1',title:'Reply to Mila about the launch date',body:'Made-up message.',status:'pending',event_ids:[1],scope:'work',created_at:at(-20)};
 const live=()=>({runs:[],queue:null,first_look:null,first_dig:{read:40,total:132,todos:1,goal:3,days:7,pace:6,unit:'message',names:['Mila'],first:{id:'c1',title:card.title}},
  first_eta:null,cards:{count:1,newest:at(-20)}});
 const status=()=>({suggestions:[card],promises:[],connectors:[{id:'work',display_name:'Work mail',service:'gmail'}],suggestion_counts:{},decisions:[],analyses:[],
- deliveries:[],review_health:{},review_runs:[],reviews_on:true,review_live:live(),model_pause:pause,review_pause:null,
+ deliveries:[],review_health:{},review_runs:[],reviews_on:true,review_live:live(),model_pause:pause,review_pause:null,included_over:over,
  ...(hosted?{manage_url:'https://account.example/setup',account_url:'https://account.example/account'}:{})});
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');let body='';for await(const c of req)body+=c;
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
  if(url.pathname==='/api/reviews/live'){res.end(JSON.stringify(live()));return}
  if(url.pathname==='/_machine/ai'){if(!ai){res.statusCode=404;res.end('');return}
-  if(req.method==='POST'){const b=JSON.parse(body);if(b.action!=='todo_ready')posted.push(b);ai={...ai,standin:{until:b.until}}}
+  if(req.method==='POST'){const b=JSON.parse(body);if(b.action!=='todo_ready')posted.push(b);ai=b.source==='over'?{...ai,over:{...ai.over,state:'back'}}:{...ai,standin:{until:b.until}}}
   res.end(JSON.stringify(ai));return}
  res.end(url.pathname==='/api/events'?'[]':'{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -75,6 +75,21 @@ try{
   ai=view({source:'included',want:'included'});r=await show(limit);assert.match(r.text,today);
   ai=view();r=await show(limit,false);assert.match(r.text,today);assert.ok(!r.button);
   r=await show({window:'5h',until:soon,name:'ChatGPT'});assert.match(r.text,today);  // no offer from the Machine: none
+  // Included AI used up, their own AI does the work until the month's reset: one line, one press that stops it
+  const reset=NOW/1000+12*86400,takes=async(state,name='ChatGPT')=>{pause=null;over={until:reset,name};ai=view({source:'included',want:'included',resets_at:reset,over:{state,name}});
+   await page.evaluate(async()=>{Object.assign(sti,{v:null,at:0});await refresh()});await page.waitForFunction(()=>sti.v?.over)};
+  // The line once it settles (the account's view is read meanwhile)
+  const says=text=>page.waitForFunction(x=>{const b=document.querySelector('#limit-banner');return (b.hidden?'':b.textContent)===x},text),said='Included AI is used up until Nov 15. Your ChatGPT is doing the work until then.Stop using ChatGPT';
+  await takes('on');await says(said);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('over');
+  posted.length=0;await page.click('#limit-banner [data-over-stop]');await says('Switching to Included AI…');
+  assert.deepEqual(posted,[{source:'over',on:false}]);
+  await takes('on','your own AI');await says('Included AI is used up until Nov 15. Your own AI is doing the work until then.Stop using your own AI');
+  await takes('ready');await says('');  // the account knows better than the last budget: nothing
+  await takes('on');await says(said);
+  over=null;await page.evaluate(()=>refresh());await says('');  // Included AI is back
+  await takes('on');r=await show(limit);assert.match(r.text,today);  // their own AI at its limit too: that comes first
+  over=null;
   await context.close()}
  assert.deepEqual(errors,[]);
  console.log('limit stand-in dashboard ok');

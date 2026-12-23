@@ -157,7 +157,7 @@ class Gateway:
         (self.folder / 'work').mkdir()
         self.state.mkdir()
         self.settings = self.state / 'openclaw.json'
-        self.config = {'own_loop': True, 'own_loop_through_openclaw': True, 'database': str(self.data / 'events.sqlite'),
+        self.config = {'own_loop': True, 'own_loop_browser': True, 'own_loop_through_openclaw': True, 'database': str(self.data / 'events.sqlite'),
                        'openclaw_config': str(self.settings), 'openclaw_state': str(self.state / 'state/openclaw.sqlite'), 'openclaw_workspace': str(self.folder / 'work')}
         (self.data / 'config.json').write_text(json.dumps(self.config))
         plugin = {'personal-assistant-bridge': {'enabled': True, 'hooks': {'allowConversationAccess': True}}}
