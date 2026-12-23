@@ -165,7 +165,7 @@ class Asked(unittest.TestCase):
         self.assertEqual(self.ask(job, do='stop')['did'], 'stopped')
         self.assertTrue(self.rows('SELECT stopped_at FROM recurring_series')[0]['stopped_at'])
         self.ask(job, do='add', who='owner', when='every Friday', new_todo='Water the plants')
-        self.assertEqual(len(self.rows("SELECT id FROM suggestions WHERE title='Water the plants'")), 1)
+        self.assertEqual([r['title'] for r in self.rows('SELECT title FROM suggestions')].count('Water the plants'), 1)
 
     def test_a_repeating_todo_ends_after_its_last_day(self):
         job = self.note('every Friday until the 20th')
@@ -288,7 +288,7 @@ class Asked(unittest.TestCase):
     def test_a_job_is_found_with_message_protection_on(self):
         self.own_job()
         with closing(sqlite3.connect(self.store.path)) as raw:  # what a call answered is sealed: SQL can't search it
-            self.assertNotIn(JOB, raw.execute('SELECT result FROM preparation_calls').fetchone()[0])
+            self.assertNotIn(JOB.encode(), raw.execute('SELECT result FROM preparation_calls').fetchone()[0])
         self.assertEqual(self.step(), 1)
         self.assertEqual(self.rows('SELECT todo FROM routines')[0]['todo'], self.sid)
 
