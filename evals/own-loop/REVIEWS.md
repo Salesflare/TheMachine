@@ -403,6 +403,22 @@ One-shot reviews, which most reviews are, were compared only on mailboxes that h
   Graph, with those questions asked before by an earlier review, as on a Machine that has run for a while; each is asked once a month. The marks, sides and total stop stay.
 - No early look: until the last review of a kind only counts of finished ones. A review broken by the server or a 429 is done again on both sides, a bad answer never. Nothing is tuned on them afterwards.
 
+**Result, one-shot (2026-12-23, 192 reviews): passed on every mark.**
+
+| | Ours | OpenClaw | Difference, 90% range |
+| --- | --- | --- | --- |
+| Missed | 8.3 in 100 | 7.1 | +1.2 (-0.5 to +2.9) |
+| Wrong | 10.8 | 9.6 | +1.3 (-0.1 to +2.6) |
+| Needless | 12.9 | 9.7 | +3.2 (+1.6 to +4.9) |
+| Promises missed | 57.8 | 60.9 | -3.1 (-7.4 to +1.1) |
+| Usefulness, 0 to 5 | 3.65 | 3.56 | +0.09 (0.00 to +0.18) |
+| Input tokens | 1,028,262 | 1,044,443 | -1.5% |
+| Seconds a review | 14.4 | 15.9 | |
+
+- Needless is within its mark, but the range is above 0. The first call of each of the 96 pairs has the same text on both sides, apart from where one line with the model's name stands, so it is probably chance.
+- Left unread: 22 messages in 8 of our reviews, 32 on OpenClaw's side. In all 8 a to-do was refused, which the marks allow.
+- One OpenClaw review failed (its finish named a board that doesn't exist); ours none.
+
 ## Reviews on an installed Machine, fixed on 2026-12-23 before the first run there
 
 Our own test Machine with the installed app, its own review worker and schedule, Included AI with GPT-6 Luna, and made-up messages that come in while it runs. It tests the way
