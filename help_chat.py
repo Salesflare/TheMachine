@@ -33,7 +33,7 @@ import i18n
 import locale_prefs
 from help_search import STOP, WORD, stem, words  # help_topics.py reads them here
 from i18n import t
-from machine import openclaw_cli, openclaw_gateway
+from machine import openclaw_cli, openclaw_gateway, openclaw_off
 from machine.owner_error import OwnerError
 
 ROOT = Path(__file__).resolve().parent
@@ -355,6 +355,8 @@ def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT)
             raise too_long() from None
         except claude_print.Failed:
             raise Unavailable(t('Help can’t reach your model right now.')) from None
+    if openclaw_off.on(config):  # no way through OpenClaw is left
+        raise Unavailable(t('Help can’t reach your model right now.'))
     args =[str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', text]
     if model:
         args += ['--model', model]

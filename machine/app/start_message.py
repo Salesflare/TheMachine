@@ -9,14 +9,16 @@ note names what went and the call that reads it.
 here. It ends at once as what it is, never as a wait for the AI."""
 import time
 
-REFUSED = {'prompt_too_long', 'invalid_attachments', 'invalid_request'}
+REFUSED = {'prompt_too_long', 'invalid_attachments', 'invalid_request', 'engine_cannot'}
 
 # What a to-do stuck on one says. The technical side is in its details.
-REFUSED_REASON = {'invalid_attachments': 'I couldn’t start this with the files that came with it. Try other or smaller files, or ask for it without them.'}
+REFUSED_REASON = {'invalid_attachments': 'I couldn’t start this with the files that came with it. Try other or smaller files, or ask for it without them.',
+                  'engine_cannot': 'I can’t do this with the model that is set up here. Choose another one in Settings, Model, then tap Try again.'}
 REFUSED_ELSE = 'I couldn’t start this. Tap Try again, or change the request.'
 REFUSED_DETAILS = {'prompt_too_long': 'The run’s start message was longer than one run takes, so it was never sent to the AI.',
                    'invalid_attachments': 'The images of the run’s start were not ones the runner takes, so it was never sent to the AI.',
-                   'invalid_request': 'The run’s start was not one the runner takes, so it was never sent to the AI.'}
+                   'invalid_request': 'The run’s start was not one the runner takes, so it was never sent to the AI.',
+                   'engine_cannot': 'The Machine can’t do this kind of run with this model or sign-in, so nothing was sent to the AI.'}
 
 # Why a call to the Gateway is `unavailable`, for the service log: fixed codes (preparation-run.mjs), never a text.
 UNAVAILABLE = {'offline', 'timeout', 'refused', 'unconfirmed', 'invalid_request', 'runner_failed', 'runner_timeout', 'other'}

@@ -45,6 +45,7 @@ from pathlib import Path
 import locale_prefs
 import readback
 import timeutil
+from machine import openclaw_off
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
 
@@ -1039,6 +1040,8 @@ class Talk:
         self.ready = None   # (good until, {'ready', 'model'}) from the Gateway's catalog
 
     def helper(self, request, env, timeout=40):
+        if openclaw_off.on(self.config):
+            return {'error': 'unavailable', 'reason': 'other'}
         try:
             result = self.run([self.config.get('_node') or 'node', str(ROOT / 'helpers' / 'talk-live-run.mjs')], env=env, input=json.dumps(request),
                               capture_output=True, text=True, timeout=timeout)

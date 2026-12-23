@@ -34,7 +34,7 @@ import claude_print
 import help_chat
 import model_direct
 import model_key
-from machine import chatgpt_plan, feature_flags
+from machine import chatgpt_plan, feature_flags, openclaw_off
 from machine.store import model_use
 from machine.model_usage import node_bin, node_env
 
@@ -423,7 +423,7 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:
                 raise late(timeout) from None
-    if not takes(config, model, thinking):
+    if openclaw_off.on(config) or not takes(config, model, thinking):  # off: Claude Code's own mode, or nothing
         way.append('cli')
         return help_chat.openclaw_model_run(config, text, model, thinking, timeout=timeout)
     way.append('gateway')

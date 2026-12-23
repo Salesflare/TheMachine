@@ -314,6 +314,17 @@ Each chat or email send attempt logs one `chat send job=` line. The job ID match
 
 The browser helper also logs its own timing. For the bundled LinkedIn reply path, `write_lock_ms` measures the browser lock, `tab_ms` includes finding or opening the reply tab, and `reused_tab=1` identifies warm samples. `evaluate_ms` includes the browser transport; `identity_ms` and `post_ms` measure the two provider calls inside it. Match the records by job ID.
 
+## Without OpenClaw
+
+`assistant openclaw off` stops OpenClaw's Gateway on this Machine for good, which frees its memory; The Machine's own engine does the AI work. It is
+refused, with the reasons, while anything here still needs OpenClaw: work the engine doesn't do yet, a model, sign-in or search provider it can't use, a
+browser that OpenClaw starts (so for now on every computer of your own that doesn't set the browser's address), scheduled jobs, chats or agents of your
+own in OpenClaw, a phone that sends its notifications through it, or work that is going on. `assistant openclaw status` shows the reasons, and what works
+on but does less without OpenClaw, such as how much of a ChatGPT plan is used; `off` asks for `--yes` for that. A switch that was cut off halfway
+is finished by the same command again; `status` says so, and what really runs. Nothing of OpenClaw's is removed or
+changed, and The Machine still reads its model settings from there. `assistant openclaw back` starts the
+Gateway again, and The Machine uses it once it answers. Linux with systemd only.
+
 ## Known limitations
 
 - **Change prompt and OpenClaw versions.** The native Telegram reply prompt (`openclaw-plugin/change-prompt.ts`) uses the Telegram extension API and a bridge for three client helpers. It resolves them from the installed build's export table, without a version pin or hardcoded content hashes, so it avoids a hardcoded build hash; compatibility still needs checking after updates. CI loads the real transport modules of 2026.11.33 and of the latest release. If a release removes or renames a helper, Change falls back to a plain prompt before sending (replies still work); an uncertain send never triggers that fallback. The Gateway SDK entry points used elsewhere (`plugin-sdk/gateway-runtime`, `system-event-runtime`, `plugin-entry`) are public but experimental; check them when upgrading OpenClaw.

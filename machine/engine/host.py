@@ -11,6 +11,7 @@ import threading
 import time
 from pathlib import Path
 
+from machine import openclaw_off
 from machine.config import ROOT
 from machine.engine import release
 from machine.engine.release import PROTOCOL
@@ -27,6 +28,8 @@ def program(config):
     found = (config or {}).get('engine')
     if not found and (config or {}).get('database'):
         found = release.named(release.folder(config))  # not there: nothing starts, and the work goes OpenClaw's way
+        if found and openclaw_off.on(config) and not found.exists():  # there is no other way: the one from before works on
+            found = release.newest(release.folder(config)) or found
     found = found or ROOT / 'engine' / 'target' / 'release' / ('the-machine-engine' + ('.exe' if os.name == 'nt' else ''))
     return Path(found).expanduser()
 

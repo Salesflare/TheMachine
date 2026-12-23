@@ -35,7 +35,7 @@ import claude_print
 from machine import model_reply
 from machine.config import LOG
 from models import background_model, openclaw_model
-from machine import openclaw_cli
+from machine import openclaw_cli, openclaw_off
 
 LAYER = 1
 METHOD = 'assistant.web_search'  # openclaw-plugin/web-search.ts
@@ -87,6 +87,8 @@ def provider_set_up(config, run=openclaw_cli.try_run):
     """Whether OpenClaw has a web search provider set up (chosen, or with its own key), read once an hour; None when that
     can't be told. One that needs no key is listed as configured everywhere: it counts only when chosen. Background work:
     raises openclaw_cli.SlotBusy while another `openclaw` command runs (nothing kept)."""
+    if openclaw_off.on(config):
+        return False  # with one it could not have been turned off (machine/openclaw_switch.py)
     command = str((config or {}).get('openclaw') or 'openclaw')
     with _lock:
         at, known = _providers.get(command, (None, None))

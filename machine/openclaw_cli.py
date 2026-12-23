@@ -25,7 +25,7 @@ import threading
 import time
 from pathlib import Path
 
-from machine import child_oom
+from machine import child_oom, openclaw_off
 
 LAYER = 0
 LOG = logging.getLogger('personal-assistant')
@@ -33,6 +33,9 @@ LOG = logging.getLogger('personal-assistant')
 GB4 = 3_900_000_000  # a "4 GB" server reports a little less
 MAX_SLOTS = 4
 KILLED = (-9, 137)  # stopped by the kernel at the service's memory ceiling: the command, or the process it waits for
+
+
+closed = False  # this Machine works without OpenClaw (machine/openclaw_off.py): set once, as the app or a command loads its config
 
 
 class SlotBusy(subprocess.TimeoutExpired):
@@ -115,6 +118,8 @@ def try_run(args, *, timeout=None, **kwargs):
 
 
 def _run(args, **kwargs):
+    if closed and is_openclaw(args):
+        raise openclaw_off.Off(openclaw_off.FLAG)
     if sys.platform == 'linux':
         # Exec in the same child so its workers inherit the score. Python preexec_fn can deadlock a threaded server.
         done = subprocess.run([sys.executable, '-IS', child_oom.__file__, *args], **kwargs)
