@@ -24,7 +24,7 @@ from machine.text import encoded
 import model_check
 import model_fallback
 import model_family
-from models import claude_plan_route, has_model, key_configured, main_model, model_ready
+from models import claude_plan_route, has_model, included, key_configured, main_model, model_ready
 from sources import CALENDAR_SERVICES, MAIL_SERVICES
 from timeutil import now
 
@@ -43,6 +43,9 @@ QUICK_LOOK_HOURS, QUICK_LOOK_SIGNALS, FIRST_LOOK_RETRY_MIN_SECONDS = PREVIEW_DAY
 # percent of the 5-hour window (a sign-in without usage windows, like an API key: FIRST_DIG_SIGNALS signals reviewed,
 # about the same work).
 FIRST_DIG_CARDS, FIRST_DIG_USAGE, FIRST_DIG_SIGNALS = 3, 60, 300
+# On Included AI a first look with too few to-dos reads the week on to this many: a batch of 40 costs about half a cent
+# there, and stopping early is what a new owner notices. Someone's own API key keeps FIRST_DIG_SIGNALS: it is their bill.
+FIRST_DIG_SIGNALS_INCLUDED = 1000
 # The dashboard's bar while it digs (App.first_dig_live): one count over the whole week. The count is what its batches
 # saved; between two saves only the bar moves, a signal's width at a time at the pace this install's first batches took
 # (this many seconds per signal before one finished)
@@ -204,7 +207,7 @@ class FirstLookApp:
         waiting, newest = db.execute(f'SELECT count(*),max(ingested_at) FROM events WHERE analyzed_version<version AND deferrals<? AND occurred_at>=? '
                                      f'AND account_id IN ({marks})', (SET_ASIDE_AFTER, since, *sources)).fetchone() if sources else (0, None)
         batch = min(waiting, QUICK_LOOK_SIGNALS if not quick_done else first_look_batch(waiting))
-        out = {'waiting': min(waiting, RUN_SIGNAL_BUDGET), 'total': min(waiting, FIRST_DIG_SIGNALS), 'batch': batch,
+        out = {'waiting': min(waiting, RUN_SIGNAL_BUDGET), 'total': min(waiting, self.first_dig_signals()), 'batch': batch,
                'days': PREVIEW_DAYS, 'unit': signal_unit(self.config)}
         # With reviews on, model_check_kick already refreshes model readiness. Reporting it must not request a read.
         model_wait = None if enabled else wait
@@ -474,7 +477,7 @@ class FirstLookApp:
         """While the first look digs (first_dig, from its quick first review on, also between its batches): how far it got
         over the week, so the dashboard shows one bar that keeps moving until it has its to-dos or has read the week,
         instead of All clear between batches. {'read': signals its batches saved so far, 'total': read plus the week's
-        signals left (at most FIRST_DIG_SIGNALS in all while more are left), 'todos', 'goal': FIRST_DIG_CARDS, 'days',
+        signals left (at most first_dig_signals in all while more are left), 'todos', 'goal': FIRST_DIG_CARDS, 'days',
         'pace': seconds per signal of the batch that runs now, at the time its last finished batch took (FIRST_DIG_PACE_SECONDS before one finished), 'unit': 'email' when
         every source is a mailbox, else 'message', 'names': who it reads about (Store.first_look_names), 'first': the first
         to-do it found, {'id', 'title'}, or None}. None once it stopped, or on an install that had no first look. Counts,
@@ -500,8 +503,8 @@ class FirstLookApp:
         size = size or min(dig['left'], first_look_batch(dig['left']))
         pace = min(30, max(1, round(last / size))) if last and size else FIRST_DIG_PACE_SECONDS
         total = read + dig['left']
-        if dig['left'] and total > FIRST_DIG_SIGNALS:
-            total = max(FIRST_DIG_SIGNALS, read + min(dig['left'], FIRST_LOOK_NEXT_SIGNALS))
+        if dig['left'] and total > self.first_dig_signals():
+            total = max(self.first_dig_signals(), read + min(dig['left'], FIRST_LOOK_NEXT_SIGNALS))
         # The live first look: who it reads about, the first to-do's title the moment it is saved, and whether all it
         # reads is mail ('email') or also other messages; from what its batches already wrote, no model call
         start = db.execute('SELECT min(started_at) FROM review_runs WHERE window_hours IS NOT NULL').fetchone()[0]
@@ -604,7 +607,7 @@ class FirstLookApp:
 
     def first_dig_spent(self, db, start):
         """The first review used its share: FIRST_DIG_USAGE percent of the 5-hour window since it started (all of the
-        window's use when it reset since), or FIRST_DIG_SIGNALS signals on a sign-in without usage windows."""
+        window's use when it reset since), or first_dig_signals signals on a sign-in without usage windows."""
         window = self.short_window()
         if window:
             row = db.execute("SELECT detail FROM milestones WHERE name='first_dig'").fetchone()
@@ -619,4 +622,8 @@ class FirstLookApp:
         # with nothing found (2026-12-06), and a batch that ended unfinished counted as 160 signals for its 40 (2026-12-23)
         read = db.execute("SELECT coalesce(sum(json_array_length(items)),0) FROM analyses WHERE status='complete' AND owner_run IN "
                           '(SELECT run_id FROM review_runs WHERE started_at>=?)', (start,)).fetchone()[0]
-        return read >= FIRST_DIG_SIGNALS
+        return read >= self.first_dig_signals()
+
+    def first_dig_signals(self):
+        """How many signals a first look reads at most on a sign-in without usage windows."""
+        return FIRST_DIG_SIGNALS_INCLUDED if included(self.config) else FIRST_DIG_SIGNALS

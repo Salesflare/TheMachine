@@ -398,6 +398,22 @@ class FirstReviewDig(unittest.TestCase):
             db.execute("UPDATE review_runs SET error='runtime_error' WHERE run_id LIKE 'refused%'")
             self.assertFalse(self.app.first_dig_spent(db, start))
 
+    def test_on_included_ai_it_reads_the_whole_week_and_an_own_key_stops_at_its_share(self):
+        self.store.commit_page('work', {}, [mail(f'm{n}', hours_ago=n / 4 + 1) for n in range(a.FIRST_DIG_SIGNALS + 60)])
+        self.step(Runner('admitted'))
+        self.review(1)
+        with self.store.connect() as db:
+            start = db.execute('SELECT min(started_at) FROM review_runs').fetchone()[0]
+            db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,promising) VALUES('ran','ok',?,?,?,1)", (start,) * 3)
+            read = lambda count: db.execute("INSERT OR REPLACE INTO analyses(id,status,started_at,items,owner_run) VALUES('read','complete',?,?,'ran')",
+                                            (start, json.dumps([{'id': n} for n in range(count)])))
+            for model, most in (('included/gpt-6-luna', 1000), ('anthropic/claude-opus-5-5', a.FIRST_DIG_SIGNALS)):
+                with self.subTest(model=model), patch('models.openclaw_model', return_value=model):
+                    read(most - a.QUICK_LOOK_SIGNALS - 1)
+                    self.assertFalse(self.app.first_dig_spent(db, start))
+                    read(most - a.QUICK_LOOK_SIGNALS)
+                    self.assertTrue(self.app.first_dig_spent(db, start))
+
     def test_a_batch_that_ends_unfinished_goes_again_within_seconds_and_counts_once(self):
         # 2026-12-23, a new sign-up: one batch of 40 ended ok without finishing, waited a minute, and counted as 160 of the
         # 300 signals (its 40, and 120 for the run that took it again), so the look ended as "usage" after 180
