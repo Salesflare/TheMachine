@@ -141,7 +141,7 @@ class About(Base):
         ids, words = self.meet()
         with self.store.connect() as db:
             db.execute("INSERT INTO projects(id,name,created_at) VALUES(7,'Rollout',?)", (tg.at(5),))
-            db.execute('INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,7,'owner',?)', (ids[-1], tg.at(5)))
+            db.execute('INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,7,?,?)', (ids[-1], 'owner', tg.at(5)))
             self.assertEqual(graph.card_project_guess(db, ids), 'Rollout')
             self.assertIsNone(graph.card_project_guess(db, ids, {'title': words[0], 'body': words[1]}))
 
