@@ -83,7 +83,7 @@ class Newest(unittest.TestCase):
                 with mock.patch.multiple(newest, STRETCH=stretch, STRETCH_MOST=stretch * 4, LOOKED=walked):
                     for accounts, kinds, oldest, limit, after, before in itertools.product(
                             (['a', 'b', 'c'], ['b'], ['nobody']), (list(KINDS), ['slack.message'], ['teams.message'], ['teams.message', 'calendar.event']),
-                            (False, True), (1, 200, 5000), (None, day(-90), day(400)), (None, day(-30), day(-800))):
+                            (False, True), (1, 200, 5000), (None, '', day(-90), day(400)), (None, '', day(-30), day(-800))):
                         sql = ('SELECT id FROM events WHERE deleted=0 AND account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?))'
                                + ' AND occurred_at>=?' * bool(after) + ' AND occurred_at<?' * bool(before)
                                + (' ORDER BY occurred_at,id' if oldest else ' ORDER BY occurred_at DESC,id DESC') + ' LIMIT ?')
