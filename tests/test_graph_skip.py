@@ -187,7 +187,7 @@ class Skip(unittest.TestCase):
         app.graph_dirty, app.stop = Dirty(), type('S', (), {'is_set': lambda s: clock[0] > 2 * graph_actions.GRAPH_EVERY_SECONDS + 200,
                                                              'wait': lambda s, t: False})()
         app.graph_freshness, app.own_addresses_fetch, app.history_graph_step = (lambda: 1), (lambda: None), (lambda: False)
-        app.graph_build = lambda lock_last=True, apart=False, keep=False, check=None: builds.append((clock[0], keep)) or {'people': 0}
+        app.graph_build = lambda lock_last=True, apart=False, keep=False: builds.append((clock[0], keep)) or {'people': 0}
         with patch.object(graph_actions.time, 'monotonic', lambda: clock[0]), patch.object(graph_actions.work_removal, 'prune', lambda config: None):
             app.graph_worker()
         # the first build half a minute after the start, the edit's at the next minute's check, then half an hour on

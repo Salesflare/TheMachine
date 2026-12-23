@@ -866,7 +866,8 @@ def _drop_unusable_profiles(db):
 def _build(db, config, now, team=(), kin=None, locked=True, history=False, still=None, lists=True):
     """Recompute graph_nodes, graph_links and graph_events. Returns a short summary. locked: in one write transaction
     throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated). lists: from
-    the lists of who is on each message (machine/graph/fill.py) once they are ready; False reads every message."""
+    the lists of who is on each message (machine/graph/fill.py) once they are ready; False reads every message; 'compare' only says how many
+    rows a build from the lists would write now, and writes none."""
     from machine.graph import setup  # a cycle at import time (setup imports graph)
     temps = set(setup.temp_tables(db))
     try:
@@ -902,7 +903,9 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     horizon = (current - dt.timedelta(days=HORIZON_DAYS)).isoformat()
     signals_at, fence = setup.before_signals(db, locked)  # the mark never counts, nor the publish misses, what came meanwhile
     # brought up to date after the mark and the fence were read: what comes from here on, this build may have or not, and the next one runs
-    gathered = gather.Gathered(db) if lists and history and not locked and fill.catch_up(fill.on(db), config, now) else None
+    gathered = gather.Gathered(db, every=lists == 'compare') if lists and history and not locked and fill.catch_up(fill.on(db), config, now) else None
+    if lists == 'compare' and not gathered:
+        raise Outdated()
     signals = None if gathered else _signals(db, horizon, config)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
     # projects and unnamed work stay from signals
@@ -988,6 +991,9 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     holds = not locked and graph_publish.holds(before, pre)
     if gathered and not holds:
         raise Outdated()  # it made only the rows that differ from what was there
+    if lists == 'compare':
+        db.execute('ROLLBACK')
+        return {'wrote': graph_publish.found(db, compared), 'from_lists': True}
     side_rows = side_changes(db, nodes, now)
     if side_rows is not None:
         db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)

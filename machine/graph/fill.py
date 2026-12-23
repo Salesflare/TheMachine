@@ -7,6 +7,7 @@ owner's, and that decides how all others count. Each piece is a short transactio
 loses nothing, and a message read twice only replaces its own rows. When what the rows depend on besides the messages
 changes (made_with), everything is to be read again, over the rows that are there. The lists are used once nothing is
 left (ready); until then every build reads the messages."""
+import collections
 import contextlib
 import hashlib
 import json
@@ -20,6 +21,8 @@ from machine.sources import phone_chats
 PIECE = 500  # messages in one transaction: about a tenth of a second
 END = 2 ** 62  # past every message id
 STEP_SECONDS = 5
+CHECK_SECONDS = 60  # of check_part, a day
+PEOPLE = 50  # added up again at a time
 CHANGED = 'id,account_id,kind,occurred_at,title,metadata,deleted,history'  # what lists.Lists.read reads of a message
 
 
@@ -269,23 +272,108 @@ def wanted(db):
     return not graph._table(db, 'graph_lists') or not lists.state(db) or db.execute('SELECT 1 FROM graph_left LIMIT 1').fetchone() is not None
 
 
-def check(db, build, built, day):
-    """Once a day, right after a build from the lists: the same build from the messages, which writes whatever the lists had
-    wrong. {table: rows} of what differed ({} when nothing did), and then the lists are made again from the start; None
-    when something came in meanwhile, or it was done today: nothing to compare. build(): the build from the messages."""
-    if not built.get('from_lists') or not setup.unchanged(db, built.get('mark')) or lists.state(db).get('checked') == day:
+def mode(config, path):
+    """config.json's graph_lists as it is now, no restart needed: 'on' without one; 'compare': builds read the messages, and
+    the lists are only held against them (compare); 'off' and anything else: builds read the messages and nothing is
+    filled. What changes meanwhile is noted either way, so on again goes on from there."""
+    try:
+        with open(path, encoding='utf-8') as handle:
+            config = json.load(handle)
+    except (OSError, ValueError, TypeError):
+        pass
+    value = (config or {}).get('graph_lists', 'on')
+    return value if value in ('on', 'compare') else 'on' if value is True else 'off'
+
+
+def check_due(db, day):
+    """(whether the lists were not checked yet today, how many messages they have: 0 while they are being filled)."""
+    if wanted(db):
+        return False, 0
+    return lists.state(db).get('checked') != day, db.execute('SELECT count(*) FROM graph_message').fetchone()[0]
+
+
+def check(db, build, mark, day):
+    """Right after a build from the lists (mark: its own): the same build from the messages, which writes whatever the lists
+    had wrong. {table: rows} of what differed ({} when nothing did), and then the lists are made again from the start; None
+    when something came in meanwhile: nothing to compare. build(lists): a build."""
+    if not setup.unchanged(db, mark):
         return None
     before = (setup.counters(db) or {}).get('events_shared')
     try:
-        again = build()
+        differs = build(False)['wrote']
     except graph.Outdated:
         return None
-    differs = again['wrote']
     if differs is None or before != (setup.counters(db) or {}).get('events_shared'):
         return None
+    _checked(db, differs, day)
+    return differs
+
+
+def compare(db, build, mark):
+    """Right after a build from the messages (mark: its own): {table: rows} that one from the lists would write, which none
+    are; None when something came in meanwhile, or the lists are not filled yet."""
+    if not setup.unchanged(db, mark):
+        return None
+    try:
+        differs = build('compare')['wrote']
+    except graph.Outdated:
+        return None
+    return differs if setup.unchanged(db, mark) else None
+
+
+def _checked(db, differs, day, **more):
     with _piece(db):
         if differs:
             empty(db)
         else:
-            lists.set_state(db, {**lists.state(db), 'checked': day})
-    return differs
+            lists.set_state(db, {**lists.state(db), 'checked': day, **more})
+
+
+def check_part(db, config, now, day, seconds=CHECK_SECONDS):
+    """For a Machine a whole build from the messages is too much for: some seconds of reading messages again and of adding
+    people up again, each going on where the last day stopped. What check gives; None when the lists are not up to date."""
+    if not catch_up(on(db), config, now):
+        return None
+    end, at, differs = time.monotonic() + seconds, dict(lists.state(db).get('part') or {}), collections.Counter()
+    while time.monotonic() < end and not differs:
+        differs += _messages_again(db, config, now, at)
+        differs += _people_again(db, config, now, at)
+        time.sleep(0.02)
+    _checked(db, differs, day, part=at)
+    return dict(differs)
+
+
+def _differ(had, have):
+    return collections.Counter({table: len(had[table] ^ have[table]) for table in had if had[table] != have[table]})
+
+
+def _messages_again(db, config, now, at):
+    """The next messages put into the lists again, and taken back: rows that are not what they were."""
+    ids = {r[0] for table, key in (('events', 'id'), ('graph_message', 'event_id'), ('graph_on', 'event_id')) for r in db.execute(
+        f'SELECT DISTINCT {key} FROM {table} WHERE {key}>? ORDER BY {key} LIMIT ?', (at.get('message', 0), PIECE))}
+    ids = sorted(ids)[:PIECE]
+    at['message'] = ids[-1] if ids else 0
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        ids = json.dumps([i for i in ids if not db.execute('SELECT 1 FROM graph_touched WHERE event_id=?', (i,)).fetchone()])  # came or changed just now: not read yet
+        rows = lambda: {table: {tuple(r) for r in db.execute(f'SELECT * FROM {table} WHERE event_id IN (SELECT value FROM json_each(?))', (ids,))}
+                        for table in ('graph_message', 'graph_on', 'graph_says')}
+        had = rows()
+        _lists(db, config, now)[0].apply(json.loads(ids))
+        return _differ(had, rows())
+    finally:
+        db.execute('ROLLBACK')
+
+
+def _people_again(db, config, now, at):
+    """The next people added up again from the messages they are on: totals that are not what they were."""
+    db.execute('BEGIN')
+    try:
+        it, differs = _lists(db, config, now)[0], collections.Counter()
+        people = [r[0] for r in db.execute('SELECT n FROM graph_who WHERE n>? ORDER BY n LIMIT ?', (at.get('person', 0), PEOPLE))]
+        at['person'] = people[-1] if people else 0
+        for n in people:
+            differs += _differ(*it.added_up(n))
+        return differs
+    finally:
+        db.execute('ROLLBACK')

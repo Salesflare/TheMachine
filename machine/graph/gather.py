@@ -87,7 +87,8 @@ class Earliest:
 class Gathered:
     """One build's reader of the lists: core._build_in asks it what it asks of the messages otherwise."""
 
-    def __init__(self, db, only=None):
+    def __init__(self, db, only=None, every=False):
+        self.every = every  # everyone's rows, not only those of what changed since the last build from the lists
         self.db, self.only, self._on, self._labelled = db, only, {}, None
         self.nodes, self.some_rows = None, False
         self.read, self.past = db.execute(f'SELECT total(bits&{LIVE}!=0),total(bits&{LIVE}=0 AND event_id IN (SELECT event_id FROM graph_on WHERE bits&{COUNTS})) '
@@ -462,7 +463,7 @@ class Gathered:
         had = {n: (root, node) for n, root, node in self.db.execute('SELECT n,root,node FROM graph_root')}
         self.roots = {n: (self.root[n], self.nodes[n]) for n in self.node_of if self.root[n] != n or self.nodes[n]}
         self.had = had
-        self.some_rows = lists.state(self.db).get('published') == published_mark(self.db)
+        self.some_rows = not self.every and lists.state(self.db).get('published') == published_mark(self.db)
         self.db.execute('CREATE TEMP TABLE changed_events(event_id INTEGER PRIMARY KEY)')
         if not self.some_rows:
             self.db.execute('INSERT INTO temp.changed_events SELECT event_id FROM graph_message')

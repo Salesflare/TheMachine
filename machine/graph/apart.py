@@ -31,13 +31,12 @@ LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 1800  # seconds: a child that takes longer is stopped (its transaction ends with it), and this build runs in-process
 
 
-def run(store, config, now, team, kin, history, lock_last, tries=None, saved=None, check=None):
+def run(store, config, now, team, kin, history, lock_last, tries=None, saved=None, lists=True):
     """graph.build's summary from a child process; raises graph.Outdated where the build would or Busy if there is
-    no slot; None when the caller should build in-process. check: today, to hold the build against one from the messages
-    after it, once a day (fill.check): what differed is the summary's 'differs'."""
+    no slot; None when the caller should build in-process. lists: graph.build's."""
     from machine.graph import core as graph
     found = _child(store, {'config': config, 'now': now, 'team': set(team or ()), 'kin': kin, 'history': history, 'lock_last': lock_last,
-                           'tries': tries, 'saved': None if saved is None else str(saved), 'check': check})
+                           'tries': tries, 'saved': None if saved is None else str(saved), 'lists': lists})
     if found is None:
         return None
     if found.get('outdated'):
@@ -45,10 +44,19 @@ def run(store, config, now, team, kin, history, lock_last, tries=None, saved=Non
     return found.get('built')
 
 
-def fill(store, config, now, seconds, saved=None):
+def fill(store, config, now, seconds, saved=None, yields=False):
     """What a build reads who is on each message from (machine/graph/fill.py), filled for so many seconds in a child process.
-    True when nothing is left, None when no child can run: then a build reads the messages, as before. Raises Busy, Stopped."""
-    return (_child(store, {'config': config, 'now': now, 'fill': seconds, 'saved': None if saved is None else str(saved)}) or {}).get('filled')
+    True when nothing is left, None when no child can run: then a build reads the messages, as before. yields: it ends when a Do it or a review starts (apart.give_way).
+    Raises Busy, Stopped."""
+    return (_child(store, {'config': config, 'now': now, 'fill': seconds, 'yields': yields,
+                           'saved': None if saved is None else str(saved)}) or {}).get('filled')
+
+
+def check(store, config, now, team, kin, mark, day, how, saved=None, yields=False):
+    """The lists held against the messages (machine/graph/fill.py check, compare, check_part: how), in a child process:
+    {table: rows} that differed, None when nothing was compared. mark: the last build's. yields, raises: as fill."""
+    return (_child(store, {'config': config, 'now': now, 'team': set(team or ()), 'kin': kin, 'mark': mark, 'check': day, 'how': how, 'yields': yields,
+                           'saved': None if saved is None else str(saved)}) or {}).get('differs')
 
 
 def _child(store, request):
@@ -56,7 +64,7 @@ def _child(store, request):
     where = apart.readable(store)
     if where is None:
         return None
-    out = apart.call('machine.graph.apart', lambda: {**request, **where, 'state': _state()}, 'graph fill' if 'fill' in request else 'graph build', 'graph', TIMEOUT)
+    out = apart.call('machine.graph.apart', lambda: {**request, **where, 'state': _state()}, 'graph fill' if 'fill' in request else 'graph check' if 'check' in request else 'graph build', 'graph', TIMEOUT)
     if out is None:
         return None
     try:
@@ -98,18 +106,21 @@ class SlowWrites(logging.Handler):
 
 
 def build(db, request):
-    """The child's work: the same build the graph worker runs. {'built': summary} or {'outdated': True}."""
+    """The child's work: the same build the graph worker runs. {'built': summary} or {'outdated': True}; or what fill or check asked for."""
     from machine.graph import core as graph, fill, setup
     if request.get('fill'):
         return {'filled': fill.some(fill.on(db), setup.owner_config(request['config'], request.get('saved'))[0], request['now'], request['fill'])}
     what = (db, request['config'], request['now'], request['team'], request['kin'])
+    if request.get('check'):
+        if request['how'] == 'part':
+            return {'differs': fill.check_part(db, setup.owner_config(request['config'], request.get('saved'))[0], request['now'], request['check'])}
+        again = lambda lists: graph.build(*what, history=True, lock_last=False, tries=1, saved=request.get('saved'), lists=lists)
+        return {'differs': fill.compare(db, again, request['mark']) if request['how'] == 'compare' else fill.check(db, again, request['mark'], request['check'])}
     try:
-        built = graph.build(*what, history=request['history'], lock_last=request['lock_last'], tries=request.get('tries'), saved=request.get('saved'))
+        built = graph.build(*what, history=request['history'], lock_last=request['lock_last'], tries=request.get('tries'), saved=request.get('saved'),
+                            lists=request['lists'])
     except graph.Outdated:
         return {'outdated': True}
-    if request.get('check'):
-        built['differs'] = fill.check(db, lambda: graph.build(*what, history=True, lock_last=False, tries=1, saved=request.get('saved'), lists=False),
-                                      built, request['check'])
     return {'built': built}
 
 
@@ -134,12 +145,13 @@ def main():
     threading.current_thread().name = 'graph-build'  # in its slow write lines
     request = _loads(sys.stdin.buffer.read())
     _set_state(request['state'])
+    if request.get('yields'):
+        apart.give_way(request['path'], request['key'], request['protected'])
     found = work(request)
     if found.get('built'):
         from machine.graph import resume
         found['built']['code'] = resume.code(started)
-    sys.stdout.buffer.write(_dumps(found))
-    sys.stdout.buffer.flush()
+    apart.answer(found)
 
 
 if __name__ == '__main__':

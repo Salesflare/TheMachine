@@ -425,6 +425,28 @@ class Lists:
         _add(db, 'graph_accounts', ('n', 'account', 'crm'), ('c', 'past'),
              {k: [change['accounts'][k], change['past'][k]] for k in {*change['accounts'], *change['past']}})
 
+    def added_up(self, n):
+        """(the totals kept of n, the same added up now from the messages they are on), each {table: its rows}."""
+        db, change = self.db, collections.defaultdict(collections.Counter)
+        ids, pairs = set(), collections.Counter()
+        for r in db.execute('SELECT o.n,o.units,o.role,o.name,o.bits,m.day,m.account,m.talk,o.at,o.why,o.event_id FROM graph_on o '
+                            'JOIN graph_message m ON m.event_id=o.event_id WHERE o.n=?', (n,)):
+            self.count(change, tuple(r)[:10], 1)
+            ids.add(r[10])
+        ids |= {r[0] for r in db.execute('SELECT o.event_id FROM graph_root g JOIN graph_on o ON o.n=g.n WHERE g.root=?', (n,))}
+        self.pairs(ids, self.root, 1, pairs)
+        days, flags = collections.defaultdict(lambda: [0] * len(DAYS)), [0] * len(FLAGS)
+        for (_, day, column), c in change['days'].items():
+            days[day][DAYS.index(column)] = c
+        for (_, flag), c in change['flags'].items():
+            flags[FLAGS.index(flag)] = c
+        now = {'graph_days': {(n, day, *v) for day, v in days.items() if any(v)}, 'graph_flags': {(n, *flags)} if any(flags) else set(),
+               'graph_names_on': {(*k, c) for k, c in change['names'].items()}, 'graph_talks': {(*k, c) for k, c in change['talks'].items()},
+               'graph_accounts': {(*k, c, change['past'][k]) for k, c in change['accounts'].items()},
+               'graph_pairs': {(*k, c) for k, c in pairs.items() if k[0] == n}}
+        kept = {table: {tuple(r) for r in db.execute(f"SELECT * FROM {table} WHERE {'a' if table == 'graph_pairs' else 'n'}=?", (n,))} for table in now}
+        return kept, now
+
     def pairs(self, ids, node, sign, change):
         """Two people on one message, per day: change[(a, b, day)] += sign * steps, for these messages with everyone's
         node ({person's number: the number they go by}, or themselves)."""

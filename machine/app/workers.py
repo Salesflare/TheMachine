@@ -121,7 +121,7 @@ def outlook_photos_ask(db, account, missing, at):
 # Settings the app takes from config.json while it runs (App.follow_config), so turning reviews on needs no restart:
 # the hosting agent's reviews on restarted the app 44 s into a first look (2026-11-04). The hosting agent checks this
 # list before it restarts the app for them.
-LIVE_CONFIG = ('delivery_enabled', 'review_worker', browser_history.PREPARE)
+LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', browser_history.PREPARE)
 
 # Accounts in config.json the running app takes without a restart (follow_config): a connect from the account page,
 # the dashboard or a terminal, a sign-in again, a Disconnect, Work or Personal, and the two abilities. The restart after
