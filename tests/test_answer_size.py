@@ -3,8 +3,10 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 from machine import answer_size, main
+import preparation_state
 
 
 SESSION = 'agent:main:assistant-review-signals-'
@@ -174,6 +176,25 @@ class Reviews(unittest.TestCase):
         self.assertGreater(len(answer_size.encoded(claim)), 32_000)
         self.finish(claim, reviewed_ids=list(range(1, 61)), _released_ids=[])
         self.assertEqual(self.waiting(), set())
+
+
+class History(unittest.TestCase):
+    def test_a_page_full_of_quotes_fits_and_the_pages_join_to_the_whole(self):
+        text = json.dumps([{'n': n, 'said': 'He said "yes" to the "new" plan\\n'} for n in range(900)])
+        with patch.object(preparation_state, 'summary', lambda call: call):
+            db = Mock()
+            db.execute.side_effect = lambda sql, args=(): Mock(fetchone=lambda: {'suggestion_id': 's'}) if 'SELECT suggestion_id' in sql else [{'text': text}]
+            whole = json.dumps([{'text': text}])
+            for cut in (16_000, 32_000, 64_000):
+                bound, got, offset = answer_size._cut.set(cut), '', 0
+                try:
+                    while offset is not None:
+                        page = preparation_state.history(db, 'job', offset, mark=False)
+                        self.assertLessEqual(answer_size.size(page) + answer_size.WRAPPED, cut)
+                        got, offset = got + page['history'], page['next_offset']
+                finally:
+                    answer_size._cut.reset(bound)
+                self.assertEqual(got, whole)
 
 
 if __name__ == '__main__':
