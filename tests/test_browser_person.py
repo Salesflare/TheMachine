@@ -348,6 +348,19 @@ class ThePersonsKeys(Base):
         self.assertTrue(self.view('key'))
         self.assertEqual(self.turns.state()['click'], False)
 
+    def test_a_step_right_after_a_reading_is_not_told_to_read_again(self):
+        """Also when the switch is slow to note that the page was read."""
+        run, answered = self.run_(), self.turns.answered
+
+        def slowly(*how):
+            time.sleep(0.2)
+            answered(*how)
+        self.view('click')
+        time.sleep(0.7)
+        with mock.patch.object(self.turns, 'answered', slowly):
+            run.call(READ)
+            self.assertIn('result', run.call(PRESS))
+
     def test_a_field_a_run_focused_by_script_is_not_the_persons(self):
         run = self.run_()
         self.view('click')

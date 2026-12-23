@@ -1307,7 +1307,12 @@ def _pass(conn, data, cdp_port, upgrade=False):
             while (head := _head_of(buffered.read)):  # a picture or a file goes on in pieces, never kept whole
                 left = head[1]
                 with lock:
-                    piece = first = buffered.read(min(left, 65536))
+                    piece = buffered.read(min(left, 65536))
+                    # noted before the run has it: its next step comes at once, and would be told to read the page it just read
+                    if (answer := ANSWER_ID.match(piece)):
+                        turns.answered(run, int(answer[1]), not answer[2] and b'"exceptionDetails":' not in piece)
+                    else:
+                        turns.attached(run, piece)
                     dst.sendall(head[0] + piece)  # in one go: a small second piece waits 40 ms for the first to be confirmed
                     left -= len(piece)
                     client.touch()
@@ -1317,10 +1322,6 @@ def _pass(conn, data, cdp_port, upgrade=False):
                         left -= len(piece)
                 if left:
                     return
-                if (answer := ANSWER_ID.match(first)):
-                    turns.answered(run, int(answer[1]), not answer[2] and b'"exceptionDetails":' not in first)
-                else:
-                    turns.attached(run, first)
 
         def asks(src, dst):
             buffered, parts = Buffered(src, data), []
