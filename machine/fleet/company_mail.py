@@ -49,7 +49,7 @@ def _all(db, accounts, domain):
 
 
 def _live(db, rows):
-    here = {r[0] for r in db.execute("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 AND kind='gmail.message'",
+    here = {r[0] for r in db.execute("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 AND +kind='gmail.message'",
                                      (json.dumps([i for _, i in rows]),))}
     return [r for r in rows if r[1] in here]
 
