@@ -12,14 +12,17 @@ reads (a routine) leaves nothing behind, and its commands always have a limit.""
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import json
 import logging
 import os
 import re
 import secrets
+import selectors
 import shutil
 import subprocess
 import sys
+import termios
 import threading
 import time
 from pathlib import Path
@@ -33,12 +36,15 @@ WAIT = 120             # how long a call waits before it hands the command back,
 QUICK = 100            # the limit of a command in a run that only reads: its call waits for the end, and the engine gives up on a silent app after 120 s
 SHOWN = (8_000, 20_000)  # bytes of its output the model gets: the first and the last
 KEPT = 64 << 20        # bytes of output kept in all; the rest is dropped, and said
+LINGERS = 0.25, 2      # what a command left running gets to end after it; the same where only waiting can tell whether it left something
 AT_ONCE, IN_ALL = 16, 64  # commands going, of one to-do's session and of all
 SLICE = 'app-themachine.slice'
 SMALLER = f'A command here has {QUICK} s at most: ask for less at once, or say in the result what could not be read.'
 NEVER = re.compile(r'PATH|LD_.*|DYLD_.*', re.I)
-# $1 the shell, $2 where its exit code goes. The command comes on the input: not in the process list, not in the log
-WRAP = 'IFS= read -r -d "" c; "$1" -c "$c" </dev/null; echo $? >"$2"'
+# $1 the shell, $2 where its exit code goes, and whether something it started is left in its unit (nothing said: can't be seen here,
+# cgroups of before v2). No doubled dollar sign: systemd-run makes it one. The command comes on the input: not in the process list, not in the log
+WRAP = ('IFS= read -r -d "" c; "$1" -c "$c" </dev/null; r=$?; read -r g </proc/self/cgroup; l=; '
+        '{ while read -r p; do [ "$l" ] || l=none; [ "$p" = "$BASHPID" ] || l=left; done <"/sys/fs/cgroup${g#0::}/cgroup.procs"; } 2>/dev/null; echo "$r $l" >"$2"')
 
 _known = {}               # what is found out once: systemd's version, the limit set
 _lock = threading.RLock()  # over these two
@@ -205,6 +211,7 @@ class Command:
         self.id, self.text, self.seconds, self.begun = secrets.token_hex(3), text, seconds, time.monotonic()
         self.output, self.told, self.size, self.stored, self.ended, self.lock = bytearray(), 0, 0, 0, None, threading.Lock()
         self.job, self.background, self.stays = job, background, stays  # stays: it may go on after its run
+        self.left = None  # once it ended: whether something it started still ran then; None: not known
         self.wanted = self.late = False  # its end was asked for; it took too long
         place = _place()
         self.status, self.file, self.kept = place / f'{self.id}.exit', place / f'{self.id}.txt', False
@@ -234,35 +241,58 @@ class Command:
                 self.proc.stdin.close()
 
     def _read(self):
-        """Everything it says, up to KEPT: in memory while it is short, then in a file only the owner reads."""
-        file = None
+        """Everything it says, up to KEPT: in memory while it is short, then in a file only the owner reads. Taken and kept in
+        one step (self.lock), so nobody finds a part that is off the line and not yet here (_heard)."""
+        out, file, full = self.proc.stdout, None, False
         try:
-            while part := os.read(self.proc.stdout.fileno(), 1 << 16):
-                with self.lock:
-                    self.size += len(part)
-                    part = part[:max(KEPT - self.stored, 0)]
-                    self.stored += len(part)
-                    if file is None:
-                        self.output += part
-                        if self.stored > sum(SHOWN):
-                            file = open(os.open(self.file, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600), 'wb', buffering=0)
-                            file.write(self.output)
-                            self.kept, self.output = True, bytearray()
-                    else:
-                        file.write(part)
-        except OSError:
-            LOG.warning('command output not kept whole')  # the disk is full: the command goes on, unheard
-            while os.read(self.proc.stdout.fileno(), 1 << 16):
-                pass
+            with selectors.DefaultSelector() as line:
+                line.register(out, selectors.EVENT_READ)
+                while line.select() is not None:
+                    with self.lock:
+                        part = os.read(out.fileno(), 1 << 16)
+                        self.size += len(part)
+                        if not part:
+                            break
+                        try:
+                            file = file if full else self._keep(part[:max(KEPT - self.stored, 0)], file)
+                        except OSError:
+                            LOG.warning('command output not kept whole')  # the disk is full: the command goes on, unheard
+                            full = True
         finally:
             if file:
                 file.close()
-            self.proc.stdout.close()
+            with self.lock:
+                out.close()
             self.proc.wait()
             if self.timer:
                 self.timer.cancel()
             with contextlib.suppress(OSError, ValueError):
                 self.proc.stdin.close()
+
+    def _keep(self, part, file):
+        self.stored += len(part)
+        if file:
+            file.write(part)
+            return file
+        self.output += part
+        if self.stored > sum(SHOWN):
+            file = open(os.open(self.file, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600), 'wb', buffering=0)
+            file.write(self.output)
+            self.kept, self.output = True, bytearray()
+        return file
+
+    def _heard(self):
+        """Once it ended: waits until all it had said by now is here. On a busy computer its code is known before its last words are
+        read, and the model would hear that it said nothing."""
+        with self.lock:
+            try:
+                left = int.from_bytes(fcntl.ioctl(self.proc.stdout.fileno(), termios.FIONREAD, bytes(4)), sys.byteorder)
+            except (OSError, ValueError):  # closed: all of it was read
+                return
+            whole = self.size + left
+        until = time.monotonic() + 60
+        while self.size < whole and time.monotonic() < until:
+            time.sleep(0.005)
 
     def _part(self, begin, end):
         """These bytes of what it said, from memory or its file."""
@@ -279,7 +309,9 @@ class Command:
             with contextlib.suppress(OSError, ValueError):
                 told = self.status.read_text(encoding='ascii')
                 if told.endswith('\n'):
-                    self.ended = (int(told), time.monotonic() - self.begun)
+                    code, *left = told.split()
+                    self.left = left[0] == 'left' if left else None
+                    self.ended = (int(code), time.monotonic() - self.begun)
             if self.ended is None and over:
                 self.ended = (-1, time.monotonic() - self.begun)
             if self.ended:
@@ -296,7 +328,8 @@ class Command:
         return self.background or self.code() is not None
 
     def busy(self):
-        return self.proc.poll() is None
+        """It runs, or something it started does. What only held it can take seconds to go on a busy computer."""
+        return self.proc.poll() is None and (self.code() is None or self.left is not False)
 
     def state(self):
         code = self.code()
@@ -311,14 +344,17 @@ class Command:
                 raise ValueError('This task was stopped, and the command with it.')
             time.sleep(nap)
             nap = min(nap * 1.5, 0.1)
-        if self.code() is not None:  # its last words can still be on their way; something it left running keeps the line open
-            drained = time.monotonic() + 0.25
-            while self.busy() and time.monotonic() < drained:
+        if self.code() is not None:
+            gone = time.monotonic() + LINGERS[not self.left]
+            while self.busy() and time.monotonic() < gone:
                 time.sleep(0.01)
+            self._heard()
         begin, self.told = self.told, self.stored
         return self._shown(begin, self.told) + self._ending()
 
     def log(self):
+        if self.code() is not None:
+            self._heard()
         return self._shown(0, self.stored) + self._ending()
 
     def _shown(self, begin, end):

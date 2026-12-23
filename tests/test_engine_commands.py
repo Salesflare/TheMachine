@@ -86,6 +86,31 @@ class Held:
         self.assertEqual(self.ask(run, command='cat; cat <<X\nit\'s "here"\nX'), 'it\'s "here"\n')
         self.assertEqual(self.ask(run, command='printf %s "$0" | wc -c', awaitResults=True).strip().isdigit(), True)
 
+    def test_its_last_words_on_a_busy_computer(self):
+        """It has ended before the app comes to read what it said: the model still gets all of it, never "(no output)"."""
+        read = commands.Command._read
+
+        def late(one):
+            time.sleep(0.8)
+            read(one)
+        run = self.start()
+        with mock.patch.object(commands.Command, '_read', late):
+            self.assertIn('one\ntwo\n', self.ask(run, command='echo one; echo two >&2'))
+            self.assertIn('[exit 3]', self.ask(run, command='exit 3'))
+            long = self.ask(run, command='seq 9000')
+            self.assertIn('1\n2\n', long)
+            self.assertIn('8999\n9000\n', long)
+            self.assertIn('one\n\n[Something it started still runs', self.ask(run, command='sleep 20 & echo one'))
+
+    def test_what_held_it_is_slow_to_go(self):
+        """On a busy computer: nothing it started still runs, so the model doesn't hear that."""
+        run, here = self.start(), subprocess.Popen.poll
+        with mock.patch.object(subprocess.Popen, 'poll', lambda proc: None if proc.args[-1].endswith(('.exit', 'leash.py')) else here(proc)):
+            self.assertEqual(self.ask(run, command='echo one'), 'one\n')
+            self.assertEqual(commands.running(), [])
+            self.assertIn('still runs', self.ask(run, command='sleep 20 & echo one'))
+            self.assertEqual([one.text for one in commands.running()], ['sleep 20 & echo one'])
+
     def test_one_that_ends_while_it_is_looked_at(self):
         """Its code is written between the look for that code and the look whether it still runs: it was not cut off."""
         run = self.start()

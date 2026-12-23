@@ -27,15 +27,15 @@ def main():
     while told is False or alive(child.pid):  # what it left running stays, as long as the run does
         if not told and child.poll() is not None:
             told = True
-            written(order['status'], child.returncode if child.returncode >= 0 else 128 - child.returncode)
+            written(order['status'], child.returncode if child.returncode >= 0 else 128 - child.returncode, alive(child.pid))
             continue
         if select.select([0], [], [], 0.02 if not told else 0.5)[0]:
             return end(child)
 
 
-def written(path, code):
+def written(path, code, left=False):
     with open(path, 'w', encoding='ascii') as file:
-        file.write(f'{code}\n')
+        file.write(f'{code} {"left" if left else "none"}\n')
 
 
 def alive(group):
