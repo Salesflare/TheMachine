@@ -346,8 +346,8 @@ requests and answers the same way. So only our engine, 24 reviews: one of each o
 
 One-shot reviews, which most reviews are, were compared only on mailboxes that had been read before, and in every round until now the Graph was almost empty.
 
-- **Mailboxes:** 32 new ones (t01 to t32), by two new writers who saw a brief and the six examples only, frozen before the first run. Nobody who works on the engine or the check reads them until the round
-  is over. Beside what the mailboxes of the last blind round had (without notes and papers), each has 40 older messages from February to November 2026 in which the same people come back, and two or three items
+- **Mailboxes:** 32 new ones (t01 to t32), by two new writers who saw a brief and the six examples only, frozen before the first run (the SHA-256 of FROZEN starts with 985676a4). Nobody who works on the engine or the check reads them until the round
+  is over. 320 items: 100 a new to-do, 124 nothing (21 of them friendly), 59 an update (15 say nothing new), 19 handled, 18 wait; 64 promises; 73 lean on the history. Beside what the mailboxes of the last blind round had (without notes and papers), each has 40 older messages from February to November 2026 in which the same people come back, and two or three items
   that lean on them (`earlier`). The older messages are in the app as reviewed long ago, and the app makes its Graph of them before the review; a review doesn't start with fewer than five people in it.
 - **Sides:** the newest engine branch with pull request 3750, ours against OpenClaw 2026.11.33, the same app, GPT-6 Luna without reasoning, started together on one server.
 - **First one-shot:** three reviews of each of the 32 mailboxes a side, 192. **Then with lookups:** three of every second one (t02, t04 to t32) a side, 96.
@@ -355,7 +355,8 @@ One-shot reviews, which most reviews are, were compared only on mailboxes that h
   at most 0.4 lower at the low end; no slower on average; nothing left unread by us, but for what the app itself holds back after a refused to-do in a one-shot review. Input tokens: with lookups at
   most 70% of OpenClaw's, one-shot no more than OpenClaw's (up to 2% is chance). Anything else is a fail, named by its mark.
 - **Beside the marks:** the items that lean on the history: how many were right a side, and how often either side looked at the Graph or at older messages.
-- **Items their writers were less sure of** count like the others and are listed with the result.
+- **Items their writers were less sure of,** counted like the others: outcome t07 I4, t10 I1, t19 I9, t20 I4, t23 I3, t24 I1, t26 I4, t27 I1, t27 I2, t28 I5, t31 I6, t32 I3; the promise t01 I1, t02 I2, t03 I5,
+  t03 I10, t04 I6, t04 I9, t06 I1, t08 I1, t09 I1, t10 I7, t11 I3, t12 I1, t12 I4, t16 I5, t16 I9, t17 I6, t19 I8, t20 I5, t21 I10, t25 I10, t26 I5, t27 I5, t29 I2, t29 I5, t32 I1.
 - **Money:** a stop at 6 dollars at list price, judging included. When it runs short, repeats go and mailboxes stay.
 - No early look: until the last review of a kind only counts of finished ones. A review broken by the server or a 429 is done again on both sides, a bad answer never. Nothing is tuned on them afterwards.
 
