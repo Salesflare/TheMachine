@@ -38,6 +38,47 @@ class KeptAnswer(unittest.TestCase):
         self.settled()
         self.assertEqual(self.ask(5), 3)
 
+    def test_one_program_answers_all_who_ask_meanwhile(self):
+        go, under_way, got = threading.Event(), threading.Event(), []
+        self.addCleanup(go.set)
+
+        def slow():
+            under_way.set()
+            go.wait(10)
+            return self.asked.append(1) or 1
+        both = [threading.Thread(target=lambda find=find: got.append(self.kept.get('k', find))) for find in (slow, lambda: self.asked.append(2) or 2)]
+        both[0].start()
+        self.assertTrue(under_way.wait(10))
+        both[1].start()
+        self.assertEqual(self.ask(3, fresh=True), 3)  # what acts on it never takes the answer to an earlier ask
+        go.set()
+        for one in both:
+            one.join(10)
+        self.assertEqual((got, self.asked), ([1, 1], [3, 1]))
+        self.assertFalse(self.kept.finding)
+
+    def test_the_one_who_waited_asks_itself_when_the_first_failed(self):
+        under_way, go, got = threading.Event(), threading.Event(), []
+        self.addCleanup(go.set)
+
+        def fails():
+            under_way.set()
+            go.wait(10)
+            raise OSError('no')
+
+        def first():
+            with self.assertRaises(OSError):
+                self.kept.get('k', fails)
+        one, two = threading.Thread(target=first), threading.Thread(target=lambda: got.append(self.ask(2)))
+        one.start()
+        self.assertTrue(under_way.wait(10))
+        two.start()
+        go.set()
+        one.join(10)
+        two.join(10)
+        self.assertEqual(got, [2])
+        self.assertFalse(self.kept.finding)
+
     def test_past_its_time_or_for_what_acts_on_it_it_is_found_first(self):
         self.ask(1)
         self.now = 61

@@ -37,7 +37,7 @@ OWN = {gbrain.SERVER}  # set up by The Machine itself
 GENERIC = {'mcp', 'server', 'servers', 'remote', 'local', 'api', 'app', 'www', 'http', 'https', 'sse', 'stdio', 'tool', 'tools', 'extra', 'main',
            'default', 'gateway', 'prod', 'production', 'staging', 'the', 'com', 'net', 'org', 'dev', 'npx', 'uvx', 'node', 'bun',
            'python', 'python3', 'docker', 'run', 'bash', 'latest', 'localhost', 'json', 'index', 'dist', 'bin'}
-KEPT = (600, 6 * 3600)  # seconds what was used is kept: fresh, and still good while it is read again beside a start
+KEPT = (600, 24 * 3600)  # seconds what was used is kept: fresh, and still good while it is read again beside a start
 CONTINUED = 'tool-server:'  # a run carried on with a server switched back on: its decision id, then the ended run's job id
 
 

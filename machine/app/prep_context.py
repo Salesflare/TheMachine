@@ -164,7 +164,7 @@ class PrepContextApp:
 
     def programs_ready(self):
         """What every start says that programs answer (GitHub, docs, calendars) or a month of calls does (tool servers):
-        asked as a to-do is opened, also when its own parts are ready already, so the press finds an answer."""
+        asked as the service starts and as a to-do is opened, also when its own parts are ready already, so the press finds an answer."""
         github_route.access(self.config, told=True)
         for ask in (lambda: doc_write_prompt(self.config), lambda: calendar_prompt(self.config), self.servers_ready):
             try:

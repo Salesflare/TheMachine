@@ -177,6 +177,7 @@ class ServeApp:
             reply_workers.append(worker)
         self.list_wait(made, began + WHOLE_LIST)
         threading.Thread(target=self.late_indexes, name='late-indexes', daemon=True).start()
+        threading.Thread(target=self.programs_ready, name='start-answers', daemon=True).start()  # so the first press doesn't wait for a program
         self.watch_first_look()
         for account in accounts:
             if shared_connectors.covered_by(accounts, account):

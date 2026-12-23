@@ -328,7 +328,7 @@ def companies_prompt(config):
     return out
 
 
-DOC_PLACES = kept_answer.Kept('doc places', 60, 3600)
+DOC_PLACES = kept_answer.Kept('doc places', 60, 24 * 3600)
 
 
 def doc_write_prompt(config):
@@ -728,7 +728,7 @@ def read_window(account, at=None):
 
 def writable_calendars(config, wait=True, told=False):
     """The owner's calendars The Machine may change: own or marked writable, on a sign-in with calendar write access.
-    wait=False answers from the last check and refreshes it in the background, told=True one of the last hour (calendar_writes.may_write)."""
+    wait=False answers from the last check and refreshes it in the background, told=True a yes of the last day (calendar_writes.may_write)."""
     return calendar_writes.calendars(config or {}, lambda account: abilities.actions_on(account) and calendar_writes.may_write(
         config, credential, account, next_actions.granted_scopes, wait=wait, told=told))
 

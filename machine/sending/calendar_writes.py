@@ -23,6 +23,7 @@ import threading
 import time
 
 import locale_prefs
+from machine import kept_answer
 from machine.owner_error import OwnerError
 from timeutil import local_tz
 
@@ -64,8 +65,8 @@ def calendars(config, allowed=None):
 
 
 GRANTS = {}
-TOLD = 3600  # seconds a yes still does for what a run is told
-_CHECKING = set()  # sign-ins whose check runs in the background now
+TOLD = 24 * 3600  # seconds a yes still does for what a run is told
+_CHECKING = {}  # sign-ins whose check runs now: set once its answer is in
 _LOCK = threading.Lock()
 
 
@@ -80,8 +81,9 @@ def may_write(config, credential, account, scopes, ttl=600, clock=time.monotonic
     first) and starts one in the background when that is missing or old, one per sign-in at a time, so a page that
     asks for several weeks at once never runs gog auth list or the Graph check once per ask (2026-11-10 speed audit:
     43 asks in 3 s, each waiting 5 to 8 s).
-    told: for what a run is told as it starts: a yes of the last hour (TOLD) is given at once and asked again beside
-    it, as github_route.access does. An old no is asked first: it may be one failed check, or access given since."""
+    told: for what a run is told as it starts: a yes of the last day (TOLD) is given at once and asked again beside
+    it, as github_route.access does. An old no is asked first: it may be one failed check, or access given since.
+    A check that runs already answers this ask too: a to-do opened just before its press."""
     key = (account.get('id'), account.get('email'), account.get('client'), account.get('transport'))
     hit, now = GRANTS.get(key), clock()
     if hit and now - hit[0] < hit[2]:
@@ -95,20 +97,24 @@ def may_write(config, credential, account, scopes, ttl=600, clock=time.monotonic
         GRANTS[key] = (clock(), ok, life)
         return ok
 
-    if wait and not (told and hit and hit[1] and now - hit[0] < TOLD):
-        return check()
-    with _LOCK:
-        if key in _CHECKING:
-            return bool(hit and hit[1])
-        _CHECKING.add(key)
-
     def run():
         try:
-            check()
+            return check()
         finally:
             with _LOCK:
-                _CHECKING.discard(key)
-    _later(run)
+                _CHECKING.pop(key).set()
+
+    waits = wait and not (told and hit and hit[1] and now - hit[0] < TOLD)
+    with _LOCK:
+        under_way = _CHECKING.get(key)
+        if not under_way:
+            _CHECKING[key] = threading.Event()
+    if waits and under_way:
+        return bool(GRANTS.get(key, (0, False))[1]) if under_way.wait(kept_answer.JOINED) else check()
+    if waits:
+        return run()
+    if not under_way:
+        _later(run)
     return bool(hit and hit[1])
 
 
