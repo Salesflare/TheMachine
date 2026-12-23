@@ -3965,12 +3965,12 @@ def card_project_view(db, name):
     return {'node_id': 'project:' + str(row['id']), 'name': row['name']} if row else None
 
 
-def _project_cards_where(prefix='s.'):
-    """SQL for "this to-do is on project ?name / node ?node": named by its project, or (when none was named or chosen
-    by hand) one of its signals is on the project."""
-    p = prefix
-    return (f"({p}project=? COLLATE NOCASE OR (({p}project IS NULL OR {p}project='') AND {p}project_by IS NULL AND EXISTS(SELECT 1 FROM json_each({p}event_ids) j "
-            f"JOIN graph_events g ON g.event_id=j.value WHERE g.node_id=? AND g.probable=0)))")
+# SQL for "this to-do is on project ?name / node ?node": named by its project, or (when none was named or chosen by hand)
+# one of its signals is on the project. Found from the project's own messages (ref_suggestion_events, list_refs.py), never
+# by opening each to-do: the finished ones only grow. CROSS JOIN and the + keep SQLite on that road.
+PROJECT_CARDS = ("s.id IN (SELECT n.id FROM suggestions n WHERE n.project=? COLLATE NOCASE UNION SELECT u.id FROM graph_events g "
+                 "CROSS JOIN ref_suggestion_events r ON r.ref=+g.event_id CROSS JOIN suggestions u ON u.id=r.suggestion_id "
+                 "WHERE g.node_id=? AND g.probable=0 AND (u.project IS NULL OR u.project='') AND u.project_by IS NULL)")
 
 
 def project_todos(db, node_id, limit=20):
@@ -3981,12 +3981,11 @@ def project_todos(db, node_id, limit=20):
     try:
         if not _has_column(db, 'suggestions', 'project_by'):
             return []
-        where = _project_cards_where()
         marks = ','.join('?' for _ in OPEN_CARD)
-        open_ = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status IN ({marks}) AND {where} "
-                                             "ORDER BY coalesce(s.due,s.created_at) LIMIT ?", (*OPEN_CARD, row['name'], node_id, limit))]
-        done = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status='completed' AND {where} "
-                                            "ORDER BY s.created_at DESC LIMIT ?", (row['name'], node_id, max(0, min(5, limit - len(open_)))))]
+        open_ = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status IN ({marks}) AND {PROJECT_CARDS} "
+                                             "ORDER BY coalesce(s.due,s.created_at),s.rowid LIMIT ?", (*OPEN_CARD, row['name'], node_id, limit))]
+        done = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status='completed' AND {PROJECT_CARDS} "
+                                            "ORDER BY s.created_at DESC,s.rowid LIMIT ?", (row['name'], node_id, max(0, min(5, limit - len(open_)))))]
     except sqlite3.OperationalError:
         return []  # a bare graph without the assistant's tables
     return [{**c, 'done': c['status'] == 'completed'} for c in open_ + done]
