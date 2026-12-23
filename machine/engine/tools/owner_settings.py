@@ -16,7 +16,7 @@ from pathlib import Path
 from machine import openclaw_gateway
 from machine.credentials import openclaw_side
 from machine.engine import route
-from machine.engine.tools import browser_start, memory, search, skill_list
+from machine.engine.tools import browser_owner, browser_start, memory, search, skill_list
 
 LAYER = 3
 AGENT, PLUGIN = 'main', 'personal-assistant-bridge'
@@ -75,6 +75,9 @@ def of(config, way=None, skills=True):
         found = None
     try:
         _read(out, found)
+        cant = '' if out.off('browser') else browser_owner.never(config, found)
+        if cant:  # who has control of the browser
+            out.unmapped[cant] = ('browser',)
         if not memory.reach(config)[0]:  # both, as there
             out.closed.update(MEMORY)
         out.search = search.by(config, found, {**os.environ, **route.environment(config, found)}, way) if isinstance(found, dict) else ''

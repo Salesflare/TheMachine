@@ -19,12 +19,12 @@ FILES, SHELL, WEB = {'read', 'ls', 'write', 'edit'}, {'exec', 'process'}, {'web_
 
 
 class OwnerSettings(Case):
-    def of(self, found):
+    def of(self, found, openclaw='/nowhere/openclaw'):
         folder = Path(self.home, '.openclaw')
         folder.mkdir(exist_ok=True)
         (folder / '.env').write_text('BRAVE_API_KEY=made-up\n')  # web_search is there only with someone to do it: test_engine_search.py
         (folder / 'openclaw.json').write_text(found if isinstance(found, str) else json.dumps(found))
-        return owner_settings.of({})
+        return owner_settings.of({'openclaw': openclaw})
 
     def off(self, found):
         said = self.of(found)
@@ -54,6 +54,28 @@ class OwnerSettings(Case):
                 ({'agents': {'list': [{'id': 'main', 'tools': {'deny': ['process']}}]}}, {'process'}),
                 ({'tools': {'exec': {'mode': 'full', 'timeoutSeconds': 60}, 'loopDetection': {'enabled': False}, 'codeMode': 'auto'}}, set())):
             self.assertEqual(self.off(found), off, found)
+
+    def test_a_gateway_we_can_never_ask_keeps_the_browser_there(self):
+        """Who has control of the browser is the Gateway's to say: without a way in, a run could not click at all."""
+        told = {'token': 'made-up'}
+        with mock.patch.dict(os.environ):
+            for name in ('OPENCLAW_GATEWAY_TOKEN', 'OPENCLAW_GATEWAY_PASSWORD', 'OPENCLAW_GATEWAY_URL'):
+                os.environ.pop(name, None)
+            for gateway, setting in (
+                    ({'auth': told}, None), ({'auth': {'mode': 'token', **told}, 'bind': 'lan', 'mode': 'local'}, None), ({'auth': {'password': 'made-up'}}, None),
+                    ({'auth': {'mode': 'none'}}, None), ({'auth': told, 'tls': {'enabled': False}}, None),
+                    ({'auth': {'token': {'source': 'exec', 'provider': 'vault', 'id': 'x'}}}, 'gateway.auth.token'), ({'auth': {'token': '${SOME_TOKEN}'}}, 'gateway.auth.token'),
+                    ({'auth': {'mode': 'password', **told}}, 'gateway.auth.password'), ({}, 'gateway.auth.token'), ({'auth': {'mode': 'trusted-proxy'}}, 'gateway.auth.mode'),
+                    ({'auth': told, 'tls': {'enabled': True}}, 'gateway.tls'), ({'auth': told, 'mode': 'remote'}, 'gateway.mode'), ({'$include': 'x.json'}, 'gateway')):
+                with self.subTest(gateway):
+                    said = self.of({'gateway': gateway}, sys.executable)
+                    self.assertEqual(said.keeps(('assistant_signals', 'browser')), [setting] if setting else [])
+                    self.assertEqual(said.keeps(('assistant_signals', 'exec')), [])
+            far = {'gateway': {'mode': 'remote'}}
+            self.assertEqual(self.of({**far, 'browser': {'enabled': False}}, sys.executable).keeps(ALL), [])  # off anyway
+            self.assertEqual(self.of(far).keeps(ALL), [])  # no OpenClaw here
+            os.environ['OPENCLAW_GATEWAY_TOKEN'] = 'made-up'
+            self.assertEqual(self.of({}, sys.executable).keeps(ALL), [])
 
     def test_a_setting_we_do_not_follow_keeps_the_run_there(self):
         for found, about in (

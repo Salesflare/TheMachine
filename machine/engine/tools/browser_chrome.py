@@ -25,6 +25,7 @@ SETTLE = 2.5      # for a page to come to rest after an action; one that never d
 LOAD = 10         # for a new page to be there
 STILL = 0.15      # nothing changed for this long: at rest
 FRAMES = 8        # iframes read in one page
+LET_GO = {'mousePressed': 'mouseReleased', 'keyDown': 'keyUp', 'rawKeyDown': 'keyUp'}
 INSIDE = {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True, 'filter': [{'type': 'iframe'}]}  # a frame in a process of its own waits for us
 DOCUMENTS = {'patterns': [{'urlPattern': '*', 'resourceType': 'Document', 'requestStage': 'Request'}]}
 
@@ -172,13 +173,21 @@ class Chrome:
             except OSError:
                 self.over = True
 
+    def _no_click(self, params):
+        """Once the run is over, a mouse button let go makes no click of the press before it."""
+        return {**params, 'clickCount': 0} if params['type'] == 'mouseReleased' and self.stopped() else params
+
     def call(self, method, params=None, session=None, timeout=ANSWER):
         ident, until, tab = next(self.ids), time.monotonic() + timeout, self.sessions.get(session)
-        if method.startswith('Input.') and (params or {}).get('type') not in ('mouseReleased', 'keyUp'):  # what was pressed is let go
+        kind = (params or {}).get('type') if method.startswith('Input.') else None
+        lets_go = kind in LET_GO.values()  # what was pressed is let go, whatever happened since
+        if method.startswith('Input.') and not lets_go:
             self.free()
         self.asked.add(ident)
+        sent = False
         try:
-            self.send(method, params, session, ident, asks=True)
+            self.send(method, self._no_click(params) if lets_go else params, session, ident, asks=not lets_go)
+            sent = True
             with self.heard:
                 while ident not in self.answers:
                     if self.over:
@@ -191,6 +200,10 @@ class Chrome:
                         raise Trouble('The page did not answer in time.')
                     self.heard.wait(0.1)
                 said = self.answers.pop(ident)
+        except Trouble as problem:
+            if sent and kind in LET_GO and not isinstance(problem, DialogOpen):
+                self.send(method, self._no_click({k: v for k, v in params.items() if k not in ('text', 'commands')} | {'type': LET_GO[kind]}), session)
+            raise
         finally:
             self.asked.discard(ident)
         if 'error' in said:
@@ -533,9 +546,15 @@ class Chrome:
         x, y, *_ = self.point(tab, start)
         self._mouse(tab, 'mouseMoved', x, y)
         self._mouse(tab, 'mousePressed', x, y, button='left', clickCount=1)
-        to_x, to_y, *_ = self.point(tab, end, check=False)
-        for part in (0.3, 0.7, 1):
-            self._mouse(tab, 'mouseMoved', x + (to_x - x) * part, y + (to_y - y) * part, button='left', buttons=1)
+        at = (x, y)
+        try:
+            to_x, to_y, *_ = self.point(tab, end, check=False)
+            for part in (0.3, 0.7, 1):
+                at = (x + (to_x - x) * part, y + (to_y - y) * part)
+                self._mouse(tab, 'mouseMoved', *at, button='left', buttons=1)
+        except Trouble:
+            self.send('Input.dispatchMouseEvent', {'type': 'mouseReleased', 'x': at[0], 'y': at[1], 'button': 'left', 'clickCount': 0}, tab.session)
+            raise
         self._mouse(tab, 'mouseReleased', to_x, to_y, button='left', clickCount=1)
 
     def write(self, tab, ref, text, slowly=False):

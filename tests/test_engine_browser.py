@@ -511,6 +511,49 @@ class Pages(unittest.TestCase):
                 self.assertIsNone(self.b.chrome)
                 self.assertTrue(target)
 
+    def heard_after(self, kind, act):
+        """What the page hears of an act when the run is stopped right after `kind` went out, and what was sent from there on."""
+        self.act('evaluate', fn="""() => { window.heard = []; for (const k of ['mousedown', 'mouseup', 'click', 'keydown', 'keyup'])
+            document.addEventListener(k, () => heard.push(k), true) }""")
+        sent, real = [], self.b.chrome.socket.send
+
+        def send(text):
+            sent.append(json.loads(text)['params'].get('type'))
+            real(text)
+            self.ended = self.ended or sent[-1] == kind
+        with mock.patch.object(self.b.chrome.socket, 'send', send):
+            self.assertIn('This run is over', act())
+        self.ended = False
+        return sent[sent.index(kind) + 1:], self.act('evaluate', fn='() => heard.join()')
+
+    def test_what_was_pressed_is_let_go_after_a_stop(self):
+        self.open('/plain')
+        sent, heard = self.heard_after('mousePressed', lambda: self.act('click', name='Press'))
+        self.assertEqual(sent, ['mouseReleased'])
+        self.assertIn('mousedown,mouseup', heard)
+        self.assertNotIn('click', heard)
+        sent, heard = self.heard_after('rawKeyDown', lambda: self.act('press', key='Tab'))
+        self.assertEqual(sent, ['keyUp'])
+        self.assertIn('keydown,keyup', heard)
+        self.open('/drag')
+        knob, goal = self.ref('Knob'), self.ref('Goal')
+        for kind in ('mousePressed', 'mouseMoved'):
+            sent, _ = self.heard_after(kind, lambda: self.act('drag', startRef=knob, endRef=goal))
+            self.assertEqual(sent, ['mouseReleased'] if kind == 'mousePressed' else [])  # stopped before the press: nothing to let go
+        with mock.patch.object(self.b.chrome, '_mouse', self.taken_after_press(self.b.chrome._mouse)):
+            sent = []
+            real = self.b.chrome.socket.send
+            with mock.patch.object(self.b.chrome.socket, 'send', lambda text: (sent.append(json.loads(text)['params'].get('type')), real(text))):
+                self.assertIn('The owner has taken control', self.act('drag', startRef=knob, endRef=goal))
+        self.assertEqual(sent[-1], 'mouseReleased')
+
+    def taken_after_press(self, real):
+        def mouse(tab, kind, *args, **more):
+            said = real(tab, kind, *args, **more)
+            self.controlled = self.controlled or kind == 'mousePressed'
+            return said
+        return mouse
+
     def test_a_dialog_without_an_answer(self):
         self.open('/plain')
         self.act('evaluate', fn='() => { setTimeout(() => { document.title = "said " + confirm("Delete it?") }, 50) }')

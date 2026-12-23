@@ -20,6 +20,42 @@ FRESH = 1     # seconds an answer counts
 WAIT = 8      # for one: a Gateway that is busy can hold everyone up for seconds
 
 
+def key(found):
+    """What opens this computer's Gateway, from its settings (OpenClaw's own order: docs/gateway/remote.md there). ValueError with the
+    setting's name where we can never ask it: a secret kept elsewhere, TLS, a proxy that signs people in, or another computer's."""
+    gateway = found.get('gateway') or {}
+    auth, tls = gateway.get('auth') or {}, gateway.get('tls') or {}
+    if '$include' in gateway or '$include' in auth or '$include' in tls:
+        raise ValueError('gateway')
+    if gateway.get('mode') == 'remote' or os.environ.get('OPENCLAW_GATEWAY_URL'):
+        raise ValueError('gateway.mode')
+    if tls.get('enabled'):
+        raise ValueError('gateway.tls')
+    mode = auth.get('mode') or ('password' if auth.get('password') and not auth.get('token') else 'token')
+    if mode == 'none':
+        return {}
+    if mode not in ('token', 'password'):
+        raise ValueError('gateway.auth.mode')
+    secret = auth.get(mode) or os.environ.get(f'OPENCLAW_GATEWAY_{mode.upper()}')
+    if not isinstance(secret, str) or '${' in secret or not secret.strip():
+        raise ValueError(f'gateway.auth.{mode}')
+    return {mode: secret.strip()}
+
+
+def here(config):
+    return bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
+
+
+def never(config, found):
+    """The setting that keeps us from ever asking who has control: such a run belongs on OpenClaw (owner_settings). '' when we can."""
+    try:
+        if here(config):
+            key(found)
+    except ValueError as setting:
+        return str(setting)
+    return ''
+
+
 class Owner:
     """Called: True when the owner has control, False when nobody has, None when that can't be seen."""
 
@@ -34,7 +70,7 @@ class Owner:
             return self.said
 
     def _see(self):
-        if not shutil.which(str(self.config.get('openclaw') or 'openclaw')):
+        if not here(self.config):
             return False  # no OpenClaw here, so no panel
         try:
             self.port = self.port or openclaw_gateway.port(self.config)
@@ -60,15 +96,9 @@ class Owner:
                     raise ValueError('refused')
                 return said['payload']
             heard(lambda m: m.get('event') == 'connect.challenge')
-            asked('1', 'connect', {'minProtocol': PROTOCOL, 'maxProtocol': PROTOCOL, 'role': 'operator', 'scopes': ['operator.admin'], 'caps': [], 'auth': self._key(),
+            asked('1', 'connect', {'minProtocol': PROTOCOL, 'maxProtocol': PROTOCOL, 'role': 'operator', 'scopes': ['operator.admin'], 'caps': [], 'auth': key(json.loads(openclaw_side.settings_file(self.config).read_text(encoding='utf-8'))),
                                    'client': {'id': 'gateway-client', 'version': '1', 'platform': os.name, 'mode': 'backend'}})  # as model-run-service.mjs
             said = asked('2', 'browser.request', {'target': 'host', 'method': 'GET', 'path': '/control', 'query': {'profile': 'openclaw'}, 'timeoutMs': WAIT * 1000})
             return said['controlled'] if isinstance(said.get('controlled'), bool) else None
         finally:
             line.close()
-
-    def _key(self):
-        """The Gateway's own token or password, from the same places its helpers here read (helpers/chat-history-run.mjs)."""
-        auth = (json.loads(openclaw_side.settings_file(self.config).read_text(encoding='utf-8')).get('gateway') or {}).get('auth') or {}
-        found = {'token': os.environ.get('OPENCLAW_GATEWAY_TOKEN') or auth.get('token'), 'password': os.environ.get('OPENCLAW_GATEWAY_PASSWORD') or auth.get('password')}
-        return {k: v for k, v in found.items() if isinstance(v, str) and v}
