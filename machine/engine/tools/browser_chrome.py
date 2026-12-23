@@ -69,6 +69,7 @@ class Tab:
         self.secret = {}    # {number: whether what is typed there may be a password or a code}, of this page
         self.went = None    # the first page asked for since the last click: (method, address)
         self.denied = None  # why the page it was led to is not opened
+        self.told = time.monotonic()  # what the owner did in it before this, the run knows
 
 
 class Chrome:

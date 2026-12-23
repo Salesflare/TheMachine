@@ -12,6 +12,7 @@ from machine.graph.core import (
 from machine.graph.same_person import phone_key
 from machine.graph.units import fade_day
 from machine.mail_senders import address_name, bulk, relay, shared_inbox
+from machine.sources import phone_chats
 
 
 def company_now(group, domains, wrote):
@@ -62,6 +63,8 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
         group = sorted(union.members.get(node, {node}))
         if any(owner.has(i) for i in group):
             continue  # the owner's own address or number: About you, never a person
+        if phone_chats.strangers(group):
+            continue  # a text's sender nobody else is known as
         counts = collections.Counter()
         for identifier in group:
             counts.update(names.get(identifier, {}))

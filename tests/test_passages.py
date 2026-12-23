@@ -72,7 +72,7 @@ class Split(unittest.TestCase):
         self.assertEqual(passages.excerpt('Short text.', 'anything', 200), 'Short text.')
 
     def test_rewording_runs_the_written_out_statements_of_the_index_it_is_given(self):
-        import result_search
+        from machine.search import result_search
         db = sqlite3.connect(':memory:')
         db.execute('CREATE TABLE result_passages(id INTEGER PRIMARY KEY, head TEXT, text TEXT, hwords TEXT, words TEXT)')
         db.execute("CREATE VIRTUAL TABLE result_passage_search USING fts5(hwords,words,content='result_passages',content_rowid='id')")

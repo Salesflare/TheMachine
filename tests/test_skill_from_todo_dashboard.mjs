@@ -22,6 +22,9 @@ let cards=[
  {id:'s5',title:'Create a hiring skill',body:'Your hiring skill is proposed for approval. The draft is at memory/assistant/261030-hiring.md.',status:'prepared',scope:'work',origin:'owner',created_at:now,event_ids:[5],
   outcome:'{"state":"needs_you","needs":"approve the hiring skill proposal"}',
   result_files:[{name:'261030-hiring.md',path:'memory/assistant/261030-hiring.md'}],proposed_skill:{created:true,name:'Hiring'}},
+ {id:'s6',title:'Answer the venue',body:'The reply is ready, and the sharing rule is proposed for your skill.',status:'prepared',scope:'work',created_at:now,event_ids:[6],
+  outcome:'{"state":"needs_you","needs":"send the reply"}',next_actions:[{kind:'email',label:'Send reply',to:['sam@example.com'],subject:'Hello',body:'Hi Sam,\n\nHere is the doc.',revision:'abcabcabcabc'}],
+  proposed_skill:{id:'sk_6',name:'Sharing',description:'When sharing a doc',body:'1. Share it so they can comment.'}},
  {id:'s3',title:'Write the team note',body:'Here is the note. The draft is at memory/assistant/261030-note.md.',status:'prepared',scope:'work',created_at:now,event_ids:[3],
   result_files:[{name:'261030-note.md',path:'memory/assistant/261030-note.md'}]}];
 const skillsView={skills:[{id:'sk_1',name,description:'Each month',status:'proposed',origin:'proposed',update:false,note:'',version:1,chars:40},
@@ -92,6 +95,17 @@ try{
  assert.equal(await s5.locator('.status-line').count(),0);
  assert.equal(await s5.locator('.actions button.primary').first().getAttribute('data-choice'),'complete');
  assert.equal(await s5.locator('[data-result="copy"],.copy-why,[data-skill-create],[data-skill-update]').count(),0);
+ // A message still to send leads; the skill has its own quiet button under Read the skill, once, never in front of Send
+ const s6=page.locator('#task-s6');
+ assert.equal(await s6.locator('.actions button.primary').first().getAttribute('data-smart'),'abcabcabcabc');
+ assert.equal(await s6.locator('[data-skill-create]').count(),1);
+ assert.equal(await s6.locator('.skill-do [data-skill-create].link').isVisible(),true);
+ // Created, the reply still unsent: Send still leads, and what is left still shows
+ const made=await page.evaluate(()=>String(suggestionCard({...state.suggestions.find(c=>c.id==='s6'),proposed_skill:{created:true,name:'Sharing'}},'Ready')));
+ assert.match(made,/Skill created/);assert.match(made,/class="primary"[^>]*data-smart="abcabcabcabc"/);assert.match(made,/status-line[^>]*>[^<]*send the reply/i);
+ // The same in its chat: Send on the draft, the skill's button with it
+ const chat=await page.evaluate(()=>{const p=chatParts(state.suggestions.find(c=>c.id==='s6'));return {send:p.send,lead:String(p.lead),skill:String(p.skill)}});
+ assert.equal(chat.send,true);assert.match(chat.lead,/data-smart/);assert.match(chat.skill,/data-skill-create="sk_6"/);
  // A real draft without a send path still leads with Copy draft
  const s3=page.locator('#task-s3');
  assert.equal((await s3.locator('.actions button.primary').first().textContent()).trim(),'Copy draft');

@@ -137,8 +137,8 @@ def unseen_ping(db, row):
     if notify.last_seen() >= pinged.timestamp():
         return False
     touches = still_needed.NOT_TOUCHES
-    return not db.execute(f"SELECT 1 FROM decisions WHERE suggestion_id=? AND created_at>=? AND (choice='snooze' OR source NOT IN ({','.join('?' * len(touches))})) LIMIT 1",
-                          (row['id'], (pinged - PING_ANSWERED).isoformat(), *touches)).fetchone()
+    return not db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND created_at>=? AND (choice='snooze' OR source NOT IN (SELECT value FROM json_each(?))) LIMIT 1",
+                          (row['id'], (pinged - PING_ANSWERED).isoformat(), json.dumps(touches))).fetchone()
 
 
 def deliver(store, config):

@@ -27,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
-import learning_loop  # noqa: E402
+from machine.learning import loop as learning_loop  # noqa: E402
 
 FROZEN = 'a57ff334d91b3863200617d27e734fb35025b9a7ef81436ab7ed78914708f4ca'  # cases.json as frozen before the first run (4232e7bd…), one word respelled in US English after the runs
 CAP = 1_000_000

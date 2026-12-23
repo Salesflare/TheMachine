@@ -1,6 +1,6 @@
 import {H, W} from './test-env.mjs';
 import assert from 'node:assert/strict';
-import {registerReviewRecovery, processingOnlyReviewSummary, currentReviewRun, contextFile} from '../openclaw-plugin/review-recovery.ts';
+import {registerReviewRecovery, processingOnlyReviewSummary, currentReviewRun, currentContext, contextFile} from '../openclaw-plugin/review-recovery.ts';
 const hooks={},calls=[];
 let review=null;
 registerReviewRecovery({on(name,fn){hooks[name]=fn}},async(action,args)=>{
@@ -129,6 +129,11 @@ for(const toolName of ['exec','write','message'])assert.equal((await hooks.befor
 // the tool binds ownership from the run the prompt hook recorded for this session.
 assert.equal(await hooks.before_tool_call({toolName:'assistant_signals',params:{action:'begin_analysis',args:{account_ids:['work'],_review_run:'spoof'}}},ctx),undefined);
 assert.equal(currentReviewRun(ctx.sessionKey),'trusted-run');
+// The context of the model a run is on now, as OpenClaw says it: a fallback changes it, one without a size leaves none
+for (const [tokens,known] of [[500000,500000],[128000,128000],[undefined,undefined],['big',undefined],[272000,272000]]) {
+  hooks.model_call_started({contextTokenBudget:tokens},ctx);assert.equal(currentContext(ctx.sessionKey),known);
+}
+hooks.model_call_started({contextTokenBudget:1000,sessionKey:'agent:main:other'},{});assert.equal(currentContext('agent:main:other'),1000);
 review={id:'review-id',owner_run:'trusted-run',last_error:'ai_connection_reset'};
 { // An unfinished review to resume is this run's own: it stays in the message, the system context is unchanged
  const resumed=await hooks.before_prompt_build({},ctx);
@@ -142,6 +147,14 @@ assert.equal(guard.action,'revise');assert.equal(guard.retry.maxAttempts,2);
 assert.ok(guard.retry.instruction.includes('End with exactly the line Done.'));assert.ok(!guard.retry.instruction.includes('NO_REPLY'));
 await hooks.agent_end({success:true},ctx);
 assert.equal(calls.at(-1).args.terminal,true);assert.equal(calls.at(-1).args.reason,'review_not_finished');
+// An answer OpenClaw cut before the model saw it: its messages count as unread again, before the claim is closed
+const result=(text)=>({role:'toolResult',toolName:'assistant_signals',content:[{type:'text',text}]});
+const note='[... 7416 more characters truncated; rerun with narrower args if needed]';
+await hooks.agent_end({success:true,messages:[result('whole'),result('x'.repeat(3000)+note),result('y'.repeat(2000)+note)]},ctx);
+assert.equal(calls.at(-2).action,'answers_cut');assert.equal(calls.at(-2).args.kept,2000+note.length);assert.equal(calls.at(-2).args.owner_run,ctx.runId);
+assert.equal(calls.at(-1).action,'review_failed');
+const uncut=calls.length;await hooks.agent_end({success:true,messages:[result('a mail that quotes '+note+' and goes on'),{role:'user',content:note}]},ctx);
+assert.equal(calls.length,uncut+1);
 review=null;assert.equal(await hooks.before_agent_finalize({},ctx),undefined);
 const before=calls.length;await hooks.model_call_ended({outcome:'error'}, main);assert.equal(calls.length,before);
 console.log('Review hooks: private scope, host-bound run, retry hint, redacted error and bounded finish guard passed.');

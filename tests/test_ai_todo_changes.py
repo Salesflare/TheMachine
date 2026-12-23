@@ -5,7 +5,7 @@ import datetime as dt
 import unittest
 from unittest.mock import patch
 
-import activity_log
+from machine.runs import activity_log
 import ai_access
 from test_ai_access import Base
 
@@ -190,7 +190,7 @@ class TodoChanges(Base):
             db.execute('UPDATE ai_connections SET messages=1')
         self.assertFalse(self.tool(tokens['access_token'], 'dismiss_todo', id=self.work_card, reason='not mine')[0])
         self.assertEqual(self.row(self.work_card)['status'], 'rejected')
-        import learning_loop
+        from machine.learning import loop as learning_loop
         with self.db() as db:
             learning_loop.ensure(db)  # the learning loop reads only the owner's own Not needed (source dashboard or telegram)
             self.assertEqual(db.execute("SELECT count(*) " + learning_loop.DECIDED, ('2000-01-01',)).fetchone()[0], 0)

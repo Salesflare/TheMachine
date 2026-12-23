@@ -355,8 +355,8 @@ def delete_at_source(run, event_ids):
 def prepare(run_id, people=PEOPLE):
     """The base copy with the planted rows, the sample and the baseline digests."""
     from machine.people import person_summary
-    import change_log
-    import run_record
+    from machine.runs import change_log
+    from machine.runs import run_record
     from machine import kinds
     put = _module('fixture').put
     run = Run(run_id)
@@ -626,7 +626,7 @@ def inside(run_id, route):
     _audit(run, route, counts)
     from machine.graph import core as graph
     from machine.people import person_summary
-    import run_stamp
+    from machine.runs import run_stamp
     from machine import model_reply
     from machine.app.summaries import SummariesApp
     os.chdir(run.dir)

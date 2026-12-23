@@ -149,7 +149,7 @@ class NotesPeople(unittest.TestCase):
             self.assertTrue(notes_people.due(db))
 
     def test_notes_are_judged_to_say_you_for_the_owner(self):
-        import bring_in
+        from machine.learning import bring_in
         self.assertIn('"you" for the owner', bring_in.JUDGE)
         self.assertIn('"you" for the owner', notes_people.JUDGE)
 

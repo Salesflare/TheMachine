@@ -134,10 +134,11 @@ def assistant_bindings():
 
 # App's parts that were <domain>_app.py at the root and moved into machine/app/
 APP_PARTS = {f'machine.app.{name}' for name in (
-    'agents', 'ai_access', 'birthdays', 'birthdays_facebook', 'bring_in', 'connect_dots',
-    'corrections', 'discoveries', 'gbrain', 'history_notes', 'learned_skills', 'meet',
-    'memory_import', 'note_pages', 'reading_digest', 'recurring', 'reorder', 'routines',
-    'secondhand', 'skills', 'stay_in_touch', 'subscriptions', 'support')}
+    'agents', 'ai_access', 'birthdays', 'birthdays_facebook', 'bring_in', 'calendar', 'connect_dots',
+    'corrections', 'discoveries', 'gbrain', 'goals', 'history_notes', 'learned_skills', 'meet',
+    'memory_import', 'missed_work', 'note_pages', 'reading_digest', 'recurring', 'reorder', 'routines',
+    'secondhand', 'skills', 'stay_in_touch', 'subscriptions', 'support',
+    'whatsapp_images')}
 STAND_IN = re.compile(r"^sys\.modules\[__name__\] = importlib\.import_module\('machine\.", re.M)
 
 
@@ -414,7 +415,7 @@ OTHER_WRITERS = {
     'experiments': {'sandbox/load.py'},  # the sandbox's running test: started eleven days ago
     # kept_lessons: detaches a lesson inside the removal's own transaction and deletes unkept ones, also on a plain
     # connection at service start (work_removal.prune), where there is no Store to ask
-    'facts': {'kept_lessons.py', 'learning_loop.py', 'machine/app/skills.py',
+    'facts': {'machine/learning/kept_lessons.py', 'machine/learning/loop.py', 'machine/app/skills.py',
               'evals/review-contradictions/run.py',  # the eval's made-up Machine: a year of saved facts, each from its own day
               'evals/marketplace-skills/run.py'},  # and rules other AIs saved, dated in the past
     'fault_versions': {'machine/store/faults.py'},
@@ -469,7 +470,7 @@ OTHER_WRITERS = {
     'preparation_runs': {'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
     'preparations': {'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                      'preparation_state.py'},
-    'profile_runs': {'machine/fleet/learnings.py', 'learning_loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
+    'profile_runs': {'machine/fleet/learnings.py', 'machine/learning/loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
                      'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'team_learnings.py'},
     'project_moves': {'machine/people/crm_import.py', 'follow_ups.py'},
     'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (machine/graph/core.py is at its line budget)
@@ -483,7 +484,7 @@ OTHER_WRITERS = {
     'review_runs': {'machine/app/review.py', 'sandbox/load.py'},
     # kept_lessons: only deletes the 'Draft rule' line of a held rule that is removed or expires (it holds the rule's
     # text), also on a plain connection at service start (work_removal.prune), where there is no Store to ask
-    'rule_changes': {'kept_lessons.py', 'learning_loop.py', 'machine/app/recap.py', 'machine/app/skills.py'},
+    'rule_changes': {'machine/learning/kept_lessons.py', 'machine/learning/loop.py', 'machine/app/recap.py', 'machine/app/skills.py'},
     'skill_clusters': {'machine/app/skills.py'},
     'skills': {'sandbox/load.py'},
     'suggestions': {'machine/fleet/core.py', 'follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
@@ -493,7 +494,7 @@ OTHER_WRITERS = {
     'sync_activity': {'retention.py', 'sandbox/load.py'},
     'team_learning_prefs': {'security_levels.py'},
     'thread_snoozes': {'machine/app/action_runs.py', 'machine/app/workers.py'},
-    'voices': {'learning_loop.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: how its owner writes
+    'voices': {'machine/learning/loop.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: how its owner writes
 }
 
 
@@ -1179,7 +1180,7 @@ CHANGE_WRITES = re.compile(r'\b(?:(?:INSERT\s+OR\s+REPLACE|REPLACE)\s+INTO|UPDAT
 def _writes_kept(sql, match):
     """The write `match` (CHANGE_WRITES) is about: a row of a TABLES table, or a kept column of a COLUMNS one (an update
     that sets it, or a whole-row replace; a SET built in code counts too)."""
-    import change_log
+    from machine.runs import change_log
     table = match.group(1) or match.group(2)
     if table in change_log.TABLES:
         return True
@@ -1193,7 +1194,7 @@ def _writes_kept(sql, match):
 
 
 class ChangesKept(unittest.TestCase):
-    """Log before overwrite (change_log.py): every function that replaces, updates or deletes a row of a table in
+    """Log before overwrite (machine/runs/change_log.py): every function that replaces, updates or deletes a row of a table in
     change_log.TABLES, or updates a kept column of one in change_log.COLUMNS, also calls change_log (keep, replace,
     change, forget...), or says in one line why it is not a change (`# not a change: ...` on the statement's line or
     just above it). A new writer fails here."""
@@ -1201,10 +1202,10 @@ class ChangesKept(unittest.TestCase):
     LATER = set()
 
     def test_no_writer_replaces_a_kept_value_without_keeping_it(self):
-        import change_log
+        from machine.runs import change_log
         bare, kept, exempt, later = [], 0, 0, set()
         for path in python_files(tests=False):
-            if path == 'change_log.py':
+            if path == 'machine/runs/change_log.py':
                 continue
             text = (ROOT / path).read_text(encoding='utf-8')
             if not any(t in text for t in (*change_log.TABLES, *change_log.COLUMNS)):
@@ -1340,7 +1341,7 @@ class JournalScrub(unittest.TestCase):
     SKIP = {'tests', 'evals', 'node_modules', '.git', '.venv', '__pycache__'}
 
     def test_every_kept_store_is_covered(self):
-        import experience
+        from machine.runs import experience
         import journal_scrub
         self.assertEqual(sorted(journal_scrub.STORES), sorted(experience.STORES), 'say in journal_scrub.STORES how a new kept store is scrubbed')
 
@@ -1377,10 +1378,10 @@ class JournalScrub(unittest.TestCase):
 # Every place that makes a one-shot model turn on OpenClaw, and so goes through model_service.run (tests/
 # test_model_service.py tests the helper itself). A new place adds itself here; one that starts the CLI fails below.
 MODEL_RUN_SITES = {
-    'machine/app/bring_in.py': 2, 'bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'goals_app.py': 1, 'machine/app/history_notes.py': 1, 'kept_lessons.py': 1,
+    'machine/app/bring_in.py': 2, 'bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'machine/app/goals.py': 1, 'machine/app/history_notes.py': 1, 'machine/learning/kept_lessons.py': 1,
     'machine/app/learned_skills.py': 1,
-    'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'missed_work.py': 1, 'machine/app/reading_digest.py': 1,
-    'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
+    'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'machine/learning/missed_work.py': 1, 'machine/app/reading_digest.py': 1,
+    'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routine_chat.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
     'machine/experiments/turns.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1, 'machine/app/one_turn_change.py': 2,
@@ -1393,7 +1394,7 @@ MODEL_RUN_SITES = {
 MODEL_RUN_CLI = {
     'help_chat.py': 'openclaw_model_run: the CLI path itself, model_service.run falls back to it',
     'model_fallback.py': 'the model and fallback checks read the provider error and attempts the CLI prints',
-    'missed_work.py': 'a stand-in run (tests) keeps the CLI call it always made',
+    'machine/learning/missed_work.py': 'a stand-in run (tests) keeps the CLI call it always made',
 }
 INFER_MODEL = re.compile(r'\binfer\s+model\b')
 
@@ -1625,7 +1626,7 @@ class OpenclawCommands(unittest.TestCase):
         def launches(tree):
             return {n for n in tree if isinstance(n, ast.Call) and ast.unparse(n.func) == 'subprocess.Popen'}
 
-        for name in ('machine/graph/apart.py', 'machine/shared_graph/apart.py'):
+        for name in ('machine/apart.py',):  # the children of the Graph, the Shared Graph and the steps start there
             with self.subTest(name):
                 starts = launches(nodes(name))
                 gated = {call for n in nodes(name) if isinstance(n, ast.With)

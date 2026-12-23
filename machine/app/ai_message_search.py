@@ -5,7 +5,7 @@ import re
 
 import ai_access
 from machine.ai import meetings as ai_meetings
-import attachment_passages
+from machine.search import attachment_passages
 from machine.search import embeddings
 import follow_ups
 from machine.graph import core as graph

@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import activity_log
+from machine.runs import activity_log
 import follow_ups
 import timeutil
 from seams import patch_everywhere  # noqa: E402

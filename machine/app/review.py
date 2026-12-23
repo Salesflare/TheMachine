@@ -23,15 +23,16 @@ from machine.projects import org_checks as project_org_checks
 import i18n
 import meeting_prep
 import meeting_titles
-import memory_use
+from machine.learning import memory_use
 import model_check
-import run_stamp
+from machine.runs import run_stamp
 from machine.app import claim_reply
 from machine.app.batch_review import batch_fits, batched_run
 from machine.app.first_look import (
     FIRST_DIG_HOURS,
     first_look_batch,
     FIRST_LOOK_NEXT_SIGNALS,
+    look_reasons,
     FIRST_LOOK_RETRY_SECONDS,
     QUICK_LOOK_HOURS,
     QUICK_LOOK_SIGNALS,
@@ -57,13 +58,14 @@ from machine.store.cards import active_preview
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
 from machine.store.first_look import FIRST_ACTIONS, first_action, first_look_phase, first_useful, first_value
-from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS, REVIEW_SESSION_PREFIX, REVIEW_TERMINAL, review_view,
+from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS, REVIEW_PREVIEW_CHARS, REVIEW_SESSION_PREFIX, REVIEW_TERMINAL, review_view,
                                   service_review_ended, service_run)
 from machine.text import clamp, encoded, fold_previews
 from models import has_model
 import next_actions
 import notify
 from machine.shared_graph import core as shared_graph
+from machine import answer_size
 from machine import chatgpt_plan
 from machine import feature_flags
 from machine import night_pause
@@ -237,6 +239,9 @@ KIND_WORDS = {'gmail.message': ('email', 'emails'), 'calendar.event': ('meeting'
               'android.notification': ('Android notification', 'Android notifications'), 'x.message': ('X message', 'X messages')}
 
 
+FIRST_LOOK_RESUME_SECONDS = 5  # a first look's batch that ended unfinished goes again this soon, once
+
+
 REVIEW_LOOK_SECONDS = 300  # how long App.review_look keeps an answer
 
 
@@ -329,40 +334,47 @@ def ai_connecting(config, current=None):
 WORDS_MOST, WORDS_CHARS = 12, 24_000  # messages a search by words alone brings when none has every word, and how much of them
 
 
-def fit_events(rows, offset=0, budget=REVIEW_PAGE_CHARS, starts=None, owner_ids=()):
+def fit_events(rows, offset=0, budget=None, starts=None, owner_ids=()):
     """Full text where it fits; otherwise shorten bodies evenly and say how to read the rest. starts: {event_id: where
     a search matched in its body} (embeddings.starts): a body that is shortened shows that part. owner_ids: the
     owner's Slack user ids (review_view's owner_wrote)."""
+    budget = answer_size.room(REVIEW_PAGE_CHARS) if budget is None else budget
     preview, starts = 40000, starts or {}
     views = [review_view(r, preview, offset, passage=starts.get(r['id']), owner_ids=owner_ids) for r in rows]
-    while len(encoded(views)) > budget and preview > 0:
+    while answer_size.size(views) > budget and preview > 0:
         preview = int(preview * 0.7)
         views = [review_view(r, preview, offset, passage=starts.get(r['id']), owner_ids=owner_ids) for r in rows]
-    if len(encoded(views)) > budget:
+    if answer_size.size(views) > budget:
         raise ValueError('Read fewer event_ids; metadata needs another page')
     return views
 
 
-def event_page(rows, offset=0, row_offset=0, budget=REVIEW_PAGE_CHARS, starts=None, owner_ids=()):
-    """An explicit continuation, never a silently incomplete list of evidence."""
+def event_page(rows, offset=0, row_offset=0, starts=None, owner_ids=(), piece=0, most=REVIEW_PAGE_CHARS):
+    """An explicit continuation, never a silently incomplete list of evidence. piece: how much of its text each message
+    gets at least (or all that is left of it); what then doesn't fit is on the next page. Without it, 48 long messages asked
+    for together came 9 characters at a time, and a review read on and on until its context was full, and started over (2026-12-23)."""
+    budget, inner = min(most, answer_size.room(REVIEW_PAGE_CHARS)), min(most - 4000, answer_size.room(REVIEW_PAGE_CHARS - 4000))
     if offset < 0 or row_offset < 0 or row_offset > len(rows):
         raise ValueError('Use a valid body_offset and row_offset')
     remaining = rows[row_offset:]
     # Metadata needs space too. Select a row page first, then give its bodies all
     # the remaining room. Continuation IDs freeze selection across new syncs.
     count = 0
-    for count in range(1, len(remaining) + 1):
-        skeleton = [review_view(r, 0, offset) for r in remaining[:count]]
-        if len(encoded(skeleton)) > budget - 4000:
-            count -= 1
+    for least in dict.fromkeys((piece, 0)):  # 0: not even one message with its piece fits
+        for count in range(1, len(remaining) + 1):
+            skeleton = [review_view(r, least, offset) for r in remaining[:count]]
+            if answer_size.size(skeleton) > inner:
+                count -= 1
+                break
+        if count:
             break
     selected = remaining[:count]
-    result = {'events': fit_events(selected, offset, budget - 4000, starts, owner_ids),
+    result = {'events': fit_events(selected, offset, inner, starts, owner_ids),
               'total': len(rows), 'row_offset': row_offset,
               'remaining_event_ids': [r['id'] for r in remaining[count:]],
               'next_row_offset': row_offset + count if count < len(remaining) else None}
     # All returned payloads, including JSON escaping and continuation, are bounded.
-    if len(encoded(result)) > budget:
+    if answer_size.size(result) > budget:
         raise ValueError('Request a smaller list of event_ids')
     return result
 
@@ -386,7 +398,7 @@ def metadata_page(row, offset):
         result = {'id': row['id'], 'version': row['version'], 'metadata_text': text[offset:offset + length],
                   'metadata_chars': len(text), 'metadata_offset': offset,
                   'metadata_next_offset': offset + length if offset + length < len(text) else None}
-        if len(encoded(result)) <= REVIEW_PAGE_CHARS:
+        if answer_size.size(result) <= answer_size.room(REVIEW_PAGE_CHARS):
             return result
         length = int(length * 0.7)
 
@@ -451,6 +463,10 @@ def first_cards_report(db, accounts=(), current=None):
         cards = sum(rows('SELECT count(*) FROM suggestions WHERE created_at>=? AND created_at<=?', (r[2], r[3] or current.isoformat()))[0][0] for r in part)
         out[name] = {'started_at': part[0][2], 'finished_at': part[-1][3], 'status': part[-1][1], 'reason': part[-1][4],
                      'tries': len(part), 'planned': part[-1][6], 'cards': cards}
+    ids = [r[0] for r in runs]
+    unfinished = rows(f"SELECT count(*) FROM analyses WHERE last_error=? AND owner_run IN ({','.join('?' * len(ids))})", (review_loop.UNFINISHED, *ids))[0][0]
+    if reasons := look_reasons(marks, [r[4] for r in runs], unfinished):
+        out['batch_reasons'] = reasons
     if marks.get('first_dig_done'):
         out['dig'] = marks['first_dig_done'][1]  # why the first review stopped digging: cards, covered or usage (App.first_dig)
     first = rows('SELECT min(created_at),count(*) FROM suggestions')[0]
@@ -499,7 +515,7 @@ def first_cards_report(db, accounts=(), current=None):
 class ReviewApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {**dict.fromkeys(('events', 'related', 'begin_analysis'), 'events_action'), 'preview_review': 'preview_review_action', 'review_now': 'review_now_action',
-               'review_context': 'review_context_action', 'review_failed': 'review_failed_action',
+               'review_context': 'review_context_action', 'review_failed': 'review_failed_action', 'answers_cut': 'answers_cut_action',
                'analysis_page': 'analysis_page_action', 'finish_analysis': 'finish_analysis_action',
                'enrich': 'enrich_action', 'looks_handled': 'looks_handled_action',
                'handoff_on_it': 'handoff_on_it_action'}
@@ -614,6 +630,8 @@ class ReviewApp:
                 # (machine/app/review_loop.py): a minute apart, it was resumed about 35 times an hour
                 if recovery and not failed:
                     retry = review_loop.resume_gap(active['attempts'], settings)
+                    if active['attempts'] <= 1 and self.store.first_look_run(active['owner_run'], db):
+                        retry = FIRST_LOOK_RESUME_SECONDS  # a new owner is waiting; once, then it backs off
                 # The first review digs on (first_dig): its next batch right away, after a failure within the backoff above
                 dig = None if recovery else self.first_dig(db, stamp)
                 dig = dig if dig and 'left' in dig else None
@@ -622,8 +640,12 @@ class ReviewApp:
                 if dig or not db.execute("SELECT 1 FROM review_runs WHERE status='ok' LIMIT 1").fetchone():
                     retry = min(retry, FIRST_LOOK_RETRY_SECONDS)
                 # Projects the owner just put on a board are sorted within minutes, with or without new signals
+                # A next step to check gets no review of its own while signals come in: whichever review runs next gets it
+                # (project_next.claim). Every message about a project on a board makes one due, so each used to start a
+                # review within minutes. Alone, it goes once no review ended for steps_gap_seconds
+                quiet = not last or (stamp - dt.datetime.fromisoformat(last['finished_at'])).total_seconds() >= settings.get('steps_gap_seconds', 3600)
                 sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or \
-                    self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
+                    quiet and self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
                 # A new board looks through the history in rounds a few minutes apart, while the model's limits have room
                 backfill_due = not sort_due and self.model_room() and not self.history_paced() and \
                     self.review_look('boards', last, lambda: graph_board_reviews.backfill_due(db, now()))
@@ -736,7 +758,7 @@ class ReviewApp:
                 request['provider'], request['model'] = other.split('/', 1)
                 LOG.info('first look on fallback provider=%s', request['provider'])
             self.store.note_rule_files(RULE_FILES)
-            self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this review gets it (note_history.py)
+            self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this review gets it (machine/runs/note_history.py)
             memory = recall(self, 'review', {'run': run['run_id']}, PROMPT_LIMIT)  # what was learned, as one list of what it read
             parts = dict(preferences=memory.text('history'), facts=memory.text('facts'), slipped=self.store.slipped(run['run_id']),
                          promises=memory.text('promises'), unnamed=self.store.unnamed_text(run['run_id']), roles=self.store.role_text(run['run_id']),
@@ -958,7 +980,7 @@ class ReviewApp:
                     self.review_squeeze = 1.0
                 db.execute('UPDATE review_runs SET status=?,error=?,error_phase=?,last_error=coalesce(?,last_error),last_error_phase=coalesce(?,last_error_phase),error_at=CASE WHEN ? IS NOT NULL THEN ? ELSE error_at END,finished_at=?,updated_at=?,retry_at=NULL,unavailable_since=NULL WHERE run_id=?',
                            (status,None if status == 'ok' else error,None if status == 'ok' else phase,error,phase,error,now(),now(),now(),run['run_id']))
-                # its run's record (run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
+                # its run's record (machine/runs/run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
                 # failed; after the run's end is saved, like the reports below
                 notes.append(lambda: self.review_stamp(run['run_id'], error))
                 notes.append(lambda: self.review_sized(run))
@@ -1272,8 +1294,13 @@ class ReviewApp:
     def review_failed_action(self, name, args, owner_dashboard=False):
         return self.store.review_failed(args['owner_session'], args['owner_run'], args['reason'], args.get('terminal', False))
 
+    def answers_cut_action(self, name, args, owner_dashboard=False):
+        return self.store.answers_cut(args['owner_session'], args['owner_run'], args['kept'])
+
     def analysis_page_action(self, name, args, owner_dashboard=False):
-        return self.store.analysis_page(args['analysis_id'], args.get('page', 1), args.get('row_offset', 0))
+        result = self.store.analysis_page(args['analysis_id'], args.get('page', 1), args.get('row_offset', 0))
+        self.store.review_given(args['analysis_id'], result)
+        return result
 
     def finish_analysis_action(self, name, args, owner_dashboard=False):
         if args.get('_review_session'):  # a turn restart recovery resumed answers for its session's run (service_run)
@@ -1417,7 +1444,8 @@ class ReviewApp:
             if not ids:
                 result['note'] = 'Nothing in those mailboxes matches. Try other words (the person\'s address, part of the subject).'
             return result
-        starts, room = {}, REVIEW_PAGE_CHARS  # where a search matched in a long body, and how much one answer may hold
+        starts, most = {}, REVIEW_PAGE_CHARS  # where a search matched in a long body, and how much one answer may hold
+        asked, close = str(args.get('query') or ''), {}  # what was searched, and how close in meaning each message is to it
         if name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None and embeddings.settings(self.config):
             # Meaning and keywords fused, best first; the plain keyword search stays the default.
             # The dashboard waits for it: a slow embedding server falls back to keywords in seconds, not minutes.
@@ -1429,7 +1457,7 @@ class ReviewApp:
                     found, semantic = [(i, None) for i in found], False
             else:
                 found, semantic = self.related(selected, (), str(args['query']), min(int(args.get('limit') or 40), 40), timeout=8 if args.get('full') else 30)
-            order, starts = [i for i, _ in found], embeddings.starts(found)
+            order, starts, close = [i for i, _ in found], embeddings.starts(found), dict(found)
             if semantic:  # the best match by words stays in the first three: a name or place asked is never buried
                 with self.store.connect() as db:
                     order = embeddings.words_lead(order, embeddings.best_word_hits(db, selected, str(args['query']), 1), 3)
@@ -1447,7 +1475,7 @@ class ReviewApp:
                 there = {r['id']: r for r in self.store.events(selected, event_ids=order)} if order else {}
                 found = embeddings.word_passages([there[i] for i in order if i in there], query)[:limit]
                 starts = {event_id: at for event_id, at in found if at}
-                args, room = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
+                args, most = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
             else:
                 starts = {event_id: at for event_id, at in embeddings.word_passages(whole, query) if at}
                 args = {**args, 'query': query}
@@ -1463,23 +1491,29 @@ class ReviewApp:
                 rows = fold_previews(rows)  # a phone's preview of a message found in full shows once, as the message
             # The CLI reads whole rows; agent tool results must stay under OpenClaw's size cut.
             if args.get('full'):
+                if args.get('weigh') and asked.strip():  # the owner's own search: which of them hardly have to do with it
+                    with self.store.connect() as db:
+                        far = embeddings.weak(db, asked, rows, close)
+                    rows = [{**r, 'weak': True} if r['id'] in far else r for r in rows if not (r['id'] in far and embeddings.few_words(asked))]
                 return marked(rows, whole=True, owner=owner_dashboard)
             if args.get('metadata_offset') is not None:
                 if len(args.get('event_ids') or []) != 1 or len(rows) != 1:
                     raise ValueError('Read metadata with one explicit, available event_id')
                 return metadata_page(rows[0], int(args['metadata_offset']))
             shown, known = read_once(self.run_reads, args, rows, starts)  # a to-do's run: what it read whole already is a note
-            result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), budget=room, starts=starts,
-                                owner_ids=self.store.owner_user_ids)
+            result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=starts,
+                                owner_ids=self.store.owner_user_ids, piece=REVIEW_PREVIEW_CHARS if by_id else 0, most=most)
             if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})
             if by_id_only:
                 result['query_not_applied'] = QUERY_NOT_APPLIED
-            if len(encoded(result)) > REVIEW_PAGE_CHARS:
+            if answer_size.size(result) > answer_size.room(REVIEW_PAGE_CHARS):
                 raise ValueError('Request a smaller list of event_ids')
+            if args.get('_review_read'):
+                self.store.review_given(None, result)
             return self.read_marked(args, result, known)
         if name == 'begin_analysis':
-            result = self.store.begin_analysis(selected, args.get('limit', 40), args.get('_review_session'), args.get('_review_run'))
+            result = self.store.begin_analysis(selected, answer_size.batch(int(args.get('limit', 40))), args.get('_review_session'), args.get('_review_run'))
             if isinstance(result, dict) and result.get('analysis_id'):
                 with self.store.connect() as db:
                     result['projects'] = graph.active_projects(db)  # reuse these names in finish_analysis and suggest
@@ -1506,16 +1540,17 @@ class ReviewApp:
                 try:  # the open to-dos on this batch's threads, chats and senders, whole: the review's status has them in short
                     with self.store.connect() as db:
                         here = review_status.here(db, claim_reply.claim_ids(db, result['analysis_id']), todo_states.OPEN)
-                    if here and len(encoded(result)) + len(encoded(here)) <= REPLY_CUT - REPLY_RESERVE:
+                    if here and answer_size.size(result) + answer_size.size(here) <= answer_size.room(REPLY_CUT) - REPLY_RESERVE:
                         result['open_todos_here'] = here
                 except (sqlite3.Error, ValueError) as error:  # a review never fails over this context
                     LOG.error('review open to-dos error=%s', type(error).__name__)
                 try:  # who wrote the batch, as far as the Graph knows them: only while the reply has room for it
-                    memory = recall(self, 'review', {'run': args.get('_review_run'), 'analysis': result['analysis_id']}, REPLY_CUT)
-                    senders = memory.fit('sender', len(encoded(result)), REPLY_RESERVE)
+                    memory = recall(self, 'review', {'run': args.get('_review_run'), 'analysis': result['analysis_id']}, answer_size.room(REPLY_CUT))
+                    senders = memory.fit('sender', answer_size.size(result), REPLY_RESERVE)
                     if senders:
                         result['senders'] = senders
                         memory_use.record(self.store, 'review', memory.rows(), args.get('_review_run') or '')
                 except Exception as error:  # a review never fails over this context
                     LOG.error('review senders error=%s', type(error).__name__)
+                self.store.review_given(result['analysis_id'], result)
             return result

@@ -56,7 +56,6 @@ def local(db, query, limit=LIMIT):
     if len(q) < MIN_LOCAL:
         return []
     likes = ['%' + w.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%' for w in q.split()[:6]]
-    every = lambda column: ' AND '.join(f"{column} LIKE ? ESCAPE '\\'" for _ in likes)  # every typed word, in any order
     found, seen = [], set()
 
     def add(value, label, detail, source):
@@ -74,8 +73,10 @@ def local(db, query, limit=LIMIT):
                           'FROM graph_nodes n '
                           "LEFT JOIN org_edits e ON e.domain=json_extract(n.info,'$.domain') "
                           "LEFT JOIN org_profiles p ON p.domain=json_extract(n.info,'$.domain') AND p.status='found' "
-                          "WHERE n.kind='org' AND place IS NOT NULL AND place!='' AND " + every("lower(n.name||' '||place)") +
-                          ' ORDER BY n.strength DESC LIMIT 10', likes).fetchall()
+                          "WHERE n.kind='org' AND place IS NOT NULL AND place!='' "
+                          # every typed word, in any order
+                          "AND NOT EXISTS(SELECT 1 FROM json_each(?) w WHERE coalesce(lower(n.name||' '||place) LIKE w.value ESCAPE '\\',0)=0) "
+                          'ORDER BY n.strength DESC LIMIT 10', (json.dumps(likes),)).fetchall()
     except Exception:  # noqa: BLE001 - no Graph yet
         orgs = []
     for name, place in orgs:

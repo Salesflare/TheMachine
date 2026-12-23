@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Settings, Activity (activity_log.py, settings-activity.js): one list of everything The Machine did, newest first and
+// Settings, Activity (machine/runs/activity_log.py, settings-activity.js): one list of everything The Machine did, newest first and
 // by day, each line with what, how it went, when, where and who started it, and its to-do. The filter shows the kinds
 // this Machine has, or only what was refused or blocked; Show more reads the next page; a line's to-do opens even once
 // it's done (api/cards/done?id=). Read-only: no line has anything that changes what The Machine may do.

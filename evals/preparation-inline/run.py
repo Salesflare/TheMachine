@@ -51,7 +51,7 @@ def load():
 
 def tool(app, job, name, args):
     """One assistant_signals call as the plugin makes it in a to-do's run: host args from the host, never the model."""
-    import run_stamp
+    from machine.runs import run_stamp
     if name not in PREP_TOOLS:
         raise ValueError('Not an action for this run')
     args = {k: v for k, v in (args or {}).items() if k not in HOST_ARGS}

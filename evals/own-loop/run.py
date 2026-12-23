@@ -91,7 +91,7 @@ class Service:
                 pass
 
             def do_POST(self):
-                import run_stamp
+                from machine.runs import run_stamp
                 request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
                 try:
                     if not hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + TOKEN):

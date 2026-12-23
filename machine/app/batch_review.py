@@ -21,8 +21,9 @@ through the history, project organizations to check, roles to find for people on
 roles run, App.roles_backlog_step), unnamed work, possibly slipped mail and drafts to learn from go to the agent turn
 as before. A claim only an agent turn can take, seen when it is read before any call (a body too long to read whole
 here, context that leaves too little room for messages: HandOver), goes to an agent turn in the same run, no failure.
+In a first look a body too long gets a call of its own here instead, with its start and end (batch_shorten).
 Once an agent turn ended ok without finishing it (review_loop.UNFINISHED), a body too long goes to no agent turn again:
-the claim is reviewed here and that message deferred (review_loop.py).
+the claim is reviewed here, that message in the same short way (review_loop.py).
 Anything that fails here (no model, an answer that can't be read twice, a
 finish still refused, any other error, the setup's included) ends the run with an error, its type in the error
 reports (a finish still refused, NotFinished, works as meant: logged only): its claim goes back, unreviewed, and the
@@ -55,11 +56,11 @@ import time
 import error_feed
 from machine.graph import core as graph
 import help_chat
-import memory_use
+from machine.learning import memory_use
 import model_service
-import note_history
-import run_record
-import run_stamp
+from machine.runs import note_history
+from machine.runs import run_record
+from machine.runs import run_stamp
 from machine.shared_graph import core as shared_graph
 from machine import model_reply
 from machine.app import review_loop
@@ -78,6 +79,7 @@ BATCH_CHARS = 90000  # and characters of messages per call
 FOLLOW_UPS = 2       # calls more for what the service told back, per batch
 CLIPPED_CHARS = 30000  # the rest of clipped bodies read for a claim, at most
 CALL_TIMEOUT = 300
+SHOWN_START, SHOWN_END = 10000, 5000  # of a body longer than that: its start and end, in a call of its own (within MIN_ROOM)
 MAX_CHUNKS = 6       # calls of messages per run (120 messages are 3 by count; long ones split into more by characters)
 RUN_TIMEOUT = 1500   # review_worker timeout_seconds when unset
 FINISH_RESERVE = 60  # seconds of the run kept for finish_analysis after the last call
@@ -470,12 +472,22 @@ class BatchReviewApp:
                 offset = got.get('next_row_offset')
         views += self.batch_left_out(claim, accounts, {v.get('id') for v in views})
         unread, never = self.batch_whole_bodies(views, accounts)
-        if never and claim.get('last_error') != review_loop.UNFINISHED:
-            raise HandOver('body_unread')  # a body too long to read whole here: only an agent turn reads it
-        if never:  # an agent turn had this claim and ended without finishing it: those are deferred, the rest reviewed here
-            LOG.info('batch review defers bodies an agent turn left unread count=%s', len(never))
-        status = self.action('status', {'_review_session': session})
         first_look = self._batch_first_look = bool(self.store.first_look_run(run_id))
+        if never and claim.get('last_error') != review_loop.UNFINISHED and not first_look:
+            raise HandOver('body_unread')  # a body too long to read whole here: only an agent turn reads it
+        # In a first look, or once an agent turn ended without finishing this claim, a long body never holds the others up
+        # (2026-12-23: the agent turn took four minutes over 40 signals and finished none): it gets a call of its own with
+        # its start and end. One that can't be read at all is deferred
+        never, long = set(never), []
+        for view in views:
+            if view.get('id') in never and self.batch_shorten(view, accounts):
+                long.append(view['id'])
+        unread, never = unread - set(long), never - set(long)
+        if long or never:
+            LOG.info('batch review long bodies shortened=%s deferred=%s', len(long), len(never))
+        if long and first_look:
+            self.note_look_reason('too_long')
+        status = self.action('status', {'_review_session': session})
         context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
@@ -483,7 +495,7 @@ class BatchReviewApp:
         if room < MIN_ROOM:
             raise HandOver('no_room')  # too little room for messages
         return dict(host=host, accounts=accounts, claim=claim, views=views, unread=unread, status=status, context=context, room=room,
-                    never=never)
+                    never=never, long=long)
 
     def batch_review_claim(self, run_id, session, model, read, used=None):
         if read is None:
@@ -494,12 +506,14 @@ class BatchReviewApp:
         deadline = clock() + max(60, timeout - FINISH_RESERVE)  # each call ends by it; the finish fits after it
         answers = Answers(used)
         answers.released |= unread  # not read whole for want of room: never judged on part of it, the next run takes it
-        # one that can't be read whole here, after an agent turn left it unread: deferred, so it is set aside after
+        # one that couldn't be read at all: deferred, so it is set aside after
         # SET_ASIDE_AFTER until it changes, never claimed run after run (review_loop.py)
         answers.defer |= set(read.get('never') or ())
         ids = [v['id'] for v in views if isinstance(v.get('id'), int)]
         views = [v for v in views if v.get('id') not in unread]
-        for n, part in enumerate(chunks(views, size=self.batch_size(), chars=min(BATCH_CHARS, room))):
+        long = set(read.get('long') or ())  # each in a call of its own, after the others
+        calls = chunks([v for v in views if v.get('id') not in long], size=self.batch_size(), chars=min(BATCH_CHARS, room))
+        for n, part in enumerate(calls + [[v] for v in views if v.get('id') in long]):
             if n >= MAX_CHUNKS or clock() >= deadline:  # past a bound: released for the next run, in their place
                 answers.released |= {v['id'] for v in part if isinstance(v.get('id'), int)}
                 continue
@@ -544,6 +558,8 @@ class BatchReviewApp:
             if len(part) < 2:
                 raise
             LOG.info('batch review call ran out of time, asked again in halves signals=%s', len(part))
+            if self.__dict__.get('_batch_first_look'):
+                self.note_look_reason('cut')
             half = (len(part) + 1) // 2
             for piece in (part[:half], part[half:]):
                 self.batch_part(piece, model, answers, run_id, session, accounts, shown, deadline)
@@ -714,6 +730,30 @@ class BatchReviewApp:
             return self.action('events', {'account_ids': accounts, 'event_ids': list(ids)[:20], '_review_read': True}).get('events') or []
         except ValueError:
             return []
+
+    def batch_shorten(self, view, accounts):
+        """A body too long for a call, as its start and its end (SHOWN_START, SHOWN_END) with a note of what is left out
+        between them, in the view itself. False when it couldn't be read."""
+        total, parts = int(view.get('body_chars') or 0), []
+        if total <= SHOWN_START + SHOWN_END:
+            return False
+        for offset, end in ((0, SHOWN_START), (total - SHOWN_END, total)):
+            text = ''
+            while offset + len(text) < end:
+                try:
+                    found = self.action('events', {'account_ids': accounts, 'event_ids': [view['id']], 'body_offset': offset + len(text), '_review_read': True}).get('events') or []
+                except ValueError:
+                    return False
+                piece = found[0].get('body') if found and isinstance(found[0].get('body'), str) else ''
+                if not piece:
+                    return False
+                text += piece
+            parts.append(text[:end - offset])
+        view.update(body='\n[…]\n'.join(parts), shortened=f'Too long to show whole: this is its start and its end, {total - SHOWN_START - SHOWN_END} characters between them ([…]) '
+                    'are left out. Judge what is here, and say in a to-do from it that only part of the message was read.')
+        for key in ('body_clipped', 'body_chars', 'body_offset', 'body_next_offset', 'body_matched'):
+            view.pop(key, None)
+        return True
 
     def batch_whole_bodies(self, views, accounts):
         """The rest of clipped bodies, read with events page by page (body_offset) as an agent turn does, within

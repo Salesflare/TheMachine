@@ -77,6 +77,7 @@ class ReviewWorker(unittest.TestCase):
 
     def test_what_reads_every_project_and_the_whole_graph_is_asked_once_in_five_minutes_and_after_each_review(self):
         at=lambda minutes:T+dt.timedelta(minutes=minutes)
+        self.app.config['review_worker']['steps_gap_seconds']=0  # how often it asks, not when a next step gets a review of its own (test_next_steps_join.py)
         self.app.model_room=lambda:True;self.app.history_paced=lambda:False
         self.assertEqual(self.step(Runner('admitted'),T),'admitted');self.assertEqual(self.step(Runner('ok'),at(1)),'ok')
         with self.store.connect() as db:db.execute('UPDATE events SET deferrals=?',(a.SET_ASIDE_AFTER,))  # nothing waits

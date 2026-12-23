@@ -15,6 +15,16 @@ Without a time it runs at 8:00. The time is on your Machine's clock. Its first r
 
 **Add** first does a test run, so you see what it gives before you keep it. Nothing is sent or saved. Then **Add** keeps it on its rhythm, **Change** tries other words or a new name and **Cancel** drops it.
 
+## Ask for one in a chat
+
+In the chat of a to-do, in your chat with The Machine or in [Talk](talk-live.md), just ask: "can we repeat this every week?", "keep an eye on this", "do this every first Monday until June 15". It's on right away, without a test run, and the chat shows its name, its rhythm and the next time, with **Open** and **Change**.
+
+One you ask for on a to-do builds on it: each run reads what came out of that to-do and who you already wrote to, so nobody gets the same message twice. The to-do shows "Repeats weekly on Wednesday", also once it's done. Tap it to open the routine.
+
+When a run has messages to write, up to three come as one to-do, ready for you to read and **Send**. Nothing goes out by itself. A result without a message reaches you as a notification, and a run that finds nothing new stays quiet.
+
+Ask about them the same way: "what do you do for me every week?", "make that 9 o'clock", "pause it", "run it now", "stop repeating". When a reply says something is scheduled, it is: The Machine checks the reply against your routines before you see it.
+
 ## When something happens
 
 A routine can also run when a message comes in. Start with "whenever", then what happens, a comma and what to do: "whenever a customer reports a bug, check GitHub for existing reports and prepare a follow-up". Add a condition with "only if": "whenever an invoice comes in, only if it is over 1,000, add it to my sheet".
@@ -213,7 +223,9 @@ It keeps your corrections to the job and leaves out what it sent or posted. A jo
 
 Before you add a suggestion, **Edit** and **Change when** in its ⋯ menu change it like any routine. **Run again** runs it now with its current words, to see newer results, say after a quiet weekend. It only reads, runs once per tap, and its new result replaces the old one.
 
-At most three suggestions wait at a time. After a week of good runs, the routine asks **Turn off the old OpenClaw job?** It only turns off when you tap **Turn it off**, and you can turn it back on in OpenClaw. **Keep it** leaves both running.
+When a to-do's chat made such a job for you before, it is offered under **Suggested** too, with a link to that to-do. **Add** then turns the old job off in the same tap, so nothing runs twice.
+
+At most three other suggestions wait at a time. After a week of good runs, the routine asks **Turn off the old OpenClaw job?** It only turns off when you tap **Turn it off**, and you can turn it back on in OpenClaw. **Keep it** leaves both running.
 
 ## From what you do
 
@@ -234,4 +246,4 @@ It looks at most once a day and brings at most one new suggestion a week, withou
 
 ## Routines and recurring to-dos
 
-A [recurring to-do](recurring.md) reminds you to do something. A routine is work your Machine does by itself and shows you. Use a recurring to-do for "pay the rent on the first", and a routine for "every Friday, tell me which deals went quiet".
+It depends on who does the work each time. You do it: a [recurring to-do](recurring.md) brings it back. Your Machine does it: a routine, also when you still approve what it drafted. Asked in a chat, it picks the right one. Use a recurring to-do for "pay the rent on the first", and a routine for "every Friday, tell me which deals went quiet".

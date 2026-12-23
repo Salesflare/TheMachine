@@ -1,4 +1,4 @@
-"""The owner's own lessons at leaving a Work Fleet (kept_lessons.py, keep_own_lessons): in the sandbox's Work Fleet,
+"""The owner's own lessons at leaving a Work Fleet (machine/learning/kept_lessons.py, keep_own_lessons): in the sandbox's Work Fleet,
 with made-up lessons. Off (the default) a removal does exactly what it did. On, only a lesson that is the owner's own,
 names nothing of the company and that the judge is sure about waits for the owner, cut from everything it came from;
 the company's evidence always goes, and one the owner never looks at goes with the safety copy."""
@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import kept_lessons
+from machine.learning import kept_lessons
 import machine.main as machine_main
 import work_removal
 from machine.export import knowledge
@@ -141,7 +141,9 @@ class Leaving(unittest.TestCase):
         with store.connect() as db:
             tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
                                                "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%\\_search\\_%' ESCAPE '\\' ORDER BY name")]
-            return {t: sorted(repr(tuple(r)) for r in db.execute(f'SELECT * FROM "{t}"')) for t in tables}
+            # events_moved is a random number (machine/stamps.py): only that it is there can be compared
+            kept = {'data_stamps': "SELECT name,CASE name WHEN 'events_moved' THEN 0 ELSE n END FROM data_stamps"}
+            return {t: sorted(repr(tuple(r)) for r in db.execute(kept.get(t, f'SELECT * FROM "{t}"'))) for t in tables}
 
     def test_on_by_default_and_turned_off_a_removal_does_exactly_what_it_did(self):
         def never(page):

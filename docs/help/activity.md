@@ -3,7 +3,7 @@ title: Activity
 area: settings
 summary: One list of everything The Machine did for you, newest first: messages, docs, Fleet answers, learnings, connections and more.
 covers: settings:activity
-code: activity_log.py, dashboard/settings-activity.js
+code: machine/runs/activity_log.py, dashboard/settings-activity.js
 order: 2
 keywords: log, history, audit, what did it do, sent, refused, blocked
 ---

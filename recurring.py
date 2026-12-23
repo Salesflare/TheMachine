@@ -19,6 +19,9 @@ Its way of doing it (method_lines): what a run worked out about how this to-do i
 follows it without being coached again. The run gives it (method on prepare); the to-do's chat shows one quiet line
 with Edit and Undo. It never sends or approves anything: drafts still wait for the owner.
 
+The border with a routine (machine/routines/core.py): who does the work each time. The owner does it (pay, call, water the
+plants): this. The Machine does it (look up, watch, sum up, draft): a routine.
+
 Offers: when a learned note says the owner does something themselves on a rhythm (the small model judges that, not
 the words: terms of a deal, a charge that renews by itself or someone else's duty are no offer), or the owner closed
 the same to-do on a regular rhythm, the dashboard asks once "Make this a recurring to-do?" (offers). Nothing is
@@ -57,7 +60,8 @@ def ensure(db):
     ''')
     have = {r[1] for r in db.execute('PRAGMA table_info(recurring_series)')}
     # its way of doing it (method), the one before the to-do that last changed it (method_prev, for that to-do's Undo)
-    for column in ('method TEXT', 'method_prev TEXT', 'method_card TEXT', 'method_at TEXT', 'method_undone INTEGER NOT NULL DEFAULT 0'):
+    # until: its last day, asked for in a chat (machine/app/routine_chat.py)
+    for column in ('method TEXT', 'method_prev TEXT', 'method_card TEXT', 'method_at TEXT', 'method_undone INTEGER NOT NULL DEFAULT 0', 'until TEXT'):
         if column.split()[0] not in have:
             db.execute('ALTER TABLE recurring_series ADD COLUMN ' + column)
 
@@ -399,10 +403,11 @@ def start(db, card, rule, anchor, text, stamp, work=False):
     return sid
 
 
-def change(db, series, rule, stamp, today):
-    """A new rhythm for a series, from the open occurrence's date on (or, between occurrences, from today)."""
+def change(db, series, rule, stamp, today, first=None):
+    """A new rhythm for a series, from the open occurrence's date on (or, between occurrences, from today). first: the date
+    its words gave ("every Friday"), whose weekday or day it keeps."""
     rule = clean_rule(rule)
-    anchor = dt.date.fromisoformat(series['due'] or today.isoformat())
+    anchor = first or dt.date.fromisoformat(series['due'] or today.isoformat())
     if by_day(rule):  # the first fitting day from there
         anchor = anchor_for(rule, anchor, nth=rule.get('nth'))
     next_due = None if series['current_id'] else next_after(rule, anchor, max(anchor, today - dt.timedelta(days=1))).isoformat()
@@ -413,6 +418,11 @@ def change(db, series, rule, stamp, today):
 def stop(db, series_id, stamp):
     """Stop repeating: the open occurrence stays an ordinary to-do; no next one comes."""
     db.execute('UPDATE recurring_series SET stopped_at=?,next_due=NULL,updated_at=? WHERE id=? AND stopped_at IS NULL', (stamp, stamp, series_id))
+
+
+def set_until(db, series_id, until, stamp):
+    """The last day a next one may come on (a date), or None for no end."""
+    db.execute('UPDATE recurring_series SET until=?,updated_at=? WHERE id=?', (until.isoformat() if until else None, stamp, series_id))
 
 
 def tick(db, today, stamp):
@@ -441,6 +451,9 @@ def tick(db, today, stamp):
             if not moved:
                 continue
             s = db.execute('SELECT * FROM recurring_series WHERE id=?', (s['id'],)).fetchone()
+        if s['next_due'] and s['until'] and s['next_due'] > s['until']:
+            stop(db, s['id'], stamp)
+            continue
         if s['next_due'] and s['next_due'] <= today.isoformat():
             due_now.append(dict(s))
     return due_now
@@ -467,8 +480,10 @@ def annotate(db, cards, today):
             continue
         rule, anchor = json.loads(s['rule']), dt.date.fromisoformat(s['anchor'])
         due = dt.date.fromisoformat(s['due'] or s['anchor'])
+        nxt = next_after(rule, anchor, max(due, today)).isoformat()
         card['repeats'] = {'series': s['id'], 'rule': rule, 'anchor': s['anchor'], 'due': due.isoformat(),
-                           'missed': missed(rule, anchor, due, today), 'next': next_after(rule, anchor, max(due, today)).isoformat()}
+                           'missed': missed(rule, anchor, due, today), 'next': None if s['until'] and nxt > s['until'] else nxt,
+                           **({'until': s['until']} if s['until'] else {})}
 
 
 def prep_lines(db, suggestion_id, limit=2500, today=None):
