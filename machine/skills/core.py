@@ -810,7 +810,7 @@ class Skills:
             row = self.row(db, skill_id)
             current = db.execute('SELECT body FROM skills WHERE id=?', (row['replaces'],)).fetchone() if row['replaces'] else None
         return {'id': row['id'], 'name': row['name'], 'description': row['description'], 'body': row['body'],
-                **({'previous_body': current['body']} if current else {})}
+                **({'previous_body': current['body'], 'changes': changes(current['body'], row['body'])} if current else {})}
 
     def example(self, key='customer-inquiries'):
         found = EXAMPLES.get(key)
@@ -1029,6 +1029,10 @@ class Skills:
                     item['retired'] = True  # learning turned it off: its steps no longer worked
                 if r['imported']:
                     item['imported'] = json.loads(r['imported'])
+                if r['status'] == 'proposed' and r['task']:  # the to-do whose run wrote it, to go and look
+                    todo = db.execute('SELECT id,title FROM suggestions WHERE id=?', (r['task'],)).fetchone()
+                    if todo:
+                        item['todo'] = dict(todo)
                 if r['status'] == 'proposed' and r['replaces']:
                     target = db.execute("SELECT * FROM skills WHERE id=? AND status IN ('on','off')", (r['replaces'],)).fetchone()
                     item['update'] = update_view(r['id'], dict(target), r['body'], r['base_sha']) if target else None

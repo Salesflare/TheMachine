@@ -68,6 +68,8 @@ nav button.active .badge,[data-theme="light"] nav button.active .badge{backgroun
 .notice-card,#needs-you li{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);padding:10px 12px 10px calc(var(--head-text) - 1px);color:var(--text);font-size:var(--fs-md);line-height:1.45}
 .notice-card{margin-bottom:var(--sp-4);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-sm)}
 .notice-card>span,#needs-you li>span{flex:1 1 16em;min-width:0;overflow-wrap:anywhere}
+/* a line that names something of any length: two lines at most; its dot hangs in the padding, so it isn't cut off */
+#needs-you li>span.cut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-left:-15px;padding-left:15px}
 .notice-card .head-link,#needs-you .head-link{flex:none;align-self:center;margin:0;min-height:30px;padding:0 12px;font:inherit;font-size:var(--head-meta);cursor:pointer}
 :is(.limit-banner,.fixed-notice,.offline-bar)>span:first-child::before,#needs-you li>span::before,.stale-note::before{content:"";display:inline-block;width:6px;height:6px;margin:0 9px 0 -15px;border-radius:50%;background:var(--amber);vertical-align:2px}
 @media(max-width:560px){:is(.limit-banner,.fixed-notice,.offline-bar),#needs-you li{padding-left:calc(var(--head-text) + 14px)}}
