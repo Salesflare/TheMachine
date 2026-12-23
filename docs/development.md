@@ -14,6 +14,9 @@ Run the tests with `python3 scripts/test.py` (see [CONTRIBUTING.md](../CONTRIBUT
   Any doubt runs the tests (`scripts/ci_runs.py reuse`). It never counts for main or a release.
 - On our own runners the tests split into at most 12 shards, on GitHub's 4. The repository variable `CI_SHARDS` changes
   the 12.
+- On our own runners the tests' temporary files are in memory (`scripts/ci_memory_tmp.py`): on disk, six shards wait for
+  each other's database writes. More than 1 GB in one job stops it with an error that says so; with less than 4 GB
+  free on the server when a job starts, its files go on disk.
 - "Try tests on a branch" (`try.yml`) uses the shared slots. Its `any_slot` option also takes the ones kept for merges
   and releases: only for when none of those waits, as at night.
 - On a push to main, the active run finishes and GitHub keeps just the newest push pending. That run tests all

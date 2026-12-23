@@ -375,15 +375,8 @@ jobs:
           THE_MACHINE_TEST_MAX_FAILURES: ${{ (github.event_name == 'pull_request' || github.event_name == 'merge_group') && '5' || '' }}
           # this shard's files, longest first (the plan job)
           FILES: ${{ fromJSON(needs.plan.outputs.files)[matrix.shard] }}
-        run: |
-          # On our runners the tests' temporary files go in memory: thousands of small databases, each flushed to disk at
-          # every commit, kept six shards waiting for one disk while half the processors were free. A few hundred MB at
-          # most; the slot's wipe after each job empties /dev/shm too.
-          if [ "$RUNNER_ENVIRONMENT" = self-hosted ] && [ -w /dev/shm ]; then
-            TMPDIR=$(mktemp -d /dev/shm/tests.XXXXXX); export TMPDIR
-            trap 'rm -rf "$TMPDIR"' EXIT
-          fi
-          python3 scripts/test.py --in-order $FILES
+        # On our runners the tests' temporary files go in memory, with a limit (scripts/ci_memory_tmp.py): the disk was the slow part
+        run: ${{ runner.environment == 'self-hosted' && 'python3 scripts/ci_memory_tmp.py' || '' }} python3 scripts/test.py --in-order $FILES
       - name: Keep this shard's part of the test-impact map
         id: impact
         if: always() && env.THE_MACHINE_IMPACT_DIR != ''
