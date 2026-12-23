@@ -28,8 +28,8 @@ const ANSWER='Kim said the pilot moves to March, and Lee confirmed the budget st
 const PART='Kim said the pilot moves to March.',OLDER={answer:'The price is 40 a seat, Kim wrote in 2025.',sources:[{id:45,kind:'gmail.message',title:'Pilot price',from:'Kim Vale',at:ago(400)}]};
 const MEMORY=[{type:'promise',id:7,title:'send the new pilot plan',from:'Kim Vale',at:ago(2),state:'open'},{type:'fact',id:3,title:'Initech renews for eight seats in January.',from:'',at:ago(9)},
  {type:'person',id:'p1',title:'Kim Vale',from:'',at:''},{type:'meeting',id:44,kind:'meeting.notes',title:'Pilot review',from:'',at:ago(4)}];
-let asks,mode,release,examples,rest,turns;
-const reset=()=>{asks=[];mode='answer';release=null;examples=[];rest=null;turns=[]};reset();
+let asks,mode,release,examples,rest,turns,roles;
+const reset=()=>{asks=[];mode='answer';release=null;examples=[];rest=null;turns=[];roles=[]};reset();
 const LAST={from:'2026-10-26',to:'2026-11-01'};
 const state=()=>({suggestions:[{id:id(1),title:'Send Kim the pilot plan',body:'',status:'pending',scope:'work',created_at:ago(0),event_ids:[41],people:[{id:'p1',name:'Kim Vale'}]}],promises:[],suggestion_counts:{},
  decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},model_status:{model:'acme/lm-2'}});
@@ -38,16 +38,19 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(Object.hasOwn(assets,url.pathname)){res.setHeader('Content-Type',assetType[url.pathname.split('.').at(-1)]||'image/png');res.end(await readFile(assets[url.pathname]));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.has('q')?{found:[]}:{counts:{}}));return}
- if(url.pathname==='/api/events'){turns.push([url.searchParams.get('turn'),url.searchParams.get('words'),url.searchParams.get('q')]);res.end(JSON.stringify(MSGS));return}
+ if(url.pathname==='/api/events'){turns.push([url.searchParams.get('turn'),url.searchParams.get('words'),url.searchParams.get('q')]);res.end(JSON.stringify(/weak/.test(url.searchParams.get('q'))?[{...MSGS[0],weak:true},MSGS[1]]:MSGS));return}
  if(url.pathname==='/api/originals'){const m=MSGS.find(x=>String(x.id)===url.searchParams.get('event'));
   res.end(JSON.stringify({originals:m?[{event_id:m.id,kind:'email',from:m.metadata.from,occurred_at:m.occurred_at,subject:m.title,body:m.body}]:[]}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');
   if(r.action==='search_ask_examples'){examples.push(r.args);
    res.end(JSON.stringify({people:r.args.people.includes('p1')?[{id:'p1',name:'Kim Vale',...LAST}]:[]}));return}
+  if(r.action==='graph_role'){roles.push(r.args);res.end('{}');return}
   if(r.action==='search_ask'&&r.args.more){res.end(JSON.stringify(await rest));return}
   if(r.action==='search_ask'){asks.push(r.args);
    if(mode==='looking'){res.end(JSON.stringify({looking:true,more:'aa11'}));return}
    if(mode==='part'){res.end(JSON.stringify({answer:PART,sources:[{id:41,kind:'gmail.message',title:'Pilot timing',from:'Kim Vale',at:MSGS[0].occurred_at}],more:'bb22'}));return}
+   if(mode==='who'){res.end(JSON.stringify(roles.length?{answer:'Otto comes on Thursday at 8.',sources:[{id:41,kind:'gmail.message',title:'Leak',from:'Otto Finn',at:MSGS[0].occurred_at}],messages:[]}
+    :{answer:'I don’t know yet who that is.',sources:[],messages:[],who:{ask:'Who is your plumber?',as:'plumber',people:[{id:'p7',name:'Otto Finn',role:'plumber'},{id:'p8',name:'Lee Park',role:'Friend, plumber'}]}}));return}
    if(release)await release;
    const q=r.args.query;
    res.end(JSON.stringify(mode==='off'?{off:true}:mode==='error'?{error:true}:/^(what|did|how|wat)\b/i.test(q)?{answer:ANSWER,sources:[
@@ -169,6 +172,19 @@ try{
    go(OLDER);await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,OLDER.answer);assert.equal((await labels(page))[0],'Pilot price');
    rest=Promise.resolve({none:true});await page.locator('#pal-q').fill('what does the plane cost');
    await page.locator('#pal-answer',{hasText:'Nothing found.'}).waitFor();await page.keyboard.press('Escape')}
+  // A message that hardly has to do with a sentence (weak) is not listed, also when it turns out to be no question; when nothing can judge it, it is
+  for(const [m,q,want] of [['answer','the weak pilot notes again',['#pilot']],['error','the weak pilot notes once more',['#pilot','Pilot timing']]]){mode=m;await palOpenNow(page,1440);await page.locator('#pal-q').fill(q);
+   await settled(()=>asks.at(-1)?.query===q,true,'asked '+q);
+   await page.waitForFunction(want=>{const xs=[...document.querySelectorAll('#pal-list .pal-item')].map(x=>x.textContent);return ['#pilot','Pilot timing'].every(l=>xs.some(x=>x.startsWith(l))===want.includes(l))},want);await page.keyboard.press('Escape')}
+  // Nobody is known as that: the likely people to pick from, never picked by an Enter meant for the question; a pick is kept and asked again
+  {mode='who';await palOpenNow(page,1440);await page.locator('#pal-q').fill('when does my plumber come?');
+   await page.locator('.pal-group',{hasText:'Who is your plumber?'}).waitFor();
+   assert.ok(!/^(Otto|Lee)/.test(await page.locator('#pal-list [aria-selected="true"]').textContent()),'nobody is preselected');
+   assert.equal(await page.locator('#pal-list .pal-item',{hasText:'Lee Park'}).locator('small').textContent(),'Set as plumber');
+   assert.equal(await page.locator('.pal-who .pal-label').first().evaluate(x=>getComputedStyle(x).color),await page.locator('#pal-answer').evaluate(x=>getComputedStyle(x).color),'the names read as clearly as the answer');
+   await page.locator('#pal-list .pal-item',{hasText:'Otto Finn'}).click();
+   await page.waitForFunction(()=>document.querySelector('#pal-answer')?.textContent==='Otto comes on Thursday at 8.');
+   assert.deepEqual(roles,[{node_id:'p7',role:'plumber'}]);assert.ok(!(await groups(page)).includes('Who is your plumber?'));await page.keyboard.press('Escape')}
   // Part of it here: that stays as it is while the mailboxes are searched, and after, when they add nothing
   {let go;rest=new Promise(r=>go=r);mode='part';await palOpenNow(page,1440);await page.locator('#pal-q').fill('what did kim say on price');
    await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,PART);await page.locator('.pal-on').waitFor();
@@ -222,6 +238,10 @@ try{
    if(m==='part')await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,PART);
    const over=await page.locator('.pal-answer').evaluateAll((xs,w)=>xs.filter(x=>{const b=x.getBoundingClientRect();return b.left<0||b.right>w}).length,w);assert.equal(over,0,'fits '+w);
    if(shots)await page.screenshot({path:`${shots}/search-${m}-${w}-${colorScheme}.png`})}
+  mode='who';await page.locator('#pal-q').fill('when does my plumber come?');await page.locator('#pal-list .pal-item',{hasText:'Otto Finn'}).waitFor();
+  await page.waitForFunction(()=>document.querySelector('#pal-answer')?.textContent==='I don’t know yet who that is.');
+  {const over=await page.locator('#pal-list .pal-item').evaluateAll((xs,w)=>xs.filter(x=>{const b=x.getBoundingClientRect();return b.left<0||b.right>w}).length,w);assert.equal(over,0,'the people fit '+w)}
+  if(shots)await page.screenshot({path:`${shots}/search-who-${w}-${colorScheme}.png`});
   mode='memory';await page.locator('#pal-q').fill('what is open with kim?');
   await page.locator('#pal-list .pal-item',{hasText:'Meeting notes'}).waitFor();
   {const over=await page.locator('#pal-list .pal-item').evaluateAll((xs,w)=>xs.filter(x=>{const b=x.getBoundingClientRect();return b.left<0||b.right>w}).length,w);assert.equal(over,0,'its rows fit '+w)}
