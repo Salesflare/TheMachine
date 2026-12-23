@@ -51,7 +51,7 @@ import message_seal
 import models
 import onboarding
 from machine.engine import release as engine_release
-from machine.setup import nightly, openclaw_pin
+from machine.setup import bytecode, nightly, openclaw_pin
 from machine.setup.nightly import health
 import service
 from machine.setup import steps as setup_steps
@@ -1115,9 +1115,6 @@ def node_packages_current(root=ROOT):
         return False
 
 
-BESIDE_SECONDS = 60  # compiling beside the running service (precompile): a second or so for what one release changed
-
-
 def install_node_packages(node, root=ROOT):
     """The pinned Node packages beside the app (package-lock.json: the Gateway's official client for card chat).
     npm ci only when they don't match the lock, with no install scripts. Not fatal: without them only the card
@@ -1134,17 +1131,7 @@ def install_node_packages(node, root=ROOT):
 
 
 def precompile(facts, beside=False):
-    """The app's bytecode, so the service's first start reads it instead of compiling every module (about 6 of its
-    9 seconds on a busy machine). Not fatal: the service compiles what is missing itself. With the Python the service
-    runs on and in the folder it runs from (install_unit). beside: an update, while the version before still answers:
-    one core at a low priority, and only so long (BESIDE_SECONDS); what it got done counts."""
-    python = facts.get('python') or service.python()
-    skip = '^' + re.escape(str(ROOT)) + r'/(.*/)?(tests|evals|sandbox|node_modules|\.git|\.venvs?)/'  # below the app only: it may itself live in a folder named so
-    first, jobs, limit = (['nice', '-n', '10'], '1', BESIDE_SECONDS) if beside else ([], '0', 300)
-    result = run([*first, python, '-m', 'compileall', '-q', '-j', jobs, '-x', skip, str(ROOT)], timeout=limit)
-    if beside and result.returncode:
-        say('  note: not everything was compiled ahead; the service does the rest as it starts')
-    return result.returncode == 0
+    return bytecode.compile_app(run, say, facts.get('python') or service.python(), ROOT, beside)
 
 
 def prepare(facts, paths, fresh, start, skip_plugin, bytecode=False, unattended=False):

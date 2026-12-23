@@ -1709,7 +1709,7 @@ exit 0
             self.assertEqual(installer.main(['--non-interactive']), 0)
         (command, limit), started = order
         self.assertEqual(started, 'start')
-        self.assertEqual((command[:3], limit), (['nice', '-n', '10'], installer.BESIDE_SECONDS))
+        self.assertEqual((command[:3], limit), (['nice', '-n', '10'], installer.bytecode.BESIDE_SECONDS))
         self.assertLessEqual(limit, 60)
         self.assertEqual((command[3], command[command.index('-j') + 1], command[-1]), (installer.service.python(), '1', str(ROOT)))
         order.clear()
