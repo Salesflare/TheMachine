@@ -43,7 +43,7 @@ Nada no seu celular. Ela só lê as notificações e, depois que você autorizar
 
 As notificações começam a chegar assim que aparecem. Se o celular estiver off-line, o app as guarda e envia depois. O cartão usa o modelo do celular como nome e mostra Aguardando o celular até o primeiro envio.
 
-Se você tiver um relógio Wear OS pareado com o mesmo celular Android, instale The Machine também no relógio para gravar mensagens de voz, acessar suas tarefas e registrar notas de reunião. Veja [App da The Machine para Wear OS](wear-os.md).
+Se você tiver um relógio Wear OS pareado com o mesmo celular Android, instale The Machine também no relógio para gravar mensagens de voz, acessar suas tarefas e registrar notas de reunião. Veja [App para Wear OS](wear-os.md).
 
 ### Ou pelo app OpenClaw
 
