@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+os.environ['HOME'] = os.environ['OPENCLAW_WORKSPACE'] = tempfile.mkdtemp(prefix='routine-requests-')  # never this computer's own
 spec = importlib.util.spec_from_file_location('preparation_inline_run', HERE.parent / 'preparation-inline/run.py')
 pi = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pi)
