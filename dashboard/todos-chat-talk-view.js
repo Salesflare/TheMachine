@@ -1,6 +1,6 @@
 // A lazy part (dashboard_parts.LAZY 'talk'): what draws a Talk session (its bar and Talk's view). A session only runs
 // once 'talk' is in (todos-chat-talk-live.js), so todos-chat-talk.js calls these only while one is open.
-function talkDraftHtml(s){const a=s.status==='prepared'?(s.next_actions||[]).find(a=>a.revision&&(SENDS.includes(a.kind)&&a.body||a.kind==='doc_write')):null;if(!a)return '';
+function talkDraftHtml(s){const a=s.status==='prepared'?(s.next_actions||[]).find(a=>a.revision&&a.state?.status!=='sent'&&(SENDS.includes(a.kind)&&a.body||a.kind==='doc_write')):null;if(!a)return '';
  if(a.kind==='doc_write')return html`<div class="chat-draft current"><span hidden data-smart="${a.revision}"></span><div class="chat-draft-head"><span>${docHead(a)}</span></div><div class="chat-clamp dw">${docWriteHtml(a)}</div></div>`;
  const to=a.to_name||(Array.isArray(a.to)?a.to.join(', '):a.to||''),mail=a.kind==='email';
  return html`<div class="chat-draft current"><span hidden data-smart="${a.revision}"></span>${to?html`<div class="chat-draft-head"><span>${t('To: {}',to)}</span></div>`:''}${a.subject&&!a.reply&&!/^re:/i.test(a.subject)?html`<div class="chat-draft-subject">${a.subject}</div>`:''}<div class="chat-clamp${mail?html` mail-text`:''}">${mail?mailHtml(a.body):chatMarkdown(a.body)}</div></div>`}
@@ -8,13 +8,16 @@ function talkDraftHtml(s){const a=s.status==='prepared'?(s.next_actions||[]).fin
 function talkSentHtml(v,s){const sent=(s.next_actions||[]).find(a=>a.state?.status==='sent'),d=v?.done?.[s.id]||(sent?{state:'sent',at:sent.state.sent_at,to:sent.to_name||(Array.isArray(sent.to)?sent.to.join(', '):sent.to||'')}:null);if(!d)return '';
  if(d.state==='sent'){const time=d.at?fmtHM(d.at):'';return html`<p class="talk-about-sent" role="status">${d.to&&time?t('Sent to {} · {}',d.to,time):time?t('Sent at {}',time):d.to?t('Sent to {}',d.to):t('Sent')}</p>`}
  return html`<p class="talk-about-sent failed" role="alert">${t('Didn’t go out.')}${d.why?' '+d.why:''}</p>`}
+// The to-do's own button for its next step, as on the to-do: what the voice can't do is one tap away
+function talkStepHtml(s){const a=s.status==='prepared'?taskActions(s).find(a=>a.revision&&a.kind!=='open'&&!sendBusy(a.state)&&a.state?.status!=='done'&&(a.kind!=='handoff'||canHandoff(s))):null;if(!a)return '';
+ return html`<div class="talk-about-step">${a.kind==='handoff'?html`<button type="button" class="primary" data-fleet-handoff="${s.id}">${a.label||t('Hand off')}</button>`:html`<button type="button" class="primary" data-id="${s.id}" data-smart="${a.revision}">${sendLabel(a)||t(a.kind==='prepare'?'Prepare next step':'Review and send')}</button>`}</div>`}
 function talkViewPaint(){const sec=$('#talk-view');if(!sec||sec.hidden)return;const v=talk,live=!!v?.main;
  if(!sec.firstElementChild)setHTML(sec,html`<div class="talk-head"><h2></h2></div><div class="talk-about-slot"></div><div class="chat-log talk-log" aria-live="polite"></div><div class="talk-foot"><div class="talk-again"></div></div>`);
  sec.querySelector('h2').textContent=t('Talk');
  // Ended: where the bar was, "Talk ended." and Start again
  const again=live?'':html`<p class="talk-mark">${t('Talk ended.')}</p>${talkOk()?html`<button type="button" class="talk-again-btn" data-talk-main>${t('Start again')}</button>`:''}`,ag=sec.querySelector('.talk-again');if(ag.innerHTML!==String(again))setHTML(ag,again);ag.hidden=live;
  const s=live&&v.sid?state.suggestions?.find(x=>x.id===v.sid)||(v.done?.[v.sid]?{id:v.sid,title:v.done[v.sid].title}:v.title?.id===v.sid?v.title:null):null;
- const about=s?html`<div class="talk-about" data-about="${s.id}"><div class="talk-about-top"><span>${t('Talking about')}</span><a href="#chat=${s.id}">${t('Open the chat')}</a></div><h3 translate="no">${s.title}</h3>${talkSentHtml(v,s)||talkDraftHtml(s)}</div>`:'';
+ const about=s?html`<div class="talk-about" data-about="${s.id}"><div class="talk-about-top"><span>${t('Talking about')}</span><a href="#chat=${s.id}">${t('Open the chat')}</a></div><h3 translate="no">${s.title}</h3>${talkSentHtml(v,s)}${v.done?.[s.id]?.state==='sent'&&(s.next_actions||[]).filter(a=>SENDS.includes(a.kind)).length<2?'':html`${talkDraftHtml(s)}${talkStepHtml(s)}`}</div>`:'';
  // At the end of the transcript, it stays there when the card changes (a draft that became "Sent to…" is much shorter)
  const slot=sec.querySelector('.talk-about-slot'),log=sec.querySelector('.talk-log');
  // The newest line stays in view as lines come and the card changes, unless the owner scrolled up to read back
@@ -38,7 +41,7 @@ async function talkSentWatch(v,x){if(x.watching)return;x.watching=true;
   if(out.every(o=>TALK_SETTLED.includes(o.state))){x.results=out;x.settledAt=Date.now();
    for(const [k,i] of x.items.entries())(v.done||={})[i.suggestion_id]={...out[k],title:String(state.suggestions?.find(s=>s.id===i.suggestion_id)?.title||v.done?.[i.suggestion_id]?.title||'')};
    const bad=out.filter(o=>o.state!=='sent'),what=x.items.map(i=>i.to).filter(Boolean).join(', ')||'the draft';
-   const note=(bad.length?v.notes.not_sent:v.notes.sent)||'';   // the voice's words come from the Machine (talk_live.py)
+   const note=(bad.length?v.notes.not_sent:x.items.every(i=>SENDS.includes(i.kind))&&v.notes.sent||v.notes.did||v.notes.sent)||'';   // the voice's words come from the Machine (talk_live.py)
    if(note)talkTell(v,note.replace('{what}',what).replace('{at}',out[0].time||'').replace('{why}',bad.map(o=>o.why||o.say||'').join(' ').trim()));
    talkPaint();talkViewPaint();refresh().catch(()=>{});if(chatOpen())chatPoll();return}
   await new Promise(ok=>setTimeout(ok,n<10?1000:3000))}

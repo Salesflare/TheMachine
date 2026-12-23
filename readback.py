@@ -542,6 +542,17 @@ def missing(draft, said):
     return list(dict.fromkeys(out))
 
 
+def facts(wanted, said):
+    """What the voice left out of a step it told in its own words (Assistant.talk_facts: title, days as numbers, people),
+    in plain words. A title counts when half of its words were said; every day number and every name must be."""
+    got, out = tokens(said), []
+    words = [w for w in compared(wanted.get('title'), True) if w not in FUNCTION and not w.startswith('#')]
+    if words and sum(w in got for w in words) * 2 < len(words):
+        out.append('what it is: %s' % wanted['title'])
+    out += ['the number %d' % n for n in wanted.get('days') or () if not _said_numbers(got)['#%d' % n]]
+    return out + ['who is in it: %s' % p for p in wanted.get('people') or () if _person(p, got, set(), False) is None]
+
+
 def stretches(drafts, said, question=None):
     """The voice's words split per draft, for several read in one turn, in the order they were handed: each runs from
     where the one before ended to where its own text (or subject) was read; the last runs to the confirm question,

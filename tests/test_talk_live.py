@@ -342,7 +342,7 @@ class Tools(unittest.TestCase):
     def test_reading_tools_the_chat_and_a_confirmed_send(self):
         names = [tool['name'] for tool in t.TOOLS]
         self.assertEqual(names, ['todo_details', 'find_todos', 'ask_chat', 'create_todo', 'todo_action', 'undo_last_action', 'read_draft', 'ask_to_send', 'send_answer',
-                                 'send_status', 'undo_send', 'report_bug', 'pick_items', 'end_talk'])
+                                 'send_status', 'undo_send', 'do_it', 'report_bug', 'pick_items', 'end_talk'])
         self.assertIn('never sends', [tool for tool in t.TOOLS if tool['name'] == 'ask_chat'][0]['description'])
         self.assertIn('a clear yes to your confirm question', t.ASK_NOTE)
 
@@ -1311,8 +1311,8 @@ class Api(unittest.TestCase):
             sent = self.act('talk_send', {'id': talk_id})
             self.assertEqual((sent['status'], sent['missing']), (status, ['the Bcc audit@example.net']))
         self.assertIn('It’s on the screen for you to check and send.', sent['say'])
-        self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'}),
-                         {'error': 'This draft was read out twice without all of it. The owner reviews it on the screen.'})
+        self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})['error'],
+                         'This draft was read out twice without all of it. The owner reviews it on the screen.')
         self.assertEqual(self.jobs(), [])
         # Seen on screen in full, it goes by voice again (only asked)
         self.act('draft_seen', {'suggestion_id': SID, 'revision': 'r1', 'to': ['dana@example.com'], 'subject': 'Re: Offsite', 'body': self.DRAFT['body']})
@@ -1327,8 +1327,8 @@ class Api(unittest.TestCase):
         body = 'Hi Dana, ' + 'the plan stays as agreed. ' * 170 + 'PS: we cancel the contract.'
         self.ready_draft(body=body)
         talk_id = self.act('talk_start', {'suggestion_id': SID})['id']
-        self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'}),
-                         {'error': 'This draft is too long to read aloud. The owner reviews it on the screen.'})
+        self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})['error'],
+                         'This draft is too long to read aloud. The owner reviews it on the screen.')
         self.ready_draft(to=['p%d@example.com' % n for n in range(15)], cc=['c%d@example.com' % n for n in range(6)], to_name='')
         self.assertIn('too many people', self.act('talk_ask_send', {'id': talk_id, 'revision': 'r1'})['error'])
         self.assertEqual(self.jobs(), [])
@@ -1627,6 +1627,7 @@ class Api(unittest.TestCase):
             self.act('talk_line', {'id': 'nope', 'role': 'user', 'text': 'Hi'})
 
     def test_the_tools_only_read(self):
+        self.ready_draft()
         talk_id = self.act('talk_start', {'suggestion_id': SID})['id']
         with patch.object(a.App, 'card_chat', return_value={'items': [
                 {'kind': 'source', 'from': 'Dana', 'text': 'Does Thursday work for the offsite?'},
@@ -1634,7 +1635,7 @@ class Api(unittest.TestCase):
             details = self.act('talk_tool', {'id': talk_id, 'name': 'todo_details', 'args': {}})['output']
         self.assertEqual(details['title'], 'Reply to Dana about the offsite')
         self.assertEqual(details['messages'][0], {'from': 'Dana', 'text': 'Does Thursday work for the offsite?'})
-        self.assertEqual(details['drafts'], [{'kind': 'email', 'to': 'dana@example.com', 'subject': 'Offsite'}])   # read_draft reads it
+        self.assertEqual(details['drafts'], [{'kind': 'email', 'to': ['dana@example.com'], 'subject': 'Re: Offsite'}])   # read_draft reads it
         self.assertIn('read_draft', details['draft_note'])
         found = self.act('talk_tool', {'id': talk_id, 'name': 'find_todos', 'args': {'words': 'offsite venue'}})['output']
         self.assertEqual([x['title'] for x in found['todos']], ['Book the offsite venue'])
@@ -1795,13 +1796,13 @@ class Picks(unittest.TestCase):
         self.assertEqual(question, 'Mark as spam: Sender 0. Not spam: 9 of them, which stay. Save these picks?')
 
     def test_a_step_talk_cant_do_says_it_needs_the_screen(self):
-        with self.store.connect() as db:   # a draft with a choice of who it goes to: picked on the screen
+        with self.store.connect() as db:   # a draft with a choice of who it goes to: said by voice
             db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?",
-                       (json.dumps({**Api.DRAFT, 'to_options': [['dana@example.com'], ['team@example.com']]}), SID))
+                       (json.dumps({**Api.DRAFT, 'to_options': ['dana@example.com', 'team@example.com']}), SID))
         self.act('talk_focus', {'id': self.talk_id, 'suggestion_id': SID})
         details = self.tool('todo_details')
-        self.assertEqual(details['screen'], 'its button Reply to Dana')
-        self.assertIn('Its next step needs the screen: its button Reply to Dana.', details['screen_note'])
+        self.assertNotIn('screen', details)
+        self.assertEqual(details['steps'][0]['choose_who'], ['dana@example.com', 'team@example.com'])
         self.assertIn('error', self.tool('pick_items', picks=[{'item': 0, 'pick': 'go'}]))
         Api.ready_draft(self)   # a draft Talk can send: no screen
         self.assertNotIn('screen', self.tool('todo_details'))
@@ -1812,9 +1813,8 @@ class Picks(unittest.TestCase):
         self.assertEqual(step({'result_files': [{'name': 'draft.md'}]}, 'prepared', 'The draft is ready.'), 'copying the draft to send it yourself')
         self.assertEqual(step({'result_files': [{'name': 'report.pdf'}]}, 'prepared', 'The draft is ready.'), '')
         self.assertEqual(step({'next_actions': [{'kind': 'prepare'}, {'kind': 'open'}]}), '')   # Do it works by voice
-        # prepared, with only Prepare next step left: Do it can't start it (talkDoIt), unless its result only answered
-        self.assertEqual(step({'next_actions': [{'kind': 'prepare', 'label': 'Draft shorter'}]}, 'prepared'), 'its button Draft shorter')
-        self.assertEqual(t.screen_step({'next_actions': [{'kind': 'prepare'}]}, 'prepared', '', False, runs=t.answered('{"state": "answered"}')), '')
+        self.assertEqual(step({'next_actions': [{'kind': 'prepare', 'label': 'Compare prices'}]}, 'prepared'), '')   # do_it, prepared or not
+        self.assertEqual(step({'next_actions': [{'kind': 'merge', 'label': 'Merge fix'}]}), 'its button Merge fix')
         self.assertEqual(step({'next_actions': [{'kind': 'merge', 'label': 'Merge fix', 'state': {'status': 'sent'}}]}), '')  # done already
         self.assertEqual(step({'next_actions': [{'kind': 'email'}]}, draft=True), '')
 
