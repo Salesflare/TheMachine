@@ -73,6 +73,32 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
             walked = float('-inf')  # and these match already
 
 
+def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=False):
+    """The ids of the first `limit` messages of these kinds, newest first or oldest first, by time alone (after: from
+    then on, before: until then). The same walk, from either end. A kind these accounts hardly have: after WALKED
+    messages one query finds the rest, which reads them all."""
+    way, past = ('ASC', '>') if oldest else ('DESC', '<')
+    bounds = (' AND occurred_at>=?' if after else '') + (' AND occurred_at<?' if before else '')
+    args = [v for v in (after, before) if v]
+    walks = [db.execute(f'SELECT occurred_at,id FROM events WHERE account_id=?{bounds} ORDER BY occurred_at {way},id {way}', (a, *args))
+             for a in dict.fromkeys(accounts)]
+    walk = heapq.merge(*(map(tuple, w) for w in walks), reverse=not oldest)
+    held = 'deleted=0 AND kind IN (SELECT value FROM json_each(?))'
+    wanted, found, walked, size = json.dumps(list(kinds)), [], 0, STRETCH
+    while len(found) < limit and (stretch := list(itertools.islice(walk, size))):
+        ids = [i for _, i in stretch]
+        keep = {r[0] for r in db.execute(f'SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND {held}', (json.dumps(ids), wanted))}
+        found += [i for i in ids if i in keep]
+        size, walked = min(size * 2, STRETCH_MOST), walked + len(ids)
+        if len(found) < limit and walked >= WALKED:
+            found += [r[0] for r in db.execute(
+                f'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND {held}{bounds} '
+                f'AND occurred_at{past}=? AND (occurred_at,id){past}(?,?) '
+                f'ORDER BY occurred_at {way},id {way} LIMIT ?', (json.dumps(list(accounts)), wanted, *args, stretch[-1][0], *stretch[-1], limit - len(found)))]
+            break
+    return found[:limit]
+
+
 def _matching(db, match, ids):
     """Which of these messages match, by asking the word index about the stretches of ids they lie in."""
     found, start, last = set(), None, None
