@@ -1987,7 +1987,8 @@ def card_people(db, event_ids, limit=3, first=None, unlinked=False, card=None, r
     if card:
         rows = lead.evidence(db, ids[:lead.EVIDENCE]) if rows is None else rows
         apart, _, main = lead.about(db, ids, found, card, rows)
-        found = [r for r in found if r['direct'] and r['id'] not in apart]
+        title = lead.words(card)[0]  # on copy only: when the title names them in full
+        found = [r for r in found if r['id'] not in apart and (r['direct'] or lead.in_full(r['name'], title))]
         if main is not None:
             ids, first = [main, *(i for i in ids if i != main)], rows[main]
             known = any(r['event_id'] == main for r in found) or lead.card_lead(db, main, first)

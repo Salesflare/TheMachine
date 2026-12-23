@@ -111,7 +111,7 @@ class About(Base):
 
     def test_two_people_really_meant_both_stay(self):
         ids = self.seen(tg.mail(2, 'Lena Ortiz <lena@client.example>', 'sam@acme.com'), tg.mail(1, 'Marco Bell <marco@other.example>', 'sam@acme.com'),
-                        tg.mail(1, 'Cy Moss <cy@third.example>', 'sam@acme.com'))
+                        call(0, ('Cy Moss', 'cy@third.example')))
         self.assertEqual(self.names('Send Lena and Marco the deck', 'Both asked for it.', ids), ['Lena Ortiz', 'Marco Bell'])
 
     def test_whoever_wrote_their_own_message_stays_without_being_named(self):
@@ -144,7 +144,7 @@ class About(Base):
     def test_a_meetings_own_to_do_keeps_its_guest(self):
         ids = self.seen(call(0, BEN), tg.mail(1, 'Lena Ortiz <lena@client.example>', 'sam@acme.com'))
         self.assertEqual(self.names('Prepare the slides for the weekly call', 'It is today.', ids[:1]), ['Ben Colley'])
-        self.assertEqual(self.names('Prepare the call with Ben', 'It is today.', ids), ['Ben Colley'])
+        self.assertEqual(self.names('Prepare the call with Ben', 'It is today.', ids), ['Ben Colley', 'Lena Ortiz'])  # she wrote on it
         self.assertEqual(self.names('Send Ben the agenda', 'Lena asked for it.', ids[::-1]), ['Lena Ortiz', 'Ben Colley'])
 
     def test_two_with_one_first_name_need_the_full_one(self):

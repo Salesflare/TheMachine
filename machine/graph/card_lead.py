@@ -35,8 +35,9 @@ def lead_identifiers(kind, m):
     it went to. Others on it (cc, the rest of a thread or meeting) are not its sender."""
     m = relayed(kind, m)
     if kind == phone_chats.KIND:
-        who = phone_chats.identifier(m.get(phone_chats.KEY))
-        return [who] if who else []
+        c = m.get(phone_chats.KEY) or {}
+        names = [c['maybe'], c['chat']] if c.get('maybe') else [c.get('name') or '']  # one message can't tell which: the one the Graph has
+        return [who for n in names if (who := phone_chats.identifier({**c, 'name': n}))]
     if kind == 'gmail.message' or (m.get('from') and '@' in str(m.get('from'))):
         own = 'SENT' in (m.get('labels') or ()) or m.get('from_me') is True
         return ['email:' + a for _, a in addresses(m.get('to'))] if own else ['email:' + a for _, a in addresses(m.get('from'))[:1]]
