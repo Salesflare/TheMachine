@@ -75,6 +75,10 @@ async function gptHear(v){if(talk!==v){clearInterval(v.ear);v.ac?.close().catch(
   if(v.micOn>1){if(now-(v.micAt||0)>500&&(gptSounds(v)||gptUnheard(v)))v.overAt=now;v.micAt=now}}
  else v.micOn=0;
  if(gptVoiced(v,gap)){v.saidAt=now;if(v.voiced>=175&&!v.hush&&gptSounds(v))v.hush='low'}
+ // How often and how long, for the log (talk_end): numbers only
+ const q=v.quiet||={dips:0,dip_ms:0,stopped:0,silences:0,silent_ms:0};
+ if(v.hush!==v.hushed){if(v.hush==='low')q.dips++;if(v.hush==='off'){q.silences++;if(v.hushed==='low')q.stopped++}v.hushed=v.hush}
+ if(v.hush&&v.sounds)q[v.hush==='low'?'dip_ms':'silent_ms']+=gap;
  const to=v.hush==='low'?.55:1,vol=v.audio.volume;if(vol!==to)v.audio.volume=vol>to?Math.max(to,vol-.15):Math.min(to,vol+.15);
  if(v.hush==='low'&&now-v.saidAt>500||v.hush==='off'&&v.fresh&&(now-v.soundAt>300||now-v.fresh>2500))gptLoud(v)}
 // A line is whole: kept like the Realtime voice's (talkLine), with when it was said. A noise or another language isn't

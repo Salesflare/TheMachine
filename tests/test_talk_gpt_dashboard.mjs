@@ -176,6 +176,8 @@ try{
   assert.equal((await sent('response.create')).length,creates);
   await page.waitForFunction(()=>window.__dc.sent.at(-1).type==='session.close'&&window.__dc.readyState==='closed',null,{timeout:8000});
   await until(()=>actions.some(a=>a.action==='talk_end'));
+  const counts=actions.find(a=>a.action==='talk_end').args.quiet;assert.deepEqual(Object.keys(counts),['dips','dip_ms','stopped','silences','silent_ms']);
+  assert.ok(Object.values(counts).every(n=>Number.isInteger(n)&&n>0)&&counts.stopped<counts.dips,JSON.stringify(counts));
 
   // It can't start: the Realtime session instead, without a word about it
   fallback=true;await open();await page.waitForFunction(()=>window.__dc.sent[0]?.type==='session.update');await live();fallback=false;

@@ -121,6 +121,9 @@ event for "someone started to speak". So the page quiets the voice itself (`gptH
 - The connection's level still decides what was said over the question (`v.overAt`): there a noise too many only means it is
   asked again. A page too slow to read it often enough doesn't guess (`v.blind`): what is said within 2.5 seconds of the
   voice's last sound counts as over it (`gptOver`).
+- When the conversation ends, one log line says how that went, in numbers only: `talk live quiet dips=4 dip_ms=2100 stopped=3
+  silences=3 silent_ms=1900`. `stopped` is how many dips ended in silence, because words came. Many more dips than that in a
+  conversation nobody talked over means noise still turns the voice down.
 
 **Sound without words.** Now and then the voice makes speech-like sound that is no language and never shows up in its
 text. In 11 minutes of calls that kept their sound it happened once: 1.9 seconds, in Dutch with Marin, before the backend was
