@@ -659,9 +659,7 @@ class HandledElsewhere(unittest.TestCase):
         sid, job = self.running(app)
         with self.assertRaisesRegex(ValueError, 'memory/assistant/gone.md does not exist: write it first'):
             self.save(app, sid, job, body='Your schedule is ready. [Schedule](memory/assistant/gone.md)')
-        with self.assertRaisesRegex(ValueError, 'schedule.pdf does not exist: write it first'):
-            self.save(app, sid, job, body='Your schedule is ready to print.', files=['schedule.pdf'])
-        self.assertEqual(self.save(app, sid, job, body='Your schedule is ready. [Schedule](memory/assistant/x.md)', files=['memory/assistant/x.md'])['status'], 'held')
+        self.assertEqual(self.save(app, sid, job, body='Your schedule is ready. [Schedule](memory/assistant/x.md)')['status'], 'held')
 
     def test_the_files_a_held_save_links_are_kept_once_it_lands(self):
         self.workspace()

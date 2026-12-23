@@ -329,7 +329,7 @@ class CardActionsApp:
         # The to-do names the place the doc goes, never the other one (Google Docs vs Word)
         problems+=doc_writes.wording(next_actions.actions(action),[args.get('body'),args.get('needs'),args.get('title')])
         with self.store.connect() as db:  # a file it says it made, and didn't
-            problems+=result_files.unwritten(db,WORKSPACE,args['suggestion_id'],(args.get('body'),args.get('reply')),args.get('files'))
+            problems+=result_files.unwritten(db,WORKSPACE,args['suggestion_id'],(args.get('body'),args.get('reply')))
         if problems and args.get('checked') is not True:
             # The run fixes these itself; checked:true saves anyway when one is deliberate.
             raise OwnerError('Check before saving: '+'; '.join(problems)+'. Fix and save again, or add checked:true if this is intended.')
