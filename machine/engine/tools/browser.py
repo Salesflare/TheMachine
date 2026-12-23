@@ -26,6 +26,7 @@ HEADINGS = 40      # of those
 CHANGED = 4000     # and of what changed on it
 VALUE = 6000       # and of a script's answer
 STEPS = 25         # in one batch
+PLACED = 2         # seconds a whole download may take to get its name
 WAIT = 30          # seconds one wait may take
 NAMED = 2.5        # seconds for a control named by its words to come
 TURNS = ('PageDown', 'PageUp', 'Home', 'End')  # keys that only turn the page
@@ -239,7 +240,7 @@ class Browser:
         tab = tab or self.tab
         if tab is None:
             raise Trouble('No page is open yet: use open with a url.')
-        self.tab = tab
+        self.tab, tab.since = tab, time.time()
         return tab
 
     def inherited(self, target):
@@ -340,10 +341,11 @@ class Browser:
         """What a click started to download, with its place once the file is whole. One still coming in is told of again."""
         until, coming = time.monotonic() + wait, []
         for item in tab.downloads:
-            found = None
+            found = whole = None
             while found is None and item['state'] != 'canceled':
-                found = self.saved(item) if item['state'] == 'completed' else None
-                if found is not None or time.monotonic() > until:
+                if item['state'] == 'completed':
+                    whole, found = whole or time.monotonic(), self.saved(item)
+                if found is not None or time.monotonic() > (until if whole is None else min(until, whole + PLACED)):
                     break
                 self.chrome.pause(0.3)
             coming += [item] if item['state'] in (None, 'inProgress') else []
@@ -354,7 +356,7 @@ class Browser:
     def saved(self, item):
         """Its place under a name of its own, or None (browser_files.keep)."""
         try:
-            return browser_files.outside('keep', str(self.folder()), item['guid'], item['name'], item['size'])
+            return browser_files.outside('keep', str(self.folder()), item['guid'], item['name'], item['size'], item['since'])
         except OSError:
             return None
 

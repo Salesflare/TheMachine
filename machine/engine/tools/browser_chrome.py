@@ -58,6 +58,7 @@ class Tab:
     def __init__(self, target, session, name):
         self.target, self.session, self.name, self.main = target, session, name, target
         self.worlds, self.children, self.dialog, self.downloads = {}, {}, None, []
+        self.since = time.time()  # when the run's last step on it began
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
         self.keep = False   # to stay open for the owner
@@ -127,7 +128,7 @@ class Chrome:
                 tab.loads += 1
                 tab.asked.clear()
         elif method == 'Page.downloadWillBegin':
-            tab.downloads.append({'name': str(params.get('suggestedFilename') or 'a file')[:200], 'at': time.time(), 'guid': str(params.get('guid')), 'state': None, 'size': None})
+            tab.downloads.append({'name': str(params.get('suggestedFilename') or 'a file')[:200], 'since': tab.since, 'guid': str(params.get('guid')), 'state': None, 'size': None})
         elif method == 'Page.downloadProgress':
             for item in tab.downloads:
                 if item['guid'] == params.get('guid'):

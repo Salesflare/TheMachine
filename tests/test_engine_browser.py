@@ -421,7 +421,7 @@ class Pages(unittest.TestCase):
 
     def test_a_download_that_takes_its_time(self):
         self.open('/files')
-        item = {'name': 'big.zip', 'guid': 'made-up-0009', 'at': time.time(), 'size': None, 'state': 'inProgress'}
+        item = {'name': 'big.zip', 'guid': 'made-up-0009', 'since': time.time(), 'size': None, 'state': 'inProgress'}
         self.b.tab.downloads = [item]
         self.assertIn('still coming in', ' '.join(self.b.downloads(self.b.tab, 0.1)))
         threading.Timer(0.5, lambda: ((self.files / item['guid']).write_bytes(b'zip'), item.update(state='completed', size=3))).start()
@@ -771,7 +771,7 @@ class Pages(unittest.TestCase):
         self.assertEqual(same.read_text(), '1,2\na,b\n')
 
     def test_a_download_that_openclaw_s_connection_keeps(self):
-        item = {'name': '../My report.pdf', 'guid': 'made-up-0001', 'at': time.time(), 'size': 4, 'state': 'completed'}
+        item = {'name': '../My report.pdf', 'guid': 'made-up-0001', 'since': time.time(), 'size': 4, 'state': 'completed'}
         folder = self.home / 'playwright-artifacts-x'
         folder.mkdir()
         (folder / item['guid']).write_bytes(b'%PDF')
@@ -781,6 +781,23 @@ class Pages(unittest.TestCase):
             self.assertIsNone(self.b.saved({**item, 'size': 5}))
             (self.files / 'My report.pdf').write_bytes(b'%PDF')
             self.assertIsNone(self.b.saved({**item, 'guid': 'made-up-0002'}))
+
+    def test_a_download_where_chrome_saves_by_itself(self):
+        """On a hosted Machine nobody told Chrome where: only a file that came since the step, and no other like it, is this one."""
+        there, since = self.home / 'chrome-saves', time.time()
+        there.mkdir()
+        keep = lambda name='bill.pdf', size=4, since=since: browser_files.keep(str(self.files), 'made-up-0003', name, size, since, downloads=str(there))
+        (there / 'bill.pdf').write_bytes(b'%PDF')
+        self.assertIsNone(keep(since=time.time() + 5))  # the owner's own, from before
+        self.assertIsNone(keep(size=5))
+        self.assertIsNone(keep(size=None))
+        self.assertIsNone(keep(name='../bill.pdf'))
+        found = Path(keep())
+        self.assertEqual((found.parent, found.read_bytes(), (there / 'bill.pdf').exists()), (self.files, b'%PDF', True))
+        (there / 'bill.pdf').rename(there / 'bill (1).pdf')
+        self.assertTrue(keep())
+        (there / 'bill.pdf').write_bytes(b'%PDF')
+        self.assertIsNone(keep())  # two of them: which one isn't clear
 
     def test_a_page_only_read_stays_when_the_run_says_so(self):
         self.do('open', url=self.origin + '/plain', keep=True)

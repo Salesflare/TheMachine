@@ -17,21 +17,31 @@ LAYER = 3
 SECONDS = 60
 
 
-def keep(folder, guid, name, size, temporary=None):
-    """A copy of a download under a name of its own, or None. Only by the download's own number, which no other file has: where we told
-    Chrome to save it, or in the folder of OpenClaw's connection, which has it so too and goes with that connection. A file of the same
-    name can be the owner's, or another run's."""
+def keep(folder, guid, name, size, since=None, temporary=None, downloads=None):
+    """A copy of a download under a name of its own, or None. By the download's own number, which no other file has: where we told
+    Chrome to save it, or in the folder of OpenClaw's connection, which has it so too and goes with that connection. Else where Chrome
+    saves by itself, under the page's name for it: a file of that name can be the owner's, so only one that came after `since`."""
     if not re.fullmatch(r'[\w-]{8,}', guid):
         return None
     folder = Path(folder)
     there = next((p for p in (folder / guid, *Path(temporary or tempfile.gettempdir()).glob(f'playwright-artifacts-*/{guid}')) if p.is_file()), None)
+    there = there or _came(Path(downloads or '~/Downloads').expanduser(), name, size, since)
     if there is None or size not in (None, there.stat().st_size):
         return None
     with _new(folder, name) as file, there.open('rb') as whole:
         shutil.copyfileobj(whole, file)
-    if there.parent == folder:
+    if there == folder / guid:
         there.unlink()
     return file.name
+
+
+def _came(folder, name, size, since):
+    """The one file that came into this folder after `since` with this size and this name, also as Chrome numbers a second one: "a (1).pdf"."""
+    if since is None or size is None or not folder.is_dir():
+        return None
+    found = [p for p in folder.iterdir() if name in (p.name, re.sub(r' \(\d+\)', '', p.name, count=1)) and p.is_file() and not p.is_symlink()
+             and p.stat().st_ctime > since - .05 and p.stat().st_size == size]  # the clock of files is a little behind
+    return found[0] if len(found) == 1 else None
 
 
 def put(folder, name, data):
