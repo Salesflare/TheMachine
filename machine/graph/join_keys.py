@@ -78,6 +78,12 @@ class Keys:
         if any(len(group) > 1 for group in here.values()):  # together() joins only a name on two of them: most messages keep nothing
             self.named_on[('message', event_id)] = here
 
+    def joined(self, ids):
+        """The joins are made: what only they read goes, and a later read fails. ids: the signals stay, for the permanent ids."""
+        self.threads = self._known = None
+        if not ids:
+            self.signals = None
+
     def people(self, identifier):
         return own_addresses.people(self.carried.get(identifier, ()))
 
