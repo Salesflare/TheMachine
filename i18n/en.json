@@ -2508,6 +2508,7 @@
   "one": "Found {} to-do. Reading on.",
   "other": "Found {} to-dos. Reading on."
  },
+ "Found {}, but couldn’t pick the ones for your work this time.": "Found {}, but couldn’t pick the ones for your work this time.",
  "Found {}, {} picked for your work.": "Found {}, {} picked for your work.",
  "Founded": "Founded",
  "Founded is a year, like 2014": "Founded is a year, like 2014",

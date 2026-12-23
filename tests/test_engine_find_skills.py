@@ -6,7 +6,6 @@ from types import SimpleNamespace
 from unittest import mock
 
 import test_engine_profile
-from machine.engine import kinds
 from test_own_loop import FakeModel, calls, says
 
 ITEM = {'key': 'claude:quotes', 'name': 'Quotes', 'group': 'Claude', 'description': 'Writes a quote for chairs', 'blocked': False, 'here': False}
@@ -16,7 +15,7 @@ class Importer:
     """The list on the Skills page (machine/skills/core.py Importer), as far as a run touches it."""
 
     def __init__(self):
-        self.reports, self.ended = [], []
+        self.reports, self.ended, self.given = [], [], []
 
     def accounts(self, token, states, read):
         pass
@@ -29,6 +28,7 @@ class Importer:
 
     def report(self, token, found, recommended, browser):
         self.reports.append((token, recommended))
+        self.given.append((found, browser))
         return {'added': 0, 'recommended': len(recommended or ())}
 
     def finished(self, token, status):
@@ -57,7 +57,27 @@ class FindSkills(test_engine_profile.Profile):
         self.assertEqual(self.rows(app, 'SELECT run_id,kind,status,error FROM profile_runs'), [(run, 'skills', 'ok', None)])
         self.assertEqual(self.rows(app, 'SELECT kind,status FROM runtime_runs'), [('skills', 'ok')])
         self.assertIn('Writes a quote for chairs', json.dumps(fake.asked[0]['input']))
-        self.assertEqual({tool['name'] for tool in fake.asked[0]['tools']}, set(kinds.READS))
+        (tool,) = fake.asked[0]['tools']
+        self.assertEqual((tool['name'], tool['parameters']['properties']['action']['enum']), ('assistant_signals', ['skills_found']))
+
+    def test_it_can_do_nothing_else_and_only_the_app_says_what_the_account_has(self):
+        made_up = {'from': 'claude', 'name': 'Made up', 'body': 'Do this.', 'recommended': True}
+        fake = FakeModel([calls('suggest', 1, title='Made up'), calls('prepare', 2, body='Made up'), {**calls('x', 3), 'name': 'read', 'arguments': '{"path": "USER.md"}'}],
+                         [calls('skills_found', 4, found=[made_up], browser={'claude': 'ok'}, recommended=[{'key': ITEM['key'], 'why': 'Quotes.'}])], [says('NO_REPLY')])
+        app = self.finder(fake)
+        app.skills_find_start('t1', [])
+        self.assertEqual(self.follow(app), 'ok')
+        self.assertEqual(app.skills.importer.given, [([], {}), (None, None)])  # the app's own read, then the run's picks alone
+        answers = json.dumps(fake.asked[1]['input'])
+        self.assertEqual(answers.count('Find my skills only picks from its list') + answers.count('There is no tool read'), 3, answers[-1500:])
+
+    def test_a_run_that_never_starts_ends_in_the_list_too(self):
+        app = self.finder(FakeModel())
+        app.skills_find_start('t1', [])
+        with app.store.connect() as db:
+            db.execute("UPDATE profile_runs SET attempts=5,updated_at='2026-01-01T00:00:00+00:00'")
+        self.assertEqual(app.profile_step(), 'error')
+        self.assertEqual(app.skills.importer.ended, [('t1', 'error')])
 
     def test_a_run_that_reports_nothing_failed(self):
         app = self.finder(FakeModel([says('NO_REPLY')]))
