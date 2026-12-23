@@ -27,11 +27,12 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/graph'){const q=url.searchParams.get('q');if(q==null){res.end(JSON.stringify({counts:{}}));return}graphQueries.push(q);
-  // "ac" answers late (when the test lets it): its answer must not replace the newer "acme" one
-  if(q==='ac')await lateAnswer;
+  // "ac" and "doe" answer late (when the test lets them)
+  if(['ac','doe'].includes(q))await lateAnswer;
   res.end(JSON.stringify({found:NODES.filter(n=>n.name.toLowerCase().includes(q.toLowerCase())||(q==='ac'&&n.kind==='person'))}));return}
  // the owner's search: a message, then their own browsing (search_browsing), for "kettle"
  if(url.pathname==='/api/events'){const at=new Date(Date.now()-36e5).toISOString(),q=url.searchParams.get('q');
+  if(q==='doe'&&!url.searchParams.has('words')){await lateAnswer;res.end(JSON.stringify([{id:73,kind:'gmail.message',account_id:'mail',title:'Lunch with Pat',body:'Pat Doe',occurred_at:at,metadata:{from:'Pat Doe <pat@acme.example>'}}]));return}
   res.end(JSON.stringify(q!=='kettle'?[]:[{id:71,kind:'gmail.message',account_id:'mail',title:'Your kettle order',body:'Shipped',occurred_at:at,metadata:{from:'Shop <orders@shop.example>'}},
    {id:72,kind:'browser.visit',account_id:'browser',title:'Quiet kettles compared',body:'https://shop.example/kettles',occurred_at:at,metadata:{host:'shop.example'}}]));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body);if(!['card_chat','todo_ready'].includes(r.action))actions.push(r);
@@ -92,16 +93,21 @@ try{
   // "new" → New card; it opens the composer and nothing is saved
   await page.keyboard.type('new');assert.equal((await labels(page))[0],'New to-do');await page.keyboard.press('Enter');await page.locator('#new-card').waitFor();
   await page.keyboard.press('Escape');await page.locator('#new-card').waitFor({state:'hidden'});
-  // Cards from the list, People / Organizations / Projects from the Graph's search; the late "ac" answer is ignored
+  // Cards from the list, People / Organizations / Projects from the Graph's search; typing on ends the search for "ac"
   let late;lateAnswer=new Promise(r=>late=r);
-  await page.keyboard.press('Control+k');await page.keyboard.type('ac');await settled(()=>graphQueries.includes('ac'),true,'"ac" is asked');await page.keyboard.type('me');
+  await page.keyboard.press('Control+k');await page.keyboard.type('ac');await settled(()=>graphQueries.includes('ac'),true,'"ac" is asked');
+  const ended=page.waitForEvent('requestfailed',r=>new URL(r.url()).pathname==='/api/graph'&&new URL(r.url()).searchParams.get('q')==='ac');await page.keyboard.type('me');await ended;
   await page.locator('#pal-list .pal-group',{hasText:'Organizations'}).waitFor();
-  const lateIn=page.waitForResponse(r=>r.url().includes('/api/graph?q=ac')&&!r.url().includes('acme'));late();await (await lateIn).finished();
-  await page.evaluate(()=>new Promise(r=>setTimeout(r)));  // the page has had the late answer
+  late();await page.evaluate(()=>new Promise(r=>setTimeout(r)));
   // To-dos: Pat's reply goes to pat@acme.example (a to-do matches by who it goes to); no Messages heading over See all results alone
-  assert.deepEqual(await groups(page),['To-dos','Organizations','Projects'],'no People from the stale answer');
+  assert.deepEqual(await groups(page),['To-dos','Organizations','Projects'],'no People from the search that ended');
   assert.match(await page.locator('#pal-list .pal-item').last().textContent(),/See all results/);
   assert.ok(graphQueries.includes('acme'));
+  // An answer that takes long shows when it comes, as long as its words are still what is typed
+  lateAnswer=new Promise(r=>late=r);await page.locator('#pal-q').fill('doe');await settled(()=>graphQueries.includes('doe'),true,'"doe" is asked');
+  assert.ok(!(await labels(page)).some(l=>['Pat Doe','Lunch with Pat'].includes(l)),'not answered yet');late();
+  await page.locator('#pal-list .pal-item',{hasText:'Pat Doe'}).first().waitFor();await page.locator('#pal-list .pal-item .pal-label',{hasText:'Lunch with Pat'}).waitFor();
+  const late2=await groups(page);assert.ok(late2.includes('People')&&late2.includes('Messages'),'both late answers show: '+late2);
   await page.locator('#pal-q').fill('contract');await page.locator('#pal-list .pal-group',{hasText:'To-dos'}).waitFor();
   assert.ok((await labels(page)).includes('Send Sam the signed contract'));
   // a Later to-do is found while Later is folded, its rows not drawn yet (they are as it opens)

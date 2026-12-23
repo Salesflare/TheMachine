@@ -17,7 +17,8 @@ import message_seal
 from machine.search import newest
 from machine.store.review import note_source
 from machine.store import events as event_store
-from machine.store.review import own_message
+from machine.store.review import REVIEW_PAGE_CHARS, own_message
+from machine import answer_size
 from machine.text import encoded
 import timeutil
 
@@ -155,7 +156,7 @@ class MessageReadsApp:
         """The views of rows, texts shortened until the whole answer fits ANSWER_CHARS."""
         while True:
             answer = {'messages': [self.read_view(r, size, r['id'] == asked) for r in rows], **extra, 'note': UNTRUSTED}
-            if len(encoded(answer)) <= ANSWER_CHARS or size <= 40:
+            if answer_size.size(answer) <= min(ANSWER_CHARS, answer_size.room(REVIEW_PAGE_CHARS)) or size <= 40:
                 return answer
             size = int(size * 0.7)
 

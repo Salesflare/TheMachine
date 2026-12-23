@@ -1434,8 +1434,25 @@ nobody asked for from someone the owner never dealt with (a guest post or paid l
 agency's pitch), while a prospect who wants to buy from the owner, or someone the owner wrote to first, still gets one
 (`COLD_OFFER`, in the batched review). A summary line goes in only when its area (Work, Personal) is that of the signals this person
 sent in the batch. The block is at most 1,600 characters (about 400 tokens), closest senders first, and is left out
-whole when the reply, which also lists the projects and boards, would come within 2,000 characters of the 64,000
+whole when the reply, which also lists the projects and boards, would come within 2,000 characters of the length
 where a tool result is cut. Each line is logged as a `record` read of that review.
+
+**Whole answers** (`machine/answer_size.py`). OpenClaw drops the middle of a tool answer that is too long for its model:
+over 64,000 characters with a context of 200,000 tokens or more, over 32,000 from 100,000 or when the model's size isn't
+in `openclaw.json`, over 16,000 below, with a Chinese, Japanese or Korean character counted as four or more. The app
+sizes each page for the model the run is on, so what doesn't fit comes as a next page, never as a gap. OpenClaw says with
+each model call how much context that model has, and the plugin passes it on, so a run on a smaller fallback gets shorter
+pages. When it doesn't, the main agent's model counts, by its size in `openclaw.json` or else in OpenClaw's own catalog. A review
+closes only the messages an answer brought it (`machine/store/review_delivery.py`): one on a page it never read is asked
+about once and then stays unreviewed. Should an answer still come back cut, the messages in it are unreviewed again, once.
+Such a model also gets fewer messages in one review: 60 instead of 120 below 200,000 tokens, 30 below 100,000, so that
+they fit in its context together. The rest waits for the next review. Messages a review or a to-do's run asks for
+together come with at least 1,500 characters of text each (or all that is left), the others on the next page.
+The app's own one-shot reviews aren't cut and read full pages.
+
+For reviews from before this, the app counts once, at a quiet moment, how many messages they missed
+(`machine/store/review_missed.py`): it finds the cut answers in OpenClaw's own chats of the last 35 days. Only whole
+numbers go to the log and the hosted health report.
 
 Once the run is admitted, the builder logs those items in one insert (`memory_use`: when, purpose, the run and the
 to-do, kind, row id, how, score, characters). The log has ids and numbers, never text. A prompt that wasn't sent logs

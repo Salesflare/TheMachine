@@ -232,8 +232,7 @@ class SkillReads(unittest.TestCase):
         for n in range(30):
             self.message('w', f'Tailspin contract note {n}', 'Tailspin contract clause.', 'legal@tailspin.example')
         from machine.app import review
-        real = review.event_page
-        with patch.object(review, 'event_page', lambda rows, *a, **k: real(rows, *a, **{**k, 'budget': 9000})):  # a page holds fewer
+        with patch.object(review, 'REVIEW_PAGE_CHARS', 9000):  # a page holds fewer
             got = self.doit(self.todo('Tailspin'), 'job-more', {'action': 'events', 'args': {'skill_reads': self.slug}})[-1]
         rest = got['reads'][0]['remaining_event_ids']
         self.assertTrue(rest)

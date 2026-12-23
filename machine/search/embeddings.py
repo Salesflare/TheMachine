@@ -1103,6 +1103,7 @@ def fuse(rankings, similarity):
     return sorted(fused, key=lambda i: (-fused[i], -similarity.get(i, 0)))
 
 
+WORDS_NEWEST = 300  # messages counted per word where a page waits for it (words_weigh)
 WORDS_WEIGH = 0.3  # what having all the words asked adds to a closeness: chosen on the dev part of evals/meaning-search
 WORDS_ASKED, WORDS_SEEN, WORDS_READ = 16, 20000, 20000  # words of a question that count; messages counted per word; characters read of each
 UNSPACED = re.compile('[\u3040-\u30ff\u3400-\u9fff]+')
@@ -1122,13 +1123,22 @@ def plain_words(text):
     return out
 
 
-def words_weigh(db, query):
+def words_weigh(db, query, newest=None):
     """{word asked: its weight}, by how rare it is among the messages: a name or a code counts and "meeting" hardly does. A word in
-    WORDS_SEEN messages or more is common; they aren't counted on."""
+    WORDS_SEEN messages or more is common; they aren't counted on. newest: count only so many, the newest ones, and take from how far
+    back they go how many there are in all, so the work stays the same however many messages are stored."""
     asked = list(dict.fromkeys(w for word in search_words(query) for w in sorted(plain_words(word))))[:WORDS_ASKED]
     total, weigh = db.execute('SELECT max(id) FROM events').fetchone()[0] or 1, {}
     for w in asked:
-        seen = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (message_seal.match(db, [w], ' OR '), WORDS_SEEN)).fetchone()[0]
+        match = message_seal.match(db, [w], ' OR ')
+        if newest:
+            last = db.execute('SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT 1 OFFSET ?', (match, newest - 1)).fetchone()
+            if last:  # so many, from here to the newest message
+                seen = max(newest, round(newest * total / max(1, total - last[0] + 1)))
+            else:  # fewer than that
+                seen = db.execute('SELECT count(*) FROM event_search WHERE event_search MATCH ?', (match,)).fetchone()[0]
+        else:
+            seen = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (match, WORDS_SEEN)).fetchone()[0]
         weigh[w] = math.log(1 + (max(total - seen, 0) + .5) / (seen + .5))
     return weigh
 
@@ -1150,7 +1160,7 @@ def weak(db, query, rows, close=None):
     the words asked, each weighing by how rare it is, and not ABOUT_CLOSE in meaning (close: {id: closeness}). The search itself
     takes a message with any one of the words. Who sent it counts as its words; so does another ending ("invoice",
     "invoices"), and the last word counts from its first two letters, as it may still be typed."""
-    weigh = words_weigh(db, query)
+    weigh = words_weigh(db, query, WORDS_NEWEST)
     whole, typed = sum(weigh.values()), plain_words((search_words(query) or [''])[-1])
     if not whole:
         return set()

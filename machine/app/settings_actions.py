@@ -21,6 +21,7 @@ from machine.config import LOG
 from machine.faults import code_version, running_release
 from machine.delivery.push import setup_hints
 from machine.sources.scope_check import scope_hints
+from machine.store import review_missed
 from machine.model_usage import telegram_on, usage_status, use_model_reset
 import notify
 from machine import own_addresses
@@ -61,12 +62,13 @@ def activity_report(db, timezone=None, current=None):
     day and kind, as count, median and p90 (load_speed.py), and `work`: how the background jobs went in the last 24
     hours (machine/work_report.py, for the cloud's daily check). `todo_runs`: how the to-do runs went and what the owner did
     with them, in whole numbers per engine (machine/run_counts.py). `speed`: how fast its own work went per day, and a rough
-    size class (machine/speed_days.py). `db`: a plain sqlite3 connection to the events database."""
+    size class (machine/speed_days.py). `review_missed`: one set of whole numbers, how many messages reviews missed while long
+    answers were cut (machine/store/review_missed.py). `db`: a plain sqlite3 connection to the events database."""
     tz = zone(timezone, getattr(local_tz(), 'key', 'UTC')) if timezone else local_tz()
     current = current or now()
     return {**activity.report(db, tz, current), 'load': load_speed.report(db, activity.local(current, tz).date().isoformat()),
             'work': work_report.report(db, current), 'todo_runs': run_counts.report(db, tz, current),
-            'speed': speed_days.report(db, current)}
+            'speed': speed_days.report(db, current), 'review_missed': review_missed.counted(db)}
 
 
 class SettingsActionsApp:

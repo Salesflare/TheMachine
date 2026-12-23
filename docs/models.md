@@ -316,7 +316,7 @@ After setup, verify the provider in `openclaw models status` and test one small 
 
 | Job | Needs |
 |---|---|
-| **Reviews** | Long context: up to 120 signals per run, read in pages through the `assistant_signals` tool. Reliable tool calls and judgment: most signals deserve no to-do. |
+| **Reviews** | Long context: up to 120 signals per run (60 below 200,000 tokens, 30 below 100,000), read in pages through the `assistant_signals` tool. Reliable tool calls and judgment: most signals deserve no to-do. |
 | **Do it** | Agentic work: many tool calls, the browser, files and commands, then a short result and a correct `next_actions` JSON (for example an email draft with exact recipients). |
 | **Drafts** | Writing in your voice, per channel. The service gives each draft your few lines for that channel (read from your own messages), your own recent messages there and your edits of earlier drafts on it, so drafts improve as you edit them. |
 
