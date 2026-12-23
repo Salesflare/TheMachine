@@ -18,6 +18,7 @@ from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.model_usage import node_bin
 from machine.store import review_requeue
+from machine.store.views import DONE_FIRST
 from machine.faults import watch_faults
 from machine.web import loopback
 from machine.web.handler import make_handler
@@ -29,6 +30,7 @@ import work_removal
 # Compressed pages and scripts kept (packed_page): a page, its main script and each LAZY group's file, twice over (a
 # coding or two, a page or two), about 0.8 MB each time. Counted from LAZY: a fixed number fell one short when a group
 # was added, and since the least recently used goes first, a load then pushed out each file just before it was asked for.
+FIRST_LIST = 10  # seconds the workers wait at most for the first to-do list after a start (App.first_list)
 PACKED_KEEP = 2 * (len(dashboard_parts.LAZY) + 2)
 
 
@@ -115,6 +117,7 @@ class ServeApp:
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again
             LOG.error('shared connector merge error=%s', type(error).__name__)
         self.presses_resume()  # a press the last stop cut off (presses.py)
+        self.first_list()
         self.watch_first_look()
         for account in self.config['accounts']:
             if shared_connectors.covered_by(self.config['accounts'], account):
@@ -189,6 +192,19 @@ class ServeApp:
         LOG.info('service started; loopback only; accounts=%d', len(self.config['accounts']))
         while not self.stop.is_set():
             server.handle_request()
+
+    def first_list(self):
+        """The to-do list for the first page, made before the workers start: right after a restart every open page asks for
+        it, and beside some fifty threads that all begin at once it took 10 to 30 s on a Machine with a lot of data,
+        where alone it takes one or two. The workers wait for it FIRST_LIST seconds at most."""
+        def make():
+            try:
+                self.status_kept(DONE_FIRST)
+            except Exception as error:  # noqa: BLE001 - the first page has it built then, as before
+                LOG.error('first to-do list error=%s', type(error).__name__)
+        making = threading.Thread(target=make, name='first-list', daemon=True)
+        making.start()
+        making.join(FIRST_LIST)
 
     def client_error_action(self, name, args, owner_dashboard=False):
         # the dashboard's own errors, as signatures for the error reports (error_feed.py)

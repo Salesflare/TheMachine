@@ -53,6 +53,16 @@ class FirstViewNoLockWait(unittest.TestCase):
         self.assertTrue(request_timing.aside_settled())
         self.addCleanup(request_timing.aside_settled)
 
+    def test_a_start_makes_the_to_do_list_before_any_account_is_read(self):
+        order = []
+        workers = [name for name in dir(a.App) if name.endswith('_worker') and name not in served.BACKGROUND]
+        port = served.serve(self, patches=[*(patch.object(a.App, name) for name in workers),
+                                           patch.object(a.App, 'first_list', lambda app: order.append('list')),
+                                           patch.object(a.App, 'collector', lambda app, account: order.append('account')),
+                                           patch.object(a.App, 'review_worker', lambda app: order.append('worker'))])
+        self.view(port, ('/healthz',))
+        self.assertEqual(order, ['list', 'account', 'worker'])
+
     def serve(self):
         # every worker stubbed (also those tests/served.py leaves), every thread joined before the folder goes
         workers = [name for name in dir(a.App) if name.endswith('_worker') and name not in served.BACKGROUND]

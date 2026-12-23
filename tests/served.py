@@ -22,7 +22,7 @@ BACKGROUND = ('collector', 'ability_checker', 'delivery_worker', 'preparation_wo
               'voice_warm_worker', 'action_worker', 'follow_worker', 'reply_worker', 'review_worker', 'graph_worker', 'model_usage_worker', 'retention_worker',
               'plain_keys_worker', 'run_import_worker', 'history_worker', 'embedding_worker', 'recall_worker', 'enrichment_worker', 'linkedin_connections_worker',
               'recurring_worker', 'routines_worker', 'protection_waiter', 'routine_templates_start', 'meeting_write_resume',
-              'gbrain_start')
+              'gbrain_start', 'first_list')
 
 
 def serve(test, a=None, patches=()):

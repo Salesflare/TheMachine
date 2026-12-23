@@ -11,9 +11,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from machine.app import serve as serve_module
 from machine.app import status
 from machine import timing
 import machine.main as machine_main
+from machine.store.views import DONE_FIRST
 
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 WORK = {'id': 'work', 'email': 'owner@acme.example', 'service': 'gmail', 'boundary': 'work:Acme'}
@@ -63,6 +65,22 @@ class StatusKept(unittest.TestCase):
         self.assertEqual(self.builds, [])
         self.app.action('status', {'full': True})  # another Done page (the CLI): its own build
         self.assertEqual(self.builds, [None])
+
+    def test_the_first_page_after_a_start_has_the_list_made_before_the_workers(self):
+        waited = []
+        self.app.first_list()
+        self.assertEqual(self.builds, [DONE_FIRST])
+        found = self.app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': True}, owner_dashboard=True)
+        self.assertEqual((len(self.builds), 'suggestions' in found), (1, True))  # that one, with nothing built again
+        with patch.object(self.app, 'status_kept', side_effect=ValueError), self.assertLogs(level='ERROR'):
+            self.app.first_list()  # the start goes on
+        going = threading.Event()
+        self.addCleanup(going.set)
+        with patch.object(self.app, 'status_kept', lambda done: going.wait(20)), patch.object(serve_module, 'FIRST_LIST', 0.05):
+            at = time.monotonic()
+            self.app.first_list()  # a slow one never holds the workers up
+            waited.append(time.monotonic() - at)
+        self.assertLess(waited[0], 5)
 
     def test_the_quality_figures_are_counted_after_the_answer_and_the_next_poll_has_them(self):
         """Nobody waits for How it's going's figures: an answer after a to-do changed has the ones before, and the next
