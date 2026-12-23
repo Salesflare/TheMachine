@@ -422,7 +422,7 @@ class TalkApp(TalkSteps):
             if args.get('read') is True and not self.talk_turned(action):
                 return self.talk_only_read(action, 'This can’t be sent by voice now: %s.' % why)
             return {'error': 'This can’t be done by voice: %s.' % why, 'what': self.talk_phrase(action), 'on_screen': True,
-                    'note': 'Say that in a sentence. Its button is on Talk’s card.'}
+                    'note': 'Say that in a sentence.'}
         to = None
         if action.get('to_options'):
             to = self.talk_pick_to(action, args.get('to') if isinstance(args.get('to'), list) else [])
@@ -443,17 +443,18 @@ class TalkApp(TalkSteps):
             if args.get('read') is True:
                 return self.talk_only_read(action, 'It %s, so it is sent on the screen.' % long)
             return {'error': 'This %s %s. The owner reviews it on the screen.' % ('doc change' if action['kind'] == 'doc_write' else 'draft', long), 'on_screen': True,
-                    'note': 'Say why in a sentence. Its button is on Talk’s card. read_draft gives you what it says.'}
+                    'note': 'Say why in a sentence. read_draft gives you what it says.'}
         if read and not facts and self.talk.on_screen(args.get('id'), sid, revision):
             return {'error': 'This draft was read out twice without all of it. The owner reviews it on the screen.', 'on_screen': True}
         if read:
             self.talk.reading(args.get('id'), sid, revision, d, draft, at)
         asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read, **({'to': to} if to else {})}],
                               self.talk_question([action], [name]), name if action['kind'] in talk_live.SEND_KINDS else '', at, sid, self.talk_words([action]))
+        does = {} if action['kind'] in talk_live.SEND_KINDS and action['kind'] != 'doc_write' else {'does': True}
         if facts or not read:
-            return {'question': asked, 'revision': revision, **({} if facts else {'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')}}),
+            return {'question': asked, 'revision': revision, **does, **({} if facts else {'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')}}),
                     'say': ('' if facts else talk_live.SAY['seen']) + talk_live.SAY['ask'] + asked}
-        return {'question': asked, 'revision': revision, 'draft': draft, 'say': talk_live.SAY['read'] + talk_live.SAY['ask'] + asked}
+        return {'question': asked, 'revision': revision, **does, 'draft': draft, 'say': talk_live.SAY['read'] + talk_live.SAY['ask'] + asked}
 
     def talk_ask_steps(self, talk_id, sid, steps):
         """All of one to-do's steps under one question that names them; texts the owner hasn't seen or heard come first."""
@@ -478,7 +479,7 @@ class TalkApp(TalkSteps):
         if not items:
             return {'error': 'None of these can be done by voice.', 'skipped': blocked, 'on_screen': True}
         asked = self.talk.ask(talk_id, items, self.talk_question(kept, names), '', at, sid, self.talk_words(kept))
-        return {'question': asked, **({'drafts': drafts} if drafts else {}), **({'skipped': blocked} if blocked else {}),
+        return {'question': asked, **({'does': True} if any(a['kind'] not in talk_live.SEND_KINDS for a in kept) else {}), **({'drafts': drafts} if drafts else {}), **({'skipped': blocked} if blocked else {}),
                 'say': (talk_live.SAY['read_some'] if any(d.get('text') for d in drafts) else '') + talk_live.SAY['ask'] + asked}
 
     def talk_ask_send_all(self, args):
@@ -634,7 +635,7 @@ class TalkApp(TalkSteps):
             by_voice = any(not s['why'] for s in ready)
             screen = '' if items or not full else talk_live.screen_step(view, full['status'], full['body'], by_voice, next_actions.label)
             # The draft's text isn't here: read_draft reads it out (and keeps that it was), so it is never told twice
-            return {'title': card['title'] if card else '', 'state': state, 'messages': said[-25:],
+            return {'title': card['title'] if card else '', 'state': state, **({'about': clamp(' '.join(card['body'].split()), 500)} if card and card['body'] else {}), 'messages': said[-25:],
                     **({'kind': cleanup['kind'], 'items': items, 'items_note': talk_live.ITEMS_NOTE} if items else {}),
                     **({'screen': screen, 'screen_note': talk_live.SCREEN_NOTE.replace('{what}', screen)} if screen else {}),
                     'drafts': [{k: d.get(k) for k in ('kind', 'to', 'subject')} for d in drafts[:3]],

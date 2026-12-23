@@ -328,6 +328,7 @@ async function talkTool(v,e){let args={},output;try{args=JSON.parse(e.arguments|
  else if(e.name==='send_answer')output=await(v.gpt?gptAnswer:talkAnswer)(v);
  else try{output=talkAsked(v,(await micPost('talk_tool',{id:v.id,name:e.name,args})).output)}catch(err){output={error:err.message}}
  if(output?.card){const card=output.card;delete output.card;if(talk===v&&v.main){talkLog.push({record:card});talkViewPaint()}}  // open_record: shown in the transcript
+ if(output?.steps||output?.screen||output?.on_screen)output.on_screen=!document.hidden&&(v.main?talkViewOn():chatOpen()?.id===v.sid);  // said only when it is true
  if(talk!==v||v.dc?.readyState!=='open')return;
  if(v.gpt){gptOut(v,e,output);return}
  v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify(output)}}));
@@ -344,7 +345,7 @@ const talkAsking=v=>!!v.asked&&Date.now()-(v.askedAt||0)<180000;  // the Machine
 async function talkAskSend(v,args={}){const b=args.ids||args.all||args.draft||args.sent||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
  try{return talkAsked(v,await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...Object.fromEntries(['read','all','sent','other'].filter(k=>args[k]===true).map(k=>[k,true])),...(Array.isArray(args.to)?{to:args.to.map(String)}:{})}))}
  catch(err){return {error:err.message}}}
-const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.askClock=null;v.askedAt=Date.now();talkEager(v,true)}return r};
+const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.does=!!r.does;v.askClock=null;v.askedAt=Date.now();talkEager(v,true)}return r};
 // While a yes or no is expected, the turn ends sooner after a short answer (semantic_vad's high eagerness): a lone "yes"
 // isn't left waiting for more, so the owner doesn't say it twice. Otherwise Talk waits patiently (low).
 function talkEager(v,on){if(!v.turn||v.dc?.readyState!=='open'||!!v.eager===on)return;v.eager=on;
