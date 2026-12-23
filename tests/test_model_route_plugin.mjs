@@ -70,6 +70,7 @@ try {
   options.onResponse({status: 200, headers: {}});
   options.onResponse(undefined);
   assert.deepEqual(JSON.parse((await call(request('GET'))).text).usage.windows, [{percent: 12.5, minutes: 300, resets_at: 1800000000}, {percent: 3, minutes: null, resets_at: null}]);
+  assert.equal(usage({'x-codex-primary-used-percent': '0', 'x-codex-primary-window-minutes': '0'}), null);
   assert.deepEqual(usage({'x-codex-primary-used-percent': '1', 'x-codex-primary-reset-after-seconds': '60'}, 1000000), {at: 1000, windows: [{percent: 1, minutes: null, resets_at: 1060}]});
   // What goes out: ours word for word, in OpenClaw's own request
   const sent = options.onPayload({model: 'm', store: false, stream: true, input: [{role: 'developer', content: 'Be short.'}, {role: 'user', content: '.'}], text: {verbosity: 'low'}, reasoning: {effort: 'high'}});

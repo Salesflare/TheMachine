@@ -104,7 +104,8 @@ export function usage(heads: any, now = Date.now()): any {
   const number = (name: string) => { const value = heads?.[`x-codex-${name}`]; return value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value); };
   const windows = ['primary', 'secondary'].flatMap(name => {
     const percent = number(`${name}-used-percent`), after = number(`${name}-reset-after-seconds`);
-    return percent === null ? [] : [{percent, minutes: number(`${name}-window-minutes`), resets_at: number(`${name}-reset-at`) ?? (after === null ? null : Math.round(now / 1000 + after))}];
+    return percent === null || number(`${name}-window-minutes`) === 0 ? [] :  // no length: a plan without that window
+      [{percent, minutes: number(`${name}-window-minutes`), resets_at: number(`${name}-reset-at`) ?? (after === null ? null : Math.round(now / 1000 + after))}];
   });
   return windows.length ? {at: Math.round(now / 1000), windows} : null;
 }

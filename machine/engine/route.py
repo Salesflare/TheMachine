@@ -55,6 +55,7 @@ CHECKED = {  # what may run here, with the day and the outcome of its last check
     'google gemini-3.5-flash-lite': '2026-12-22, a free key: two tools at once and their results given back',
     'google gemini-4-hydrogen': '2026-12-22, a free key: two tools at once and their results given back',
     'google gemini-4-helium': '2026-12-22, a free key: two tools at once and their results given back; once busy or silent for minutes',
+    'openclaw': '2026-12-23, a free ChatGPT plan, OpenClaw 2026.11.33 running lean on our own test Machine: two tools at once, three runs at once, a stop, a restart halfway, with GPT-6 Luna',
     'openrouter nvidia/nemotron-3-ultra': '2026-12-22, a free key: two tools at once, a stop, a shape, a wrong key, and a run moved from GPT and back',
 }
 AZURE = ('.openai.azure.com', '.services.ai.azure.com')
