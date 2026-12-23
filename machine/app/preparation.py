@@ -175,6 +175,18 @@ def area_prompt(config, account_ids, sources=(), owner_started=False, unplaced=F
     return out
 
 
+# What a run is told about anything to repeat, with every note of the owner's (note_rules) (machine/app/routine_chat.py)
+ROUTINES_PROMPT = (
+    '\n- When they ask to repeat something, keep an eye on it or do it at set times, or about what already runs (which ones, another time or other '
+    'words, pause, stop, run it now): assistant_signals routines {do: list | add | change | pause | resume | stop | run_now}. add takes who: machine when you '
+    'do the work each time (look up, watch, sum up, draft), owner when they do it themselves (pay, call; this to-do comes back, or new_todo:<title>); when: one '
+    'rhythm in plain English with its time (every Wednesday at 10:00, every first Monday, every 3 hours), or whenever <what happens>; what: all a run needs to '
+    'know, in their words and language, without this chat; name; start and until as YYYY-MM-DD. For "every week" without a day, take today\'s weekday and hour. The others change this '
+    'to-do\'s own, or the id from list. They asked for exactly this, so save it at once, then outcome:answered with a reply that says what it returned. Say '
+    'something is scheduled, changed or stopped only when it answered saved:true. Never an OpenClaw job (cron). When it doesn\'t take routines (an update is still finishing), say nothing is scheduled yet and that Routines on the '
+    'dashboard has New routine.')
+
+
 def pages_prompt(config):
     """With the Pages experiment on (living_pages): a page the owner asks for in the chat, in any words or language."""
     if (config or {}).get('living_pages') is not True:
@@ -216,7 +228,7 @@ def note_rules():
     """What a run does with the owner's own note on a to-do: its kind, what it teaches, and fixing what it says is wrong.
     In every chat turn, and in a start only when the to-do has a note (full_start): most Do its have none."""
     return f'''- A Change note in latest_feedback needs note_kind: style (how it was written), fact (something you didn't know), continue (keep going or finish the job) or new_ask (something else to do). A style note that holds beyond this card (how they write on a channel or with this kind of person: length, tone, greeting, sign-off, language, capitals, punctuation, links, formatting; "always…", "next time…", or what they asked on an earlier card) updates that channel's voice: assistant_signals remember_fact args kind=voice, channel=<the channel it is about: Email, Slack, WhatsApp, Telegram, LinkedIn, X DM, another channel's name, or All when it holds everywhere>, text=<that channel's whole voice block (up to {VOICE_LINES} short lines, at most {VOICE_CHARS} characters): the current block with the note worked in, everything else kept, only what it contradicts dropped>, decision_id=<that note's decision>. {VOICE_PRECISE} How a kind of task is done (what to include, where things go) is a draft rule instead: remember_fact kind=draft, text=<the rule, general>, decision_id, {FACT_QUOTE_HINT}. A fact note that holds beyond this card goes in remember_fact as a fact, with decision_id, {FACT_QUOTE_HINT}, {FACT_KIND_HINT}; when it is about one person, organization or project (not about the owner), add about=[their address or exact name]. {FACT_FROM_WORDS} A note about how to do a kind of task next time ("next time keep it open for me") is a draft rule, also when it is not about writing. The card's chat shows what remember_fact saved, with Undo: the body never says you noted, saved or will remember something, and never claims it when nothing was saved.
-- {corrections.PROMPT}'''
+- {corrections.PROMPT}{ROUTINES_PROMPT}'''
 
 
 def chat_prompt(job, config=None):

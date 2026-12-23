@@ -18,6 +18,7 @@ import browser_login
 import chat_files
 import chat_model
 from machine.people import contact_facts
+from machine.routines import asked as routine_asks
 from machine.learning import corrections
 from machine.fleet import reviews as fleet_reviews
 import grant_history
@@ -583,6 +584,7 @@ class CardChatApp:
         recipe = recurring.method_item(db, suggestion_id)  # a repeating to-do's way of doing it, saved from here: Edit and Undo
         if recipe:
             owner.append({**recipe, 'at': chat_ms(recipe['at'])})
+        owner.extend({**x, 'at': chat_ms(x['at'])} for x in self.routine_chat_items(db, suggestion_id))  # "repeat this every week": what was saved
         owner.extend({**x, 'at': chat_ms(x['at'])} for x in corrections.chat_items(db, suggestion_id))  # fixed where it came from
         for r in db.execute('SELECT j.id,payload,j.status,source,j.created_at,j.updated_at,approval_id,j.retry_at,basis,'
                             't.status snooze_status,t.account_id snooze_account FROM action_jobs j '
@@ -657,6 +659,11 @@ class CardChatApp:
                 d['to'] = [chat_name(t, names, about) for t in d['to']]
             results.setdefault(r['job_id'], []).append({'kind': 'reply', 'text': text, 'drafts': drafts, 'files': files,
                                                        'at': chat_ms(r['started_at'])})
+        # A reply that told of a schedule that isn't there (routine_claim_check): the truth on top of the one that said it
+        for job, at in routine_asks.untrue(db, suggestion_id):
+            said = [r for r in results.get(job, []) if r['at'] <= chat_ms(at)]
+            if said and not said[-1].get('untrue'):
+                said[-1].update(text=self.routine_untrue(said[-1]['text']), untrue=True)
         # Do it on a to-do from the computer's logs (Store.machine_fix): how each run of its fix went, as its reply
         try:
             ran = {x.get('job_id'): x.get('text') for x in json.loads(db.execute('SELECT outcome FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0] or '{}').get('fix_results', [])}
