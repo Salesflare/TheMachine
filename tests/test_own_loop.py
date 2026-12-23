@@ -162,9 +162,9 @@ class LoopTest(Base):
         self.assertEqual(len([1 for name, _ in self.done if name == 'preparation_tool_result']), 2)
 
     def test_only_what_a_run_may_do(self):
-        browser = {**calls('events', 1), 'name': 'browser'}
+        unlisted = {**calls('events', 1), 'name': 'nodes'}
         broken = {**calls('events', 5), 'arguments': '{"action":'}
-        fake = FakeModel([browser, calls('decide', 2, choice='complete'), calls('skills_found', 3), calls('routine_result', 4), broken], [says('Stopped.')])
+        fake = FakeModel([unlisted, calls('decide', 2, choice='complete'), calls('skills_found', 3), calls('routine_result', 4), broken], [says('Stopped.')])
         self.go(fake)
         self.assertEqual(self.ran(), [])
         for item in fake.asked[1]['input'][-5:]:
@@ -601,6 +601,33 @@ class RunnerTest(Base):
         self.assertFalse(runs.takes({**start, 'provider': 'openai', 'model': 'gpt-6.2-sol'}))
         self.assertFalse(runs.takes({'action': 'status', 'job_id': 'e' * 32}))
         self.assertIsNone(route({'openclaw_config': str(self.folder / 'none.json')}))
+
+    def test_a_start_openclaw_was_given_stays_there(self):
+        """Its answer came too late, and meanwhile our engine could do it: the same start again is not a second run."""
+        app = self.app(FakeModel())
+        runs, start = runner.Runner(app, self.engine), {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
+        self.assertTrue(runs.takes(start))
+        runs.elsewhere[self.job] = True  # as App.preparation_gateway does when it hands one over
+        self.assertFalse(runs.takes(start))
+        self.assertTrue(runs.takes({**start, 'job_id': 'd' * 32}))
+        with mock.patch.dict(app.config, openclaw_off='lean'):  # nobody else to do it
+            self.assertTrue(runs.takes(start))
+
+    def test_an_ended_sign_in_is_the_owners_to_mend(self):
+        runs = runner.Runner(self.app(FakeModel(401)), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual(self.wait(runs), {'run_id': self.job, 'status': 'error', 'error': 'auth_failed', 'error_phase': 'model', 'reason': 'auth_failed'})
+
+    def test_this_computer_itself_is_never_asked_through_a_proxy(self):
+        with mock.patch.dict(os.environ, {'http_proxy': 'http://127.0.0.1:9', 'NO_PROXY': 'example.org'}):
+            os.environ.pop('no_proxy', None)
+            engine = host.Host(self.engine.command)
+        self.addCleanup(engine.close)
+        self.assertEqual(engine.env['no_proxy'], 'example.org,127.0.0.1,localhost,::1')
+        fake = FakeModel([says('Here.')])
+        runs = runner.Runner(self.app(fake), engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual((self.wait(runs)['status'], len(fake.asked)), ('ok', 1))
 
     def test_no_program(self):
         """Not there: nothing ran and nothing is kept of it, so the run goes to OpenClaw."""

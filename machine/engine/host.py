@@ -46,11 +46,18 @@ def of(config):
         return _hosts[command]
 
 
+
+def here():
+    """What is on this computer itself (OpenClaw's plugin, a model at home) is never asked through the owner's proxy."""
+    known = os.environ.get('no_proxy') or os.environ.get('NO_PROXY') or ''
+    return dict.fromkeys(('NO_PROXY', 'no_proxy'), ','.join(filter(None, [known, '127.0.0.1,localhost,::1'])))
+
+
 class Host:
     """Raises RuntimeError or OSError only while nothing was asked of it: then the work can go another way."""
 
     def __init__(self, command, env=None, log=subprocess.DEVNULL):
-        self.command, self.env, self.log = command, {**{k: os.environ[k] for k in PASSED if k in os.environ}, **(env or {})}, log
+        self.command, self.env, self.log = command, {**{k: os.environ[k] for k in PASSED if k in os.environ}, **here(), **(env or {})}, log
         self.lock, self.proc, self.ready, self.runs, self.deaths = threading.RLock(), None, threading.Event(), {}, []
 
     def running(self):
