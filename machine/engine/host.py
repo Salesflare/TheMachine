@@ -23,11 +23,10 @@ PASSED = ('PATH', 'LANG', 'SYSTEMROOT', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY',
 
 
 def program(config):
-    """The one a config names, the one the installer put in place for this release, or one built here."""
+    """The one a config names, the one the installer put in place for this release, or, when the release names none, one built here."""
     found = (config or {}).get('engine')
     if not found and (config or {}).get('database'):
-        installed = release.named(release.folder(config))
-        found = installed if installed and installed.exists() else None
+        found = release.named(release.folder(config))  # not there: nothing starts, and the work goes OpenClaw's way
     found = found or ROOT / 'engine' / 'target' / 'release' / ('the-machine-engine' + ('.exe' if os.name == 'nt' else ''))
     return Path(found).expanduser()
 

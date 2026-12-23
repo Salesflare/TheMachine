@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import http.client
 import json
 import os
 import platform
@@ -136,7 +137,7 @@ def installed(data, say):
         if install(Path(data) / 'engine'):
             say('Engine: installed')
         return True
-    except (OSError, RuntimeError, ValueError) as error:
+    except (OSError, RuntimeError, ValueError, http.client.HTTPException) as error:  # the last: a download cut off
         say(f'  warn  could not install the engine ({type(error).__name__}: {error}); AI work goes through OpenClaw until the next install')
         return False
 

@@ -82,7 +82,8 @@ def forget_events(db, event_ids):
     Returns how many rows."""
     from machine.store import action_effects, action_outcomes, first_pass, runtime_items  # machine/graph/core.py imports this module, and the store's modules import graph
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
-    runtime_items.forget(db, run_record.given(db, ids))  # before the rows that say which starts were given them go
+    if runtime_items.any_kept(db):
+        runtime_items.forget(db, run_record.given(db, ids))  # before the rows that say which starts were given them go
     kept = run_record.forget_events(db, ids)  # run_record.py: before the memory-use lines that say which starts read them go
     return (kept + first_pass.forget(db, ids) + memory_use.forget_reads(db, ['signal'], ids) + action_outcomes.forget_events(db, ids)
             + action_effects.forget_events(db, ids) + learning_loop.forget_events(db, ids))
@@ -278,7 +279,8 @@ def quoting(db, found, tied):
 def forget_facts(db, fact_ids):
     """Notes that were deleted: the memory-use lines that a prompt read them go. Returns how many."""
     from machine.store import runtime_items
-    runtime_items.forget(db, run_record.given(db, facts=fact_ids))
+    if runtime_items.any_kept(db):
+        runtime_items.forget(db, run_record.given(db, facts=fact_ids))
     return run_record.forget_facts(db, fact_ids) + memory_use.forget_reads(db, ['fact', 'rule'], fact_ids) + learning_loop.forget_facts(db, fact_ids)
 
 
