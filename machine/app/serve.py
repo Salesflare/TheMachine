@@ -3,6 +3,7 @@ and runs until stopped; packed_page keeps the dashboard page compressed once per
 assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 from pathlib import Path
 import signal
+import sys
 import threading
 
 import abilities
@@ -30,6 +31,11 @@ import work_removal
 # coding or two, a page or two), about 0.8 MB each time. Counted from LAZY: a fixed number fell one short when a group
 # was added, and since the least recently used goes first, a load then pushed out each file just before it was asked for.
 PACKED_KEEP = 2 * (len(dashboard_parts.LAZY) + 2)
+
+# How long a busy thread keeps Python's one lock while another waits for it. A request gives the lock back at each of its
+# hundreds of database reads and then waited out a whole turn of a busy background thread (Python's own: 5 ms), so a
+# to-do list of half a second took ten beside one. Shorter turns cost the background work nothing measurable.
+TURN_SECONDS = 0.001
 
 
 class ServeApp:
@@ -77,6 +83,7 @@ class ServeApp:
                     worker.join()
 
     def _serve(self, server, reply_workers):
+        sys.setswitchinterval(TURN_SECONDS)
         peak_work.start(self.config.get('database'))  # before the workers
         # the browser's way out through the owner's computer, while browser_exit is on (machine/browser_exit.py)
         if self.config.get('browser_exit'):

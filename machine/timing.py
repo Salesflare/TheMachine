@@ -257,6 +257,16 @@ def answering():
     return getattr(_REQUEST_TIMING, 'value', None) is not None
 
 
+def core_wait():
+    """Seconds this thread has waited for a processor while it could run (Linux; 0 elsewhere): the computer was busy with
+    other work, not this service."""
+    try:
+        with open('/proc/thread-self/schedstat', encoding='ascii') as f:
+            return int(f.read().split()[1]) / 1e9
+    except (OSError, ValueError, IndexError):
+        return 0.0
+
+
 def aside(write, what, once=True):
     """Run write() off the request: on the side thread when a request is being answered on this one, right away
     otherwise (a worker, a test). `what` names it for the log; with `once`, one of a kind waits at a time (the status
