@@ -404,7 +404,7 @@ class Runner:
         begun, broke = time.monotonic(), None
         said = checks.instead(run, said)
         output = checks.before(run, said['name'], said['arguments'], self.now())
-        run.held = said if output else run.held
+        run.held, held = said if output else run.held, bool(output)
         try:
             output = output or tools.call(run, said['call'], said['name'], said['arguments'])
         except Exception as error:  # noqa: BLE001 - a gate that breaks allows nothing
@@ -414,7 +414,7 @@ class Runner:
         if run.held is not said:
             checks.after(run, said['name'], said['arguments'], output)
         with self.app.store.connect() as db:
-            model_use.called(db, run.job, self.now().isoformat(), said['name'], int((time.monotonic() - begun) * 1000), broke)
+            model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], int((time.monotonic() - begun) * 1000), broke)
         run.outputs[said['call']] = output
         end = finish.ends(run.kind, said['arguments'], output)
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked

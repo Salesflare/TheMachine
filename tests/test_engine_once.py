@@ -30,6 +30,9 @@ class OnceTest(test_own_loop.Base):
         super().setUp()
         model_key._rests.clear()
 
+    def app(self, fake, **config):
+        return super().app(fake, **{'own_loop_kinds': ['once'], **config})
+
     def ask(self, fake, **more):
         self.config = self.app(fake).config
         return once.run(self.config, 'Which of these is urgent?', engine=self.engine, **more)

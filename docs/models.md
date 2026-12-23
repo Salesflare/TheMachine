@@ -213,14 +213,15 @@ and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and
 Every one-shot turn leaves one line in the service log, whichever way it went: `one-shot purpose=first_pass status=ok
 way=gateway model=… input=… cached=… output=… seconds=…`. `purpose` is a fixed word per place in the code, `input` leaves
 out what came from the provider's prompt cache (`cached`). A dash is a count nobody said: Claude Code's turns and the
-`openclaw infer` fallback say none. With `own_loop` on, a turn on a provider our own engine knows goes there first
+`openclaw infer` fallback say none. With `own_loop` on and `once` in `own_loop_kinds`, a turn on a provider our own engine knows goes there first
 (`way=engine`, `machine/engine/kinds/once.py`); what the engine can't take goes on to the other ways. No text is ever in it. The same counts are kept per day in
 `model_use` (`machine/store/model_use.py`), and each night the log says the day before by purpose. Runs with tools have
 their own record (`run_attempts`); a run in our own engine also has each model call and tool call with its time
 (`runtime_calls`, 90 days).
 
-With `own_loop` on, the to-do runs and the one-shot calls run in our own engine. A review of new signals only does when
-[`own_loop_kinds`](configuration.md) names it (`["preparation", "once", "review"]`), with the tools our plugin lets a review have. It
+With `own_loop` on, the to-do runs run in our own engine; with `own_loop_terra` as well, those you asked for run on Included AI's better
+model there. One-shot calls and reviews of new signals only do when [`own_loop_kinds`](configuration.md) names them
+(`["preparation", "once", "review"]`), a review with the tools our plugin lets it have. A review
 stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once. `own_loop` turns them all off.
 
 ## Which providers run in our own engine

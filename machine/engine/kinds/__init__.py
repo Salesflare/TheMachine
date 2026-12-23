@@ -72,7 +72,7 @@ KINDS = {kind.name: kind for kind in (
 )}
 
 
-USUAL = ('preparation', 'once')  # any other kind runs here only when it is named: it hasn't passed next to OpenClaw yet
+USUAL = ('preparation',)  # any other kind runs here only when it is named: it hasn't passed next to OpenClaw yet
 NAMED = ('batch_review',)  # and so does a one-shot call for this
 
 

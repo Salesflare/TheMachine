@@ -1,5 +1,5 @@
 """A one-shot call in our own engine: text in, text out, no tools, no session, nothing kept. The way of model_service.run
-while `own_loop` is on, before its other ways, with their contract (model_key.run): Down leaves the turn to them, and it
+while `own_loop` is on and `own_loop_kinds` names `once`, before its other ways, with their contract (model_key.run): Down leaves the turn to them, and it
 is raised only while nothing of an answer had begun; after that the turn is never sent again: it would be paid twice.
 It can have pictures with it, or a look on the web by the provider itself: Down where this model or provider can't.
 
