@@ -25,7 +25,7 @@ import threading
 import time
 from pathlib import Path
 
-from machine import child_oom
+from machine import child_oom, peak_work
 
 LAYER = 0
 LOG = logging.getLogger('personal-assistant')
@@ -114,6 +114,7 @@ def try_run(args, *, timeout=None, **kwargs):
         return _run(args, timeout=left, **kwargs)
 
 
+@peak_work.mark('openclaw')
 def _run(args, **kwargs):
     if sys.platform == 'linux':
         # Exec in the same child so its workers inherit the score. Python preexec_fn can deadlock a threaded server.

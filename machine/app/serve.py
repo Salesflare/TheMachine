@@ -13,7 +13,7 @@ from machine.search import embeddings
 import error_feed
 import grant_history
 from machine.actions import DASHBOARD_ACTIONS
-from machine import browser_control, browser_exit
+from machine import browser_control, browser_exit, peak_work
 from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.model_usage import node_bin
@@ -76,6 +76,7 @@ class ServeApp:
                     worker.join()
 
     def _serve(self, server, reply_workers):
+        peak_work.start(self.config.get('database'))  # before the workers
         # the browser's way out through the owner's computer, while browser_exit is on (machine/browser_exit.py)
         if self.config.get('browser_exit'):
             browser_exit.start(self.config, Path(self.config['database']).expanduser().parent)
