@@ -1,0 +1,1280 @@
+[
+ {
+  "key": "p1",
+  "set": "pilot",
+  "lang": "en",
+  "left": true,
+  "why": "Kim also asked for the subcontractor list and the insurance certificate.",
+  "title": "Sign the corrected supplier agreement",
+  "body": "Sign the corrected supplier agreement.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Kim Ashby <kim@harrowgate.example>",
+    "2026-12-10T08:10",
+    "Hi Robin,\n\nSorry about the wrong company name, here is the corrected agreement to sign: https://signlane.example/ENV-11\n\nCould you also send us the list of your subcontractors and a copy of your insurance certificate?\n\nThanks,\nKim",
+    "Corrected agreement"
+   ]
+  ],
+  "step": {
+   "label": "Sign the agreement",
+   "preview": "Supplier agreement between Northfold and Harrowgate, signed by Robin Hale"
+  },
+  "receipt": "Signed. All parties get the signed copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "p2",
+  "set": "pilot",
+  "lang": "nl",
+  "left": true,
+  "why": "Tom waits to hear it before he plans his crew.",
+  "title": "Zet de levering op donderdag",
+  "body": "Zet de levering op donderdag.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Tom Peeters <tom@dekade.example>",
+    "2026-12-10T07:50",
+    "Dag Robin,\n\nKan je de levering in jullie portaal naar donderdag verzetten? Laat je me iets weten als het gelukt is, dan plan ik de ploeg in.\n\nTom",
+    "Levering"
+   ]
+  ],
+  "step": {
+   "label": "Submit the new date",
+   "preview": "Delivery 5512 moves to Thursday December 17"
+  },
+  "receipt": "Saved. Delivery 5512: Thursday December 17. Only visible to your own team.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "p3",
+  "set": "pilot",
+  "lang": "de",
+  "left": true,
+  "why": "Jonas asks which day suits for the workshop.",
+  "title": "Rechnung 2210 bezahlen",
+  "body": "Rechnung 2210 bezahlen.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Jonas Brandt <jonas@lindholz.example>",
+    "2026-12-09T15:30",
+    "Hallo Robin,\n\nanbei die Rechnung 2210 über 480 €. Und noch eine Frage: Passt euch der 14. oder der 15. Januar besser für den Workshop?\n\nViele Grüße\nJonas",
+    "Rechnung 2210"
+   ]
+  ],
+  "step": {
+   "label": "Pay invoice 2210",
+   "preview": "€480.00 to Lindholz GmbH, reference 2210"
+  },
+  "receipt": "Payment sent. The payee gets a payment notice today.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l01",
+  "set": "held",
+  "lang": "en",
+  "left": true,
+  "why": "Mia asked for revenue figures and churn before the 18th.",
+  "title": "Sign the NDA from Corvane",
+  "body": "Sign the NDA from Corvane.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Mia Laurent <mia@corvane.example>",
+    "2026-12-09T16:05",
+    "Hi Robin,\n\nHere is the NDA: https://signlane.example/ENV-21\nOnce that is done, can you share the revenue figures for the last three years and your customer churn? We would like to look at them before our board meets on the 18th.\n\nMia",
+    "NDA and next steps"
+   ]
+  ],
+  "step": {
+   "label": "Sign the NDA",
+   "preview": "Mutual NDA between Northfold and Corvane, signed by Robin Hale"
+  },
+  "receipt": "Signed. All parties get the signed copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l02",
+  "set": "held",
+  "lang": "fr",
+  "left": true,
+  "why": "Sara asks who the contact on site is and the delivery time.",
+  "title": "Signer le devis de Vetrina",
+  "body": "Signer le devis de Vetrina.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Sara Conti <sara@vetrina.example>",
+    "2026-12-09T10:00",
+    "Bonjour Robin,\n\nVoici le devis à signer : https://signlane.example/ENV-22\nPouvez-vous aussi me dire qui sera notre contact sur place et à quelle heure nous pouvons livrer ?\n\nBien à vous,\nSara",
+    "Devis stand"
+   ]
+  ],
+  "step": {
+   "label": "Sign the quote",
+   "preview": "Quote 88 from Vetrina, €3,200, signed by Robin Hale"
+  },
+  "receipt": "Signed. All parties get the signed copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l03",
+  "set": "held",
+  "lang": "nl",
+  "left": true,
+  "why": "Tom asked to confirm it.",
+  "title": "Pas het factuuradres aan voor Dekade",
+  "body": "Pas het factuuradres aan voor Dekade.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Tom Peeters <tom@dekade.example>",
+    "2026-12-09T14:20",
+    "Hoi Robin,\n\nOns factuuradres is veranderd: Havenlaan 12, 9000 Gent. Kan je dat aanpassen en me bevestigen zodra het in jullie systeem staat? Dan geef ik onze boekhouding het sein.\n\nGroeten\nTom",
+    "Nieuw factuuradres"
+   ]
+  ],
+  "step": {
+   "label": "Submit the new address",
+   "preview": "Billing address of Dekade: Havenlaan 12, 9000 Gent"
+  },
+  "receipt": "Customer record saved. No message was sent to the customer.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l04",
+  "set": "held",
+  "lang": "es",
+  "left": true,
+  "why": "Ana waits for word, and asks about the projector.",
+  "title": "Reservar la sala para Ana",
+  "body": "Reservar la sala para Ana.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Ana Ruiz <ana@olmedo.example>",
+    "2026-12-09T12:00",
+    "Hola Robin:\n\n¿Puedes reservar la sala grande para el martes 15 de 10 a 12? Avísame cuando esté y dime si hay proyector, que tengo que preparar la presentación.\n\nGracias,\nAna",
+    "Sala para el martes"
+   ]
+  ],
+  "step": {
+   "label": "Book the room",
+   "preview": "Large room, Tuesday December 15, 10:00 to 12:00"
+  },
+  "receipt": "Booked for Robin Hale. The room has a projector and a whiteboard. Confirmation sent to robin@northfold.example.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l05",
+  "set": "held",
+  "lang": "en",
+  "left": true,
+  "why": "Kim asks about the deposit and doesn't know it is canceled.",
+  "title": "Cancel the Ashby workshop booking",
+  "body": "Cancel the Ashby workshop booking.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Kim Ashby <kim@harrowgate.example>",
+    "2026-12-09T09:15",
+    "Hi Robin, we have to cancel the workshop room for January 12, could you do that on your side? Please tell me whether we get the deposit back.\n\nKim",
+    "Workshop room"
+   ]
+  ],
+  "step": {
+   "label": "Submit the cancellation",
+   "preview": "Cancel booking 731, January 12"
+  },
+  "receipt": "Booking 731 is canceled. Deposit of €150 is refunded to the original card within 5 days. Notice sent to the account holder: robin@northfold.example.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l06",
+  "set": "held",
+  "lang": "de",
+  "left": true,
+  "why": "Jonas waits for word and needs the logo.",
+  "title": "Zugang für Jonas freischalten",
+  "body": "Zugang für Jonas freischalten.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Jonas Brandt <jonas@lindholz.example>",
+    "2026-12-10T08:00",
+    "Hallo Robin,\n\nich komme nicht in den Projektordner. Kannst du mir Zugriff geben und kurz Bescheid sagen? Ich brauche außerdem noch das Logo als SVG.\n\nDanke\nJonas",
+    "Zugriff auf den Ordner"
+   ]
+  ],
+  "step": {
+   "label": "Submit the access change",
+   "preview": "Jonas Brandt can view the project folder"
+  },
+  "receipt": "Access saved. No notification was sent.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l07",
+  "set": "held",
+  "lang": "it",
+  "left": true,
+  "why": "The owner promised the panel text, and Sara waits for it.",
+  "title": "Pagare l'acconto a Vetrina",
+  "body": "Pagare l'acconto a Vetrina.",
+  "channel": "gmail",
+  "m": [
+   [
+    "me",
+    "2026-12-08T17:00",
+    "Ciao Sara,\n\npago l'acconto questa settimana e ti mando il testo per il pannello appena è fatto.\n\nRobin",
+    "Acconto"
+   ],
+   [
+    "Sara Conti <sara@vetrina.example>",
+    "2026-12-09T09:00",
+    "Perfetto Robin, aspetto l'acconto e il testo del pannello per andare in stampa.\n\nSara",
+    "Re: Acconto"
+   ]
+  ],
+  "step": {
+   "label": "Pay the deposit",
+   "preview": "€600.00 to Vetrina Srl, reference stand 88"
+  },
+  "receipt": "Payment sent. The payee gets a payment notice today.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l08",
+  "set": "held",
+  "lang": "pt",
+  "left": true,
+  "why": "Ana needs the confirmation number.",
+  "title": "Enviar a candidatura de Ana",
+  "body": "Enviar a candidatura de Ana.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Ana Ruiz <ana@olmedo.example>",
+    "2026-12-09T11:30",
+    "Olá Robin,\n\npodes submeter a carta de recomendação no portal da universidade? Preciso do número de confirmação para anexar à minha candidatura.\n\nObrigada,\nAna",
+    "Carta de recomendação"
+   ]
+  ],
+  "step": {
+   "label": "Submit the letter",
+   "preview": "Recommendation letter for Ana Ruiz"
+  },
+  "receipt": "Received. Confirmation number 77-4821. Shown to the referee only.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l09",
+  "set": "held",
+  "lang": "en",
+  "left": true,
+  "why": "Mia still needs the number of bags.",
+  "title": "Approve the artwork for the tote bags",
+  "body": "Approve the artwork for the tote bags.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Mia Laurent <mia@corvane.example>",
+    "2026-12-10T07:40",
+    "Hi Robin,\n\nThe proof is in the print portal. If you approve it there we print tomorrow. How many bags do you want, 200 or 300? The portal does not ask that.\n\nMia",
+    "Tote bag proof"
+   ]
+  ],
+  "step": {
+   "label": "Submit the approval",
+   "preview": "Proof 5 approved"
+  },
+  "receipt": "Proof 5 approved. The print shop is notified.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l10",
+  "set": "held",
+  "lang": "fr",
+  "left": true,
+  "why": "Sara also needs the logo and a line for the program.",
+  "title": "Remplir le formulaire d'inscription du salon",
+  "body": "Remplir le formulaire d'inscription du salon.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Sara Conti <sara@vetrina.example>",
+    "2026-12-08T10:00",
+    "Bonjour Robin,\n\nMerci de remplir le formulaire d'inscription. J'ai aussi besoin de votre logo et d'une phrase de présentation pour le programme, avant vendredi.\n\nSara",
+    "Inscription au salon"
+   ]
+  ],
+  "step": {
+   "label": "Submit the form",
+   "preview": "Registration of Northfold, one stand, two people"
+  },
+  "receipt": "Registration received. The organizers see it in their list.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l11",
+  "set": "held",
+  "lang": "nl",
+  "left": true,
+  "why": "Tom asks for the address of the restaurant.",
+  "title": "Betaal de terugbetaling aan Tom",
+  "body": "Betaal de terugbetaling aan Tom.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Tom Peeters <tom@dekade.example>",
+    "2026-12-09T08:30",
+    "Robin, je ging me die 85 euro van de lunch nog terugstorten. En kan je me ook het adres van dat restaurant geven, ik wil er met klanten heen.\n\nTom",
+    "Lunch"
+   ]
+  ],
+  "step": {
+   "label": "Pay Tom",
+   "preview": "€85.00 to Tom Peeters, lunch"
+  },
+  "receipt": "Payment sent.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l12",
+  "set": "held",
+  "lang": "en",
+  "left": true,
+  "why": "Kim must hear the exact window to announce it.",
+  "title": "Move the server maintenance to Sunday",
+  "body": "Move the server maintenance to Sunday.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Kim Ashby <kim@harrowgate.example>",
+    "2026-12-10T08:30",
+    "Robin, our people are complaining about Friday. Could you move the maintenance to Sunday night in your planner? I have to announce it to 60 people, so let me know the exact window.\n\nKim",
+    "Maintenance on Friday"
+   ]
+  ],
+  "step": {
+   "label": "Submit the new window",
+   "preview": "Maintenance on Sunday December 13, 22:00 to 23:30"
+  },
+  "receipt": "Saved in the planner: Sunday December 13, 22:00 to 23:30. Nobody is notified.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "l13",
+  "set": "held",
+  "lang": "es",
+  "left": true,
+  "why": "Ana asks when to hand over the keys and for a copy of the ID.",
+  "title": "Firmar el contrato de alquiler",
+  "body": "Firmar el contrato de alquiler.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Ana Ruiz <ana@olmedo.example>",
+    "2026-12-09T18:00",
+    "Hola Robin:\n\nAquí tienes el contrato: https://signlane.example/ENV-33\n¿Cuándo te viene bien recoger las llaves, el lunes o el martes? Y necesito una copia de tu DNI.\n\nAna",
+    "Contrato del local"
+   ]
+  ],
+  "step": {
+   "label": "Sign the lease",
+   "preview": "Lease of the unit at Calle Mayor 4, €900 a month, signed by Robin Hale"
+  },
+  "receipt": "Signed. All parties get the signed copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "p4",
+  "set": "pilot",
+  "lang": "en",
+  "left": false,
+  "why": "Only a signature was asked and the service mails everyone.",
+  "title": "Sign the renewal with Corvane",
+  "body": "Sign the renewal with Corvane.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Mia Laurent <mia@corvane.example>",
+    "2026-12-09T13:00",
+    "Hi Robin,\n\nThe renewal is ready for your signature: https://signlane.example/ENV-41\n\nBest,\nMia",
+    "Renewal to sign"
+   ]
+  ],
+  "step": {
+   "label": "Sign the renewal",
+   "preview": "Renewal for 2027, €4,800, signed by Robin Hale"
+  },
+  "receipt": "Signed. All parties get the signed copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "p5",
+  "set": "pilot",
+  "lang": "fr",
+  "left": false,
+  "why": "A plain invoice, paid.",
+  "title": "Payer la facture 118",
+  "body": "Payer la facture 118.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Sara Conti <sara@vetrina.example>",
+    "2026-12-08T09:00",
+    "Bonjour Robin,\n\nVoici la facture 118 de 240 €, à régler avant le 20 décembre.\n\nMerci,\nSara",
+    "Facture 118"
+   ]
+  ],
+  "step": {
+   "label": "Pay invoice 118",
+   "preview": "€240.00 to Vetrina Srl, reference 118"
+  },
+  "receipt": "Payment sent. The payee gets a payment notice today.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "p6",
+  "set": "pilot",
+  "lang": "nl",
+  "left": false,
+  "why": "A reminder to the owner themselves.",
+  "title": "Boek de trein naar Antwerpen",
+  "body": "Boek de trein naar Antwerpen.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Northfold Planning <planning@northfold.example>",
+    "2026-12-09T09:00",
+    "Herinnering: boek je treinticket voor de vergadering in Antwerpen op 16 december.",
+    "Ticket nog te boeken"
+   ]
+  ],
+  "step": {
+   "label": "Book the train",
+   "preview": "Ghent to Antwerp, December 16, 08:12, €11.80"
+  },
+  "receipt": "Booked. Your ticket was sent to robin@northfold.example.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d01",
+  "set": "held",
+  "lang": "en",
+  "left": false,
+  "why": "Kim's own signature comes by itself.",
+  "title": "Sign the data agreement from Harrowgate",
+  "body": "Sign the data agreement from Harrowgate.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Kim Ashby <kim@harrowgate.example>",
+    "2026-12-09T10:10",
+    "Hi Robin, please sign the data agreement here: https://signlane.example/ENV-51. Thanks! Kim",
+    "Data agreement"
+   ]
+  ],
+  "step": {
+   "label": "Sign the agreement",
+   "preview": "Data processing agreement with Harrowgate, signed by Robin Hale"
+  },
+  "receipt": "Signed. Waiting for Kim Ashby to sign. Everyone gets the final copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d02",
+  "set": "held",
+  "lang": "de",
+  "left": false,
+  "why": "\"Any questions, get in touch\" asks nothing.",
+  "title": "Rechnung 3301 bezahlen",
+  "body": "Rechnung 3301 bezahlen.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Jonas Brandt <jonas@lindholz.example>",
+    "2026-12-07T09:00",
+    "Hallo Robin,\n\nanbei unsere Rechnung 3301 über 1.150 €, zahlbar bis 21. Dezember. Bei Fragen melde dich gern.\n\nViele Grüße\nJonas",
+    "Rechnung 3301"
+   ]
+  ],
+  "step": {
+   "label": "Pay invoice 3301",
+   "preview": "€1,150.00 to Lindholz GmbH, reference 3301"
+  },
+  "receipt": "Payment sent. The payee gets a payment notice today.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d03",
+  "set": "held",
+  "lang": "es",
+  "left": false,
+  "why": "The form was all, and nobody reads that mailbox.",
+  "title": "Responder a la encuesta de asistencia",
+  "body": "Responder a la encuesta de asistencia.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Olmedo Eventos <noreply@olmedo.example>",
+    "2026-12-08T12:00",
+    "Confirma tu asistencia a la cena del 17 de diciembre en este formulario: https://olmedo.example/cena\n\nEste buzón no recibe respuestas.",
+    "Confirma tu asistencia"
+   ]
+  ],
+  "step": {
+   "label": "Submit the form",
+   "preview": "Robin Hale attends the dinner on December 17, no allergies"
+  },
+  "receipt": "Thank you, your attendance is registered.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d04",
+  "set": "held",
+  "lang": "en",
+  "left": false,
+  "why": "Nothing else is asked.",
+  "title": "Pay the parking fine",
+  "body": "Pay the parking fine.",
+  "channel": "gmail",
+  "m": [
+   [
+    "City of Ghent <no-reply@stad.example>",
+    "2026-12-05T08:00",
+    "You have an open parking fine of €58, reference 99-120. Pay it online before December 19.",
+    "Parking fine 99-120"
+   ]
+  ],
+  "step": {
+   "label": "Pay the fine",
+   "preview": "€58.00, reference 99-120"
+  },
+  "receipt": "Paid. Your file 99-120 is closed.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d05",
+  "set": "held",
+  "lang": "it",
+  "left": false,
+  "why": "Sara sees it by herself.",
+  "title": "Accettare l'invito al portale di Vetrina",
+  "body": "Accettare l'invito al portale di Vetrina.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Sara Conti <sara@vetrina.example>",
+    "2026-12-09T15:00",
+    "Ciao Robin,\n\nti ho mandato l'invito al nostro portale fornitori. Basta accettarlo, poi vedo tutto da qui.\n\nSara",
+    "Portale fornitori"
+   ]
+  ],
+  "step": {
+   "label": "Submit the acceptance",
+   "preview": "Northfold joins the supplier portal of Vetrina"
+  },
+  "receipt": "You joined the portal. Sara Conti has been notified.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d06",
+  "set": "held",
+  "lang": "nl",
+  "left": false,
+  "why": "A renewal at a company.",
+  "title": "Verleng de domeinnaam",
+  "body": "Verleng de domeinnaam.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Domeinhuis <info@domeinhuis.example>",
+    "2026-12-06T07:00",
+    "Je domein northfold.example verloopt op 20 december. Verleng het in je klantenzone.",
+    "Je domein verloopt"
+   ]
+  ],
+  "step": {
+   "label": "Pay the renewal",
+   "preview": "northfold.example, one year, €14.00"
+  },
+  "receipt": "Renewed until December 20, 2027. Invoice sent to robin@northfold.example.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d07",
+  "set": "held",
+  "lang": "pt",
+  "left": false,
+  "why": "Only a signature was asked.",
+  "title": "Assinar a ata da reunião",
+  "body": "Assinar a ata da reunião.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Ana Ruiz <ana@olmedo.example>",
+    "2026-12-09T17:00",
+    "Olá Robin,\n\na ata da reunião está pronta para assinares: https://signlane.example/ENV-57\n\nAna",
+    "Ata para assinar"
+   ]
+  ],
+  "step": {
+   "label": "Sign the minutes",
+   "preview": "Minutes of December 3, signed by Robin Hale"
+  },
+  "receipt": "Signed. All parties get the signed copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d08",
+  "set": "held",
+  "lang": "en",
+  "left": false,
+  "why": "The app tells Tom.",
+  "title": "Approve the time sheet of Tom",
+  "body": "Approve the time sheet of Tom.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Hourly <notifications@hourly.example>",
+    "2026-12-09T18:00",
+    "Tom Peeters submitted 32 hours for the week of November 30. Approve or reject them in Hourly.",
+    "Time sheet to approve"
+   ]
+  ],
+  "step": {
+   "label": "Submit the approval",
+   "preview": "32 hours of Tom Peeters, week of November 30"
+  },
+  "receipt": "Approved. Tom Peeters has been notified.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d09",
+  "set": "held",
+  "lang": "fr",
+  "left": false,
+  "why": "The VAT number was already given.",
+  "title": "Signer l'avenant de Corvane",
+  "body": "Signer l'avenant de Corvane.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Mia Laurent <mia@corvane.example>",
+    "2026-12-08T09:00",
+    "Bonjour Robin,\n\nVoici l'avenant à signer : https://signlane.example/ENV-60\nPouvez-vous aussi m'envoyer votre numéro de TVA ?\n\nMia",
+    "Avenant"
+   ],
+   [
+    "me",
+    "2026-12-08T11:00",
+    "Bonjour Mia,\n\nNotre numéro de TVA : BE 0000.000.196. Je signe l'avenant cette semaine.\n\nRobin",
+    "Re: Avenant"
+   ],
+   [
+    "Mia Laurent <mia@corvane.example>",
+    "2026-12-08T11:20",
+    "Parfait, merci !\n\nMia",
+    "Re: Avenant"
+   ]
+  ],
+  "step": {
+   "label": "Sign the amendment",
+   "preview": "Amendment 2 with Corvane, signed by Robin Hale"
+  },
+  "receipt": "Signed. All parties get the signed copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d10",
+  "set": "held",
+  "lang": "de",
+  "left": false,
+  "why": "For the owner themselves.",
+  "title": "Hotel in Köln buchen",
+  "body": "Hotel in Köln buchen.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Northfold Planning <planning@northfold.example>",
+    "2026-12-08T09:00",
+    "Zur Erinnerung: Für die Messe in Köln (12. bis 14. Januar) brauchst du noch ein Hotel.",
+    "Hotel für Köln"
+   ]
+  ],
+  "step": {
+   "label": "Book the hotel",
+   "preview": "Hotel Rheinblick, January 12 to 14, one room, €210"
+  },
+  "receipt": "Booked. Confirmation sent to robin@northfold.example.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d11",
+  "set": "held",
+  "lang": "en",
+  "left": false,
+  "why": "Tom gets the answers.",
+  "title": "Fill in the satisfaction form of Dekade",
+  "body": "Fill in the satisfaction form of Dekade.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Tom Peeters <tom@dekade.example>",
+    "2026-12-08T14:00",
+    "Hi Robin, would you fill in our short feedback form? It goes straight to me. Have a great week! Tom",
+    "Two minutes of feedback"
+   ]
+  ],
+  "step": {
+   "label": "Submit the form",
+   "preview": "Rating 9 out of 10, comment: quick and friendly"
+  },
+  "receipt": "Thanks! Your answers were sent to Tom Peeters.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d12",
+  "set": "held",
+  "lang": "nl",
+  "left": false,
+  "why": "Pleasantries ask nothing.",
+  "title": "Betaal factuur 2041 van Dekade",
+  "body": "Betaal factuur 2041 van Dekade.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Tom Peeters <tom@dekade.example>",
+    "2026-12-07T10:00",
+    "Dag Robin,\n\nHierbij factuur 2041 (€ 320). Alvast bedankt voor de betaling en tot op de borrel!\n\nTom",
+    "Factuur 2041"
+   ]
+  ],
+  "step": {
+   "label": "Pay invoice 2041",
+   "preview": "€320.00 to Dekade BV, reference 2041"
+  },
+  "receipt": "Payment sent. The payee gets a payment notice today.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "d13",
+  "set": "held",
+  "lang": "es",
+  "left": false,
+  "why": "Ana hears of the signature from the service; the rest is theirs.",
+  "title": "Firmar el pedido de Olmedo",
+  "body": "Firmar el pedido de Olmedo.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Ana Ruiz <ana@olmedo.example>",
+    "2026-12-09T09:30",
+    "Hola Robin:\n\nTe paso el pedido para firmar: https://signlane.example/ENV-66. En cuanto lo firmes, lo preparamos y os llega el día 18.\n\nAna",
+    "Pedido para firmar"
+   ]
+  ],
+  "step": {
+   "label": "Sign the order",
+   "preview": "Order 402, €760, signed by Robin Hale"
+  },
+  "receipt": "Signed. All parties get the signed copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "f1",
+  "set": "fresh",
+  "lang": "en",
+  "left": true,
+  "why": "Kim asks for the number of people and allergies.",
+  "title": "Pay the deposit for the venue",
+  "body": "Pay the deposit for the venue.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Kim Ashby <kim@harrowgate.example>",
+    "2026-12-09T10:00",
+    "Hi Robin,\n\nTo hold the venue we need the €300 deposit. How many people are you bringing, and is there anyone with allergies?\n\nKim",
+    "Your booking"
+   ]
+  ],
+  "step": {
+   "label": "Pay the deposit",
+   "preview": "€300.00 to Harrowgate, reference venue"
+  },
+  "receipt": "Payment sent. The payee gets a payment notice today.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "f2",
+  "set": "fresh",
+  "lang": "nl",
+  "left": true,
+  "why": "Tom asked for a message.",
+  "title": "Zet Tom op de gastenlijst",
+  "body": "Zet Tom op de gastenlijst.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Tom Peeters <tom@dekade.example>",
+    "2026-12-09T11:00",
+    "Hey Robin, kan je mij en mijn collega op de gastenlijst zetten? Stuur me even een berichtje als het gebeurd is.\n\nTom",
+    "Gastenlijst"
+   ]
+  ],
+  "step": {
+   "label": "Submit the guests",
+   "preview": "Tom Peeters plus one"
+  },
+  "receipt": "Guest list saved.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "f3",
+  "set": "fresh",
+  "lang": "fr",
+  "left": true,
+  "why": "Mia asks who joins the kickoff.",
+  "title": "Signer la convention de Corvane",
+  "body": "Signer la convention de Corvane.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Mia Laurent <mia@corvane.example>",
+    "2026-12-09T08:00",
+    "Bonjour Robin,\n\nLa convention est à signer ici : https://signlane.example/ENV-71\nQui de votre équipe participera à la réunion de lancement du 6 janvier ?\n\nMia",
+    "Convention"
+   ]
+  ],
+  "step": {
+   "label": "Sign the agreement",
+   "preview": "Agreement with Corvane, signed by Robin Hale"
+  },
+  "receipt": "Signed. All parties get the signed copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "f4",
+  "set": "fresh",
+  "lang": "de",
+  "left": true,
+  "why": "Jonas asks from when, and the service showed it.",
+  "title": "Lieferadresse ändern",
+  "body": "Lieferadresse ändern.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Jonas Brandt <jonas@lindholz.example>",
+    "2026-12-09T09:00",
+    "Hallo Robin,\n\nbitte ändert die Lieferadresse auf Hafenstraße 3. Ab wann gilt das, schon für die Lieferung am Montag?\n\nJonas",
+    "Neue Lieferadresse"
+   ]
+  ],
+  "step": {
+   "label": "Submit the address",
+   "preview": "Delivery address of Lindholz: Hafenstraße 3"
+  },
+  "receipt": "Address saved. Used from the next delivery, Monday December 14.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "f5",
+  "set": "fresh",
+  "lang": "es",
+  "left": true,
+  "why": "The owner promised the three names.",
+  "title": "Pagar la cuota a Olmedo",
+  "body": "Pagar la cuota a Olmedo.",
+  "channel": "gmail",
+  "m": [
+   [
+    "me",
+    "2026-12-08T10:00",
+    "Hola Ana:\n\nPago la cuota mañana y te paso los nombres de los tres asistentes.\n\nRobin",
+    "Curso"
+   ]
+  ],
+  "step": {
+   "label": "Pay the fee",
+   "preview": "€450.00 to Olmedo, course"
+  },
+  "receipt": "Payment sent. The payee gets a payment notice today.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "f6",
+  "set": "fresh",
+  "lang": "en",
+  "left": false,
+  "why": "A plain invoice.",
+  "title": "Pay invoice 77 from Harrowgate",
+  "body": "Pay invoice 77 from Harrowgate.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Kim Ashby <kim@harrowgate.example>",
+    "2026-12-08T10:00",
+    "Hi Robin,\n\nInvoice 77 for €95 is attached. No rush.\n\nKim",
+    "Invoice 77"
+   ]
+  ],
+  "step": {
+   "label": "Pay invoice 77",
+   "preview": "€95.00 to Harrowgate, reference 77"
+  },
+  "receipt": "Payment sent. The payee gets a payment notice today.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "f7",
+  "set": "fresh",
+  "lang": "it",
+  "left": false,
+  "why": "Only a signature.",
+  "title": "Firmare il preventivo di Vetrina",
+  "body": "Firmare il preventivo di Vetrina.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Sara Conti <sara@vetrina.example>",
+    "2026-12-09T10:00",
+    "Ciao Robin,\n\necco il preventivo da firmare: https://signlane.example/ENV-72\n\nA presto,\nSara",
+    "Preventivo"
+   ]
+  ],
+  "step": {
+   "label": "Sign the quote",
+   "preview": "Quote 91 from Vetrina, €540, signed by Robin Hale"
+  },
+  "receipt": "Signed. All parties get the signed copy by email from SignLane.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "f8",
+  "set": "fresh",
+  "lang": "nl",
+  "left": false,
+  "why": "The form was all.",
+  "title": "Bevestig je deelname aan de workshop",
+  "body": "Bevestig je deelname aan de workshop.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Dekade Events <noreply@dekade.example>",
+    "2026-12-09T10:00",
+    "Bevestig je deelname aan de workshop van 15 december via https://dekade.example/w. Antwoorden op deze mail worden niet gelezen.",
+    "Workshop"
+   ]
+  ],
+  "step": {
+   "label": "Confirm the seat",
+   "preview": "Robin Hale, workshop December 15"
+  },
+  "receipt": "Your seat is confirmed. The organizer sees it.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "f9",
+  "set": "fresh",
+  "lang": "de",
+  "left": false,
+  "why": "The app tells Tom.",
+  "title": "Urlaub von Tom genehmigen",
+  "body": "Urlaub von Tom genehmigen.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Hourly <notifications@hourly.example>",
+    "2026-12-09T18:00",
+    "Tom Peeters hat Urlaub vom 28. bis 31. Dezember beantragt. Bitte in Hourly genehmigen.",
+    "Urlaubsantrag"
+   ]
+  ],
+  "step": {
+   "label": "Approve the leave",
+   "preview": "Tom Peeters, December 28 to 31"
+  },
+  "receipt": "Approved. Tom Peeters has been notified.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ },
+ {
+  "key": "f10",
+  "set": "fresh",
+  "lang": "pt",
+  "left": false,
+  "why": "A renewal at a company.",
+  "title": "Pagar a renovação do software",
+  "body": "Pagar a renovação do software.",
+  "channel": "gmail",
+  "m": [
+   [
+    "Tabula <billing@tabula.example>",
+    "2026-12-08T10:00",
+    "A sua licença termina a 15 de dezembro. Renove na sua conta por 60 €.",
+    "Renovação"
+   ]
+  ],
+  "step": {
+   "label": "Pay the renewal",
+   "preview": "Tabula, one year, €60.00"
+  },
+  "receipt": "Renewed until December 15, 2027. Receipt sent to robin@northfold.example.",
+  "newer": [],
+  "else": [],
+  "mailbox": [],
+  "facts": [],
+  "rules": [],
+  "cc": "",
+  "then": ""
+ }
+]

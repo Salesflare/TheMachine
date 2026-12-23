@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import ai_access
 import machine.main as machine_main
+import next_actions
 from machine.app import prep_reads, start_message
 
 ACCOUNTS = [{'id': 'work-mail', 'service': 'gmail', 'transport': 'gog', 'email': 'robin@larkspur.example', 'boundary': 'work:Larkspur'}]
@@ -69,6 +70,26 @@ class ReadLess(unittest.TestCase):
         self.assertIn('What the review found when it made this to-do', message)
         self.assertIn('thread th-41', message)
         self.assertLess(message.index('Its accounts'), message.index('What the review found'))
+
+    def test_a_confirmed_step_starts_with_the_messages_it_came_from(self):
+        # It says what else they ask (preparation.FINISH_LEFT), without a call to read them first
+        sid = self.suggest()
+        self.store.decide(sid, 'accept', '', 'click-1', 'dashboard')
+        sent = []
+        admit = lambda req: sent.append(req) or {'status': 'admitted'}
+        self.app.preparation_step(admit)
+        job = sent[0]['job_id']
+        self.app.action('prepare', {'suggestion_id': sid, 'job_id': job, 'body': 'Ready to sign.', 'outcome': 'needs_you', 'needs': 'confirm it',
+                                    'next_actions': [{'kind': 'finish', 'label': 'Sign the quote', 'instructions': 'Press Sign.', 'preview': 'The quote'}]})
+        with self.store.connect() as db:
+            db.execute("UPDATE preparation_runs SET finished_at='2026-11-20T10:00:00+00:00'")
+            step = json.loads(db.execute('SELECT next_action FROM suggestions WHERE id=?', (sid,)).fetchone()[0])
+        self.app.action('confirm_action', {'suggestion_id': sid, 'revision': next_actions.actions(step)[0]['revision'], 'approval_id': 'c1'}, owner_dashboard=True)
+        sent.clear()
+        self.app.preparation_step(admit)
+        message = next(r['message'] for r in sent if r.get('message'))
+        self.assertIn('The owner confirmed the last step', message)
+        self.assertIn('Could you send the signed quote by Friday?', message)
 
     def step(self, *receipts, room=None):
         """One preparation step through the real gateway (preparation_state.same_start), the runner answering receipts

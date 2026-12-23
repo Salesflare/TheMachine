@@ -497,6 +497,12 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
   is kept whichever was sent last, and a due promise's to-do closed only by its own send (`sent:`) comes back with it
   (`promise_closed_at(owner=True)`). Until it is sent, a to-do with only such a reply
   ready reads Needs you with the work still to do (`cards.holding_reply`, in `needs_owner`), never Prepared.
+- **After a confirmed final step.** The step can be only part of what its messages asked. The run that did it has them in
+  its start (`prep_reads.inline_block`) and says in its save what they asked and what is still open (`asked`,
+  `preparation.FINISH_LEFT`), with no further model call. Something open is saved as the next step, such as the reply that it
+  is done. `outcomes.left_open` keeps the to-do then: a step that waits, or an outcome that leaves something. Else it closes
+  (`settle_sent`). The step's `finish_result` keeps the outcome and `asked`, which closing would clear. Measured in
+  `evals/finish-left`.
 - **Where you see them:** the To-dos page has a **Promises** list (You promised, Promised to you) with Done and Drop
   for open ones. Every promise link (that list, the Calendar, Open between you on a person, organization or project
   page) opens the promise's own page (`#promise/<id>`, read from `GET /api/promise?id=`): its state, the message it

@@ -431,7 +431,7 @@ When the review is confident you'd say yes, the work starts before you tap anyth
 - a reply arrives as a draft with **Send**;
 - a form arrives filled in with **Submit…**, an invoice set up with **Pay…**, a booking picked with **Book…**.
 
-That button shows what goes out (amounts, dates, names, text). **Confirm** runs only that last step, checks that it went through and reports back. Once it went through, the to-do is done. If the page shows something else by then, it stops and tells you instead.
+That button shows what goes out (amounts, dates, names, text). **Confirm** runs only that last step, checks that it went through and reports back. Once it went through, the to-do is done, unless its messages asked for more or someone waits to hear from you: then it stays, with that reply ready to send. If the page shows something else by then, it stops and tells you instead.
 
 - **A message in a web app** (a reply in a support inbox, a chat or DM): the to-do shows its exact text like an email draft. **Edit** in the Submit dialog (or Telegram) changes it. Confirm then types exactly the edited text, replacing the earlier draft on the page, and checks that it went out.
 - **Files:** a file it uploads (a receipt with a reply) is listed in that dialog and opens from there. Confirm uploads exactly those files. When none are listed, it says it attaches no file.
