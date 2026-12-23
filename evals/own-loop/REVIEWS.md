@@ -115,3 +115,20 @@ of an open to-do. The count as it was before this rule is printed beside it ("mi
 - **Needless to-dos** (one where nothing was needed) get a mark of their own: the high end at most 10 in 100.
 
 **Known mailboxes are only a check.** The 16 of the last round are open now; they show that a change works and decide nothing.
+
+## The blind round on 32 new mailboxes, fixed on 2026-12-23 before its first run
+
+- **Mailboxes:** 32 (320 items: 101 a new to-do, 124 nothing, 58 an update, 19 handled, 18 wait; 60 to 68 per language), by two writers who saw
+  a brief and the six examples of `evals/review-batch` only. The SHA-256 of FROZEN starts with cc4dd5a5. Nobody who works on the
+  engine or the check has read them; two surnames that came up in both halves were changed by a script.
+- **Items their writers were less sure of,** counted like the others: q03 I9, q04 I8, q06 I5, q07 I10, q09 I4, q09 I9, q13 I1, q16 I9, q17 I5, q24 I10,
+  q27 I3, q29 I7, q30 I1, q31 I4.
+- **Sides:** review with lookups, ours against OpenClaw 2026.11.33, the same app with the check on for both, GPT-6 Luna without
+  reasoning, three reviews of each mailbox a side: 192 reviews, started together on one server.
+- **Passed** when all marks hold: those at the top of this file with the changes above. They are: none left unread by us; missed at most 2 in 100 more as measured and at
+  most 10 at the high end; wrong and needless at most 10 at the high end; promises missed at most 15; usefulness at most 0.4 lower; input tokens
+  at most 70% of OpenClaw's; no slower on average; every review could be asked. Anything else is a fail, named by its mark.
+- **Money:** a stop at 5 dollars at list price, judging included. When it runs short, repeats go and mailboxes stay.
+- No early look: until the last review only counts of finished ones. A review broken by the server or a 429 is done again on both sides, a bad answer never.
+- Beside the marks: the tokens and seconds after the question, what was asked, and how misses were counted before the promise rule.
+- After it these mailboxes are open. Another round needs new ones.
