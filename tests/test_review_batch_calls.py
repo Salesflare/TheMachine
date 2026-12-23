@@ -733,7 +733,7 @@ class BatchedReview(unittest.TestCase):
             model = Model(lambda prompt: {'no_todo': [{'event_id': ids[k], 'why': 'Just a hello'} for k in ('short', 'other')]},
                           lambda prompt: {'todos': [{'event_ids': [ids['long']], 'title': 'Confirm the 14th to Sam', 'body': 'Sam asks if the **14th** works. Only part of the message was read.'}]})
             with self.at(0):
-                self.assertEqual(self.app.review_waiting(self.connected())[0], 3)
+                self.assertEqual(self.waiting(), 3)
                 result, runner = self.review(model)
         self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 2))  # no agent turn, two calls
         self.assertIn('Just saying hi', model.prompts[0])
@@ -746,14 +746,13 @@ class BatchedReview(unittest.TestCase):
         # reviewed, none deferred, so the count of what waits is right and it is never claimed again
         self.assertEqual(self.rows('SELECT DISTINCT deferrals,analyzed_version<version waiting FROM events'), [{'deferrals': 0, 'waiting': 0}])
         with self.at(30):
-            self.assertEqual(self.app.review_waiting(self.connected())[0], 0)
+            self.assertEqual(self.waiting(), 0)
             self.assertEqual(self.review(Model(), Runner())[0], None)
         self.assertEqual(self.rows("SELECT name,detail FROM milestones WHERE name LIKE 'first_look_batch:%'"), [{'name': 'first_look_batch:too_long', 'detail': '1'}])
 
-    def connected(self):
-        db = self.store.connect()
-        self.addCleanup(db.close)
-        return db
+    def waiting(self):
+        with self.store.connect() as db:
+            return self.app.review_waiting(db)[0]
 
     def at(self, minutes):
         """now() that many minutes from the first call's."""
