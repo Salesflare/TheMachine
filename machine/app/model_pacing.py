@@ -82,7 +82,8 @@ class ModelPacingApp:
         if not known or known['until'] < until:
             LOG.warning('usage limit reached until=%s', dt.datetime.fromtimestamp(until, dt.timezone.utc).isoformat(timespec='minutes'))
         self.usage_limit = {'until': until, 'at': int(time.time()), 'provider': model_budget.provider_of(model), **({'month': True} if month else {})}
-        self.fallback_health().doubt()  # the fallback didn't carry this run: the usage rules hold until a check passes
+        if not receipt.get('fallback_left'):  # our own engine has none for it: OpenClaw's wasn't tried
+            self.fallback_health().doubt()  # the fallback didn't carry this run: the usage rules hold until a check passes
         getattr(self, 'model_usage_wake', threading.Event()).set()
         return until
 
