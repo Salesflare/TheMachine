@@ -419,6 +419,23 @@ One-shot reviews, which most reviews are, were compared only on mailboxes that h
 - Left unread: 22 messages in 8 of our reviews, 32 on OpenClaw's side. In all 8 a to-do was refused, which the marks allow.
 - One OpenClaw review failed (its finish named a board that doesn't exist); ours none.
 
+**Result, with lookups (2026-12-23, 128 reviews, two of each mailbox a side): every mark but one.**
+
+| | Ours | OpenClaw | Difference, 90% range |
+| --- | --- | --- | --- |
+| Missed | 3.8 in 100 | 7.4 | -3.6 (-5.5 to -1.7) |
+| Wrong | 8.1 | 8.4 | -0.3 (-1.8 to +1.2) |
+| Needless | 10.9 | 12.1 | -1.2 (-3.8 to +1.4) |
+| Promises missed | 53.1 | 58.6 | -5.5 (-11.4 to +0.5) |
+| Usefulness, 0 to 5 | 3.78 | 3.72 | +0.06 (-0.05 to +0.17) |
+| Input tokens, million | 51.5 | 80.5 | -36% |
+| Seconds a review | 79 | 119 | |
+
+- **The failed mark:** one message was left unread by us, none by OpenClaw. The review was asked about messages it had left out, and left one out again. It stays unread, so the next review gets it.
+- **Items that lean on the history,** right: with lookups ours 119 of 146, OpenClaw 120; one-shot ours 170 of 219, OpenClaw 175. With lookups each review looked at the Graph.
+- None of these reviews had an answer cut by OpenClaw.
+- **Money:** 4.98 dollars at list price for both parts, judging included.
+
 ## Reviews on an installed Machine, fixed on 2026-12-23 before the first run there
 
 Our own test Machine with the installed app, its own review worker and schedule, Included AI with GPT-6 Luna, and made-up messages that come in while it runs. It tests the way
