@@ -38,20 +38,21 @@ def sent_to(kind, m, owner):
     return None
 
 
-def history_rows(rows, owner, opened):
-    """History rows as read_identities takes them: (event id, account, kind, at, metadata text, unsubscribe-like,
-    sent to). A row's text is parsed here and once more in read_identities' main loop, one row at a time, so a year of
-    parsed metadata (hundreds of MB at 240k rows) is never held whole; what the steps before that loop read is taken now.
-    opened: graph._metadata. A row whose metadata is no JSON is left out."""
-    out = []
+def history_rows(rows, owner, reader):
+    """History rows as read_identities takes them: (event id, account, kind, at, metadata packed small, unsubscribe-like,
+    sent to). A row is opened here only (reading.Reader): what the steps before read_identities' main loop read is taken
+    now, and that loop takes the rest, one row at a time, so a year of metadata as dicts (hundreds of MB at 240k rows) is
+    never held whole. A row whose metadata is no JSON is left out."""
+    out, same = [], reader.same
     for event_id, account_id, kind, at, text in rows:
-        m = opened(text)
+        m = reader.opened(text)
         if m is not None:
-            out.append((event_id, account_id, kind, at, text, unsubscribe_like(kind, m, owner), sent_to(kind, m, owner)))
+            out.append((event_id, same(account_id, account_id), same(kind, kind), at, reader.packed(kind, m), unsubscribe_like(kind, m, owner),
+                        sent_to(kind, m, owner)))
     return out
 
 
-def read_identities(db, signals, old, owner, current, config, past, opened):
+def read_identities(db, signals, old, owner, current, config, past):
     unsubscribes = list_unsubscribes(db, signals, owner, [r[0] for r in old if r[5]])
     kept = owner_kept(db)  # whoever the owner's word or work is on stays a person, whatever their mail looks like
     tz = owner_tz(config)
@@ -85,8 +86,9 @@ def read_identities(db, signals, old, owner, current, config, past, opened):
     keys = graph_joins.Keys(config, owner, plain_name, account_side, FREEMAIL)  # which identities a name may join: never a shared address
     senders = collections.defaultdict(list)  # email identifier -> [(at, event id)] of mail it wrote: its own text may carry its number
     wrote = {}  # email identifier -> [last mail it wrote, last one whose sender its mail service checked or None]: which company they are at now
+    same = {}.setdefault  # equal contacts are one tuple: the same person at the same weight, thousands of times
     called, elsewhere = set(), set()  # identifiers on the phone's calls, and on anything else: a number only calls show stays on the Machine
-    for event_id, account_id, kind, at, m in itertools.chain(signals, ((*r[:4], opened(r[4])) for r in old)):  # signals first: the same email as a signal and history counts as the signal
+    for event_id, account_id, kind, at, m in itertools.chain(signals, ((*r[:4], r[4].take()) for r in old)):  # signals first: the same email as a signal and history counts as the signal
         if kind == 'gmail.message' and m.get('message-id'):
             if m['message-id'] in seen_message_ids:
                 continue  # the same email in two mailboxes counts once
@@ -111,7 +113,7 @@ def read_identities(db, signals, old, owner, current, config, past, opened):
             continue
         if kind == 'gmail.message' and (m.get('list_unsubscribe') or m.get('list_id') or automated(m)):
             listed |= {'email:' + a for _, a in addresses(m.get('from'))[:1]}
-        found = [t for t in touches(kind, m, owner, wrote_to) if not (t[0].startswith('email:') and t[0].rsplit('@', 1)[1] in warmup) and t[0] not in rooms and not gone(t[0])
+        found = [same(t, t) for t in touches(kind, m, owner, wrote_to) if not (t[0].startswith('email:') and t[0].rsplit('@', 1)[1] in warmup) and t[0] not in rooms and not gone(t[0])
                  and not (t[0].startswith('email:') and t[0] not in people_kept and room_like(t[0][6:], t[1]))]
         if kind == 'gmail.message' and found and found[0][3] in ('them', 'seen') and not {event_id, found[0][0]} & kept and (why := mass_mail(
                 m, found[0][0][6:], found[0][1], org_from_name(found[0][1], found[0][0].rsplit('@', 1)[1]), wrote_to)):

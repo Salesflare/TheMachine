@@ -43,7 +43,10 @@ def contact(seed):
 class Units(unittest.TestCase):
     def weigh(self, per_event):
         out = weigh_contact(per_event, graph.Union(), NOW, TZ, set(range(1, 200)))
-        return dict(out[11]), dict(out[12]), dict(out[2])  # strength, live, pair days
+        return dict(out[11]), dict(out[12]), dict(out[2].items())  # strength, live, pair days
+
+    def pair_days(self, per_event):
+        return weigh_contact(per_event, graph.Union(), NOW, TZ, set())[2]
 
     def test_any_order_gives_the_same_strengths(self):
         rows = list(contact(1).items())
@@ -72,11 +75,11 @@ class Units(unittest.TestCase):
             self.assertEqual(units.units(0.2 / (n - 1), units.PAIR_UNIT) * (n - 1), 420)  # exact: no rounding lost
         rows = list(contact(2).items())
         links = []
-        relation_links(self.weigh(dict(rows))[2], lambda day: units.day_age(NOW, day), [], graph.Union(),
+        relation_links(self.pair_days(dict(rows)), lambda day: units.day_age(NOW, day), [], graph.Union(),
                        {f'email:p{p}@x.example' for p in range(12)}, links, [])
         random.Random(3).shuffle(rows)
         again = []
-        relation_links(self.weigh(dict(rows))[2], lambda day: units.day_age(NOW, day), [], graph.Union(),
+        relation_links(self.pair_days(dict(rows)), lambda day: units.day_age(NOW, day), [], graph.Union(),
                        {f'email:p{p}@x.example' for p in range(12)}, again, [])
         self.assertEqual(sorted(again), sorted(links))
         self.assertTrue(links)
