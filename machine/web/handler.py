@@ -37,7 +37,7 @@ from machine import own_addresses
 import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
-from machine import browser_control, browser_exit
+from machine import answer_size, browser_control, browser_exit
 from machine.config import BRAND_ASSETS, LOG, ROOT
 from machine.delivery import desk
 from machine.delivery.push import app_notice, push_key, shown
@@ -1581,14 +1581,16 @@ def make_handler(app):
                 try:
                     # an agent's call: the run it works for, as the plugin named it (run_stamp.py), out of its arguments
                     with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')), \
-                            run_stamp.bound(None if dashboard else request.get('args')):
+                            run_stamp.bound(None if dashboard else request.get('args')), \
+                            contextlib.nullcontext() if dashboard or self.headers.get('X-Assistant-Client') == 'local-cli' else answer_size.passed_on(app.config):
                         result = (app.press(request.get('args', {}), self.headers.get('User-Agent')) if dashboard and request['action'] == 'decide' else
                                   app.action(request['action'], request.get('args', {}), owner_dashboard=bool(dashboard)))  # answered within a second (presses.py)
+                        # what a review, preparation or other agent reads names Slack members, never their ids
+                        result = result if dashboard else answer_size.checked(request['action'], app.store.slack_named_out(result))
                 finally:
                     if marks_status:
                         app.status_written()
-                # what a review, preparation or other agent reads names Slack members, never their ids
-                self.output(200, result if dashboard else app.store.slack_named_out(result))
+                self.output(200, result)
             except (ValueError, KeyError, TypeError, sqlite3.OperationalError, sqlite3.IntegrityError) as error:
                 if not isinstance(error, ValueError):
                     # A request this action can't read (a page from before, a button that sent the wrong action) or a

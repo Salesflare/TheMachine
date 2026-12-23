@@ -472,6 +472,14 @@ export async function contextFile(name: string, heading: string, limit = 20000, 
     return `\n\n## ${heading}\n${text.length > limit ? text.slice(0, limit) + '\n[…shortened]' : text}`;
   } catch { return ''; }
 }
+// The length of the shortest tool answer that OpenClaw cut before the model saw it, by the note it puts at the end; 0 for
+// none. The app sizes its pages so this doesn't happen (machine/answer_size.py); this is for when its size was wrong.
+export function cutAnswer(messages: any): number {
+  const cut = (Array.isArray(messages) ? messages : []).filter(m => m?.role === 'toolResult')
+    .map(m => typeof m.content === 'string' ? m.content : (m.content || []).map((p: any) => p?.text || '').join(''))
+    .filter(text => /\[\.\.\. \d+ more characters truncated[^\]]{0,200}\]\s*$/.test(text));
+  return cut.length ? Math.min(...cut.map(text => text.length)) : 0;
+}
 // The whole USER.md, owner rules included, up to this cap; past it the dashboard tells the owner (needs_you,
 // onboarding.USER_MD_CONTEXT_LIMIT), so nothing is left out unseen.
 export const USER_MD_LIMIT = 40000;
@@ -728,6 +736,8 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
 
   api.on('agent_end', async (event: any, ctx: any) => {
     if (!reviewRun(ctx)) return;
+    const kept = cutAnswer(event.messages);  // what it never saw whole counts as unread again
+    if (kept) await call('answers_cut', {owner_session:ctx.sessionKey, owner_run:ctx.runId, kept}).catch(() => undefined);
     // Even a NO_REPLY final bypassing the host's finalization hook cannot leave
     // an uncommitted claim blocking the next tick for an hour.
     await call('review_failed', {owner_session:ctx.sessionKey, owner_run:ctx.runId,

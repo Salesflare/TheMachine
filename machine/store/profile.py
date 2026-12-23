@@ -24,7 +24,8 @@ from machine.store.graph_history import live
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES
 from machine.sources.connectors import load_connector
 from machine.store.voices import OWN_KINDS, PROFILE_SKIP, own_predicate, sentences, similar, voice_block, voice_channel, VOICE_MAX
-from machine.text import clamp, encoded, unquoted, without_forward
+from machine import answer_size
+from machine.text import clamp, unquoted, without_forward
 from machine.shared_graph import core as shared_graph
 import team_learnings
 import journal_scrub
@@ -36,9 +37,9 @@ from machine.owner_error import OwnerError
 def evidence_pages(items, budget=None, first=0):
     """Items split into pages of at most `budget` characters (`first`: what page 1 carries besides), at least one item
     a page, in order. The same evidence always gives the same pages."""
-    budget, pages, size = budget or EVIDENCE_PAGE_CHARS, [[]], first
+    budget, pages, size = budget or answer_size.room(EVIDENCE_PAGE_CHARS), [[]], first
     for item in items:
-        length = len(encoded(item)) + 2
+        length = answer_size.size(item) + 2
         if pages[-1] and size + length > budget:
             pages.append([])
             size = 0
@@ -314,7 +315,7 @@ class ProfileStore:
             return {'page': 1, 'pages': 1, 'roles': evidence['role_asks']}
         if 'people' in evidence:  # a roles or organizations run
             extra = {k: evidence[k] for k in ('organisations', 'corrections') if evidence.get(k)}
-            split = evidence_pages(evidence['people'], first=len(encoded(extra)))
+            split = evidence_pages(evidence['people'], first=answer_size.size(extra))
             page = min(max(int(page or 1), 1), len(split))
             result = {'page': page, 'pages': len(split), 'people': split[page - 1]}
             if page == 1:  # the organizations, and how the owner corrected earlier roles
@@ -322,7 +323,7 @@ class ProfileStore:
             return result
         items = evidence['messages']
         extra = {k: evidence.get(k) for k in ('notes', 'voices', 'frequent_unanswered_senders')}
-        split = evidence_pages(items, first=len(encoded(extra)) + 200)
+        split = evidence_pages(items, first=answer_size.size(extra) + 200)
         page = min(max(int(page or 1), 1), len(split))
         result = {'page': page, 'pages': len(split), 'messages': split[page - 1]}
         if page == 1 and 'notes' in evidence:  # a voice study: the owner's style notes and the current blocks
