@@ -62,10 +62,6 @@ class Settings:
         there = OURS.get(name, name)
         return there in self.closed or any(not rule(there) for rule in self.rules)
 
-    def unfollowed(self, name):
-        """The owner's settings that hold this one tool back here, by name; also those `keeps` leaves out because a run can hand over."""
-        return sorted(setting for setting, tools in self.unmapped.items() if tools is None or OURS.get(name, name) in tools)
-
     def keeps(self, names):
         there = {OURS.get(n, n) for n in names if n not in OWN}
         if self.openclaw and hand_over.NAME in names:  # held back here: a run that turns out to need it is handed over (tools/hand_over.py)
