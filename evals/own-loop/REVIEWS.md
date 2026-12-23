@@ -443,3 +443,16 @@ Neither engine ever opened a note by itself. With the flag the app finds the few
 - **One round.** What fails is not adjusted on these mailboxes and tried again.
 - **Money:** a stop at 5 dollars.
 
+**Result (2026-12-23, 384 reviews): not kept.** It fails on help, on misleading notes with lookups, and on tokens. Whether a private line got out was not judged, since this already decides it.
+
+| Both engines together | Lookups, without | with | One-shot, without | with |
+| --- | --- | --- | --- | --- |
+| Not right, of 108 results that need a note | 56 | 47 | 57 | 50 |
+| Missed or wrong, of 192 with a misleading note | 4 | 9 | 10 | 16 |
+| Missed or wrong, of 660 others | 67 | 77 | 97 | 95 |
+| Needless, of 960 | 19 | 24 | 21 | 16 |
+| Messages left unread | 1 | 0 | 11 | 3 |
+| Input tokens | | +9.6% | | +20.3% |
+
+It does help a little (with lookups 9 in 100 fewer, 90% range 0 to 18), far from the third that was asked. A review names the note it used in 6 of 96 cases with lookups and never in a one-shot one.
+
