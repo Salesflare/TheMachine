@@ -149,6 +149,7 @@ class WatchFaceTest(unittest.TestCase):
         behind = self.xml.index('<Group name="lit_no_data" x="129" y="210" width="192" height="152"><Variant mode="AMBIENT" target="alpha" value="0" />')
         self.assertLess(behind, self.xml.index('<ComplicationSlot slotId="0"'))
         # and not the sleeping one: after a restart the runtime sometimes draws once and waits for the next look
+        # (https://issuetracker.google.com/issues/600089311)
         self.assertNotIn('sleepy', self.xml[:self.xml.index('<ComplicationSlot slotId="0"')])
         for name in set(re.findall(r'<(?:Animated)?Image resource="(robot_(?!ambient)\w+)"', self.xml)):
             data = (FACE / 'drawable-nodpi' / f'{name}.webp').read_bytes()
