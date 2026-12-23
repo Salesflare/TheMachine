@@ -1,6 +1,7 @@
 """The comparison of the own loop with OpenClaw (evals/own-loop/run.py), both sides whole against a scripted model: each
 does a made-up to-do through the app's own steps, saves a result and carries on in the to-do's chat. It prints what each
-side sent, how long it took and the memory it used. The OpenClaw side needs OPENCLAW_PACKAGE_DIR (CI has it)."""
+side sent, how long it took and the memory it used. The OpenClaw side is in test_own_loop_eval_openclaw.py, so neither runs into the
+time a test file has."""
 import http.server
 import json
 import os
@@ -203,7 +204,7 @@ def free_port():
         return s.getsockname()[1]
 
 
-class CompareTest(unittest.TestCase):
+class Arms(unittest.TestCase):
     def arm(self, name, *more):
         relay = ScriptedRelay()
         self.addCleanup(relay.server.server_close)
@@ -237,6 +238,8 @@ class CompareTest(unittest.TestCase):
         self.assertEqual([len(r['runs']) for r in rows], [1, 2])
         return rows, relay.calls
 
+
+class CompareTest(Arms):
     def speed(self, *which):
         ran = subprocess.run([sys.executable, str(ROOT / 'evals/own-loop/speed.py'), *which], capture_output=True, text=True, timeout=300)
         self.assertEqual(ran.returncode, 0, ran.stderr[-2000:])
@@ -263,24 +266,6 @@ class CompareTest(unittest.TestCase):
         self.speed('--pi', package)
         rows, calls = self.arm('pi', '--pi', package)
         self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
-
-    @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
-    def test_openclaw_with_the_same_tool(self):
-        self.arm('openclaw')
-
-    @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
-    def test_openclaw_with_every_tool(self):
-        rows, calls = self.arm('openclaw', '--tools', 'full')
-        self.assertEqual({row['tools'] for row in rows}, {'full'})
-        self.assertNotIn('assistant_signals', calls[0]['names'])
-        there = calls[0]['offered']
-        self.assertGreater(len(there), 40, 'OpenClaw writes its list of tools another way now: read it again (test_engine_tool_lists.offered)')
-        self.assertEqual(test_engine_tool_lists.unaccounted('preparation', there), [], 'new tools in OpenClaw: say in test_engine_tool_lists.py what our own engine does instead')
-
-    @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
-    def test_openclaw_with_every_tool_and_ours_in_view(self):
-        _, calls = self.arm('openclaw', '--tools', 'direct')
-        self.assertIn('assistant_signals', calls[0]['names'])
 
 
 if __name__ == '__main__':
