@@ -65,7 +65,8 @@ class PrepContextApp:
         """The memory a start reads (recall, purpose preparation), its slow parts under way already: ready ones as they
         were read, the others in `pool`."""
         memory = recall(self, 'preparation', {'todo': suggestion_id}, budget)
-        kept, doing = self.ready_parts(suggestion_id), self.ready_doing(suggestion_id)
+        doing = self.ready_doing(suggestion_id)  # first: a part that ends in between is then in both, not in neither
+        kept = self.ready_parts(suggestion_id)
         for block in SIDE_BY_SIDE + (('team',) if getattr(self, 'fleet', None) else ()):
             if block in kept:
                 memory.ahead(block, lambda part=kept[block]: part)
