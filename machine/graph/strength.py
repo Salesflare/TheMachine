@@ -3,7 +3,7 @@
 import collections
 
 from machine.graph.core import DAY_CAP, HALF_LIFE, UNDATED, fade
-from machine.graph.units import FIXED, PAIR_UNIT, UNIT, day_age, units
+from machine.graph.units import FIXED, PAIR_UNIT, UNIT, day_age, fade_day, units
 
 
 class PairDays:
@@ -74,8 +74,10 @@ def weigh_contact(per_event, union, current, tz, past):
         if at <= current and 2 <= len(people) <= 8:
             pair_day.add(people, at.date(), units(0.2 / (len(people) - 1), PAIR_UNIT))
 
+    today = fade_day(current, tz)
+
     def age(day):
-        return day_age(current, day)
+        return day_age(today, day)
 
     cap, half_life = units(DAY_CAP), HALF_LIFE['person']
     strength, live = collections.defaultdict(float), collections.defaultdict(float)
