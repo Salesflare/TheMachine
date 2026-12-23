@@ -25,7 +25,8 @@ from machine.search import local
 from scripts import engine_pin
 
 MODEL = os.urandom(search_files.PIECE * 3 + 5)
-PROGRAM = f'#!{sys.executable}\nimport sys\nprint(\'{{"type": "ready", "protocol": 1}}\', flush=True)\nsys.stdin.read()\n'.encode()
+# Stands in for the program: `convert` turns the file around, else it says it is ready
+PROGRAM = f'#!{sys.executable}\nimport sys\nif sys.argv[1:2] == ["convert"]: open(sys.argv[3], "wb").write(open(sys.argv[2], "rb").read()[::-1]); sys.exit()\nprint(\'{{"type": "ready", "protocol": 1}}\', flush=True)\nsys.stdin.read()\n'.encode()
 ON = {'meaning_search': True}
 
 
@@ -46,7 +47,7 @@ class Files(unittest.TestCase):
             patched.start(); self.addCleanup(patched.stop)
 
     def pin(self, model=MODEL, **more):
-        named = {'name': 'm-4bit', 'url': 'https://models.invalid/m', 'sha256': summed(model), 'bytes': len(model)}
+        named = model if isinstance(model, dict) else {'name': 'm-4bit', 'url': 'https://models.invalid/m', 'sha256': summed(model), 'bytes': len(model), 'converted': {'sha256': summed(model[::-1]), 'bytes': len(model)}}
         (self.home / 'pin.json').write_text(json.dumps({'repository': 'r', 'tag': 'search-one', 'source': 's', 'sha256': {'linux_amd64': summed(PROGRAM)}, 'model': named} | more))
 
     def fetch(self, sent=MODEL, whole=False):
@@ -75,7 +76,8 @@ class Files(unittest.TestCase):
         self.assertTrue(self.ready())
         found = local.settings(self.config)
         self.assertEqual((found['model'], found['dims']), ('m-4bit', 256))
-        self.assertEqual((Path(found['file']).read_bytes() == MODEL, Path(found['program']).read_bytes() == PROGRAM), (True, True))
+        self.assertEqual(self.kept(), ['checked.json', 'model', 'the'])  # what came in is gone
+        self.assertEqual((Path(found['file']).read_bytes() == MODEL[::-1], Path(found['program']).read_bytes() == PROGRAM), (True, True))
         self.assertTrue(self.ready())
         self.assertEqual(self.asked, [0])
         self.assertIsNone(local.settings({**self.config, 'meaning_search': False}))
@@ -101,6 +103,13 @@ class Files(unittest.TestCase):
             self.assertIsNone(local.settings(self.config))
             self.assertEqual(self.kept(), ['the'])
 
+    def test_a_model_that_converts_into_something_else_is_never_used(self):
+        named = json.loads((self.home / 'pin.json').read_text())['model']
+        self.pin(model={**named, 'converted': {'sha256': 'x', 'bytes': 1}})
+        with self.assertRaisesRegex(RuntimeError, 'made ready'):
+            self.ready()
+        self.assertEqual((self.kept(), local.settings(self.config)), (['the'], None))
+
     def test_a_short_disk_is_told_in_plain_words(self):
         with patch.object(search_files.shutil, 'disk_usage', return_value=types.SimpleNamespace(free=10 ** 9)), self.assertRaisesRegex(search_files.Short, 'there is 1.0 GB'):
             self.ready()
@@ -109,13 +118,13 @@ class Files(unittest.TestCase):
     def test_an_update_uses_its_own_files_and_going_back_needs_no_download(self):
         self.assertTrue(self.ready())
         first = (self.home / 'pin.json').read_text()
-        other = MODEL[::-1]
+        other = MODEL[1:]
         self.pin(other)
         self.assertIsNone(local.settings(self.config))
         self.assertTrue(self.ready(sent=other))
-        self.assertEqual(Path(local.settings(self.config)['file']).read_bytes(), other)
+        self.assertEqual(Path(local.settings(self.config)['file']).read_bytes(), other[::-1])
         (self.home / 'pin.json').write_text(first)
-        self.assertEqual(Path(local.settings(self.config)['file']).read_bytes(), MODEL)
+        self.assertEqual(Path(local.settings(self.config)['file']).read_bytes(), MODEL[::-1])
         self.assertEqual(len(self.asked), 2)
 
 

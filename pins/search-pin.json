@@ -2,5 +2,15 @@
   "repository": "Salesflare/TheMachine",
   "tag": "",
   "source": "",
-  "sha256": {}
+  "sha256": {},
+  "model": {
+    "name": "embeddinggemma-300m-qat-q4_0",
+    "url": "https://huggingface.co/ggml-org/embeddinggemma-300M-qat-q4_0-GGUF/resolve/8dd0ca2a66a8f14470acb0e2a71f801afbc5fb73/embeddinggemma-300M-qat-Q4_0.gguf",
+    "sha256": "50d28e22432a148f6f8a86eab3700f92add5d1f54baf7790675a2a4dadbccf26",
+    "bytes": 277852192,
+    "converted": {
+      "sha256": "551cfbae9e2327f721ce24e73ce991db8dc4166aa802d5140936131d6fc494ad",
+      "bytes": 265339712
+    }
+  }
 }
