@@ -174,7 +174,8 @@ case('x03', 'hand-over', 'slack', 'en', 'Decide on the office plants with Tess',
      'The owner\'s own call: a draft for the likelier answer with the question in needs, and what the other answer means. Doesn\'t pretend it is decided.')
 
 if __name__ == '__main__':
-    assert len({c['key'] for c in C}) == len(C) >= 40, len(C)
+    if len({c['key'] for c in C}) != len(C) or len(C) < 40:
+        raise SystemExit(f'expected at least 40 cases, each with its own key: {len(C)}')
     out = Path(__file__).with_name('cases.json')
     out.write_text(json.dumps(C, ensure_ascii=False, indent=1) + '\n')
     print(len(C), {g: sum(c['group'] == g for c in C) for g in dict.fromkeys(c['group'] for c in C)}, 'full', sum(c['route'] == 'full' for c in C))
