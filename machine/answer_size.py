@@ -78,17 +78,15 @@ def config_path(config):
     return Path(named).expanduser() if named else Path.home() / '.openclaw/openclaw.json'
 
 
-def main_models(given):
-    """The model the main agent starts a run with, and that agent's own fallbacks. Not what else the config lists (allowed
-    models, another agent's, a summary's small one): a run never ends up on those by itself."""
+def main_model(given):
+    """The model the main agent starts a run with, and the agent's cap on its context. Not what else the config lists: its
+    fallbacks, allowed models, another agent's."""
     agents = given.get('agents') or {}
     defaults = agents.get('defaults') or {}
     own = (agents.get('entries') or {}).get('main') or next((a for a in agents.get('list') or [] if isinstance(a, dict) and a.get('id') == 'main'), None) or {}
-    parts = [m if isinstance(m, dict) else {'primary': m} if m else {} for m in (own.get('model'), defaults.get('model'))]
-    main = next((m['primary'] for m in parts if m.get('primary')), None)
-    fallbacks = next((m['fallbacks'] for m in parts if m.get('fallbacks') is not None), [])
+    named = [m.get('primary') if isinstance(m, dict) else m for m in (own.get('model'), defaults.get('model'))]
     caps = [n for n in (own.get('contextTokens'), defaults.get('contextTokens')) if isinstance(n, (int, float)) and n > 0]
-    return main, [m for m in fallbacks if isinstance(m, str)], caps[0] if caps else None
+    return next(filter(None, named), None), caps[:1]
 
 
 def sizes(entry):
@@ -108,20 +106,17 @@ def known(package, provider, name):
 
 def cut_for(given, package=None):
     """The longest answer a run of the main agent gets whole, going by the config: for a call that doesn't say which size the
-    run has (passed_on). Claude's own program cuts none. A fallback that is smaller still is caught when it happens
-    (review_delivery)."""
-    main, fallbacks, cap = main_models(given)
+    run has (passed_on). By the main model only: a run on a fallback says its own size, and an answer that comes back cut all
+    the same is caught (review_delivery). Claude's own program cuts none."""
+    main, cap = main_model(given)
     if not isinstance(main, str) or '/' not in main:
         return UNSIZED
     if main.startswith('claude-cli/'):
         return FULL
-    cuts = []
-    for ref in (main, *(m for m in fallbacks if '/' in m and not m.startswith('claude-cli/'))):
-        provider, _, name = ref.partition('/')
-        listed = ((given.get('models') or {}).get('providers') or {}).get(provider) or {}
-        size = sizes(next((m for m in listed.get('models') or [] if isinstance(m, dict) and m.get('id') == name), {})) or known(package, provider, name)
-        cuts.append(cut_at(min([*size, *([cap] if cap else [])])) if size else UNSIZED)
-    return min(cuts)
+    provider, _, name = main.partition('/')
+    listed = ((given.get('models') or {}).get('providers') or {}).get(provider) or {}
+    size = sizes(next((m for m in listed.get('models') or [] if isinstance(m, dict) and m.get('id') == name), {})) or known(package, provider, name)
+    return cut_at(min(*size, *cap, size[0])) if size else UNSIZED
 
 
 _read = {}
