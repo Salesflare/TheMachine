@@ -4,13 +4,13 @@
     "name": "The Machine"
   },
   "metadata": {
-    "description": "The Machine's plugin for Claude Code: its MCP connection and the skill that tells Claude when to use it."
+    "description": "The Machine for Claude: your to-dos, promises and people, from your email, chats and calendar."
   },
   "plugins": [
     {
       "name": "the-machine",
       "source": "./claude-plugin",
-      "description": "Connects Claude to your own Machine, with skills that say when and how to use it: your to-dos, promises, people and how you write.",
+      "description": "Finds what needs doing in your email, chats and calendar, and gets the next step ready. Go through your to-dos, promises and people in Claude. Nothing goes out without your OK.",
       "homepage": "https://themachine.computer",
       "license": "AGPL-3.0-only AND MIT-0",
       "category": "productivity"
