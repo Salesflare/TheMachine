@@ -121,7 +121,11 @@ class TalkSteps:
         for word (readback.facts); None for one that is read out."""
         if action['kind'] == 'calendar':
             day = re.search(r'-(\d\d)(?:T|$)', str(action.get('start') or '')[:11])
-            return {'title': action['title'], 'days': [int(day[1])] if day else [], 'people': self.talk_people(action.get('guests') or ())}
+            clock = [re.search(r'T(\d\d):(\d\d)', str(action.get(k) or '')) for k in ('start', 'end')]
+            time = [int(c[1]) * 60 + int(c[2]) for c in clock if c]
+            usual = len(time) < 2 or str(action['start'])[:10] != str(action['end'])[:10] or time[1] - time[0] in (30, 60)
+            return {'title': action['title'], 'days': [int(day[1])] if day else [],
+                    **({'time': [clock[0][0][1:], None if usual else clock[1][0][1:]]} if clock[0] and action['op'] != 'delete' and not action.get('all_day') else {}), 'people': self.talk_people(action.get('guests') or ())}
         if action['kind'] == 'linear' and action['op'] in ('state', 'assign'):
             number = re.search(r'\d+$', str(action.get('identifier') or ''))
             return {'title': '', 'days': [int(number[0])] if number else [], 'people': [action['assignee']] if action['op'] == 'assign' else []}

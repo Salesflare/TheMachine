@@ -11,6 +11,8 @@
 // needed (dashboard_parts.LAZY): what runs without a session open stays here.
 const WAVE=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`;
 // the one open conversation; whether this Machine can talk live (asked every 10 minutes); what Talk goes through
+// This browser, for the Machine: it has one conversation at a time, so one a reload or a crash left open ends by itself
+function talkClient(){let id='';try{id=localStorage.getItem('talk-client')||'';if(!id)localStorage.setItem('talk-client',id=crypto.randomUUID().replace(/-/g,''))}catch{}return id}
 let talk=null,talkInfo={at:0,ready:null,busy:false},talkTodos=[];
 const talkOk=()=>talkInfo.ready===true&&!!(window.RTCPeerConnection&&navigator.mediaDevices?.getUserMedia);
 const talkBtn=()=>html`<button type="button" class="chat-mic chat-talk" data-talk aria-label="Talk live" title="Talk live"${talkOk()?'':html` hidden`}>${WAVE}</button>`;

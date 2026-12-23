@@ -70,6 +70,7 @@ try{
   let clock=1000;const speak=async(role,text,from=clock)=>{const words=text.match(/\S+\s*/g);clock=Math.max(clock,from+words.length*200);
    await say(...words.map((delta,n)=>({type:`session.${role==='user'?'input':'output'}_transcript.delta`,delta,start_ms:from+n*200,end_ms:from+n*200+200})))};
   const until=async(f,ms=8000)=>{for(const end=Date.now()+ms;Date.now()<end&&!await f();)await new Promise(ok=>setTimeout(ok,50));assert.ok(await f())};
+  const rest=()=>page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant);  // both sides' lines are whole
   const lines=()=>actions.filter(a=>a.action==='talk_line').map(a=>[a.args.role,a.args.text]);
   let n=0;const work=async(name,args={})=>{const id='c'+ ++n;await say({type:'session.delegation.created',delegation:{id:'d'+n}},{type:'response.event',event:{type:'response.created',response:{id:'r'+n}}},
     {type:'response.event',event:{type:'response.output_item.done',item:{type:'function_call',name,call_id:id,arguments:JSON.stringify(args)}}},{type:'response.event',event:{type:'response.completed',response:{id:'r'+n}}});
@@ -100,7 +101,7 @@ try{
   focus=A;await speak('user','Read it to me and send it.',clock+500);
   const asked=await work('ask_to_send');assert.ok(!('readout' in asked));await done();
   await until(async()=>(await sent('session.instructions.append')).length===1);
-  await speak('assistant','It’s for Lotte. Hi Lotte, Thursday after ',clock+500);await page.waitForTimeout(500);
+  await speak('assistant','It’s for Lotte. Hi Lotte, Thursday after ',clock+500);await page.waitForFunction(()=>Date.now()-talk.voiceAt>450);
   assert.equal((await sent('session.instructions.append')).length,1);
   await speak('assistant','two works. See you then.');await until(async()=>(await sent('session.instructions.append')).length===2);
   assert.match((await sent('session.instructions.append'))[1].content,/Send this reply to Lotte by email\?/);
@@ -127,7 +128,7 @@ try{
   assert.match((await sent('response.item.create')).at(-1).item.output,/spoke meanwhile/);assert.equal((await sent('session.instructions.append')).length,reads);await done();
   await speak('user','Read it once more.',clock+500);await work('read_draft');await done();
   await until(async()=>(await sent('session.instructions.append')).length===5);
-  await speak('assistant','It’s for Lotte. Hi Lotte,',clock+400);await speak('user','Yes, wait, stop.',clock-300);await page.waitForTimeout(2600);
+  await speak('assistant','It’s for Lotte. Hi Lotte,',clock+400);await speak('user','Yes, wait, stop.',clock-300);await page.waitForFunction(()=>!talk.reading);
   assert.equal((await sent('session.instructions.append')).length,5);
   await work('send_answer');await done();assert.equal(actions.findLast(a=>a.action==='talk_send').args.clock,null);
 
@@ -136,17 +137,21 @@ try{
   const blocks=()=>page.evaluate(()=>[...document.querySelectorAll('#talk-view .talk-log .chat-msg')].map(x=>[x.classList.contains('you')?'you':'it',x.textContent]));
   await page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant);clock+=6000;const count=(await blocks()).length,t0=clock,untouched=()=>page.evaluate(()=>talk.audio.volume===1&&!talk.audio.muted);
   await levels(.6,.2);await speak('user','.Look for flats without a parking spot and then contact the ',t0);await speak('assistant','I’ll look for nearby ',t0+2400);
-  await speak('user','people about that ',t0+3100);await speak('assistant','flats without one.',t0+3300);await page.waitForTimeout(1100);await speak('user','to sell mine .',t0+4200);
-  assert.ok(await untouched());await levels(0,.2);await page.waitForTimeout(1100);
+  await speak('user','people about that ',t0+3100);await speak('assistant','flats without one.',t0+3300);await rest();await speak('user','to sell mine .',t0+4200);
+  assert.ok(await untouched());await levels(0,.2);await rest();
   assert.deepEqual((await blocks()).slice(count),[['you','Look for flats without a parking spot and then contact the people about that to sell mine.'],['it','I’ll look for nearby flats without one.']]);await shot('g4-both');
   // A pause in its own sentence doesn't split it; a whole answer in between starts a new block
-  clock+=3000;await speak('assistant','Let me see what that ',clock);await page.waitForTimeout(1100);await speak('assistant','is about.',clock+1500);
-  await speak('user','Good.',clock+800);await page.waitForTimeout(1100);await speak('assistant','Thursday at two.',clock+900);await page.waitForTimeout(1100);
+  clock+=3000;await speak('assistant','Let me see what that ',clock);await rest();await speak('assistant','is about.',clock+1500);
+  await speak('user','Good.',clock+800);await rest();await speak('assistant','Thursday at two.',clock+900);await rest();
   assert.deepEqual((await blocks()).slice(count+2),[['it','Let me see what that is about.'],['you','Good.'],['it','Thursday at two.']]);
   // An answer right after a short yes stands under that yes, not in the block of the question
   clock+=6000;await speak('assistant','Submit the form?',clock);await speak('user','Yes.',clock+400);await page.waitForFunction(()=>!talk.open.user);
-  await speak('assistant','Submitting it now.',clock+300);await page.waitForTimeout(1100);
+  await speak('assistant','Submitting it now.',clock+300);await rest();
   assert.deepEqual((await blocks()).slice(count+5),[['it','Submit the form?'],['you','Yes.'],['it','Submitting it now.']]);
+  // What it says before a tool and after it are two sentences, also when it paused in between
+  for(const wait of [false,true]){clock+=6000;const n=(await blocks()).length;await speak('assistant','All right, sending that ',clock);if(wait)await rest();
+   await page.evaluate(()=>gptSend(talk,{type:'response.create'}));await speak('assistant','It goes in a moment.',clock+400);await rest();
+   assert.deepEqual((await blocks()).slice(n),[['it','All right, sending that. It goes in a moment.']])}
   const kept0=actions.filter(a=>a.action==='talk_line').map(a=>a.args);assert.equal(new Set(kept0.filter(a=>a.role==='user'&&a.from>=t0-1&&a.from<t0+4300).map(a=>a.turn)).size,1);
   // A yes that starts while the question still sounds was said over it: it's kept as from before the question's end
   await page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant&&Date.now()-talk.overAt>2500);

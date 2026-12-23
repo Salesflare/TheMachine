@@ -273,6 +273,11 @@ def _number_words(tokens):
 
 
 def tokens(text):
+    """_marked, a month as its plain number."""
+    return [('#' + w[2:]) if w.startswith('#m') else w for w in _marked(text)]
+
+
+def _marked(text):
     """A text as the words and numbers compared: markdown and list marks gone, a link as its words and the words of its
     domain (where it goes, as people say it: "cal dot com"); numbers as '#value', a date as its day then month."""
     text = MD_LINK.sub(lambda m: ' %s %s ' % (m[1], ' '.join(_domain(_host(m[2])))), str(text or ''))
@@ -288,7 +293,7 @@ def tokens(text):
     for n in range(len(words) - 1):   # "January 15th" as 15/01 writes it: the day, then the month
         if words[n].startswith('#m') and re.fullmatch(r'#\d{1,2}', words[n + 1]) and int(words[n + 1][1:]) <= 31:
             words[n], words[n + 1] = words[n + 1], words[n]
-    return [('#' + w[2:]) if w.startswith('#m') else w for w in words]
+    return words
 
 
 def _host(link):
@@ -542,14 +547,106 @@ def missing(draft, said):
     return list(dict.fromkeys(out))
 
 
+HOUR = {'uur', 'uhr', 'h', 'heures', 'heure', 'hour', 'hours', 'o', 'oclock', '時', '시', '点', '點'}
+AT = {'at', 'om', 'um', 'from', 'van', 'von', 'des', 'between', 'tussen', 'zwischen', 'entre', 'around', 'rond', 'gegen', 'las', 'la', 'alle', 'dalle', 'as', 'das'}
+TO = {'to', 'tot', 'until', 'till', 'bis', 'a', 'au', 'hasta', 'ate', 'fino'}   # after a time, the next one is its end
+AND = {'and', 'en', 'und', 'et'}   # "between three and four"
+PAST, BEFORE = {'past', 'after', 'over', 'nach'}, {'to', 'before', 'of', 'voor', 'vor'}
+HALF = {'half', 'halb'}
+QUARTER = {'quarter', 'kwart', 'viertel', 'quart'}
+NOON = {'noon': 12, 'midday': 12, 'mittag': 12, 'midi': 12, 'midnight': 0, 'middernacht': 0, 'mitternacht': 0, 'minuit': 0}
+
+
+def times(text):
+    """The clock times said, as (minutes since midnight, exact, whether it is the end of the one before). "Half vier" and
+    "15:30" are both half past three. Not exact is an hour to 12 without am or pm: it stands for either half of the day.
+    A number that is no time (a day, a street number) needs a word or a place that makes it one."""
+    coded = lambda minutes, q='': ' ztime%s%s ' % (''.join('abcdefghij'[int(c)] for c in str(minutes)), q)   # one word, no number
+
+    def clock(m):
+        hour, minute = int(m[1]), int(m[2] or 0)
+        if len(m.groups()) > 2 and m[3]:
+            return coded((hour % 12 + (12 if m[3] == 'p' else 0)) * 60 + minute)
+        return coded(hour * 60 + minute, '' if hour > 12 or not hour else 'q') if hour < 24 and minute < 60 else m[0]
+    plain = re.sub(r'\b([a-z]+) ([ap])\.? ?m\b', lambda m: '%s ztwelve%s' % (m[1], m[2]), _plain(text))
+    plain = CLOCK.sub(clock, re.sub(r'\b(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?\s?m\b\.?', clock, plain))
+    plain = re.sub(r'\b(\d{1,2})(?:[.](\d{2})(?!\.?\d)|\s?h\s?(\d{2})\b)', lambda m: clock(re.match(r'(\d+) (\d+)', '%s %s' % (m[1], m[2] or m[3]))), plain)
+    words, dated = _marked(plain), set()
+    for n, w in enumerate(words):   # a date's numbers are no time
+        if w.startswith('#m'):
+            dated |= {n, *([n - 1] if n and re.fullmatch(r'#\d{1,2}', words[n - 1]) else []),
+                      *([n + 1] if n + 1 < len(words) and re.fullmatch(r'#\d{4}', words[n + 1]) else [])}
+    word = lambda n: words[n] if 0 <= n < len(words) else ''
+    number = lambda n, top: int(words[n][1:]) if 0 <= n < len(words) and n not in dated and re.fullmatch(r'#\d{1,2}', words[n]) and int(words[n][1:]) <= top else None
+    out, last, n = [], -9, 0
+
+    def add(first, end, minutes, exact=False):
+        """A time said in words first to end."""
+        nonlocal last
+        out.append((minutes % 1440, exact, bool(out) and first - last <= 3 and (
+            word(first - 1) in AND or any(word(i) in TO for i in range(last + 1, first)))))
+        last = end
+    while n < len(words):
+        w, hour, start = words[n], number(n, 23), n
+        digital = re.fullmatch(r'ztime([a-j]+)(q?)', w)
+        if digital:
+            add(n, n, int(''.join(str('abcdefghij'.index(c)) for c in digital[1])), not digital[2])
+        elif w in NOON and word(n - 1) != 'apres':
+            add(n, n, NOON[w] * 60, True)
+        elif w in HALF:
+            past = word(n + 1) in PAST
+            if (h := number(n + 1 + past, 12)) is not None:
+                add(n, n + 1 + past, h * 60 + (30 if past else -30))
+                n += 1 + past
+        elif (part := 15 if w in QUARTER else number(n, 29)) and word(n + 1) in PAST | BEFORE and (
+                h := number(n + 2 + (word(n + 2) in HALF), 12)) is not None and (w in QUARTER or word(n + 2) in HALF or part in (5, 10, 20, 25)):
+            half = word(n + 2) in HALF
+            if word(n + 1) == 'to' and w not in QUARTER:   # "5 to 6" is also from five to six
+                add(n, n, part * 60)
+                out.append(((h * 60 - part) % 1440, False, False))
+            else:
+                add(n, n + 2 + half, h * 60 - 30 * half + (part if word(n + 1) in PAST else -part))
+                n += 2 + half
+        elif hour is not None and n not in dated:
+            unit, end = word(n + 1) in HOUR, n + (word(n + 1) in HOUR) + (word(n + 1) == 'o' and word(n + 2) == 'clock')
+            minute, exact, day = 0, hour > 12 or not hour, 0
+            if (m := number(end + 1, 59)) is not None and (unit or m > 9) and not word(end + 2).startswith('min'):
+                minute, unit, end = m, True, end + 1
+            elif word(end + 1) == 'et' and word(end + 2) in ('demie', 'demi', 'quart'):
+                minute, unit, end = 15 if word(end + 2) == 'quart' else 30, True, end + 2
+            elif word(end + 1) == 'moins' and (word(end + 2) == 'le' and word(end + 3) == 'quart' or number(end + 2, 29)):
+                minute, end = (-15, end + 3) if word(end + 3) == 'quart' else (-number(end + 2, 29), end + 2)
+            if word(end + 1) in ('ztwelvea', 'ztwelvep'):
+                hour, exact, unit, end = hour % 12 + (12 if word(end + 1) == 'ztwelvep' else 0), True, True, end + 1
+            after = word(end + 1) in TO and (number(end + 2, 23) is not None or word(end + 2) in QUARTER | HALF or word(end + 2).startswith('ztime'))
+            if unit or word(n - 1) in AT or n - 1 in dated or after or bool(out) and n - last <= 2 and word(n - 1) in TO | AND:
+                add(start, end, hour * 60 + minute, exact)
+                n = end
+        n += 1
+    return out
+
+
+def _at(minutes, said):
+    """Whether this time of day is among the times said."""
+    return any(t == minutes or not exact and t % 720 == minutes % 720 for t, exact, _ in said)
+
+
 def facts(wanted, said):
-    """What the voice left out of a step it told in its own words (Assistant.talk_facts: title, days as numbers, people),
-    in plain words. A title counts when half of its words were said; every day number and every name must be."""
+    """What the voice left out of a step it told in its own words (Assistant.talk_facts: title, days as numbers, the
+    time it starts, and ends when that isn't the usual half hour or hour, people), in plain words. A title counts when
+    half of its words were said; every day number, time and name must be."""
     got, out = tokens(said), []
     words = [w for w in compared(wanted.get('title'), True) if w not in FUNCTION and not w.startswith('#')]
     if words and sum(w in got for w in words) * 2 < len(words):
         out.append('what it is: %s' % wanted['title'])
     out += ['the number %d' % n for n in wanted.get('days') or () if not _said_numbers(got)['#%d' % n]]
+    if wanted.get('time'):
+        (start, end), heard = wanted['time'], times(said)
+        minutes = lambda t: int(t[:2]) * 60 + int(t[3:])
+        if not _at(minutes(start), [t for t in heard if not t[2]]):
+            out.append('the time %s' % start)
+        elif end and not _at(minutes(end), heard) and '#%d' % (minutes(end) - minutes(start)) not in got:
+            out.append('until %s' % end)
     return out + ['who is in it: %s' % p for p in wanted.get('people') or () if _person(p, got, set(), False) is None]
 
 

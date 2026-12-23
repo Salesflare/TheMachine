@@ -124,6 +124,8 @@ class Yes(Steps):
     def test_an_event_needs_its_day_and_who_it_invites_said(self):
         self.put(EVENT)
         for said, status in (('Shall I add it to your calendar?', 'not_read'),
+                             ('Shall I add Viewing Elm Street on January 5th at 4, and invite sam at example dot com?', 'not_read'),
+                             ('Zal ik de Viewing Elm Street op 5 januari om half vier toevoegen, en sam at example punt com uitnodigen?', 'not_read'),
                              ('Zal ik de Viewing Elm Street op dinsdag 5 januari om drie uur toevoegen, en sam at example punt com uitnodigen?', 'queued')):
             talk_id = self.talk()
             asked = self.act('talk_ask_send', {'id': talk_id})
