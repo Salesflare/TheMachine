@@ -387,6 +387,17 @@ def newsletter_count(db, accounts, since, *, visible=None):
 _BY_OWNER = "(json_extract({0}.metadata,'$.from_me') IN (1,'true') OR instr(json_extract({0}.metadata,'$.labels'),'\"SENT\"')>0)"
 
 
+# What Known asks, each with its values: 'to' an identifier the owner wrote to, 'shown' one they said is a person, 'in' a
+# thread (account, MAIL_KINDS, thread id) they sent mail in
+_KNOWN = {
+    'to': 'SELECT 1 FROM graph_identifiers i JOIN graph_events g ON g.node_id=i.node_id JOIN events e '
+          f'ON e.id=g.event_id WHERE i.identifier=? AND e.deleted=0 AND {_BY_OWNER.format("e")} LIMIT 1',
+    'shown': 'SELECT 1 FROM mail_shown WHERE identifier=? LIMIT 1',
+    'in': f"SELECT 1 FROM events e WHERE e.account_id=? AND e.kind IN ({','.join('?' * len(MAIL_KINDS))}) "
+          f"AND e.deleted=0 AND json_extract(e.metadata,'$.thread_id')=? AND {_BY_OWNER.format('e')} LIMIT 1",
+}
+
+
 class Known:
     """Who the owner wrote to and the threads they wrote in, read once per run. Getting mail from someone, or the Graph
     having them from it, is not knowing them: only a message the owner sent to them (any channel, on their person in the
@@ -395,25 +406,23 @@ class Known:
     def __init__(self, db):
         self.db, self.cache = db, {}
 
-    def _one(self, key, sql, args):
+    def _one(self, asked, *values):
+        """Whether what `asked` names in _KNOWN has a row for these values."""
+        key = (asked, *values)
         if key not in self.cache:
             try:
-                self.cache[key] = bool(self.db.execute(sql, args).fetchone())
+                self.cache[key] = bool(self.db.execute(_KNOWN[asked], values).fetchone())
             except Exception:  # a table this database doesn't have yet
                 self.cache[key] = False
         return self.cache[key]
 
     def wrote_to(self, address):
         identifier = 'email:' + address
-        return self._one(('to', address), 'SELECT 1 FROM graph_identifiers i JOIN graph_events g ON g.node_id=i.node_id JOIN events e '
-                         f'ON e.id=g.event_id WHERE i.identifier=? AND e.deleted=0 AND {_BY_OWNER.format("e")} LIMIT 1', (identifier,)) \
-            or self._one(('shown', address), 'SELECT 1 FROM mail_shown WHERE identifier=? LIMIT 1', (identifier,))
+        return self._one('to', identifier) or self._one('shown', identifier)
 
     def wrote_in(self, account, thread):
         """The owner sent mail in this thread: a reply in it is a conversation."""
-        return bool(thread) and self._one(('in', account, thread), f"SELECT 1 FROM events e WHERE e.account_id=? AND e.kind IN ({','.join('?' * len(MAIL_KINDS))}) "
-                                          f"AND e.deleted=0 AND json_extract(e.metadata,'$.thread_id')=? AND {_BY_OWNER.format('e')} LIMIT 1",
-                                          (account, *MAIL_KINDS, thread))
+        return bool(thread) and self._one('in', account, *MAIL_KINDS, thread)
 
 
 def known_senders(db, addresses):
