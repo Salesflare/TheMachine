@@ -2,7 +2,7 @@
 Machines with a Stripe account (held-out/, make_set.py), through the app's own step on our engine or OpenClaw
 (evals/own-loop/reviews.py), next to the look-alike mail of evals/todo-quality for the noise. README.md has the bar and results.
 
-    python3 evals/payment-alerts/run.py --set payments|noise  [the arguments of evals/own-loop/reviews.py]
+    python3 evals/payment-alerts/run.py --set payments|second|noise  [the arguments of evals/own-loop/reviews.py]
     python3 evals/payment-alerts/run.py --table OLD-DIR NEW-DIR   (each with <engine>-<set>-*.json)"""
 import importlib.util
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-SETS = {'payments': HERE, 'noise': HERE.parent / 'todo-quality'}
+SETS = {'payments': HERE, 'second': HERE / 'second', 'noise': HERE.parent / 'todo-quality'}
 
 
 def load(name, path):
@@ -70,7 +70,7 @@ def made(row):
 
 
 def table(old, new):
-    print('| Set | Engine | Rule | Reviews | Needed to-dos made | Needless to-dos | Ten small ones: to-dos | Not finished |\n|---|---|---|---|---|---|---|---|')
+    print('| Set | Engine | Rule | Reviews | Needed to-dos made | Needless to-dos | Many small ones: to-dos | Not finished |\n|---|---|---|---|---|---|---|---|')
     for which in SETS:
         for engine in ('own', 'openclaw'):
             for name, folder in (('now', old), ('new', new)):
@@ -78,7 +78,7 @@ def table(old, new):
                 if not rows:
                     continue
                 hit, wanted, needless, none = (sum(x) for x in zip(*(made(r) for r in rows)))
-                many = [i['cards'] for r in rows for i in r['items'] if r['machine'] == 'p2' and i['item'] == 'I3' and 'cards' in i]
+                many = [i['cards'] for r in rows for i in r['items'] if (r['machine'], i['item']) in (('p2', 'I3'), ('p6', 'I3')) and 'cards' in i]
                 print(f"| {which} | {engine} | {name} | {len(rows)} | {hit}/{wanted} | {needless}/{none} | {', '.join(map(str, many)) or '-'} | {sum(r['status'] != 'ok' or r['left'] > 0 for r in rows)} |")
     for which in SETS:
         for name, folder in (('now', old), ('new', new)):
@@ -86,7 +86,7 @@ def table(old, new):
             for f in sorted(Path(folder).glob(f'*-{which}-*.json')):
                 for r in json.loads(f.read_text()):
                     for i in r['items']:
-                        if (i['want'] == 'none') != (i['got'] == 'none'):
+                        if (i['want'] == 'none') == (i['got'] in ('todo', 'update', 'wait')):
                             key = f"{r['machine']}/{i['item']} want {i['want']} got {i['got']}"
                             off[key] = off.get(key, 0) + 1
             print(f'{which} {name}:', '; '.join(f'{k} x{n}' for k, n in sorted(off.items())) or 'nothing')

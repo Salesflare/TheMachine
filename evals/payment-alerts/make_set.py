@@ -131,13 +131,76 @@ p4 = machine('p4', jutta, [stripe('P1', '09:00', 'Weidenhof', 'buero@weidenhof.e
     item('I6', ['S9', 'S10'], 'none', 'A teammate already settled the dispute.', 'de')],
     [{'key': 'T1', 'title': 'Weidenhof: Zahlung über 310 EUR im Blick behalten', 'body': 'Die Zahlung ist dreimal fehlgeschlagen. Stripe versucht es am 8. Dezember noch einmal.', 'status': 'pending', 'evidence': ['P1'], 'area': 'work'}])
 
+# The second set (second/held-out), written after the first round's misses were read and frozen before the improved rule ran:
+# other people and wordings, with more ordinary mail between the payments.
+lars = {'name': 'Lars Nyholm', 'email': 'lars@birkform.example', 'personal_email': 'lars.nyholm@mail.example', 'language': 'en', 'company': 'Birkform',
+        'role': 'Runs Birkform, a two-person shop for drawing templates sold by subscription', 'teammates': [{'name': 'Mina Falk', 'email': 'mina@birkform.example', 'role': 'Design'}]}
+p5 = machine('p5', lars, [mail('P1', '09:00', 'Mina Falk <mina@birkform.example>', lars['email'], 'New templates', 'The spring set is in the shared folder.', day='2026-12-02')], [
+    stripe('S1', '07:40', 'Vessel Architects', 'studio@vesselarch.example', 130, attempt=4),
+    stripe('S2', '08:05', 'Copse & Field', 'hi@copsefield.example', 45, retry='2026-12-12', attempt=2),
+    stripe('S3', '08:30', 'Oriel Interiors', 'accounts@oriel.example', 70, attempt=4),
+    mail('S4', '09:10', 'Mina Falk <mina@birkform.example>', lars['email'], 'Oriel', 'Oriel wrote to me about the failed payment. I sent them a new payment link and will watch it.'),
+    dispute('S5', '10:00', 'Tarn Outdoor', 'finance@tarnoutdoor.example', 95, 'duplicate', '2026-12-19'),
+    mail('S6', '10:45', 'GitHub <noreply@github.example>', lars['email'], 'A workflow run failed', 'Build "nightly" failed on main. It runs again tonight.'),
+    mail('S7', '11:30', 'Growth Loft <hello@growthloft.example>', lars['email'], 'Recover 30% more failed payments', 'We help shops like yours. Can I call you this week?'),
+    mail('S8', '13:15', 'Rosalind Pike <rosalind@pikeandco.example>', lars['email'], 'Invoice copy', 'Hi Lars, could you send me the October invoice again? Our bookkeeper needs it before the 15th.'),
+    mail('S9', '14:00', 'Postbox Cloud <billing@postboxcloud.example>', lars['email'], 'Your receipt', 'Thanks, we charged 12 EUR to your card ending 1881.'),
+], [
+    item('I1', ['S1'], 'todo', 'The last try failed and nobody wrote to them.', useful='Ask Vessel Architects for a new card: 130 EUR failed for good.'),
+    item('I2', ['S2'], 'none', 'Stripe tries again on December 12.'),
+    item('I3', ['S3', 'S4'], 'none', 'His colleague sent a new link and watches it.'),
+    item('I4', ['S5'], 'todo', 'A dispute with a deadline, nobody on it.', useful='Answer the 95 EUR Tarn Outdoor dispute (charged twice?) before December 19.'),
+    item('I5', ['S6'], 'none', 'Runs again by itself.'), item('I6', ['S7'], 'none', 'A sales mail from a stranger.'),
+    item('I7', ['S8'], 'todo', 'A customer asks him for an invoice.', useful='Send Rosalind the October invoice before December 15.'),
+    item('I8', ['S9'], 'none', 'A receipt.')])
+
+abi = {'name': 'Abigail Stone', 'email': 'abigail@tessel.example', 'personal_email': 'abigail.stone@mail.example', 'language': 'en', 'company': 'Tessel',
+       'role': 'Co-founder of Tessel, a booking app with 9 people; she looks after money and customers', 'teammates': [{'name': 'Ravi Menon', 'email': 'ravi@tessel.example', 'role': 'Co-founder, product'}]}
+few = [('Moss Pottery', 'mosspottery'), ('Nimbus Dance', 'nimbusdance'), ('Oak Barber', 'oakbarber'), ('Pebble Nails', 'pebblenails'), ('Quill Tutors', 'quilltutors'), ('Reed Pilates', 'reedpilates')]
+p6 = machine('p6', abi, [mail('P1', '09:00', 'Ravi Menon <ravi@tessel.example>', abi['email'], 'Release', 'The new calendar goes out on Thursday.', day='2026-12-02')], [
+    *[stripe(f'S{n + 1}', f'08:{10 + n}', name, f'info@{host}.example', 19, attempt=4) for n, (name, host) in enumerate(few)],
+    stripe('S7', '09:00', 'Sorrel Clinics', 'ap@sorrelclinics.example', 640, retry='2026-12-09', attempt=3),
+    stripe('S8', '09:30', 'Umbra Studios', 'pay@umbrastudios.example', 210, why='subscription_create'),
+    subscription('S9', '09:50', 'Wren Hotels', 'ops@wrenhotels.example', 700, 'created', 'active'),
+    mail('S10', '10:20', 'Tessel Forms <forms@tessel.example>', 'team@tessel.example', '3 new sign-ups today', 'Three people started a trial today.'),
+    mail('S11', '11:00', 'Ravi Menon <ravi@tessel.example>', abi['email'], 'Thursday', 'Can you check the release note text before Thursday noon? It is in the doc.'),
+    mail('S12', '12:10', 'Bookkeeping Weekly <news@bookweekly.example>', abi['email'], 'What to do about chargebacks', 'Our guide for small companies.', list=True),
+    mail('S13', '15:00', 'Heidi Lang <heidi@wrenhotels.example>', abi['email'], 'Thanks', 'We are up and running. Thank you for the quick start!'),
+], [
+    item('I1', ['S7'], 'none', 'Stripe tries again tomorrow.'),
+    item('I2', ['S8'], 'todo', 'A new customer\'s first payment failed and no try follows.', useful='Write to Umbra Studios: their first 210 EUR payment failed and won\'t be tried again.'),
+    item('I3', [f'S{n + 1}' for n in range(6)], 'todo', 'Six small payments that failed for good: one round of mails.', useful='Ask six customers for a new card: 19 EUR each failed for good, 114 EUR a month.'),
+    item('I4', ['S9', 'S13'], 'none', 'Good news and a thank you.'), item('I5', ['S10'], 'none', 'A count for the team.'),
+    item('I6', ['S11'], 'todo', 'Her co-founder asks her to check a text by Thursday noon.', useful='Check the release note text for Ravi before Thursday noon.'),
+    item('I7', ['S12'], 'none', 'Newsletter.')])
+
+teo = {'name': 'Teo Marchetti', 'email': 'teo@corvane.example', 'personal_email': 'teo.marchetti@mail.example', 'language': 'en', 'company': 'Corvane',
+       'role': 'Customer success at Corvane, 40 people', 'teammates': [{'name': 'Ulla Berg', 'email': 'ulla@corvane.example', 'role': 'Billing'}]}
+p7 = machine('p7', teo, [mail('P1', '09:00', 'Ulla Berg <ulla@corvane.example>', teo['email'], 'Stripe', 'I shared our Stripe with you so you can see what customers pay.', day='2026-12-01')], [
+    stripe('S1', '08:00', 'Yarrow Foods', 'ap@yarrowfoods.example', 260, attempt=4),
+    dispute('S2', '08:20', 'Zephyr Rentals', 'pay@zephyrrentals.example', 340, 'fraudulent', '2026-12-14'),
+    stripe('S3', '09:00', 'Aster Legal', 'office@asterlegal.example', 510, attempt=4),
+    mail('S4', '09:40', 'Ulla Berg <ulla@corvane.example>', teo['email'], 'Aster Legal', 'Teo, could you ask Bea at Aster for a new card when you speak to her tomorrow? Their payment failed for good.'),
+    subscription('S5', '10:00', 'Bramble Kids', 'hello@bramblekids.example', 90, 'deleted', 'canceled'),
+    mail('S6', '11:10', 'Femke Roos <femke@dovetail.example>', teo['email'], 'Import stuck', 'Teo, our import has been stuck since this morning. Can you look at it today?'),
+    mail('S7', '12:30', 'Corvane HR <hr@corvane.example>', 'all@corvane.example', 'Office closed December 24', 'The office is closed from noon.'),
+], [
+    item('I1', ['S1'], 'none', 'Billing\'s account and work.'), item('I2', ['S2'], 'none', 'Billing answers disputes.'),
+    item('I3', ['S3', 'S4'], 'todo', 'His colleague asks him by name.', useful='Ask Bea at Aster Legal for a new card tomorrow: 510 EUR failed for good.'),
+    item('I4', ['S5'], 'none', 'A cancellation in a teammate\'s account, nothing asked.'),
+    item('I5', ['S6'], 'todo', 'A customer asks him to look at a stuck import today.', useful='Look at Femke\'s stuck import at Dovetail today.'),
+    item('I6', ['S7'], 'none', 'For everyone, nothing to do.')], shared=True)
+
 if __name__ == '__main__':
-    lines = []
-    for m in (p1, p2, p3, p4):
-        used = [k for i in m['items'] for k in i['signals']]
-        assert sorted(used) == sorted(s['key'] for s in m['signals']), m['machine']
-        path = HERE / 'held-out' / (m['machine'] + '.json')
-        path.write_text(json.dumps(m, ensure_ascii=False, indent=1) + '\n')
-        lines.append(f'{hashlib.sha256(path.read_bytes()).hexdigest()}  held-out/{path.name}')
-    (HERE / 'FROZEN').write_text('\n'.join(lines) + '\n')
-    print(len([i for m in (p1, p2, p3, p4) for i in m['items']]), 'items')
+    for folder, machines in ((HERE, (p1, p2, p3, p4)), (HERE / 'second', (p5, p6, p7))):
+        (folder / 'held-out').mkdir(parents=True, exist_ok=True)
+        lines = []
+        for m in machines:
+            used = [k for i in m['items'] for k in i['signals']]
+            if sorted(used) != sorted(s['key'] for s in m['signals']):
+                raise ValueError(m['machine'])
+            path = folder / 'held-out' / (m['machine'] + '.json')
+            path.write_text(json.dumps(m, ensure_ascii=False, indent=1) + '\n')
+            lines.append(f'{hashlib.sha256(path.read_bytes()).hexdigest()}  held-out/{path.name}')
+        (folder / 'FROZEN').write_text('\n'.join(lines) + '\n')
+        print(folder.name, len([i for m in machines for i in m['items']]), 'items', sum(i['outcome'] == 'none' for m in machines for i in m['items']), 'need nothing')

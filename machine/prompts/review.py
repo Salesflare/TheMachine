@@ -62,10 +62,7 @@ WHOSE_WORK = ('Mail to a team or shared address, and alerts the whole team gets 
               'content changes, sign-ups), are the owner\'s task only when addressed or assigned to them, or plainly their area. So is a '
               'customer\'s conversation in a shared support inbox: the support team\'s, the owner\'s only when it is assigned to them, asks '
               'for them, or a colleague hands it to them. In a group chat or channel, a request addressed by name to a colleague, not to the owner, is that colleague\'s; one addressed to the owner stays theirs whoever else replies. '
-              'What a colleague answered, took on or closed, with no step left for the owner, is handled. '
-              'A payment account the owner connected themselves is plainly their area (one marked teammates_account is the team\'s): money it '
-              'fails to collect or may lose gets a to-do as soon as a person has to act, not while the payment service will soon try again by '
-              'itself, nor when someone else already handles it. Several that one round of work settles are one matter: one to-do.')
+              'What a colleague answered, took on or closed, with no step left for the owner, is handled.')
 # An offer nobody asked for: no to-do (the owner's not-needed notes, 2026-12: guest posts, paid links, buyers for the
 # company, agencies), while a prospect who wants to buy from the owner is work
 COLD_OFFER = ('An offer the owner never asked for, from someone they never dealt with (a guest post or paid link, interest in buying '

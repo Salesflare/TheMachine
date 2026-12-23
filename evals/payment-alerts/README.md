@@ -6,8 +6,8 @@ area, and when nothing is needed from them. Does it bring the needed to-dos with
 
 ## The sets
 
-- **payments:** `held-out/`, four made-up Machines written by `make_set.py`, 25 items: 13 that need nothing (Stripe tries again by
-  itself, a teammate or the customer settled it, a teammate's shared account, good news, a newsletter) and 12 that need a
+- **payments:** `held-out/`, four made-up Machines written by `make_set.py`, 25 items: 14 that need nothing (Stripe tries again by
+  itself, a teammate or the customer settled it, a teammate's shared account, good news, a newsletter) and 11 that need a
   to-do (the last try failed, a dispute, ten small failures in one day that are one to-do, an open to-do to update, and
   ordinary mail as an anchor). Stripe signals are Stripe's own event fields, worded by `connectors/stripe.py`. The set was
   written by the author of the rule, before any run, and `FROZEN` holds its hashes.

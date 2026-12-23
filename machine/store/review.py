@@ -37,7 +37,7 @@ from machine.store import outcomes
 from machine.store import proposals
 from machine.projects import success as project_success
 from machine.shared_graph import core as shared_graph
-from shared_connectors import mark_received, received
+from shared_connectors import payment_accounts, received
 from timeutil import in_hours, is_work_day, local_tz, now
 from machine import feature_flags, kinds, services, todo_states
 from machine.owner_error import OwnerError
@@ -1647,7 +1647,7 @@ class ReviewStore:
                                **({'waiting_card': waits[r['id']]} if r['id'] in waits else {}),
                                **hints.get(r['id'], {})} for r in rows]
         add_review_evidence(self.config, rows, views)
-        mark_received(self.accounts, views)
+        payment_accounts(self.accounts, views)
         pages = review_pages(views)
         page_of = {view['id']: n for n, page in enumerate(pages) for view in page}
         brief = {view['id'] for page in pages for view in page if view.get('title_only')}
@@ -1685,7 +1685,7 @@ class ReviewStore:
                   **({'waiting_card': waits[i]} if i in waits else {}), **hints.get(i, {})}
                  for i in ids if i in rows]
         add_review_evidence(self.config, rows.values(), views)
-        mark_received(self.accounts, views)
+        payment_accounts(self.accounts, views)
         row_offset = int(row_offset)
         if row_offset < 0 or row_offset > len(views):
             raise ValueError('Use a valid row_offset')
