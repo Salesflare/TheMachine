@@ -76,7 +76,7 @@ Met **Alle wijzigingen** in de melding open je de volledige [wijzigingsgeschiede
 
 Open Zoeken met `⌘K` op een Mac of `Ctrl K` op Windows en Linux, of met het zoekpictogram op een telefoon. Typ minstens twee letters: **Berichten** toont de beste overeenkomsten uit alles wat je Machine heeft gelezen, op betekenis of op woorden. Oudere [geschiedenis](history.md) wordt op woorden doorzocht.
 
-Je kunt er ook een vraag stellen, zoals de vraag die bij een lege zoekopdracht wordt voorgesteld. Je krijgt dan een kort antwoord op basis van je eigen berichten ([Toetsenbord en opdrachtmenu](keyboard.md)).
+Je kunt er ook een vraag stellen, zoals de vraag die bij een lege zoekopdracht wordt voorgesteld. Je krijgt dan een kort antwoord op basis van je eigen berichten ([Toetsenbord en opdrachtenpalet](keyboard.md)).
 
 Met **Alle resultaten bekijken** open je de volledige lijst, voor alle accounts of één account. Elk resultaat opent in een leesvenster, met een link naar de oorspronkelijke plek en **Antwoorden** bij een bericht waarop je vanuit dat venster kunt reageren (zie [Reageren vanuit de tijdlijn](people.md#reply-from-the-timeline)). Bij een lege zoekopdracht zie je de nieuwste berichten.
 

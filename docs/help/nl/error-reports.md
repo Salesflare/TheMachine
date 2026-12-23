@@ -53,4 +53,4 @@ Als foutrapporten aanstaan, laat je Machine ons ook één keer per dag weten hoe
 
 Ga in **Instellingen** naar **Beveiliging** en schakel **Foutrapporten versturen** uit. Er wordt niets meer vastgelegd of verstuurd en wat nog in de wachtrij staat, wordt verwijderd. Fouten blijven zichtbaar op je Machine. Hij kan een oplossing voorstellen.
 
-Zie [Veiligheid en privacy](security-and-privacy.md).
+Zie [Beveiliging en privacy](security-and-privacy.md).
