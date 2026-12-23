@@ -35,7 +35,7 @@ def has(name):
 
 
 def tools(kind, owner_choices=None):
-    here = {*kinds.KINDS[kind].tools, *(name for name in ('browser',) if owner_choices and owner_choices.off(name))}
+    here = {*(kinds.KINDS[kind].tools if kind in kinds.KINDS else ()), *(name for name in ('browser',) if owner_choices and owner_choices.off(name))}
     return [{'name': NAME, 'description': ABOUT.format('; '.join(use for use, names in THERE.items() if not here & set(names))), 'parameters': TAKES}]
 
 
