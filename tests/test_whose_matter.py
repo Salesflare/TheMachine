@@ -58,7 +58,7 @@ class WhoseMatter(unittest.TestCase):
                             self.assertTrue(self.close(app, cards[item['card']], [ids[k] for k in item['signals']]).get('saved'))
 
     def test_another_customers_news_closes_nothing(self):
-        wrong = {'v1': [('T1', 'S2')], 'v2': [('T1', 'S1'), ('T3', 'S5')], 'v3': [('T1', 'S1'), ('T4', 'S4')], 'r1': [('T1', 'S7')]}
+        wrong = {'v1': [('T1', 'S2'), ('T1', 'S1 S2')], 'v2': [('T1', 'S1'), ('T3', 'S5')], 'v3': [('T1', 'S1'), ('T4', 'S4')], 'r1': [('T1', 'S7'), ('T1', 'S6 S7')]}  # S1 of v1: the same amount
         for protect in (False, True):
             for m in SETS:
                 if m['machine'] in wrong:
@@ -66,7 +66,7 @@ class WhoseMatter(unittest.TestCase):
                     for card, signal in wrong[m['machine']]:
                         for way in ({}, {'plan_changed': True}, {'paid': True}):
                             with self.subTest(machine=m['machine'], card=card, protect=protect, way=way), self.assertRaisesRegex(ValueError, 'someone else'):
-                                self.close(app, cards[card], [ids[signal]], **way)
+                                self.close(app, cards[card], [ids[k] for k in signal.split()], **way)
 
 
 if __name__ == '__main__':

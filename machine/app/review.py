@@ -1330,7 +1330,7 @@ class ReviewApp:
             card = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if card and event_ids and whose_matter.someone_else(db, card, event_ids, self.config):
                 raise ValueError(f'Not handled: these messages are about someone else than to-do {suggestion_id}. Leave it as it is, or name '
-                                 'the message about its own person or organization that shows it done')
+                                 'the message about its own person or organization that shows it done. What they settle for someone else needs no new to-do')
 
     def handoff_on_it_action(self, name, args, owner_dashboard=False):
         # the review: a message the owner sent or a call they joined shows they took a waiting handoff on

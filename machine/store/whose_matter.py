@@ -49,7 +49,8 @@ class Side:
                 self.add(db, str(identifier), name, owner)
             if r['kind'] == 'stripe.event' and '@' not in str(m.get('customer_name') or '@'):
                 self.names.append(m['customer_name'])
-        self.numbers = numbers(self.text)
+            else:  # Stripe names its customer: the same amount at another one says nothing
+                self.numbers |= numbers(f"{r['title']}\n{r['body']}")
 
     def add(self, db, identifier, name, owner):
         domain = own_addresses.email_domain(identifier[6:]) if identifier.startswith('email:') else ''
@@ -105,6 +106,6 @@ def someone_else(db, card, event_ids, config):
     words = f"{card['title']}\n{card['body']}"
     return not (todo.threads & proof.threads or todo.ids & proof.ids or todo.orgs & proof.orgs
                 or str(card['project'] or '').lower() in projects or same_names(todo.names, proof.names)
-                or (numbers(words) | todo.numbers) & proof.numbers
+                or numbers(f'{words}\n{todo.text}') & proof.numbers
                 or named(todo.names, proof.names, proof.text) or called(todo.orgs, proof.text)
                 or named(proof.names, todo.names, words) or called(proof.orgs, words))
