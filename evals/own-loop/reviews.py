@@ -9,6 +9,7 @@
 - batched: a review as one-shot calls, which most reviews are.
 Under a faked clock (Friday 2026-11-20, 09:00 in Ghent), the day of the made-up mail."""
 import argparse
+import collections
 import concurrent.futures
 import hashlib
 import importlib.util
@@ -36,6 +37,7 @@ def load(name, path):
 rb = load('review_batch_run', HERE.parent / 'review-batch/run.py')
 sys.path.insert(0, str(HERE))
 judge, repeats = load('judge', HERE / 'judge.py'), load('repeats', HERE / 'repeats.py')
+POINT = 0.02  # and the measured difference in missed to-dos itself at most this
 MORE = 0.10  # the high end of the 90% range of the difference stays under this (REVIEWS.md)
 THIRD = 'gpt-6.1-terra'
 
@@ -92,10 +94,17 @@ def one(A, run, a, machine, work, service, again):
             if repeats_it and s['did'] == 'none' and named:
                 right = True
             needs = rb.DIRECTIONS.get(item.get('promise'))
-            items.append({'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': want != 'none' and s['did'] == 'none' and not right, 'plain': repeats_it, 'covered': named,
+            missed = want != 'none' and s['did'] == 'none' and not right
+            promised = missed and want == 'todo' and item.get('promise') == 'owner' and 'mine' in s['promises']  # REVIEWS.md, the promise rule
+            right = right or promised
+            items.append({'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': missed and not promised, 'missed_before': missed, 'plain': repeats_it, 'covered': named,
                           'wrong': s['did'] != 'none' and not right, 'promise': bool(needs), 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
+        from machine import feature_flags
+        from machine.store import review_second_look as second_look
         made = [r for i, r in rows.items() if i not in cards.values()]
-        return {'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
+        checks = second_look.REASONS.items()  # what the app asked back at the finish, and whether its settings had that on
+        asked = [reason for name, _, _, refused in log.calls if name == 'finish_analysis' and refused for reason, words in checks if f'- {words}: ' in refused]
+        return {'asked': asked, 'can_ask': feature_flags.on(app.store.own_config(), 'review_who_next'), 'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
                      'actions': [c[0] for c in log.calls], 'refused': [f'{c[0]}: {c[3]}'[:200] for c in log.calls if c[3]], 'items': items}
 
 
@@ -157,7 +166,7 @@ def fixed(given, without):
 
 def total(rows):
     items = [i for r in rows for i in r['items']]
-    return {'reviews': len(rows), 'items': len(items), 'right': sum(i['right'] for i in items), 'missed': sum(i['missed'] for i in items), 'wrong': sum(i['wrong'] for i in items), 'needless to-dos': sum(needless(i) for i in items),
+    return {'reviews': len(rows), 'items': len(items), 'right': sum(i['right'] for i in items), 'missed': sum(i['missed'] for i in items), 'missed as counted before': sum(i.get('missed_before', i['missed']) for i in items), 'wrong': sum(i['wrong'] for i in items), 'needless to-dos': sum(needless(i) for i in items),
             'promises_missed': sum(i['promise_missed'] for i in items), 'to-dos made': sum(r.get('made', 0) for r in rows), 'left': sum(r['left'] for r in rows), 'not_ok': sum(r['status'] != 'ok' for r in rows)}
 
 
@@ -176,16 +185,21 @@ def compare(ours, theirs, calls):
     if whole != {(r['machine'], r['round']) for r in theirs}:
         sys.exit('both sides need the same reviews')
     for key, value in total(ours).items():
-        print(f'{key:16} ours {value:>7}   OpenClaw {total(theirs)[key]:>7}')
+        print(f'{key:24} ours {value:>7}   OpenClaw {total(theirs)[key]:>7}')
+    for name, rows in (('ours', ours), ('OpenClaw', theirs)):
+        print(f"asked back, {name}: {sum(r['can_ask'] for r in rows)} of {len(rows)} reviews could be, {sum(bool(r['asked']) for r in rows)} were;", dict(collections.Counter(a for r in rows for a in r['asked'])))
     marks = {}
     for name, value, most in (('missed', lambda r: [(i['item'], i['missed']) for i in r['items'] if i['want'] != 'none'], MORE), ('wrong', lambda r: [(i['item'], i['wrong']) for i in r['items']], MORE),
-                              ('promises missed', lambda r: [(i['item'], i['promise_missed']) for i in r['items'] if i['promise']], 0.15), ('less useful', lambda r: [(k, -v) for k, v in r['useful'].items()], 0.4)):
+                              ('promises missed', lambda r: [(i['item'], i['promise_missed']) for i in r['items'] if i['promise']], 0.15), ('needless', NEEDLESS, MORE), ('less useful', lambda r: [(k, -v) for k, v in r['useful'].items()], 0.4)):
+        if name == 'less useful' and not all('useful' in r for r in ours + theirs):
+            print('usefulness was not judged')
+            continue
         got = repeats.verdict(by_item(ours, value), by_item(theirs, value))
-        marks[name] = got['high'] <= most
+        marks[name] = got['high'] <= most and (name != 'missed' or got['gap'] <= POINT)
         print(f"{name:16} ours {got['own']:.3f}   OpenClaw {got['openclaw']:.3f}   difference {got['gap']:+.3f}, 90% range {got['low']:+.3f} to {got['high']:+.3f}, at most {most}")
     for name, value in (('missed', MISSED), ('needless', NEEDLESS)):  # beside the marks, not one of them
         print('by mailbox:', line(name, repeats.verdict(by_mailbox(ours, value), by_mailbox(theirs, value)), 'OpenClaw'))
-    marks['read and finished'] = total(ours)['left'] <= total(theirs)['left'] and total(ours)['not_ok'] <= total(theirs)['not_ok']
+    marks['read and finished'] = total(ours)['left'] == 0 and total(ours)['not_ok'] <= total(theirs)['not_ok']
     calls = [json.loads(line) for line in Path(calls).read_text().splitlines()]
     used = {arm: [c for c in calls if c['label'].startswith(f'{arm}:{kind}:')] for arm in ('own', 'openclaw')}
     tokens = {arm: sum(c['input'] or 0 for c in found) for arm, found in used.items()}

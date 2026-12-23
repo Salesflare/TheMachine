@@ -137,7 +137,8 @@ def seed(A, machine, folder, batch, owner_md=False):
                   'language': owner['language'], 'owner_name': owner['name'],
                   'review_worker': {'enabled': True, 'gap_seconds': 0, 'timeout_seconds': 3600, 'min_signals': 1},
                   'openclaw_workspace': folder}
-    store.accounts = app.config['accounts']  # as App has it: the store places and checks a to-do's area by them
+    # as App has it (machine/main.py): the store places and checks a to-do's area by the accounts, and its own checks read the settings
+    store.accounts, store.config = app.config['accounts'], app.config
     if not batch:  # the agent arm: an agent turn, as after a batched run that failed (batch_review_on)
         app.batch_review_on = lambda: False
     for account in {m['account'] for m in machine['prior'] + machine['signals']}:

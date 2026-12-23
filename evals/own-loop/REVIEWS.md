@@ -92,3 +92,26 @@ Spanish; the SHA-256 of FROZEN starts with 5bf1a87e. Their writer was less sure 
 written and count like the others, on both sides.
 
 If a mark isn't met, there is no further round.
+
+## The rounds from 2026-12-23 on: what changed in the test, fixed before their first run
+
+**The settings a real Machine has.** Until now the made-up Machine never gave its store the settings, so with `review_who_next` on
+only the instructions changed: the app's own check at the finish was off, on both sides, in every round above. Now the store gets them,
+as in `machine/main.py`. Every review writes down whether it could be asked (`can_ask`) and what it was asked (`asked`), and the
+comparison prints both counts. A round in which one review could not be asked is not valid.
+
+**The check itself** (`machine/store/review_second_look.py`, flag `review_who_next`) is on for both sides: once per review, about the
+messages it leaves without an answer.
+
+**The promise rule,** for both sides: a new matter in which the owner promised something is not missed when the review recorded that
+promise of the owner's (`promise`, direction mine, on one of its messages). That is how the app is meant to work: the to-do comes when
+the promise is due. A promise of the other person never stands in for a step of the owner, and a promise never stands in for the change
+of an open to-do. The count as it was before this rule is printed beside it ("missed as counted before").
+
+**The marks.** Those at the top of this file, with these changes:
+
+- **Left unread:** none on our side.
+- **Missed to-dos:** the high end at most 10 in 100, and the measured difference itself at most 2 in 100.
+- **Needless to-dos** (one where nothing was needed) get a mark of their own: the high end at most 10 in 100.
+
+**Known mailboxes are only a check.** The 16 of the last round are open now; they show that a change works and decide nothing.
