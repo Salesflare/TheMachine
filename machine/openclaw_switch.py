@@ -52,7 +52,7 @@ class Refused(Exception):
 
 def needs(config, now=None, lean=False):
     """Why OpenClaw can't be off (or `lean`) here: sentences for the owner; [] when nothing needs it."""
-    return [*engine(config, lean), *own_use(config), *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *running(db)])]
+    return [*engine(config, lean), *own_use(config, lean), *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *running(db)])]
 
 
 def seen(config, look):
@@ -82,7 +82,7 @@ def engine(config, lean=False):
     out += [f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.' for ref, way in ways.items()
             if way is None or way.kind() == 'openclaw' and not lean]  # that one goes over OpenClaw's own sign-in
     kept = {setting for way in ways.values() if way for kind in kinds.KINDS.values() if kind.session
-            for setting in kept_from(config, way, kind)}
+            for setting in kept_from(config, way, kind, lean)}
     if any(owner_settings.of(config, way).search == 'provider' for way in ways.values() if way):
         out.append('Web searches go through a search provider that is set up in OpenClaw.')
     if kept:  # as the runner decides for each run (Runner.takes)
@@ -90,12 +90,13 @@ def engine(config, lean=False):
     return out
 
 
-def kept_from(config, way, kind):
-    """The owner's settings that would keep these runs from our engine once OpenClaw is off, so with nobody to hand a to-do to."""
+def kept_from(config, way, kind, lean):
+    """The owner's settings that would keep these runs from our engine once OpenClaw is off, so with nobody to hand a to-do to. Not how its Gateway
+    is reached: that says who has control of the browser, and once it stopped nobody but us has (browser_owner.here)."""
     from machine.engine.tools import owner_settings
     settings = owner_settings.of(config, way, kind.skills)
     settings.openclaw = False
-    return settings.keeps(kind.tools)
+    return [setting for setting in settings.keeps(kind.tools) if lean or not setting.startswith('gateway')]
 
 
 def does(config, kinds, name):
@@ -125,7 +126,7 @@ def rows(config, sql):
         return []
 
 
-def own_use(config):
+def own_use(config, lean=False):
     """What the owner uses OpenClaw for themselves, and what comes in through it."""
     out, state = [], openclaw_gateway.state_dir(config)
     jobs, _ = openclaw_records.read_state(config)
@@ -160,7 +161,7 @@ def own_use(config):
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
     if any(a.get('service') == 'android' and a.get('node_id') for a in accounts):
         out.append('Your Android phone sends its notifications through OpenClaw. The Machine’s own phone app can do that instead.')
-    if not browser_apart(config):
+    if not browser_apart(config) and (lean or not browser_ours(config, accounts)):
         readers = [shown for name, shown in (('linkedin', 'LinkedIn'), ('x', 'X')) if any(a.get('service') == name and not a.get('browser_cdp') for a in accounts)]
         out.append('OpenClaw starts the browser that to-dos and routines use here' + (', and that ' + ' and '.join(readers) + (' are' if readers[1:] else ' is') + ' read in' if readers else '') + '.')
     brain = config.get('gbrain')
@@ -185,8 +186,9 @@ def listed(names):
     return ', '.join(names[:SHOWN]) + (f' and {len(names) - SHOWN} more' if len(names) > SHOWN else '')
 
 
-def less(config):
-    """What works on without OpenClaw but does less then: sentences for the owner, said before it goes."""
+def less(config, lean=False):
+    """What works on without OpenClaw (or with it `lean`) but does less then: sentences for the owner, said before it goes. The app asks a
+    lean Gateway for the plan's usage and nothing else, so all the rest is the same."""
     refs = used_models(config)
     plan = any(chatgpt_plan.takes(config, ref) for ref in refs)
     here = models.included(config)
@@ -198,12 +200,13 @@ def less(config):
         (done, f'To-dos that need something only OpenClaw has can’t be finished. In the last 30 days: {done}.'),
         (not gpt_live.ready(config), 'Talk doesn’t work.'),
         (gpt_live.ready(config), 'Talk on a watch and practicing a meeting don’t work.'),
-        (plan, 'How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'),
+        (plan and not lean, 'How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'),
         (plan, 'Questions from family members are not answered on your ChatGPT plan.'),
         (any(ref.startswith('openai/') for ref in refs), 'Meetings and Discoveries are looked into without web searches.'),
         (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(config, picked=False), 'WhatsApp voice notes are not written down.'),
         (not voice_input.direct(config), 'Dictation uses the speech recognition on this computer or in your browser.'),
         (True, 'The Skills page shows OpenClaw’s own skills as they were last read, and can’t add or update one from its library.'),
+        (not browser_apart(config) and browser_ours(config, accounts), 'A browser that hangs is not started again by itself: close its window, and the next to-do opens it again.'),
         (not here, 'New AI models are not added to the list by themselves.'),
         (bool(config.get('manage_url')), 'Your AI can’t write a new connector.'),
         (own_bot(config), 'You can’t chat with your assistant in Telegram. Its to-dos, their buttons and your replies to them keep working there.')]
@@ -217,6 +220,25 @@ def browser_apart(config):
         return browser_start.place(config).folder is None
     except (browser_start.Unsure, AttributeError, TypeError, ValueError):
         return False
+
+
+def browser_ours(config, accounts):
+    """Whether we can start that browser ourselves once OpenClaw is off, for runs and for the LinkedIn and X readers."""
+    from machine.engine.tools import browser_start
+    try:
+        return browser_start.can(browser_start.place(config)) and not any(
+            a.get('service') in ('linkedin', 'x') and not a.get('browser_cdp') and a.get('browser_profile') not in (None, '', browser_start.PROFILE) for a in accounts)
+    except (browser_start.Unsure, AttributeError, TypeError, ValueError):
+        return False
+
+
+def browser_closed(config):
+    """The browser we started closed, before OpenClaw may start it: one profile never has two programs."""
+    from machine.engine.tools import browser_start
+    try:
+        return browser_apart(config) or browser_start.let_go(browser_start.place(config))
+    except (browser_start.Unsure, AttributeError, TypeError, ValueError):  # not one that we could have started
+        return True
 
 
 def talk(config, db, now):
@@ -272,7 +294,7 @@ def state(path, run=onboarding.run):
     lean_ = openclaw_off.lean(config)
     off_ = openclaw_off.on(config) and not lean_
     return {'off': off_, 'lean': lean_, 'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
-            'unfinished': last.get('to') if last and not last.get('done') else None, 'needs': [] if off_ else needs(config), 'less': less(config)}
+            'unfinished': last.get('to') if last and not last.get('done') else None, 'needs': [] if off_ else needs(config), 'less': less(config, lean_)}
 
 
 def write(path, value=None):
@@ -362,7 +384,8 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
         if reasons or busy:
             raise Refused(reasons or [BUSY])
         said = busy is not None
-        fewer = [*([] if said else [UNSAID]), *([] if openclaw_off.on(config) else less(config))]
+        already = less(config, openclaw_off.lean(config)) if openclaw_off.on(config) else []
+        fewer = [*([] if said else [UNSAID]), *(words for words in less(config, to is not True) if words not in already)]
         if fewer and not agreed:
             raise Refused(['Nothing needs OpenClaw here, but some things do less without it. If that is fine, add --yes:', *fewer])
         if not unit:
@@ -408,14 +431,16 @@ def back(path, run=onboarding.run, sleep=time.sleep, **wait):
     if not unit:
         raise Refused(['OpenClaw’s Gateway is not here any more. The Machine works on without it.'])
     slimmed = files(config)[1].exists()
-    if openclaw_off.lean(config) and (reasons := seen(config, running)):  # a run's model calls go through a lean one
+    if openclaw_off.on(config) and (reasons := seen(config, running)):  # its model calls go through a lean one, and its browser closes
         raise Refused(reasons)
     keep(path, to='back', unit=unit, enabled=enabled)
-    ours = openclaw_off.on(config) and own_bot(config)
-    if ours:  # the bot has one reader at a time: the app starts again as one that waits for the Gateway
+    ours = openclaw_off.on(config) and (own_bot(config) or not browser_apart(config))
+    if ours:  # the bot has one reader and the browser one owner at a time: the app starts again as one that waits for the Gateway
         service.stop(run=run)
-    whole(config)
     try:
+        if ours and not browser_closed(config):
+            raise Refused(['The assistant’s browser is still open and didn’t close, so OpenClaw was not started. Close that Chrome and try again.'])
+        whole(config)
         begin(config, run, unit, enabled, slimmed, sleep=sleep, **wait)
     finally:
         if ours:

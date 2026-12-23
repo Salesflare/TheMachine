@@ -36,7 +36,7 @@ PNG = b'\x89PNG\r\n\x1a\n made up'
 # What each kind's start and instructions are written in; a new kind adds its own here
 PROMPTS = {'preparation': ('PREPARATION.md', 'chat_files.py', 'follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py'),
            'profile': ('machine/prompts/profile.py', 'machine/prompts/review.py'),
-           'routine': ('machine/app/routines.py',)}
+           'routine': ('machine/app/routines.py',), 'skills': ('machine/app/skills.py', 'machine/prompts/profile.py')}
 TOLD_TO_READ = re.compile(r'(?i)\bread (?:the file|it by its path|by path|documents with your tools)|`saved`')
 
 
@@ -68,7 +68,7 @@ class Files(Case):
         listed = follow_ups.prep_skill_note([], [{'name': 'short-intro', 'slug': 'short-intro', 'description': 'How they introduce people', 'path': str(path)}])
         self.assertIn(str(path.parent.parent), listed)
         self.assertIn('(short-intro)', listed)
-        for kind in policy.RULES:
+        for kind in [name for name, rule in policy.RULES.items() if rule.tools is None or 'read' in rule.tools]:  # Find my skills only picks from the app's list
             for place in (str(path), '~/.openclaw/workspace/skills/the-machine/short-intro/SKILL.md', 'skills/the-machine/short-intro/SKILL.md'):
                 with self.subTest(kind, place=place):
                     said = self.ask('read', kind, path=place)

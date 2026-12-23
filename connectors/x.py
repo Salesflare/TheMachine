@@ -27,7 +27,7 @@ import subprocess
 import urllib.parse
 from pathlib import Path
 
-from machine import reactions
+from machine import reactions, reader_browser
 
 # Reads only from start to end hour, local time (an account's active_hours overrides it); the dashboard says when it reads again.
 READ_HOURS = (7, 23)
@@ -78,10 +78,12 @@ class Source:
     def read(self, command, since_ms, state, extra=()):
         SourceError, account = self.helpers.SourceError, self.account
         try:
-            done = subprocess.run([self.config.get('x_inbox', str(READER)), command, '--handle', account['handle'],
-                                   '--primary', account.get('primary', account['handle']), '--since', str(int(since_ms)),
-                                   *extra, '--state', json.dumps(state)], capture_output=True, text=True, timeout=480,
-                                  env=browser_env(account))
+            with reader_browser.env(self.config, account, 'X_INBOX', browser_env(account)) as env:
+                done = subprocess.run([self.config.get('x_inbox', str(READER)), command, '--handle', account['handle'],
+                                       '--primary', account.get('primary', account['handle']), '--since', str(int(since_ms)),
+                                       *extra, '--state', json.dumps(state)], capture_output=True, text=True, timeout=480, env=env)
+        except reader_browser.Away:
+            raise SourceError('x_browser_unreachable', retry_after=300) from None
         except subprocess.TimeoutExpired:  # the reader never finished: the browser, not X (its requests end by themselves)
             raise SourceError('x_browser_stalled', retry_after=900) from None
         except OSError:

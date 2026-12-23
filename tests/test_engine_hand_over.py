@@ -112,7 +112,19 @@ class HandOver(test_engine_told_to_save.ToldToSave):
         self.assertIn(hand_over.NAME, [t['name'] for t in tools_for(KINDS['preparation'], there)])
         self.assertNotIn(hand_over.NAME, [t['name'] for t in tools_for(KINDS['review'], there)])
         about = lambda: next(t['description'] for t in tools_for(KINDS['preparation'], there) if t['name'] == hand_over.NAME)  # noqa: E731
+        self.assertIn('make a picture', about())
+        self.assertNotIn('work in a browser', about())  # it has that here
+        there.unmapped['gateway.tls'] = ('browser',)  # held back here only
         self.assertIn('work in a browser', about())
+        self.assertNotIn('browser', [t['name'] for t in tools_for(KINDS['preparation'], there)])
+        self.assertEqual(there.keeps(KINDS['preparation'].tools), [])
+        self.assertEqual(there.keeps((*KINDS['routine'].tools, 'browser')), ['gateway.tls'])  # it can't hand over
+        for setting, tools in (('tools.exec.mode', ('exec', 'process')), ('tools.web.fetch.newLimit', ('web_fetch',)), ('sandbox.mode', None)):
+            with mock.patch.dict(there.unmapped, {setting: tools}):
+                self.assertEqual(there.keeps(KINDS['preparation'].tools), [setting])
+        there.openclaw = False  # nobody to hand it to
+        self.assertEqual(there.keeps(KINDS['preparation'].tools), ['gateway.tls'])
+        there.openclaw = True
         there.closed.add('browser')  # by the owner, so OpenClaw has none either
         self.assertNotIn('work in a browser', about())
         self.assertEqual(there.keeps(KINDS['preparation'].tools), [])

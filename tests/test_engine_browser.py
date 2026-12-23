@@ -22,8 +22,9 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_pages  # noqa: E402
 import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
-from machine.engine import tools  # noqa: E402
-from machine.engine.tools import browser, browser_owner, browser_start, owner_settings  # noqa: E402
+from machine.app.model_pacing import ModelPacingApp  # noqa: E402
+from machine.engine import gateway_ask, tools  # noqa: E402
+from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -329,6 +330,72 @@ class Pages(unittest.TestCase):
     def test_a_picture(self):
         self.open('/plain')
         self.assertTrue(self.do('screenshot').image.startswith(b'\xff\xd8'))
+
+    def test_a_long_page_in_one_picture(self):
+        self.open('/broken')
+        part, whole = self.do('screenshot'), self.do('screenshot', fullPage=True)
+        self.assertIn('The page is in the picture.', whole)
+        height = lambda image: int.from_bytes(image[image.index(b'\xff\xc0') + 5:][:2], 'big')  # noqa: E731
+        self.assertGreater(height(whole.image), 2500)
+        self.assertGreater(height(whole.image), height(part.image))
+
+    def test_a_picture_that_does_not_come_is_asked_again(self):
+        self.open('/plain')
+        real, times = self.b.chrome.call, []
+
+        def late(method, *args, **more):
+            if method == 'Page.captureScreenshot':
+                times.append(more['timeout'])
+                if len(times) < 3:
+                    raise browser_chrome.Trouble('The page did not answer in time.')
+            return real(method, *args, **more)
+        with mock.patch.object(self.b.chrome, 'call', late):
+            self.assertTrue(self.do('screenshot').image)
+        self.assertEqual(times, [2, 4, 14])
+
+    def test_what_a_page_wrote_and_asked_for(self):
+        self.open('/broken')
+        time.sleep(0.5)
+        said = self.do('console')
+        self.assertIn('log: ready 42', said)
+        self.assertIn('error: no such list', said)
+        self.assertEqual(self.do('console').count('ready 42'), 1)  # not twice
+        errors = self.do('errors')
+        self.assertIn('it fell over', errors)
+        self.assertNotIn('ready 42', errors)
+        self.assertRegex(self.do('requests', query='gone'), r'200 fetch \d+ ms http\S+/gone')
+        self.assertIn('asked for nothing more', self.do('requests', query='made-up'))
+        self.open('/next')
+        self.assertIn('wrote nothing', self.do('console'))
+        self.assertIn('no errors', self.do('errors'))
+
+    def test_a_place_in_the_picture_and_another_size_or_look(self):
+        self.open('/broken')
+        box = json.loads(re.search(r'\{.*\}', self.act('evaluate', fn='() => { const b = c.getBoundingClientRect(); return {x: b.x, y: b.y} }'))[0])
+        self.assertIn('drawn 20,30', self.act('clickCoords', x=box['x'] + 20, y=box['y'] + 30))
+        self.assertTrue(self.b.tab.acted)
+        for wrong in ({}, {'x': 5}, {'x': -1, 'y': 5}, {'x': 'a', 'y': 5}, {'x': True, 'y': 5}):
+            self.assertIn('needs x and y', self.act('clickCoords', **wrong))
+        self.controlled = True
+        self.assertIn('The owner has taken control', self.act('clickCoords', x=5, y=5))
+        self.controlled = False
+        self.act('resize', width=500, height=700)
+        self.assertIn('500,700', self.act('evaluate', fn='() => innerWidth + "," + innerHeight'))
+        self.do('emulate', colorScheme='dark', timezoneId='Asia/Tokyo')
+        self.assertIn('dark Asia/Tokyo', self.do('navigate', url=self.origin + '/broken'))
+        self.assertIn('Done.', self.act('wait', url='/broken'))
+        self.assertIn('Still no', self.act('wait', url='/elsewhere', timeMs=300))
+
+    def test_a_download_that_takes_its_time(self):
+        self.open('/files')
+        item = {'name': 'big.zip', 'guid': 'made-up-0009', 'at': time.time(), 'size': None, 'state': 'inProgress'}
+        self.b.tab.downloads = [item]
+        self.assertIn('still coming in', ' '.join(self.b.downloads(self.b.tab, 0.1)))
+        threading.Timer(0.5, lambda: ((self.files / item['guid']).write_bytes(b'zip'), item.update(state='completed', size=3))).start()
+        found = re.search(r'saved as (\S+)', self.do('waitfordownload'))[1]
+        self.assertEqual(Path(found).read_bytes(), b'zip')
+        with mock.patch.object(browser, 'WAIT', 0.2):
+            self.assertIn('No download began.', self.do('waitfordownload'))
 
     def test_only_tabs_of_this_task(self):
         other = browser_start.browser_cdp.open_tab(self.place.base, self.origin + '/next')
@@ -651,9 +718,9 @@ class Pages(unittest.TestCase):
         folder = self.home / 'playwright-artifacts-x'
         folder.mkdir()
         (folder / item['guid']).write_bytes(b'%PDF')
-        with mock.patch.object(browser.tempfile, 'gettempdir', lambda: str(self.home)):
+        with mock.patch.object(browser_files.tempfile, 'gettempdir', lambda: str(self.home)):
             found = self.b.saved(item)
-            self.assertEqual((found.parent, found.suffix, found.read_bytes()), (self.files, '.pdf', b'%PDF'))
+            self.assertEqual((Path(found).parent, Path(found).suffix, Path(found).read_bytes()), (self.files, '.pdf', b'%PDF'))
             self.assertIsNone(self.b.saved({**item, 'size': 5}))
             (self.files / 'My report.pdf').write_bytes(b'%PDF')
             self.assertIsNone(self.b.saved({**item, 'guid': 'made-up-0002'}))
@@ -686,8 +753,9 @@ class Pages(unittest.TestCase):
 class Gateway(threading.Thread):
     """A made-up one: says hello, lets the made-up token in, and gives `answer` to who asks for control (None: nothing at all)."""
 
-    def __init__(self, answer, token='made-up'):
+    def __init__(self, answer, token='made-up', hello=None):
         super().__init__(daemon=True)
+        self.hello = hello or {}
         self.answer, self.token, self.asked, self.server = answer, token, [], socket.create_server(('127.0.0.1', 0))
         self.port = self.server.getsockname()[1]
         self.start()
@@ -711,9 +779,46 @@ class Gateway(threading.Thread):
                 tell({'type': 'event', 'event': 'tick', 'payload': {}})
                 if said['method'] == 'connect':
                     good = said['params']['auth'] == {'token': self.token}
-                    tell({'type': 'res', 'id': said['id'], 'ok': good, 'payload': {}})
+                    tell({'type': 'res', 'id': said['id'], 'ok': good, 'payload': self.hello})
                 elif self.answer is not None:
                     tell({'type': 'res', 'id': said['id'], **self.answer})
+
+
+class Files(unittest.TestCase):
+    """browser_files: where the app's service has a /tmp of its own, the work is done outside it."""
+
+    def setUp(self):
+        self.home = Path(tempfile.mkdtemp(prefix='engine-files-'))
+        self.addCleanup(shutil.rmtree, self.home, ignore_errors=True)
+
+    def test_done_by_the_program_outside_the_app(self):
+        lines = []
+
+        def line(unit, owner, folder):
+            lines.append((unit, owner, folder))
+            return ['sh', '-c', 'shift; exec "$@"', 'sh']  # in place of systemd-run
+        with mock.patch.object(commands, '_owner', lambda: 'made-up.service'), mock.patch.object(commands, 'unit_line', line), mock.patch.dict(os.environ, {'TMPDIR': str(self.home)}):
+            place = browser_files.outside('put', str(self.home / 'new'), 'pagé.pdf', 'JVBERg==')
+            self.assertEqual((Path(place).read_bytes(), Path(place).suffix), (b'%PDF', '.pdf'))
+            (self.home / 'playwright-artifacts-x').mkdir()
+            (self.home / 'playwright-artifacts-x' / 'made-up-0001').write_bytes(b'1234')
+            kept = browser_files.outside('keep', str(self.home / 'new'), 'made-up-0001', '../a.csv', 4)
+            self.assertEqual((Path(kept).read_bytes(), Path(kept).parent), (b'1234', self.home / 'new'))
+            self.assertIsNone(browser_files.outside('keep', str(self.home / 'new'), '../../a', 'a.csv', 4))
+        self.assertEqual({n[1:] for n in lines}, {('made-up.service', '/')})
+        with mock.patch.object(commands, '_owner', lambda: 'made-up.service'), mock.patch.object(commands, 'unit_line', lambda *a: ['false']), self.assertRaises(OSError):
+            browser_files.outside('put', str(self.home), 'a', '')
+
+    def test_only_files_of_the_folder(self):
+        root, out = self.home / 'uploads', self.home / 'private.txt'
+        root.mkdir()
+        out.write_text('x')
+        (root / 'good.pdf').write_text('x')
+        (root / 'link.pdf').symlink_to(out)
+        good = str(root / 'good.pdf')
+        self.assertEqual(browser_files.among(str(root), [good]), [os.path.realpath(good)])
+        for wrong in ([], [str(out)], [good, str(out)], [str(root / 'link.pdf')], [str(root / '../private.txt')], [str(root)], [str(root / 'none')]):
+            self.assertIsNone(browser_files.among(str(root), wrong), wrong)
 
 
 class WhoHasControl(unittest.TestCase):
@@ -740,6 +845,17 @@ class WhoHasControl(unittest.TestCase):
         self.addCleanup(gateway.server.close)
         return gateway
 
+    def test_a_gateway_without_a_browser_has_no_panel(self):
+        """Only by its own word: a lean one's settings leave the plugin out, but their `browser` block still loads it."""
+        unknown = {'ok': False, 'error': {'code': 'INVALID_REQUEST', 'message': 'unknown method: browser.request'}}
+        for methods, seen in ((['connect', 'chat.send'], False), (['connect', 'browser.request'], None), ([], None), (None, None), ('chat.send', None)):
+            gateway = self.gateway(unknown, hello={'features': {'methods': methods}})
+            self.assertIs(self.owner(gateway.port)(), seen, methods)
+        lean = {'gateway': {'auth': {'token': 'made-up'}}, 'browser': {'enabled': True}, 'plugins': {'allow': ['openai']}}
+        (self.home / 'openclaw.json').write_text(json.dumps(lean))
+        gateway = self.gateway({'ok': True, 'payload': {'controlled': True}}, hello={'features': {'methods': ['connect', 'browser.request']}})
+        self.assertIs(self.owner(gateway.port, openclaw_off='lean')(), True)
+
     def test_the_gateway_is_asked(self):
         gateway = self.gateway({'ok': True, 'payload': {'controlled': False}})
         owner = self.owner(gateway.port)
@@ -763,6 +879,21 @@ class WhoHasControl(unittest.TestCase):
         self.assertIsNone(self.owner(port)())  # it doesn't run, or somewhere else
         self.assertIsNone(self.owner(self.gateway(good).port, openclaw_config='/nowhere/openclaw.json')())
 
+    def test_a_lean_gateway_says_how_much_of_the_plan_is_used(self):
+        reset = int(time.time() + 3600)
+        said = {'providers': [{'provider': 'openai', 'displayName': 'ChatGPT', 'accountEmail': 'someone@example.com', 'windows': [{'label': '5h', 'usedPercent': 12.4, 'resetAt': reset * 1000}]}]}
+        gateway = self.gateway({'ok': True, 'payload': said})
+        self.owner(gateway.port)  # its port
+        app = SimpleNamespace(config={'openclaw_off': 'lean', 'openclaw_config': str(self.home / 'openclaw.json')})
+        self.assertEqual(ModelPacingApp.read_model_usage(app), said)
+        self.assertEqual(app.model_usage, [{'provider': 'openai', 'name': 'ChatGPT', 'windows': [{'label': '5h', 'used': 12, 'reset': reset}]}])
+        self.assertEqual([a['method'] for a in gateway.asked], ['connect', 'usage.status'])  # and no `openclaw` command
+        gateway.answer = {'ok': False}
+        with self.assertLogs('personal-assistant', 'WARNING') as logged:
+            self.assertIsNone(ModelPacingApp.read_model_usage(app))
+        self.assertNotIn('@', ' '.join(logged.output))
+        self.assertEqual(app.model_usage[0]['windows'][0]['used'], 12)  # what was last read stays
+
     def test_without_openclaw_there_is_no_panel(self):
         self.assertIs(self.owner(1, openclaw='/nowhere/openclaw')(), False)
 
@@ -771,7 +902,7 @@ class WhoHasControl(unittest.TestCase):
         if not package.is_dir():
             self.skipTest('no OpenClaw here')
         said = (package / 'docs/gateway/protocol/handshake.md').read_text(encoding='utf-8')
-        self.assertIn(f'"minProtocol": {browser_owner.PROTOCOL},', said)
+        self.assertIn(f'"minProtocol": {gateway_ask.PROTOCOL},', said)
 
 
 class Start(unittest.TestCase):
@@ -783,6 +914,7 @@ class Start(unittest.TestCase):
         self.folder = self.home / 'browser/openclaw/user-data'
         self.folder.mkdir(parents=True)
         self.place = browser_start.Place('http://127.0.0.1:9', self.folder, chrome='/bin/false')
+        self.service = self.enterContext(mock.patch.object(browser_start.agent_jobs, 'can_detach', return_value=False))
 
     def test_the_same_browser_as_openclaws(self):
         config, folder = {}, mock.patch.dict(os.environ, {'OPENCLAW_STATE_DIR': str(self.home)})
@@ -814,6 +946,70 @@ class Start(unittest.TestCase):
             self.assertRaises(browser_start.Unsure, browser_start.ready, self.place, 'openclaw')
         self.assertEqual(run.call_args[0][0][-1], 'start')
         popen.assert_not_called()
+
+    def test_while_openclaw_is_off_on_purpose_we_start_it(self):
+        off, place = {'openclaw_off': True}, browser_start.Place('http://127.0.0.1:9', self.folder, chrome='/bin/false')
+        with mock.patch.object(browser_start.openclaw_cli, 'run') as run, mock.patch.object(browser_start.subprocess, 'Popen') as popen, \
+                mock.patch.object(browser_start.shutil, 'which', return_value='/x/openclaw'), mock.patch.object(browser_start, 'wait', return_value=True), \
+                mock.patch.object(browser_start.openclaw_gateway, 'show', lambda run=None, name=None: {'ActiveState': self.gateway}), \
+                mock.patch.object(browser_start.openclaw_gateway, 'accepts', lambda number, timeout=1: self.listens):
+            for self.gateway, self.listens, config in (('active', True, off), ('activating', False, off), ('inactive', True, off), ('inactive', False, {'openclaw_off': 'lean'})):
+                with self.subTest(gateway=self.gateway, listens=self.listens, config=config):
+                    self.assertRaises(browser_start.Unsure, browser_start.ready, place, config=config)
+                    self.assertTrue(browser_owner.here(config))
+            self.gateway, self.listens = 'inactive', False
+            self.assertFalse(browser_owner.here(off))
+            self.assertTrue(browser_owner.here({}))  # a Gateway that only isn't there now
+            place.attached = True
+            self.assertRaises(browser_start.Unsure, browser_start.ready, place, config=off)
+            place.attached = False
+            popen.assert_not_called()
+            (self.folder / 'SingletonLock').symlink_to(f'{browser_start.socket.gethostname()}-{os.getpid()}')
+            self.assertRaises(browser_start.Unsure, browser_start.ready, place, config=off)  # somebody has the profile
+            popen.assert_not_called()
+            (self.folder / 'SingletonLock').unlink()
+            self.assertTrue(browser_start.ready(place, config=off))
+            popen.assert_called_once()
+            self.assertFalse(browser_start.ready(place, config={**off, 'browser_cdp_url': 'http://localhost:9'}))  # the dashboard shows this one: it stays open
+            for other in ('http://127.0.0.1:9222', 'http://127.0.0.1:99999'):  # another one, a mistyped one
+                self.assertTrue(browser_start.ready(place, config={**off, 'browser_cdp_url': other}))
+            run.assert_not_called()
+
+    def test_in_a_service_it_gets_a_unit_of_its_own(self):
+        self.service.return_value = True
+        with mock.patch.object(browser_start.subprocess, 'run', return_value=SimpleNamespace(returncode=0)) as run, mock.patch.object(browser_start.subprocess, 'Popen') as popen, \
+                mock.patch.dict(os.environ, {'DISPLAY': ':9', 'SOME_API_KEY': 'made-up'}):
+            browser_start.begin(['/x/chrome', '--a'])
+            line = run.call_args[0][0]
+            self.assertEqual((line[0], line[-3:]), ('systemd-run', ['--', '/x/chrome', '--a']))
+            self.assertIn('--setenv=DISPLAY=:9', line)  # a name alone: only from systemd 248
+            self.assertFalse([part for part in line if 'BindsTo' in part or 'PrivateTmp' in part or 'KEY' in part])  # it outlives the app, sees the real /tmp
+            run.return_value.returncode = 1
+            self.assertRaises(browser_start.Unsure, browser_start.begin, ['/x/chrome'])
+            popen.assert_not_called()
+
+    def test_openclaw_gets_the_profile_only_once_it_is_free(self):
+        with mock.patch.object(browser_start, 'answers', return_value=True), mock.patch.object(browser_start, 'stop') as stop:
+            self.assertTrue(browser_start.let_go(self.place))
+            stop.assert_called_once()
+            (self.folder / 'SingletonLock').symlink_to(f'{browser_start.socket.gethostname()}-{os.getpid()}')
+            self.assertFalse(browser_start.let_go(self.place, within=0))
+        self.assertTrue((self.folder / 'SingletonLock').is_symlink())
+
+    @unittest.skipUnless(any(map(shutil.which, browser_start.CHROMES[:4])), 'needs Chrome')
+    def test_a_real_chrome_starts_and_lets_go(self):
+        with socket.socket() as free:
+            free.bind(('127.0.0.1', 0))
+            port = free.getsockname()[1]
+        place = browser_start.Place(f'http://127.0.0.1:{port}', self.folder, headless=True)
+        with mock.patch.object(browser_start.openclaw_gateway, 'running', return_value=False):
+            self.assertTrue(browser_start.ready(place, config={'openclaw_off': True}))
+            self.addCleanup(browser_start.stop, place)
+            self.assertFalse(browser_start.ready(place, config={'openclaw_off': True}))  # the next one joins it
+        self.assertTrue(browser_start.held(self.folder))
+        self.assertFalse(browser_start.busy(place))
+        self.assertTrue(browser_start.let_go(place))
+        self.assertFalse(browser_start.answers(place.base))
 
     def test_a_hosted_machines_browser_is_never_started_by_us(self):
         with mock.patch.object(browser_start, 'answers', return_value=False), mock.patch.object(browser_start.subprocess, 'Popen') as popen:

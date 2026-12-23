@@ -25,6 +25,7 @@ SETTLE = 2.5      # for a page to come to rest after an action; one that never d
 LOAD = 10         # for a new page to be there
 STILL = 0.15      # nothing changed for this long: at rest
 FRAMES = 8        # iframes read in one page
+TALL = 6000  # pixels of a long page in one picture
 LET_GO = {'mousePressed': 'mouseReleased', 'keyDown': 'keyUp', 'rawKeyDown': 'keyUp'}
 INSIDE = {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True, 'filter': [{'type': 'iframe'}]}  # a frame in a process of its own waits for us
 DOCUMENTS = {'patterns': [{'urlPattern': '*', 'resourceType': 'Document', 'requestStage': 'Request'}]}
@@ -56,6 +57,7 @@ class Tab:
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
         self.keep = False   # to stay open for the owner
+        self.wrote = None   # a list while its console is read
         self.unseen = None  # a click whose arrival wasn't seen
         self.shown = -1     # the page (loads) that `lines` are of
         self.acted = False  # something was clicked or typed here
@@ -126,6 +128,14 @@ class Chrome:
             for item in tab.downloads:
                 if item['guid'] == params.get('guid'):
                     item.update(state=params.get('state'), size=params.get('receivedBytes'))
+        elif method == 'Runtime.consoleAPICalled' and tab.wrote is not None:
+            tab.wrote.append(f"{params.get('type')}: " + ' '.join(str(a.get('value', a.get('description') or a.get('type'))) for a in params.get('args') or ()))
+        elif method == 'Runtime.exceptionThrown' and tab.wrote is not None:
+            gone = params.get('exceptionDetails') or {}
+            tab.wrote.append(f"exception: {(gone.get('exception') or {}).get('description') or gone.get('text')}")
+        elif method == 'Log.entryAdded' and tab.wrote is not None:
+            entry = params.get('entry') or {}
+            tab.wrote.append(f"{entry.get('level')}: {entry.get('text')} {entry.get('url') or ''}".rstrip())
         elif method == 'Fetch.requestPaused':  # not here: it can take a look at the network's names
             threading.Thread(target=self._asks, args=(tab, session, params), name='engine-browser-asks', daemon=True).start()
         elif method == 'Network.requestWillBeSent':
@@ -666,13 +676,18 @@ class Chrome:
     def pdf(self, tab):
         return base64.b64decode(self.call('Page.printToPDF', {'printBackground': True}, tab.session, timeout=30)['data'])
 
-    def picture(self, tab, ref=None):
-        """The part of the page in view as a JPEG, or the part around one element."""
+    def picture(self, tab, ref=None, whole=False):
+        """The part of the page in view as a JPEG, or the part around one element, or the whole page. And whether it was cut."""
         if ref is not None:
             self.scroll_to(tab, ref)
+        asked, cut = {'format': 'jpeg', 'quality': 60, 'optimizeForSpeed': True}, False
+        if whole:
+            size = self.call('Page.getLayoutMetrics', session=tab.session)['cssContentSize']
+            cut = size['height'] > TALL
+            asked.update(captureBeyondViewport=True, clip={'x': 0, 'y': 0, 'width': size['width'], 'height': min(size['height'], TALL), 'scale': 1})
         for most in (2, 4, 14):
             try:
-                return base64.b64decode(self.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 60, 'optimizeForSpeed': True}, tab.session, timeout=most)['data'])
+                return base64.b64decode(self.call('Page.captureScreenshot', asked, tab.session, timeout=most)['data']), cut
             except (DialogOpen, Gone):
                 raise
             except Trouble:  # a tab behind another isn't always drawn again by itself, and the picture waits for that
@@ -683,3 +698,27 @@ class Chrome:
     def draw(self, tab):
         """Has the page drawn again, without anything on it changed."""
         self.send('Runtime.evaluate', {'expression': 'requestAnimationFrame(() => {})'}, tab.session, asks=True)
+
+    def console(self, tab):
+        """What the page wrote to its console, its errors and what the browser said of it. Chrome tells it all again each time it is asked,
+        and it is asked only here: a page can notice."""
+        tab.wrote = []
+        for method in ('Runtime.enable', 'Log.enable'):
+            self.call(method, session=tab.session)
+        self.pause(0.2)
+        for method in ('Runtime.disable', 'Log.disable'):
+            self.call(method, session=tab.session)
+        wrote, tab.wrote = tab.wrote, None
+        return wrote
+
+    def resize(self, tab, width, height):
+        self.call('Emulation.setDeviceMetricsOverride', {'width': int(width), 'height': int(height), 'deviceScaleFactor': 0, 'mobile': False}, tab.session)
+
+    def emulate(self, tab, scheme=None, zone=None, locale=None):
+        """How this tab shows a page, until the run ends."""
+        if scheme:
+            self.call('Emulation.setEmulatedMedia', {'features': [{'name': 'prefers-color-scheme', 'value': '' if scheme == 'none' else str(scheme)}]}, tab.session)
+        if zone:
+            self.call('Emulation.setTimezoneOverride', {'timezoneId': str(zone)}, tab.session)
+        if locale:
+            self.call('Emulation.setLocaleOverride', {'locale': str(locale)}, tab.session)

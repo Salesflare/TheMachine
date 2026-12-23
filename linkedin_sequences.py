@@ -55,7 +55,7 @@ import grant_history
 from machine.graph import core as graph
 import i18n
 import timeutil
-from machine import feature_flags
+from machine import feature_flags, reader_browser
 from machine.owner_error import OwnerError
 from timeutil import in_hours, is_work_day, local_tz, now as now_iso
 
@@ -997,12 +997,14 @@ class Reader:
         self.config, self.account, self.dry = config, account, dry
 
     def __call__(self, *args):
-        import next_actions
-        env = next_actions.browser_env(self.config, {'account_id': self.account['id']}, 'LINKEDIN_INBOX') or dict(os.environ)
+        env = reader_browser.own(self.account, 'LINKEDIN_INBOX') or dict(os.environ)
         if self.dry:
             env = {**env, 'LINKEDIN_INBOX_DRY_RUN': '1'}
         try:
-            r = subprocess.run([self.config.get('linkedin_inbox', str(READER)), *args], capture_output=True, text=True, timeout=300, env=env)
+            with reader_browser.env(self.config, self.account, 'LINKEDIN_INBOX', env) as env:
+                r = subprocess.run([self.config.get('linkedin_inbox', str(READER)), *args], capture_output=True, text=True, timeout=300, env=env)
+        except reader_browser.Away:
+            return 2, None, 'the browser is busy'
         except subprocess.TimeoutExpired:
             return 124, None, 'the reader did not answer in time'
         try:
