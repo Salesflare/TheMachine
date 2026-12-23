@@ -148,22 +148,23 @@ class WatchFaceTest(unittest.TestCase):
         self.assertEqual(ET.tostring(level, encoding='unicode').count('[BATTERY_PERCENT]') - 1, self.xml.count('[BATTERY_PERCENT]') - 1)
 
     def test_one_pose_per_look(self):
-        """100034 ran through four poses in one look. Now the clock picks one, and a clip only moves within it: a short start, one
-        movement, and then he stands still for almost ten seconds. 100033 changed clips at each look, and the face hung."""
+        """100034 ran through four poses in one look. Now the clock picks one, and a clip only moves within it, about two seconds;
+        then he stands still for nine (delayRepeat). A long last picture is no pause: Google's runtime spreads a clip's time
+        evenly over its pictures, and he moved slowly all the time. 100033 changed clips at each look, and the face hung."""
         self.assertNotIn('<AnimatedImages', self.xml)
         self.assertNotIn('<Images', self.xml)
         for mood in ('needsYou', 'preparing'):
             for part in self.moods()[mood].iter('PartAnimatedImage'):
                 self.assertEqual(part.find('AnimationController').attrib,
-                                 {'play': 'ON_VISIBLE', 'loopCount': '3', 'resumePlayBack': 'FALSE', 'afterPlaying': 'FIRST_FRAME'})
+                                 {'play': 'ON_VISIBLE', 'loopCount': '3', 'delayRepeat': '9', 'resumePlayBack': 'FALSE', 'afterPlaying': 'FIRST_FRAME'})
                 data, times, i = (FACE / 'drawable-nodpi' / (part.find('AnimatedImage').get('resource') + '.webp')).read_bytes(), [], 12
                 while i + 8 <= len(data):
                     size = int.from_bytes(data[i + 4:i + 8], 'little')
                     if data[i:i + 4] == b'ANMF':
                         times.append(int.from_bytes(data[i + 20:i + 23], 'little'))
                     i += 8 + size + (size & 1)
-                self.assertGreaterEqual(times[-1], 9000)
-                self.assertLess(sum(times[:-1]), 3500)
+                self.assertEqual(len(set(times)), 1)
+                self.assertLess(sum(times), 2600)
 
     def test_each_occasion_has_its_own_poses(self):
         """Another pose every ten minutes, out of the occasion's own, and every one of them gets its turn."""
