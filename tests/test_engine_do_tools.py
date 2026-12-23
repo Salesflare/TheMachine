@@ -1,18 +1,23 @@
 """What a to-do's run in our own engine can do besides reading: make a file and attach it, run a command, look on the web,
 use the owner's tool servers. The model is a script; the app, its gate and the files and commands are real."""
 import json
-import os
 import re
+import sys
 import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
-import test_engine_restart
-import test_engine_told_to_save
-from machine.engine import kinds, runner, tools
-from machine.engine.tools import commands, owner_settings
-from test_own_loop import Base, FakeModel, calls, says
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import next_actions  # noqa: E402
+import test_engine_restart  # noqa: E402
+import test_engine_told_to_save  # noqa: E402
+from machine import config as machine_config  # noqa: E402
+from machine.engine import kinds, runner, tools  # noqa: E402
+from machine.engine.tools import commands, owner_settings  # noqa: E402
+from seams import patch_everywhere  # noqa: E402
+from test_own_loop import Base, FakeModel, calls, says  # noqa: E402
 
 
 def uses(name, n, **params):
@@ -32,14 +37,17 @@ class MakesAFile(test_engine_told_to_save.ToldToSave):
         """The letter itself, in the folder its start names, on the draft."""
         def writes(handler, body):
             text = json.dumps(body['input'], ensure_ascii=False)
-            self.path = re.search(r'Attachments folder: ([^\\"\n]+?/)(?:\\n|")', text)[1] + 'Reference.txt'
+            folder = re.search(r'Attachments folder: ([^\\"\n]+?/)(?:\\n|")', text)[1]
+            self.assertTrue(folder.startswith(str(self.folder)), folder)
+            self.path = folder.replace('<job_id>', self.row(self.on, self.sid)['job_id']) + 'Reference.txt'
             return [uses('write', 1, path=self.path, content='To whom it may concern\n')]
 
         def saves(handler, body):
             self.assertIn('Made', output(body, 1))
             draft = {'kind': 'email', 'label': 'Send', 'account_id': 'work-gmail', 'to': ['jonas@halvorsen.example'], 'subject': 'Your letter', 'body': 'The letter is attached.', 'attachments': [self.path]}
             return [calls('prepare', 2, suggestion_id=self.sid, job_id=self.row(self.on, self.sid)['job_id'], body='The letter is ready.', outcome='needs_you', needs='Check the draft and send it', next_actions=[draft])]
-        with mock.patch.dict(os.environ, OPENCLAW_WORKSPACE=str(self.folder)):
+        with patch_everywhere(machine_config, 'WORKSPACE', self.folder), mock.patch.multiple(
+                next_actions, ATTACHMENT_SOURCES=(str(self.folder / 'data/assistant-attachments'),), ATTACHMENT_STORE=str(self.folder / 'kept')):
             app = self.todo(writes, saves)
             row = self.over(app)
         self.assertEqual((row['status'], row['retries_spent']), ('done', 0), json.dumps(self.fake.asked[-1]['input'][-3:])[:1500])

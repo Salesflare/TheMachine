@@ -149,6 +149,7 @@ def handler(state, base, key, claude=False):
                 read, written = (usage.get('cache_read_input_tokens') or 0, usage.get('cache_creation_input_tokens') or 0) if claude else ((usage.get('input_tokens_details') or {}).get('cached_tokens') or 0, 0)
                 fresh, output = usage.get('input_tokens') or 0, usage.get('output_tokens') or 0  # Claude's counts without the cached ones
                 state.done({'n': n, 'label': label, 'model': body.get('model'), 'began': begun - pressed, 'ended': time.time() - pressed, 'first': first, 'seconds': time.time() - begun, 'status': status, 'failed': failed,
+                            'tools': sorted(t.get('name') or t.get('type') for t in body.get('tools') or ()),  # what this call really offered the model
                             'input': fresh + read + written if claude else fresh, 'cached': read, 'output': output,
                             **({'written': written, 'dollars': dollars(body['model'], fresh if claude else fresh - read, written, read, output)} if body.get('model') in PRICES else {})}, size)
     return Handler

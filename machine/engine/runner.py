@@ -17,7 +17,7 @@ from machine import feature_flags
 from machine.engine import checks, claude_program, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, reads_pictures, route
-from machine.engine.tools import documents, owner_settings, policy
+from machine.engine.tools import documents, hand_over, owner_settings, policy
 from machine.store import model_use, runtime_items
 
 LOG = logging.getLogger('personal-assistant')
@@ -31,6 +31,7 @@ PICTURES_AGAIN = '\n(The pictures that came with the start are with this message
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
 WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
+HANDED = {'type': 'done', 'status': 'error', 'error': sessions.HANDED_OVER}  # its to-do goes on in OpenClaw
 NOT_FINISHED = {'type': 'done', 'status': 'error', 'error': 'review_not_finished'}  # stopped without the save its kind must end with, however often it was told
 RECENT = dt.timedelta(minutes=30)  # a run cut off longer ago isn't taken up again: what it was looking at has changed
 
@@ -64,6 +65,7 @@ class Run:
         self.attached = ()  # the pictures that came with its message: only here, never kept
         self.work = WORK.get(kind.name)
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
+        self.handed = False  # its to-do goes on in OpenClaw
         self.told_open = 0  # how often it stopped too early and heard what is still open
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
@@ -114,13 +116,16 @@ class Runner:
         return not kept and not self.better_there(request)
 
     def better_there(self, request):
-        """Whether this goes on in a session whose last run here ended because its model gave no answer, while OpenClaw has a
-        fallback for it that doesn't run here: the same start would end the same way."""
+        """Whether this goes on in a session that was handed to OpenClaw (tools/hand_over.py), or whose last run here ended because its
+        model gave no answer, while OpenClaw has a fallback for it that doesn't run here: the same start would end the same way."""
         session = request.get('session_job_id')
-        if not session or session == request.get('job_id') or not more_there(self.app.config, self.background(request)):
+        if not session or session == request.get('job_id'):
             return False
         with self.app.store.connect() as db:
-            return runtime_items.last_error(db, session) in NO_ANSWER
+            ended = runtime_items.last_error(db, session)
+        if ended == sessions.HANDED_OVER:
+            return owner_settings.of(self.app.config).openclaw
+        return ended in NO_ANSWER and more_there(self.app.config, self.background(request))
 
     def reviews(self, request):
         """Whether this review is ours. OpenClaw's: every one while GBrain is on (its lookups aren't here yet), and the first one after a
@@ -289,6 +294,8 @@ class Runner:
                 return {'status': 'ok', 'text': last.get('text')}
             return self.unfinished(run, {'status': 'ok', 'text': last.get('text')}) if self.told_open(run) >= run.kind.told else None
         call = next((i for i in items if i.get('type') == 'call' and i['id'] == last.get('call')), None)
+        if call and hand_over.went(call['name'], last['output']):
+            return HANDED
         return {'status': 'ok', 'text': ''} if call and finish.ends(run.kind, call['arguments'], last['output']) else None
 
     @staticmethod
@@ -397,7 +404,7 @@ class Runner:
                     said = self.went_on(run) or said
                     if said['type'] != 'done':
                         continue
-                said = self.stopped_early(run, said)
+                said = self.stopped_early(run, {**said, **HANDED} if run.handed and not run.stopped else said)
                 if said is None:
                     continue
                 return self.over(run, said)
@@ -459,7 +466,10 @@ class Runner:
         with self.app.store.connect() as db:
             model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], int((time.monotonic() - begun) * 1000), broke)
         run.outputs[said['call']] = output
-        end = finish.ends(run.kind, said['arguments'], output)
+        run.handed = run.handed or hand_over.went(said['name'], output)
+        if run.handed:
+            run.held = None  # a save a check held back is in its notes, not on the to-do
+        end = run.handed or finish.ends(run.kind, said['arguments'], output)
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
         self.engine_of(run).send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
