@@ -281,6 +281,7 @@ class OneTurnApp:
 
     def one_turn_call(self, job, text, model, thinking, usage):
         """The turn, on whatever route the owner's model has (model_service). A stand-in in tests: self.one_turn_model."""
+        self.model_asked(job['job_id'])
         self.one_turn_shown[job['job_id']] = ''  # its page says it is thinking, until there is a draft to show
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:

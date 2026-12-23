@@ -403,6 +403,9 @@ class Runner:
                 run.asked.append(said)
                 with self.app.store.connect() as db:
                     model_use.asked(db, run.job, self.now().isoformat(), run.way, said)
+                told = getattr(self.app, 'preparation_model_call_action', None) if run.kind.name == 'preparation' else None
+                if told:  # its timing line, as the bridge tells it for OpenClaw's runs (run_timing.py); no action of the run's
+                    told('preparation_model_call', {'job_id': run.job, 'duration_ms': said.get('whole_ms'), 'first_byte_ms': said.get('first_ms'), 'ok': not said.get('error')})
             elif said['type'] == 'call':
                 run.times.setdefault('first_call', time.monotonic())
                 call = threading.Thread(target=self.call, args=(run, said), name='engine-call', daemon=True)

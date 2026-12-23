@@ -587,6 +587,17 @@ class RunnerTest(Base):
         self.assertTrue(again.takes({'action': 'status', 'job_id': self.job}))
         self.assertEqual(again.handle({'action': 'status', 'job_id': self.job})['status'], 'ok')  # as its record says, after a restart
 
+    def test_each_model_call_reaches_the_timing_line_and_is_no_action_of_the_run(self):
+        fake, told = FakeModel([calls('prepare', 1, body='x')], [says('Saved.')]), []
+        app = self.app(fake)
+        app.preparation_model_call_action = lambda name, args: told.append((name, args))
+        runs = runner.Runner(app, self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual(self.wait(runs)['status'], 'ok')
+        self.assertEqual(self.ran(), ['prepare'])
+        self.assertEqual([(name, args['job_id'], args['ok']) for name, args in told], [('preparation_model_call', self.job, True)] * 2)
+        self.assertTrue(all(args['first_byte_ms'] is not None and args['duration_ms'] is not None for _, args in told))
+
     def test_an_earlier_save_kept_by_a_fold_is_not_the_end_of_this_run(self):
         """The app ended just after a long chat was folded: the last step kept is the save of the run before."""
         fake = FakeModel([says('Changed as you asked.')])
