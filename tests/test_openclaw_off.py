@@ -42,7 +42,7 @@ def done(code=0, out=''):
 class Here(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.settings = {'agents': {'defaults': {'model': 'included/gpt-6-luna'}}, 'browser': {'profiles': {'openclaw': {'cdpUrl': 'http://127.0.0.1:9222'}}},
+        self.settings = {'gateway': {'auth': {'token': 'made-up'}}, 'agents': {'defaults': {'model': 'included/gpt-6-luna'}}, 'browser': {'profiles': {'openclaw': {'cdpUrl': 'http://127.0.0.1:9222'}}},
                          'models': {'providers': {'included': {'baseUrl': 'https://ai.example.com/v1', 'api': 'openai-responses', 'apiKey': 'made-up',
                                                                'models': [{'id': 'gpt-6-luna'}]}}}}
         self.config = {'database': str(self.folder / 'assistant.sqlite'), 'openclaw_config': str(self.folder / 'openclaw.json'),
@@ -150,8 +150,8 @@ class Needs(Here):
                 mock.patch.object(owner_settings.Settings, 'keeps', lambda settings, names: [] if settings.openclaw else ['browser.ssrfPolicy.mode']):
             self.one('browser.ssrfPolicy.mode')
         with mock.patch.object(owner_settings, 'of', return_value=held), mock.patch.object(owner_settings.Settings, 'keeps', lambda settings, names: ['gateway.tls']):
-            for lean in (False, True):  # only how a Gateway is reached that is gone then, or has no browser any more
-                self.assertEqual(openclaw_switch.needs(self.config, lean=lean), [])
+            self.assertEqual(openclaw_switch.needs(self.config), [])  # only how a Gateway is reached that is gone then
+            self.assertIn('gateway.tls', ' '.join(openclaw_switch.needs(self.config, lean=True)))
 
     def test_their_own_jobs_but_not_the_ones_of_a_plugin_or_switched_off(self):
         self.jobs(('a', '[managed-by=memory]', 1), ('b', '', 0))

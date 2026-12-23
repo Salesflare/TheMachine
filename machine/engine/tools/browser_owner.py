@@ -11,7 +11,7 @@ import threading
 import time
 
 from browser_login import browser_cdp
-from machine import openclaw_gateway, openclaw_off
+from machine import openclaw_gateway
 from machine.credentials import openclaw_side
 
 LAYER = 3
@@ -43,20 +43,8 @@ def key(found):
 
 
 def here(config):
-    """Whether there is an OpenClaw here that can have the browser: not one that is off on purpose and stopped, nor a lean one."""
-    return not openclaw_gateway.gone(config) and not without_browser(config) and bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
-
-
-def without_browser(config):
-    """Whether OpenClaw's Gateway is lean and leaves its browser out (a plugin of its own; machine/openclaw_lean.py): then it has no
-    panel to take control in and can't be asked. By its settings, as it starts with them."""
-    if not openclaw_off.lean(config):
-        return False
-    try:
-        allowed = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))['plugins']['allow']
-        return isinstance(allowed, list) and 'browser' not in allowed
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
+    """Whether there is an OpenClaw here that can have the browser: not one that is off on purpose and stopped."""
+    return not openclaw_gateway.gone(config) and bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
 
 
 def never(config, found):
