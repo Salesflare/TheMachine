@@ -25,7 +25,7 @@ SETTLE = 2.5      # for a page to come to rest after an action; one that never d
 LOAD = 10         # for a new page to be there
 STILL = 0.15      # nothing changed for this long: at rest
 FRAMES = 8        # iframes read in one page
-INSIDE = {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True, 'filter': [{'type': 'iframe'}]}  # a frame in a process of its own waits for us
+INSIDE = {'autoAttach': True, 'waitForDebuggerOnStart': False, 'flatten': True, 'filter': [{'type': 'iframe'}]}  # a frame in a process of its own waits for us
 DOCUMENTS = {'patterns': [{'urlPattern': '*', 'resourceType': 'Document', 'requestStage': 'Request'}]}
 
 KEYS = {'enter': ('Enter', 13, '\r'), 'tab': ('Tab', 9, ''), 'escape': ('Escape', 27, ''), 'backspace': ('Backspace', 8, ''), 'delete': ('Delete', 46, ''),
