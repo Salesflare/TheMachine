@@ -91,6 +91,12 @@ class Newest(unittest.TestCase):
                         with self.subTest(walked=walked, accounts=accounts, kinds=kinds, oldest=oldest, limit=limit, after=after, before=before):
                             self.assertEqual(newest.first_ids(db, accounts, kinds, limit, after=after, before=before, oldest=oldest), wanted)
 
+    def test_the_walk_searches_the_time_index_between_its_bounds(self):
+        with self.store(50).connect() as db:
+            for walk in (newest.WALK_NEWEST, newest.WALK_OLDEST):
+                plan = [r['detail'] for r in db.execute('EXPLAIN QUERY PLAN ' + walk, {'account': 'a', 'after': None, 'before': None})]
+                self.assertEqual(plan, ['SEARCH events USING COVERING INDEX events_account_time (account_id=? AND occurred_at>? AND occurred_at<?)'])
+
     def test_the_list_itself(self):
         store = self.store(600)
         with store.connect() as db:

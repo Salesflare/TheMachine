@@ -4,11 +4,16 @@ the accounts that can have one, and a channel nobody has is answered at once, wh
 It may name a kind an account no longer has, never miss one it has: a trigger adds each new pair, whoever writes the
 message, and nothing is taken out when messages go. The pairs of the messages there already are read once, after the first
 list (fill, from serve.py). Until then every account counts, as before. Derived only."""
+import json
+
 TABLE = "CREATE TABLE IF NOT EXISTS kinds_held(account_id TEXT NOT NULL,kind TEXT NOT NULL,PRIMARY KEY(account_id,kind)) WITHOUT ROWID"
-_ADD = ('WHEN NOT EXISTS(SELECT 1 FROM kinds_held WHERE account_id=new.account_id AND kind=new.kind) BEGIN '
-        'INSERT OR IGNORE INTO kinds_held(account_id,kind) VALUES(new.account_id,new.kind); END')
-TRIGGERS = {'kinds_held_new': f'CREATE TRIGGER kinds_held_new AFTER INSERT ON events {_ADD}',
-            'kinds_held_moved': f'CREATE TRIGGER kinds_held_moved AFTER UPDATE OF account_id,kind ON events {_ADD}'}
+NEW = ('CREATE TRIGGER kinds_held_new AFTER INSERT ON events '
+       'WHEN NOT EXISTS(SELECT 1 FROM kinds_held WHERE account_id=new.account_id AND kind=new.kind) BEGIN '
+       'INSERT OR IGNORE INTO kinds_held(account_id,kind) VALUES(new.account_id,new.kind); END')
+MOVED = ('CREATE TRIGGER kinds_held_moved AFTER UPDATE OF account_id,kind ON events '
+         'WHEN NOT EXISTS(SELECT 1 FROM kinds_held WHERE account_id=new.account_id AND kind=new.kind) BEGIN '
+         'INSERT OR IGNORE INTO kinds_held(account_id,kind) VALUES(new.account_id,new.kind); END')
+TRIGGERS = {'kinds_held_new': NEW, 'kinds_held_moved': MOVED}
 ALL = ('', '')  # the row that says every message there was has been counted
 
 
@@ -47,6 +52,5 @@ def accounts(db, among, kinds):
     """The accounts among these that can hold a message of one of these kinds, in the same order."""
     if not filled(db):
         return list(among)
-    kinds = list(kinds)
-    held = {r[0] for r in db.execute(f"SELECT DISTINCT account_id FROM kinds_held WHERE kind IN ({','.join('?' * len(kinds))})", kinds)}
+    held = {r[0] for r in db.execute('SELECT DISTINCT account_id FROM kinds_held WHERE kind IN (SELECT value FROM json_each(?))', (json.dumps(list(kinds)),))}
     return [a for a in among if a in held]
