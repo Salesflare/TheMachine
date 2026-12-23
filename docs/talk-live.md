@@ -228,10 +228,10 @@ the camera is a video track on the same connection ($0.07 a minute in all).
 
 `talk_live.TOOLS`, called by the voice as Realtime function calls:
 
-- `todo_details`: the to-do's title, state, last 25 messages and who its drafts go to (read only, through `talk_tool`).
+- `todo_details`: the to-do's title, state, summary, last 25 messages, its steps, what was sent and who its drafts go to (read only, through `talk_tool`).
   Never a draft's text: `read_draft` reads one out. A cleanup to-do (spam or newsletters) also has its open `items`
   (number, sender, what it is, the pick so far) for `pick_items`. A to-do whose next step Talk can't do (Keep or Cancel
-  on subscriptions, a sign-in in the Machine's browser, a draft to copy, a step like Merge fix or a recipient to pick:
+  on subscriptions, a sign-in in the Machine's browser, a draft to copy, a step like Merge fix:
   `talk_live.screen_step` on the to-do's own view) has `screen`, and the voice says it's one for the screen and moves on.
 - `pick_items`: a cleanup to-do's picks by voice, as the owner meant them ("all spam", "keep the second one"). Nothing
   changes: the Machine keeps the picks for this conversation and returns one question that reads them back
@@ -252,6 +252,7 @@ the camera is a video track on the same connection ($0.07 a minute in all).
 - `ask_chat`: hands a request to the to-do's chat ([Chat hand-offs](#chat-hand-offs)).
 - `todo_action` and `undo_last_action`: mark done, dismiss, snooze, reopen (that to-do only), and take the last one back
   ([What Talk does itself](#what-talk-does-itself)).
+- `do_it`: the to-do's **Do it**, or the next work it offers.
 - `read_draft`, `ask_to_send`, `send_answer`, `send_status`, `undo_send`: [Sending by voice](#sending-by-voice).
 - `report_bug` and `end_talk`.
 
@@ -423,6 +424,42 @@ answered it.
 - **Never a loop.** The first line that doesn't come through gets "Sorry, say that again?". A second in a row, or a
   failed transcription, gets one plain line (`UNHEARD_NOTE`: check the microphone or type in the chat). Then it stays
   quiet until a line comes through (`talkMiss`).
+
+## A to-do's steps by voice
+
+What Talk offers, a clear yes does (`machine/app/talk_steps.py`). `talk_steps` is the one truth behind `todo_details`,
+`read_draft` and `ask_to_send`: the to-do's buttons as they are now, each ready, on its way or sent (from the outbox), and
+for a ready one why a yes can't do it.
+
+| Step | By voice | How |
+| --- | --- | --- |
+| Email, Slack, WhatsApp and the other messages, a comment in a doc | yes | read out in full, then a yes; ten seconds of Undo |
+| A draft with a choice of who gets it | yes | the owner names them; only addresses the draft offers (`talk_pick_to`) |
+| A draft's other version | yes | `other`: the same as picking it on the to-do; the new text is read out |
+| A new doc or an edit | yes | read out with its before and after, then a yes |
+| Calendar: add, change, delete, invite | yes | the question says what, when and who; Undo |
+| Linear: status, assignee | yes | the question says it; Undo |
+| Linear: comment, new issue | yes | read out in full; Undo |
+| A last step The Machine takes (submit, pay, book) | yes | what is submitted is read out in full; no Undo, as with its button |
+| More work to start, Do it | yes | `do_it`, when they ask or say yes to the offer; it sends nothing |
+| Done, not needed, snooze, reopen, rename | yes | `todo_action`, at once, with `undo_last_action` |
+| Spam and newsletter picks | yes | read back in one question |
+| A fix to merge | screen | code changes to look through |
+| Hand off to a teammate | screen | a form: what the teammate gets to see |
+| A sign-in, a step in the browser, a link, a file to look at | screen | nothing a yes could do |
+
+- **Told instead of read.** An event or a status change is said in the owner's own language, so it isn't compared word for
+  word. `readback.facts` checks what must have been said before a yes counts: at least half of the title's words, the day,
+  and every guest (by name only when the owner knows that address).
+- **Several at once.** `all` puts a to-do's steps under one question that names each. More than six events are summed up:
+  how many, the first and the last with their dates, and everyone invited.
+- **Sent already.** A message that went out is told as sent, to whom and when, whatever list the to-do is on. `read_draft`
+  with `sent` reads it out. It is never called ready.
+- **Can't be sent by voice** (the to-do is snoozed or back on the list, the text is too long): `read_draft` still reads it,
+  or gives its gist, and then says why.
+- **The screen.** `todo_details` has `screen` or `why_not`, said in the first sentence about the to-do, and Talk's card has
+  the to-do's own button. The voice says something is on screen only when the page reports it (`on_screen`).
+- **A yes that fails** returns `failed` with each step and why, and the voice says what did and didn't happen.
 
 ## Sending by voice
 

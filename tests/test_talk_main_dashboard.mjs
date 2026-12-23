@@ -139,7 +139,10 @@ try{
   await page.waitForSelector('#talk-view .talk-about h3');
   assert.equal(await page.evaluate(()=>location.hash),'#talk','no jump into the to-do\'s chat');
   assert.equal(await page.locator('#talk-view .talk-about h3').textContent(),'Reply to Lotte about the paint order');
-  assert.equal(await page.locator('#talk-view .talk-about [data-smart]').getAttribute('data-smart'),'r1');
+  assert.equal(await page.locator('#talk-view .talk-about .chat-draft [data-smart]').getAttribute('data-smart'),'r1');
+  // What it is about, and the to-do's own button, without opening the chat
+  assert.equal(await page.locator('#talk-view .talk-about-what').textContent(),'Lotte asked when the order can be picked up.');
+  assert.equal(await page.locator('#talk-view .talk-about-step [data-smart="r1"]').count(),1);
   assert.match(await page.locator('#talk-view .talk-about .chat-draft').textContent(),/Thursday after two works/);
   assert.equal(await page.locator('.chat-compose .talk').count(),0);
   assert.match((await call('o2','open_todo',{id:'ffffffffffffffff'})).error,/No to-do with that id/);

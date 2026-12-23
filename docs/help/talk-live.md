@@ -59,6 +59,9 @@ To send a draft, say so. The Machine reads it out (who it goes to, with every Cc
 - A draft too long to read aloud (over 4,000 characters, or over 20 people) waits for you on the screen. A question you don't answer within 3 minutes expires.
 - Anything but a clear yes sends nothing.
 - A draft you already saw or heard isn't read again. It only asks, like "Send it to Pat?".
+- The same works for a to-do's other steps: adding events, inviting people, submitting a form. Talk says what will happen, and one yes can cover several.
+- "What did I send?" reads out the message that went out.
+- A few things still need the screen, like a sign-in or handing off to a teammate. Talk says so first, and the button is on its card.
 - Say "send all the ready ones" and it names everyone in one question. One yes sends them all.
 - After a yes, Talk shows **Undo** with a countdown. Tap it, or say "undo" or "wait".
 - Once sent, Talk says "Sent." and the to-do shows **Sent to** that person with the time. If it failed, Talk says why. Ask "is it sent?" any time: it checks, never guesses.
