@@ -97,7 +97,7 @@ def held(folder):
 
 
 def ready(where, openclaw=None, config=None):
-    """Sees that the browser runs. True when we started it (then it is ours to close), else False."""
+    """Sees that the browser runs. True when we started it and it is ours to close, else False."""
     if answers(where.base, 2 if where.folder else 30):  # a hosted Machine's starts at the first connection
         return False
     if where.folder is None:
@@ -126,11 +126,18 @@ def ready(where, openclaw=None, config=None):
         begin([chrome, f'--remote-debugging-port={urllib.parse.urlsplit(where.base).port}', f'--user-data-dir={where.folder}', *FLAGS,
                *(('--headless=new', '--disable-gpu') if where.headless else ()), 'about:blank'])
         if wait(where.base):
-            return True
+            return not looked_at(where, config)
         raise Unsure('Chrome did not start in time.')
     if wait(where.base):  # another run of ours is starting it
         return False
     raise Unsure('Chrome did not start in time.')
+
+
+def looked_at(where, config):
+    """Whether the dashboard opens its own pages in this browser (`browser_cdp_url`: a sign-in, a to-do's page, a search). It starts none, so
+    this one stays open then, as OpenClaw leaves its own. `assistant openclaw back` closes it (let_go)."""
+    given = urllib.parse.urlsplit(str((config or {}).get('browser_cdp_url') or ''))
+    return given.hostname in LOOPBACK and given.port == urllib.parse.urlsplit(where.base).port
 
 
 def begin(line):

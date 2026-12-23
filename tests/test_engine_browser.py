@@ -954,6 +954,8 @@ class Start(unittest.TestCase):
             (self.folder / 'SingletonLock').unlink()
             self.assertTrue(browser_start.ready(place, config=off))
             popen.assert_called_once()
+            self.assertFalse(browser_start.ready(place, config={**off, 'browser_cdp_url': 'http://localhost:9'}))  # the dashboard shows this one: it stays open
+            self.assertTrue(browser_start.ready(place, config={**off, 'browser_cdp_url': 'http://127.0.0.1:9222'}))
             run.assert_not_called()
 
     def test_in_a_service_it_gets_a_unit_of_its_own(self):
