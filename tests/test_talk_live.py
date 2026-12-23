@@ -1505,6 +1505,9 @@ class Api(unittest.TestCase):
         # A second end (the phone's, after the page's own) is fine; one without a summary logs nothing
         with self.assertNoLogs('personal-assistant', 'INFO'):
             self.assertEqual(self.act('talk_end', {'id': started['id']}), {'ok': True})
+        with self.assertLogs('personal-assistant', 'INFO') as logs:   # GPT-Live's page: how often it was talked over
+            self.act('talk_end', {'id': started['id'], 'quiet': {'dips': 3, 'dip_ms': 1400, 'stopped': 1, 'silences': 'Dana', 'said': 7, 'silent_ms': -1}})
+        self.assertEqual([m.split('talk live quiet ', 1)[1] for m in logs.output if 'talk live quiet' in m], ['dips=3 dip_ms=1400 stopped=1'])
         from machine.app.talk import talk_audio_summary
         self.assertEqual(len(talk_audio_summary({f'w_k{i}': i for i in range(500)})), 80)
 
