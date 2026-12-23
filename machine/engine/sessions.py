@@ -7,7 +7,6 @@ import json
 
 import preparation_state
 import run_record
-from machine.engine import gate
 from machine.store import runtime_items
 
 LIMIT = 30_000  # characters, the newest ones
@@ -54,6 +53,7 @@ def outcome(db, job, call):
         said = preparation_state.decoded(row[0])
         parts = said.get('content') if isinstance(said, dict) else None
         return parts[0]['text'] if parts else '{"note": "This was done. What it answered was too long to keep: read it again if you need it."}'
+    from machine.engine import gate  # here: this module is loaded with our engine off too
     given = gate.parsed(call['arguments'])
     if call['name'] != gate.NAME or given.get('action') not in SAVES or given.get('send_now') or (given.get('args') or {}).get('send_now'):
         return None
@@ -64,6 +64,7 @@ def outcome(db, job, call):
 def reviewed(db, job, call):
     """The same for a review's call: everything it saves is in The Machine itself, and none of it goes out, so the review
     can always go on. 'saved' when it had finished its batch."""
+    from machine.engine import gate  # here: this module is loaded with our engine off too
     given = gate.parsed(call['arguments'])
     if given.get('action') == 'finish_analysis':
         return 'saved' if db.execute("SELECT 1 FROM analyses WHERE owner_run=? AND status='complete'", (job,)).fetchone() else NOT_DONE

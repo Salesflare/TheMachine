@@ -49,7 +49,7 @@ from machine.model_usage import node_bin, node_env
 from machine import action_basis, feature_flags, notify_again, run_status
 from machine.cards import still_waiting_on
 from machine.prompts import bias
-from machine.engine import runner as own_loop, sessions as own_sessions
+from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
@@ -1290,8 +1290,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def own_loop(self):
         """The Machine's own agent loop, once the flag has been on in this process: its runs are followed to their end after."""
-        if '_own_loop' not in self.__dict__ and feature_flags.on(self.config, own_loop.FLAG):
-            self._own_loop = own_loop.Runner(self)
+        if '_own_loop' not in self.__dict__ and feature_flags.on(self.config, 'own_loop'):
+            from machine.engine import runner  # only with the flag: an app that has it off loads none of it
+            self._own_loop = runner.Runner(self)
         return self.__dict__.get('_own_loop')
 
     def own_model(self, loop, request):
