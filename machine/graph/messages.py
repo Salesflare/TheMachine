@@ -30,7 +30,7 @@ class Messages:
         return {e: self.per_event[e][2] for e in events if e in self.per_event}
 
     def talks(self, labelled):
-        """The conversations with a labelled signal: [[(at, signal, whether the conversation is exact)]]."""
+        """The conversations with a labeled signal: [[(at, signal, whether the conversation is exact)]]."""
         threads = collections.defaultdict(list)
         for event_id, account_id, kind, at, m in self.signals:
             key, exact = thread_key(kind, m)
