@@ -809,6 +809,10 @@ class SyncApp:
                     'note': f'Slack reads one conversation every few minutes, asked ones first: {waiting} asked, this one '
                             f'among them. Sleep {wait} with exec, then call slack_read again for it, until it is read. A read '
                             "still to come is a wait, never a blocker: don't ask the owner for what is in it."}
+        if not names and args.get('job_id'):  # nothing to park on yet, and a run that slept and asked again did so to its time limit
+            return {'status': 'reading',
+                    'note': "Slack is still bringing in its first conversations, which can take longer than this run. Don't wait, sleep "
+                            "or ask again: carry on with what you have, and say plainly that you couldn't read this conversation."}
         if not names:
             return {'status': 'reading', 'wait_seconds': 120,
                     'note': 'Slack is still bringing in its first conversations. Call slack_read again in a few minutes.'}
