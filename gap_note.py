@@ -24,11 +24,13 @@ import sqlite3
 from machine.graph import core as graph
 import timeutil
 from machine import todo_states
+from machine.sources import phone_chats
+from machine.sources.android import android_app_shown
 
 # Message signals that count as contact, and the channel each is on (the words the card and the prompt use).
 CHANNELS = {'gmail.message': 'email', 'ms_graph.message': 'email', 'outlook.message': 'email', 'salesflare.email': 'email',
             'slack.message': 'Slack', 'teams.message': 'Teams', 'whatsapp.message': 'WhatsApp', 'telegram.message': 'Telegram', 'signal.message': 'Signal', 'imessage.message': 'iMessage',
-            'linkedin.message': 'LinkedIn', 'x.dm': 'X', 'intercom.conversation': 'Intercom'}
+            phone_chats.KIND: 'a phone notification', 'linkedin.message': 'LinkedIn', 'x.dm': 'X', 'intercom.conversation': 'Intercom'}
 # Channels the person may use that this Machine may not sync: (channel, services that sync it, identifier prefixes and
 # person_facts fields that show they use it).
 ELSEWHERE = (('WhatsApp', ('whatsapp',), ('wa:',), ('phone',)),
@@ -83,10 +85,12 @@ def person(db, node_id, name, services, mine, now, skip_card=None, sides=None, a
     out = {'id': node_id, 'name': name, 'last': None, 'theirs': None}
     for r in rows:
         own = bool(mine(dict(r)))
+        note = r['kind'] == phone_chats.KIND  # what the owner answered there is never seen
+        channel = android_app_shown(json.loads(r['metadata'] or '{}').get('package_name')) if note else CHANNELS[r['kind']]
         if out['last'] is None:
-            out['last'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'mine': own, 'days': timeutil.days_since(r['occurred_at'], now)}
+            out['last'] = {'at': r['occurred_at'], 'channel': channel, 'phone': note, 'mine': own, 'days': timeutil.days_since(r['occurred_at'], now)}
         if not own:
-            out['theirs'] = {'at': r['occurred_at'], 'channel': CHANNELS[r['kind']], 'days': timeutil.days_since(r['occurred_at'], now)}
+            out['theirs'] = {'at': r['occurred_at'], 'channel': channel, 'days': timeutil.days_since(r['occurred_at'], now)}
             break
     opened = graph.open_in_sides(db, node_id, 2, skip_card, sides, account_sides, promises_only=True) if promises else {}
     out['you_promised'], out['they_promised'] = opened.get('you_promised', []), opened.get('they_promised', [])
@@ -94,11 +98,12 @@ def person(db, node_id, name, services, mine, now, skip_card=None, sides=None, a
     return out
 
 
-def for_card(db, event_ids, services, mine, now, skip_card=None, limit=2, sides=None, account_sides=None):
-    """The gap facts for the people a to-do is directly about (at most `limit`, closest first). sides, account_sides:
+def for_card(db, event_ids, services, mine, now, skip_card=None, limit=2, sides=None, account_sides=None, card=None):
+    """The gap facts for the people a to-do is directly about (at most `limit`, closest first). card: its words, so nobody
+    who is only background (card_lead.about). sides, account_sides:
     the to-do's areas, so a promise from the other area stays out (graph.open_in_sides)."""
     try:
-        people = graph.card_people(db, event_ids, limit=limit)[0]
+        people = graph.card_people(db, event_ids, limit=limit, card=card)[0]
     except (sqlite3.Error, ValueError, TypeError):
         return []
     return [person(db, p['id'], p['name'], services, mine, now, skip_card, sides, account_sides) for p in people if p.get('id') and p.get('name')]
@@ -115,6 +120,9 @@ def prompt_lines(found):
         last, theirs = p['last'], p['theirs']
         if not last:
             bits = ['no messages with them are synced']
+        elif last.get('phone'):
+            bits = [f"they last wrote {graph.short_date(last['at'])} ({_ago(last['days'])}) by {last['channel']}, seen only as a phone notification: "
+                    'whether the owner answered there is not known']
         elif last['mine']:
             bits = [f"last contact {graph.short_date(last['at'])} ({_ago(last['days'])}) by {last['channel']}, from the owner; no reply synced since"
                     + (f" (their last message: {graph.short_date(theirs['at'])} by {theirs['channel']})" if theirs else ' (no message from them synced at all)')]
@@ -137,8 +145,8 @@ def card_gap(found):
     """The one short line's facts for the to-do, or None when there is nothing worth a line (see the module docstring)."""
     for p in found:
         last = p.get('last')
-        if not last:
-            continue
+        if not last or last.get('phone'):
+            continue  # "nothing since" can't be said of a chat whose answers are never seen
         # The owner waiting on them is often what the to-do itself says ("no reply in 6 days"): a line only when it adds
         # where an answer may be that this Machine can't see. An old last word from them is worth a line on its own.
         if last['mine'] and last['days'] >= WAITING_DAYS and p['unsynced'] or not last['mine'] and last['days'] >= STALE_DAYS:
@@ -154,9 +162,10 @@ class Lines:
     def __init__(self, db, services, mine, now):
         self.read, self.people = (db, services, mine, now), {}
 
-    def of(self, event_ids):
+    def of(self, people):
+        """people: the to-do's own (graph.card_people), its first one's line. A chat's name alone says nothing."""
         db, services, mine, now = self.read
-        for p in graph.card_people(db, event_ids, limit=1)[0]:
+        for p in people[:1]:
             if p.get('id') and p.get('name'):
                 key = p['id'], p['name']
                 if key not in self.people:

@@ -34,7 +34,6 @@ KNOWN = {
     'action: message filter, chats',
     'action: message filter, person',
     'action: message filter, same conversation',
-    'action: message filter, written by the owner',
     'action: message info',
     'action: message person',
     'action: read around',
@@ -85,7 +84,6 @@ KNOWN = {
     'worker: digest_step',
     'worker: graph build',
     'worker: review_step',
-    'worker: routines_step',
     'worker: style_step',
     'worker: thread_snooze_step',
 }

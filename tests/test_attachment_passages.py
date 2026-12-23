@@ -1,4 +1,4 @@
-"""Email files as knowledge (attachment_passages.py): a PDF's pages, a Word file's headings, a workbook's cells and a
+"""Email files as knowledge (machine/search/attachment_passages.py): a PDF's pages, a Word file's headings, a workbook's cells and a
 deck's slides kept in parts under the email they came with, read in history's gaps a few at a time, once a file per
 mailbox, gone with the email, sealed with message protection, never a signal, and found by a to-do's preparation and Ask
 with the file and where in it."""
@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import attachment_passages as ap
+from machine.search import attachment_passages as ap
 import machine.main as machine_main
 from machine.search import passages
 import timeutil

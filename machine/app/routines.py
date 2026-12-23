@@ -748,7 +748,7 @@ class RoutinesApp:
         memory = recall(self, 'routine', {'run': run['id'], 'title': run['name'], 'text': self.routine_words(run), 'channels': channels,
                                           **({'area': area, 'accounts': mine, 'scope': scope} if area else {})})
         facts, rules = memory.text('facts'), memory.text('rules')
-        try:  # earlier Do it results that share its words, in what its facts left of their room (result_search.py)
+        try:  # earlier Do it results that share its words, in what its facts left of their room (machine/search/result_search.py)
             results = memory.text('results', ROUTINE_FACTS - len(facts))
         except Exception as error:  # a run without them beats no run
             LOG.error('routine results error=%s', type(error).__name__)

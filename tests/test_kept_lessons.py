@@ -141,7 +141,9 @@ class Leaving(unittest.TestCase):
         with store.connect() as db:
             tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
                                                "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%\\_search\\_%' ESCAPE '\\' ORDER BY name")]
-            return {t: sorted(repr(tuple(r)) for r in db.execute(f'SELECT * FROM "{t}"')) for t in tables}
+            # events_moved is a random number (machine/stamps.py): only that it is there can be compared
+            kept = {'data_stamps': "SELECT name,CASE name WHEN 'events_moved' THEN 0 ELSE n END FROM data_stamps"}
+            return {t: sorted(repr(tuple(r)) for r in db.execute(kept.get(t, f'SELECT * FROM "{t}"'))) for t in tables}
 
     def test_on_by_default_and_turned_off_a_removal_does_exactly_what_it_did(self):
         def never(page):

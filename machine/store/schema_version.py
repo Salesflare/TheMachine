@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 56
+SCHEMA_VERSION = 57
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -50,8 +50,8 @@ MIGRATIONS = {
     28: 'discover_topics, discover_finds and discover_seen: the Discoveries template (machine/routines/discoveries.py), new tables, empty',
     29: 'doc_mentions and doc_mention_mark: which messages link which Google Docs, for kept documents on their projects (doc_links.py), new tables, empty',
     30: 'doc_passages, doc_passage_state and passage_search: kept documents and notes in parts with where each is, and their word index (machine/search/passages.py), new tables, filled a little at a time',
-    31: 'attachment_files and attachment_scan: which email holds the parts of which file, and how far the scan for email files went (attachment_passages.py), new tables, filled a little at a time',
-    32: 'result_passages, result_passage_state and result_passage_search: kept Do it results in parts, found by later work (result_search.py), new tables, filled a little at a time',
+    31: 'attachment_files and attachment_scan: which email holds the parts of which file, and how far the scan for email files went (machine/search/attachment_passages.py), new tables, filled a little at a time',
+    32: 'result_passages, result_passage_state and result_passage_search: kept Do it results in parts, found by later work (machine/search/result_search.py), new tables, filled a little at a time',
     33: "linkedin_sequences and linkedin_limits: LinkedIn sequences and the account-wide limits (linkedin_sequences.py); the LinkedIn welcome's "
         'linkedin_welcome moved in as the first sequence and dropped, its people tagged with it',
     34: 'imessage_receipts: delivery and read states of the owner\'s own iMessages (machine/sources/imessage.py), a new table, empty',
@@ -76,11 +76,12 @@ MIGRATIONS = {
     53: 'runtime_items, runtime_runs, runtime_calls and model_use: our own engine\'s to-do sessions, its runs, what each call used and one-shot tokens per purpose (machine/store/runtime_items.py, machine/store/model_use.py), new tables, empty',
     54: 'speed_days: how fast this Machine\'s own work went per day, counts and seconds only (machine/speed_days.py), a new table, empty',
     55: 'mail_met and mail_met_left: who the owner wrote to by mail and when each address first wrote, and the messages still to read for it (machine/store/mail_met.py), new tables, filled a little at a time',
-    56: 'routine_asks: what a chat did to a routine, ids only (machine/routines/asked.py), a new table, empty',
+    56: 'kinds_held: which kinds of message each account ever held (machine/store/kinds_held.py), a new table, filled by one read after the first list',
+    57: 'routine_asks: what a chat did to a routine, ids only (machine/routines/asked.py), a new table, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '4e297d9a4719fad9434f800d983307f30c715943951fc735e5b6baeb76833009'
+TABLES_DIGEST = '0024fba734350f807309e3eaf72750e5f9c3a37ebfda59cd654d8dba459002da'
 
 
 def tables_digest(names):

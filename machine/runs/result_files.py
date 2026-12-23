@@ -33,7 +33,7 @@ every kept version (forget_mentions), as it does from the files themselves, and 
 text that names someone deleted before is never kept (run_import.names_gone). Account deletion deletes the database.
 It stays on the Machine: in the owner's full export, not in the knowledge export, sharing or support reports. The
 dashboard reads it to open a linked file the workspace no longer has (`kept`). The newest version a run produced
-(its saved result links it) that is a report, research or plan is found by later work (result_search.py: a later
+(its saved result links it) that is a report, research or plan is found by later work (machine/search/result_search.py: a later
 preparation, a routine, Ask and, with Messages on, a connected AI), marked as an AI's conclusion; its parts go with
 the version."""
 from __future__ import annotations
@@ -263,7 +263,7 @@ def record(db, suggestion_id, job_id, path, found, at, how, names=None, own=Fals
         return False
     row_id = db.execute('INSERT INTO result_files(suggestion_id,job_id,path,sha,size,mtime,seen_at,how,text,gap) VALUES(?,?,?,?,?,?,?,?,?,?)',
                         (suggestion_id, job_id or None, path, sha, found['size'], found['mtime'], at, how, text, gap)).lastrowid
-    import result_search  # noqa: PLC0415 - the version its run produced is what later work finds (result_search.py)
+    from machine.search import result_search  # noqa: PLC0415 - the version its run produced is what later work finds (machine/search/result_search.py)
     if own:
         result_search.index(db, row_id, own=True)
     else:
@@ -376,7 +376,7 @@ def _forget_rows(db, rows, about):
             continue
         if rest.strip():  # its hash is the text's now, as the scrubbed file's in the workspace: not kept again
             db.execute('UPDATE result_files SET text=?,sha=? WHERE id=?', (rest, _sha(rest.encode()), row_id))
-            import result_search  # noqa: PLC0415 - what later work finds of it: what is left (result_search.py)
+            from machine.search import result_search  # noqa: PLC0415 - what later work finds of it: what is left (machine/search/result_search.py)
             if result_search.found_in(db, row_id):
                 result_search.index(db, row_id)
         else:
