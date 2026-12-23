@@ -61,6 +61,21 @@ class ReviewWorker(unittest.TestCase):
         self.assertEqual(self.step(runner,at(6)),'ok')
         self.assertEqual(self.step(runner,at(6.1)),'admitted')
 
+    def test_what_reads_every_project_and_the_whole_graph_is_asked_once_in_five_minutes_and_after_each_review(self):
+        at=lambda minutes:T+dt.timedelta(minutes=minutes)
+        self.app.model_room=lambda:True;self.app.history_paced=lambda:False
+        self.assertEqual(self.step(Runner('admitted'),T),'admitted');self.assertEqual(self.step(Runner('ok'),at(1)),'ok')
+        with self.store.connect() as db:db.execute('UPDATE events SET deferrals=?',(a.SET_ASIDE_AFTER,))  # nothing waits
+        with patch('machine.projects.next.pending',return_value=[]) as steps,patch('machine.graph.board_reviews.backfill_due',return_value=False) as boards:
+            for minute in (2,2.5,3,6.9):self.assertIsNone(self.step(Runner(),at(minute)))
+            self.assertEqual((steps.call_count,boards.call_count),(1,1))
+            steps.return_value=['a project']
+            self.assertEqual(self.step(Runner('admitted'),at(7)),'admitted')  # its next step waits: a review of its own
+            self.assertEqual(self.step(Runner('ok'),at(8)),'ok')
+            steps.return_value=[]
+            self.assertIsNone(self.step(Runner(),at(9.5)))  # asked again after that review, not two minutes of reviews more
+            self.assertEqual(steps.call_count,3)
+
     def test_unconfirmed_start_retries_with_the_same_id_after_a_minute(self):
         runner=Runner('unavailable','admitted')
         self.step(runner,T)
