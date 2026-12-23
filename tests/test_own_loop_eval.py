@@ -132,6 +132,9 @@ class Repeats(unittest.TestCase):
         case = next(c for c in self.fresh.CASES if c['channel'] == 'whatsapp')
         self.assertEqual(self.repeats.judge.shown(case)['came by'], 'whatsapp')
         self.assertEqual(self.repeats.judge.shown({**case, 'cc': 'Mira'})['cc'], 'Mira')
+        for channel, address in (('whatsapp', 'robin@northfold.example'), ('outlook', 'robin@northfold-uk.example')):  # the owner's own, so giving it is no invention
+            self.assertIn(address, self.repeats.judge.shown({**case, 'channel': channel})['owner'])
+        self.assertIn('"attached files" names the files', self.repeats.ALONE)
 
     def test_claude_calls_stop_at_a_number_of_dollars(self):
         import relay
