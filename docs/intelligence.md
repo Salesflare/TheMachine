@@ -2730,7 +2730,8 @@ What stays on purpose:
   older mail) stays without the words it quoted, also in the kept old value it replaced (`source_quotes.py`).
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
-  versions of USER.md and MEMORY.md, OpenClaw job records, kept result files); the
+  versions of USER.md and MEMORY.md, OpenClaw job records, kept result files; a session of our own agent engine goes
+  whole); the
   others are listed in the registry (`TEXT`) and keep their words.
 
 ## Ids in a list, as rows

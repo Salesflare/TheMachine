@@ -165,7 +165,7 @@ Mistral offers no plan sign-in for other apps: it works with an API key from the
 
 ### Thinking level
 
-The thinking level (`agents.defaults.thinkingDefault`) applies to fallbacks too: OpenClaw passes it on to whichever model answers, mapped to the nearest level that model supports. Claude Code gets it as its `--effort`. Set `params.thinking` on one model's entry in `agents.defaults.models` to give that model its own level.
+The thinking level (`agents.defaults.thinkingDefault`) applies to fallbacks too: OpenClaw passes it on to whichever model answers, mapped to the nearest level that model supports. Claude Code gets it as its `--effort`. Set `params.thinking` on one model's entry in `agents.defaults.models` to give that model its own level. Our own engine (flag `own_loop`) asks each model for the same as OpenClaw would (`machine/engine/thinking.py`); a run at `ultra` stays with OpenClaw.
 
 A new install starts at thinking `low` (`NEW_THINKING` in installer.py): good results for much less of the owner's plan. `./install.sh` sets it once, on a first install, only when no level is set and the main model is signed in and offers low (the Gateway's `models.list` says); a model without it keeps its own default. An existing install keeps its level. Hosted Machines do the same after their sign-in.
 
@@ -215,7 +215,42 @@ and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and
 Every one-shot turn leaves one line in the service log, whichever way it went: `one-shot purpose=first_pass status=ok
 way=gateway model=… input=… cached=… output=… seconds=…`. `purpose` is a fixed word per place in the code, `input` leaves
 out what came from the provider's prompt cache (`cached`). A dash is a count nobody said: Claude Code's turns and the
-`openclaw infer` fallback say none. No text is ever in it. Runs with tools have their own record (`run_attempts`).
+`openclaw infer` fallback say none. With `own_loop` on and `once` in `own_loop_kinds`, a turn on a provider our own engine knows goes there first
+(`way=engine`, `machine/engine/kinds/once.py`); what the engine can't take goes on to the other ways. No text is ever in it. With `own_loop` on the same counts are kept per day in
+`model_use` (`machine/store/model_use.py`), and each night the log says the day before by purpose. Runs with tools have
+their own record (`run_attempts`); a run in our own engine also has each model call and tool call with its time
+(`runtime_calls`, 90 days).
+
+With `own_loop` on, the to-do runs run in our own engine; with `own_loop_terra` as well, those you asked for run on Included AI's better
+model there. One-shot calls and reviews of new signals only do when [`own_loop_kinds`](configuration.md) names them
+(`["preparation", "once", "review"]`), a review with the tools our plugin lets it have. A review
+stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once. The background runs that learn about the
+owner (profile, roles, voices) run here only when it names `profile`, and routines only when it
+names `routine`: with web search, web pages and `gh` or `git` commands that only read, but no browser yet, and never while GBrain is on.
+`own_loop` turns them all off.
+
+## Which providers run in our own engine
+
+`own_loop` (off) lets The Machine's own engine do the work instead of OpenClaw, only with a provider that passed a check with
+real calls at its own address (`CHECKED` in `machine/engine/route.py`, each with its date).
+
+**In our engine**
+- Included AI
+- Models on Azure (OpenAI's Responses format)
+- Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model and OpenClaw has no OpenAI sign-in or key
+- Anthropic with an API key
+- Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen` and `gemini-4-helium`
+- OpenRouter: `nvidia/nemotron-3-ultra`
+
+**Stays on OpenClaw**
+- OpenAI with an API key, also for web search and transcription: only Azure was checked, not OpenAI's own address
+- A ChatGPT or Claude sign-in
+- Every other Gemini or OpenRouter model, Mistral, Ollama, and any other address of your own
+
+A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback.
+To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
+your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes two
+calls on your plan, with made-up messages.
 
 ## Model and thinking for chats
 

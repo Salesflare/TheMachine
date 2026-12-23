@@ -432,6 +432,32 @@ def reached(answer):
     return [single[1]] if single else []
 
 
+def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
+    """What a model says about one picture, by The Machine's own engine (`own_loop`). None: not taken, or not reached, so
+    the caller's other way may ask. '' when an answer had begun and broke off: it may have been paid for, so nobody asks
+    again now. model None: the first image model the owner chose in OpenClaw, if any."""
+    from machine.engine.kinds import once  # here: only with the flag
+    import help_chat
+    import model_direct
+    import models
+    ref = model or next(iter(models.image_route(config)), None)
+    if not ref or not once.takes(config, ref):
+        return None
+    used = []
+    try:
+        data = Path(path).read_bytes()
+        said = once.run(config, prompt, ref, timeout=timeout, usage=used, purpose=purpose, work='other', images=[(data, enrichment.image_type(data) or 'image/jpeg')])
+    except (model_direct.Down, OSError):
+        return None
+    except help_chat.Unavailable:
+        return ''
+    if isinstance(seen, dict):
+        seen.update(zip(('provider', 'model'), ref.split('/', 1)))
+        if used:
+            seen.update(tokens_in=used[0]['input'] + used[0]['cached'], tokens_out=used[0]['output'])
+    return said
+
+
 def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
     """What the Machine's model reads in one photo: (description, text), or None when it didn't answer. seen: a dict
     that gets the provider and model OpenClaw says answered (its --json answer names them) and, under 'failed', the
@@ -440,7 +466,8 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
     asked, and has no way to turn them off: so a model is only named while no image route is set (no fallbacks to
     add), and with one set the route goes in one call (whatsapp_photo_models). A Claude model on Claude
     Code's route (claude_print.ref) reads it through Claude Code instead (claude_print.image: the photo inside the
-    message, no tools), since OpenClaw's image routing never takes that route. Raises SignedOut when Claude Code says its
+    message, no tools), since OpenClaw's image routing never takes that route. Any other goes through our own engine first
+    while `own_loop` is on (by_our_engine). Raises SignedOut when Claude Code says its
     sign-in can't be used (noted: claude_print.refused): the photo waits, no try counted. Raises openclaw_cli.SlotBusy
     when another `openclaw` command runs (background work: never started, no try counted either)."""
     claude = claude_print.ref(config, model) if model else None
@@ -457,6 +484,9 @@ def describe(config, path, model=None, run=openclaw_cli.try_run, seen=None):
         if isinstance(seen, dict):
             seen.update(zip(('provider', 'model'), claude.split('/', 1)))
         return parse(said)
+    said = by_our_engine(config, PROMPT, path, model, 120, 'photo', seen)
+    if said is not None:
+        return parse(said) if said else None
     command =[str(config.get('openclaw') or 'openclaw'), 'infer', 'image', 'describe', '--file', str(path), '--prompt', PROMPT,
                '--timeout-ms', '120000', '--json', *(['--model', model] if model else [])]
     try:

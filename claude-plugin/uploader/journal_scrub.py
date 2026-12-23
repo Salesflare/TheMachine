@@ -174,6 +174,9 @@ _FLAG = re.compile(r'(?<![\w-])(--?[A-Za-z][\w-]*)(=|[ \t]+)' + _VALUE)
 _QUOTED_KEY = re.compile(r'(\\?["\'])([A-Za-z][\w.-]{0,64})\1([ \t]*[:=][ \t]*)(\\?["\'])([^"\'\\\n]{1,512})\4')
 # a setting's name and its value apart: `aws configure set aws_secret_access_key …`, `config set api-token …`
 _NAMED_ARG = re.compile(r'(?<![\w$-])([A-Za-z][A-Za-z0-9]*(?:[_-][A-Za-z0-9]+)+)([ \t]+)([^\s"\'`;&|<>()]{8,512})')
+# `dedupe_key`: our own name for what a to-do is about, in every action's answer about one. Its name says "key", it opens
+# nothing. Only the rule on a key's name lets it pass: a value shaped like a credential goes by the rules on shapes.
+_OURS = {'dedupe_key'}
 _PLAIN = re.compile(r'\d{1,6}|true|false|yes|no|on|off|none|null', re.I)  # PAGE_TOKEN_LIMIT=500: a setting, not a secret
 _NAMED_HEADER = re.compile(r'(?<![\w-])([A-Za-z][\w-]*)([ \t]*:[ \t]*)([^\r\n"\'`]+)')
 _USER_PASSWORD = re.compile(r'(?<![\w-])((?:-u|--user)(?:[ \t]+|=)["\']?[^\s:"\'@/]{1,64}:)(?!//)([^\s"\']{1,256})')
@@ -218,7 +221,7 @@ def _flag(match):
 
 def _quoted_key(match):
     name, value = match.group(2), match.group(5)
-    if not _SECRET_WORD.search(name) or _reference(value) or _setting(name, value) or \
+    if name in _OURS or not _SECRET_WORD.search(name) or _reference(value) or _setting(name, value) or \
             (_WORD.fullmatch(value) and _name(name) not in _STRICT_NAMES):  # {"key": "Enter"}: a word, not a secret
         return match.group(0)
     return match.group(1) + match.group(2) + match.group(1) + match.group(3) + match.group(4) + mark(SECRET) + match.group(4)

@@ -1,0 +1,90 @@
+"""What a to-do's session goes on with when the program that ran it is another one now: a chat that began in OpenClaw and
+goes on in our engine, or the other way around, weeks later too. From The Machine's own record of the conversation
+(run_record.conversation): what the owner and the run said, not its tool calls."""
+from __future__ import annotations
+
+import json
+
+import preparation_state
+import run_record
+from machine.engine import gate
+from machine.store import runtime_items
+
+LIMIT = 30_000  # characters, the newest ones
+NAMES = {'owner': 'The owner', 'reply': 'You', 'asked': 'You asked', 'stopped': 'You, until the owner pressed Stop'}
+BEFORE = ('(This to-do was worked on before, and only what was said is left of that. Oldest first; look things up again '
+          'where you count on them.)')
+LOST = ('(Your earlier work on this to-do is no longer here: something in it was deleted, or it was long ago. Where the text below '
+        'counts on it, look the to-do and its messages up first.)')
+
+
+def elsewhere(db, session, job, ours):
+    """What was said in this session since the program that goes on with it last had it, or ''. ours: that is our engine."""
+    if not run_record._has(db):
+        return ''
+    runs = db.execute("SELECT job_id,suggestion_id FROM preparation_runs WHERE coalesce(nullif(session_job_id,''),job_id)=? AND job_id!=? "
+                      'ORDER BY started_at DESC,rowid DESC', (session, job)).fetchall()
+    missed = set()
+    for run, _ in runs:
+        if runtime_items.known(db, run) == ours:
+            break
+        missed.add(run)
+    if not missed:
+        return ''
+    lines = [f'{NAMES[turn["role"]]}: {turn["text"]}' for turn in run_record.conversation(db, runs[0][1]) if turn['run_id'] in missed and turn['text']]
+    text = '\n\n'.join(lines)
+    return f'{BEFORE}\n\n{text if len(text) <= LIMIT else "[…]" + text[-LIMIT:]}' if text else ''
+
+
+NOT_DONE = '{"error": "Not done: The Machine started again before it. Ask for it again if it is still needed."}'
+UNSURE = ('{"error": "The Machine started again and the answer to this got lost. It may have been saved. Ask for a lookup or a claim again as it was; '
+          'a suggest too, with the same dedupe_key: it says whether it was saved. Of anything else, look first whether it is there."}')
+SAVES = ('prepare', 'preparation_blocked')  # what ends a to-do's work: one transaction, with preparations.status in it
+
+
+def outcome(db, job, call):
+    """What became of a to-do run's call that was under way when the app ended, from what was written down around it
+    (gate.call): the text the model gets, 'saved' when its result is on the to-do, or None: it began, and nobody knows."""
+    row = db.execute('SELECT result,error,finished_at FROM preparation_calls WHERE job_id=? AND call_id=?', (job, preparation_state.journal_id(db, call['id']))).fetchone()
+    if row is None:
+        return NOT_DONE  # the gate writes it down before it is done, whatever the tool: it never began
+    if row[2]:
+        if row[1]:
+            return json.dumps({'error': row[1]}, ensure_ascii=False)
+        said = preparation_state.decoded(row[0])
+        parts = said.get('content') if isinstance(said, dict) else None
+        return parts[0]['text'] if parts else '{"note": "This was done. What it answered was too long to keep: read it again if you need it."}'
+    given = gate.parsed(call['arguments'])
+    if call['name'] != gate.NAME or given.get('action') not in SAVES or given.get('send_now') or (given.get('args') or {}).get('send_now'):
+        return None
+    now = db.execute('SELECT status FROM preparations WHERE job_id=?', (job,)).fetchone()
+    return NOT_DONE if now and now[0] in ('starting', 'running') and not preparation_state.held(db, job) else 'saved'
+
+
+def reviewed(db, job, call):
+    """The same for a review's call: everything it saves is in The Machine itself, and none of it goes out, so the review
+    can always go on. 'saved' when it had finished its batch."""
+    given = gate.parsed(call['arguments'])
+    if given.get('action') == 'finish_analysis':
+        return 'saved' if db.execute("SELECT 1 FROM analyses WHERE owner_run=? AND status='complete'", (job,)).fetchone() else NOT_DONE
+    return UNSURE
+
+
+def unsure(db, job):
+    """Whether this run of ours was cut off in a step nobody knows the end of: the owner has to look, and it isn't tried
+    again by itself."""
+    row = runtime_items.run(db, job)
+    return bool(row and row['error'] == 'cut_off')
+
+
+def back(connect, request, limit):
+    """This start as OpenClaw gets it: with what was said in our engine since OpenClaw last had the session. Every other
+    request, and one of a session our engine never had, as it is."""
+    session, job = request.get('session_job_id'), request.get('job_id')
+    if request.get('action') != 'start' or request.get('kind', 'preparation') != 'preparation' or not session or session == job:
+        return request
+    with connect() as db:
+        said = elsewhere(db, session, job, False) if runtime_items.had(db, session) else ''
+    if not said or len(said) + len(request['message']) + 2 > limit:
+        return request
+    return {**request, 'message': f'{said}\n\n{request["message"]}'}

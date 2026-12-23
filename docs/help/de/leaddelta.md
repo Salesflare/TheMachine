@@ -1,42 +1,42 @@
 ---
 title: LeadDelta
 area: connections
-summary: E-Mail-Adressen, Telefonnummern und Jobdaten deiner LinkedIn-Verbindungen werden bestehenden Kontakten zugeordnet. LeadDelta liest nur Daten.
+summary: E-Mail-Adressen, Telefonnummern und Jobtitel deiner LinkedIn-Verbindungen, ergänzt bei Personen, die du schon kennst. Es werden nur Daten gelesen.
 covers: connector:leaddelta
-code: connectors/leaddelta.py, machine/people/leaddelta.py, onboarding.py
+code: connectors/leaddelta.py, leaddelta_people.py, onboarding.py
 site: Connect, More sources, Remove
-translated: cafb583f1093a78b
+translated: 035b7772da8d22e2
 ---
-## Was LeadDelta liest
+## Was gelesen wird
 
-Deine LinkedIn-Verbindungen, so wie LeadDelta sie speichert: Name, E-Mail-Adressen, Telefonnummer, Titel, Unternehmen und Standort. Die gesamte Liste wird etwa einmal täglich eingelesen.
+Deine LinkedIn-Verbindungen, wie LeadDelta sie speichert: Name, E-Mail-Adressen, Telefonnummer, Jobtitel, Unternehmen und Standort. Die gesamte Liste wird etwa einmal täglich gelesen.
 
-Die Daten werden bestehenden Personen in deinem [Graph](graph.md) hinzugefügt. Neue Personen werden nie hinzugefügt. Zuerst wird anhand der E-Mail-Adresse abgeglichen. Wenn nur eine Person in deinem Graph und eine Verbindung denselben Namen haben, wird anhand des Namens abgeglichen. Bei einer Übereinstimmung werden Titel, Unternehmen, Standort, Telefonnummer und E-Mail-Adressen übernommen. So wird eine spätere E-Mail von einer dieser Adressen vom ersten Moment an der richtigen Person zugeordnet.
+Die Daten werden Personen hinzugefügt, die bereits in deinem [Graph](graph.md) sind. Neue Personen werden nie hinzugefügt. Zuerst wird anhand der E-Mail-Adresse abgeglichen. Wenn nur eine Person in deinem Graph und eine Verbindung dieselbe E-Mail-Adresse haben, wird stattdessen anhand des Namens abgeglichen. Bei einem Treffer werden Jobtitel, Unternehmen, Standort, Telefonnummer und E-Mail-Adressen übernommen. So wird eine spätere E-Mail von dieser Person von Anfang an derselben Person zugeordnet.
 
-Wenn sich Titel oder Unternehmen einer Person ändern, wird das einmal auf ihrer Seite angezeigt, so wie in der Zeile, die LinkedIn-Verbindungen schreiben. Es werden keine Nachrichten übernommen und keine Aufgaben erstellt.
+Wenn sich der Jobtitel oder das Unternehmen einer Person ändert, wird das einmal auf ihrer Seite angezeigt, wie in der entsprechenden Zeile bei LinkedIn-Verbindungen. Nachrichten werden nicht importiert und es werden keine Aufgaben erstellt.
 
-## Was LeadDelta tun kann
+## Was damit möglich ist
 
-Nichts. LeadDelta liest nur und ändert, markiert oder löscht keine Kontakte.
+Mit LeadDelta ist nichts möglich. Die Integration liest nur und ändert, markiert oder löscht keine Kontakte.
 
-## Was LeadDelta benötigt
+## Welche Berechtigungen nötig sind
 
-Einen API-Schlüssel von LeadDelta, der in den kostenpflichtigen Tarifen verfügbar ist. LeadDelta bietet keine Anmeldung für Apps, sondern nur diesen Schlüssel. Mit dem Schlüssel könnten auch deine LeadDelta-Daten geändert werden. The Machine fragt deshalb nur deine Kontaktliste ab.
+Ein API-Schlüssel von LeadDelta, der in den kostenpflichtigen Tarifen verfügbar ist. LeadDelta bietet keine Anmeldung für Apps, sondern nur diesen Schlüssel. Mit dem Schlüssel könnten auch deine LeadDelta-Daten geändert werden. The Machine fragt deshalb immer nur nach deiner Kontaktliste.
 
-## LeadDelta verbinden
+## Verbinden
 
-1. In LeadDelta: **Integrationen**, **API-Schlüssel**, **API-Schlüssel generieren**. Kopiere ihn.
-2. Im Dashboard: **Verbindungen**, **Kunden**, LeadDelta. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, LeadDelta. Auf deinem eigenen Computer wirst du auch von `assistant connect leaddelta` danach gefragt.
-3. Füge den Schlüssel ein und wähle **Verbinden**.
+1. In LeadDelta: **Integrationen**, **API-Schlüssel**, **API-Schlüssel generieren**. Kopiere den Schlüssel.
+2. Im Dashboard: **Verbindungen**, **Kunden**, LeadDelta. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, LeadDelta. Auf deinem eigenen Computer fragt auch `assistant connect leaddelta` danach.
+3. Füge den Schlüssel ein und drücke **Verbinden**.
 
-Der Schlüssel wird sofort überprüft. Wenn LeadDelta ihn später nicht mehr akzeptiert, wirst du bei LeadDelta unter **Verbindungen** nach einem neuen Schlüssel gefragt.
+Der Schlüssel wird sofort überprüft. Wenn LeadDelta ihn später ablehnt, wirst du bei LeadDelta unter **Verbindungen** nach einem neuen Schlüssel gefragt.
 
-## LeadDelta entfernen
+## Entfernen
 
-- Im Dashboard: **Verbindungen** öffnen, LeadDelta auswählen, **Details** und dann **Trennen**. Bereits hinzugefügte Daten bleiben erhalten.
+- Im Dashboard: **Verbindungen** öffnen, LeadDelta auswählen und dann **Details** und **Trennen** wählen. Bereits hinzugefügte Daten bleiben erhalten.
 - Auf einer gehosteten Machine kannst du LeadDelta auch über **Entfernen** neben dem Eintrag auf der Einrichtungsseite entfernen.
-- Wenn du bei einer Person **Endgültig löschen** auswählst, werden auch die Daten entfernt, die LeadDelta zu dieser Person hinzugefügt hat. Beim nächsten Einlesen werden sie nicht wieder hinzugefügt.
+- Wenn du bei einer Person **Dauerhaft löschen** auswählst, werden auch die von LeadDelta übernommenen Daten entfernt. Beim nächsten Einlesen werden sie nicht wieder hinzugefügt.
 
-## API-Schlüssel in LeadDelta widerrufen
+## Schlüssel in LeadDelta widerrufen
 
-In LeadDelta: **Integrationen**, **API-Schlüssel** und dann einen neuen Schlüssel erstellen oder den vorhandenen entfernen.
+In LeadDelta: **Integrationen**, **API-Schlüssel** und dann einen neuen Schlüssel erstellen oder den Schlüssel entfernen.

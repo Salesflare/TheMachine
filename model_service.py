@@ -35,6 +35,8 @@ import help_chat
 import model_direct
 import model_key
 from machine import chatgpt_plan
+from machine.engine.kinds import once
+from machine.store import model_use
 from machine.model_usage import node_bin, node_env
 
 LOG = logging.getLogger('personal-assistant')
@@ -363,6 +365,7 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
         said = used[-1] if used else {}
         LOG.info('one-shot purpose=%s status=%s way=%s model=%s/%s input=%s cached=%s output=%s seconds=%.1f', purpose or 'unnamed', status,
                  way[-1] if way else '-', *(said.get(k, '-') for k in ('provider', 'model', 'input', 'cached', 'output')), time.monotonic() - start)
+        model_use.one_shot(config, purpose, way[-1] if way else '', status == 'ok', said, time.monotonic() - start)
         if usage is not None:
             usage.extend(used)
 
@@ -372,7 +375,8 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
     through the CLI, once, when the helper can't take it. A Claude sign-in goes straight there: the helper's Gateway
     call never takes the Claude CLI route (claude_print.py). With the sign-in service on, a turn on the ChatGPT sign-in
     goes straight to it first (model_direct.py), and this way only when that one did not send it; with `direct_key_calls`
-    so does one on Included AI or an API key (model_key.py). With The Machine's own ChatGPT sign-in, a turn on a ChatGPT
+    so does one on Included AI or an API key (model_key.py), and with `own_loop` one on any provider our own engine knows
+    (machine/engine/kinds/once.py). With The Machine's own ChatGPT sign-in, a turn on a ChatGPT
     model asks OpenAI itself before any of these (machine/chatgpt_plan.py); `asked` says the owner asked for this very turn
     and waits for it: without it the turn counts as the Machine's own work, which needs the owner's second yes. A caller that passes
     a list as `usage` gets what an answered turn used added to it (counted): the helper's and the sign-in service's
@@ -396,6 +400,15 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
         try:
             return model_direct.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose,
                                     **({'on_text': on_text} if on_text else {}))
+        except model_direct.Down:
+            timeout = float(timeout) - (time.monotonic() - start)
+            if timeout < CLI_MIN_SECONDS:
+                raise late(timeout) from None
+    if once.takes(config, model, purpose):  # `own_loop`: our own engine (machine/engine)
+        way.append('engine')
+        start = time.monotonic()
+        try:
+            return once.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose, on_text=on_text, work=work)
         except model_direct.Down:
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:

@@ -1,43 +1,43 @@
 ---
 title: Scrittura
 area: settings
-summary: Le tue firme email e alcune indicazioni sul tuo stile per ogni canale. Le bozze le seguono.
+summary: Le tue firme email e alcune righe per ogni canale sul tuo stile di scrittura. Le bozze si basano su queste indicazioni.
 covers: settings:writing
-code: dashboard.html, machine/sending/signatures.py, authorship.py, learning_loop.py
+code: dashboard.html, signatures.py, authorship.py, learning_loop.py
 order: 3
 keywords: tone, style, voice, write like me, sound like me, my style, wording, formal, informal
-translated: 46980652c59b8398
+translated: 3cfd6e22b5157e4f
 ---
 ## Firme
 
-In **Impostazioni**, **Scrittura**, ogni account email ha una firma per i messaggi che invii. **Importa da Gmail** importa la firma di Gmail; per Outlook, **Trova nella posta inviata** la cerca tra i messaggi inviati. Modificala come preferisci, poi premi **Salva**, che compare appena cambi qualcosa.
+In **Impostazioni**, **Scrittura**, ogni account email ha una firma per i messaggi che invii. **Importa da Gmail** importa la firma di Gmail; per Outlook, **Trova nella posta inviata** la cerca nei messaggi inviati. Modificala come preferisci, poi premi **Salva**, che compare appena cambi qualcosa.
 
-## Il tuo stile di scrittura
+## Come scrivi
 
-Alcune indicazioni per ogni canale, come Email o Slack, più una valida ovunque. Le bozze le seguono. Si aggiornano automaticamente in base ai tuoi messaggi, alle note e alle modifiche. Modificale e premi **Salva**, oppure **Rimuovi**.
+Alcune righe per ogni canale, come Email o Slack, e una per tutti gli altri. Le bozze si basano su queste indicazioni. Si aggiornano da sole in base ai tuoi messaggi, alle note e alle modifiche. Modifica una riga e premi **Salva**, oppure **Rimuovi**.
 
-Finché non impara il tuo stile, le bozze restano semplici: frasi brevi, parole di uso comune e una lunghezza simile a quella del messaggio a cui rispondono. Se scrivi in modo più lungo o formale, prevalgono le tue indicazioni.
+Finché non capisce come scrivi, le bozze restano semplici: frasi brevi, parole comuni e una lunghezza simile a quella del messaggio a cui rispondono. Se scrivi in modo più lungo o formale, prevalgono le tue indicazioni.
 
-Una risposta in chat, per esempio su WhatsApp, Telegram, Slack o Teams, ha una lunghezza simile a quella dei tuoi messaggi recenti con quella persona, se ne hai scritti abbastanza. Altrimenti, resta di una o due righe.
+Una risposta in chat, per esempio su WhatsApp, Telegram, Slack o Teams, ha una lunghezza simile a quella dei tuoi messaggi recenti con quella persona, se ne hai scritti abbastanza. Se non ha messaggi a cui fare riferimento, resta di una o due righe.
 
-Il modo più rapido per insegnarle il tuo stile è modificare una bozza prima di inviarla. Impara dalle modifiche che hai fatto.
+Il modo più rapido per insegnarglielo: modifica una bozza prima di inviarla. Impara dalle modifiche che fai.
 
-Impara solo da ciò che hai scritto tu. Per le email, controlla i messaggi inviati. Una bozza inviata così com'è non viene mai considerata come un testo scritto da te, anche se hai scelto l'alternativa preparata.
+Impara solo da quello che scrivi tu. Per le email, controlla i messaggi inviati. Una bozza inviata senza modifiche non viene mai considerata come qualcosa che hai scritto tu, anche se hai scelto l’alternativa già pronta.
 
-Hai già usato OpenClaw? Le bozze leggono il suo `USER.md`, non `AGENTS.md` o `SOUL.md`. Per mantenere le regole su come preparare le bozze, usa `USER.md` oppure comunicale con **Chiedi modifiche**.
+Hai già usato OpenClaw? Le bozze leggono il suo `USER.md`, non `AGENTS.md` né `SOUL.md`. Mantieni le regole su come devono essere le bozze in `USER.md`, oppure indicamele con **Chiedi modifiche**.
 
 ### Continua a imparare
 
-Circa due volte al giorno, quando ci sono abbastanza nuovi dati, controlla le bozze che hai modificato, le attività che hai indicato come non necessarie o posticipato e le correzioni nella chat di un'attività. Poi apporta qualche piccolo aggiornamento al tuo stile, alle tue regole e alle tue informazioni. Queste verifiche vengono sospese quando restano poche risorse nel tuo piano.
+Circa due volte al giorno, quando ci sono abbastanza nuovi dati, controlla le bozze che hai modificato, le attività che hai ignorato o posticipato e le correzioni nella chat di un’attività. Poi apporta qualche piccolo aggiornamento al tuo stile di scrittura, alle tue regole e ai tuoi fatti. Questi controlli vengono sospesi quando i limiti del tuo piano stanno per esaurirsi.
 
-In **Apprendimento**, **Modifiche** mostra ogni aggiornamento e il motivo. **Annulla** lo annulla. Le indicazioni che hai scritto tu restano invariate.
+In **Apprendimento**, **Modifiche** trovi ogni aggiornamento e il motivo. **Annulla** lo ripristina. Le righe che hai scritto tu restano come le hai scritte.
 
-### Quando un'indicazione è sbagliata
+### Quando una riga non va bene
 
-Correggila nel punto in cui la vedi:
+Correggila dove la vedi:
 
-- In **Impostazioni**, **Scrittura**, modifica il testo nella casella del canale e premi **Salva**. Da quel momento, la tua formulazione resta invariata.
-- Oppure scrivilo nella chat di qualsiasi attività, per esempio: «Metto in minuscolo solo l'inizio delle frasi, non i nomi». Nella chat compare **Salvato in Il tuo stile di scrittura**, con **Modifica**.
-- In **Apprendimento**, **Cosa ho imparato** trovi anche tutte le indicazioni, ognuna con **Modifica**.
+- In **Impostazioni**, **Scrittura**, modifica il testo nella casella del canale e premi **Salva**. Da quel momento, le tue parole restano invariate.
+- Oppure scrivilo nella chat di qualsiasi attività, per esempio: «Metto in minuscolo solo l’inizio delle frasi, non i nomi». Nella chat appare **Salvato in Come scrivi**, con **Modifica**.
+- In **Apprendimento**, **Cosa ho imparato** trovi anche tutte le righe, ciascuna con **Modifica**.
 
-Sii precisa: le bozze seguono le indicazioni alla lettera. «In minuscolo» da solo mette in minuscolo anche i nomi; «le frasi iniziano in minuscolo, i nomi mantengono le maiuscole» no. Le abitudini restano associate al loro canale, quindi un'abitudine della chat non si applica alle email.
+Sii precisa: le bozze seguono le righe alla lettera. «In minuscolo» da solo mette in minuscolo anche i nomi; «le frasi iniziano con la minuscola, i nomi mantengono le maiuscole» no. Le abitudini restano nel loro canale, quindi un’abitudine delle chat non si applica mai alle email.

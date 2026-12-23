@@ -1,8 +1,12 @@
 """What each to-do run is for, one word (Preparation.run_purpose), and that the plugin gets it by the run's id
 (openclaw-plugin/purpose.ts, tests/test_purpose.mjs). No model and no Gateway."""
 import json
+import shutil
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from machine import action_basis
@@ -17,6 +21,36 @@ class Purpose(unittest.TestCase):
 
     def job(self, **more):
         return {'suggestion_id': self.sid, 'job_id': 'a' * 32, 'ahead': False, 'decision_id': 'none', **more}
+
+    def test_the_better_model_only_for_what_our_engine_takes(self):
+        path = self.app.config['openclaw_config'] = str(Path(tempfile.mkdtemp()) / 'openclaw.json')
+        self.addCleanup(shutil.rmtree, Path(path).parent)
+        Path(path).write_text(json.dumps({'agents': {'defaults': {'model': 'included/gpt-6-luna', 'models': {'included/gpt-6-luna': {}, 'included/gpt-6.1-terra': {}}}}}))
+        asked, takes = [], [True]
+        loop = SimpleNamespace(takes=lambda r: takes[0], handle=lambda r: asked.append(r.get('model')) or {'run_id': r['job_id'], 'status': 'admitted'})
+        there = []
+        program = lambda config, payload, run: there.append(payload.get('model')) or {'run_id': payload['job_id'], 'status': 'admitted'}  # noqa: E731
+        self.app.status_helper = True
+
+        def start(n, **more):
+            self.app.preparation_gateway({'action': 'start', 'job_id': f'{n:032x}', 'message': 'x', **more})
+            return (asked or [None]).pop(), (there or [None]).pop()
+        with patch.object(type(self.app), 'own_loop', lambda app: loop), patch.object(preparation.run_status, 'check', program):
+            self.assertEqual(start(1), (None, None))  # off
+            self.app.config['own_loop_terra'] = True
+            self.assertEqual(start(2), ('gpt-6.1-terra', None))
+            self.assertEqual(start(3, provider='included', model='gpt-6-luna'), ('gpt-6-luna', None))  # picked for this chat
+            self.assertEqual(start(4, kind='review', background=True), (None, None))
+            takes[0] = False
+            there.clear()
+            self.app.preparation_gateway({'action': 'start', 'job_id': f'{5:032x}', 'message': 'x'})
+            self.assertEqual((asked, there), ([], [None]))  # OpenClaw's: on the main model, as before
+            takes[0], loop.handle = True, lambda r: None  # our engine couldn't start it
+            self.app.preparation_gateway({'action': 'start', 'job_id': f'{6:032x}', 'message': 'x'})
+            self.assertEqual(there, [None, None])
+            Path(path).write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6.2-sol'}}}))
+            loop.handle = lambda r: asked.append(r.get('model')) or {'run_id': r['job_id'], 'status': 'admitted'}
+            self.assertEqual(start(7)[0], None)  # another AI: its own model
 
     def no_draft(self):
         with self.store.connect() as db:

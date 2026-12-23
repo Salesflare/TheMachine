@@ -515,6 +515,29 @@ class WorkersApp:
                     told=True;LOG.error('embeddings error=%s',error)  # one error per outage, not one per try
                 else:LOG.info('embeddings waits error=%s retry=%ds',error,wait)
 
+    def recall_worker(self):
+        """What our own engine's memory_search finds, kept current in small steps (machine/search/recall_index.py), so no run
+        waits for it: each minute, sooner while more waits. Nothing while `own_loop` is off. Vectors wait for all that holds
+        history back, and five minutes when the embedding server doesn't answer: words are found meanwhile."""
+        from machine.engine.tools import memory
+        from machine.search import recall_index
+        wait, rest = 5, 0
+        while not self.stop.wait(wait):
+            wait = 60
+            try:
+                if not feature_flags.on(self.config, 'own_loop'):
+                    continue
+                on, conversations = memory.reach(self.config)
+                settings = embeddings.settings(self.config) if time.monotonic() >= rest and not self.history_hold() else None
+                with embeddings.background():
+                    if on and recall_index.step(self.store.connect, memory.workspace_of(self.config), conversations, settings):
+                        wait = 5
+            except embeddings.EmbeddingError as error:
+                rest = time.monotonic() + 300
+                LOG.info('recall vectors wait error=%s', error)
+            except Exception as error:  # noqa: BLE001 - tried again in a minute; never stops the service
+                LOG.error('recall index error=%s', type(error).__name__)
+
     def enrichment_worker(self):
         """Organization and work contact data from the configured enrichment service: a few domains (and people) every ten minutes, each
         looked up again after three months. A service error waits an hour (a day for that domain)."""

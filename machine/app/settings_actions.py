@@ -15,7 +15,7 @@ from machine.fleet import core as fleet
 import help_topics
 import load_speed
 import locale_prefs
-from machine import ai_training, openclaw_cli, work_report
+from machine import ai_training, openclaw_cli, run_counts, work_report
 from machine.app.card_chat import save_hours
 from machine.config import LOG
 from machine.faults import code_version, running_release
@@ -59,11 +59,12 @@ def activity_report(db, timezone=None, current=None):
     first_cards_report, and `owner`: the hours the owner last used it and last handled a to-do. Counts and those two
     dates only, never content (activity.py). With them, `load`: how fast the dashboard opened per
     day and kind, as count, median and p90 (load_speed.py), and `work`: how the background jobs went in the last 24
-    hours (machine/work_report.py, for the cloud's daily check). `db`: a plain sqlite3 connection to the events database."""
+    hours (machine/work_report.py, for the cloud's daily check). `todo_runs`: how the to-do runs went and what the owner did
+    with them, in whole numbers per engine (machine/run_counts.py; not sent yet: its SENT). `db`: a plain sqlite3 connection to the events database."""
     tz = zone(timezone, getattr(local_tz(), 'key', 'UTC')) if timezone else local_tz()
     current = current or now()
     return {**activity.report(db, tz, current), 'load': load_speed.report(db, activity.local(current, tz).date().isoformat()),
-            'work': work_report.report(db, current)}
+            'work': work_report.report(db, current), **({'todo_runs': run_counts.report(db, tz, current)} if run_counts.SENT else {})}
 
 
 class SettingsActionsApp:

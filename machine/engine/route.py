@@ -1,0 +1,269 @@
+"""Which model a run uses, over which way, at which address and with which key: OpenClaw's own settings, read each time and
+never written. None: this model can't be reached from here. A Claude sign-in never can: that one only goes through the
+owner's own `claude` program. OpenClaw's own ChatGPT sign-in isn't used either; the owner's sign-in to this app is.
+
+Adding a provider that speaks a way the engine knows (engine/src/providers/mod.rs, WAYS) is one row in PROVIDERS. One with
+a way of its own is a file there first. Either way its work stays with OpenClaw until CHECKED says when it was tried for real."""
+from __future__ import annotations
+
+import contextlib
+import dataclasses
+import importlib
+import ipaddress
+import json
+import logging
+import re
+import urllib.parse
+from pathlib import Path
+
+import chat_model
+import model_fallback
+from machine.credentials import openclaw_side
+from machine.engine import thinking
+
+LOG = logging.getLogger('personal-assistant')
+WINDOW = 200_000  # tokens, for a model whose provider entry names none (OpenClaw's own default)
+AT_HOME = 32_768  # the same for Ollama: it takes this much memory for it at once
+PROVIDERS = {  # OpenClaw's name for it: (way, address, the variables OpenClaw takes its key from)
+    'openai': ('responses', 'https://api.openai.com/v1', ('OPENAI_API_KEY',)),
+    'anthropic': ('messages', 'https://api.anthropic.com/v1', ('ANTHROPIC_API_KEY',)),
+    'google': ('gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', ('GEMINI_API_KEY', 'GOOGLE_API_KEY')),
+    'mistral': ('mistral', 'https://api.mistral.ai/v1', ('MISTRAL_API_KEY',)),
+    'openrouter': ('openrouter', 'https://openrouter.ai/api/v1', ('OPENROUTER_API_KEY',)),
+    'ollama': ('ollama', 'http://127.0.0.1:11434', ()),
+}
+WAYS = {'openai-responses': 'responses', 'azure-openai-responses': 'responses', 'openai-completions': 'completions',
+        'anthropic-messages': 'messages', 'ollama': 'ollama'}  # `api` in a provider entry of openclaw.json
+CHECKED = {  # what may run here, with the day and the outcome of its last check with real calls; all else stays with OpenClaw
+    # A provider, or `<provider> <how its model's name begins>`; `<provider> search` and `<provider> sound` for those
+    # Not `openai`: Azure passed, but OpenAI's own address has had no real call. evals/own-loop/check_provider.py does one, for all three
+    'included': '2026-12-22: ten calls on our own test Machine: plain, tools, two at once, a stop, a long stream, the cache',
+    'azure': '2026-12-22: GPT-6 Luna and GPT-6.1 Terra, two tools at once and thoughts given back; through our own gateway to Azure',
+    'anthropic': '2026-12-22: Haiku 5.5 on everything, Opus 5.6 on tools and thoughts, Opus 5.5 on the cache, Haiku 4.5 on tools',
+    'anthropic search': '2026-12-22: one look on the web with Haiku 5.5',
+    'azure search': '2026-12-22: one look on the web with GPT-6 Luna, through our own gateway to Azure',
+    'azure sound': '2026-12-22: five made-up clips in English and Dutch with gpt-transcribe, through our own gateway to Azure',
+    'google gemini-3.8-flash': '2026-12-22, a free key: two tools at once, a stop, a shape, a picture, a wrong key, and a run moved from GPT and back',
+    'google gemini-3.5-flash-lite': '2026-12-22, a free key: two tools at once and their results given back',
+    'google gemini-4-hydrogen': '2026-12-22, a free key: two tools at once and their results given back',
+    'google gemini-4-helium': '2026-12-22, a free key: two tools at once and their results given back; once busy or silent for minutes',
+    'openrouter nvidia/nemotron-3-ultra': '2026-12-22, a free key: two tools at once, a stop, a shape, a wrong key, and a run moved from GPT and back',
+}
+AZURE = ('.openai.azure.com', '.services.ai.azure.com')
+SAME_ACCOUNT = {'auth_failed', 'usage_limited', 'not_eligible'}  # another model of the same provider fails on it too
+
+
+@dataclasses.dataclass(frozen=True)
+class Route:
+    base_url: str
+    key: str = dataclasses.field(repr=False)
+    model: str = ''
+    provider: str = ''
+    window: int = WINDOW
+    effort: str | None = None  # how much it thinks: thinking.py
+    api: str = 'responses'  # which way of engine/src/providers
+    headers: dict = dataclasses.field(default_factory=dict, repr=False)  # more of them, or the key where a provider wants it elsewhere
+    client: str = dataclasses.field(default='', repr=False)  # of the ChatGPT sign-in this token is from
+
+    def kind(self):
+        """Its name in CHECKED; '' for an address of the owner's own."""
+        if self.api == 'chatgpt':
+            return 'chatgpt'  # the owner's plan: not what an OpenAI key gets
+        if self.api == 'responses' and self.provider == 'included':
+            return 'included'
+        if self.api == 'responses' and (urllib.parse.urlsplit(self.base_url).hostname or '').endswith(AZURE):
+            return 'azure'
+        return self.provider if (self.api, self.base_url) == PROVIDERS.get(self.provider, ())[:2] else ''
+
+    def checked(self):
+        """Whether it may run here: its provider was checked, or, where one address has the models of many, this family of them."""
+        kind = self.kind()
+        return kind in CHECKED or bool(kind) and any(name.startswith(kind + ' ') and f'{kind} {self.model}'.startswith(name) for name in CHECKED)
+
+    def searches(self):
+        """Whether it may look on the web itself, for a start that says `search`."""
+        return self.kind() + ' search' in CHECKED
+
+    def for_work(self, work):
+        """This route with what its calls are for, one of the fixed words the cloud counts (docs: openclaw-plugin/purpose.ts), on
+        Included AI only: no other provider hears it."""
+        if self.kind() != 'included' or not re.fullmatch('[a-z_]{1,30}', str(work or '')):
+            return self
+        return dataclasses.replace(self, headers={**self.headers, 'X-Machine-Purpose': work})
+
+    def told(self):
+        """As the engine gets it. The key goes over the pipe only."""
+        return {'api': self.api, 'base_url': self.base_url, 'key': self.key, 'headers': self.headers, 'model': self.model, 'window': self.window, 'effort': self.effort}
+
+
+def settings(config):
+    path = Path((config or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser()
+    try:
+        found = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def environment(config, found):
+    """Where OpenClaw's own documentation puts keys as variables, the first one that has a name counts: the .env file in its
+    folder, then `env` in openclaw.json. What only its service was started with can't be seen from here."""
+    known = {}
+    for name in ('vars', None):
+        block = (found.get('env') or {}).get(name) if name else found.get('env')
+        known.update({k: v for k, v in (block or {}).items() if isinstance(v, str)} if isinstance(block, dict) else {})
+    with contextlib.suppress(OSError, ValueError):
+        for line in (openclaw_side.state_dir(config) / '.env').read_text(encoding='utf-8').splitlines():
+            name, is_one, value = line.strip().removeprefix('export ').partition('=')
+            value = value.strip()
+            if is_one and name.strip().isidentifier():
+                known[name.strip()] = value[1:-1] if len(value) > 1 and value[0] == value[-1] and value[0] in '"\'' else value.split(' #')[0].strip()
+    return known
+
+
+def secret(config, found, key):
+    """A key written in openclaw.json, in the file it points to, or in a variable of environment(). Anything else (a program): ''."""
+    if isinstance(key, dict) and key.get('source') == 'file':
+        store = ((found.get('secrets') or {}).get('providers') or {}).get(key.get('provider')) or {}
+        if store.get('source') != 'file' or store.get('mode') != 'singleValue':
+            return ''
+        try:
+            return Path(store['path']).expanduser().read_text(encoding='utf-8').strip()
+        except (OSError, KeyError):
+            return ''
+    if isinstance(key, dict):
+        return environment(config, found).get(key.get('id'), '') if key.get('source') == 'env' else ''
+    if not isinstance(key, str):
+        return ''
+    name = re.fullmatch(r'\$(?:\{(\w+)\}|(\w+))|([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)', key)  # the last: a bare name is a variable to OpenClaw too
+    return environment(config, found).get(name[1] or name[2] or name[3], '') if name else '' if '$' in key or key.startswith('secretref') else key
+
+
+def stored(config, found, provider, names):
+    """The owner's key for a provider OpenClaw knows itself: from its key store, or a variable when that has nothing for it.
+    '' with a sign-in there: then a key is never billed without the owner's choice."""
+    named = ((found.get('auth') or {}).get('profiles') or {}).values()
+    kinds = {str(p.get('mode')) for p in named if isinstance(p, dict) and p.get('provider') == provider}
+    kinds |= {kind for of, kind, _ in openclaw_side.profile_routes(config) if of == provider}
+    if not kinds:
+        known = environment(config, found)
+        return next((known[name] for name in names if known.get(name)), '')
+    if kinds != {'api_key'}:
+        return ''
+    try:
+        return next((k['key'] for k in openclaw_side.Side(config).read_api_keys() if k['provider'] == provider), '')
+    except openclaw_side.OpenClawError:
+        return ''
+
+
+def safe(address):
+    """An address a key and someone's mail may go to: encrypted, or on this computer or its own network."""
+    url = urllib.parse.urlsplit(str(address or ''))
+    if url.scheme != 'http':
+        return url.scheme == 'https' and bool(url.hostname)
+    try:
+        return ipaddress.ip_address(url.hostname or '').is_private
+    except ValueError:
+        return url.hostname == 'localhost'
+
+
+def own_entry(config, found, entry, provider, model, asked=None):
+    """The route of a provider that openclaw.json describes: Included AI, or one the owner added."""
+    listed = next((m for m in entry.get('models') or [] if isinstance(m, dict) and m.get('id') == model), {})
+    api = listed.get('api') or entry.get('api')
+    way, address = WAYS.get(api), entry.get('baseUrl')
+    if not way or not safe(address) or entry.get('request'):
+        return None
+    headers = {name: secret(config, found, value) for name, value in {**(entry.get('headers') or {}), **(listed.get('headers') or {})}.items()}
+    key = '' if entry.get('authHeader') is False else secret(config, found, entry.get('apiKey'))
+    if not all(headers.values()) or not (key or headers or way == 'ollama'):
+        return None
+    if key and api == 'azure-openai-responses':
+        headers, key = {'api-key': key, **headers}, ''
+    if key and way == 'messages' and entry.get('authHeader'):
+        headers, key = {'Authorization': 'Bearer ' + key, **headers}, ''
+    if way == 'completions':  # those we know better by their address
+        host = urllib.parse.urlsplit(address).hostname
+        way = next((known for known, url, _ in PROVIDERS.values() if urllib.parse.urlsplit(url).hostname == host), way)
+    window = listed.get('contextWindow') or (AT_HOME if way == 'ollama' else WINDOW)
+    return Route(address, key, model, provider, int(window), thinking.effort(config, provider, model, asked, way, listed), way, headers)
+
+
+def signed_in(config, model, background, refused=None, asked=None):
+    """The owner's ChatGPT plan with a token of their own sign-in to this app, thinking as much as in OpenClaw. None: not
+    signed in, not for this, or a level only OpenClaw can place (max, ultra: machine/chatgpt_plan.py leaves those there too)."""
+    effort = thinking.effort(config, 'openai', model, asked, 'chatgpt')
+    if effort in ('max', thinking.ELSEWHERE):
+        return None
+    try:
+        own = importlib.import_module('machine.credentials.own_chatgpt')
+    except ImportError:
+        return None
+    try:
+        token, client = own.access(config, background, refused=refused)
+    except own.Refused:
+        return None
+    return Route(PROVIDERS['openai'][1], token, model, 'openai', effort=effort, api='chatgpt', client=client)
+
+
+def route(config, provider=None, model=None, background=True, asked=None):
+    """The way there for a run: way_to(), when it was checked with real calls and knows the thinking level. None: OpenClaw does it."""
+    found = way_to(config, provider, model, background, asked)
+    return found if found and found.checked() and found.effort != thinking.ELSEWHERE else None
+
+
+def way_to(config, provider=None, model=None, background=True, asked=None):
+    """Any way there that the owner's settings have, checked or not (the model list shows them all). `background`: The Machine's
+    own work, for which a ChatGPT plan needs the owner's second yes. `asked`: the thinking level this start asks for."""
+    found = settings(config)
+    if not (provider and model):
+        main = ((found.get('agents') or {}).get('defaults') or {}).get('model') or ''
+        provider, _, model = str(main.get('primary') or '' if isinstance(main, dict) else main).partition('/')
+    model = str(model or '').split('@', 1)[0]  # what follows names a sign-in of OpenClaw's
+    ref = f'{provider}/{model}'
+    if not provider or not model or chat_model.claude_code(config, ref):
+        return None
+    entry = ((found.get('models') or {}).get('providers') or {}).get(provider)
+    if isinstance(entry, dict) and entry.get('baseUrl'):
+        return own_entry(config, found, entry, provider, model, asked)
+    if provider == 'ollama' or provider not in PROVIDERS:
+        return None
+    own = signed_in(config, model, background, asked=asked) if provider == 'openai' else None
+    way, address, names = PROVIDERS[provider]
+    key = '' if own else stored(config, found, provider, names)
+    return own or (Route(address, key, model, provider, effort=thinking.effort(config, provider, model, asked, way), api=way) if key else None)
+
+
+def more_there(config, background=True):
+    """Whether OpenClaw has a fallback model that doesn't run here: then a run that ended here because its model gave no
+    answer is better tried again there."""
+    main, refs = model_fallback.configured(config)
+    refs = model_fallback.separate(main, refs, config) if background else refs
+    return any(route(config, *ref.split('/', 1), background) is None for ref in refs)
+
+
+def after(config, tried, error, background=True, asked=None):
+    """How a run goes on after its model gave no answer (the engine's `route` line): a fresh token for the same model, else
+    the owner's next fallback model. None: it ends here. tried: the routes it had, the failed one last. In the background
+    only what is billed apart from the main model, as today (model_fallback.separate): never a costlier model."""
+    failed = tried[-1]
+    if failed.api == 'chatgpt':
+        if error == 'auth_failed' and sum(way.api == 'chatgpt' and way.model == failed.model for way in tried) == 1:
+            fresh = signed_in(config, failed.model, background, refused=failed.key, asked=asked)
+            if fresh:
+                return fresh
+        if error == 'not_eligible':
+            importlib.import_module('machine.credentials.own_chatgpt').not_eligible(config, failed.client)
+    main, refs = model_fallback.configured(config)
+    if background:
+        refs = model_fallback.separate(main, refs, config)
+    had = {(way.provider, way.model) for way in tried}
+    for ref in refs:
+        provider, _, model = ref.partition('/')
+        if (provider, model) in had or (error in SAME_ACCOUNT and provider == failed.provider):
+            continue
+        way = route(config, provider, model, background, asked)
+        if way:
+            LOG.info('engine goes on with another model after=%s', error)
+            return way
+    return None

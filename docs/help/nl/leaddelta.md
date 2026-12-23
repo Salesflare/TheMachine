@@ -1,42 +1,42 @@
 ---
 title: LeadDelta
 area: connections
-summary: E-mailadressen, telefoonnummers en functies van je LinkedIn-connecties, gekoppeld aan mensen die je al kent. De integratie leest alleen.
+summary: E-mailadressen, telefoonnummers en functies van je LinkedIn-connecties, toegevoegd aan mensen die je al kent. Alleen-lezen.
 covers: connector:leaddelta
-code: connectors/leaddelta.py, machine/people/leaddelta.py, onboarding.py
+code: connectors/leaddelta.py, leaddelta_people.py, onboarding.py
 site: Connect, More sources, Remove
-translated: cafb583f1093a78b
+translated: 035b7772da8d22e2
 ---
-## Wat wordt gelezen
+## Wat het leest
 
-Je LinkedIn-connecties zoals LeadDelta ze bijhoudt: naam, e-mailadressen, telefoonnummer, functietitel, bedrijf en locatie. De hele lijst wordt ongeveer één keer per dag gelezen.
+Je LinkedIn-connecties zoals LeadDelta ze bewaart: naam, e-mailadressen, telefoonnummer, functietitel, bedrijf en locatie. Ongeveer één keer per dag leest het de hele lijst.
 
-Gegevens worden toegevoegd aan mensen die al in je [Graph](graph.md) staan. Er worden nooit nieuwe mensen toegevoegd. Een match wordt eerst op e-mailadres gemaakt, of op naam als die naam maar bij één persoon in je Graph en één connectie voorkomt. Bij een match worden de functietitel, het bedrijf, de locatie, het telefoonnummer en de e-mailadressen toegevoegd. Zo wordt een later e-mailbericht van die persoon vanaf het eerste bericht aan de juiste persoon gekoppeld.
+Het voegt gegevens toe aan mensen die al in je [Graph](graph.md) staan en voegt nooit nieuwe mensen toe. Eerst wordt er gekoppeld op e-mailadres. Als dat niet kan, wordt er op naam gekoppeld als die naam maar bij één persoon in je Graph en één connectie voorkomt. Bij een match worden de functietitel, het bedrijf, de locatie, het telefoonnummer en de e-mailadressen toegevoegd. Zo wordt een later e-mailbericht van die persoon vanaf het eerste bericht aan de juiste persoon gekoppeld.
 
-Als iemands functietitel of bedrijf verandert, wordt dat één keer op de pagina van die persoon vermeld, net zoals LinkedIn dat bij connecties doet. Er worden geen berichten geïmporteerd en er worden geen to-do's aangemaakt.
+Als iemands functietitel of bedrijf verandert, staat dat één keer op de pagina van die persoon, op dezelfde regel die LinkedIn-connecties schrijven. Het haalt geen berichten op en maakt geen to-do's aan.
 
-## Wat het kan doen
+## Wat je ermee kunt doen
 
-Niets in LeadDelta. De integratie leest alleen en wijzigt, tagt of verwijdert nooit een contact.
+Niets in LeadDelta. Het leest alleen en wijzigt, tagt of verwijdert nooit een contact.
 
 ## Waar het om vraagt
 
-Een API-sleutel van LeadDelta, beschikbaar bij betaalde abonnementen. LeadDelta biedt apps geen login, alleen deze sleutel. Met de sleutel kun je ook je LeadDelta-gegevens wijzigen, dus The Machine vraagt er alleen je contactenlijst mee op.
+Een API-sleutel van LeadDelta, beschikbaar bij de betaalde abonnementen. LeadDelta heeft geen login voor apps, alleen deze sleutel. Met de sleutel kun je ook je LeadDelta-gegevens wijzigen. Daarom vraagt The Machine alleen om je lijst met contacten. Hij vraagt nooit om iets anders.
 
 ## Koppelen
 
-1. Ga in LeadDelta naar **Integrations**, **API Key**, **Generate API Key**. Kopieer de sleutel.
-2. Ga in het dashboard naar **Koppelingen**, **Klanten**, LeadDelta. Of ga op een gehoste Machine naar de installatiepagina op app.themachine.computer/setup en kies **Meer bronnen**, LeadDelta. Op je eigen computer vraagt `assistant connect leaddelta` er ook om.
+1. Ga in LeadDelta naar **Integraties**, **API-sleutel** en **API-sleutel genereren**. Kopieer de sleutel.
+2. Ga in het dashboard naar **Koppelingen**, **Klanten** en LeadDelta. Of ga op een gehoste Machine naar de installatiepagina op app.themachine.computer/setup en kies **Meer bronnen** en LeadDelta. Op je eigen computer vraagt `assistant connect leaddelta` er ook om.
 3. Plak de sleutel en druk op **Koppelen**.
 
-De sleutel wordt meteen gecontroleerd. Als LeadDelta de sleutel later weigert, vraagt LeadDelta bij **Koppelingen** om een nieuwe sleutel.
+De sleutel wordt meteen gecontroleerd. Als LeadDelta de sleutel later weigert, vraagt LeadDelta onder **Koppelingen** om een nieuwe sleutel.
 
 ## Verwijderen
 
 - Ga in het dashboard naar **Koppelingen**, open LeadDelta en kies **Details** en daarna **Ontkoppelen**. Wat al is toegevoegd, blijft staan.
-- Op een gehoste Machine kun je ook **Verwijderen** ernaast kiezen op de installatiepagina.
-- Als je bij een persoon **Delete permanently** kiest, worden ook de gegevens verwijderd die LeadDelta over die persoon had. Die gegevens worden bij de volgende keer lezen niet opnieuw toegevoegd.
+- Op een gehoste Machine kun je ook op de installatiepagina op **Verwijderen** ernaast drukken.
+- Als je bij een persoon **Permanent verwijderen** kiest, worden ook de gegevens verwijderd die LeadDelta over die persoon had. Bij de volgende keer dat de lijst wordt gelezen, worden ze niet opnieuw toegevoegd.
 
 ## De sleutel intrekken in LeadDelta
 
-Ga in LeadDelta naar **Integrations**, **API Key** en maak een nieuwe sleutel of verwijder de bestaande.
+Ga in LeadDelta naar **Integraties** en **API-sleutel**. Maak daarna een nieuwe sleutel of verwijder de sleutel.

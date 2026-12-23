@@ -1,29 +1,29 @@
 ---
-title: Remitentes que imitan a otros
+title: Remitentes que se hacen pasar por otros
 area: security
 summary: Los correos de una dirección que imita a alguien con quien tratas se señalan en la tarea correspondiente, y los borradores nunca se envían a esa dirección.
 covers: lookalike-senders
-code: machine/people/lookalike.py, dashboard/todos-cards.js
+code: lookalike.py, dashboard/todos-cards.js
 order: 5
 keywords: phishing, fake address, spoof, scam, impersonation, lookalike domain, fraud
-translated: ba66ff211a6befc6
+translated: 15a6a5dafcfa807b
 ---
 ## Qué detecta
 
-Algunas estafas llegan desde una dirección que se parece a otra que conoces: `examp1e.com` en vez de `example.com`, `example-billing.com`, con una letra cambiada o con dos letras intercambiadas. The Machine compara el dominio de cada remitente con los de las personas y organizaciones con las que ya tratas.
+Algunas estafas llegan desde una dirección que se parece a otra que conoces: `examp1e.com` en lugar de `example.com`, `example-billing.com`, con una letra distinta o con dos letras intercambiadas. The Machine compara el dominio de cada remitente con los de las personas con quienes ya tratas.
 
-De dos direcciones parecidas, la que tú ya has usado para escribir, con la que te has reunido o que has configurado es la auténtica, aunque la otra haya escrito primero. Si ninguna destaca de ese modo, la más reciente se considera la que imita a la otra.
+Cuando dos direcciones se parecen, la auténtica es aquella a la que ya le has escrito, a cuyo remitente has conocido o que has configurado tú, aunque la otra haya escrito primero. Si ninguna destaca por esos motivos, la más reciente se considera la imitación.
 
-El mismo nombre con otra terminación, como `example.nl` junto a `example.com`, corresponde a la misma organización, no a un remitente que imita a otro. El correo gratuito, como gmail.com, no se tiene en cuenta.
+El mismo nombre con otra terminación, como `example.nl` y `example.com`, corresponde a la misma organización, no a una imitación. Las cuentas de correo gratuitas, como gmail.com, nunca cuentan.
 
 ## En una tarea
 
-La tarea sobre un mensaje de este tipo lo indica claramente, por ejemplo: «Este no es Alex. El mensaje viene de examp1e.com, no de example.com». El remitente aparece solo como dirección, sin foto ni enlace a la persona a la que imita.
+Una tarea sobre un mensaje de este tipo lo indica claramente, por ejemplo: «No es Alex. El mensaje viene de examp1e.com, no de example.com». El remitente aparece solo como dirección, sin foto ni enlace a la persona a la que imita.
 
 ## Lo que The Machine no hará
 
-- Nunca asigna un rol en tu Graph a un remitente que imita a otro ni convierte su dominio en la organización de un proyecto.
-- Nunca los combina con la persona a la que imitan, ni siquiera si escriben en la misma conversación con el mismo nombre, y nunca los sugiere en **¿Misma persona?**.
-- Las respuestas que prepara se envían a la dirección registrada, no a la que imita a otra.
+- Nunca asigna un rol al remitente que imita a otra persona en tu Graph, ni convierte su dominio en la organización de un proyecto.
+- Nunca lo fusiona con la persona a la que imita, ni siquiera si escribe en la misma conversación con el mismo nombre, y nunca te lo sugiere en **¿Misma persona?**.
+- Si prepara una respuesta, la envía a la dirección registrada, no a la de quien imita a otra persona.
 
-Tu decisión siempre prevalece: puedes asignarles un rol, combinarlos o escribir a cualquier dirección.
+Tu decisión siempre prevalece: puedes asignarle un rol, fusionarlo o escribir a cualquier dirección.
