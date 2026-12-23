@@ -78,7 +78,7 @@ class Search(Case):
             self.settings(found, env)
             said = owner_settings.of({}, way)
             self.assertEqual(said.search, by, (found, env, way))
-            self.assertEqual(said.off('web_search'), not by or way is CHATGPT and by == 'model')  # not checked with real calls: it stays there
+            self.assertEqual(said.off('web_search'), not by)
         self.settings({})
         with mock.patch.dict(route.CHECKED):
             del route.CHECKED['openai search']
