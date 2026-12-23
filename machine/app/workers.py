@@ -517,13 +517,13 @@ class WorkersApp:
 
     def recall_worker(self):
         """What our own engine's memory_search finds, kept current in small steps (machine/search/recall_index.py), so no run
-        waits for it: each minute, sooner while more waits. Nothing while `own_loop` is off. Vectors wait for all that holds
+        waits for it: each minute, sooner while more waits. Nothing while `own_loop` and `review_notes` are off. Vectors wait for all that holds
         history back, and five minutes when the embedding server doesn't answer: words are found meanwhile."""
         wait, rest = 5, 0
         while not self.stop.wait(wait):
             wait = 60
             try:
-                if not feature_flags.on(self.config, 'own_loop'):
+                if not (feature_flags.on(self.config, 'own_loop') or feature_flags.on(self.config, 'review_notes')):
                     continue
                 from machine.engine.tools import memory  # only with the flag: an app that has it off loads none of it
                 from machine.search import recall_index
