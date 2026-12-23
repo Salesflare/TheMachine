@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 from zoneinfo import ZoneInfo
 import machine.main as machine_main
+from machine.app.sync import FIRST_ACTIVITY
 
 import retention  # noqa: E402
 
@@ -85,6 +86,14 @@ class Database(unittest.TestCase):
         with self.connect() as db:
             db.execute("INSERT INTO sync_daily(day,account_id) VALUES(?,'z')", (ago(40)[:10],))
         self.assertEqual(found(), ago(40)[:10])
+        self.suggestion_columns()
+        self.preparation('old', 'completed', 'job-old', ago(50), ago(50), [])
+        self.assertEqual(found(), ago(50))
+        with self.connect() as db:
+            db.execute("INSERT INTO analyses(id,started_at,items,status) VALUES('first',?,'[]','complete')", (ago(60),))
+            plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + FIRST_ACTIVITY)]
+        self.assertEqual(found(), ago(60))
+        self.assertEqual([p for p in plan if p.startswith(('SCAN', 'SEARCH')) and 'INDEX' not in p and 'synced' not in p and 'subquery' not in p.lower()], [], plan)
 
     def preparation(self, suggestion, status, job, started, finished, calls_at):
         with self.connect() as db:

@@ -548,12 +548,13 @@ def read_has_more(service, state, own, result=None):
 
 
 # This Machine's first own activity. Of sync_activity, which grows with every check, the first of each account by its
-# index: the earliest of all read the whole index, at each start.
+# index: the earliest of all read the whole index, at each start. `+…>''` names the indexes analyses_newest and
+# suggestions_first (machine/store/core.py), as no other query does: theirs keep their plan.
 FIRST_ACTIVITY = """
     WITH RECURSIVE synced(account) AS (
         SELECT MIN(account_id) FROM sync_activity
         UNION ALL SELECT (SELECT MIN(account_id) FROM sync_activity WHERE account_id>synced.account) FROM synced WHERE synced.account IS NOT NULL)
-    SELECT MIN(t) FROM (SELECT MIN(started_at) t FROM analyses UNION ALL SELECT MIN(created_at) FROM suggestions
+    SELECT MIN(t) FROM (SELECT MIN(started_at) t FROM analyses WHERE +started_at>'' UNION ALL SELECT MIN(created_at) FROM suggestions WHERE +created_at>''
         UNION ALL SELECT (SELECT MIN(at) FROM sync_activity WHERE account_id=synced.account) FROM synced
         UNION ALL SELECT MIN(day) FROM sync_daily)"""
 

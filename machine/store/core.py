@@ -719,7 +719,8 @@ class StoreCore:
             # Each status poll and each round of the review worker asks for the last or the running reviews. status comes after
             # the review's list of messages, so without these a look read every review ever made, whole.
             db.execute('CREATE INDEX IF NOT EXISTS analyses_status ON analyses(status,finished_at)')
-            db.execute("CREATE INDEX IF NOT EXISTS analyses_newest ON analyses(started_at) WHERE +started_at>''")  # views.NEWEST_REVIEWS
+            db.execute("CREATE INDEX IF NOT EXISTS analyses_newest ON analyses(started_at) WHERE +started_at>''")  # views.NEWEST_REVIEWS, sync.FIRST_ACTIVITY
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_first ON suggestions(created_at) WHERE +created_at>''")  # sync.FIRST_ACTIVITY
             db.execute('CREATE INDEX IF NOT EXISTS review_runs_status ON review_runs(status,finished_at)')
             # Status asks each connection for its last failed read and its failures today. Most never fail, so without
             # this each ask walked all that connection's reads (hundreds of thousands for the phone feed) and found none.
