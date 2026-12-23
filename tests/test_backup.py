@@ -321,6 +321,16 @@ class Restore(Machine):
         done = self.restore(key, snapshot=first[:8])
         self.assertEqual((done['applied']['people'], done['applied']['facts'], done['applied']['events']), (1, 1, 1))
 
+    def test_the_journal_finds_deleted_messages_by_their_index(self):
+        """It runs every ten minutes: without the index each one read every message there is."""
+        asked = []
+        with self.store.connect() as db:
+            db.set_trace_callback(asked.append)
+            backup.journal(db, NOW)
+            db.set_trace_callback(None)
+            plans = [' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql)) for sql in asked if 'FROM events' in sql]
+        self.assertTrue(plans and all('COVERING INDEX events_deleted' in plan for plan in plans), plans)
+
     def test_the_journal_holds_no_content(self):
         self.after_the_snapshot()
         with self.store.connect() as db:
