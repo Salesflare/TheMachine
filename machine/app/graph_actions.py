@@ -33,7 +33,7 @@ from machine.graph import show as graph_show
 from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
-from machine import mail_senders
+from machine import mail_senders, speed_days
 import note_history
 from machine.people import person_summary
 import signal_store
@@ -108,12 +108,16 @@ def _plain(value):
     return sorted(value, key=str) if isinstance(value, (set, frozenset)) else str(value)
 
 
+def build_ms(summary):
+    """A build's whole time, setup and publish included; 0 for one that was skipped."""
+    return round(sum(((summary or {}).get('passes_ms') or {}).values())) or (summary or {}).get('took_ms') or 0
+
+
 def slow_build_line(summary, slow_ms=GRAPH_SLOW_MS, why=''):
     """The log line for a slow build: its whole time (setup and publish included) and each part's, slowest first; None
     for a build that wasn't slow (most of them), so the log only says something when there is something to look at.
     why: what started it (graph_worker), one word."""
-    parts = (summary or {}).get('passes_ms') or {}
-    total = round(sum(parts.values())) or (summary or {}).get('took_ms') or 0
+    parts, total = (summary or {}).get('passes_ms') or {}, build_ms(summary)
     if total < slow_ms:
         return None
     slowest = sorted(parts.items(), key=lambda p: -p[1])
@@ -1032,8 +1036,10 @@ class GraphActionsApp:
                 # A build that keeps meeting edits tries again in a few seconds instead of holding the write lock for a
                 # whole build (every request that writes waited); only after half an hour without one does it hold it.
                 # A timed rebuild with nothing changed since the last one is skipped (keep); an edit's (dirty) never is
-                line = slow_build_line(self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True,
-                                                        keep=not dirty and not gbrain), why=why)
+                summary = self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True, keep=not dirty and not gbrain)
+                if build_ms(summary):
+                    speed_days.note('graph', build_ms(summary) / 1000)
+                line = slow_build_line(summary, why=why)
                 if line:
                     LOG.info(line)
                 if gbrain:

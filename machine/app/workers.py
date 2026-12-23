@@ -41,7 +41,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, feature_flags, peak_work, update_watch
+from machine import backup_watch, feature_flags, peak_work, speed_days, update_watch
 import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -821,6 +821,7 @@ class WorkersApp:
             self.store.close_done_linear()  # an issue Linear shows done
             self.task_sync_step()  # the owner's tasks in a task app that matter now, and what they did there (machine/app/task_sync.py)
             self.store.close_looks_done()
+            speed_days.keep(self.store.connect)  # how fast its own work went, for the health report
 
     def thread_snooze_step(self,gmail=None):
         """Archive a replied thread under a label, then return it to the inbox when due."""

@@ -8,7 +8,7 @@ import threading
 import time
 import weakref
 
-from machine import peak_work
+from machine import peak_work, speed_days
 from machine.config import LOG
 from message_seal import Connection
 
@@ -228,6 +228,7 @@ class StepCpu:
         elif stamp - self.since >= STEP_CPU_SECONDS:
             total = cpu - self.cpu
             parts = sorted(((k, v) for k, v in self.parts.items() if v >= 0.05), key=lambda p: -p[1])
+            speed_days.note('cpu', total)
             LOG.info('worker cpu worker=%s seconds=%.0f rounds=%d cpu=%.1fs parts=%s', self.worker, stamp - self.since, self.rounds, total,
                      ','.join(f'{k}:{v:.1f}' for k, v in [*parts, ('other', max(0.0, total - sum(self.parts.values())))]))
             self.parts, self.rounds, self.since, self.cpu = {}, 0, stamp, cpu

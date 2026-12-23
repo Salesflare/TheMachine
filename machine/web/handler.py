@@ -33,7 +33,7 @@ from machine.graph import updates as graph_updates
 import i18n
 import locale_prefs
 from machine.setup import login_import
-from machine import own_addresses
+from machine import own_addresses, speed_days
 import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
@@ -265,6 +265,7 @@ def make_handler(app):
             if total < SLOW_REQUEST_SECONDS:
                 return
             path = urllib.parse.urlsplit(getattr(self, 'path', '') or '').path[:80]
+            speed_days.note('slow_list' if path.rstrip('/').endswith('/api/status') else 'slow_other', total)
             phases = ''.join(f' {name}={seconds:.1f}s' for name, seconds in timing.get('phases', {}).items())
             LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs db_wait=%.1fs db_held=%.1fs%s db_connections=%d',
                         self.command, path, self.action_name or '-', total, time.thread_time() - timing['cpu'], timing['db_wait'], timing['db_held'],
