@@ -39,7 +39,7 @@ class Keys(join_keys.Keys):
 
     def __init__(self, found, config, owner):
         super().__init__(config, owner, graph.plain_name, graph.account_side, graph.FREEMAIL)
-        self.found = found
+        self.found, self.signals = found, Earliest(found)
 
     def together(self):
         """The same full name on two identities in one message, then in one conversation (join_keys.Keys.together)."""
@@ -56,7 +56,7 @@ class Keys(join_keys.Keys):
                 for at_once in self.found.named_together(full, group, thread):
                     first, *others = sorted(at_once, key=join_keys.email_first)
                     pairs |= {(thread, join_keys.email_first(first), join_keys.email_first(o)) for o in others}
-        for thread, (_, one), (_, other) in sorted(pairs):
+        for thread, (*_, one), (*_, other) in sorted(pairs):
             yield one, other, 'thread' if thread else 'message'
 
     def on_one_message(self, work, chat):
@@ -71,6 +71,18 @@ class Keys(join_keys.Keys):
         for e in events:
             for identifier, _ in self.found.on(e):
                 yield identifier, e
+
+
+class Earliest:
+    """Keys.signals, for the permanent ids (machine/store/entities.py): of an identifier's messages, the first."""
+
+    def __init__(self, found):
+        self.found = found
+
+    def get(self, identifier):
+        n = self.found.number(identifier)
+        row = n is not None and self.found.db.execute(f'SELECT min(event_id) FROM graph_on WHERE n=? AND bits&{COUNTS}', (n,)).fetchone()
+        return row and row[0] is not None and (row[0],) or None
 
 
 class Gathered:
@@ -534,12 +546,14 @@ def owner_of(db, config, found):
     return owner
 
 
-def made_with(db, owner, rules, apps):
+def made_with(db, owner, rules, it):
     """What besides the messages decides the lists' rows, as one digest: who the owner is, who never counts (deleted for
-    good, rooms, warm-up traffic), whom the owner's word keeps, and the apps whose chats come from the phone. Another one: the lists are made again."""
+    good, rooms, warm-up traffic), whom the owner's word keeps, the apps whose chats come from the phone, and the
+    owner's accounts (own_addresses.Evidence). Another one: the lists are made again."""
     gone = [list(r) for r in db.execute('SELECT * FROM forgotten_people').fetchall()] if graph._table(db, 'forgotten_people') else []
     said = [sorted((k, sorted(map(str, v)) if isinstance(v, (set, frozenset)) else str(v)) for k, v in vars(owner).items() if isinstance(v, (set, frozenset, str, tuple))),
-            sorted(map(str, rules.kept)), sorted(rules.warmup), sorted(rules.rooms), sorted(rules.people_kept), sorted(map(str, gone)), sorted(graph.self_records(db, owner)), sorted(apps)]
+            sorted(map(str, rules.kept)), sorted(rules.warmup), sorted(rules.rooms), sorted(rules.people_kept), sorted(map(str, gone)), sorted(graph.self_records(db, owner)), sorted(it.apps),
+            sorted((str(i), str(a.get('email')), str(a.get('service'))) for i, a in it.evidence.accounts.items()), sorted(map(str, it.evidence.mine))]
     return hashlib.blake2b(json.dumps(said).encode(), digest_size=16).hexdigest()
 
 
@@ -551,7 +565,8 @@ def catch_up(db, config, now):
     for _ in range(4):  # the messages say whose addresses are the owner's, and that decides how messages count
         owner = owner_of(db, config, lists.own_evidence(db, config, lists.Who(db)))
         rules, state = Rules(db, owner), lists.state(db)
-        it, wanted = lists.Lists(db, owner, rules, config, current), made_with(db, owner, rules, it.apps)
+        it = lists.Lists(db, owner, rules, config, current)
+        wanted = made_with(db, owner, rules, it)
         if state.get('with') != wanted:
             if state:
                 lists.empty(db)

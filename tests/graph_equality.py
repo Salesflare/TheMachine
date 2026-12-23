@@ -14,6 +14,7 @@ The stores (KIND):
   g: busy group mail, 4 to 12 people a message in ~200 groups, gated list mail, cc.
   p: many distinct pairs: eight people a message from a pool of 40000."""
 import datetime as dt
+import itertools
 import json
 import os
 import random
@@ -47,11 +48,34 @@ def fmt(i):
     return f'{name} <{address}>'
 
 
+def word(rnd, least=2, most=3):
+    return ''.join(rnd.choice('b br c ch d dr f fl g gr h j k kl l m n p pr r s sh st t tr v w z'.split()) + rnd.choice('a e i o u ai ea ie ou'.split())
+                   + rnd.choice(('', '', 'n', 'r', 'l', 's', 'm', 'nd', 'rt')) for _ in range(rnd.randint(least, most)))
+
+
+class Lifelike:
+    """Made-up people with as many different names and companies as a real mailbox has: a few first names are common, most rare."""
+
+    def __init__(self, people):
+        rnd = random.Random(1)
+        firsts, lasts = [word(rnd, 1, 2).title() for _ in range(1500)], [word(rnd).title() for _ in range(9000)]
+        companies = [f"{word(rnd)}{rnd.choice(('', '', '', '-labs', 'works'))}.example" for _ in range(max(50, people // 4))] + ['gmail.com', 'outlook.com']
+        often = list(itertools.accumulate(1 / (rank + 25) for rank in range(len(firsts))))  # the commonest one in a hundred people or so
+        self.people = []
+        for i in range(people):
+            first, last = rnd.choices(firsts, cum_weights=often)[0], rnd.choice(lasts)
+            company = companies[-1 - rnd.randrange(2)] if rnd.random() < 0.3 else companies[i // 4 % len(companies)]
+            local = rnd.choice((f'{first}.{last}', first, f'{first[0]}{last}', f'{first}{i}')).lower()
+            self.people.append((f'{first} {last}', f'{local}@{company}'))
+
+
 class Rows:
     """Synthetic rows of one kind, the same for the same seed."""
 
     def __init__(self, kind, seed=7):
-        self.kind, self.rnd, self.n = kind, random.Random(seed), 0
+        self.kind, self.rnd, self.n = kind.rstrip('0123456789'), random.Random(seed), 0
+        if self.kind == 'r':  # r20000: twenty thousand people
+            self.life = Lifelike(int(kind[1:] or 300))
 
     def mail(self, at, sender, to, cc='', labels=('INBOX',), thread=None, msgid=None, **extra):
         self.n += 1
@@ -71,6 +95,24 @@ class Rows:
         self.n += 1
         return {'account_id': account, 'source_id': f'{kind}{self.n}', 'kind': kind, 'occurred_at': at.isoformat(), 'title': f'{kind} {self.n}',
                 'body': '', 'deleted': False, 'metadata': metadata}
+
+    def lifelike(self, at):
+        """A person's mail, chats and meetings: a few people write a lot, thousands once."""
+        rnd, people = self.rnd, self.life.people
+        p = min(int(rnd.paretovariate(0.35)), 10 ** 9) % len(people)
+        (name, address), r = people[p], rnd.random()
+        mailed, thread = f'{name} <{address}>', f'r{p}-{rnd.randrange(30)}'
+        if r < 0.08 and p % 5 == 0:
+            return self.said('whatsapp.message', at, 'phone', chat_id=f'3247{p:07}@s.whatsapp.net', chat_name=name, from_me=rnd.random() < 0.4)
+        if r < 0.11 and p % 4 == 0:
+            return self.said('linkedin.message', at, 'li', conversation_id=f'c{p}', chat_name=name, from_me=rnd.random() < 0.3)
+        if r < 0.14:
+            return self.said('calendar.event', at, created=(at - dt.timedelta(days=3)).isoformat(), updated=(at - dt.timedelta(days=2)).isoformat(),
+                             attendees=[{'email': OWNER, 'self': True}, {'email': address, 'displayName': name}])
+        if r < 0.40:
+            return self.mail(at, f'Sam <{OWNER}>', mailed, labels=('SENT',), thread=thread)
+        others = ', '.join('%s <%s>' % people[(p + rnd.randrange(1, 12)) % len(people)] for _ in range(rnd.randrange(1, 4))) if r < 0.55 else ''
+        return self.mail(at, mailed, OWNER, cc=others, thread=thread)
 
     def everywhere(self, at):
         """One of a few people (so they meet again on other channels, under the same names), from any source."""
@@ -133,6 +175,8 @@ class Rows:
         rnd = self.rnd
         if self.kind == 'm':
             return self.everywhere(at)
+        if self.kind == 'r':
+            return self.lifelike(at)
         if self.kind == 'h':
             r, p = rnd.random(), int(rnd.paretovariate(1.1)) % 3000
             if r < 0.30:

@@ -37,9 +37,11 @@ def since(start):
 
 start, before = clock(), peak()
 if what == 'mails':
-    rows = g.Rows('h', seed=int(time.time()))
+    kind = (folder / 'kind').read_text().strip() if (folder / 'kind').exists() else 'h'
+    rows = g.Rows(kind, seed=int(time.time()))
     rows.n = 10 ** 9 + int(time.time()) % 10 ** 6 * 1000
-    g.put(store, {}, [rows.mail(rows.when(0, 1), g.fmt(int(rows.rnd.paretovariate(1.1)) % 3000), g.OWNER) for _ in range(int(sys.argv[3]))])
+    g.put(store, {}, [rows.row(rows.when(0, 1)) if kind != 'h' else rows.mail(rows.when(0, 1), g.fmt(int(rows.rnd.paretovariate(1.1)) % 3000), g.OWNER)
+                      for _ in range(int(sys.argv[3]))])
     sys.exit()
 with store.connect() as db:
     if what in ('fill', 'lists'):
