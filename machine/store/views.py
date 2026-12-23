@@ -1312,7 +1312,8 @@ class ViewsStore(ConversationStore):
         self.listed_cards(db, cards, closed, self._card_views)
         # one more is done: the oldest one past the list's length goes, as snapshot counts them
         ended = {c['id']: c.get('closed_at') for c in shown if c['id'] not in changed and c['status'] in todo_states.CLOSED} | closed
-        kept = self.done_shown(sorted(ended.items(), key=lambda c: (c[1] or ''), reverse=True), 100 if done is None else done)
+        latest = sorted(sorted(ended.items()), key=lambda c: c[1] or '', reverse=True)  # done_rows' order: two closed at once by id
+        kept = self.done_shown(latest, 100 if done is None else done)
         return [c for c in cards if c['id'] in current or c['id'] in kept], gone | (ended.keys() - kept.keys())
 
     @staticmethod

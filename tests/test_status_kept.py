@@ -374,14 +374,15 @@ class StatusKept(unittest.TestCase):
 
     def test_one_more_done_to_do_takes_the_place_of_the_oldest(self):
         _, cards = self.four_cards()
+        self.decide(cards[2], 'complete')
         old = (NOW - dt.timedelta(days=3)).isoformat()
         with self.store.connect() as db:
-            db.execute('UPDATE decisions SET created_at=? WHERE suggestion_id=?', (old, cards[3]))
+            db.execute('UPDATE decisions SET created_at=? WHERE suggestion_id IN (?,?)', (old, cards[2], cards[3]))  # both at once
         done = self.app.action
-        with patch.object(self, 'status', lambda: done('status', {'full': True, 'done': 1})):
+        with patch.object(self, 'status', lambda: done('status', {'full': True, 'done': 2})):
             self.status(); self.builds.clear()
             at_once, whole = self.pressed_while_a_build_runs((cards[0], lambda: self.decide(cards[0], 'complete')))
-        self.assertNotIn(cards[3], [c['id'] for c in at_once['suggestions']])
+        self.assertNotIn(max(cards[2:]), [c['id'] for c in at_once['suggestions']])
         self.assertEqual(at_once['suggestions'], whole['suggestions'])
 
     def test_a_to_do_that_is_gone_leaves_the_list_at_once(self):
