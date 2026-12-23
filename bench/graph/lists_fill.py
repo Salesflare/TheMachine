@@ -13,13 +13,13 @@ import stores  # noqa: E402
 
 folder = Path(sys.argv[1]).resolve()
 harness = stores.ready(folder)
-from machine.graph import apart, core as graph, identities, lists  # noqa: E402
+from machine.graph import fill, apart, core as graph, identities, lists  # noqa: E402
 import message_seal  # noqa: E402
 
 path = stores.database(folder)
 db = apart._connect(str(path), message_seal.load_key(path), True)
-lists.ensure(db)
-lists.empty(db)
+fill.ensure(db)
+fill.empty(db)
 start = time.process_time()
 owner = graph.Owner(harness.CONFIG, db)
 signals = graph._signals(db, (harness.NOW - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat())

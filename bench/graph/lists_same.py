@@ -20,7 +20,7 @@ import timeutil  # noqa: E402
 timeutil.pin(g.NOW)
 store, rows = g.make(folder / 'store', kind, n, seed=seed)
 from machine import own_addresses  # noqa: E402
-from machine.graph import core as graph, identities, lists  # noqa: E402
+from machine.graph import fill, core as graph, identities, lists  # noqa: E402
 from machine.graph.reading import Reader  # noqa: E402
 from machine.graph.units import units  # noqa: E402
 from machine.store import graph_history  # noqa: E402
@@ -121,7 +121,7 @@ def update(db, ids=None):
 
 
 with store.connect() as db:
-    lists.ensure(db)
+    fill.ensure(db)
     ids = [r[0] for r in db.execute('SELECT id FROM events')]
     start = time.perf_counter()
     for chunk in lists.chunks(ids, 700):

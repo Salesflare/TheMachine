@@ -474,10 +474,7 @@ class Gathered:
 
     def published(self, db):
         """In the publish: what the next build starts from."""
-        db.executemany('INSERT OR REPLACE INTO graph_root(n,root,node) VALUES(?,?,?)', [(n, *v) for n, v in self.roots.items() if self.had.get(n) != v])
-        db.executemany('DELETE FROM graph_root WHERE n=?', [(n,) for n in self.had if n not in self.roots])
-        self.it.add_pairs(self.pairs_moved)
-        db.execute('DELETE FROM graph_due')
+        self.it.published(self.roots, self.had, self.pairs_moved)
         lists.set_state(db, {**lists.state(db), 'published': published_mark(db)})
 
     def _rows(self, kept, live):

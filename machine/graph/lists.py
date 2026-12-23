@@ -1,4 +1,4 @@
-"""What a touched build reads instead of all messages (docs/graph-incremental.md): who is on each message, and their
+"""What a Graph build reads instead of all messages (docs/graph-incremental.md): who is on each message, and their
 contact added up in whole numbers, so a message that changes is taken off and put back exactly.
 
 graph_who     a person's or name's number, a keyed mark to find it by, and its text, sealed: the only place with text, and
@@ -11,11 +11,8 @@ graph_own     what the messages tell of the owner's own addresses (own_addresses
 graph_root    who an identifier was joined into at the last build, and the person it was published as (0: nobody)
 graph_due     messages the lists have as they are now and the Graph's rows not yet
 graph_says    what else a message says of a person or company: a CRM's name for it, an X handle
-graph_touched messages that came, changed or went since the lists were last brought up to date (triggers)
 
-graph_kept    whom and what the owner's word or work was on when the lists were last brought up to date, as marks
-graph_left    ranges of history not read yet (machine/graph/fill.py)
-
+What is still to be read, and when: machine/graph/fill.py.
 read_identities (machine/graph/identities.py) says who is on a message, for these lists and the full build alike."""
 import array
 import collections
@@ -80,21 +77,9 @@ TABLES = (
     'CREATE INDEX IF NOT EXISTS graph_own_name ON graph_own(what,name)',
     'CREATE TABLE IF NOT EXISTS graph_root(n INTEGER PRIMARY KEY,root INTEGER NOT NULL,node INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS graph_due(event_id INTEGER PRIMARY KEY)',
-    'CREATE TABLE IF NOT EXISTS graph_touched(event_id INTEGER PRIMARY KEY)',
-    'CREATE TABLE IF NOT EXISTS graph_kept(mark INTEGER PRIMARY KEY,event_id INTEGER)',
-    'CREATE TABLE IF NOT EXISTS graph_left(first INTEGER PRIMARY KEY,last INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS graph_lists(id INTEGER PRIMARY KEY CHECK(id=1),state TEXT NOT NULL)',
 )
-OF_MESSAGES = ('graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts', 'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root', 'graph_due', 'graph_kept')
-CHANGED = 'id,account_id,kind,occurred_at,title,metadata,deleted,history'
-TRIGGERS = (
-    'CREATE TRIGGER IF NOT EXISTS graph_touched_insert AFTER INSERT ON events BEGIN INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
-    f'CREATE TRIGGER IF NOT EXISTS graph_touched_update AFTER UPDATE OF {CHANGED} ON events BEGIN '
-    'INSERT OR IGNORE INTO graph_touched VALUES(old.id); INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
-    'CREATE TRIGGER IF NOT EXISTS graph_touched_delete AFTER DELETE ON events BEGIN INSERT OR IGNORE INTO graph_touched VALUES(old.id); END',
-    f"CREATE TRIGGER IF NOT EXISTS graph_touched_words AFTER UPDATE OF body ON events WHEN new.kind='{phone_chats.KIND}' BEGIN "
-    'INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
-)
+OF_MESSAGES = ('graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts', 'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root', 'graph_due')
 DAYS = ('units', 'live', 'owner', 'them', 'met', 'seen', 'live_owner', 'live_them', 'live_met', 'dated', 'signals', 'history')
 FLAGS = ('written', 'listed', 'list_id', 'headline', 'calls', 'signals', 'sender')
 
@@ -147,6 +132,19 @@ class Who:
                 text = self.sealer.open(who) if self.sealer else who
                 if text is not None:
                     self.texts[n], self.numbers[text] = text, n
+
+
+def wipe(db, numbers):
+    """These people's text goes; the number and its keyed mark stay."""
+    db.executemany('UPDATE graph_who SET who=NULL WHERE n=?', [(n,) for n in numbers])
+
+
+def drop_unused(db, names):
+    """Of these names' numbers, the ones no message has any more."""
+    asked = json.dumps(names)
+    used = {r[0] for sql in ('SELECT name FROM graph_on WHERE name', 'SELECT name FROM graph_names_on WHERE name', 'SELECT name FROM graph_own WHERE name',
+                             'SELECT value FROM graph_says WHERE value') for r in db.execute(f'{sql} IN (SELECT value FROM json_each(?))', (asked,))}
+    db.executemany('DELETE FROM graph_who WHERE n=?', [(n,) for n in names if n not in used])
 
 
 def chunks(values, size=5000):
@@ -295,6 +293,14 @@ class Lists:
         self.add_pairs(pairs)
         self.db.executemany('INSERT OR IGNORE INTO graph_due(event_id) VALUES(?)', [(i,) for i in done])
         return people, done
+
+    def published(self, roots, had, pairs):
+        """What the next build starts from: {number: (its person's first number, the node it is published as)} in place of
+        had, and the pairs of who became somebody else's."""
+        self.db.executemany('INSERT OR REPLACE INTO graph_root(n,root,node) VALUES(?,?,?)', [(n, *v) for n, v in roots.items() if had.get(n) != v])
+        self.db.executemany('DELETE FROM graph_root WHERE n=?', [(n,) for n in had if n not in roots])
+        self.add_pairs(pairs)
+        self.db.execute('DELETE FROM graph_due')
 
     def root(self, n):
         return self.roots.get(n, n)
@@ -471,7 +477,7 @@ def _add(db, table, key, columns, rows):
 
 def ensure(db):
     """The tables, and the triggers that say which messages changed (once events exists)."""
-    for sql in (*TABLES, *TRIGGERS):
+    for sql in TABLES:
         db.execute(sql)
 
 
@@ -486,6 +492,6 @@ def set_state(db, value):
 
 def empty(db):
     """Nothing of any message left: they are made again from the messages."""
-    for table in (*OF_MESSAGES, 'graph_who', 'graph_touched', 'graph_left', 'graph_lists'):
+    for table in (*OF_MESSAGES, 'graph_who', 'graph_lists'):
         if graph._table(db, table):
             db.execute(f'DELETE FROM {table}')

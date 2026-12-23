@@ -15,10 +15,12 @@ import time
 from machine.graph import core as graph, lists, setup
 from machine.graph.identities import Rules
 from machine.graph.lists import ASKS, COMING, GATE, LIVE
+from machine.sources import phone_chats
 
 PIECE = 500  # messages in one transaction: about a tenth of a second
 END = 2 ** 62  # past every message id
 STEP_SECONDS = 5
+CHANGED = 'id,account_id,kind,occurred_at,title,metadata,deleted,history'  # what lists.Lists.read reads of a message
 
 
 @contextlib.contextmanager
@@ -35,6 +37,35 @@ def _piece(db):
 def on(db):
     """connect, for some and catch_up, on a connection that keeps its own transactions (a build's)."""
     return lambda: _piece(db)
+
+
+TABLES = (
+    'CREATE TABLE IF NOT EXISTS graph_touched(event_id INTEGER PRIMARY KEY)',  # messages to read again
+    'CREATE TABLE IF NOT EXISTS graph_kept(mark INTEGER PRIMARY KEY,event_id INTEGER)',  # whom and what the owner's word was on when last read, as marks
+    'CREATE TABLE IF NOT EXISTS graph_left(first INTEGER PRIMARY KEY,last INTEGER NOT NULL)',  # ranges of history not read yet
+)
+TRIGGERS = (
+    'CREATE TRIGGER IF NOT EXISTS graph_touched_insert AFTER INSERT ON events BEGIN INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
+    f'CREATE TRIGGER IF NOT EXISTS graph_touched_update AFTER UPDATE OF {CHANGED} ON events BEGIN '
+    'INSERT OR IGNORE INTO graph_touched VALUES(old.id); INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
+    'CREATE TRIGGER IF NOT EXISTS graph_touched_delete AFTER DELETE ON events BEGIN INSERT OR IGNORE INTO graph_touched VALUES(old.id); END',
+    f"CREATE TRIGGER IF NOT EXISTS graph_touched_words AFTER UPDATE OF body ON events WHEN new.kind='{phone_chats.KIND}' BEGIN "
+    'INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
+)
+
+
+def ensure(db):
+    lists.ensure(db)
+    for sql in (*TABLES, *TRIGGERS):
+        db.execute(sql)
+
+
+def empty(db):
+    """Nothing of any message left: they are made again from the messages."""
+    lists.empty(db)
+    for table in ('graph_touched', 'graph_kept', 'graph_left'):
+        if graph._table(db, table):
+            db.execute(f'DELETE FROM {table}')
 
 
 def owner_of(db, config, found):
@@ -128,16 +159,13 @@ def _wipe(db, gone, state):
     _touch(db, out, '1')
     names = {r[0] for c in lists.chunks(out) for r in db.execute('SELECT name FROM graph_on WHERE name IS NOT NULL AND n IN (SELECT value FROM json_each(?)) '
                                                                 'UNION SELECT name FROM graph_own WHERE name AND address IN (SELECT value FROM json_each(?))', (json.dumps(c),) * 2)}
-    db.executemany('UPDATE graph_who SET who=NULL WHERE n=?', [(n,) for n in out])
+    lists.wipe(db, out)
     state['names'] = sorted({*state.get('names', ()), *names})
 
 
 def _unused(db, state):
     """The names only someone deleted for good had, once their messages are read again: gone too."""
-    names = json.dumps(state.pop('names'))
-    used = {r[0] for sql in ('SELECT name FROM graph_on WHERE name', 'SELECT name FROM graph_names_on WHERE name', 'SELECT name FROM graph_own WHERE name',
-                             'SELECT value FROM graph_says WHERE value') for r in db.execute(f'{sql} IN (SELECT value FROM json_each(?))', (names,))}
-    db.executemany('DELETE FROM graph_who WHERE n=?', [(n,) for n in json.loads(names) if n not in used])
+    lists.drop_unused(db, state.pop('names'))
     lists.set_state(db, state)
 
 
@@ -166,9 +194,9 @@ def _own_key(db):
 
 def step(db, config, now):
     """One piece, in the caller's transaction. True when there may be more."""
-    lists.ensure(db)
+    ensure(db)
     if not _own_key(db):
-        lists.empty(db)
+        empty(db)
     it, wanted = _lists(db, config, now)
     state = lists.state(db)
     if state.get('with') != wanted:
@@ -257,7 +285,7 @@ def check(db, build, built, day):
         return None
     with _piece(db):
         if differs:
-            lists.empty(db)
+            empty(db)
         else:
             lists.set_state(db, {**lists.state(db), 'checked': day})
     return differs

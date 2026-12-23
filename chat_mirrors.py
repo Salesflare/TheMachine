@@ -67,10 +67,10 @@ def scrubbed_copy(path, target):
             contextlib.closing(sqlite3.connect(target)) as copy:
         source.backup(copy)  # sealed values stay sealed: no key needed
         if copy.execute("SELECT 1 FROM sqlite_master WHERE name='graph_lists'").fetchone():
-            from machine.graph import lists  # noqa: PLC0415 - the Graph's code, only for a database that has them
+            from machine.graph import fill  # noqa: PLC0415 - the Graph's code, only for a database that has them
             copy.execute('PRAGMA journal_mode=OFF')  # a file nobody else has yet
             copy.execute('PRAGMA secure_delete=ON')  # the emptied pages are zeros, which take no room in a backup
-            lists.empty(copy)
+            fill.empty(copy)
             copy.commit()
     if store_of(target) is telegram_store:
         telegram_store.without_group_asks(target)
