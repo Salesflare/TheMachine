@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {dashboardPage} from './dashboard-page.mjs';
+import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Talk (talk_live.py) hears the owner in their own languages: the session is set up with them (transcription), noise
@@ -34,7 +34,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    talk_end:()=>({ok:true}),
   }[r.action];
   res.end(JSON.stringify(answer?answer():{}));return}
- if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(new URL('..'+(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname),import.meta.url));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
+ if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(brandFile(url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.statusCode=200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const SHOTS=process.env.SHOT_DIR;
@@ -66,7 +66,7 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   actions.length=0;lines.length=0;
   await page.goto('http://127.0.0.1:'+server.address().port+'/#');await page.waitForTimeout(400);
-  const tag=`${w}-${scheme}`,shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}-${tag}.png`})};
+  const tag=`${w}-${scheme}`,shot=async n=>{if(SHOTS)await screenshot(page,`${SHOTS}/${n}-${tag}.png`)};
   const until=async(f,ms=4000)=>{for(let i=0;i<ms/50&&!f();i++)await page.waitForTimeout(50);assert.ok(f())};
   const say=e=>page.evaluate(e=>__say(e),e);
   if(phone)await page.evaluate(()=>drawerOpen());

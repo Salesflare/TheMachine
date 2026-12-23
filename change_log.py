@@ -269,11 +269,12 @@ def drop_quotes(db, event_ids, words, node_ids=()):
     if not (ids or nodes) or not words or not _there(db):
         return 0
     changed, tables, found = 0, sorted(words), []
-    for column, values in (('old_event_id', ids), ('node_id', nodes)):
+    for sql, values in (('SELECT id,tbl,old_row FROM changes WHERE old_event_id IN (SELECT value FROM json_each(?)) '
+                         'AND tbl IN (SELECT value FROM json_each(?))', ids),
+                        ('SELECT id,tbl,old_row FROM changes WHERE node_id IN (SELECT value FROM json_each(?)) '
+                         'AND tbl IN (SELECT value FROM json_each(?))', nodes)):
         for start in range(0, len(values), 500):
-            part = values[start:start + 500]
-            found += db.execute(f"SELECT id,tbl,old_row FROM changes WHERE {column} IN ({','.join('?' * len(part))}) "
-                                f"AND tbl IN ({','.join('?' * len(tables))})", part + tables).fetchall()
+            found += db.execute(sql, (json.dumps(values[start:start + 500]), json.dumps(tables))).fetchall()
     if found:
         for r in found:
             try:

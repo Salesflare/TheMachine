@@ -1305,8 +1305,7 @@ class DecisionsStore:
         Undo it stays open until the task changes again. Not while a send of it is under way. Returns the closed ids."""
         stamp, found = now(), []
         with self.connect() as db:
-            if not db.execute("SELECT 1 FROM events WHERE kind='notion.task' LIMIT 1").fetchone():
-                return []
+            # from the open to-dos, never all messages: this asks every few minutes, also where Notion was never connected
             rows = db.execute(f"SELECT s.* FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} "
                               "AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind='notion.task')").fetchall()
             for row in rows:
@@ -1342,12 +1341,13 @@ class DecisionsStore:
         it is under way. Returns the closed ids."""
         stamp, found = now(), []
         with self.connect() as db:
-            if not db.execute("SELECT 1 FROM events WHERE kind='linear.issue' LIMIT 1").fetchone():
-                return []
             rows = db.execute(f"SELECT s.* FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} "
                               "AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind LIKE 'linear.%')").fetchall()
-            newest = {}  # (account, issue id) -> its latest linear.issue event
-            for e in db.execute("SELECT id,version,account_id,metadata FROM events WHERE kind='linear.issue' ORDER BY occurred_at,rowid") if rows else ():
+            newest = {}  # (account, issue id) -> its latest linear.issue event, of the Linear accounts these to-dos came from
+            accounts = {e[0] for row in rows for e in db.execute("SELECT e.account_id FROM json_each(?) j CROSS JOIN events e ON e.id=j.value "
+                                                                 "WHERE e.kind LIKE 'linear.%'", (row['event_ids'],))}
+            for e in db.execute("SELECT id,version,account_id,metadata FROM events WHERE kind='linear.issue' AND account_id IN "
+                                '(SELECT value FROM json_each(?)) ORDER BY occurred_at,rowid', (json.dumps(sorted(accounts)),)) if accounts else ():
                 newest[(e['account_id'], json.loads(e['metadata'] or '{}').get('issue_id'))] = e
             for row in rows:
                 events = db.execute('SELECT e.kind,e.account_id,e.metadata FROM events e JOIN json_each(?) j ON j.value=e.id', (row['event_ids'],)).fetchall()

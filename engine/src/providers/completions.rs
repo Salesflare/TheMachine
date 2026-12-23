@@ -25,7 +25,7 @@ impl Format for Completions {
         format!("{}/chat/completions", self.route.base_url)
     }
 
-    fn headers(&self) -> Vec<(&str, String)> {
+    fn headers(&self, _: &Request) -> Vec<(&str, String)> {
         self.route.bearer()
     }
 
@@ -107,6 +107,7 @@ impl Completions {
             match &item.what {
                 What::Result { call, output, images } => messages.push(json!({"role": "tool", "tool_call_id": self.id(call), "content": super::given(output, images, false).0})),
                 What::Message { role: Role::User | Role::Host, text, images, .. } => {
+                    let (text, images) = super::given(text, images, self.route.pictures);
                     let content = if images.is_empty() {
                         json!(text)
                     } else {

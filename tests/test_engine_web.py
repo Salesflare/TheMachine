@@ -115,7 +115,7 @@ class Web(unittest.TestCase):
         self.assertEqual(self.fetch('/old'), 'café')
         self.page('/packed', gzip.compress(b'x' * (web.BYTES + 5)), 'text/plain', **{'Content-Encoding': 'gzip'})
         self.fetch('/packed')
-        self.assertIn('the rest was not read', web._pages[self.base + '/packed'][3])
+        self.assertIn('the rest was not read', web._pages[self.base + '/packed', web.BYTES][4])
         self.assertIn('404: there is no such page', self.fetch('/none'))
         self.page('/no', '', status=403)
         self.assertIn('The browser may open it', self.fetch('/no'))
@@ -125,9 +125,39 @@ class Web(unittest.TestCase):
         self.page('/two', '<a href="b">B</a> there')
         self.assertEqual(self.fetch('/one'), f'Opened at: {self.base}/two\n[B]({self.base}/b) there')
         self.page('/round', b'', status=302, Location='/round')
-        self.assertIn('more than 5 times', self.fetch('/round'))
+        self.assertIn('more than 3 times', self.fetch('/round'))
         self.page('/file', b'', status=302, Location='file:///etc/passwd')
         self.assertIn('Only http', self.fetch('/file'))
+
+    def test_the_owners_own_limit(self):
+        for n in range(8):
+            self.page(f'/{n}', b'', status=302, Location=f'/{n + 1}')
+        self.page('/8', 'there')
+        def limit(most):
+            return self.limited(**({} if most is None else {'maxRedirects': most}))
+        self.assertIn('there', self.fetch('/0', limit(8)))
+        Site.asked.clear()
+        self.assertIn('more than 0 times', self.fetch('/0', limit(0)))  # also what another run has read already
+        self.assertEqual(len(Site.asked), 1)
+        self.assertIn('there', self.fetch('/8', limit(0)))
+        self.assertIn('more than 3 times', self.fetch('/4', limit(None)))  # OpenClaw's own number
+        self.assertIn('there', self.fetch('/5', limit(None)))
+
+    def limited(self, **fetch):
+        run = Run()
+        run.switched = type('Settings', (), {'fetch': fetch})()
+        return run
+
+    def test_the_owners_own_size_and_time(self):
+        self.page('/big', 'x' * 60_000 + ' end', 'text/plain')
+        self.assertIn('end', self.fetch('/big', start=59_000))
+        self.assertIn('over 0.04 MB', self.fetch('/big', self.limited(maxResponseBytes=40_000), start=39_000))  # though it was read whole before
+        self.assertIn('over 0.032 MB', self.fetch('/big', self.limited(maxResponseBytes=5), start=31_000))  # OpenClaw's own least
+        self.page('/slow', lambda out: time.sleep(5), 'text/plain')
+        begun = time.monotonic()
+        self.assertIn('in 1 seconds', self.fetch('/slow', self.limited(timeoutSeconds=1)))
+        self.assertLess(time.monotonic() - begun, 4)
+        self.assertEqual(web._limits({'timeoutSeconds': 9000})[1], web.LONGEST)
 
     def test_nothing_on_this_computer_or_its_network(self):
         self.page('/out', b'', status=302, Location='http://inside.example/')

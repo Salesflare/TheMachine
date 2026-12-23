@@ -1,0 +1,163 @@
+"""To-dos that stopped at a usage limit wait for its reset, which can be weeks away. They go on earlier once new work may go
+again: another AI took over, the main model is another one, the limit was raised, or the app started again."""
+import datetime as dt
+import json
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import machine.main as machine_main  # noqa: E402
+import model_budget  # noqa: E402
+import model_fallback  # noqa: E402
+import timeutil  # noqa: E402
+
+DAY = 86400
+THEIRS = 'openai/gpt-6.1-sol'
+
+
+class Waits(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        self.asked, self.full, self.works = [], True, False  # the starts, whether each ends on the limit, whether the fallback works
+        self.model(THEIRS)
+        self.app = self.start()
+
+    def model(self, primary, *fallbacks):
+        (self.folder / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': primary, 'fallbacks': list(fallbacks)}}}}))
+
+    def start(self, **config):
+        """The app as it is after a start: it knows of no limit."""
+        app = object.__new__(machine_main.App)
+        app.config = {'accounts': [], 'database': str(self.folder / 'events.sqlite'), 'openclaw_config': str(self.folder / 'openclaw.json'), **config}
+        app.store = machine_main.Store(app.config['database'])
+        app.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'one', 'kind': 'gmail.message', 'occurred_at': timeutil.now(), 'title': 'Evidence',
+                                            'body': 'Made-up evidence', 'metadata': {}, 'deleted': False}])
+        app.usage_limit = None
+        app._fallback_health = model_fallback.Health(lambda config, model: self.works)
+        return app
+
+    def openclaw(self, request):
+        """A made-up OpenClaw: a start goes, and while the AI is at its limit the run ends on it."""
+        if request['action'] == 'start':
+            self.asked.append(request['job_id'])
+            return {'status': 'admitted'}
+        if not self.full:
+            return {'status': 'pending'}
+        receipt = {'status': 'error', 'error': 'usage_limited', 'retry_at': int(time.time()) + self.reset}
+        self.app.note_usage_limit(receipt)
+        return receipt
+
+    reset = 5 * DAY
+
+    def to_dos(self, count):
+        for n in range(count):
+            sid = self.app.store.suggest(f'task:{n}', f'Prepare draft {n}', 'I can draft this.', [1])['id']
+            self.app.store.decide(sid, 'accept', '', f'click-{n}', 'dashboard')
+
+    def step(self, times=1):
+        for _ in range(times):
+            self.app.preparation_step(self.openclaw)
+
+    def rows(self):
+        with self.app.store.connect() as db:
+            return [dict(r) for r in db.execute('SELECT * FROM preparations ORDER BY created_at')]
+
+    def stopped(self, count=1):
+        """`count` to-dos that all stopped at the limit."""
+        self.to_dos(count)
+        self.step()
+        while any(r['error'] != 'usage_limited' for r in self.rows()):
+            self.app.usage_limit = None
+            self.step()
+        self.asked.clear()
+        self.step(3)
+        self.assertEqual(self.asked, [])  # nothing changed: they wait
+        self.assertEqual({r['status'] for r in self.rows()}, {'queued'})
+
+    def goes_on(self):
+        self.full = False
+        self.step()
+        self.assertEqual(len(self.asked), 1)
+        self.assertEqual(self.rows()[0]['auto_retries'], 0)
+
+    def test_their_fallback_works_again(self):
+        self.model(THEIRS, 'work-api/gpt-6.1-sol')
+        self.stopped()
+        self.works = True
+        self.app._fallback_health.seen.clear()
+        self.app.check_fallback()
+        self.goes_on()
+
+    def test_included_ai_stands_in(self):
+        self.stopped()
+        self.model(THEIRS, 'included/gpt-6-luna')
+        self.works = True
+        self.step()
+        self.assertEqual(self.asked, [])  # not before it was seen to work
+        self.app.check_fallback()
+        self.goes_on()
+
+    def test_the_main_model_is_another_one(self):
+        self.stopped()
+        self.model('anthropic/claude-sonnet-5-5')
+        self.goes_on()
+
+    def test_included_ai_has_room_again(self):
+        self.model('included/gpt-6-luna')
+        month = {'used': 10.0, 'drafts_used': 0.0, 'cap': 10.0, 'resets_at': time.time() + 9 * DAY, 'used_up': True}
+        self.app.included_budget = lambda fresh=False: month
+        self.app.included_budget_seen = (time.monotonic(), month)
+        self.stopped()
+        self.app.included_budget_seen = (time.monotonic(), {**month, 'cap': 30.0, 'used_up': False})
+        self.goes_on()
+
+    def test_the_ones_from_before_an_update_go_on_a_few_at_a_time(self):
+        self.stopped(9)
+        self.app = self.start()  # a new version: it knows of no limit
+        self.full = False
+        for going in (1, 2, 3, 3, 3):  # one per round, never more than preparation_concurrency at once
+            self.step()
+            self.assertEqual(len(self.asked), going)
+        sid = self.app.store.suggest('task:new', 'A new one', 'I can draft this.', [1])['id']
+        self.app.store.decide(sid, 'accept', '', 'click-new', 'dashboard')
+        self.step()
+        self.assertEqual(len(self.asked), 4)  # what the owner asks now still has its place
+        self.assertEqual({r['suggestion_id'] for r in self.rows() if r['status'] != 'queued'} & {sid}, {sid})
+        self.assertFalse(any(h['why'] == 'limit' for h in self.app.store.preparation_holds.values()))
+
+    def test_still_at_the_limit_after_a_start_only_the_first_ones_find_out(self):
+        self.stopped(9)
+        self.app = self.start()
+        self.step(10)
+        self.assertLessEqual(len(self.asked), 2)
+        self.assertEqual({r['error'] for r in self.rows()}, {'usage_limited'})
+
+    def test_a_wait_without_a_known_reset_runs_out(self):
+        self.reset = model_budget.LIMIT_WAIT
+        self.stopped()
+        self.app = self.start()
+        self.step(3)
+        self.assertEqual(self.asked, [])
+
+    def test_a_model_picked_for_the_chat_is_not_answered_by_a_fallback(self):
+        self.model(THEIRS, 'work-api/gpt-6.1-sol')
+        self.stopped()
+        self.works = True
+        self.app._fallback_health.seen.clear()
+        self.app.check_fallback()
+        with mock.patch.object(self.app, 'chat_turn_args', return_value={'provider': 'openai', 'model': 'gpt-6.1-sol'}):
+            self.step(3)
+            self.assertEqual(self.asked, [])
+            self.assertEqual({h['why'] for h in self.app.store.preparation_holds.values()}, {'limit'})
+        self.goes_on()
+
+
+if __name__ == '__main__':
+    unittest.main()

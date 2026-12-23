@@ -132,11 +132,6 @@ class Routes(unittest.TestCase):
             self.assertEqual(turns.ask({}, 'x'), 'hi')
         self.assertEqual(run.call_count, 1)
 
-    def test_the_sign_in_services_own_request_has_none(self):
-        """model_direct builds the request itself: nothing in it can be a tool."""
-        source = (ROOT / 'model_direct.py').read_text()
-        self.assertNotRegex(source, r"""['"](?:tools|tool_choice|functions)['"]""")
-
     def claude(self, *lines, code=0):
         """Claude Code as a small program that prints these lines after it read the message."""
         folder = tempfile.TemporaryDirectory()

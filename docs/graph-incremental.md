@@ -35,6 +35,8 @@ tries (#2565, #2617) still walked all history and improved repeat builds by abou
 - **Deletes.** At commit, a message deleted at the source leaves no contribution in the stored totals; the existing
   tombstone and learning rules still apply. Removed cells are wiped with secure delete whether message protection is
   on or not (that does not by itself clear old WAL bytes at commit).
+- **Whole days.** Scores fade by whole days, turning at 04:00 in the owner's time (`units.fade_day`), so between two
+  builds of one day a row changes only when something happened to it. The build after 04:00 fades every score.
 - **Sealed.** Stored text that identifies a person is sealed like messages; stored data without the key shows
   numbers, counts and dates only.
 - **Copies.** Exports, backups and before-change copies carry no stored totals. The full rebuild regenerates them

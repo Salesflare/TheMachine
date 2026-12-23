@@ -20,6 +20,8 @@ When your words read like a question, the first result is **Ask:** with them. Pr
 
 Ask about someone and a time, like “what did Kim say last week?”, and it reads only the messages from or with that person on those days, in your time zone. If they sent nothing then, it says so and gives their latest message with its date.
 
+Or say what someone is to you, like “what did my accountant ask for?” or “what did our bank say?”, in any language. It finds them by **What they are to you** on their page in the [Graph](graph.md). If up to three people have that, it answers for each by name. If more do, it asks which one you mean.
+
 Ask about one of your own mailboxes or chat accounts, like “what's new in my personal mail?”, its address, or “what did Kim send on WhatsApp?”, and it reads only the messages from there, the newest if you ask for nothing more. It knows how that connection is doing, like Needs your help on Connections, when it was last read, and whether that read got to the end. It doesn't read it anew.
 
 Ask about what just came in, like “an email came in 8 minutes ago on my work mailbox”, and it reads all that came in there since about then, whatever words you use for it. It finds a message as soon as it is read, before it's reviewed. Names match without accents and hyphens: “Soren Kjaer” finds Søren Kjær.

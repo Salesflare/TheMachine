@@ -44,7 +44,7 @@ try{
  greeting.line.since=new Date(NOW-9*864e5).toISOString();assert.equal((await head()).line,'Ria has been waiting on your reply for over a week.');
  greeting={name:'Alex'};h=await head();assert.equal(h.title,'Hi Alex');assert.equal(h.line,'');  // nothing ready yet
  // The list leads with the hello's to-do, also when it needs a decision and prepared ones would come first, and Needs you stays away
- cards=LIST;skills={waiting:1};
+ cards=LIST;skills={waiting:1,skills:[{id:'sk_1',name:'Listing swaps',description:'When a partner agrees to swap listings.',status:'proposed',origin:'proposed',version:1,update:false}]};
  for(const lead of LIST){greeting={name:'Alex',line:{person:'Ria',since:new Date(NOW-30*3600e3).toISOString(),card:lead.id}};h=await head();
   assert.equal(h.first,h.href.slice(6),'the first to-do is the one the hello names');assert.equal(h.first,lead.id);
   assert.equal(h.firstSection,'For you');assert.equal(h.needsYou,false);assert.equal(h.fixed,false)}

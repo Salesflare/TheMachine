@@ -1,16 +1,15 @@
-// Update <skill>: its before and after first; only Update skill there changes it (reviewed names what was shown).
-let skillUpdating=null;
-function skillUpdateOpen(u,from,send){if(!u){toast('That skill is gone.',true);return}if(u.stale){toast(`${u.skill} changed after this was suggested.`,true);return}
- skillUpdating={review:u.review,skill:u.skill,send};$('#skill-update-title').textContent=t('Update {}?',u.skill);$('#skill-update-from').textContent=from;
- setHTML($('#skill-update-ba'),skillBeforeAfter(u));$('#skill-update-error').textContent='';$('#skill-update-ok').disabled=false;
- if(!$('#skill-update').open)$('#skill-update').showModal();
- for(const b of $('#skill-update-ba').querySelectorAll('.skill-body')){const c=b.querySelector('ins,del');b.scrollTop=c?Math.max(0,c.offsetTop-b.offsetTop-24):0}}  // each side opens at its first change
+// Update <skill>: its before and after first; only Update skill there changes it (send gets what was shown, `review`).
+// not, no: the other button on a skill that waits (Dismiss or Decline) and what it does; without them it is Cancel.
+function skillUpdateOpen(u,from,send,not='Cancel',no){const old=u?.stale?t('{} changed after this was suggested, so it can’t be applied. The next suggestion starts from the new version.',u.skill):'',d=$('#skill-update'),error=$('#skill-update-error'),ok=$('#skill-update-ok'),other=$('#skill-update-cancel');
+ if(!u||old&&!no){toast(old||'That skill is gone.',true);return}
+ $('#skill-update-title').textContent=t('Update {}?',u.skill);setHTML($('#skill-update-from'),html`${from}`);
+ setHTML($('#skill-update-ba'),skillBeforeAfter(u));error.textContent=old;ok.hidden=!!old;other.textContent=not;
+ const press=(b,fn)=>b.onclick=async()=>{b.disabled=true;try{await fn?.();d.close()}catch(err){errCaught(err);error.textContent=err.message}finally{b.disabled=false}};
+ press(ok,()=>send(u.review));press(other,no);
+ if(!d.open)d.showModal();
+ for(const b of d.querySelectorAll('.skill-body')){const c=b.querySelector('ins,del');b.scrollTop=c?c.offsetTop-b.offsetTop-24:0}}  // each side opens at its first change
 function skillUpdate(b){const id=b.dataset.skillUpdate;
- if(b.dataset.settings!==undefined){const s=state.skills?.skills.find(x=>x.id===id);skillUpdateOpen(s?.update,'Your Machine rewrote it with what it learned. Nothing else changes.',async review=>{await lazyPart('skills');await skillAct('skill_decide',{id,choice:'approve',reviewed:review})});return}
+ if(b.dataset.settings!==undefined)return lazyRun('skills',()=>skillRead(id));
  const s=state.suggestions.find(x=>x.id===id);
  skillUpdateOpen(s?.skill_proposal?.update,`Merges what ${s?.skill_proposal?.notes.length} notes taught. Nothing else changes.`,
-  async review=>{await sharePost('decide',{suggestion_id:id,choice:'accept',feedback:'',decision_id:crypto.randomUUID(),reviewed:review});await refresh()})}
-{$('#skill-update-cancel').onclick=()=>$('#skill-update').close();
- $('#skill-update-ok').onclick=async()=>{const u=skillUpdating;if(!u)return;const ok=$('#skill-update-ok');ok.disabled=true;
-  try{await u.send(u.review);$('#skill-update').close();skillUpdating=null;toast('Updated '+u.skill+'.')}
-  catch(err){errCaught(err);ok.disabled=false;$('#skill-update-error').textContent=err.message}}}
+  async review=>{await sharePost('decide',{suggestion_id:id,choice:'accept',feedback:'',decision_id:crypto.randomUUID(),reviewed:review});await refresh();toast('Updated '+s.skill_proposal.update.skill+'.')})}

@@ -69,7 +69,7 @@ from machine.store import browsing_refs
 from machine.owner_error import OwnerError
 from machine.people_names import (  # noqa: F401 (handed out as graph.<name> too)
     address_shown, DOMAIN_NAME, folded_words, FREEMAIL, GENERIC_NAMES, HANDLE_NAME, handle_shown, incomplete_name,
-    name_words, named_org, person_name, plain_name, ROLE, room_like, shown_id, shown_name,
+    most_seen, name_words, named_org, person_name, plain_name, ROLE, room_like, shown_id, shown_name,
 )
 from machine.relation_words import personal_relation
 from machine.slack_names import (  # noqa: F401 (handed out as graph.<name> too)
@@ -834,7 +834,7 @@ def _signals(db, horizon):
     raw.row_factory = None  # as stored, a row at a time: the reader opens it and keeps what a build reads
     for event_id, account_id, kind, at, text in raw.execute(
             "SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND history=0 AND occurred_at>=? "
-            f"AND kind NOT IN ({','.join('?' * len(BROWSING))}) ORDER BY occurred_at", (horizon, *BROWSING)):  # never browsing
+            f"AND kind NOT IN ({','.join('?' * len(BROWSING))}) ORDER BY occurred_at,id", (horizon, *BROWSING)):  # never browsing
         if (m := reader.opened(text)) is not None:
             signals.append((event_id, reader.same(account_id, account_id), reader.same(kind, kind), parse_time(at), reader.small(kind, m)))
     return signals
@@ -929,7 +929,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None):
         del event_people
         lap('org_nodes', org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day,
                                                edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,
-                                               wrong, current, projects, project_events, tz, kept, project_people,
+                                               wrong, current, projects, project_events, tz, age, kept, project_people,
                                                project_people_last))
         lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
         nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
@@ -1843,7 +1843,7 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
     row = db.execute("SELECT kind,name,info FROM graph_nodes WHERE id=?", (node_id,)).fetchone()
     project = row if row and row['kind'] == 'project' else None
     ids = list(dict.fromkeys([node_id, *((json.loads(row['info'] or '{}').get('identifiers') or []) if row else [])]))
-    on_node = 'SELECT 1 FROM json_each({}) j JOIN graph_events g ON g.event_id=j.value WHERE g.node_id=?'
+    on_node = 'SELECT 1 FROM json_each({}) j CROSS JOIN graph_events g ON g.event_id=j.value WHERE g.node_id=?'
     try:
         elses = graph_promises.of_others(db, node_id)
         for r in db.execute("SELECT p.id,p.direction,p.who,p.what,p.due FROM promises p LEFT JOIN suggestions s ON s.id=p.suggestion_id "
@@ -3965,12 +3965,12 @@ def card_project_view(db, name):
     return {'node_id': 'project:' + str(row['id']), 'name': row['name']} if row else None
 
 
-def _project_cards_where(prefix='s.'):
-    """SQL for "this to-do is on project ?name / node ?node": named by its project, or (when none was named or chosen
-    by hand) one of its signals is on the project."""
-    p = prefix
-    return (f"({p}project=? COLLATE NOCASE OR (({p}project IS NULL OR {p}project='') AND {p}project_by IS NULL AND EXISTS(SELECT 1 FROM json_each({p}event_ids) j "
-            f"JOIN graph_events g ON g.event_id=j.value WHERE g.node_id=? AND g.probable=0)))")
+# SQL for "this to-do is on project ?name / node ?node": named by its project, or (when none was named or chosen by hand)
+# one of its signals is on the project. Found from the project's own messages (ref_suggestion_events, list_refs.py), never
+# by opening each to-do: the finished ones only grow. CROSS JOIN and the + keep SQLite on that road.
+PROJECT_CARDS = ("s.id IN (SELECT n.id FROM suggestions n WHERE n.project=? COLLATE NOCASE UNION SELECT u.id FROM graph_events g "
+                 "CROSS JOIN ref_suggestion_events r ON r.ref=+g.event_id CROSS JOIN suggestions u ON u.id=r.suggestion_id "
+                 "WHERE g.node_id=? AND g.probable=0 AND (u.project IS NULL OR u.project='') AND u.project_by IS NULL)")
 
 
 def project_todos(db, node_id, limit=20):
@@ -3981,12 +3981,11 @@ def project_todos(db, node_id, limit=20):
     try:
         if not _has_column(db, 'suggestions', 'project_by'):
             return []
-        where = _project_cards_where()
         marks = ','.join('?' for _ in OPEN_CARD)
-        open_ = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status IN ({marks}) AND {where} "
-                                             "ORDER BY coalesce(s.due,s.created_at) LIMIT ?", (*OPEN_CARD, row['name'], node_id, limit))]
-        done = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status='completed' AND {where} "
-                                            "ORDER BY s.created_at DESC LIMIT ?", (row['name'], node_id, max(0, min(5, limit - len(open_)))))]
+        open_ = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status IN ({marks}) AND {PROJECT_CARDS} "
+                                             "ORDER BY coalesce(s.due,s.created_at),s.rowid LIMIT ?", (*OPEN_CARD, row['name'], node_id, limit))]
+        done = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status='completed' AND {PROJECT_CARDS} "
+                                            "ORDER BY s.created_at DESC,s.rowid LIMIT ?", (row['name'], node_id, max(0, min(5, limit - len(open_)))))]
     except sqlite3.OperationalError:
         return []  # a bare graph without the assistant's tables
     return [{**c, 'done': c['status'] == 'completed'} for c in open_ + done]

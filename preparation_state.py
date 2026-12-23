@@ -412,6 +412,14 @@ def slack_parked(db, job_id, ended=False):
                       + (' AND finished_at IS NOT NULL' if ended else ''), (str(job_id),)).fetchone() is not None
 
 
+def waits_for_result(db, job_id):
+    """Whether a run that ends now leaves its to-do without a result: neither saved nor blocked, snoozed, stopped or moved
+    on, no save of it held (held), and not carrying on by itself after Slack's reads. The app gives such a run its retry
+    (preparation_step, which looks at the same three itself); our own engine first tells it so once, in the same run (machine/engine/finish.py)."""
+    row = db.execute('SELECT status FROM preparations WHERE job_id=?', (str(job_id),)).fetchone()
+    return row is not None and row[0] in ('starting', 'running') and not held(db, job_id) and not slack_parked(db, job_id)
+
+
 # A preparation still 'running' whose run has ended its turn and only waits for Slack (its save is held, or it carries on by
 # itself once its reads are in). It uses no AI: no place among the runs, no question to the Gateway, never moved aside for
 # the owner's own work. On `preparations p`
@@ -522,14 +530,15 @@ def forget_calls(db, job_ids=(), rowids=()):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='preparation_calls'").fetchone():
         return 0
     gone = 0
-    for column, values in (('job_id', sorted(set(job_ids or ()))), ('rowid', sorted(set(rowids or ())))):
+    for sql, values in (('DELETE FROM preparation_calls WHERE job_id IN (SELECT value FROM json_each(?))', sorted(set(job_ids or ()))),
+                        ('DELETE FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))', sorted(set(rowids or ())))):
         for i in range(0, len(values), 500):
-            part = values[i:i + 500]
-            gone += db.execute(f"DELETE FROM preparation_calls WHERE {column} IN ({','.join('?' * len(part))})", part).rowcount
+            gone += db.execute(sql, (json.dumps(values[i:i + 500]),)).rowcount
     return gone
 
 
 BODIES = ('params', 'result')  # what compaction compresses; `error` is a short line
+PUT_BODY = {'params': 'UPDATE preparation_calls SET params=? WHERE rowid=?', 'result': 'UPDATE preparation_calls SET result=? WHERE rowid=?'}
 
 
 def compact_calls(db, rowids, smallest=0):
@@ -548,7 +557,7 @@ def compact_calls(db, rowids, smallest=0):
             text = sealer.open(value)
             packed = sealer.seal_packed(text)
             if len(packed) < len(value) and sealer.open(packed) == text:
-                db.execute(f'UPDATE preparation_calls SET {column}=? WHERE rowid=?', (packed, rowid))
+                db.execute(PUT_BODY[column], (packed, rowid))
                 changed += 1
     return changed
 
@@ -563,7 +572,7 @@ def expand_calls(db, rowids):
     for rowid, *values in _raw(db, f"SELECT rowid,{','.join(BODIES)} FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))", rowids):
         for column, value in zip(BODIES, values):
             if message_seal.is_packed(value):
-                db.execute(f'UPDATE preparation_calls SET {column}=? WHERE rowid=?', (sealer.seal(sealer.open(value)), rowid))
+                db.execute(PUT_BODY[column], (sealer.seal(sealer.open(value)), rowid))
                 changed += 1
     return changed
 
