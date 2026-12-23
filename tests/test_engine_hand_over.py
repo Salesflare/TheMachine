@@ -44,8 +44,9 @@ class HandOver(test_engine_told_to_save.ToldToSave):
         self.assertIn('it needs: a picture', sent)
         self.assertTrue(sent.endswith('\n\nDo it'))
         # with OpenClaw off there is nobody else to do it
-        app.config['openclaw_off'] = True
-        self.assertTrue(app.own_loop().takes(start))
+        for off in (True, 'lean'):  # lean: it only makes our model calls
+            app.config['openclaw_off'] = off
+            self.assertTrue(app.own_loop().takes(start))
 
     def test_without_notes_it_goes_on_here(self):
         app = self.todo([hands_over(needs='a picture', notes=' ')], self.saves)
