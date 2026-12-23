@@ -343,7 +343,7 @@ const talkAsking=v=>!!v.asked&&Date.now()-(v.askedAt||0)<180000;  // the Machine
 // to-do's draft shows (Talk's card, its chat), that one is asked about; else the Machine picks it (its only one, or the
 // number the voice gives). The Machine pins the revision; a changed draft is asked about again.
 async function talkAskSend(v,args={}){if(v.gpt&&v.reading)return {note:'It is being read out and asked right now. End your turn with an empty message: no words at all.'};  // called twice for one request
- const b=args.ids||args.all||args.draft||args.sent||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
+ v.askArgs=args;const b=args.ids||args.all||args.draft||args.sent||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
  try{return talkAsked(v,await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...Object.fromEntries(['read','all','sent','other'].filter(k=>args[k]===true).map(k=>[k,true])),...(Array.isArray(args.to)?{to:args.to.map(String)}:{})}))}
  catch(err){return {error:err.message}}}
 const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.does=!!r.does;v.askClock=null;v.askedAt=Date.now();talkEager(v,true)}return r};

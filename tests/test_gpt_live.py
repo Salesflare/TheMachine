@@ -157,7 +157,10 @@ class Live(unittest.TestCase):
         self.say('assistant', 'To Dana, re Offsite: Hi Dana, Thursday works. See you then.', 4000, 9800)
         for line in lines:
             self.say(*line)
-        return self.act('talk_send', {'id': self.talk, 'clock': clock})['status'] if send else None
+        if send:
+            got = self.act('talk_send', {'id': self.talk, 'clock': clock})
+            self.over = got.get('over')
+            return got['status']
 
     def say(self, role, text, start, end):
         self.act('talk_line', {'id': self.talk, 'role': role, 'text': text, 'from': start, 'to': end})
@@ -173,6 +176,7 @@ class Live(unittest.TestCase):
     def test_words_that_began_before_the_question_ended_never_count_as_a_yes(self):
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes, send it.', 11800, 12600)), 'ask_again')
         self.assertEqual(self.jobs(), [])
+        self.assertTrue(self.over)   # only too early: the page asks again by itself
         # The voice's own words don't open the question again; the app's question does, and without reading the draft again
         self.say('assistant', 'Say yes to send it to Dana?', 13000, 14200)
         self.say('user', 'Yes.', 14600, 15000)
@@ -195,6 +199,7 @@ class Live(unittest.TestCase):
         # The owner asked something first, the voice answered and asked again in its own way: all their words are judged together
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'What time was it?', 12300, 13000),
                                     ('assistant', 'Half past two. Shall I read it again?', 13200, 15000), ('user', 'Yes.', 15300, 15700)), 'ask_again')
+        self.assertIsNone(self.over)
         self.act('talk_end', {'id': self.talk})
         self.assertEqual(self.asked(('assistant', QUESTION + ' Shall I read it again?', 10200, 13000), ('user', 'Yes.', 13300, 13700)), 'ask_again')
         self.act('talk_end', {'id': self.talk})

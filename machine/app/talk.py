@@ -538,7 +538,7 @@ class TalkApp(TalkSteps):
         if picking:
             return self.talk_picks_answer(status, asked)
         if status != 'yes':
-            return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}),
+            return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}), **({'over': True} if (asked or {}).get('over') else {}),
                     'say': talk_live.SAY[status].replace('{name}', (asked or {}).get('name') or 'them').replace('{missing}', '; '.join((asked or {}).get('missing') or ()))}
         sent, failed = [], []
         for item in asked['items']:

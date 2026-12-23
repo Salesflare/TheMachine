@@ -79,7 +79,9 @@ function gptFlush(v){for(const role of Object.keys(v.open||{}).sort((a,b)=>v.ope
 // The owner answered an open question: the Machine judges it now (talkAnswer, its own record and rules), not a backend turn
 // later, and after a clear yes the voice says so at once. The backend's send_answer gets that same result.
 async function gptJudge(v){await gptSettle(v);const r=await talkAnswer(v);if(r.tell&&talk===v){v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content:r.tell})}return r}
-async function gptAnswer(v){const judged=v.judging;v.judging=null;let r=await judged;if(!r||['no_answer','not_asked'].includes(r.status))r=await talkAnswer(v);else if(r.tell)return {status:r.status,note:r.told};delete r.tell;delete r.told;return r}
+async function gptAnswer(v){const judged=v.judging;v.judging=null;let r=await judged;if(!r||['no_answer','not_asked'].includes(r.status))r=await talkAnswer(v);else if(r.tell)return {status:r.status,note:r.told};
+ if(r.over)return talkAskSend(v,v.askArgs);  // a yes before the question had ended: only the question again, without waiting for them
+ delete r.tell;delete r.told;return r}
 // Before a tool runs: the owner's last words are all in, and kept (at most 2 seconds: they come as they are spoken)
 async function gptSettle(v){for(let i=0;i<20&&talk===v&&Date.now()-(v.heardAt||0)<400;i++)await new Promise(ok=>setTimeout(ok,100));gptFlush(v);await v.posting}
 function gptTick(v){gptState(v);for(const role of Object.keys(v.open||{}))if(Date.now()-v.open[role].at>GPT_REST)gptLine(v,role);}

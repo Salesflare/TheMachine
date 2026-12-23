@@ -563,7 +563,7 @@ def live_answer(spans, clock, question=''):
         return 'unclear' if answer else 'no', voice, ''
     if answer:
         return ('' if asked_last(voice, question) else 'unclear'), voice, ' '.join(answer)
-    return ('unclear' if over else 'no_answer'), voice, ''
+    return ('over' if over else 'no_answer'), voice, ' '.join(over)
 
 
 # The voice's playback speed (session.update audio.output.speed, 0.25 to 1.5, 1.0 by default): a little quicker than
@@ -1396,13 +1396,15 @@ class Talk:
                 kept['misses'] = kept.get('misses', 0) + 1
                 kept['screen'] = kept['misses'] >= MISSES
                 return ('to_screen' if kept['screen'] else 'not_read'), {'name': c['name'], 'missing': missing[:4]}
-        judged = status or clear_answer(words, found.get('languages'), PICK_WORDS if 'picks' in c else [*([c['name']] if c['name'] not in ('', 'them') else []), *c.get('words', ())])
+        early = status == 'over'   # they answered before the question had ended, and said nothing after it
+        judged = status if status != 'over' else 'unclear'
+        judged = judged or clear_answer(words, found.get('languages'), PICK_WORDS if 'picks' in c else [*([c['name']] if c['name'] not in ('', 'them') else []), *c.get('words', ())])
         if judged != 'no' and len(c['items']) > 1 and NARROWED & set(answer_words(words)):
             found.pop('confirm', None)   # "just that one" of several: a new choice, with a question of its own
             return 'some', None
         if judged == 'unclear' and 'spans' in found:
             found.pop('confirm', None)   # asked again by the app itself (ask_to_send): a yes always follows a question it had asked
-            return 'ask_again', c
+            return 'ask_again', {**c, 'over': early and 'picks' not in c and clear_answer(words, found.get('languages')) == 'yes'}
         if judged == 'unclear':
             c['at'], c['again'] = at, True   # asked again: the next answer comes after that
             return 'unclear', c
