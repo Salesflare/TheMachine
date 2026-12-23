@@ -12,6 +12,7 @@ in, history_notes.py reads the owner's own mail in it once, for how they work. E
 off) reads email files instead, new mail's and older mail's (attachment_passages.py), under the same holds."""
 import contextlib
 import datetime as dt
+import http.client
 import json
 import logging
 import os
@@ -791,7 +792,7 @@ class HistoryApp:
         except RuntimeError as error:
             why = f'search by meaning: {error}'
             self.search_files_rest = time.monotonic() + FILES_REFUSED_SECONDS
-        except OSError as error:  # the network, mostly: it goes on where it was
+        except (OSError, http.client.HTTPException) as error:  # the network, mostly: it goes on where it was
             why = f'search by meaning: its files are not in yet ({type(error).__name__})'
         self.search_files_said = why
         if why != said:
