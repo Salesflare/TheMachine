@@ -47,8 +47,8 @@ class Covered(unittest.TestCase):
     def test_a_covered_share_starts_no_sync(self):
         source = Path(serve.__file__).read_text(encoding='utf-8')
         self.assertIn('shared_connectors.merge_covered(self.config', source)
-        self.assertLess(source.index('shared_connectors.merge_covered('), source.index('if shared_connectors.covered_by(self.config'))
-        self.assertLess(source.index('if shared_connectors.covered_by(self.config'), source.index('target=self.collector'))
+        self.assertLess(source.index('shared_connectors.merge_covered('), source.index('if shared_connectors.covered_by(accounts, account)'))
+        self.assertLess(source.index('if shared_connectors.covered_by(accounts, account)'), source.index('target=self.collector'))
 
 
 class Names(unittest.TestCase):

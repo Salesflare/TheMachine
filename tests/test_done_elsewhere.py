@@ -777,6 +777,20 @@ class DoneElsewhere(unittest.TestCase):
             self.assertEqual(handled_check.named_people(db, 'Lee asked for the Q3 numbers'), [])  # a last name: no first name fits
             self.assertEqual(handled_check.only_person(db, 'Ana Lee'), lee)  # the full name fits one
 
+    def test_only_a_word_some_name_begins_with_is_looked_up_with_the_same_people_found(self):
+        self.commit('work-mail', [mail(f'n{n}', at(DONE, minutes=-90 - n), 'Morning!', sender=f'{name} <p{n}@studio.example>', thread=f'n{n}')
+                                  for n, name in enumerate(("José O'Neil", "O'Hara Quinn", '"Lind, Mia"', 'Zoë van Dam', 'Kim Lee (Initech)', 'Bo-Lin Wu'))])
+        words = ("Reply about the Contract with Jose", "Ask O'Hara for the Invoice", 'Send Mia the Plan', 'Call Zoë and Zoe', 'Lind and Initech Report',
+                 'Kim reviews Bo-Lin and Ana', 'Van Dam, Wu, Quinn', 'Nothing here')
+        with self.store.connect() as db:
+            with patch.object(handled_check, 'first_names', lambda db, words: list(words)):  # each word looked up, as before
+                before = [handled_check.named_people(db, text) for text in words]
+            looked, find = [], handled_check.graph.find
+            with patch.object(handled_check.graph, 'find', lambda db, name, **more: looked.append(name) or find(db, name, **more)):
+                self.assertEqual([handled_check.named_people(db, text) for text in words], before)
+            self.assertGreater(sum(map(bool, before)), 3)
+            self.assertFalse({'Reply', 'Contract', 'Invoice', 'Report', 'Initech', 'Nothing'} & set(looked), 'no name begins with these')
+
     def test_many_messages_of_others_crowd_out_no_answer_past_the_rows_read(self):
         self.done_then(minutes=60)
         self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=-20), 'Q3 numbers: revenue up 4%, costs flat.')]

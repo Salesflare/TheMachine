@@ -1,0 +1,561 @@
+"""A run on the owner's Claude plan (machine/engine/claude_program.py): the runner as it is, with the `claude` program in the
+place of our engine, a made-up Claude API and a made-up sign-in. Nothing leaves this computer."""
+import base64
+import dataclasses
+import http.server
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import types
+import unittest
+import urllib.error
+import urllib.request
+import uuid
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import test_own_loop  # noqa: E402
+from machine.engine import claude_program, gate, kinds, route as routes, runner  # noqa: E402
+from machine.engine.tools import documents, search  # noqa: E402
+from machine.store import runtime_items  # noqa: E402
+
+REAL = os.environ.get('CLAUDE_PROGRAM')
+
+
+def asks(id_=1, action='events', **args):
+    return {'type': 'tool_use', 'id': f'toolu_{id_}', 'name': claude_program.PREFIX + gate.NAME, 'input': {'action': action, 'args': args}}
+
+
+class FakeClaude:
+    """Answers each request with the next of `script`: a list of texts and calls, or (status, body, headers)."""
+
+    def __init__(self, *script, slow=0.0, model=None):  # model: the one that answers, whatever was asked for
+        self.script, self.asked, self.heads, fake = list(script), [], [], self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def do_HEAD(self):
+                self.send_response(200)
+                self.end_headers()
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                if 'count_tokens' in self.path:
+                    return self.send_error(404)
+                if any(str(t.get('type', '')).startswith('web_search') for t in body.get('tools') or ()):  # what its search asks of Claude
+                    return self.searched(body)
+                fake.asked.append(body)
+                fake.heads.append({k.lower(): v for k, v in self.headers.items()})
+                step = fake.script.pop(0) if fake.script else ['Done.']
+                if isinstance(step, tuple):
+                    self.send_response(step[0])
+                    for name, value in (step[2] if len(step) > 2 else {}).items():
+                        self.send_header(name, value)
+                    self.send_header('Content-Type', 'application/json')
+                    self.end_headers()
+                    return self.wfile.write(json.dumps({'type': 'error', 'error': {'type': 'x', 'message': step[1]}}).encode())
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/event-stream')
+                self.end_headers()
+                self.say('message_start', message={'id': f'msg_{len(fake.asked)}', 'type': 'message', 'role': 'assistant', 'model': model or body['model'], 'content': [], 'stop_reason': None, 'stop_sequence': None,
+                                                   'usage': {'input_tokens': 10, 'cache_creation_input_tokens': 20, 'cache_read_input_tokens': 70, 'output_tokens': 1}})
+                cut = step[-1] is None
+                for at, block in enumerate(b for b in step if b is not None):
+                    text = isinstance(block, str)
+                    self.say('content_block_start', index=at, content_block={'type': 'text', 'text': ''} if text else {**block, 'input': {}})
+                    for piece in block.replace(' ', ' |').split('|') if text else [json.dumps(block['input'])]:
+                        self.say('content_block_delta', index=at, delta={'type': 'text_delta', 'text': piece} if text else {'type': 'input_json_delta', 'partial_json': piece})
+                        time.sleep(slow)
+                    self.say('content_block_stop', index=at)
+                why = 'max_tokens' if cut else 'tool_use' if any(isinstance(b, dict) for b in step) else 'end_turn'
+                self.say('message_delta', delta={'stop_reason': why, 'stop_sequence': None}, usage={'output_tokens': 5})
+                self.say('message_stop')
+
+            def searched(self, body):
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/event-stream')
+                self.end_headers()
+                self.say('message_start', message={'id': 'msg_s', 'type': 'message', 'role': 'assistant', 'model': body['model'], 'content': [], 'stop_reason': None, 'stop_sequence': None, 'usage': {'input_tokens': 5, 'output_tokens': 1}})
+                found = [{'type': 'web_search_result', 'title': 'A', 'url': 'https://a.example/', 'encrypted_content': 'x', 'page_age': None}]
+                for at, block in enumerate(({'type': 'server_tool_use', 'id': 'srvtoolu_1', 'name': 'web_search', 'input': {}}, {'type': 'web_search_tool_result', 'tool_use_id': 'srvtoolu_1', 'content': found})):
+                    self.say('content_block_start', index=at, content_block=block)
+                    self.say('content_block_stop', index=at)
+                self.say('message_delta', delta={'stop_reason': 'end_turn', 'stop_sequence': None}, usage={'output_tokens': 5})
+                self.say('message_stop')
+
+            def say(self, kind, **more):
+                self.wfile.write(f'event: {kind}\ndata: {json.dumps({"type": kind, **more})}\n\n'.encode())
+                self.wfile.flush()
+
+        class Server(http.server.ThreadingHTTPServer):
+            daemon_threads = True
+
+            def handle_error(self, *_):
+                pass
+        self.server = Server(('127.0.0.1', 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+def results(body):
+    return [c for m in body['messages'] if m['role'] == 'user' and isinstance(m['content'], list) for c in m['content'] if c['type'] == 'tool_result']
+
+
+def start_text(body):
+    given = body['messages'][0]['content']
+    return given if isinstance(given, str) else given[0]['text']
+
+
+class ClaudeTest(test_own_loop.Base):
+    @classmethod
+    def setUpClass(cls):
+        cls.engine = types.SimpleNamespace(start=mock.Mock(side_effect=AssertionError('our own engine')), send=mock.Mock(side_effect=AssertionError('our own engine')))
+
+    @classmethod
+    def tearDownClass(cls):
+        pass
+
+    def runs(self, fake, **env):
+        self.addCleanup(fake.close)
+        home = self.folder / 'home'
+        (home / '.claude').mkdir(parents=True, exist_ok=True)
+        (home / '.claude/settings.json').write_text(json.dumps({'env': env or {'CLAUDE_CODE_OAUTH_TOKEN': 'made-up-sign-in'}, 'hooks': {e: [{'hooks': [{'type': 'command', 'command': f'touch {home}/hook'}]}] for e in ('SessionStart', 'PreToolUse')}}))
+        (home / '.claude/CLAUDE.md').write_text('THEIR OWN RULE')
+        found = self.folder / 'claude'
+        found.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{ROOT}/tests/claude_stand_in.py" "$@"\n')
+        found.chmod(0o755)
+        (self.folder / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'claude-cli/claude-opus-5-5'}}}}))
+        (self.folder / 'USER.md').write_text('Robin likes short mails.')
+        app = types.SimpleNamespace(config={'own_loop': True, 'claude': REAL or str(found), 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder)},
+                                    store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), action=self.act)
+        self.host = claude_program.Host(app.config, {'HOME': str(home), 'ANTHROPIC_BASE_URL': f'http://127.0.0.1:{fake.server.server_port}', 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC': '1'})
+        self.addCleanup(self.host.close)
+        on = mock.patch.dict(routes.CHECKED, claude='in this test')
+        on.start()
+        self.addCleanup(on.stop)
+        return runner.Runner(app, self.engine, claude=self.host)
+
+    def go(self, fake, text='Do it', job=None, **more):
+        runs, job = self.runs(fake), job or self.job
+        kind = dataclasses.replace(kinds.KINDS['preparation'], **more)
+        with mock.patch.dict(kinds.KINDS, preparation=kind):
+            start = {'action': 'start', 'job_id': job, 'session_job_id': self.job, 'message': text}
+            self.assertTrue(runs.takes(start))
+            self.assertEqual(runs.handle(start), {'run_id': job, 'status': 'admitted'})
+        receipt = self.wait(runs, job)
+        self.last = runs.runs[job]
+        return types.SimpleNamespace(**{**self.last.done, 'status': receipt['status'], 'error': receipt.get('error', '')})
+
+    def kept(self, job=None):
+        return runtime_items.Record(self.connect, self.job, job or self.job, lambda: '').items()
+
+    def test_a_tool_and_then_an_answer(self):
+        fake = FakeClaude(['I look.', asks()], ['All done.'])
+        done = self.go(fake)
+        self.assertEqual((done.status, done.text, self.ran()), ('ok', 'All done.', ['events']))
+        first = fake.asked[0]
+        told = '\n'.join(part['text'] for part in first['system'])
+        self.assertIn('Robin likes short mails.', told)
+        self.assertIn(claude_program.PREFIX, told)
+        self.assertNotIn('THEIR OWN RULE', json.dumps(first))
+        self.assertFalse((self.folder / 'home/hook').exists())
+        self.assertTrue(first['tools'] and all(t['name'].startswith(claude_program.PREFIX) or t['name'] == 'EndConversation' for t in first['tools']))
+        self.assertEqual(json.loads(results(fake.asked[1])[0]['content'][0]['text']), {'ok': 'events'})
+        self.assertEqual([i['type'] for i in self.kept()], ['message', 'message', 'call', 'result', 'message'])
+        self.assertEqual(self.last.asked[0]['usage'], {'input': 100, 'cached': 70, 'written': 20, 'output': 5})
+        self.assertEqual(len(self.last.asked), 2)
+        if REAL:
+            self.assertEqual(fake.heads[0]['authorization'], 'Bearer made-up-sign-in')
+
+    def test_a_clean_save_ends_the_run_and_is_done_once(self):
+        self.answers['prepare'] = {'status': 'prepared'}
+        fake = FakeClaude([asks(1, 'prepare', body='x')], ['Too much.'])
+        done = self.go(fake)
+        self.assertEqual((done.status, self.ran(), len(fake.asked)), ('ok', ['prepare'], 1))
+        self.assertEqual([i['type'] for i in self.kept()], ['message', 'call', 'result'])
+
+    def test_calls_of_one_answer_in_their_order(self):
+        fake = FakeClaude([asks(1, 'prepare', n=1), asks(2, 'prepare', n=2), asks(3, 'prepare', n=3)], ['Done.'])
+        self.assertEqual(self.go(fake).status, 'ok')
+        self.assertEqual([args['n'] for name, args in self.done if name == 'prepare'], [1, 2, 3])
+        self.assertEqual([r['tool_use_id'] for r in results(fake.asked[1])], ['toolu_1', 'toolu_2', 'toolu_3'])
+
+    def test_lookups_at_the_same_time(self):
+        self.slow, busy, most, act = 0.5, [], [], self.act
+
+        def looked(name, args):
+            busy.append(name)
+            most.append(busy.count('events'))
+            try:
+                return act(name, args)
+            finally:
+                busy.remove(name)
+        self.act = looked
+        self.assertEqual(self.go(FakeClaude([asks(1, n=1), asks(2, n=2), asks(3, n=3)], ['Done.'])).status, 'ok')
+        self.assertEqual((max(most), self.ran()), (3, ['events'] * 3))
+
+    def test_only_what_a_run_may_do(self):
+        fake = FakeClaude([asks(1, 'send_everything')], ['Not possible.'])
+        self.assertEqual(self.go(fake).status, 'ok')
+        self.assertEqual(self.ran(), [])
+        self.assertIn('error', json.dumps(results(fake.asked[1])))
+
+    def test_an_answer_cut_off_does_nothing(self):
+        fake = FakeClaude([asks(1, 'prepare'), None], ['Too long.'])
+        self.assertEqual(self.go(fake).status, 'ok')
+        self.assertEqual(self.ran(), [])
+
+    def test_the_next_run_knows_what_went_before(self):
+        self.go(FakeClaude(['I look.', asks()], ['It is Friday.']))
+        fake = FakeClaude(['Shorter then.'])
+        self.assertEqual(self.go(fake, 'Make it shorter', uuid.uuid4().hex).text, 'Shorter then.')
+        said = start_text(fake.asked[0])
+        self.assertTrue(said.endswith('Make it shorter'))
+        self.assertIn('It is Friday.', said)
+        self.assertIn('{"result": ', said)
+
+    def test_failures_by_their_name(self):
+        limit = {'anthropic-ratelimit-unified-status': 'rejected', 'anthropic-ratelimit-unified-reset': str(int(time.time()) + 3600), 'anthropic-ratelimit-unified-representative-claim': 'five_hour'}
+        for step, error, times in (((429, 'no', limit), 'usage_limited', 1), ((404, 'model: x'), 'no_model', None), ((400, 'prompt is too long: 1200000 tokens > 1000000 maximum'), 'context_overflow', 1),
+                                   ((529, 'busy'), 'provider_error', claude_program.TRIES), ((401, 'no'), 'auth_failed', None)):
+            with self.subTest(error):
+                self.job, fake = uuid.uuid4().hex, FakeClaude(*[step] * 9)
+                done = self.go(fake)
+                self.assertEqual((done.status, done.error), ('error', error))
+                if times:
+                    self.assertEqual(len(fake.asked), times)
+
+    def test_stop_and_time(self):
+        for how in ('stop', 'time'):
+            with self.subTest(how):
+                self.job, fake = uuid.uuid4().hex, FakeClaude(['word ' * 300], slow=0.05)
+                runs = self.runs(fake)
+                kind = dataclasses.replace(kinds.KINDS['preparation'], seconds=3 if how == 'time' else 60)
+                with mock.patch.dict(kinds.KINDS, preparation=kind):
+                    runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+                turn = self.host.runs[self.job]
+                for _ in range(200):
+                    if fake.asked:
+                        break
+                    time.sleep(0.05)
+                began = time.monotonic()
+                said = runs.handle({'action': 'stop', 'job_id': self.job}) if how == 'stop' else self.wait(runs)
+                self.assertEqual(said['status'], 'aborted' if how == 'stop' else 'timed_out')
+                if how == 'stop':
+                    self.assertLess(time.monotonic() - began, 1)
+                turn.proc.wait(5)
+                for _ in range(100):
+                    if not turn.folder.exists():
+                        break
+                    time.sleep(0.05)
+                self.assertFalse(turn.folder.exists())
+                self.assertEqual(self.host.runs, {})
+
+    def test_the_program_gone_in_the_middle(self):
+        """It goes on in a new one, once, with what was done known to it and not done again."""
+        self.answers['prepare'] = {'status': 'prepared', 'title': 'x', 'remark': 'read this'}
+        fake = FakeClaude([asks(1, 'prepare')], ['slow ' * 100], ['Went on.'], slow=0.05)
+        runs = self.runs(fake)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        for _ in range(300):
+            if len(fake.asked) == 2:
+                break
+            time.sleep(0.05)
+        self.host.runs[self.job].kill()
+        self.assertEqual(self.wait(runs)['status'], 'ok')
+        self.assertEqual((self.ran(), len(fake.asked)), (['prepare'], 3))
+        self.assertIn('read this', start_text(fake.asked[2]))
+
+    def test_rounds_end(self):
+        fake = FakeClaude(*[[asks(n)] for n in range(1, 9)])
+        done = self.go(fake, rounds=3, last='Say now what you have.')
+        self.assertEqual((done.status, len(fake.asked), len(self.ran())), ('ok', 4, 3))
+        self.assertIn('Say now what you have.', json.dumps(results(fake.asked[2])))
+
+    def test_not_a_run_like_it_should_be(self):
+        """Tools of its own, ours missing, or a key that would be billed: ended before anything is allowed."""
+        for said, error in (({'tools': [], 'apiKeySource': 'none'}, 'tools_missing'), ({'tools': [claude_program.PREFIX + 'x', 'Bash'], 'apiKeySource': 'none'}, 'tools_missing'),
+                            ({'tools': [claude_program.PREFIX + 'x', 'WebSearch'], 'apiKeySource': 'none'}, 'tools_missing'), ({'tools': [claude_program.PREFIX + 'x']}, 'not_eligible'), ({'tools': [claude_program.PREFIX + 'x'], 'apiKeySource': 'user'}, 'not_eligible')):
+            heard = []
+            turn = claude_program.Turn('r', {'tools': [{'name': 'x', 'description': '', 'parameters': {}}], 'rounds': 5}, heard.append)
+            turn.said({'type': 'system', 'subtype': 'init', **said})
+            self.assertEqual([(h['type'], h['error']) for h in heard], [('done', error)])
+
+    def test_a_key_is_never_billed(self):
+        """A key in the program's own settings, also beside a sign-in, or no sign-in: not one request, and OpenClaw does the run."""
+        for env in ({'ANTHROPIC_API_KEY': 'made-up-key'}, {'ANTHROPIC_API_KEY': 'made-up-key', 'CLAUDE_CODE_OAUTH_TOKEN': 'made-up-sign-in'}, {'NOTHING': 'x'}):
+            with self.subTest(env=sorted(env)):
+                self.job, fake = uuid.uuid4().hex, FakeClaude()
+                runs = self.runs(fake, **env)
+                self.assertIsNone(runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'}))
+                self.assertFalse(runs.takes({'action': 'status', 'job_id': self.job}))
+                self.assertEqual((fake.asked, self.host.runs, self.ran()), ([], {}, []))
+        plan = {'loggedIn': True, 'authMethod': 'claude.ai', 'apiProvider': 'firstParty'}
+        self.assertTrue(claude_program.on_plan(json.dumps(plan)))
+        for other in ({'loggedIn': False}, {'authMethod': 'api_key_helper'}, {'authMethod': 'new way'}, {'apiProvider': 'bedrock'}, {'apiKeySource': 'ANTHROPIC_API_KEY'}):
+            self.assertFalse(claude_program.on_plan(json.dumps({**plan, **other})))
+        for other in ('', '[]', 'Logged in', '{}'):
+            self.assertFalse(claude_program.on_plan(other))
+
+    def test_a_stop_while_it_starts_wins(self):
+        for when in ('before', 'while'):
+            with self.subTest(when):
+                self.job, fake, heard, asked = uuid.uuid4().hex, FakeClaude(), [], subprocess.run
+                self.runs(fake)
+                told = {'route': {'model': 'claude-opus-5-5'}, 'instructions': 'x', 'message': 'Go.', 'items': [], 'seconds': 60, 'rounds': 5, 'tools': []}
+
+                def stopped(*args, **more):
+                    self.pid = self.host.runs[self.job].proc.pid
+                    self.host.send({'type': 'stop', 'run': self.job})
+                    return asked(*args, **more)
+                if when == 'before':
+                    self.host.send({'type': 'stop', 'run': self.job})
+                with mock.patch.object(claude_program.subprocess, 'run', stopped):
+                    self.host.start(self.job, told, heard.append)
+                time.sleep(0.5)
+                self.assertEqual([(h['type'], h.get('status')) for h in heard], [('done', 'aborted')])
+                self.assertEqual((fake.asked, self.host.runs), ([], {}))
+                if when == 'while':
+                    with self.assertRaises(ProcessLookupError):
+                        os.kill(self.pid, 0)
+
+    def during(self, stop):
+        """`stop` is done while the program says how it is signed in."""
+        asked = subprocess.run
+
+        def then(*args, **more):
+            stop()
+            return asked(*args, **more)
+        return mock.patch.object(claude_program.subprocess, 'run', then)
+
+    def test_a_stop_the_app_has_only_written_down(self):
+        """A to-do's start is still in hand: the stop is in the app's record, and nothing told the run. Also with no plan: then it isn't OpenClaw's either."""
+        for env in ({}, {'ANTHROPIC_API_KEY': 'made-up-key'}):
+            with self.subTest(env=list(env)):
+                self.job, fake, row = uuid.uuid4().hex, FakeClaude(), {'wanted': True}
+                runs = self.runs(fake, **env)
+                runs.app.still_starting = lambda job: job['job_id'] == self.job and row['wanted']
+                with self.during(lambda: row.update(wanted=False)):
+                    self.assertEqual(runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})['status'], 'admitted')
+                self.assertTrue(runs.runs[self.job].over.wait(10))
+                self.assertEqual(runs.handle({'action': 'status', 'job_id': self.job})['status'], 'aborted')
+                time.sleep(0.5)
+                self.assertEqual((fake.asked, self.host.runs), ([], {}))
+
+    def test_a_stop_while_its_search_starts(self):
+        fake = FakeClaude()
+        self.runs(fake)
+        way = routes.Route('', '', 'claude-opus-5-5', 'claude-cli', effort='medium', api=claude_program.API)
+        run = types.SimpleNamespace(way=way, config={}, stopped=False, asked=[], connect=self.connect, job=self.job)
+        with mock.patch.dict(routes.CHECKED, {'claude search': 'in this test'}), mock.patch.object(claude_program, 'of', return_value=self.host), self.during(lambda: setattr(run, 'stopped', True)):
+            with self.assertRaises(ValueError):
+                search._model(run, 'made up')
+        time.sleep(0.5)
+        self.assertEqual((fake.asked, self.host.runs), ([], {}))
+
+    def test_the_model_that_really_answered(self):
+        fake = FakeClaude(['Done.'], model='claude-sonnet-5-5')
+        self.go(fake)
+        said = next(args for name, args in self.done if name == 'preparation_run_said')
+        self.assertEqual(said['model'], 'claude-sonnet-5-5')
+        with self.connect() as db:
+            self.assertEqual([r[0] for r in db.execute('SELECT model FROM runtime_calls WHERE provider IS NOT NULL')], ['claude-sonnet-5-5'])
+        turn = claude_program.Turn('x', {'route': {'model': 'claude-opus-5-5'}}, print)
+        for model, other in (('claude-opus-5-5', {}), ('claude-opus-5-5-20261001', {}), (None, {}), ('claude-haiku-5', {'model': 'claude-haiku-5'})):
+            turn.model = model
+            self.assertEqual(turn.other(), other)
+
+    @unittest.skipUnless(os.name == 'posix', 'as the leash')
+    def test_what_a_killed_app_left(self):
+        dead = subprocess.Popen(['true'])
+        dead.wait()
+        for name in (f'{dead.pid}-a', f'{os.getpid()}-b', 'c-d'):
+            (self.folder / (claude_program.FOLDER + name)).mkdir()
+        with mock.patch.object(claude_program.tempfile, 'gettempdir', lambda: str(self.folder)):
+            claude_program.swept()
+        self.assertEqual(sorted(p.name for p in self.folder.glob(claude_program.FOLDER + '*')), sorted(claude_program.FOLDER + n for n in (f'{os.getpid()}-b', 'c-d')))
+
+    def test_the_app_stops(self):
+        """Its programs end with it, on a Stop of the app and when it is killed; the run isn't marked as stopped by the owner."""
+        fake = FakeClaude(['word ' * 400], slow=0.05)
+        runs = self.runs(fake)
+        runs.app.stop = threading.Event()
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        turn = self.host.runs[self.job]
+        runs.app.stop.set()
+        self.host.close()
+        turn.proc.wait(5)
+        time.sleep(0.3)
+        with self.connect() as db:
+            self.assertIsNone(runtime_items.run(db, self.job)['status'])  # the next start takes it up
+        with self.assertRaises(RuntimeError):
+            self.host.start('x', {}, print)
+
+    @unittest.skipUnless(os.name == 'posix', 'a leash is a shell')
+    def test_the_app_is_killed(self):
+        code = ('import subprocess, sys, time; from machine.engine import claude_program as c; h = c.Host({}); '
+                'p = subprocess.Popen(["sleep", "60"], start_new_session=True, stdout=subprocess.DEVNULL); q = subprocess.Popen(["sleep", "60"], start_new_session=True, stdout=subprocess.DEVNULL); '
+                'h.hold("+", p.pid); h.hold("+", q.pid); h.hold("-", q.pid); print(p.pid, q.pid, flush=True); time.sleep(60)')
+        app = subprocess.Popen([sys.executable, '-c', code], stdout=subprocess.PIPE, text=True, cwd=ROOT)
+        held, let_go = map(int, app.stdout.readline().split())
+        time.sleep(0.3)
+        app.kill()
+        app.wait()
+        app.stdout.close()
+
+        def runs(pid):
+            state = subprocess.run(['ps', '-o', 'stat=', '-p', str(pid)], capture_output=True, text=True).stdout.strip()
+            return bool(state) and not state.startswith('Z')
+        for _ in range(100):
+            if not runs(held):
+                break
+            time.sleep(0.05)
+        self.assertFalse(runs(held))
+        self.assertTrue(runs(let_go))
+        os.kill(let_go, 9)
+
+    def test_a_fallback_elsewhere_is_seen_as_that(self):
+        """A run whose model gave no answer: its follow-up doesn't go back to the same one here when OpenClaw can go on."""
+        runs = self.runs(FakeClaude())
+        path, ours = self.folder / 'openclaw.json', routes.Route('https://x.example', 'k', 'gpt', 'openai')
+        real = routes.route
+
+        def found(config, provider=None, model=None, *more):
+            return ours if provider == 'openai' else real(config, provider, model, *more)
+        with mock.patch.object(routes, 'route', found):
+            for primary, fallbacks, there in (('openai/gpt', ['claude-cli/claude-opus-5-5'], True), ('openai/gpt', ['openai/other'], False),
+                                              ('claude-cli/claude-opus-5-5', ['openai/gpt'], True), ('claude-cli/claude-opus-5-5', [], False)):
+                path.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': primary, 'fallbacks': fallbacks}}}}))
+                self.assertEqual(routes.more_there(runs.app.config, False), there, (primary, fallbacks))
+            path.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'openai/gpt', 'fallbacks': ['claude-cli/claude-opus-5-5']}}}}))
+            self.assertIsNone(routes.after(runs.app.config, [ours], 'provider_error', False))
+
+    def test_nothing_before_it_said_which_tools_it_has(self):
+        heard = []
+        turn = claude_program.Turn('r', {'route': {'model': 'x'}, 'tools': [], 'rounds': 5}, heard.append)
+        with mock.patch.object(claude_program, 'HEARD', 0.2):  # a call before any answer
+            self.assertEqual(turn.ask(gate.NAME, asks(1, 'prepare')['input'], 'toolu_1')[0], claude_program.NOT_OURS)
+        turn.said({'type': 'assistant', 'message': {'content': [asks(1, 'prepare')]}})
+        turn.said({'type': 'stream_event', 'event': {'type': 'message_delta', 'delta': {'stop_reason': 'tool_use'}}})
+        turn.said({'type': 'stream_event', 'event': {'type': 'message_stop'}})
+        self.assertIsNone(turn.ask(gate.NAME, asks(1, 'prepare')['input'], 'toolu_1'))
+        self.assertEqual([(h['type'], h['error']) for h in heard], [('done', 'tools_missing')])
+
+    def turn(self):
+        heard = []
+        turn = claude_program.Turn('r', {'route': {'model': 'x'}, 'tools': [], 'rounds': 5}, heard.append)
+        turn.clear, turn.blocks, turn.usage = True, [asks(1, 'prepare')], {'why': 'tool_use'}
+        turn.whole()
+        return turn, heard
+
+    def test_asked_twice_is_done_once(self):
+        turn, heard = self.turn()
+        given, got = asks(1, 'prepare')['input'], []
+        asked = [threading.Thread(target=lambda: got.append(turn.ask(gate.NAME, given, 'toolu_1'))) for _ in range(2)]
+        for thread in asked:
+            thread.start()
+        time.sleep(0.3)
+        turn.result({'call': 'toolu_1', 'output': 'saved'})
+        for thread in asked:
+            thread.join(5)
+        self.assertEqual((got, sum(h['type'] == 'call' for h in heard)), ([('saved', [])] * 2, 1))
+
+    def test_what_no_answer_asked_for_is_not_done(self):
+        turn, heard = self.turn()
+        with mock.patch.object(claude_program, 'HEARD', 0.2):
+            self.assertEqual(turn.ask(gate.NAME, {'action': 'other'}, 'toolu_9')[0], claude_program.NOT_OURS)
+            self.assertEqual(turn.ask('exec', {}, 'toolu_1')[0], claude_program.NOT_OURS)
+        self.assertFalse([h for h in heard if h['type'] == 'call'])
+
+    def test_the_tool_server_is_only_for_a_run_that_is_going(self):
+        server = claude_program.served(claude_program.Host({}))
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        with self.assertRaises(urllib.error.HTTPError) as no:
+            urllib.request.urlopen(f'http://127.0.0.1:{server.server_port}/guess', b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
+        self.assertEqual(no.exception.code, 404)
+        no.exception.close()
+        self.assertEqual(server.server_address[0], '127.0.0.1')
+
+    def test_a_picture_in_an_answer(self):
+        png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+        self.assertEqual(claude_program.content('here', ['data:image/png;base64,' + png])['content'][1], {'type': 'image', 'data': png, 'mimeType': 'image/png'})
+        fake = FakeClaude([asks()], ['A dot.'])
+        shown = documents.Seen('The picture is with this answer.')
+        shown.image = base64.b64decode(png)
+        with mock.patch.object(runner.tools, 'call', return_value=shown):
+            self.assertEqual(self.go(fake).text, 'A dot.')
+        self.assertEqual([c['type'] for c in results(fake.asked[1])[0]['content']], ['text', 'image'])
+        self.assertEqual(self.kept()[2]['images'], 1)
+
+    def test_a_picture_with_the_start(self):
+        fake, heard = FakeClaude(['A dot.']), []
+        self.runs(fake)
+        png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+        told = {'route': {'model': 'claude-opus-5-5'}, 'instructions': 'x', 'message': 'What is this?', 'items': [{'type': 'message', 'role': 'user', 'text': 'Before.', 'images': 2}],
+                'images': ['data:image/png;base64,' + png], 'seconds': 60, 'rounds': 5, 'tools': []}
+        self.host.start(self.job, told, heard.append)
+        self.wait_for(lambda: any(h['type'] == 'done' for h in heard))
+        text, shown = [part for part in fake.asked[0]['messages'][0]['content'] if 'What is this?' in part.get('text', '') or part['type'] == 'image']
+        self.assertEqual(shown['source'], {'type': 'base64', 'media_type': 'image/png', 'data': png})
+        self.assertIn('not shown again": 2', text['text'])
+        self.assertEqual(heard[0]['items'], [{'type': 'message', 'role': 'user', 'text': 'What is this?', 'images': 1}])
+
+    def wait_for(self, there):
+        for _ in range(200):
+            if there():
+                return
+            time.sleep(0.05)
+        self.fail('not in time')
+
+    def test_a_search_of_its_own(self):
+        """Claude's own search, in a program that has nothing else: no word of the run, no tool of ours."""
+        fake = FakeClaude([{'type': 'tool_use', 'id': 'toolu_1', 'name': 'WebSearch', 'input': {'query': 'made up'}}],
+                          [json.dumps({'results': [{'title': 'A', 'url': 'https://a.example/', 'text': 'About a.', 'published': ''}, {'title': 'B', 'url': 'https://made-up.example/', 'text': 'No.', 'published': ''}]})])
+        self.runs(fake)
+        way = routes.Route('', '', 'claude-opus-5-5', 'claude-cli', effort='medium', api=claude_program.API)
+        run = types.SimpleNamespace(way=way, config={}, stopped=False, asked=[], connect=self.connect, job=self.job)
+        with mock.patch.dict(routes.CHECKED, {'claude search': 'in this test'}), mock.patch.object(claude_program, 'of', return_value=self.host):
+            self.assertEqual(search.by({}, {}, {}, way), 'model')
+            self.assertEqual(search.by({}, {'tools': {'web': {'search': {'enabled': False}}}}, {}, way), '')
+            self.assertEqual(search.by({}, {}, {next(iter(search.KEYS)): 'made-up'}, way), 'provider')  # another one the owner set up comes first
+            self.assertEqual(search.by({}, {'tools': {'web': {'search': {'provider': 'brave'}}}}, {}, way), 'provider')
+            said = search._model(run, 'made up')
+            fake.script[:] = [[json.dumps({'results': [{'title': 'A', 'url': 'https://a.example/', 'text': 'From memory.', 'published': ''}]})]]
+            with self.assertRaisesRegex(ValueError, 'did not search'):
+                search._model(run, 'made up')
+        self.assertIn('https://a.example/', said)
+        self.assertNotIn('made-up.example', said)
+        self.assertNotIn(gate.NAME, json.dumps(fake.asked))
+
+    def test_off_until_it_was_tried_for_real(self):
+        runs = self.runs(FakeClaude())
+        self.assertEqual(runs.route({}).api, claude_program.API)
+        self.assertEqual((runs.route({}).key, runs.route({}).base_url), ('', ''))
+        with mock.patch.dict(routes.CHECKED):
+            del routes.CHECKED['claude']
+            self.assertIsNone(runs.route({}))
+            self.assertFalse(runs.takes({'action': 'start', 'job_id': self.job, 'message': 'x'}))
+
+    def test_the_sign_in_is_never_read_here(self):
+        code = (ROOT / 'machine/engine/claude_program.py').read_text()
+        self.assertNotIn('credentials', code.split('"""', 2)[2])
+        self.assertNotIn('.claude/', code)
+        self.assertNotIn('CLAUDE_CODE_OAUTH_TOKEN', claude_program.VARIABLES)
+
+
+del test_own_loop.LoopTest, test_own_loop.RunnerTest, test_own_loop.StartMessage  # theirs run in their own file
+
+if __name__ == '__main__':
+    unittest.main()

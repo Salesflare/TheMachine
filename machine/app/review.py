@@ -22,6 +22,7 @@ from machine.projects import next as project_next
 from machine.projects import org_checks as project_org_checks
 import i18n
 import meeting_prep
+import meeting_titles
 import memory_use
 import model_check
 import run_stamp
@@ -41,7 +42,7 @@ from machine.app.graph_actions import account_services
 from machine.app.obsidian import marked, notes_out_of_run
 from machine.app.preparation import PROMPT_LIMIT
 from preparation_state import REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
-from machine.app.prep_reads import ALREADY_READ, RunReads, read_once
+from machine.app.prep_reads import ALREADY_READ, QUERY_NOT_APPLIED, RunReads, read_once
 from machine.app.recall import recall
 from machine.sources import browser_history, coding_chats
 from machine.app.senders import REPLY_CUT, REPLY_RESERVE
@@ -233,6 +234,9 @@ def review_steps(db, run, agent_db=None, limit=8):
 KIND_WORDS = {'gmail.message': ('email', 'emails'), 'calendar.event': ('meeting', 'meetings'), 'slack.message': ('Slack message', 'Slack messages'), 'teams.message': ('Teams message', 'Teams messages'),
               'whatsapp.message': ('WhatsApp message', 'WhatsApp messages'), 'telegram.message': ('Telegram message', 'Telegram messages'), 'signal.message': ('Signal message', 'Signal messages'), 'imessage.message': ('iMessage', 'iMessages'), 'linkedin.message': ('LinkedIn message', 'LinkedIn messages'),
               'android.notification': ('Android notification', 'Android notifications'), 'x.message': ('X message', 'X messages')}
+
+
+REVIEW_LOOK_SECONDS = 300  # how long App.review_look keeps an answer
 
 
 # Room the review prompt keeps for the blocks added after it (drafts to learn from, condensing, teammates).
@@ -530,6 +534,16 @@ class ReviewApp:
             return self.store.revise_draft(str(card_id), revision, 'fleet-review', subject=subject, body=body)
         return self.store.review_body(str(card_id), body)
 
+    def review_look(self, what, last, read):
+        """read(), its answer kept for REVIEW_LOOK_SECONDS or until the next review ends (last: the newest ended one). Whether a
+        project's next step waits reads what belongs to every project on a board, and a board looking back reads the whole
+        Graph: up to a second each, and the worker asks twice a minute, all day. Only a review changes much about them."""
+        kept, at, after = self.__dict__.setdefault('_review_looks', {}), dt.datetime.fromisoformat(now()), last and last['finished_at']
+        held = kept.get(what)
+        if not held or held[0] != after or not 0 <= (at - held[1]).total_seconds() < REVIEW_LOOK_SECONDS:
+            held = kept[what] = (after, at, read())
+        return held[2]
+
     def review_step(self, runner=None):
         """Start one isolated review turn when a batch of reviewable signals waits, independent of the
         heartbeat and the main chat session. One run at a time, with a gap between runs."""
@@ -607,9 +621,11 @@ class ReviewApp:
                 if dig or not db.execute("SELECT 1 FROM review_runs WHERE status='ok' LIMIT 1").fetchone():
                     retry = min(retry, FIRST_LOOK_RETRY_SECONDS)
                 # Projects the owner just put on a board are sorted within minutes, with or without new signals
-                sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or bool(project_next.pending(db, now(), 1))
+                sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or \
+                    self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
                 # A new board looks through the history in rounds a few minutes apart, while the model's limits have room
-                backfill_due = not sort_due and self.model_room() and not self.history_paced() and graph_board_reviews.backfill_due(db, now())
+                backfill_due = not sort_due and self.model_room() and not self.history_paced() and \
+                    self.review_look('boards', last, lambda: graph_board_reviews.backfill_due(db, now()))
                 asked = getattr(self, 'review_asked', 0) > time.time() - REVIEW_ASKED_SECONDS  # the owner's Review now
                 gap = retry if recovery or failed else settings.get('sort_gap_seconds', 60) if sort_due else \
                     settings.get('backfill_gap_seconds', 180) if backfill_due else settings.get('gap_seconds', 600)
@@ -1278,6 +1294,9 @@ class ReviewApp:
 
     def looks_handled_action(self, name, args, owner_dashboard=False):
         ids = args.get('event_ids') or []
+        if self.store.only_trouble(ids):  # "handled: the final retry failed", said a review of the to-do that watched the payment
+            raise ValueError(f'Not handled: a failed payment or a new dispute settles nothing. Call suggest with card_id {args["suggestion_id"]}, '
+                             'these event_ids, and a title and body with what happened and what to do now, or leave the to-do as it is')
         with self.store.connect() as db:
             private = coding_chats.private_evidence(db, ids)
         if private:
@@ -1312,6 +1331,25 @@ class ReviewApp:
     def review_accounts(self):
         return [a['id'] for a in self.config['accounts']] + coding_chats.account_ids(self.config, getattr(self, 'store', None))
 
+    def meetings_for_run(self, rows, args):
+        """What a search found, for a Work to-do's run: a meeting its start wouldn't name is only a time (meeting_titles.private_rows).
+        Any other reader's, and a Personal to-do's, stay as they are."""
+        run = args.get('_prep_run')
+        if not run or not any(r['kind'] == 'calendar.event' for r in rows):
+            return rows
+        with self.store.connect() as db:
+            todo = db.execute('SELECT suggestion_id FROM preparations WHERE job_id=? UNION SELECT suggestion_id FROM preparation_runs WHERE job_id=?', (str(run), str(run))).fetchone()
+        return self.meetings_for_todo(rows, todo[0]) if todo else rows
+
+    def meetings_for_todo(self, rows, suggestion_id):
+        """meetings_for_run, by the to-do: also for its start's own list (related_lines)."""
+        side = self.lookup_side(suggestion_id) if any(r['kind'] == 'calendar.event' for r in rows) else None
+        if not side or side[2] != 'work':
+            return rows
+        with self.store.connect() as db:
+            own = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]
+            return meeting_titles.private_rows(db, rows, side, set(json.loads(own or '[]')))
+
     def events_action(self, name, args, owner_dashboard=False):
         # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only; never
         # Browser history stays out of the general events and related tools (browser_history.readable).
@@ -1320,6 +1358,9 @@ class ReviewApp:
         if name in ('events', 'related'):
             args = read_args(args)
         by_id = args.get('event_ids') is not None
+        by_id_only = name == 'events' and bool(args.get('event_ids') and args.get('query')) and not args.get('mailbox')
+        if by_id_only:
+            args = {**args, 'query': ''}  # ids are read as they are: words on top hid messages that are there and called them unavailable
         accounts = browser_history.readable(self.config['accounts'])
         if not any(args.get(k) for k in ('_prep_run', '_routine_session')):
             accounts += coding_chats.account_ids(self.config, getattr(self, 'store', None))
@@ -1348,6 +1389,7 @@ class ReviewApp:
                                            min(int(args.get('limit') or 8), embeddings.MAX_LIMIT), args.get('exclude_event_ids') or ())
             score = dict(found)
             rows = marked(sorted(self.store.events(selected, event_ids=list(score)), key=lambda r: list(score).index(r['id'])), args.get('_prep_run'), owner=owner_dashboard)
+            rows = self.meetings_for_run(rows, args)
             rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             rows, known = read_once(self.run_reads, args, rows, embeddings.starts(found))  # a to-do's run: what it read whole already is a note
             result = event_page(rows, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=embeddings.starts(found),
@@ -1405,6 +1447,7 @@ class ReviewApp:
             if kinds is not None and not (isinstance(kinds, list) and all(isinstance(k, str) and re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in kinds)):
                 raise ValueError('kinds is a list of event kinds')
             rows = marked(self.store.events(selected, args.get('query', ''), args.get('limit', 40), event_ids=args.get('event_ids'), kinds=kinds), args.get('_prep_run'), owner=owner_dashboard)
+            rows = self.meetings_for_run(rows, args)
             rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             if args.get('semantic') and args.get('event_ids') is not None:
                 rows.sort(key=lambda r: args['event_ids'].index(r['id']) if r['id'] in args['event_ids'] else 0)
@@ -1421,6 +1464,8 @@ class ReviewApp:
                                 owner_ids=self.store.owner_user_ids)
             if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})
+            if by_id_only:
+                result['query_not_applied'] = QUERY_NOT_APPLIED
             if len(encoded(result)) > REVIEW_PAGE_CHARS:
                 raise ValueError('Request a smaller list of event_ids')
             return self.read_marked(args, result, known)

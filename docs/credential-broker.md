@@ -227,29 +227,9 @@ behind is handed on at the next quiet moment, like any other. Not on launchd yet
 
 ## Callers
 
-At its start the service makes the app's own caller (`app`, the ChatGPT sign-in only) and writes its token next to the
-vault (`app.token`, 0600). Every one-shot model turn (reviews in batches, briefs and summaries, search answers, Help,
-the background passes: everything that goes through model_service.py) whose model is on the ChatGPT sign-in then asks
-the service for the access token and calls the ChatGPT route itself ([model_direct.py](../model_direct.py)): no Gateway
-hop. It is the same call OpenClaw 2026.11 makes for `openclaw infer model run`: the same endpoint, instructions text,
-input, reasoning effort for each thinking level (with OpenClaw's `thinkingDefault` when a turn names none), a new
-session and the same headers; a test holds it to that, and where OpenClaw is installed another one checks its package still sends
-those fields. OpenClaw's transport default is "auto" (a WebSocket first, then SSE); this call is always plain SSE,
-the way OpenClaw goes without the WebSocket. One difference: its prompt cache key is not the session's but one per
-purpose (the batched review, the first pass, summaries, the handled check, other turns) on this Machine, a hash of the
-Machine's app token with the purpose and model, as OpenClaw keys its isolated cron jobs. A review's calls and each
-pass's next call then reuse the cached prefix; no two Machines share a key, and it holds nothing about the owner.
-Whatever it can't be sure of
-goes OpenClaw's way: the levels whose effort depends on the model (max, ultra), the legacy `openai-codex` provider, and
-any model OpenClaw would run on an OpenAI API key.
-
-It falls back to OpenClaw's path, with nothing answered, when the flag is off, the service is down or refuses, OpenClaw
-still owns the sign-in, or OpenAI answers with an error, `response.failed` or `error` before any of the answer (a usage
-limit, a 401, a 5xx). An access token that ends within two minutes is never sent: the service renews days ahead, so
-that means it is late, and OpenClaw's own copy takes the turn. A turn whose answer had started is never sent again,
-and part of an answer is never an answer: a stream that breaks or ends before `response.completed` ends as "can't
-reach your model". Full agent runs (to-do runs, reviews that use tools, chat) stay on OpenClaw, which keeps its own copy
-of the sign-in.
+Nothing in the app asks it for the ChatGPT sign-in today. One-shot turns used to, and then called OpenAI with OpenClaw's
+request, name and instructions. That is gone: The Machine makes no call under another app's name. Their turns on the ChatGPT
+sign-in go OpenClaw's way, or over [our own sign-in](#our-own-sign-in) where the owner has one.
 
 ## Our own sign-in
 
@@ -292,7 +272,10 @@ With the flag off there is no line at all.
 
 ## Rollout
 
-The flag stays off everywhere until each step below has run on one Machine first.
+**The service stays off, its renewals too (decided 2026-12-23).** The sign-in it would take over was given to OpenClaw, which
+uses the app id of OpenAI's Codex. Renewing it from here would be The Machine passing itself off as that app. OpenClaw keeps
+and renews its own sign-in; The Machine's own is the one below. The code stays for the API keys and the design. The
+steps and the list of fixes are kept only in case that changes.
 
 **Fix before turning on** (found 2026-12-22 with the real OpenClaw 2026.11.10 in a sandbox, no real sign-in; a normal
 take-over, renewal and hand-back worked there):

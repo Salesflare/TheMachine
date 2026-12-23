@@ -54,7 +54,7 @@ class DraftOnOpenApp:
             if open_drafts.decision(db, sid, stamp) != key or not self.open_draft_room(db, stamp):
                 return False  # opened twice at once, or a press came first
             self.store.start_ahead(db, sid, key)
-        self.status_written()  # the page's next status shows it
+        self.status_written(sid)  # the page's next status shows it
         LOG.info('draft on opening started')
         return True
 

@@ -45,14 +45,14 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, feature_flags, notify_again, run_status, staged_files
+from machine import action_basis, child_oom, feature_flags, notify_again, run_status, staged_files
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store import action_effects, ahead_rank, open_drafts
+from machine.store import action_effects, ahead_rank, open_drafts, runtime_items
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
@@ -356,8 +356,8 @@ def retry_after_update(db, version, held=lambda job: False):
     seen = db.execute("SELECT at,detail FROM milestones WHERE name='preparation_version'").fetchone()
     if not seen or seen['detail'] != version:
         since = now()
-        db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version',?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at,detail=excluded.detail",
-                   (since, version))
+        db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version',?,?),(?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at,detail=excluded.detail",
+                   (since, version, runtime_items.VERSION, since, version))  # the second: runtime_items.came_back
     else:
         since = seen['at']
     if db.execute("SELECT 1 FROM preparations WHERE update_retry=? AND status IN ('queued','starting','running')", (version,)).fetchone():
@@ -604,6 +604,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             return tuple(over.split('/', 1))
         return (job_model(self.config, 'drafts') if kind == 'preparation' else None) or background_model(self.config)
 
+    def waits_for_its_model(self, job):
+        """Whether a to-do that stopped on a usage limit still waits for its reset while new work goes on: a model was picked for
+        its chat, and that one is still at the limit as far as we know. A fallback never answers for a model picked by name."""
+        pick = {} if job['early'] else self.chat_turn_args(job['suggestion_id'])
+        return bool(pick.get('model')) and (pick.get('provider') != model_budget.provider_of(openclaw_model(self.config)) or bool(self.limit_fallback()))
+
     def preparation_step(self, runner=None, pressed=False):
         """One round: settle what ended, check what runs, start what waits. pressed: only start what waits, right after a
         press (preparation_press_worker); the worker's own round does the rest."""
@@ -667,18 +673,26 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             limited=self.background_pause(owner=True)
             fallback = self.fallback_covers(provider_failure=True) if room and not limited and db.execute(
                 "SELECT 1 FROM preparations WHERE status='queued' AND provider_wait IS NOT NULL LIMIT 1").fetchone() else None
+            # One that stopped on a usage limit waits for the reset it was given, which can be weeks away, only while a limit holds
+            # new work (`limited`). Another AI works again or stands in, the main model is another one, the cap went up, or the
+            # app started again and doesn't know: it goes on, one per tick and never on the owner's extra places. Still at the
+            # limit, the first one finds out and the rest wait. A wait of LIMIT_WAIT or less (no reset known) just runs out.
             # Work the owner asked for first (Do it on one waiting to be prepared ahead jumps the drafts nobody asked for
             # yet), then pressing work (urgent, or due within PRESSING_DAYS by its own fields), then the oldest
             queued=[dict(r) for r in db.execute(f"""SELECT p.*,s.status suggestion_status,s.early,
                 (? IS NOT NULL AND p.provider_wait IS NOT NULL AND json_extract(p.provider_wait,'$.fallback') IS NULL
                  AND coalesce(json_extract(p.provider_wait,'$.failed_provider'),'')!=?) fallback_ready,
+                (p.error='usage_limited' AND p.retry_at>? AND (julianday(p.retry_at)-julianday(p.updated_at))*86400>?) limit_over,
                 (s.urgent=1 OR (coalesce(s.due,'')<>'' AND substr(s.due,1,10)<=?)) pressing FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
                 WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}
-                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready)
+                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready OR limit_over)
                 AND NOT EXISTS(SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=p.job_id
                                AND (r.suggestion_id=p.suggestion_id OR r.session_job_id=coalesce(p.session_job_id,p.job_id)))
                 ORDER BY s.early=1,pressing DESC,coalesce(p.decision_id,'') LIKE ? DESC,p.created_at LIMIT ?""",
-                (fallback,model_budget.provider_of(fallback),pressing_cutoff(),stamp,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and not limited else []
+                (fallback,model_budget.provider_of(fallback),stamp,model_budget.LIMIT_WAIT + 1,pressing_cutoff(),stamp,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and not limited else []
+            picked={j['suggestion_id'] for j in queued if j['limit_over'] and self.waits_for_its_model(j)}
+            going={j['suggestion_id'] for j in queued if j['limit_over']}-picked
+            queued=[j for j in queued if j['suggestion_id'] not in picked]
             ahead_first=not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone()
             # Automated follow-ups go last (follow_ups.py): after every other queued preparation, and only while usage has room for them
             following={r[0] for r in db.execute("SELECT suggestion_id FROM follow_up_cards WHERE state='open'")} if queued else set()
@@ -706,6 +720,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 if len(admitted)>=room:break
                 if len(active)+len(admitted)>=limit and unasked(job):
                     held[job['suggestion_id']]={'why':'busy'}
+                    continue
+                if job['limit_over'] and (any(j['limit_over'] for j in admitted) or len(active)+len(admitted)>=limit):
                     continue
                 if job['provider_wait'] and any(j['provider_wait'] for j in admitted):
                     continue  # like drafts ahead: one recovering to-do per tick, within the same concurrency limit
@@ -763,7 +779,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 if sid in busy or sid in held:continue
                 if limited:
                     held[sid]={'why':'limit','until':limited.get('until')}
-                elif row['retry_at'] and row['retry_at']>now():
+                elif row['retry_at'] and row['retry_at']>now() and sid not in going:
                     until=dt.datetime.fromisoformat(row['retry_at']).timestamp()
                     held[sid]={'why':'limit' if row['error']=='usage_limited' else 'retry','until':until}
                 elif db.execute("SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=? AND (r.suggestion_id=? OR r.session_job_id=?)",
@@ -778,7 +794,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # snooze, a new run in its session) is left as it is now, and never more runs than preparation_concurrency
             with briefly(db):
                 for job in active+queued:
-                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready'):continue
+                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready') and not job.get('limit_over'):continue
                     fresh=db.execute('SELECT p.status,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.job_id=?',
                                      (job['job_id'],)).fetchone()
                     if not fresh or (fresh['status']=='queued')!=(job['status']=='queued') or fresh['status'] not in ('queued','starting','running'):
@@ -957,7 +973,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if held and status in preparation_state.TERMINAL:return
             if status=='admitted':
                 # A start that waited for the Gateway to come back (openclaw_unavailable) gets its full time from now.
-                db.execute("UPDATE preparations SET status='running',started_at=CASE WHEN status='starting' AND error='openclaw_unavailable' THEN ? ELSE started_at END,updated_at=?,error=NULL,retry_at=NULL WHERE job_id=?",(now(),now(),job['job_id']))
+                # Only while it still starts: closed since the look above, it stays closed.
+                db.execute("UPDATE preparations SET status='running',started_at=CASE WHEN status='starting' AND error='openclaw_unavailable' THEN ? ELSE started_at END,updated_at=?,error=NULL,retry_at=NULL WHERE job_id=? AND status IN ('starting','running')",(now(),now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif status=='error' and result.get('error')=='usage_limited':
                 # The sign-in's usage limit: the card waits for the reset (note_usage_limit) and starts again in the same
@@ -965,6 +982,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 until=self.__dict__.get('limit_until_by_job',{}).pop(job['job_id'],None) or (getattr(self,'usage_limit',None) or {}).get('until') or time.time()+model_budget.LIMIT_WAIT
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",
                            (uuid.uuid4().hex,dt.datetime.fromtimestamp(until,dt.timezone.utc).isoformat(),now(),job['job_id']))
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+            elif status=='error' and result.get('error')==own_sessions.HANDED_OVER:
+                # Our own engine's run found it needs something only OpenClaw has: on there at once, in the same session, no retry used
+                db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif preparation_state.slack_parked(db,job['job_id'],ended=True):
                 pass  # it ended its turn for Slack reads still to come: it carries on by itself once they are in (sync.py resume_slack_reads)
@@ -1363,7 +1384,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             except Exception as error:LOG.error('browsing context error=%s',type(error).__name__)
         def program(timeout=30):
             try:
-                result=subprocess.run([node_bin(self.config),str(ROOT/'helpers'/'preparation-run.mjs')],env=node_env(self.config),
+                result=subprocess.run([node_bin(self.config),child_oom.SMALL_YOUNG,str(ROOT/'helpers'/'preparation-run.mjs')],env=node_env(self.config),
                                       input=encoded(payload),capture_output=True,text=True,timeout=timeout)
                 return json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
             except ValueError:return {'status':'unavailable','reason':'runner_failed'}
@@ -1373,6 +1394,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         loop=self.own_loop()  # `own_loop`, off: a to-do's run in our own engine instead of OpenClaw (machine/engine)
         ours=self.own_model(loop,payload)  # OpenClaw gets the start without it
         receipt=loop.handle(ours) if loop and loop.takes(ours) else None
+        if receipt is None and not loop:receipt=own_sessions.left_behind(self.store.connect,request)  # off since: OpenClaw doesn't know that run
         if receipt is None:ours=payload
         if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
             payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)

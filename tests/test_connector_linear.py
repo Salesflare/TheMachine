@@ -1,9 +1,11 @@
 """Linear tests: a made-up workspace served by a fake Linear GraphQL API, in the shapes Linear documents (POST /graphql
 answering {data} or {errors[].extensions.code}; POST /oauth/token answering access_token, expires_in, scope, a rotated
 refresh_token). No live calls; nothing sent or written anywhere."""
+import contextlib
 import copy
 import datetime as dt
 import json
+import re
 import os
 from pathlib import Path
 import stat
@@ -321,6 +323,29 @@ class LinearTests(unittest.TestCase):
             self.assertTrue([l for l in done[0]['links'] if l['kind'] == 'event'])
         self.assertEqual(self.store.decide(sid, 'undo', '', 'u1', 'dashboard')['status'], 'pending')
         self.assertEqual(self.store.close_done_linear(), [])  # the same done never closes it again
+
+    def test_looking_for_done_tasks_never_reads_all_messages(self):
+        """Asked every five minutes: on a Machine without Linear or Notion each look read the whole events table."""
+        self.sync()
+        self.store.suggest('l1', 'Fix the export', 'Due Friday.', [e['id'] for e in self.events() if e['kind'] == 'linear.issue'])
+        said, connect = [], self.store.connect
+
+        @contextlib.contextmanager
+        def traced():
+            with connect() as db:
+                db.set_trace_callback(said.append)
+                try:
+                    yield db
+                finally:
+                    db.set_trace_callback(None)
+        with patch.object(self.store, 'connect', traced):
+            self.store.close_done_linear()
+            self.store.close_done_notion()
+        reads = [sql for sql in said if 'events' in sql and sql.lstrip().startswith('SELECT')]
+        self.assertGreaterEqual(len(reads), 3)
+        with self.store.connect() as db:
+            plans = [str(r[3]) for sql in reads for r in db.execute('EXPLAIN QUERY PLAN ' + sql)]
+        self.assertFalse([p for p in plans if re.match(r'SCAN (events|e)\b', p)], plans)
 
     def test_people_link_to_the_graph_by_address_and_one_issue_is_one_thread(self):
         owner = types.SimpleNamespace(mine=lambda a: a == 'owner@example.com')

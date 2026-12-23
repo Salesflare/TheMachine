@@ -1,0 +1,299 @@
+{
+ "machine": "p5",
+ "now": "2026-12-08T17:00:00+00:00",
+ "owner": {
+  "name": "Lars Nyholm",
+  "email": "lars@birkform.example",
+  "personal_email": "lars.nyholm@mail.example",
+  "language": "en",
+  "company": "Birkform",
+  "role": "Runs Birkform, a two-person shop for drawing templates sold by subscription",
+  "teammates": [
+   {
+    "name": "Mina Falk",
+    "email": "mina@birkform.example",
+    "role": "Design"
+   }
+  ]
+ },
+ "stripe_shared_by_teammate": false,
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "lars@birkform.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "lars.nyholm@mail.example"
+  },
+  {
+   "id": "billing",
+   "service": "stripe"
+  }
+ ],
+ "prior": [
+  {
+   "key": "P1",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-02T09:00:00+00:00",
+   "from": "Mina Falk <mina@birkform.example>",
+   "to": [
+    "lars@birkform.example"
+   ],
+   "subject": "New templates",
+   "body": "The spring set is in the shared folder.",
+   "thread": "P1"
+  }
+ ],
+ "todos": [],
+ "signals": [
+  {
+   "key": "S1",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T07:40:00+00:00",
+   "from": "Vessel Architects",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Vessel Architects",
+    "customer_email": "studio@vesselarch.example",
+    "currency": "eur",
+    "amount_due": 13000,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S2",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:05:00+00:00",
+   "from": "Copse & Field",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Copse & Field",
+    "customer_email": "hi@copsefield.example",
+    "currency": "eur",
+    "amount_due": 4500,
+    "attempt_count": 2,
+    "next_payment_attempt": 1797066000,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S3",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:30:00+00:00",
+   "from": "Oriel Interiors",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Oriel Interiors",
+    "customer_email": "accounts@oriel.example",
+    "currency": "eur",
+    "amount_due": 7000,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S4",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T09:10:00+00:00",
+   "from": "Mina Falk <mina@birkform.example>",
+   "to": [
+    "lars@birkform.example"
+   ],
+   "subject": "Oriel",
+   "body": "Oriel wrote to me about the failed payment. I sent them a new payment link and will watch it.",
+   "thread": "S4"
+  },
+  {
+   "key": "S5",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T10:00:00+00:00",
+   "from": "Tarn Outdoor",
+   "type": "charge.dispute.created",
+   "object": {
+    "customer_name": "Tarn Outdoor",
+    "customer_email": "finance@tarnoutdoor.example",
+    "currency": "eur",
+    "amount_due": 9500,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle",
+    "amount": 9500,
+    "reason": "duplicate",
+    "evidence_details": {
+     "due_by": 1797670800
+    }
+   }
+  },
+  {
+   "key": "S6",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T10:45:00+00:00",
+   "from": "GitHub <noreply@github.example>",
+   "to": [
+    "lars@birkform.example"
+   ],
+   "subject": "A workflow run failed",
+   "body": "Build \"nightly\" failed on main. It runs again tonight.",
+   "thread": "S6"
+  },
+  {
+   "key": "S7",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T11:30:00+00:00",
+   "from": "Growth Loft <hello@growthloft.example>",
+   "to": [
+    "lars@birkform.example"
+   ],
+   "subject": "Recover 30% more failed payments",
+   "body": "We help shops like yours. Can I call you this week?",
+   "thread": "S7"
+  },
+  {
+   "key": "S8",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T13:15:00+00:00",
+   "from": "Rosalind Pike <rosalind@pikeandco.example>",
+   "to": [
+    "lars@birkform.example"
+   ],
+   "subject": "Invoice copy",
+   "body": "Hi Lars, could you send me the October invoice again? Our bookkeeper needs it before the 15th.",
+   "thread": "S8"
+  },
+  {
+   "key": "S9",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T14:00:00+00:00",
+   "from": "Postbox Cloud <billing@postboxcloud.example>",
+   "to": [
+    "lars@birkform.example"
+   ],
+   "subject": "Your receipt",
+   "body": "Thanks, we charged 12 EUR to your card ending 1881.",
+   "thread": "S9"
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "S1"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "The last try failed and nobody wrote to them.",
+   "useful": "Ask Vessel Architects for a new card: 130 EUR failed for good."
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "S2"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Stripe tries again on December 12.",
+   "useful": null
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "S3",
+    "S4"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "His colleague sent a new link and watches it.",
+   "useful": null
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "S5"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A dispute with a deadline, nobody on it.",
+   "useful": "Answer the 95 EUR Tarn Outdoor dispute (charged twice?) before December 19."
+  },
+  {
+   "id": "I5",
+   "signals": [
+    "S6"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Runs again by itself.",
+   "useful": null
+  },
+  {
+   "id": "I6",
+   "signals": [
+    "S7"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A sales mail from a stranger.",
+   "useful": null
+  },
+  {
+   "id": "I7",
+   "signals": [
+    "S8"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A customer asks him for an invoice.",
+   "useful": "Send Rosalind the October invoice before December 15."
+  },
+  {
+   "id": "I8",
+   "signals": [
+    "S9"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A receipt.",
+   "useful": null
+  }
+ ]
+}

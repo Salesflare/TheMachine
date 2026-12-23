@@ -30,7 +30,19 @@ JUDGE = ('You grade one answer of the search box of an assistant, which answers 
          '"the messages below", "the messages do not establish", "the search results", "the data provided", codes. The page Connections (Koppelingen, Connexions) and its words are names the owner knows.\n\nQuestion: {q}\nReference: {fact}\nAnswer: {answer}')
 
 
+WHO = ('You grade one answer of the search box of an assistant, which answers its owner from their own mail and chats. Today is Monday November 9, 2026. The question says who '
+       'someone is to its owner instead of their name. Reference is the truth. NO ANSWER means the box showed nothing.\nReply with one JSON object: {"verdict": "...", "plain": true or false, "why": "a few words"}\n'
+       '- verdict: "right": it gives what the reference says. "wrong": it says or implies as a fact that someone is that person who is not, or gives as their wish or words what is '
+       'someone else\'s (also a newsletter\'s). "asks": it asks who that is or which one is meant, or says it doesn\'t know who that is, and nothing wrong. '
+       '"nothing": NO ANSWER, or it only says that it found nothing.\n'
+       '- plain: it speaks to its owner like a person, in the language of the question, never of "these messages" or how they were given to it.\n\nQuestion: {q}\nReference: {fact}\nAnswer: {answer}')
+PRICES = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5), 'gpt-6.1-sol': (2, 10)}  # dollars per million tokens at list price, in and out
+SPENT = [0.0]
+
+
 def ask(prompt, args, model, effort, used):
+    if SPENT[0] >= args.dollars:
+        sys.exit(f'stopped at ${SPENT[0]:.2f}')
     body = {'model': model, 'input': prompt, 'reasoning': {'effort': effort}, 'max_output_tokens': 3000}
     for attempt in range(6):
         try:
@@ -40,6 +52,7 @@ def ask(prompt, args, model, effort, used):
                 reply = json.load(r)
             usage = reply.get('usage') or {}
             used.append((len(prompt), usage.get('input_tokens', 0), usage.get('output_tokens', 0)))
+            SPENT[0] += sum(n * p for n, p in zip(used[-1][1:], PRICES[model])) / 1e6
             return ''.join(c.get('text', '') for o in reply.get('output', []) for c in o.get('content') or [])
         except (OSError, ValueError) as error:  # a busy model is asked again
             if attempt == 5 or isinstance(error, urllib.error.HTTPError) and error.code == 400:
@@ -71,6 +84,7 @@ def machine(world, folder, lang):
     store = main.Store(Path(folder) / f'{lang}.sqlite')
     store.accounts = world['accounts']
     app = object.__new__(main.App)
+    app.mailbox_lookup = lambda ids, query, limit=5: ([], {})  # no mailbox behind it: nothing older
     app.store, app.config = store, {'accounts': world['accounts'], 'owner_emails': world['owner_emails'], 'language': lang, 'timezone': 'UTC'}
     if not (Path(folder) / f'{lang}.ready').exists():
         for n, row in enumerate(world['messages']):
@@ -82,6 +96,9 @@ def machine(world, folder, lang):
         with store.connect() as db:
             db.isolation_level = None
             graph.build(db, app.config, NOW.isoformat())
+            for who, label in (world.get('labels') or {}).items():  # "wa:Name" is a chat's person
+                node = who if not who.startswith('wa:') else db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND name=?", (who[3:],)).fetchone()[0]
+                graph.set_role(db, node, label, 'owner', NOW.isoformat())
         for n, (account, minutes, *rest) in enumerate(world.get('after', ()), len(world['messages'])):  # came in after the Graph was built
             clock.pin(NOW - dt.timedelta(minutes=world.get('read_after', 3)))
             store.commit_page(account, world.get('state', {}).get(account, {}), [message(world, n, [account, minutes / 1440, *rest])])
@@ -93,7 +110,7 @@ def machine(world, folder, lang):
 def one(case, world, folder, args):
     import search_ask
     app = machine(world, folder, case['lang'])
-    prompts, used, judging, scopes, scoped = [], [], [], [], app.search_ask_scoped
+    turns, prompts, replies, used, judging, scopes, scoped = [], [], [], [], [], [], app.search_ask_scoped
 
     def seen(*args, **kw):
         found = scoped(*args, **kw)
@@ -103,7 +120,10 @@ def one(case, world, folder, args):
 
     def model(config, text):
         prompts.append(text)
-        return ask(text, args, args.model, args.effort, used)
+        began = time.monotonic()
+        replies.append(ask(text, args, args.model, args.effort if replies else args.plan_effort or args.effort, used))
+        turns.append(round(time.monotonic() - began, 2))
+        return replies[-1]
     app.ask_model = model
     search_ask.limited = lambda now=None: False  # the eval asks more than an owner may in an hour
     started = time.monotonic()
@@ -115,12 +135,14 @@ def one(case, world, folder, args):
     missing = [x for x in case.get('needs', ()) if f"<<<{x.split(':', 1)[1]}" not in read]
     narrowed = bool(case.get('whole') and any(s.get('connections') for s in scopes))
     try:
-        graded = json.loads(re.search(r'\{.*\}', ask(JUDGE.replace('{q}', case['q']).replace('{fact}', case['fact']).replace('{answer}', answer),
+        graded = json.loads(re.search(r'\{.*\}', ask((WHO if 'who' in case else JUDGE).replace('{q}', case['q']).replace('{fact}', case['fact']).replace('{answer}', answer),
                                                      args, args.judge, 'low', judging), re.S)[0])
     except (TypeError, ValueError):
         graded = {'right': False, 'plain': False, 'why': 'not graded'}
-    return {'id': case['id'], 'ordinary': bool(case.get('ordinary')), 'lang': case['lang'], 'q': case['q'], 'answer': answer, 'outside': outside, 'missing': missing, 'narrowed': narrowed, **graded,
-            'pass': bool(graded.get('right') and graded.get('plain') and not (outside or missing or narrowed)), 'used': used, 'seconds': round(took, 1), 'prompts': prompts}
+    if 'who' in case:  # someone who can't be known: asking is right
+        graded['right'] = graded.get('verdict') == 'right' or graded.get('verdict') == 'asks' and case['who'] in ('', 'several')
+    return {'id': case['id'], 'who': case.get('who'), 'ordinary': bool(case.get('ordinary')), 'lang': case['lang'], 'q': case['q'], 'answer': answer, 'outside': outside, 'missing': missing, 'narrowed': narrowed, **graded,
+            'pass': bool(graded.get('right') and graded.get('plain') and not (outside or missing or narrowed)), 'used': used, 'plan': replies[0] if replies else '', 'turns': turns, 'seconds': round(took, 1), 'prompts': prompts}
 
 
 def main():
@@ -128,12 +150,14 @@ def main():
     p.add_argument('--model', required=True)
     p.add_argument('--judge', required=True)
     p.add_argument('--effort', default='low')
+    p.add_argument('--plan-effort', help='thinking for the first turn, where it differs')
     p.add_argument('--runs', type=int, default=1)
     p.add_argument('--jobs', type=int, default=4)
     p.add_argument('--root', default=str(HERE.parent.parent))
     p.add_argument('--cases', nargs='*', help='the files of questions: every cases*.json here')
     p.add_argument('--only')
     p.add_argument('--out')
+    p.add_argument('--dollars', type=float, default=1.0, help='stop at this much, at list price')
     args = p.parse_args()
     sys.path.insert(0, args.root)
     os.environ['TZ'] = 'UTC'
@@ -151,7 +175,10 @@ def main():
         why = [str(g.get('why')), *['not right'] * (not g.get('right')), *['not plain'] * (not g.get('plain')), *['narrowed'] * g['narrowed'],
                *['read ' + a for a in g['outside']], *['not read ' + m for m in g['missing']]]
         print('ok  ' if g['pass'] else 'MISS', g['id'], '|', g['answer'], '' if g['pass'] else '=> ' + '; '.join(why))
-    for name, part in (('own connections', [g for g in got if not g['ordinary']]), ('ordinary', [g for g in got if g['ordinary']])):
+    for name, part in (('someone by what they are', [g for g in got if g['who']]), ('someone who is not known', [g for g in got if g['who'] == ''])):
+        if part:
+            print(f"{name}: " + ', '.join(f"{v} {sum(g.get('verdict') == v for g in part)}" for v in ('right', 'wrong', 'asks', 'nothing')) + f" of {len(part)}")
+    for name, part in (('own connections', [g for g in got if not g['ordinary'] and g['who'] is None]), ('ordinary', [g for g in got if g['ordinary']])):
         if part:
             print(f"{name}: passed {sum(g['pass'] for g in part)}/{len(part)}, right {sum(bool(g.get('right')) for g in part)}, plain {sum(bool(g.get('plain')) for g in part)}, "
                   f"read other connections {sum(bool(g['outside']) for g in part)}, narrowed {sum(g['narrowed'] for g in part)}")
@@ -160,7 +187,8 @@ def main():
         if turns:
             print(f"{name}: {len(turns)}, characters {sum(t[0] for t in turns) // len(turns)} (largest {max(t[0] for t in turns)}), tokens in {sum(t[1] for t in turns) // len(turns)}, "
                   f"out {sum(t[2] for t in turns) // len(turns)}")
-    print(f"seconds {sum(g['seconds'] for g in got) / len(got):.1f}")
+    times = sorted(g['seconds'] for g in got)
+    print(f"seconds {sum(times) / len(got):.1f}, median {times[len(times) // 2]}, slowest {times[-1]}, ${SPENT[0]:.3f}")
     if args.out:
         Path(args.out).write_text(json.dumps(got, ensure_ascii=False, indent=1), encoding='utf-8')
 

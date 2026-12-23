@@ -13,10 +13,12 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from machine import kept_answer
+
 HOSTS = ('github.com', 'www.github.com')
 WAYS = ('gh', 'mcp', 'browser')
 CACHE_SECONDS = 600
-_cache = {}
+_cache = kept_answer.Kept('GitHub sign-in', CACHE_SECONDS, 6 * CACHE_SECONDS)
 
 
 def targets_github(action):
@@ -60,16 +62,12 @@ def _mcp_name(config):
     return None
 
 
-def access(config, run=subprocess.run, clock=time.monotonic):
-    """{'gh': the signed-in login or None, 'mcp': a GitHub MCP server's name or None}, checked at most every 10 minutes."""
+def access(config, run=subprocess.run, clock=time.monotonic, told=False):
+    """{'gh': the signed-in login or None, 'mcp': a GitHub MCP server's name or None}, checked at most every 10 minutes.
+    told: for what a run is told as it starts, which never waits for gh: up to an hour old, looked at again beside it."""
     key = (config.get('gh') or 'gh', str(config.get('openclaw_config') or ''),
            tuple(str(a.get('login')) for a in config.get('accounts') or () if a.get('service') == 'github'))
-    hit = _cache.get(key)
-    if hit and clock() - hit[0] < CACHE_SECONDS:
-        return dict(hit[1])
-    found = {'gh': _gh_login(config, run), 'mcp': _mcp_name(config)}
-    _cache[key] = (clock(), found)
-    return dict(found)
+    return dict(_cache.get(key, lambda: {'gh': _gh_login(config, run), 'mcp': _mcp_name(config)}, fresh=not told, clock=clock))
 
 
 def way(found):
@@ -90,7 +88,7 @@ def route(action, config, run=subprocess.run):
 
 def prompt(config, run=subprocess.run):
     """The preparation's line about GitHub writes, when gh or a GitHub MCP server is there."""
-    found = access(config, run)
+    found = access(config, run, told=True)
     if found['gh']:
         how = (f"GitHub's gh tool is signed in here as {found['gh']}: a GitHub write (an issue, a comment, labels) runs with gh, "
                "never in the browser: `gh issue create --repo <owner/repo> --title <title> --body-file <file> --label <label>`. "

@@ -1,5 +1,6 @@
 """What a build publishes besides nodes and links: organizations folded into their parent (crm.decorate), each
-node's signals and history, and unnamed work."""
+node's signals and history, and unnamed work. The signals and history come as they are read, once: a node's own list goes
+from the build's dictionary as its rows are made, so a year of them is never held twice."""
 
 import json
 import re
@@ -9,17 +10,23 @@ def event_and_unnamed_rows(db, nodes, links, kept, messages, project_events, unn
     from machine.people.crm import decorate  # organizations folded into the one they are part of, and who owns each record
     nodes, links = decorate(db, nodes, links)
     kept |= {n[0] for n in nodes}
-    # Complete membership for old task evidence; only readers cap display lists.
-    # direct: the person was in contact with the owner on it, not merely on it.
-    event_rows = [*messages.event_rows(kept), *((f'project:{p}', e, at.isoformat(), guess, 0) for p, v in project_events.items()
-                                                if f'project:{p}' in kept for at, e, guess in sorted(v))]
-    history_rows = list(messages.history_rows(kept))
     names_of = {n[0]: n[2] for n in nodes}
     unnamed_rows = []
     for group, people, last in unnamed:
         unnamed_rows.append((min(group), json.dumps(sorted(group)), json.dumps([names_of[p] for p in people if p in names_of][:4]),
                              json.dumps(unnamed_titles(db, group)), len(group), last.isoformat()))
-    return (nodes, links, kept, event_rows, history_rows, unnamed_rows)
+    return (nodes, links, kept, _event_rows(kept, messages, project_events), messages.history_rows(kept), unnamed_rows)
+
+
+def _event_rows(kept, messages, project_events):
+    # Complete membership for old task evidence; only readers cap display lists.
+    # direct: the person was in contact with the owner on it, not merely on it.
+    yield from messages.event_rows(kept)
+    for project, items in project_events.items():
+        node = 'project:' + str(project)
+        if node in kept:
+            for at, e, guess in sorted(items):
+                yield node, e, at.isoformat(), guess, 0
 
 
 def unnamed_titles(db, group):

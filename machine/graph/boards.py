@@ -25,7 +25,7 @@ def _nocase(text):
 
 def _todos(db, projects):
     """{project node: [(id, title)], newest first}: the open to-dos on each project, by its name or (none named or
-    picked by hand) one of its signals on it (graph._project_cards_where, for all projects at once)."""
+    picked by hand) one of its signals on it (graph.PROJECT_CARDS, for all projects at once)."""
     statuses, by = json.dumps(list(graph.OPEN_CARD)), graph._has_column(db, 'suggestions', 'project_by')
     rows = db.execute('SELECT id,title,project FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC',
                       (statuses,)).fetchall()

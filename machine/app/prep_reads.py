@@ -79,6 +79,8 @@ READ_BUDGET_LONG = ('Start from this and from the blocks below: look up only wha
                     'shows the part of each message that matches; read one further only when that part isn\'t enough. A later message can '
                     'correct an earlier one: use the latest. No status check before saving: a save that newer feedback replaced is '
                     'refused. A message read again in this run comes back as "already read above".')
+QUERY_NOT_APPLIED = ('These are the messages with the ids you gave, whether or not they hold the words of your query: it was not used. '
+                     'To search, give the query without event_ids.')
 ALREADY_READ = ('Already read above in this run, so left out here: work from the text you have. Only when it is no longer '
                 'in front of you, read those ids again with again:true.')
 
@@ -291,15 +293,14 @@ def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES,
 def browsing_shared(db, sid):
     """A shared to-do, coming in or going out. Fleet tables may not exist on a Machine that has never been paired."""
     checks = (
-        ('fleet_out', 'context IN (?, ?)', ('handoff:' + sid, 'review:' + sid)),
-        ('fleet_requests', 'card_id=?', (sid,)),
-        ('fleet_reviews', 'card_id=?', (sid,)),
-        ('handoff_mails', 'card_id=? AND state!=?', (sid, 'drafted')),
+        ('fleet_out', 'SELECT 1 FROM fleet_out WHERE context IN (?, ?) LIMIT 1', ('handoff:' + sid, 'review:' + sid)),
+        ('fleet_requests', 'SELECT 1 FROM fleet_requests WHERE card_id=? LIMIT 1', (sid,)),
+        ('fleet_reviews', 'SELECT 1 FROM fleet_reviews WHERE card_id=? LIMIT 1', (sid,)),
+        ('handoff_mails', 'SELECT 1 FROM handoff_mails WHERE card_id=? AND state!=? LIMIT 1', (sid, 'drafted')),
     )
     tables = {r[0] for r in db.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('fleet_out','fleet_requests','fleet_reviews','handoff_mails')")}
-    return any(db.execute(f'SELECT 1 FROM {table} WHERE {where} LIMIT 1', args).fetchone()
-               for table, where, args in checks if table in tables)
+    return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
 
 
 def browsing_block(app, job):

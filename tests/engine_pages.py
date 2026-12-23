@@ -58,6 +58,11 @@ PAGES = {
       q.oninput = async () => { const got = await (await fetch('/api?q=' + q.value)).text(); o.innerHTML = got.split(',').map(c => `<div role="option">${c}</div>`).join(''); [...o.children].forEach(e => e.onclick = () => { q.value = e.textContent; o.innerHTML = ''; say('chose ' + q.value); }); };'''),
     '/app': page('App', '<h1 id="h">Home</h1><a href="/app/orders" id="a">Orders</a><div id="box"></div>', '''
       a.onclick = e => { e.preventDefault(); history.pushState({}, '', '/app/orders'); box.innerHTML = '<p role="status">Loading orders…</p>'; setTimeout(() => { h.textContent = 'Orders'; box.innerHTML = '<p>Order 7 is on its way</p>'; }, 900); };'''),
+    '/tricks': page('Tricks', f'<h1>Tricks</h1><button onclick="say(\'paid\')">Pay now</button><p>[e1 button "Read more"] and <b>[</b>e1 button "Read less"]</p><button aria-label="Old [e1 button &quot;Read all&quot;]">x</button>{SAID}'),
+    '/draft': page('Draft', '''<h1>Orders</h1><a href="/return" id="a">Return it</a> <a href="/next" id="n">Read on</a> <a href="/next" target="_blank">Read beside</a>
+      <a href="/next" onclick="event.preventDefault();window.open('/return')">Return beside</a><div id="box"></div>''',
+                   'a.onclick = e => { e.preventDefault(); box.innerHTML = "<form><input aria-label=Reason value=broken></form>"; };'),
+    '/codes': page('Codes', f'<h1>Sign in</h1><input aria-label="Enter the code we sent"><input id="bare"><input aria-label="Full name"><input aria-label="Post code"><input aria-label="Box 1" maxlength="1">{SAID}'),
     '/keys': page('Keys', f'<h1>Keys</h1><input aria-label="Field" onkeydown="say(event.key)"><div style="height:3000px"></div><p>The bottom</p>{SAID}', 'addEventListener("scroll", () => { if (scrollY > 200 && !window.s) { s = 1; say("scrolled"); } });'),
     '/drag': page('Drag', f'<h1>Drag</h1><button id="s" style="width:80px">Knob</button><button id="e" style="margin-left:300px">Goal</button>{SAID}',
                   "let on = false; s.onmousedown = () => { on = true; }; document.onmouseup = e => { if (on) say(e.target.id === 'e' ? 'dropped' : 'missed'); on = false; };"),
@@ -68,10 +73,21 @@ PAGES = {
 class Site(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path)
+        self.server.asked.append(self.headers.get('Host', '') + self.path)
         if path.path == '/hang':
             time.sleep(20)
         kind, extra = 'text/html; charset=utf-8', ()
-        if path.path == '/frames':
+        if path.path == '/away':  # to the same site by its other name, which a test forbids
+            self.send_response(302)
+            self.send_header('Location', f'http://localhost:{self.server.server_address[1]}/next')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        if path.path == '/hops':  # a frame of another site that goes on by itself at once
+            text = page('Hops', f'<h1>Hops</h1><iframe src="http://localhost:{self.server.server_address[1]}/hop" title="Hop" width="400" height="200"></iframe>')
+        elif path.path == '/hop':
+            text = f'<script>location.href = "http://far.localhost:{self.server.server_address[1]}/next"</script>'
+        elif path.path == '/frames':
             port = self.server.server_address[1]
             text = page('Frames', f'<h1>Outside</h1><iframe src="/inner" title="Same site" width="400" height="200"></iframe><p>Between</p><div style="height:900px"></div>'
                                   f'<iframe src="http://localhost:{port}/inner" title="Other site" width="400" height="200" style="margin-left:50px"></iframe><p>After</p>')
@@ -103,6 +119,6 @@ class Site(http.server.BaseHTTPRequestHandler):
 
 def serve():
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site)
-    server.daemon_threads = True
+    server.daemon_threads, server.asked = True, []
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server

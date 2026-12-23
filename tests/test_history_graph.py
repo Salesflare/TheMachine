@@ -5,6 +5,7 @@ import ast
 import inspect
 import json
 import unittest
+import weakref
 from pathlib import Path
 from unittest import mock
 
@@ -207,6 +208,66 @@ class HistoryGraph(unittest.TestCase):
         with mock.patch.object(identities, 'LATER', tuple(sorted(every))), mock.patch.object(reading, 'MAIL', tuple(sorted(every))):
             self.build()
         self.assertEqual(self.graph_tables(), slim)
+
+    def test_each_part_of_a_build_goes_after_its_last_reader(self):
+        """What a build holds at once is the memory a small server needs for it: the signals are gone when the people
+        are made, the joins' keys right after them (the signals per identity stay for the permanent ids only), and each
+        node's messages once its rows are staged, before the publish compares."""
+        from machine.graph import join_keys, people, publish, rows
+
+        class Signals(list):  # a list that can be watched
+            pass
+        self.advance()
+        real_signals, real_people = graph._signals, people.person_nodes
+        real_rows, real_compare, real_keys = rows.event_and_unnamed_rows, publish.compare, join_keys.Keys
+        for ids in (False, True):
+            held, seen = {}, []
+
+            def signals(*args):
+                found = Signals(real_signals(*args))
+                held['signals'] = weakref.ref(found)
+                return found
+
+            def keys(*args, **kwargs):
+                held['keys'] = real_keys(*args, **kwargs)
+                return held['keys']
+
+            def person_nodes(*args, **kwargs):
+                self.assertIsNone(held['signals']())
+                self.assertIsNone(held['keys'].threads)
+                self.assertEqual(held['keys'].signals is None, not ids)
+                seen.append('people')
+                return real_people(*args, **kwargs)
+
+            def event_rows(db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed):
+                held['events'] = (node_events, history_events)
+                self.assertTrue(node_events and history_events)
+                return real_rows(db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed)
+
+            def compare(*args):
+                self.assertEqual([len(e) for e in held['events']], [0, 0])
+                seen.append('compare')
+                return real_compare(*args)
+            with mock.patch.object(graph, '_signals', signals), mock.patch('machine.graph.join_keys.Keys', keys), \
+                    mock.patch.object(people, 'person_nodes', person_nodes), mock.patch.object(rows, 'event_and_unnamed_rows', event_rows), \
+                    mock.patch.object(publish, 'compare', compare), mock.patch.dict(CONFIG, {'entity_ids': ids}):
+                built = self.build()
+            self.assertEqual(seen, ['people', 'compare'])
+            self.assertEqual(built['signals'], 2)
+
+    def test_the_rows_of_a_build_are_the_same_made_one_node_at_a_time(self):
+        """A build that holds the write lock makes its rows at the publish, the others before it: the same Graph."""
+        self.advance()
+        self.build()
+        apart = self.graph_tables()
+        with self.store.connect() as db:
+            for table in ('graph_events', 'graph_history_events'):
+                self.assertTrue(db.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0])
+                db.execute(f'DELETE FROM {table}')
+        with self.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, CONFIG, tg.NOW.isoformat(), history=True, tries=0)
+        self.assertEqual(self.graph_tables(), apart)
 
     def test_history_is_held_small_and_opened_once(self):
         """identities.history_rows: a history row is opened once and held packed (no dict, a mail only what a build

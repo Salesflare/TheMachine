@@ -1000,6 +1000,17 @@ def _same_words(db):
         db.execute(sql)
 
 
+COLUMN_ROWS = 500  # values of a column read at a time: a whole column of a large mailbox is hundreds of megabytes
+
+
+def _values(db, table, column):
+    """(rowid, value) of every row, a part at a time: its reader may write the rows it got (a rowid never changes)."""
+    rows = db.execute(f'SELECT rowid,{column} FROM {table} ORDER BY rowid LIMIT {COLUMN_ROWS}').fetchall()
+    while rows:
+        yield from rows
+        rows = db.execute(f'SELECT rowid,{column} FROM {table} WHERE rowid>? ORDER BY rowid LIMIT {COLUMN_ROWS}', (rows[-1][0],)).fetchall()
+
+
 def protect(db):
     """Seal every message in place. Run inside one transaction, on a connection `attach`ed to the key."""
     with _same_words(db):
@@ -1012,9 +1023,8 @@ def _protect(db):
     for name in SEARCH_PLAIN:  # the index is made anew below, once
         db.execute(f'DROP TRIGGER IF EXISTS {name}')
     for table, column, plain in sealed_columns(db):
-        rows = db.execute(f'SELECT rowid,{column} FROM {table}').fetchall()  # opened by the row factory
         changed = 0
-        for rowid, value in rows:
+        for rowid, value in _values(db, table, column):  # opened by the row factory
             new = sealer.seal_json(value, plain) if plain is not None else sealer.seal(value)
             if new is not value and new != value:
                 db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=?', (new, rowid))
@@ -1055,7 +1065,7 @@ def _unprotect(db):
         if name.startswith('mc_') or name in SEARCH_PLAIN:
             db.execute(f'DROP TRIGGER {name}')
     for table, column, plain in sealed_columns(db):
-        for rowid, value in db.execute(f'SELECT rowid,{column} FROM {table}').fetchall():
+        for rowid, value in _values(db, table, column):
             if is_sealed(value) or is_sealed_json(value):
                 raise SealError(STAYED_SEALED)
             db.execute(f'UPDATE {table} SET {column}=? WHERE rowid=?', (value, rowid))

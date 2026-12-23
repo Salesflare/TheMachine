@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {dashboardPage} from './dashboard-page.mjs';
+import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Talk live (talk_live.py): the wave next to the mic in a to-do's chat starts a spoken conversation. The bar shows Live,
@@ -47,7 +47,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   if(r.action==='talk_offer'&&hold)await hold;
   if(r.action==='talk_start'&&startFails){res.statusCode=400;res.end(JSON.stringify({error:'Talk live couldn’t start. Check the ChatGPT sign-in or OpenAI key, then try again.'}));return}
   res.end(JSON.stringify(answer?answer():{}));return}
- if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(new URL('..'+(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname),import.meta.url));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
+ if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(brandFile(url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.statusCode=200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const SHOTS=process.env.SHOT_DIR;
@@ -80,7 +80,7 @@ try{
   const base='http://127.0.0.1:'+server.address().port+'/';
   actions.length=0;lines.length=0;asked.length=0;sends.length=0;askedQ=null;running=false;verdict='queued';perUse=true;delete cards[0].next_actions;
   await page.goto(base+'#chat='+id);await page.locator('#chat-input').waitFor();
-  const tag=`${w}-${scheme}`,shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}-${tag}.png`})};
+  const tag=`${w}-${scheme}`,shot=async n=>{if(SHOTS)await screenshot(page,`${SHOTS}/${n}-${tag}.png`)};
   const tap=sel=>phone?page.locator(sel).tap():page.locator(sel).click();
   const sent=()=>actions.filter(a=>a.action==='decide').length;
   const wave='.chat-compose [data-talk]',bar='.chat-compose .talk';

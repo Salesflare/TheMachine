@@ -907,6 +907,8 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
         del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
         union, manual, manual_people, joined, asked = lap('joins', join_identities(db, gathered or chat_proof.Read(per_event, senders), gone, names, keys, senders,
                                                                                    (config.get('booking_links') or {}).values()))
+        del senders  # each part goes after its last reader: what a build holds at once is what a small server needs for it
+        keys.joined(entities.on(config))
         (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
          last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past) if not gathered else gathered.contact(union))
         messages = gathered or Messages(signals, per_event, past, event_people, direct_people, node_events, history_events, owner_events)
@@ -916,7 +918,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
         side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, messages, projects))
         if not gathered:
             messages.signals = messages.per_event = None
-        del per_event, signal_events  # sides is their last reader: every event's entry goes before the people and publish passes
+        del per_event, signal_events, signals  # sides is their last reader: every event's entry and fields go before the people and publish passes
         (nodes, links, members, inboxes, named, said, related, profiles, wrong, site_logos, edits, stated, named_orgs,
          alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
                                              kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
@@ -930,6 +932,8 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
                                          {n for n, r in roles.items() if r.get('owner') or r.get('met')}, set(paying_names)))  # no review role, no "Same person?"
         same_rows, nodes, kept = lap('same_person', find_same_people(messages, project_people, alike, union, infos,
                                                                      x_names, nodes, [config.get('owner_name'), *owner.names], asked))
+        messages.event_people = None
+        del event_people
         lap('org_nodes', org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day,
                                                edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,
                                                wrong, current, projects, project_events, tz, age, kept, project_people,
@@ -937,10 +941,12 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
         lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
         nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
             db, nodes, links, kept, messages, project_events, unnamed))
-        if not locked:
+        if not locked:  # staged on this connection, still inside the read snapshot: a person at a time, each one's signals gone after
             graph_publish.stage_events(db, event_rows)
             graph_history.stage(db, history_rows)
-            event_rows = history_rows = None  # already staged on this connection, still inside the read snapshot
+            event_rows = history_rows = None
+            messages.node_events = messages.history_events = messages.direct_people = None
+            del node_events, history_events, direct_people
         hidden = mailings.hidden(nodes)
         if not locked:  # what the publish will write, found in the snapshot too
             compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows, bool(gathered and gathered.some_rows))
@@ -1849,7 +1855,7 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
     row = db.execute("SELECT kind,name,info FROM graph_nodes WHERE id=?", (node_id,)).fetchone()
     project = row if row and row['kind'] == 'project' else None
     ids = list(dict.fromkeys([node_id, *((json.loads(row['info'] or '{}').get('identifiers') or []) if row else [])]))
-    on_node = 'SELECT 1 FROM json_each({}) j JOIN graph_events g ON g.event_id=j.value WHERE g.node_id=?'
+    on_node = 'SELECT 1 FROM json_each({}) j CROSS JOIN graph_events g ON g.event_id=j.value WHERE g.node_id=?'
     try:
         elses = graph_promises.of_others(db, node_id)
         for r in db.execute("SELECT p.id,p.direction,p.who,p.what,p.due FROM promises p LEFT JOIN suggestions s ON s.id=p.suggestion_id "
@@ -3971,12 +3977,12 @@ def card_project_view(db, name):
     return {'node_id': 'project:' + str(row['id']), 'name': row['name']} if row else None
 
 
-def _project_cards_where(prefix='s.'):
-    """SQL for "this to-do is on project ?name / node ?node": named by its project, or (when none was named or chosen
-    by hand) one of its signals is on the project."""
-    p = prefix
-    return (f"({p}project=? COLLATE NOCASE OR (({p}project IS NULL OR {p}project='') AND {p}project_by IS NULL AND EXISTS(SELECT 1 FROM json_each({p}event_ids) j "
-            f"JOIN graph_events g ON g.event_id=j.value WHERE g.node_id=? AND g.probable=0)))")
+# SQL for "this to-do is on project ?name / node ?node": named by its project, or (when none was named or chosen by hand)
+# one of its signals is on the project. Found from the project's own messages (ref_suggestion_events, list_refs.py), never
+# by opening each to-do: the finished ones only grow. CROSS JOIN and the + keep SQLite on that road.
+PROJECT_CARDS = ("s.id IN (SELECT n.id FROM suggestions n WHERE n.project=? COLLATE NOCASE UNION SELECT u.id FROM graph_events g "
+                 "CROSS JOIN ref_suggestion_events r ON r.ref=+g.event_id CROSS JOIN suggestions u ON u.id=r.suggestion_id "
+                 "WHERE g.node_id=? AND g.probable=0 AND (u.project IS NULL OR u.project='') AND u.project_by IS NULL)")
 
 
 def project_todos(db, node_id, limit=20):
@@ -3987,12 +3993,11 @@ def project_todos(db, node_id, limit=20):
     try:
         if not _has_column(db, 'suggestions', 'project_by'):
             return []
-        where = _project_cards_where()
         marks = ','.join('?' for _ in OPEN_CARD)
-        open_ = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status IN ({marks}) AND {where} "
-                                             "ORDER BY coalesce(s.due,s.created_at) LIMIT ?", (*OPEN_CARD, row['name'], node_id, limit))]
-        done = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status='completed' AND {where} "
-                                            "ORDER BY s.created_at DESC LIMIT ?", (row['name'], node_id, max(0, min(5, limit - len(open_)))))]
+        open_ = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status IN ({marks}) AND {PROJECT_CARDS} "
+                                             "ORDER BY coalesce(s.due,s.created_at),s.rowid LIMIT ?", (*OPEN_CARD, row['name'], node_id, limit))]
+        done = [dict(r) for r in db.execute(f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status='completed' AND {PROJECT_CARDS} "
+                                            "ORDER BY s.created_at DESC,s.rowid LIMIT ?", (row['name'], node_id, max(0, min(5, limit - len(open_)))))]
     except sqlite3.OperationalError:
         return []  # a bare graph without the assistant's tables
     return [{**c, 'done': c['status'] == 'completed'} for c in open_ + done]

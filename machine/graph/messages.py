@@ -65,16 +65,20 @@ class Messages:
                     yield node, thread
 
     def event_rows(self, kept):
-        """(person, signal, when, probable, direct) of everyone kept: graph_events' rows."""
-        for node, items in self.node_events.items():
+        """(person, signal, when, probable, direct) of everyone kept: graph_events' rows. Read once: a person's own list goes as its rows are made."""
+        for node in list(self.node_events):
+            items = self.node_events.pop(node)
             if node in kept:
-                yield from ((node, e, at.isoformat(), 0, int(node in self.direct_people.get(e, ()))) for at, e in sorted(items))
+                for at, e in sorted(items):
+                    yield node, e, at.isoformat(), 0, int(node in self.direct_people.get(e, ()))
 
     def history_rows(self, kept):
-        """(person, history row, when, direct) of everyone kept: graph_history_events' rows."""
-        for node, items in self.history_events.items():
+        """(person, history row, when, direct) of everyone kept: graph_history_events' rows, read once too."""
+        for node in list(self.history_events):
+            items = self.history_events.pop(node)
             if node in kept:
-                yield from ((node, e, at.isoformat(), int(node in self.direct_people.get(e, ()))) for at, e in items)
+                for at, e in items:
+                    yield node, e, at.isoformat(), int(node in self.direct_people.get(e, ()))
 
     def first_seen(self, nodes):
         """{person: when they first showed up}."""

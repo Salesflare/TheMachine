@@ -439,7 +439,7 @@ def _open_todos(db, row):
     """The project's open to-dos (as its page lists them), newest first."""
     try:
         return [dict(r) for r in db.execute(f"SELECT s.id,s.title FROM suggestions s WHERE s.status IN ({','.join('?' * len(graph.OPEN_CARD))}) AND "
-                                            f"{graph._project_cards_where()} ORDER BY s.created_at DESC LIMIT 5",
+                                            f"{graph.PROJECT_CARDS} ORDER BY s.created_at DESC,s.rowid LIMIT 5",
                                             (*graph.OPEN_CARD, row['name'], 'project:' + str(row['id'])))]
     except sqlite3.OperationalError:
         return []  # a bare graph without the assistant's tables

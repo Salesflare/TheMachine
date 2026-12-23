@@ -96,6 +96,33 @@ class Search(unittest.TestCase):
         with patch.object(inbox_search, 'RESULTS', 1):
             self.assertEqual(len(app.inbox_page({'q': 'jujube'})['messages']), 1)
 
+    def test_the_newest_conversations_without_reading_the_older_ones(self):
+        """The same heads as grouping every message by its conversation; four times the history is not more work."""
+        def heads(store, most):
+            with store.connect() as db, patch.object(inbox_search, 'NAME_HEADS', most):
+                steps = [0]
+
+                def tick():
+                    steps[0] += 1
+                    return 0
+                db.set_progress_handler(tick, 10)
+                got = [r['id'] for r in inbox_search.newest_heads(db, ['work', 'home'], list(inbox_search.KINDS))]
+                db.set_progress_handler(None, 0)
+                newest = {}
+                for r in db.execute('SELECT * FROM events ORDER BY occurred_at,id'):
+                    newest[r['account_id'], str(inbox._key(r, json.loads(r['metadata'])))] = r['occurred_at'], r['id']
+                self.assertEqual(got, [i for _, i in sorted(newest.values(), reverse=True)[:most]])
+            return steps[0]
+        work = []
+        for count in (300, 1200):
+            store = a.Store(self.path.with_name(f'{count}.sqlite'))
+            for account, rows in (('work', [mail('Quill Forge <quill@example.invalid>', f'Kiln {n}', f't{n * 7 % (count // 4)}', n) for n in range(count)]),
+                                  ('home', [chat('The kiln is cold.', f'c{n * 5 % 40}', n * 3) for n in range(count)])):
+                store.commit_page(account, {}, rows)
+            work.append(heads(store, 30))
+            heads(store, 10 ** 6)
+        self.assertLess(work[1], 1.5 * work[0])
+
     def test_a_busy_chat_leaves_room_for_the_others(self):
         store = a.Store(self.path, protect=True)
         app, (_, old, last, garden, later, *_) = setup(store)

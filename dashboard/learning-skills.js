@@ -48,8 +48,8 @@ function filterSkills(){const q=($('#skills-filter')?.value||'').trim().toLowerC
 $('#skills-filter').addEventListener('input',filterSkills);
 function renderSkillHints(){const hints=state.skills?.hints||[],box=$('#skills-hints');box.hidden=!hints.length;
  box.innerHTML=hints.length?`<h3 class="skills-head">Suggested for your to-dos</h3><div class="list settings-list skills-list">${hints.map(h=>`<div data-hint="${esc(h.id)}"><span class="grow"><strong title="${esc(h.name)}">${esc(h.name)}</strong><small>${esc(h.why)}</small><small class="skill-meta">${h.kind==='clawhub'?'Third-party, on ClawHub':'Installed, not ready yet'}</small></span><span class="skill-buttons"><button type="button" class="ghost" data-hint-look="${esc(h.id)}">Look</button><button type="button" class="ghost" data-hint-dismiss="${esc(h.id)}">Not now</button></span></div>`).join('')}</div>`:''}
-function lookOpen(title,from,notes,body,actions){$('#skill-look-title').textContent=title;$('#skill-look-from').textContent=from;$('#skill-look-error').textContent='';
- setHTML($('#skill-look-notes'),html`${notes.filter(Boolean).map(([text,warn])=>warn?html`<li class="warn">${text}</li>`:html`<li>${text}</li>`)}`);$('#skill-look-body').textContent=body;setHTML($('#skill-look-actions'),actions);
+function lookOpen(title,from,notes,body,actions){$('#skill-look-title').textContent=title;setHTML($('#skill-look-from'),html`${from}`);$('#skill-look-error').textContent='';
+ setHTML($('#skill-look-notes'),html`${notes.filter(Boolean).map(([text,warn])=>warn?html`<li class="warn">${text}</li>`:html`<li>${text}</li>`)}`);$('#skill-look-notes').hidden=!notes.length;$('#skill-look-body').textContent=body;setHTML($('#skill-look-actions'),actions);
  if(!$('#skill-look').open)$('#skill-look').showModal();$('#skill-look-body').scrollTop=0}
 async function lookInstalled(name,why=''){const d=await skillCall('skill_installed_get',{name});if(!installedView)await loadInstalled();const i=(installedView?.installed||[]).find(x=>x.name===name)||{};lookShown={kind:'installed',name};
  lookOpen(d.name,`${d.source}. ${d.state==='ready'?'Ready.':d.state==='off'?'Off.':'Not ready yet.'} Only read here: its files stay as they are.`,
@@ -91,13 +91,21 @@ function skillEditor(skill){skillEditing=skill?.id||null;$('#skill-share').hidde
 function skillShare(id){const v=state.skills,s=v.skills.find(x=>x.id===id);if(!s)return;skillSharing=id;$('#skill-editor').hidden=true;$('#skill-share-title').textContent=`Share “${s.name}”`;
  const opts=[];for(const t of v.targets||[]){if(t.kind==='friends'){for(const m of t.members)opts.push([`${t.fleet}|${m.member_id}`,`Friend: ${m.name}`])}else{opts.push([`${t.fleet}|`,`${t.name}: everyone`]);for(const m of t.members)opts.push([`${t.fleet}|${m.member_id}`,`${t.name}: ${m.name}`])}}
  $('#skill-share-to').innerHTML=opts.map(([val,label])=>`<option value="${esc(val)}">${esc(label)}</option>`).join('');$('#skill-share-note').value='';$('#skill-share-error').textContent='';$('#skill-share').hidden=false;$('#skill-share').scrollIntoView({block:'center',behavior:'smooth'})}
-async function skillRead(id){const s=state.skills.skills.find(x=>x.id===id);if(!s)return;const d=$('#skill-read');$('#skill-read-error').textContent='';
- try{const full=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'skill_get',args:{id}})});
-  $('#skill-read-title').textContent=s.name;$('#skill-read-from').textContent=s.status==='incoming'?t(s.update?'An update to a skill you have, from {}, version {}. Read it before you install. It can’t change what your Machine may do.':'From {}, version {}. Read it before you install. It can’t change what your Machine may do.',s.author||t('a teammate'),s.version):'Proposed by your Machine from repeated work. It stays off until you approve it.';
-  $('#skill-read-description').textContent=t('When: {}',s.description);$('#skill-read-body').textContent=full.body;
-  const yes=s.status==='incoming'?'install':'approve',no=s.status==='incoming'?'decline':'dismiss';
-  $('#skill-read-actions').innerHTML=`<button type="button" class="primary" data-skill-decide="${yes}" data-id="${s.id}">${s.status==='incoming'?'Install':'Approve'}</button><button type="button" class="ghost" data-skill-decide="${no}" data-id="${s.id}">${s.status==='incoming'?'Decline':'Dismiss'}</button>`;
-  d.showModal()}catch(err){errCaught(err);notice(err.message)}}
+// What a waiting skill is for, who made it and why (as on its row), the to-do it came from, and what an OK does: on top of
+// the reader and of an update's before and after
+const skillAbout=s=>html`<p translate="no">${s.description}</p><p>${raw(skillMeta(s))}</p>${s.todo?html`<p><a href="#card=${s.todo.id}">${t('From your to-do “{}”',s.todo.title)}</a></p>`:''}<p>${s.update?'Only this skill changes.':'Once on, your Machine follows it when it fits. What it may do doesn’t change.'}</p>`;
+// The owner's OK or no, from its row or its window; its line on top of the page goes in skillAct, its to-do follows
+async function skillDecide(id,choice,more){await skillAct('skill_decide',{id,choice,...more});for(const d of ['#skill-look','#skill-update'])$(d).close();
+ notice({install:'Installed. Your Machine uses it from now on.',approve:'Approved. Your Machine uses it from now on.',decline:'Declined.',dismiss:'Dismissed.'}[choice]);refresh()}
+// Opens a waiting skill, over the page the owner is on: its instructions, or for an update what changes
+async function skillRead(id){const s=state.skills?.skills.find(x=>x.id===id);if(!s){toast('That skill is gone.',true);return}
+ try{const shared=s.status==='incoming',[yes,ok,no,not]=shared?['install','Install','decline','Decline']:['approve','Approve','dismiss','Dismiss'];let u=s.update,full;
+  if(shared||!u){full=await skillCall('skill_get',{id});u=full.changes&&{skill:s.name,before:full.previous_body,after:full.body,changes:full.changes}}
+  if(u){await lazyPart('skillupdate');skillUpdateOpen(u,skillAbout(s),reviewed=>skillDecide(id,yes,shared?{}:{reviewed}),not,()=>skillDecide(id,no));return}
+  lookOpen(s.name,skillAbout(s),[],full.body,html`<button type="button" class="primary" data-skill-decide="${yes}" data-id="${id}">${ok}</button><button type="button" class="ghost" data-skill-decide="${no}" data-id="${id}">${not}</button>`)}catch(err){errCaught(err);notice(err.message)}}
+$('#skill-look-actions').addEventListener('click',async e=>{const b=e.target.closest('[data-skill-decide]');if(!b)return;b.disabled=true;
+ try{await skillDecide(b.dataset.id,b.dataset.skillDecide)}catch(err){errCaught(err);b.disabled=false;$('#skill-look-error').textContent=err.message}});
+document.addEventListener('click',e=>{const a=e.target.closest('.skill-about a');if(a)a.closest('dialog').close()});
 $('#learn-skills').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
  try{if(t.id==='skill-new')return skillEditor(null);
   if(t.id==='skill-example')return skillEditor(await skillAct('skill_example',{}));
@@ -110,7 +118,7 @@ $('#learn-skills').addEventListener('click',async e=>{const t=e.target.closest('
   if(t.dataset.skillWhen)return lazyRun('skillwhen',()=>skillWhen(t));
   if(t.dataset.skillToggle){t.disabled=true;await skillAct('skill_toggle',{id:t.dataset.skillToggle,on:t.dataset.on==='1'});return}
   if(t.dataset.skillRead)return skillRead(t.dataset.skillRead);
-  if(t.dataset.skillDecide){t.disabled=true;const c=t.dataset.skillDecide;await skillAct('skill_decide',{id:t.dataset.id,choice:c});if($('#skill-read').open)$('#skill-read').close();notice({install:'Installed. Your Machine uses it from now on.',approve:'Approved. Your Machine uses it from now on.',decline:'Declined.',dismiss:'Dismissed.'}[c]);return}
+  if(t.dataset.skillDecide){t.disabled=true;await skillDecide(t.dataset.id,t.dataset.skillDecide);return}
  }catch(err){errCaught(err);t.disabled=false;($('#skill-editor').hidden?notice:m=>$('#skill-error').textContent=m)(err.message)}});
 $('#skill-editor').addEventListener('submit',async e=>{e.preventDefault();$('#skill-save').disabled=true;
  try{await skillAct('skill_save',{id:skillEditing||'',name:$('#skill-name').value,description:$('#skill-description').value,body:$('#skill-body').value});$('#skill-editor').hidden=true;notice('Skill saved. Your Machine uses it from now on.')}
