@@ -1044,7 +1044,7 @@ def visible_ids(db, ids, visible):
 
 
 # What a keyword search may find (events e). A condition that is not asked is NULL. None of them picks an index: the words
-# do, or the ids of FOUND_AMONG, so each only looks at a row already read
+# do, so each only looks at a row already read
 FITS = ('e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=0 AND (:signals=0 OR e.history=0) '
         'AND (:kinds IS NULL OR e.kind IN (SELECT value FROM json_each(:kinds))) '
         'AND (:ids IS NULL OR e.id IN (SELECT value FROM json_each(:ids))) '
@@ -1053,8 +1053,6 @@ FITS = ('e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=
         'AND (:skip IS NULL OR e.id NOT IN (SELECT value FROM json_each(:skip)))')
 FOUND_RANKED = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY event_search.rank LIMIT :limit'
 FOUND_NEWEST = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY e.occurred_at DESC,e.id DESC LIMIT :limit'
-FOUND_AMONG = f'SELECT e.id FROM events e WHERE e.id IN (SELECT value FROM json_each(:batch)) AND {FITS}'
-RANKED = 20000  # matches a keyword search scores at most: a common word alone has more in a large history
 
 
 def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None,
@@ -1069,51 +1067,9 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
              'since': days[0] if days else None, 'until': days[1] if days else None,
              'browsed_since': browsing_days[0] if browsing_days else None, 'browsed_until': browsing_days[1] if browsing_days else None,
              'skip': json.dumps(list(skip)) if skip else None}
-    if not match and not newest and only_ids is None:
-        best = best_by_words(db, words)
-        if best is not None:
-            best = _that_fit(db, best, asked)
-            found = list(itertools.islice(iter_visible(db, best, visible) if visible else best, limit))
-            if len(found) == limit:
-                return found  # fewer: what is asked for is rare among these, so every match is looked at after all
     asked |= {'words': match or message_seal.match(db, words, ' OR '), 'limit': limit if visible is None else -1}
     rows = (r[0] for r in db.execute(FOUND_NEWEST if newest else FOUND_RANKED, asked))
     return list(rows if visible is None else itertools.islice(iter_visible(db, rows, visible), limit))
-
-
-def best_by_words(db, words):
-    """The messages with any of the rarest words asked, best first by all the words (bm25), or None when every match is
-    to be ranked: they are few enough. A word many messages have says little: it helps to order these, it doesn't bring in its own
-    (nearly every message, each to be scored). None too when every word is common. From the word index alone: whether a
-    message may be found is the caller's to look up, from the best on."""
-    seen = {}
-    for w in dict.fromkeys(words):
-        if alone := message_seal.match(db, [w], ' OR '):  # none: nothing in it to search a sealed store by
-            seen[w] = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (alone, RANKED + 1)).fetchone()[0]
-    if sum(seen.values()) <= RANKED:
-        return None
-    rare, room = set(), RANKED
-    for w in sorted(seen, key=seen.get):
-        room -= seen[w]
-        if room < 0:
-            break
-        rare.add(w)
-    asked = message_seal.match(db, words, ' OR ')
-    ranked = 'SELECT rowid,rank FROM event_search WHERE event_search MATCH ?'
-    if not any(seen[w] for w in rare):
-        return None  # only common words: an older message with all of them may be the best, so every match is ranked
-    few = message_seal.match(db, [w for w in words if w in rare], ' OR ')
-    once = {r[0]: r[1] for r in db.execute(ranked, (few,))}
-    # The rare words stand in this expression twice, once to choose and once to score, so their score is taken off once
-    both = {r[0]: r[1] - once[r[0]] for r in db.execute(ranked, (f'({few}) AND ({asked})',))}
-    return iter(sorted(both, key=lambda i: (round(both[i], 9), i)))
-
-
-def _that_fit(db, ids, asked):
-    """These ids in their order, without the messages that don't fit what is asked (FITS)."""
-    while batch := list(itertools.islice(ids, 200)):
-        found = {r[0] for r in db.execute(FOUND_AMONG, {**asked, 'batch': json.dumps(batch)})}
-        yield from (i for i in batch if i in found)
 
 
 def iter_visible(db, ids, visible):
