@@ -4,7 +4,6 @@ preparation prompt and its helpers. Moved out of assistant.App as is. A mixin of
 import contextlib
 import datetime as dt
 import json
-import os
 import re
 import sqlite3
 import subprocess
@@ -46,7 +45,7 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, feature_flags, notify_again, run_status
+from machine import action_basis, feature_flags, notify_again, run_status, staged_files
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
@@ -416,18 +415,7 @@ def stage_finish_files(step, job_id, config=None):
     """Copy the files the owner saw on a final step out of the store (checksum verified) into the
     browser's uploads folder, one folder per job so file names stay as shown. Returns the paths."""
     folder = Path((config or {}).get('browser_upload_dir') or BROWSER_UPLOADS) / ('machine-' + re.sub(r'[^A-Za-z0-9]', '', job_id)[:32])
-    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-    paths = []
-    for record in step.get('attachments', []):
-        data = next_actions.attachment_bytes(record, config or {})
-        path = folder / record['name']
-        if path.is_symlink():
-            path.unlink()
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, 'O_NOFOLLOW', 0), 0o600)
-        with os.fdopen(fd, 'wb') as out:
-            out.write(data)
-        paths.append(str(path))
-    return paths
+    return staged_files.put(folder, [(record['name'], next_actions.attachment_bytes(record, config or {})) for record in step.get('attachments', [])])
 
 
 def finish_files(step):
