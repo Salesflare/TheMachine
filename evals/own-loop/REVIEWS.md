@@ -288,6 +288,24 @@ Most reviews are one or more calls with everything in the prompt, no lookups. Tw
   too few to say whether that is a pattern, so the hand-over runs once more with six reviews of each mailbox a side, 48, same marks, and the forgotten one counts with it. A pattern is two or more over all 32 of ours.
 - **Not tested by this:** the ChatGPT sign-in. There the app asks OpenAI itself (`machine/chatgpt_plan.py`); a one-shot call never reaches our engine or OpenClaw.
 
+**Result (2026-12-23, 96 one-shot reviews and 64 hand-overs, $1.46 with judging).**
+
+| One-shot, 480 items a side | Ours | OpenClaw | Difference, 90% range | Limit |
+|---|---|---|---|---|
+| Missed | 28 | 33 | -1.7 points, -3.6 to +0.2 | +10 high end |
+| Wrong | 36 | 34 | +0.4 points, -0.8 to +1.6 | +10 high end |
+| Needless | 17 | 16 | +0.5 points, -1.0 to +2.1 | |
+| Promises missed, of 90 | 48 | 55 | -7.8 points, -12.3 to -3.2 | +15 high end |
+| Usefulness (1 to 5) | 3.79 | 3.65 | 0.15 better | 0.4 lower |
+| Input tokens | 467k | 506k | 92% | 100% |
+| Seconds a review | 11.1 | 12.6 | | no slower |
+| Messages left for the next review | 6 | 4 | | ours 0 |
+
+- **Every mark holds but the last.** The messages left are ones the app itself keeps for the next review, on both sides: it refused a to-do (something newer had come in, or a wait without a to-do), and the
+  follow-ups ran out. The mark was set without knowing that. It is not counted as passed here.
+- **The hand-over: passed** after the repeat. All 32 of ours went from one-shot to a review with lookups in the same run and ended ok; the to-do of the long mail was right in 31 of 32, as OpenClaw's. One message
+  forgotten in all 32. Missed and wrong over both runs: 23 and 22, OpenClaw's 24 and 34. Input tokens 15.4M against 22.8M; 52 against 62 seconds.
+
 ## The owner's notes next to the messages (flag `review_notes`), fixed on 2026-12-23 before its first run
 
 Neither engine ever opened a note by itself. With the flag the app finds the few lines that look related, by words, and gives them with the messages (`machine/app/review_notes.py`).
