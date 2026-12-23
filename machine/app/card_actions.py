@@ -289,6 +289,8 @@ class CardActionsApp:
         # The steps of a save that didn't go through are kept until one does, and given back once (hand_back.py).
         # held: the Machine releasing a save it held for Slack's reads (handled_check.Release), never an argument
         unsaved=self.__dict__.setdefault('_unsaved_steps',{})
+        if args.get('job_id') and not held:
+            with self.store.connect() as db:args={**args,'job_id':preparation_state.saving_run(db,args.get('suggestion_id'),args['job_id'])}
         try:saved=self.save_prepared(name,args,unsaved,held)
         except ValueError:
             hand_back.keep(unsaved,args.get('job_id'),args,next_actions.WAITING_KINDS)

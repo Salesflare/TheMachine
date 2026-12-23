@@ -135,7 +135,7 @@
 | `weekly_recap` | on | `enabled`, `weekday` (1 to 7, default 5), `at` (`16:00`); `enabled` counts with `chosen: true` (the Settings switch sets both), so `enabled: false` alone, as older installs wrote it, stays on |
 | `recap_email` | `false` | `true` also sends the weekly recap by email, through the control plane's mailer on a hosted or paired Machine, when email is on for Morning digest and Text in notifications is on (not with Careful) |
 | `embeddings` | `enabled: false` | Optional [related signals](intelligence.md#related-signals-optional-local-embeddings): `url`, `model`, `dims` (256), `floor` (0.6), `query_floor` (0.4), `max_input_tokens` (2048), `max_batch_tokens` (4096), `max_batch_inputs` (16) (for api.openai.com: 8191, 300000, 2048), `bytes_per_token` (1), `closeness_ranking` (`false`; `true`: a search orders what it found by how close it is plus how many of the words asked it has, rare words counting more, instead of by its places in the two lists; `"compare"`: the present order stays, and it [counts which is better](intelligence.md#which-order-is-better)) |
-| `place_search` | on | The Calendar's **Where** also asks Photon (photon.komoot.io, OpenStreetMap data) for addresses, with only the typed text, at most once a second. `false` keeps it to your own places |
+| `place_search` | on | The Calendar's **Where** asks Photon for addresses when local matches are scarce. Use `false` for local places only or [choose a Photon server](#calendar-place-search) |
 | `enrichment` | off | Optional [organization data](intelligence.md#organization-data-optional-enrichment): `provider` or `url`, `headers`, `key_file`/`key_env`, `fields`, `per_day` (50; 1000 when paired with the Network); for [work contacts](intelligence.md#people-data) `people_url`, `people_fields`, `people_per_day` (50; 3000 when paired) |
 | `memory_rebuild_hours` | `[23, 7]` | A quiet window each night for an OpenClaw memory rebuild that keeps getting cut off; `false` turns it off ([Install](operations.md#install)) |
 | `meeting_prep` | on | A briefing to-do before a meeting with people from outside, or a team meeting whose earlier notes leave something for the owner, while reviews are on; `false` turns it off |
@@ -205,6 +205,28 @@
 | `accounts` | `[]` | Sources, below |
 
 For the welcome preset, if you set only one of `linkedin_welcome` or `linkedin_sequences`, that value decides whether it can run. If you set both, either can enable it. Leave both unset to use the default. The welcome always needs your approval before it sends.
+
+### Calendar place search
+
+By default, when you type at least three characters and there are fewer than three local matches, the Calendar
+asks `https://photon.komoot.io/api/` for addresses. Only the search text and result limit go out, at most once
+a second. Set `"place_search": false` to keep searches local.
+
+To use your own Photon server, set `"place_search": {"url": "http://localhost:2322/api"}` in `config.json`.
+Use the full search URL, including the path, without query parameters. If the server requires an API key,
+use HTTPS and set `key_env` to the name of the environment variable that holds the key.
+
+```json
+{
+  "place_search": {
+    "url": "https://photon.example.com/api",
+    "key_env": "PHOTON_API_KEY"
+  }
+}
+```
+
+The Machine sends the key in the `X-Api-Key` header. If the variable is missing or the server is down, you
+still get local suggestions. The Machine won't retry the search on the public server.
 
 ### Local Shop prototype
 

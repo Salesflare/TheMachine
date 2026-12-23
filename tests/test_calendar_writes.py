@@ -589,6 +589,38 @@ class Suggestions(unittest.TestCase):
                 raise urllib.error.URLError('offline')
             self.assertEqual([f['source'] for f in places.suggest(db, {}, 'labath gent', down)], ['calendar'])
 
+    def test_photon_server_and_key_are_private_to_the_configured_lookup(self):
+        url = 'https://places.example.com/v1/photon/api'
+        config = {'place_search': {'url': url, 'key_env': 'TEST_PHOTON_KEY'}}
+        with self.store.connect() as db, patch.dict('os.environ', TEST_PHOTON_KEY='example-key'), \
+                patch('urllib.request.urlopen') as send, patch.object(places, 'GAP', 0):
+            send.return_value.__enter__.return_value.read.return_value = b'{"features":[{"properties":{"name":"Market"}}]}'
+            found = places.suggest(db, config, 'labath')
+            self.assertEqual([p['source'] for p in found], ['calendar', 'map'])
+            request = send.call_args.args[0]
+            self.assertEqual(request.full_url, url + '?q=labath&limit=6')
+            self.assertEqual(request.get_header('X-api-key'), 'example-key')
+            self.assertNotIn('X-api-key', request.headers, 'a redirect must not inherit the key')
+            places.suggest(db, config, 'Labath')
+            self.assertEqual(send.call_count, 1)
+            for setting, endpoint in [({'url': 'http://localhost:2322/api'}, 'http://localhost:2322/api'), (True, places.PHOTON)]:
+                places.suggest(db, {'place_search': setting}, 'labath')
+                request = send.call_args.args[0]
+                self.assertEqual(request.full_url, endpoint + '?q=labath&limit=6')
+                self.assertIsNone(request.get_header('X-api-key'))
+            self.assertEqual(send.call_count, 3, 'each server has its own cache')
+
+    def test_unusable_photon_settings_keep_local_matches_without_contacting_another_server(self):
+        with self.store.connect() as db, patch.dict('os.environ', TEST_PHOTON_KEY='example-key'), patch('urllib.request.urlopen') as send:
+            for setting in [{'key_env': 'TEST_PHOTON_KEY'}, {'url': 'file:///tmp/api'},
+                            {'url': 'https://places.example.com/api', 'key_env': 'MISSING_PHOTON_KEY'},
+                            {'url': 'http://places.example.com/api', 'key_env': 'TEST_PHOTON_KEY'},
+                            {'url': places.PHOTON, 'key_env': 'TEST_PHOTON_KEY'}]:
+                with self.subTest(setting=setting):
+                    found = places.suggest(db, {'place_search': setting}, 'labath')
+                    self.assertEqual([p['source'] for p in found], ['calendar'])
+            send.assert_not_called()
+
     def test_one_outside_request_a_second(self):
         t, slept = [10.0], []
         places._last[0] = 9.7

@@ -1166,7 +1166,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         self.store.note_rule_files(RULE_FILES)
         self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (machine/runs/note_history.py)
         memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool)  # what was learned that this card needs, not all of it
-        try:style=self.store.style_text(job['suggestion_id'])  # here, while the pool reads the others
+        try:
+            style=self.ready_style(job['suggestion_id'])  # read ahead, else here, while the pool reads the others
+            if style is None:style=self.store.style_text(job['suggestion_id'])
         except Exception as error:  # a draft without the owner's voice beats no preparation
             LOG.error('style context error=%s',type(error).__name__);style=''
         start.mark('style')
@@ -1559,6 +1561,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def preparation_blocked_action(self, name, args, owner_dashboard=False):
         if args.get('tool_server') is not None:  # no blocker: it carries on by itself with that server connected
             return self.tool_server_back(args)
+        with self.store.connect() as db:args={**args,'job_id':preparation_state.saving_run(db,args['suggestion_id'],args['job_id'],name)}
         reading = self.slack_blocker_check(args)  # Slack reads still coming are a wait: refused, or resumed once they are in
         result = self.store.preparation_blocked(args['suggestion_id'],args['job_id'],args['reason'],args.get('details'),args.get('note_kind'),args.get('questions'),
                                                 args.get('move_to'),args.get('use_event_ids'),args.get('connect'))

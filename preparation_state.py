@@ -729,6 +729,28 @@ def call_action(params):
     return action if isinstance(action, str) else None
 
 
+def saving_run(db, suggestion_id, job_id, action='prepare'):
+    """The run a save (or `action`) counts for, given the id it carries. A run that goes on in a session (after a usage limit, a retry)
+    reads the ended run's message there too, and can take the id from that one: refused, its answer was lost and a retry
+    answered the owner a second time. Each call is recorded under the run that really makes it (tool_intent, in OpenClaw and in our own engine), so an
+    ended run's id counts for the to-do's present run only while that one has such a save open, in the same session.
+    Anything else keeps the id it came with, and is refused as before."""
+    now_on = db.execute("""SELECT p.job_id FROM preparations p JOIN preparation_runs r ON r.job_id=p.job_id
+        JOIN preparation_runs o ON o.job_id=? AND o.suggestion_id=p.suggestion_id AND o.session_job_id=r.session_job_id
+        WHERE p.suggestion_id=? AND p.job_id!=o.job_id AND p.status IN ('starting','running') AND r.finished_at IS NULL
+        AND o.finished_at IS NOT NULL""", (job_id, suggestion_id)).fetchone()
+    if not now_on:
+        return job_id
+    for call in db.execute("SELECT params FROM preparation_calls WHERE job_id=? AND tool='assistant_signals' AND finished_at IS NULL", (now_on['job_id'],)):
+        params = decoded(call['params'])
+        if call_action(params) != action:
+            continue
+        given = params.get('args') if isinstance(params.get('args'), dict) else params
+        if clipped(params) or given.get('job_id') == job_id:
+            return now_on['job_id']
+    return job_id
+
+
 def tool_result(db, args, stamp):
     db.execute('UPDATE preparation_calls SET result=?,error=?,finished_at=? WHERE job_id=? AND call_id=?',
                (journal_scrub.dumps(db, args.get('result'),ensure_ascii=False), journal_scrub.kept(db, args.get('error')), stamp,args['job_id'],journal_id(db, args['call_id'])))
