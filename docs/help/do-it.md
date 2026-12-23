@@ -18,7 +18,7 @@ Work in the browser goes quickly: a fast model searches, clicks, reads pages and
 
 While it works in its browser, the to-do and its chat show that page live, also between steps, until it’s done there. Click the picture to open the browser. In the to-do it opens larger, with **Stop**: one press ends that run at once.
 
-You and your Machine take turns there: while you click or type, it waits, and it goes on about 10 seconds after you stop, or when you close the view. If it asks you to click where you want to type, do that first.
+In that browser, you and your Machine take turns: while you click or type, it waits, and it goes on about 10 seconds after you stop, or when you close the view. If it asks you to click where you want to type, do that first.
 
 Before a follow-up or handoff, it checks for newer replies, also from a teammate. If it's already handled, the to-do says so. When it changed a document or page, the to-do links to it.
 
