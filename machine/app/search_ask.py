@@ -14,10 +14,14 @@ at for who sent them (search_ask_recent): the person's own, or of someone else w
 A question about minutes ago reads all that came in since, newest first, whatever words it has."""
 import concurrent.futures
 import datetime as dt
+import itertools
 import json
 import logging
 import re
+import secrets
 import sqlite3
+import threading
+import time
 
 from machine.search import compare_orders, embeddings
 from machine.graph import core as graph, labels as graph_labels
@@ -57,6 +61,7 @@ MAILBOX_ACCOUNTS = 3  # mailboxes of the area in view
 MAILBOX_FOUND = 5     # messages from each
 MAILBOX_SECONDS = 15  # for all of it; slower, and it says those couldn't be searched
 MAILBOX_WORDS = 4     # of the subject's words
+WAITING = 8           # first answers whose mailbox search still runs, kept for the page to ask on
 BROWSING = search_ask.BROWSING  # pages and searches from Browser history a question reads at most, beside the messages
 DAYS_BROWSING = 400  # of a question's days, the newest pages and searches looked at when too few match its words
 SEARCH_BROWSING = 5  # pages and searches the owner's own search (palette, results page) lists beside the messages
@@ -134,7 +139,9 @@ class SearchAskApp:
         request = object()
         asks.add(request)
         try:
-            return self.search_ask(args.get('query'), self.search_ask_area(args), args.get('plan'), args.get('before'))
+            if args.get('more'):
+                return self.search_ask_more(args['more'])
+            return self.search_ask(args.get('query'), self.search_ask_area(args), args.get('plan'), args.get('before'), staged=args.get('staged') is True)
         finally:
             asks.discard(request)
 
@@ -636,12 +643,19 @@ class SearchAskApp:
         model = '/'.join(swap) if swap else None
         return model, chat_model.nearest('low', self.turn_levels(model or chat_model.resolve(self.config, self.chat_models(read=False))['model']))
 
-    def search_ask(self, question, area=None, plan=None, before=None, refers=''):
+    def search_ask_more(self, token):
+        """The rest of an answer search_ask gave in two parts (staged): the answer with what the mailboxes had, or {'same': True}
+        when that adds nothing to the one shown."""
+        rest = self.__dict__.setdefault('_ask_rest', {}).pop(str(token), None)
+        return rest() if rest else {'same': True}
+
+    def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
         one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question or nothing was found; {'off': True} without a
         model; {'error': True} when the turn failed. plan: the person and days of a suggested question it offered
         (search_ask.given_plan), which skips the first turn. before: the questions asked just before it, oldest first, which
-        it may go on from (search_ask.earlier). refers: what "this" in it stands for (search_ask.prompt). Never sends, drafts
+        it may go on from (search_ask.earlier). staged: the page takes it in two parts: when what is kept here doesn't answer it all, what
+        there is comes at once ('looking' when that is nothing) with 'more', to ask on with (search_ask_more). refers: what "this" in it stands for (search_ask.prompt). Never sends, drafts
         or makes a to-do."""
         import help_chat
         import model_service
@@ -691,6 +705,10 @@ class SearchAskApp:
         except (sqlite3.Error, ValueError, embeddings.EmbeddingError) as error:
             LOG.warning('search ask not searched error=%s', type(error).__name__)
             return {'error': True}
+        # the mailboxes are read beside the first answer, not after it; when that needs nothing more they are let go and nothing of them is kept
+        mailbox = self.search_ask_mailbox_start(question, read, area, scope) if read and read.get('older', True) and not (
+            scope and (scope.get('connections') or scope.get('ago') or scope.get('web'))) else None
+        let_go = mailbox['stop'].set if mailbox else lambda: None
         try:
             memory = recall(self, 'ask', {'question': question}, search_ask.PROMPT_CHARS)
             kept, tags, about = '', {}, None
@@ -702,38 +720,74 @@ class SearchAskApp:
                 kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
             found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=counted, mine=mine,
                                 memory=kept, kept=tags, before=before, refers=refers)
-            failed = []
             short = found.pop('short', False) or not (found['sources'] or found.get('memory')) if found else not (rows or kept)  # None after a turn: NONE, no question
-            if short and read and not (scope and (scope.get('connections') or scope.get('ago') or scope.get('web'))):  # nothing kept here answers it, or not all of it
-                more, failed = self.search_ask_mailbox(question, read, area, scope, rows or [])
-                then = about and ask_memory.earlier(self, about)  # what held earlier, for one that names no days
-                if then:
-                    memory = recall(self, 'ask', {'question': question}, search_ask.PROMPT_CHARS)
-                    kept, tags = ask_memory.read(memory, then, search_ask.PROMPT_CHARS)
-                if more or then:  # older mail its own mailbox search found, or what held earlier: answered again, that mail first
-                    if more:
-                        scope = scope and {**scope, 'none': False, 'empty': False, 'newest': False}
-                    rows = more + list(rows or [])
-                    found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=True, mine=mine,
-                                        memory=kept, kept=tags, before=before, refers=refers)
-                    if found:
-                        found.pop('short', None)
-            memory_use.record(self.store, 'ask', memory.rows())  # what its prompt held: ids only
-        except (search_ask.Unavailable, help_chat.Unavailable) as error:
-            return ask_error('answered', error)
-        if orders:
-            self.search_ask_compared(orders, found, rows, area, bool(scope), today)
-        if found and scope:
-            cited = {s['id'] for s in found['sources']}
-            rest = sorted((s for s in search_ask.sources(rows, lambda b: shown_body(b)[0], search_ask.SCOPED_SOURCES, mine,
-                                                         search_ask.WEB_SOURCES if scope.get('web') else search_ask.BROWSING) if s['id'] not in cited),
-                          key=lambda s: s['at'], reverse=True)
-            found['messages'] = [{k: s[k] for k in ('id', 'kind', 'title', 'from', 'at')} for s in rest[:4]]
-        if failed and not (found and (found['sources'] or found.get('memory'))):  # nothing found is then no proof: say what wasn't searched
-            names = ', '.join(failed)
-            found = {**found, 'answer': found['answer'] + ' ' + i18n.t('Older mail in {} could not be searched just now.', names)} if found else \
-                {'answer': i18n.t('I found nothing about it. Older mail in {} could not be searched just now.', names), 'sources': []}
-        return found or {'none': True}
+        except BaseException as error:
+            let_go()
+            if isinstance(error, (search_ask.Unavailable, help_chat.Unavailable)):
+                return ask_error('answered', error)
+            raise
+        if not short:
+            let_go()
+
+        def finish(first=None):
+            """The whole answer. first: the one the page shows already, so only one that adds to it comes back."""
+            nonlocal memory, kept, tags, found, rows, scope
+            failed = []
+            try:
+                if short and mailbox:  # nothing kept here answers it, or not all of it
+                    more, failed = self.search_ask_mailbox(mailbox, area, scope, rows or [])
+                    then = about and ask_memory.earlier(self, about)  # what held earlier, for one that names no days
+                    if then:
+                        memory = recall(self, 'ask', {'question': question}, search_ask.PROMPT_CHARS)
+                        kept, tags = ask_memory.read(memory, then, search_ask.PROMPT_CHARS)
+                    if more or then:  # older mail its own mailbox search found, or what held earlier: answered again, that mail first
+                        if more:
+                            scope = scope and {**scope, 'none': False, 'empty': False, 'newest': False}
+                        rows = more + list(rows or [])
+                        found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=True, mine=mine,
+                                            memory=kept, kept=tags, before=before, refers=refers)
+                        if found:
+                            found.pop('short', None)
+                memory_use.record(self.store, 'ask', memory.rows())  # what its prompt held: ids only
+            except (search_ask.Unavailable, help_chat.Unavailable) as error:
+                return {'same': True} if first else ask_error('answered', error)
+            if first and not self.search_ask_adds(first, found):
+                return {'same': True}
+            if orders:
+                self.search_ask_compared(orders, found, rows, area, bool(scope), today)
+            if found and scope:
+                found['messages'] = self.search_ask_rest(found, rows, scope, mine)
+            if failed and not (found and (found['sources'] or found.get('memory'))):  # nothing found is then no proof: say what wasn't searched
+                names = ', '.join(failed)
+                found = {**found, 'answer': found['answer'] + ' ' + i18n.t('Older mail in {} could not be searched just now.', names)} if found else \
+                    {'answer': i18n.t('I found nothing about it. Older mail in {} could not be searched just now.', names), 'sources': []}
+            return found or {'none': True}
+        if not (staged and short and mailbox):
+            return finish()
+        token, waiting = secrets.token_hex(8), self.__dict__.setdefault('_ask_rest', {})
+        while len(waiting) >= WAITING:  # pages that never asked on
+            waiting.pop(next(iter(waiting)), None)
+        if not (found and (found['sources'] or found.get('memory'))):  # never "nothing found" while the mailboxes are still searched
+            waiting[token] = finish
+            return {'looking': True, 'more': token}
+        shown = {**found, **({'messages': self.search_ask_rest(found, rows, scope, mine)} if scope else {})}
+        waiting[token] = lambda: finish(shown)
+        return {**shown, 'more': token}
+
+    @staticmethod
+    def search_ask_adds(first, found):
+        """Whether an answer rests on something the one shown did not, so it takes its place; the same facts in other words don't."""
+        ids = lambda a: {(m.get('type'), m['id']) for m in [*a['sources'], *(a.get('memory') or ())]}
+        return bool(found and ids(found) - ids(first))
+
+    @staticmethod
+    def search_ask_rest(found, rows, scope, mine):
+        """The other messages an answer about one person or time read, newest first."""
+        cited = {s['id'] for s in found['sources']}
+        rest = sorted((s for s in search_ask.sources(rows, lambda b: shown_body(b)[0], search_ask.SCOPED_SOURCES, mine,
+                                                     search_ask.WEB_SOURCES if scope.get('web') else search_ask.BROWSING) if s['id'] not in cited),
+                      key=lambda s: s['at'], reverse=True)
+        return [{k: s[k] for k in ('id', 'kind', 'title', 'from', 'at')} for s in rest[:4]]
 
     def search_ask_compared(self, orders, found, rows, area, narrowed, today):
         """Count where the messages an answer cites stand in the two orders of search (machine/search/compare_orders.py): counts
@@ -749,36 +803,47 @@ class SearchAskApp:
         except Exception as error:  # noqa: BLE001 - a comparison, not part of the answer
             LOG.warning('search orders not compared error=%s', type(error).__name__)
 
-    def search_ask_mailbox(self, question, plan, area, scope, rows):
-        """(rows, names of the mailboxes that couldn't be searched) for a question nothing kept here answers: the
-        owner's own mailboxes searched live (App.mailbox_lookup: read-only, Gmail's or Outlook's own search, never a
-        mailbox shared from a Fleet), only those of the area in view (and of the person's or days' scope), at most
-        MAILBOX_ACCOUNTS of them, MAILBOX_FOUND messages each, within MAILBOX_SECONDS. What it finds is kept as collected
-        mail (Store.keep_found: older mail is context, never news or a new to-do), and only mail not already read for
-        the question comes back, Work never a thread about the owner's own life."""
+    def search_ask_mailbox_start(self, question, plan, area, scope):
+        """Starts the live search of the owner's own mailboxes for a question what is kept here may not answer
+        (App.mailbox_find: read-only, Gmail's or Outlook's own search, never a mailbox shared from a Fleet), only those of
+        the area in view (and of the person's or days' scope), at most MAILBOX_ACCOUNTS of them side by side, MAILBOX_FOUND
+        messages each, one request at a time per mailbox. Nothing is kept yet (search_ask_mailbox). {'running': {account id: its
+        search}, 'until', 'stop': an Event that ends it}; None when there is nothing to search."""
         accounts = {a['id']: a for a in self.config.get('accounts', []) if a.get('id')}
         mail = [i for i in self.search_ask_within(area) if accounts[i].get('service', 'gmail') in SEARCHABLE and not accounts[i].get('shared')][:MAILBOX_ACCOUNTS]
         query = self.search_ask_mail_query(question, plan, area, scope)
         if not mail or not query:
-            return [], []
-        pool = concurrent.futures.ThreadPoolExecutor(1)
-        try:
-            ids, failed = pool.submit(self.mailbox_lookup, mail, query, MAILBOX_FOUND).result(MAILBOX_SECONDS)
-        except concurrent.futures.TimeoutError:
-            ids, failed = [], dict.fromkeys(mail, 'timeout')
-        except Exception as error:  # noqa: BLE001 - a mailbox that can't be searched never costs the answer
-            LOG.info('search ask mailbox error=%s', type(error).__name__)
-            ids, failed = [], dict.fromkeys(mail, 'error')
-        finally:
-            pool.shutdown(wait=False)
-        have = {r['id'] for r in rows}
+            return None
+        pool = concurrent.futures.ThreadPoolExecutor(len(mail), thread_name_prefix='ask-mailbox')
+        stop = threading.Event()
+        running = {i: pool.submit(self.mailbox_find, [i], query, MAILBOX_FOUND, stop) for i in mail}
+        pool.shutdown(wait=False)
+        return {'running': running, 'stop': stop, 'until': time.monotonic() + MAILBOX_SECONDS}
+
+    def search_ask_mailbox(self, search, area, scope, rows):
+        """(rows, names of the mailboxes that couldn't be searched) of a search that was started. What it found is kept now,
+        as collected mail (App.mailbox_keep: older mail is context, never news or a new to-do): only mail not already read for the question, Work never a thread about the owner's own life."""
+        accounts = {a['id']: a for a in self.config.get('accounts', []) if a.get('id')}
+        each, failed = [], {}
+        for account, running in search['running'].items():
+            try:
+                got, wrong = running.result(max(0, search['until'] - time.monotonic()))
+                each.append(self.mailbox_keep(got))
+                failed.update(wrong)
+            except concurrent.futures.TimeoutError:
+                failed[account] = 'timeout'
+            except Exception as error:  # noqa: BLE001 - a mailbox that can't be searched never costs the answer
+                LOG.info('search ask mailbox error=%s', type(error).__name__)
+                failed[account] = 'error'
+        ids = [i for place in itertools.zip_longest(*each) for i in place if i is not None]  # each mailbox's best first: the turn reads only so many
+        have, mail = {r['id'] for r in rows}, list(search['running'])
         found = [r for r in self.store.events(mail, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if r['id'] not in have] if ids else []
         days = search_ask.bounds(scope['start'], scope['end'], scope['tz']) if scope and scope.get('start') else None
         found = [r for r in self.search_ask_keep(found, area) if not days or self.search_ask_in(r, days)]
         place = {e: n for n, e in enumerate(ids)}
         found.sort(key=lambda r: place.get(r['id'], len(place)))
         LOG.info('search ask mailbox accounts=%s found=%s new=%s failed=%s', len(mail), len(ids), len(found), len(failed))
-        return found, [ask_connections.name(accounts[i], accounts.values()) for i in failed]
+        return found, [ask_connections.name(accounts[i], accounts.values()) for i in failed if i in accounts]
 
     def search_ask_mail_query(self, question, plan, area, scope=None):
         """The mailbox search's words (Gmail's syntax, which Outlook's search reads too): the person and the

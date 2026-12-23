@@ -54,7 +54,7 @@ from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
 from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, waited
 from machine.web import comments
 from machine.web import status_delta
-from machine.web import local_caller, local_sign_in, passkey
+from machine.web import local_caller, local_sign_in, newest, passkey
 from machine.web import serving
 from machine.web.serving import (
     compress_body,
@@ -218,6 +218,8 @@ main{{max-width:900px;margin:auto}}h1{{font-size:24px}}pre{{background:#292c33;p
 
 def make_handler(app):
     """The Handler class for the dashboard server of this App (the closure App.serve had)."""
+    searches = newest.Newest()  # Search as you type: the newest only (newest.py)
+
     class Handler(local_sign_in.LocalPages, passkey.PasskeyPages, http.server.BaseHTTPRequestHandler):
         passkey_app = app
         local = app.local_sign_in = local_sign_in.LocalSignIn(app.config)  # this computer's own address
@@ -697,6 +699,10 @@ def make_handler(app):
 
         def get_api_events(self, path):
             args = urllib.parse.parse_qs(path.query)
+            with searches.turn(args.get('turn', [''])[0], 'words' if args.get('words') == ['1'] else '') as go:
+                self.events_found(args) if go else self.output(200, [])  # typed over since: never started, nobody reads the answer
+
+        def events_found(self, args):
             try:
                 query = args.get('q', [''])[0]
                 # With words, search by meaning and keywords together; "all" searches every account. kind=message:

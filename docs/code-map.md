@@ -475,7 +475,8 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   `MachineCardsStore` mixin: The Machine's own to-dos, through `Store.machine_card`), `machine/web/serving.py` (the dashboard page, hosts, CSRF,
   compression, ETags, status) and `machine/web/waiting.py` (`KeyWaitingPage`, `message_key_keeper`),
   `machine/web/handler.py` (`make_handler(app)`: the dashboard's HTTP `Handler`, out of `App.serve`),
-  `machine/web/comments.py` (what a browser gets, without its comments),
+  `machine/web/comments.py` (what a browser gets, without its comments), `machine/web/newest.py` (search as you type: one
+  search at a time per page, and only the newest waits),
   `machine/web/loopback.py` (`Server`: both web servers on 127.0.0.1, bound without a reverse DNS lookup),
   `machine/web/local_caller.py` (which account's program a connection came from, so Serve's login counts from Serve),
   `machine/web/local_sign_in.py` (the dashboard at this computer's own address: `assistant open`'s link, its sessions and page),

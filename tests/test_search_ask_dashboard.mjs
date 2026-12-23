@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {settled} from './page-calls.mjs';
@@ -15,30 +16,38 @@ const {chromium}=await import('./browser.mjs');
 // what it is and opening where it lives.
 // SEARCH_ASK_SHOTS=dir saves shots at 390 and 1440, light and dark.
 const dashboard=await dashboardPage();
+const assets=JSON.parse(execFileSync('python3',['-c',
+ 'import json; from machine.config import BRAND_ASSETS; print(json.dumps({k: str(v) for k, v in BRAND_ASSETS.items()}))'],{encoding:'utf8'}));
+const assetType={woff2:'font/woff2',webp:'image/webp',svg:'image/svg+xml'};
 const now=new Date(),ago=d=>new Date(now-d*864e5).toISOString();
 const id=n=>(n+'').padStart(2,'0').repeat(8);
 const MSGS=[
  {id:41,account_id:'work',kind:'gmail.message',title:'Pilot timing',occurred_at:ago(2),body:'The pilot moves to March.',metadata:{from:'Kim Vale <kim@initech.example>'}},
  {id:42,account_id:'work',kind:'slack.message',title:'#pilot',occurred_at:ago(1),body:'Budget stays as it is.',metadata:{channel_name:'pilot',sender_display:'Lee Park'}}];
 const ANSWER='Kim said the pilot moves to March, and Lee confirmed the budget stays the same. Nothing changes for the kickoff on the 4th.';
+const PART='Kim said the pilot moves to March.',OLDER={answer:'The price is 40 a seat, Kim wrote in 2025.',sources:[{id:45,kind:'gmail.message',title:'Pilot price',from:'Kim Vale',at:ago(400)}]};
 const MEMORY=[{type:'promise',id:7,title:'send the new pilot plan',from:'Kim Vale',at:ago(2),state:'open'},{type:'fact',id:3,title:'Initech renews for eight seats in January.',from:'',at:ago(9)},
  {type:'person',id:'p1',title:'Kim Vale',from:'',at:''},{type:'meeting',id:44,kind:'meeting.notes',title:'Pilot review',from:'',at:ago(4)}];
-let asks,mode,release,examples;
-const reset=()=>{asks=[];mode='answer';release=null;examples=[]};reset();
+let asks,mode,release,examples,rest,turns;
+const reset=()=>{asks=[];mode='answer';release=null;examples=[];rest=null;turns=[]};reset();
 const LAST={from:'2026-10-26',to:'2026-11-01'};
 const state=()=>({suggestions:[{id:id(1),title:'Send Kim the pilot plan',body:'',status:'pending',scope:'work',created_at:ago(0),event_ids:[41],people:[{id:'p1',name:'Kim Vale'}]}],promises:[],suggestion_counts:{},
  decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},model_status:{model:'acme/lm-2'}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(Object.hasOwn(assets,url.pathname)){res.setHeader('Content-Type',assetType[url.pathname.split('.').at(-1)]||'image/png');res.end(await readFile(assets[url.pathname]));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(url.searchParams.has('q')?{found:[]}:{counts:{}}));return}
- if(url.pathname==='/api/events'){res.end(JSON.stringify(MSGS));return}
+ if(url.pathname==='/api/events'){turns.push([url.searchParams.get('turn'),url.searchParams.get('words'),url.searchParams.get('q')]);res.end(JSON.stringify(MSGS));return}
  if(url.pathname==='/api/originals'){const m=MSGS.find(x=>String(x.id)===url.searchParams.get('event'));
   res.end(JSON.stringify({originals:m?[{event_id:m.id,kind:'email',from:m.metadata.from,occurred_at:m.occurred_at,subject:m.title,body:m.body}]:[]}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');
   if(r.action==='search_ask_examples'){examples.push(r.args);
    res.end(JSON.stringify({people:r.args.people.includes('p1')?[{id:'p1',name:'Kim Vale',...LAST}]:[]}));return}
+  if(r.action==='search_ask'&&r.args.more){res.end(JSON.stringify(await rest));return}
   if(r.action==='search_ask'){asks.push(r.args);
+   if(mode==='looking'){res.end(JSON.stringify({looking:true,more:'aa11'}));return}
+   if(mode==='part'){res.end(JSON.stringify({answer:PART,sources:[{id:41,kind:'gmail.message',title:'Pilot timing',from:'Kim Vale',at:MSGS[0].occurred_at}],more:'bb22'}));return}
    if(release)await release;
    const q=r.args.query;
    res.end(JSON.stringify(mode==='off'?{off:true}:mode==='error'?{error:true}:/^(what|did|how|wat)\b/i.test(q)?{answer:ANSWER,sources:[
@@ -149,6 +158,23 @@ try{
   await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,ANSWER);
   await page.locator('#pal-list .pal-item',{hasText:'Summary'}).click();await page.waitForFunction(()=>location.hash==='#graph/p1');
   await page.evaluate(()=>{location.hash='#todos'});mode='answer';
+  // Typed over: a slow search by meaning starts for the words that stay, not for each letter; every one names its page and number
+  {turns.length=0;await palOpenNow(page,1440);await page.locator('#pal-q').pressSequentially('pilot kickoff',{delay:15});
+   await settled(()=>turns.some(t=>t[1]===null&&t[2]==='pilot kickoff'),true,'searched');
+   assert.equal(turns.filter(t=>t[1]===null).length,1,'one search by meaning');assert.ok(turns.every(t=>/^[a-z0-9]{8}\.\d+$/.test(t[0])));
+   await page.keyboard.press('Escape')}
+  // Nothing here yet: it says it looks in the mailboxes, never that nothing was found, then the answer from them
+  {let go;rest=new Promise(r=>go=r);mode='looking';await palOpenNow(page,1440);await page.locator('#pal-q').fill('what does the pilot cost');
+   await page.locator('#pal-answer .pal-where',{hasText:'Looking in your mailboxes…'}).waitFor();
+   go(OLDER);await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,OLDER.answer);assert.equal((await labels(page))[0],'Pilot price');
+   rest=Promise.resolve({none:true});await page.locator('#pal-q').fill('what does the plane cost');
+   await page.locator('#pal-answer',{hasText:'Nothing found.'}).waitFor();await page.keyboard.press('Escape')}
+  // Part of it here: that stays as it is while the mailboxes are searched, and after, when they add nothing
+  {let go;rest=new Promise(r=>go=r);mode='part';await palOpenNow(page,1440);await page.locator('#pal-q').fill('what did kim say on price');
+   await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,PART);await page.locator('.pal-on').waitFor();
+   go({same:true});await page.locator('.pal-on').waitFor({state:'detached'});
+   assert.equal(await page.locator('#pal-answer').textContent(),PART);assert.equal((await labels(page))[0],'Pilot timing');await page.keyboard.press('Escape')}
+  mode='answer';
   // The area in view goes with it
   await page.evaluate(()=>{scopeFilter='work'});await palOpenNow(page,1440);await page.keyboard.type('what about the pilot budget');
   await settled(()=>asks.at(-1)?.query==='what about the pilot budget',true,'asked');assert.equal(asks.at(-1).area,'work');
@@ -190,6 +216,12 @@ try{
    return {bg:getComputedStyle(d).backgroundColor,gap:d.getBoundingClientRect().bottom-last.getBoundingClientRect().bottom}});
   assert.ok(!/rgba\(.*, 0(\.\d+)?\)$/.test(edge.bg)&&edge.bg!=='transparent','opaque '+edge.bg);assert.ok(edge.gap>=8,'room under the last row at '+w+': '+edge.gap);
   if(shots)await page.screenshot({path:`${shots}/search-ask-${w}-${colorScheme}.png`});
+  // Still looking in the mailboxes: with nothing yet, and under the part that is here
+  rest=new Promise(()=>{});
+  for(const m of ['looking','part']){mode=m;await page.locator('#pal-q').fill('what does it cost, '+m);await page.locator(m==='part'?'.pal-on .pal-where':'#pal-answer .pal-where').waitFor();
+   if(m==='part')await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,PART);
+   const over=await page.locator('.pal-answer').evaluateAll((xs,w)=>xs.filter(x=>{const b=x.getBoundingClientRect();return b.left<0||b.right>w}).length,w);assert.equal(over,0,'fits '+w);
+   if(shots)await page.screenshot({path:`${shots}/search-${m}-${w}-${colorScheme}.png`})}
   mode='memory';await page.locator('#pal-q').fill('what is open with kim?');
   await page.locator('#pal-list .pal-item',{hasText:'Meeting notes'}).waitFor();
   {const over=await page.locator('#pal-list .pal-item').evaluateAll((xs,w)=>xs.filter(x=>{const b=x.getBoundingClientRect();return b.left<0||b.right>w}).length,w);assert.equal(over,0,'its rows fit '+w)}

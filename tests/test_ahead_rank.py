@@ -203,7 +203,7 @@ class Ranked(Fake):
         self.assertIsNotNone(sid)
         calls = []
 
-        def answer(*_):
+        def answer(*_, **_kw):
             self.app.preparation_step(self.runner(calls))
             self.assertEqual(calls, [])
             self.assertEqual(self.prep(sid)[2], 'queued')

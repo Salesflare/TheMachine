@@ -162,7 +162,7 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         + (" and their own browser history" if browsing else "") + ". "
         "Read what the words mean (in any language) and reply with one JSON object only:",
         '{"question": true or false, "person": string or null, "said_by": "person" or "owner" or "both", '
-        '"from": "YYYY-MM-DD" or null, "to": "YYYY-MM-DD" or null, "ago": number or null, "about": string, "where": string or null, "connections": list'
+        '"from": "YYYY-MM-DD" or null, "to": "YYYY-MM-DD" or null, "ago": number or null, "about": string, "app": true or false, "where": string or null, "connections": list'
         + (', "web": "searches" or "pages" or null' if browsing else '') + ', "called": "name" or "relation"' + (', "means": string or null, "labels": object' if labels else '') + '}',
         '- question: whether it asks something to be found out or explained (also when written as a request or statement: '
         'which messages someone sent, to check their own mail or a mailbox, that a mail just came in). false when it '
@@ -179,6 +179,8 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         '- ago: for what came in or was sent minutes or hours ago, how many minutes ("just now": 30). Else null.',
         '- about: the subject to look for, in a few words, without the person, the time or question words; "" when '
         'it asks generally (what they said, what changed, what is new, came in or matters, whether one works or is up to date).',
+        '- app: true only when it asks how to do something in this app, how many messages or to-dos they have, or for all their open to-dos or a day of their calendar. '
+        'false for everything someone may have written to them: an appointment, a number, a price, a yes or no.',
         '- where: the words that say which of their own mailboxes or chat accounts to look in or check. '
         'null when none, or one is only what the messages are about ("Ana on her new Outlook", "who is leaving Slack", '
         '"who has my sam@x.example").',
@@ -237,7 +239,7 @@ def parse_plan(text, today=None):
     picks = [int(c) if str(c).strip().isdecimal() else ' '.join(str(c).split())[:80] for c in picks[:PICKS] if isinstance(c, (int, str)) and not isinstance(c, bool)]
     return {'question': got.get('question') is not False, 'person': person, 'said_by': said if person or said == 'owner' and (picks or ago) else 'both',
             'start': start, 'end': end, 'ago': ago, 'about': ' '.join(str(got.get('about') or '').split())[:120], 'connections': [c for c in picks if c != ''],
-            'web': got.get('web') if got.get('web') in WEB else None, 'relation': (relation := bool(person) and got.get('called') == 'relation'),
+            'web': got.get('web') if got.get('web') in WEB else None, 'older': got.get('app') is not True, 'relation': (relation := bool(person) and got.get('called') == 'relation'),
             'labels': list(dict.fromkeys(n for n in [*(got['labels'] if isinstance(got.get('labels'), (dict, list)) else ()), got.get('means')]
                                          if isinstance(n, str) and n.strip()))[:LABELS] if relation else []}
 
