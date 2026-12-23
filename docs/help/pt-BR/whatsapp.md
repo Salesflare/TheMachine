@@ -5,7 +5,7 @@ summary: Suas conversas do WhatsApp, lidas como dispositivo conectado. As respos
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, whatsapp_images.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: b80a8e4043418b21
+translated: f2f0ede5e9f022d6
 ---
 ## O que ele lê
 
@@ -37,7 +37,7 @@ A tarefa e a mensagem mostram a foto. Toque nela para vê-la ampliada.
 
 Uma mensagem de voz é transcrita: a mensagem mostra a duração, **Transcrição** e o que foi dito. Só o texto é mantido, criptografado como a mensagem. O áudio é excluído logo depois. A transcrição usa o recurso de fala para texto que sua conexão de IA já oferece: uma chave da OpenAI ou uma conta do ChatGPT, uma chave do Google ou uma chave do Deepgram. Sem uma dessas opções, a mensagem de voz aparece como "Áudio enviado".
 
-No plano com IA incluída, suas mensagens de voz são enviadas ao Microsoft Azure OpenAI na UE para serem transcritas, assim como o texto das suas mensagens. Elas contam para o uso mensal, até um quarto do limite.
+No plano com IA incluída, suas mensagens de voz são enviadas ao Microsoft Azure OpenAI para serem transcritas, assim como o texto das suas mensagens. Elas contam para o uso mensal, até um quarto do limite. As solicitações também podem ser processadas fora da UE.
 
 O limite é de 10 minutos e 3 MB por mensagem, e 200 por dia. Só são processadas mensagens de voz recebidas depois que você ativa o recurso. Se você desativar qualquer uma das opções, as fotos e mensagens de voz que ainda estiverem aguardando são descartadas, mesmo que você ative a opção de novo. Um código de uso único em uma mensagem de voz é ignorado.
 

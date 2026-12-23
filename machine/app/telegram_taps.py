@@ -240,13 +240,19 @@ class Tap:
             return self.say(i18n.t(CHANGED)) if step == 'confirm' else None
         shown = card_draft(item)
         if draft['kind'] != 'prepare' and not (step == 'confirm' and shown and shown['full'] and shown['action']['revision'] == revision):
-            if not self.root:
-                return self.say(i18n.t(UNKNOWN))
-            return self.buttons([[{'text': i18n.t('Review'), 'url': f'{self.root}#send={item["id"]}&revision={revision}'},
-                                  {'text': i18n.t('Cancel'), 'callback_data': bot.mark(f'assistant:{item["id"]}:back')}]])
+            return self.review(item['id'], revision)
         try:
             self.app.action('confirm_action', {**about, 'revision': revision, 'approval_id': self.source, 'message_id': self.message, 'review': pick == 'r'})
         except ValueError as refused:
+            if pick != 'r' and draft['kind'] != 'prepare' and self.root:  # e.g. the message may show another draft: the one it is now, to send from there
+                return self.review(item['id'], revision)
             self.say(i18n.t('Nothing was sent: {}', str(refused)))
         self.app.action('refresh_card', about)
         return None
+
+    def review(self, item_id, revision):
+        """The draft on the dashboard, with its own Send, from the message that was tapped."""
+        if not self.root:
+            return self.say(i18n.t(UNKNOWN))
+        return self.buttons([[{'text': i18n.t('Review'), 'url': f'{self.root}#send={item_id}&revision={revision}'},
+                              {'text': i18n.t('Cancel'), 'callback_data': bot.mark(f'assistant:{item_id}:back')}]])

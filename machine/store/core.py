@@ -408,6 +408,9 @@ class StoreCore:
             # When the push went for a notification whose Telegram message failed (machine/delivery/deliver.py)
             if 'pushed_at' not in delivery_columns:
                 db.execute('ALTER TABLE deliveries ADD COLUMN pushed_at TEXT')
+            # Per Telegram message, the draft its text shows in full ({message id: revision, or ''}): its Send sends only that one
+            if 'shown_drafts' not in delivery_columns:
+                db.execute("ALTER TABLE deliveries ADD COLUMN shown_drafts TEXT NOT NULL DEFAULT '{}'")
             checkpoint_columns = {r['name'] for r in db.execute('PRAGMA table_info(checkpoints)')}
             if 'last_sync_signals' not in checkpoint_columns:
                 db.execute('ALTER TABLE checkpoints ADD COLUMN last_sync_signals INTEGER')

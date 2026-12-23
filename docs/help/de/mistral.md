@@ -5,11 +5,11 @@ summary: Nutze deine Machine mit den Modellen von Mistral und einem API-Schlüss
 covers: mistral
 code: docs/models.md, dashboard/settings-models.js
 site: Other AI services, Save key, Keys, Remove
-translated: 0d1449e0fa408542
+translated: 0479f4cb460cb2a1
 ---
 ## Wofür es da ist
 
-Mistral ist ein europäischer KI-Anbieter. Mit einem Mistral-API-Schlüssel liest deine Machine Inhalte und erstellt Entwürfe mit den Modellen von Mistral. Wir trainieren keine KI-Modelle: Anfragen gehen direkt an Mistral, über dein Konto und gemäß den Nutzungsbedingungen von Mistral. Wenn du stattdessen Inklusive KI auswählst, läuft sie in der EU auf Microsoft Azure OpenAI.
+Mistral ist ein europäischer KI-Anbieter. Mit einem Mistral-API-Schlüssel liest deine Machine Inhalte und erstellt Entwürfe mit den Modellen von Mistral. Wir trainieren keine KI-Modelle: Anfragen gehen direkt an Mistral, über dein Konto und gemäß den Nutzungsbedingungen von Mistral. Wenn du stattdessen Inklusive KI auswählst, läuft sie auf Microsoft Azure OpenAI. Anfragen können auch außerhalb der EU verarbeitet werden.
 
 ## API-Schlüssel erstellen
 

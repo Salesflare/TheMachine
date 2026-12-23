@@ -5,7 +5,7 @@ summary: Connectez-vous avec ChatGPT pour utiliser votre Machine avec votre forf
 covers: chatgpt
 code: docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2bd53fab3adffa4c
+translated: 4fcf2949e0d3a5d2
 ---
 ## À quoi ça sert
 
@@ -21,7 +21,7 @@ Sur une Machine hébergée, cliquez sur **Se connecter avec ChatGPT** sur la pag
 
 Vous attendez toujours après environ une minute ? Vérifiez à nouveau l’option dans les [paramètres de sécurité de ChatGPT](https://chatgpt.com/settings/security). Si le code expire, cliquez sur **Nouveau code**.
 
-Si la page propose **Utiliser l’IA incluse**, cliquez dessus pour commencer sans vous connecter. L’IA incluse fonctionne sur Microsoft Azure OpenAI dans l’UE. Le code reste accessible sous **Connecter aussi ChatGPT** : approuvez-le pour que ChatGPT prenne le relais. Si le code expire, l’IA incluse continue de fonctionner et vous pouvez en générer un nouveau.
+Si la page propose **Utiliser l’IA incluse**, cliquez dessus pour commencer sans vous connecter. L’IA incluse fonctionne sur Microsoft Azure OpenAI. Les requêtes peuvent aussi être traitées hors de l’UE. Le code reste accessible sous **Connecter aussi ChatGPT** : approuvez-le pour que ChatGPT prenne le relais. Si le code expire, l’IA incluse continue de fonctionner et vous pouvez en générer un nouveau.
 
 Sur votre propre ordinateur, exécutez `openclaw models auth login` dans un terminal.
 

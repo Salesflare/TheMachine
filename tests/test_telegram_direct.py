@@ -234,6 +234,26 @@ class Direct(unittest.TestCase):
                 tap.send(item, 'confirm', 'a' * 12)
         self.assertEqual(confirm.call_args.args[:4], (self.sid, 'a' * 12, 'telegram:900', 'telegram'))
 
+    def test_a_refused_send_opens_the_review_from_the_tapped_message(self):
+        draft = {'kind': 'email', 'revision': 'a' * 12, 'label': 'Send', 'body': 'Friday works.', 'to': ['sam@example.com'], 'subject': 'Friday'}
+        item = {'id': self.sid, 'status': 'prepared', 'title': 'Reply', 'body': 'A draft.', 'next_actions': [draft]}
+        tap = taps.Tap(self.app, {'id': '900', 'data': '', 'message': {'message_id': 40}})
+        for pick, reviews in ((None, True), ('r', False)):
+            self.calls.clear()
+            with mock.patch.object(self.app, 'action', side_effect=lambda name, args: (_ for _ in ()).throw(ValueError('Older draft.')) if name == 'confirm_action' else {}) as action, \
+                    mock.patch.object(taps, 'card_draft', return_value={'action': draft, 'full': True}):
+                tap.send(item, 'confirm', 'a' * 12, pick)
+            given = action.call_args_list[0].args[1]
+            self.assertEqual((given['message_id'], given['review']), ('40', pick == 'r'))
+            self.assertEqual((len(self.sent('editMessageReplyMarkup')), len(self.sent('sendMessage'))), (1, 0) if reviews else (0, 1))
+
+    def test_a_redraw_keeps_which_draft_the_message_shows(self):
+        with mock.patch.object(deliver, 'keep_shown', wraps=deliver.keep_shown) as kept:
+            deliver.redraw(self.store, self.app.config, self.sid)
+        self.assertEqual(kept.call_args.args[3], '40')
+        with self.store.connect() as db:
+            self.assertEqual(json.loads(db.execute('SELECT shown_drafts FROM deliveries').fetchone()[0]), {'40': ''})
+
     def test_confirm_of_a_draft_that_changed_sends_nothing(self):
         with mock.patch.object(self.store, 'confirm_action') as confirm:
             self.tap(f'assistant:{self.sid}:confirm_{"a" * 12}')

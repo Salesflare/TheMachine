@@ -5,7 +5,7 @@ summary: ChatGPT로 로그인해 ChatGPT 요금제로 내 Machine을 실행하�
 covers: chatgpt
 code: docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2bd53fab3adffa4c
+translated: 4fcf2949e0d3a5d2
 ---
 ## 용도
 
@@ -21,7 +21,7 @@ ChatGPT로 로그인하면 내 Machine에서 ChatGPT 요금제를 사용해 읽�
 
 1분쯤 지났는데도 기다리는 중인가요? [ChatGPT 보안 설정](https://chatgpt.com/settings/security)에서 스위치를 다시 확인하세요. 코드가 만료되면 **새 코드 생성**을 누르세요.
 
-페이지에 **기본 제공 AI 사용하기**가 표시되면 눌러서 로그인 없이 시작하세요. 기본 제공 AI는 EU의 Microsoft Azure OpenAI에서 실행돼요. **ChatGPT도 연결**을 누르면 코드가 계속 표시돼요. 코드를 승인하면 ChatGPT로 전환돼요. 코드가 만료되더라도 기본 제공 AI는 계속 실행되며, 새 코드를 만들 수 있어요.
+페이지에 **기본 제공 AI 사용하기**가 표시되면 눌러서 로그인 없이 시작하세요. 기본 제공 AI는 Microsoft Azure OpenAI에서 실행돼요. 요청은 EU 밖에서 처리될 수도 있어요. **ChatGPT도 연결**을 누르면 코드가 계속 표시돼요. 코드를 승인하면 ChatGPT로 전환돼요. 코드가 만료되더라도 기본 제공 AI는 계속 실행되며, 새 코드를 만들 수 있어요.
 
 내 컴퓨터에서 터미널에 `openclaw models auth login`을 실행하세요.
 

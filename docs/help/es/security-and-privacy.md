@@ -7,14 +7,14 @@ code: message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: e6a930cff78b7865
+translated: 62cc22a181888392
 ---
 ## En resumen
 
 - Tu propia Machine: si está alojada, funciona en la nube de la UE solo para ti, nunca se comparte. También puedes ejecutarla en tu propio ordenador.
 - No leemos tu correo: los mensajes se almacenan cifrados y nuestras herramientas de asistencia no pueden abrirlos.
 - Nada se envía sin tu visto bueno: lee y prepara borradores, pero tú decides qué se envía. Consulta [Hazlo](do-it.md).
-- No se usa para entrenar IA: no entrenamos modelos de IA. Tu proveedor trabaja con tu cuenta y según sus condiciones. Si eliges la IA incluida, funciona en Microsoft Azure OpenAI en la UE.
+- No se usa para entrenar IA: no entrenamos modelos de IA. Tu proveedor trabaja con tu cuenta y según sus condiciones. Si eliges la IA incluida, funciona en Microsoft Azure OpenAI. Las solicitudes también pueden procesarse fuera de la UE.
 - Aprendizajes para el equipo, salvo que los desactives: de vez en cuando se comparten algunos consejos generales, nada personal, y se revisan antes de enviarlos. Consulta [Compartir aprendizajes](share-learnings.md).
 - Informes de errores, salvo que los desactives: cuando algo falla, se envían el tipo de error y el lugar del código donde se produjo. Nunca tus mensajes, nombres ni direcciones. Consulta [Informes de errores](error-reports.md).
 - Recuento de uso en una Machine alojada: recuentos diarios de lo que has hecho, como tareas abiertas o correos enviados, nunca su contenido; la hora en que usaste The Machine por última vez y gestionaste una tarea por última vez; y cuánto tarda en abrirse tu panel, solo los tiempos de carga, en móvil u ordenador, en la aplicación o en el navegador.
