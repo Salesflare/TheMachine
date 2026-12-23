@@ -15,6 +15,7 @@ import urllib.parse
 from pathlib import Path
 
 from browser_login import browser_cdp
+from machine import browser_person
 
 LAYER = 3
 PAGE = (Path(__file__).parent / 'browser_page.js').read_text(encoding='utf-8')
@@ -203,6 +204,8 @@ class Chrome:
         lets_go = kind in LET_GO.values()  # what was pressed is let go, whatever happened since
         if method.startswith('Input.') and not lets_go:
             self.free()
+            if kind not in ('mouseMoved', 'mouseWheel'):
+                browser_person.TURNS.acted()
         sent = False
 
         def ask():
@@ -238,6 +241,8 @@ class Chrome:
                     self.answers.pop(ident, None)
         if 'error' in said:
             words = str(said['error'].get('message'))
+            if words in (browser_person.WAITS, browser_person.AGAIN):  # whole: the tool knows them by their words
+                raise Trouble(words)
             raise (Gone if re.search(r'context|session|node with given|frame|navigat|target', words, re.I) else Trouble)(words[:200])
         return said.get('result') or {}
 

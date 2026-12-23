@@ -4,6 +4,7 @@ import http.server
 import json
 import os
 import sqlite3
+import struct
 import subprocess
 import tempfile
 import threading
@@ -248,7 +249,7 @@ class DesktopViewTest(unittest.TestCase):
             server = socket.socket(socket.AF_UNIX)
             server.bind(path)
             server.listen(1)
-            got = []
+            got, asked = [], []
             received = threading.Event()
 
             def vnc():
@@ -259,8 +260,9 @@ class DesktopViewTest(unittest.TestCase):
             upstream = threading.Thread(target=vnc, daemon=True)
             upstream.start()
             mask = b'\x01\x02\x03\x04'
-            payload = b'RFB 003.008\n'
-            client = bytes([0x82, 0x80 | len(payload)]) + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+            payload = b'RFB 003.008\n\x01\x01' + struct.pack('>BBHH', 5, 1, 9, 9)
+            typed = struct.pack('>BBHI', 4, 1, 0, 0x20)  # refused: it goes nowhere
+            client = b''.join(bytes([0x82, 0x80 | len(part)]) + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(part)) for part in (payload + typed,))
             ours, theirs = socket.socketpair()
             headers = {'Sec-WebSocket-Key': base64.b64encode(b'the sample nonce').decode(),  # RFC 6455's example
                        'Sec-WebSocket-Protocol': 'binary'}
@@ -272,7 +274,7 @@ class DesktopViewTest(unittest.TestCase):
                         # racing EOF against the fake server's greeting/receipt.
                         received.wait(5)
                     return data
-            worker = threading.Thread(target=browser_viewer.bridge, args=(ClientInput(client), ours, path, headers), daemon=True)
+            worker = threading.Thread(target=browser_viewer.bridge, args=(ClientInput(client), ours, path, headers, lambda what: asked.append(what) or what != 'key'), daemon=True)
             worker.start()
             theirs.settimeout(5)
             data = b''
@@ -285,6 +287,7 @@ class DesktopViewTest(unittest.TestCase):
             worker.join(5)
             upstream.join(5)
             self.assertEqual(got, [payload])
+            self.assertEqual(asked, ['click', 'key', 'gone'])  # the person's own input asks first here too
             ours.close()
             theirs.close()
             server.close()
