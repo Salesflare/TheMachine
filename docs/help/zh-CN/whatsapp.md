@@ -5,7 +5,7 @@ summary: 像关联设备一样读取WhatsApp聊天。只有经你确认后才会
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, whatsapp_images.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: b80a8e4043418b21
+translated: f2f0ede5e9f022d6
 ---
 ## 读取内容
 
@@ -37,7 +37,7 @@ The Machine会下载每张照片一次，并像保存邮件附件一样保存在
 
 语音消息会转成文字：消息中会显示时长、**文字记录**和说话内容。只会保留文字，并像消息一样加密。音频会立即删除。转写会使用你的AI连接已有的语音转文字服务：OpenAI密钥或ChatGPT登录、Google密钥或Deepgram密钥。如果这些都没有，语音消息会显示为“已发送音频”。
 
-使用Included AI时，你的语音消息会发送到欧盟的Microsoft Azure OpenAI进行转写，和消息文字一样。用量会计入当月额度，最多占四分之一。
+使用Included AI时，你的语音消息会发送到Microsoft Azure OpenAI进行转写，和消息文字一样。用量会计入当月额度，最多占四分之一。请求也可能在欧盟以外处理。
 
 语音消息最长10分钟、最大3MB，每天最多200条；只处理开启功能后收到的语音消息。关闭任一开关，所有仍在等待处理的照片和语音消息都会被丢弃，即使之后重新开启也一样。语音消息中的一次性验证码会被忽略。
 

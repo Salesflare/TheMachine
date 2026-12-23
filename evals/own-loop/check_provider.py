@@ -5,7 +5,7 @@
 
 It prints what passed, with the lines for CHECKED in machine/engine/route.py. The key is read from its file here, goes to the
 provider only, and is never shown. `chatgpt` is the plan of the owner signed in to this app: only with their yes, on their own
-computer, as the app does it (their main model and thinking level, two calls to it, nothing kept of the token). `sound` needs a clip in which a made-up sentence is said; every model we use for sound must hear it."""
+computer, as the app does it (their main model and thinking level, three calls to it, nothing kept of the token). `sound` needs a clip in which a made-up sentence is said; every model we use for sound must hear it."""
 import argparse
 import json
 import queue
@@ -99,9 +99,7 @@ def main(argv=None):
         api, address, _ = PROVIDERS[a.provider]
         way = Route(address, a.key_file.read_text().strip(), a.model, a.provider, api=api)
     engine, passed = host.Host([str(host.program({'engine': a.engine}))]), []
-    checks = {'': lambda: tools(engine, way)}
-    if a.provider != 'chatgpt':  # there it is more of the owner's plan than this is worth
-        checks['search'] = lambda: search(engine, way)
+    checks = {'': lambda: tools(engine, way), 'search': lambda: search(engine, way)}
     if a.clip and a.provider in hearing.HEARS:
         checks['sound'] = lambda: sound(way, a.clip)
     try:

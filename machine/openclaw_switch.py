@@ -186,8 +186,9 @@ def listed(names):
     return ', '.join(names[:SHOWN]) + (f' and {len(names) - SHOWN} more' if len(names) > SHOWN else '')
 
 
-def less(config):
-    """What works on without OpenClaw but does less then: sentences for the owner, said before it goes."""
+def less(config, lean=False):
+    """What works on without OpenClaw (or with it `lean`) but does less then: sentences for the owner, said before it goes. The app asks a
+    lean Gateway for the plan's usage and nothing else, so all the rest is the same."""
     refs = used_models(config)
     plan = any(chatgpt_plan.takes(config, ref) for ref in refs)
     here = models.included(config)
@@ -199,7 +200,7 @@ def less(config):
         (done, f'To-dos that need something only OpenClaw has can’t be finished. In the last 30 days: {done}.'),
         (not gpt_live.ready(config), 'Talk doesn’t work.'),
         (gpt_live.ready(config), 'Talk on a watch and practicing a meeting don’t work.'),
-        (plan, 'How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'),
+        (plan and not lean, 'How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'),
         (plan, 'Questions from family members are not answered on your ChatGPT plan.'),
         (any(ref.startswith('openai/') for ref in refs), 'Meetings and Discoveries are looked into without web searches.'),
         (any(a.get('service') == 'whatsapp' for a in accounts) and not here and not voice_input.direct(config, picked=False), 'WhatsApp voice notes are not written down.'),
@@ -293,7 +294,7 @@ def state(path, run=onboarding.run):
     lean_ = openclaw_off.lean(config)
     off_ = openclaw_off.on(config) and not lean_
     return {'off': off_, 'lean': lean_, 'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
-            'unfinished': last.get('to') if last and not last.get('done') else None, 'needs': [] if off_ else needs(config), 'less': less(config)}
+            'unfinished': last.get('to') if last and not last.get('done') else None, 'needs': [] if off_ else needs(config), 'less': less(config, lean_)}
 
 
 def write(path, value=None):
@@ -383,7 +384,8 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
         if reasons or busy:
             raise Refused(reasons or [BUSY])
         said = busy is not None
-        fewer = [*([] if said else [UNSAID]), *([] if openclaw_off.on(config) else less(config))]
+        already = less(config, openclaw_off.lean(config)) if openclaw_off.on(config) else []
+        fewer = [*([] if said else [UNSAID]), *(words for words in less(config, to is not True) if words not in already)]
         if fewer and not agreed:
             raise Refused(['Nothing needs OpenClaw here, but some things do less without it. If that is fine, add --yes:', *fewer])
         if not unit:

@@ -43,7 +43,7 @@ import task_sync
 import whatsapp_images
 import whatsapp_voice
 from machine.owner_error import OwnerError
-from machine import todo_states
+from machine import peak_work, todo_states
 
 
 SALESFLARE_RESTART_SPREAD = 180  # seconds: team Machines restarted together start their Salesflare rounds apart
@@ -993,6 +993,7 @@ class SyncApp:
             return None
         return SourceError(account.get('service', 'gmail') + NOT_SET_UP) if why else None
 
+    @peak_work.mark('sync')
     def read_account(self, account, source, *, completion_only=False):
         try:
             return (self.sync_retrying(account, completion_only=True) if completion_only else

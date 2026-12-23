@@ -335,7 +335,7 @@ On Linux it runs in a systemd unit of its own (`the-machine-browser-*.service`),
 for the model calls of The Machine's own engine, which takes much less memory. It is refused for the same reasons, except that sign-in, and also
 while OpenClaw starts the browser. OpenClaw's own
 settings are kept next to `openclaw.json` (`openclaw.json.before-lean`), and `assistant openclaw back` or `off` puts them back; what you changed in
-`openclaw.json` meanwhile stays.
+`openclaw.json` meanwhile stays. How much of the plan is used shows in Settings as before: the app asks the Gateway for it directly.
 
 ## Known limitations
 

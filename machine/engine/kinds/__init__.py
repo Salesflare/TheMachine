@@ -86,7 +86,7 @@ KINDS = {kind.name: kind for kind in (
     # (follow_ups.prep_skill_note). `*__*`: the tools of the owner's servers, GBrain's too, found with tool_search (tools/mcp.py)
     Kind('preparation', 'agent:main:assistant-review-preparation-', (*READS, 'write', 'edit', 'exec', 'process', 'web_search', 'web_fetch', 'browser', 'tool_search', 'tool_call', '*__*', 'hand_over'),
          WHO, ('PREPARATION.md', 'USER.md'), rounds=60, ends_with=('prepare', 'preparation_blocked'),
-         must_end=UNSAVED, told=1, skills=False),  # not OpenClaw's list yet: with it the right one was opened in 18 of 42 tries
+         must_end=UNSAVED, told=1),  # and OpenClaw's list of skills: the right one was opened in 18 of 42 tries here, in 1 of 42 there
     Kind('review', 'agent:main:assistant-review-signals-', READS, REVIEWER, ('USER.md', 'AGENTS.md'), rounds=60, last=REVIEW_LAST, fold=REVIEW_FOLD,
          ends_with=('finish_analysis',), must_end=REVIEW_OPEN, skills=False),  # needs none (review-recovery.ts READ_ONLY_RUN)
     # The owner's profile, roles, organizations, voices, what was learned (App.profile_step): one session prefix, each with its own message

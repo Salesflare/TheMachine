@@ -22,7 +22,8 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_pages  # noqa: E402
 import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
-from machine.engine import tools  # noqa: E402
+from machine.app.model_pacing import ModelPacingApp  # noqa: E402
+from machine.engine import gateway_ask, tools  # noqa: E402
 from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings  # noqa: E402
 
 NODE = shutil.which('node')
@@ -878,6 +879,21 @@ class WhoHasControl(unittest.TestCase):
         self.assertIsNone(self.owner(port)())  # it doesn't run, or somewhere else
         self.assertIsNone(self.owner(self.gateway(good).port, openclaw_config='/nowhere/openclaw.json')())
 
+    def test_a_lean_gateway_says_how_much_of_the_plan_is_used(self):
+        reset = int(time.time() + 3600)
+        said = {'providers': [{'provider': 'openai', 'displayName': 'ChatGPT', 'accountEmail': 'someone@example.com', 'windows': [{'label': '5h', 'usedPercent': 12.4, 'resetAt': reset * 1000}]}]}
+        gateway = self.gateway({'ok': True, 'payload': said})
+        self.owner(gateway.port)  # its port
+        app = SimpleNamespace(config={'openclaw_off': 'lean', 'openclaw_config': str(self.home / 'openclaw.json')})
+        self.assertEqual(ModelPacingApp.read_model_usage(app), said)
+        self.assertEqual(app.model_usage, [{'provider': 'openai', 'name': 'ChatGPT', 'windows': [{'label': '5h', 'used': 12, 'reset': reset}]}])
+        self.assertEqual([a['method'] for a in gateway.asked], ['connect', 'usage.status'])  # and no `openclaw` command
+        gateway.answer = {'ok': False}
+        with self.assertLogs('personal-assistant', 'WARNING') as logged:
+            self.assertIsNone(ModelPacingApp.read_model_usage(app))
+        self.assertNotIn('@', ' '.join(logged.output))
+        self.assertEqual(app.model_usage[0]['windows'][0]['used'], 12)  # what was last read stays
+
     def test_without_openclaw_there_is_no_panel(self):
         self.assertIs(self.owner(1, openclaw='/nowhere/openclaw')(), False)
 
@@ -886,7 +902,7 @@ class WhoHasControl(unittest.TestCase):
         if not package.is_dir():
             self.skipTest('no OpenClaw here')
         said = (package / 'docs/gateway/protocol/handshake.md').read_text(encoding='utf-8')
-        self.assertIn(f'"minProtocol": {browser_owner.PROTOCOL},', said)
+        self.assertIn(f'"minProtocol": {gateway_ask.PROTOCOL},', said)
 
 
 class Start(unittest.TestCase):

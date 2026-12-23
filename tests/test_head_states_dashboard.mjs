@@ -61,6 +61,7 @@ function notices(){const shown=e=>e.getClientRects().length>0,round=x=>Math.roun
  return [...document.querySelectorAll('.limit-banner,.fixed-notice,#needs-you li,#offline-bar,#notice')].filter(shown).map(e=>{
   const words=e.id==='notice'?e:e.firstElementChild,r=document.createRange(),s=getComputedStyle(e),box=(e.closest('#banners')||e).getBoundingClientRect(),out={says:words.textContent.slice(0,30)};
   r.selectNodeContents(words);const first=r.getClientRects()[0];
+  const rows={};for(const q of r.getClientRects())if(q.width>1)rows[Math.round(q.top/6)]=Math.min(rows[Math.round(q.top/6)]??1e4,round(q.left-first.left));out.lines=Object.values(rows);
   out.box=[s.paddingTop,s.paddingBottom,s.fontSize,getComputedStyle(e.closest('#banners')||e).borderTopLeftRadius].join(' ');
   if(e.id==='notice')return out;
   // a copy of the dot beside the dot itself, on the same line at the same height, to measure
@@ -73,10 +74,10 @@ function notices(){const shown=e=>e.getClientRects().length>0,round=x=>Math.roun
    const b=e.querySelector('.head-link')?.getBoundingClientRect(),beside=b&&b.top<words.getBoundingClientRect().bottom-1;out.cross=round(ink-(beside?(b.top+b.bottom)/2:(l.top+l.bottom)/2))}
   const w=words.getBoundingClientRect(),end=e.getBoundingClientRect().right-parseFloat(s.paddingRight);let left=first.left;
   out.offers=[...e.children].filter(x=>x!==words&&shown(x)&&!x.matches('.fixed-close,.fixed-off')).map(x=>{const b=x.getBoundingClientRect(),next=x.nextElementSibling,stop=next&&shown(next)?next.getBoundingClientRect().left-8:end;
-   return {says:x.textContent.slice(0,20),under:b.top>=w.bottom-1,right:round(stop-b.right),left:round(b.left-left)}});
+   return {says:x.textContent.slice(0,20),off:round((b.top+b.bottom-w.top-w.bottom)/2),under:b.top>=w.bottom-1,right:round(stop-b.right),left:round(b.left-left)}});
   return out})}
 // Centered by design, or led by the robot: their words don't start on the edge. A to-do's own card has its own sizes
-const CENTERED=new Set(['all-clear','milestone']),CARD=new Set(['fu-sending']),CHIPS=new Set(['xr-row']),SIZES={wide:[12.5,13,13.5,15,17,20,26,30],phone:[12,12.5,13,13.5,15,17,20,26]};
+const CENTERED=new Set(['all-clear','milestone']),CARD=new Set(['fu-sending']),CHIPS=new Set(['xr-row']),DOTTED=new Set(['limit-banner','fixed-notice','needs-you','offline-bar','stale-note']),SIZES={wide:[12.5,13,13.5,15,17,20,26,30],phone:[12,12.5,13,13.5,15,17,20,26]};
 const box={},problems=[],seen=new Set(),rows=[];
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 async function pass(kind,language,only){const phone=kind==='phone',width=phone?390:1280;
@@ -97,12 +98,14 @@ async function pass(kind,language,only){const phone=kind==='phone',width=phone?3
   const m=await page.evaluate(headBlocks),at=`${name}, ${kind} ${language}`,bad=x=>problems.push(`${at}: ${x}`);
   if(SHOTS){await mkdir(SHOTS,{recursive:true});for(const c of['light','dark']){await page.emulateMedia({colorScheme:c,reducedMotion:'reduce'});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    await page.screenshot({path:`${SHOTS}/${Object.keys(STATES).indexOf(name).toString().padStart(2,'0')}-${kind}-${language}-${c}.png`})}await page.emulateMedia({colorScheme:'light',reducedMotion:'reduce'})}
-  // One rule for every notice: the dot on the first line's middle, as far from the edge as from the words; one box; what
-  // it offers at the right beside the words, or under them on their left edge
+  // One rule for every notice: the dot on the first line's middle, 8 to 10px before the words; on a phone it starts on the
+  // cards' text edge (m.edge), wide it hangs in the padding, as far from the edge as from the words. One box; what it
+  // offers at the right beside the words and level with all of them, or under them on their left edge
   for(const n of await page.evaluate(notices)){if(n.box!==(box[kind]??=n.box))bad(`"${n.says}" has its own box: ${n.box}, not ${box[kind]}`);
-   if(n.dot&&(Math.abs(n.dot.off)>1.5||Math.abs(n.dot.toEdge-n.dot.toWords)>1||n.dot.toWords<5))bad(`the dot of "${n.says}" is off: ${JSON.stringify(n.dot)}`);
+   if(n.dot&&(Math.abs(n.dot.off)>1.5||Math.abs(n.dot.toEdge-(phone?m.edge-1:n.dot.toWords))>1||n.dot.toWords<8||n.dot.toWords>10))bad(`the dot of "${n.says}" is off: ${JSON.stringify(n.dot)}`);
    if(Math.abs(n.cross||0)>1)bad(`the cross of "${n.says}" sits ${n.cross}px off`);
-   for(const o of n.offers||[])if(Math.abs(o.under?o.left:o.right)>1.5)bad(`"${o.says}" hangs loose beside "${n.says}": ${JSON.stringify(o)}`)}
+   if(n.lines?.some(x=>Math.abs(x)>.5))bad(`the lines of "${n.says}" don't start together: ${n.lines}`);
+   for(const o of n.offers||[])if(Math.abs(o.under?o.left:o.right)>1.5||!o.under&&Math.abs(o.off)>1)bad(`"${o.says}" hangs loose beside "${n.says}": ${JSON.stringify(o)}`)}
   rows.push({at,...m});const names=m.blocks.map(b=>b.name);for(const n of names)seen.add(n);
   const want=phone&&s.phone||s.has;if(names.slice().sort().join()!==want.slice().sort().join())bad(`shows ${names.join(', ')}, not ${want.join(', ')}`);
   if(!m.title)bad('no title, for screen readers too');
@@ -110,7 +113,7 @@ async function pass(kind,language,only){const phone=kind==='phone',width=phone?3
   m.blocks.forEach((b,i)=>{
    // the row of names: its chips stand on the cards' own edge, like any box; opened, its one line on the words' edge
    if(CHIPS.has(b.name)&&!/all shown/.test(name)){if(Math.abs(b.left)>.5)bad(`${b.name} starts at ${b.left}, not on the cards' edge`)}
-   else if(!CENTERED.has(b.name)&&b.lead!=null&&Math.abs(b.lead-m.edge)>(b.name==='setup-card'?1:1.5))bad(`${b.name} starts at ${b.lead}, not on the edge (${m.edge}): "${b.says}"`);
+   else if(!CENTERED.has(b.name)&&b.lead!=null&&Math.abs(b.lead-m.edge-(phone&&DOTTED.has(b.name)?15:0))>(b.name==='setup-card'?1:1.5))bad(`${b.name} starts at ${b.lead}, not on the edge (${m.edge}): "${b.says}"`);
    if(b.wide>m.width+.5||b.right>m.width+.5||b.left<-.5)bad(`${b.name} runs past the list (${b.left} to ${Math.max(b.wide,b.right).toFixed(1)} of ${m.width})`);
    const odd=b.sizes.filter(x=>!SIZES[kind].includes(x));if(odd.length&&!CARD.has(b.name))bad(`${b.name} uses ${odd.join(', ')}px`);
    const p=m.blocks[i-1],gap=p&&b.top-p.bottom;if(p&&b.name!=='panel'&&!(['fixed-notice','needs-you'].includes(b.name)&&p.top<m.blocks.find(x=>x.name==='head')?.top)&&(gap<7.5||gap>40))bad(`${gap.toFixed(1)}px between ${p.name} and ${b.name}`)});

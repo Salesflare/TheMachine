@@ -61,7 +61,7 @@ In the dashboard: **Connections**, open Android, then **Remove** next to the pho
 
 ## Phone not connected
 
-Open The Machine app on the phone. If the card says notification access is off, press **Allow notification access** in the app again.
+Open The Machine app on the phone. The card says **Waiting for the phone** until it checks in, usually within a few minutes. If the card says notification access is off, press **Allow notification access** in the app again.
 
 A phone paired through the OpenClaw app: open the OpenClaw app on it. A new phone needs pairing first:
 

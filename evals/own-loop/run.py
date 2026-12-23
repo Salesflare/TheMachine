@@ -73,6 +73,13 @@ def openclaw_json(a, work):
     return folder / 'openclaw.json'
 
 
+def skills_list(a, work):
+    """OpenClaw's own answer on its skills, as the app keeps it next to its database (machine/skills/core.py Catalog); without it no run of ours begins."""
+    program = Path(a.openclaw) / 'openclaw.mjs'
+    said = subprocess.run([a.node, str(program), 'skills', 'list', '--json'], capture_output=True, text=True, timeout=300).stdout if program.exists() else '{"skills": []}'
+    (work / 'data/skills-catalog.json').write_text(json.dumps({'at': 1, 'skills': json.loads(said)['skills']}))
+
+
 class Service:
     """The endpoint the plugin calls (machine/web/handler.py, /api/action), for the case that runs now."""
 
@@ -196,6 +203,8 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
             from machine.engine.tools import tools_for
             app._own_loop = Runner(app, engine)
         (work / 'data/config.json').write_text(json.dumps(app.config))
+        if engine:
+            shutil.copy(work / 'data/skills-catalog.json', Path(app.config['database']).parent)
         seen, original = [], app.action
 
         def action(name, args, owner_dashboard=False):
@@ -277,6 +286,7 @@ def main():
     if a.arm != 'openclaw':  # started now, as a kept one would be there already
         from machine.engine import host
         (work / 'pi').mkdir(exist_ok=True)
+        skills_list(a, work)
         engine = host.Host([a.engine] if a.arm == 'own' else [a.node, str(HERE / 'pi/host.mjs'), a.pi, str(work / 'pi')],
                            {} if a.arm == 'own' else {'HOME': str(work), 'PI_OFFLINE': '1', 'PI_SKIP_VERSION_CHECK': '1', 'PI_CODING_AGENT_DIR': str(work / 'pi')}, open(work / 'engine.log', 'ab'))
         begun = time.monotonic()

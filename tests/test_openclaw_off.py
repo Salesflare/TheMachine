@@ -48,6 +48,7 @@ class Here(unittest.TestCase):
         self.config = {'database': str(self.folder / 'assistant.sqlite'), 'openclaw_config': str(self.folder / 'openclaw.json'),
                        'openclaw_state': str(self.folder / 'state' / 'openclaw.sqlite'), 'own_loop': True, 'own_loop_kinds': KINDS, 'accounts': []}
         self.write_settings()
+        (self.folder / 'skills-catalog.json').write_text('{"skills": []}')
         with contextlib.closing(sqlite3.connect(self.config['database'])) as db, db:
             for table, column, _ in openclaw_switch.RUNNING:
                 db.execute(f'CREATE TABLE {table}({column} TEXT)')
@@ -222,6 +223,12 @@ class Needs(Here):
         for words in ('ChatGPT plan is used', 'family members', 'voice notes', 'connector', 'Skills page'):
             self.assertIn(words, many)
 
+    def test_lean_does_less_in_all_the_same_but_the_plans_usage(self):
+        with mock.patch.object(chatgpt_plan, 'takes', return_value=True):
+            off, lean = openclaw_switch.less(self.config), openclaw_switch.less(self.config, lean=True)
+        self.assertEqual([words for words in off if words not in lean], ['How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'])
+        self.assertEqual([words for words in lean if words not in off], [])
+
     def test_a_search_for_a_meeting_asks_no_openclaw(self):
         self.assertFalse(signin_search.provider_set_up({**self.config, 'openclaw_off': True}, run=None))
 
@@ -305,6 +312,13 @@ class Switch(Here):
         self.units.return_value = ['another-openclaw-gateway.service', UNIT]  # one more since then
         self.back()
         self.assertEqual([r for r in self.ran if r[0] != 'app'], [('stop', UNIT), ('start', UNIT)])
+
+    def test_from_lean_to_off_says_only_what_is_new(self):
+        self.enterContext(mock.patch.object(chatgpt_plan, 'takes', return_value=True))
+        self.assertNotIn('plan is used', ' '.join(self.refused(self.lean, '--yes', agreed=False)))
+        self.lean()
+        self.assertEqual(self.refused(self.off, 'plan is used', agreed=False)[1:],
+                         ['How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'])
 
     def test_refused_while_needed_changes_nothing(self):
         self.assertEqual(self.refused(self.off, 'Something', check=lambda config: ['Something needs it.']), ['Something needs it.'])

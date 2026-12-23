@@ -5,7 +5,7 @@ summary: Melde dich mit ChatGPT an, damit deine Machine mit deinem ChatGPT-Tarif
 covers: chatgpt
 code: docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2bd53fab3adffa4c
+translated: 4fcf2949e0d3a5d2
 ---
 ## Wofür es gedacht ist
 
@@ -21,7 +21,7 @@ Auf einer gehosteten Machine drückst du auf der Einrichtungsseite **„Mit Chat
 
 Wartest du nach etwa einer Minute immer noch? Überprüfe den Schalter noch einmal in den [Sicherheitseinstellungen von ChatGPT](https://chatgpt.com/settings/security). Ist der Code abgelaufen, drücke auf **„Neuer Code“**.
 
-Wenn die Seite **Included AI verwenden** anbietet, drücke darauf, um ohne Anmeldung loszulegen. Included AI läuft in der EU über Microsoft Azure OpenAI. Die Code-Seite bleibt unter **„Auch ChatGPT verbinden“** geöffnet: Bestätige den Code, und ChatGPT übernimmt. Läuft der Code ab, läuft Included AI weiter und du kannst einen neuen Code anfordern.
+Wenn die Seite **Included AI verwenden** anbietet, drücke darauf, um ohne Anmeldung loszulegen. Included AI läuft über Microsoft Azure OpenAI. Anfragen können auch außerhalb der EU verarbeitet werden. Die Code-Seite bleibt unter **„Auch ChatGPT verbinden“** geöffnet: Bestätige den Code, und ChatGPT übernimmt. Läuft der Code ab, läuft Included AI weiter und du kannst einen neuen Code anfordern.
 
 Führe auf deinem eigenen Computer `openclaw models auth login` in einem Terminal aus.
 

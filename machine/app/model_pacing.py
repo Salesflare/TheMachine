@@ -12,6 +12,7 @@ from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
 from machine import ai_training, claude_signin, openclaw_off
+from machine.engine import gateway_ask
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 from machine.upkeep import model_discovery
 import model_budget
@@ -431,7 +432,7 @@ class ModelPacingApp:
 
     def read_model_usage(self):
         """The plan's usage, read now; its reply, or None (the last reading stays)."""
-        reply = usage_status(self.config)
+        reply = gateway_ask.usage(self.config) if openclaw_off.lean(self.config) else usage_status(self.config)
         if claude_plan_route(self.config):  # OpenClaw reads no usage for the Claude CLI route: Claude Code's own reading of the plan
             reply = with_claude_usage(self.config, reply)
         if reply is None:

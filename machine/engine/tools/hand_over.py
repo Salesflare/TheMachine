@@ -23,7 +23,7 @@ THERE = {  # {what it is for: OpenClaw's tools for it}; one this kind of run has
 }
 ABOUT = (
     'Hands this whole to-do to OpenClaw on this computer, which can do some things you can’t: {}. Only when the to-do can’t be '
-    'done without one of those: never because a step failed, something is unclear, or a permission is missing. It ends this run and OpenClaw goes on from your notes, '
+    'done without one of those, or without a skill that your instructions say only OpenClaw can open: never because a step failed, something is unclear, or a permission is missing. It ends this run and OpenClaw goes on from your notes, '
     'so finish what you can’t hand over first (a command still running is stopped).')
 TAKES = {'type': 'object', 'additionalProperties': False, 'required': ['needs', 'notes'], 'properties': {
         'needs': {'type': 'string', 'description': 'What it needs there, in a few words'},
@@ -35,7 +35,7 @@ def has(name):
 
 
 def tools(kind, owner_choices=None):
-    here = set(kinds.KINDS[kind].tools)
+    here = set(kinds.KINDS[kind].tools if kind in kinds.KINDS else ())
     if owner_choices and owner_choices.off_there('browser'):  # OpenClaw has none either
         here.add('browser')
     elif owner_choices and owner_choices.off('browser'):  # only ours is held back

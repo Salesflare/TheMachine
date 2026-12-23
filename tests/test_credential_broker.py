@@ -408,6 +408,28 @@ class RefreshTest(Base):
         self.assertEqual(outcomes.count('rotated'), 12)
         self.assertEqual(self.record()['generation'], 12)
         self.assertEqual(self.oauth.reused, 0)
+        self.broker.tick()  # pairs handed on side by side can miss each other: the next look catches up
+        self.assert_signed_in()
+
+    def test_an_older_pair_that_arrives_late_leaves_the_copy_marked_behind(self):
+        self.take_over()
+        other, hand_on = self.make(), self.broker.on_rotated
+
+        def busy(name, record):
+            raise OpenClawError('work runs on OpenClaw')
+        other.on_rotated = busy
+
+        def meanwhile(name, record):
+            hand_on(name, record)  # OpenClaw has the first pair; before that is noted, two newer ones can't go there
+            self.assertEqual([other.refresh(CHATGPT, force=True) for _ in range(2)], ['rotated'] * 2)
+        self.broker.on_rotated = meanwhile
+        self.assertEqual(self.broker.refresh(CHATGPT, force=True), 'rotated')
+        self.assertEqual(self.record()['generation'], 3)
+        self.assertTrue(self.record()['openclaw_behind'])
+        self.assertEqual(self.openclaw.probe(), (False, 'signed out'))
+        self.broker.on_rotated = hand_on
+        self.broker.tick()
+        self.assertIsNone(self.record()['openclaw_behind'])
         self.assert_signed_in()
 
     def test_revocation_says_sign_in_again_and_stops_trying(self):

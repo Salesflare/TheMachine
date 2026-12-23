@@ -84,7 +84,7 @@ def _reads(tool, params):
 def of_result(tool, params, result):
     """The addresses a tool's result shows, less any the call itself was given."""
     tool, params = _NAME.sub('', tool, count=1), given(params)
-    if result is None or not _reads(tool, params):
+    if result is None or not _reads(tool, params) or tool == 'assistant_signals' and params.get('action') == 'preparation_history':  # the model's own earlier calls
         return []
     said, base = _said(params), None
     if tool in ('web_fetch', 'browser'):

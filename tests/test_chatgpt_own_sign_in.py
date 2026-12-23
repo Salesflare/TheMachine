@@ -139,6 +139,12 @@ class OwnSignIn(unittest.TestCase):
         attempt = self.attempt()
         self.openai.browser(attempt.url, None, error='access_denied', code=None)
         self.assertEqual((attempt.wait(5), self.openai.calls), ('declined', []))
+        for error, more, outcome in (('access_denied', {'error_code': '3p_delegated_access_policy_denied'}, 'not_allowed'),
+                                     ('access_denied', {'error_description': '3p_delegated_access_policy_denied'}, 'not_allowed'),
+                                     ('temporarily_unavailable', {}, 'openai_unreachable'), ('invalid_scope', {}, 'refused')):
+            attempt = self.attempt()
+            self.openai.browser(attempt.url, None, error=error, code=None, **more)
+            self.assertEqual((attempt.wait(5), self.openai.calls), (outcome, []), (error, more))
         # signed in, but not for the plan: kept, never used, and asked again only when they start over themselves
         self.openai.scope = 'openid profile email offline_access resource.invoke'
         attempt = self.attempt(background=True)

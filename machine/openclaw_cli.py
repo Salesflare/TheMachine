@@ -25,7 +25,7 @@ import threading
 import time
 from pathlib import Path
 
-from machine import child_oom, openclaw_off
+from machine import child_oom, openclaw_off, peak_work
 
 LAYER = 0
 LOG = logging.getLogger('personal-assistant')
@@ -117,6 +117,7 @@ def try_run(args, *, timeout=None, **kwargs):
         return _run(args, timeout=left, **kwargs)
 
 
+@peak_work.mark('openclaw')
 def _run(args, **kwargs):
     if closed and is_openclaw(args):
         raise openclaw_off.Off(openclaw_off.FLAG)
