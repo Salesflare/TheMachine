@@ -263,10 +263,9 @@ try{
   assert.equal(await page.locator('.cal-note').textContent(),'Meetings couldn’t load. To-dos and promises are here. Try again');
   assert.ok(await page.evaluate(()=>{const n=document.querySelector('.cal-note').getBoundingClientRect().bottom;return [...document.querySelectorAll('.cal-block')].filter(b=>b.classList.contains('late')||b.dataset.day>=localDay(new Date())).every(b=>b.getBoundingClientRect().top>=n)}),'it stands above Overdue and Today');
   calendarDown=false;await page.locator('[data-cal-again]').click();await page.waitForFunction(()=>!document.querySelector('.cal-note'));
-  // The weeks next to these load behind them: one still on its way would bring the meetings back after the clear, for good
-  await page.waitForFunction(()=>!calLaterRun&&![...calWeeks.values()].some(w=>w.loading));await page.evaluate(()=>calWeeks.clear());
+  await page.evaluate(()=>calWeeks.clear());
 assert.ok(await page.locator('.cal-item',{hasText:'Send the revised quote'}).count());
-  calendarDown=false;empty=true;await page.evaluate(()=>{calMeetings=null;return refresh()});await page.evaluate(()=>calendarView(true));await page.locator('.cal-clear').waitFor();
+  calendarDown=false;empty=true;await page.evaluate(()=>{calMeetings=null;return refresh()});await page.evaluate(()=>{calWeeks.clear();return calAgain()});await page.locator('.cal-clear').waitFor();
   assert.match(await page.locator('.cal-clear').textContent(),/A clear week/);
   if(process.env.CALENDAR_SHOT)await page.screenshot({path:`${process.env.CALENDAR_SHOT}/calendar-390-dark-empty.png`});
   empty=false;await context.close()}

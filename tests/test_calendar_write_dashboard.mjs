@@ -38,12 +38,13 @@ const placesFound=[{value:'Café Labath, Oude Houtlei 1, Gent',label:'Café Laba
  {value:'Acme, Ghent, Belgium',label:'Acme',detail:'Ghent, Belgium',source:'graph'},{value:'Labath Roastery, Dok Noord 4, 9000 Gent, België',label:'Labath Roastery',detail:'Dok Noord 4, 9000 Gent, België',source:'map'}];
 const people=[{name:'Sam Lee',email:'sam@acme.example'},{name:'Samira Long-Surname-For-Wrapping',email:'samira.long@example.net'}];
 let lookups=[],outside=[];
-let calls=[],answer={status:'done',calendar:'Kid’s calendar'},writable=true;
+let calls=[],answer={status:'done',calendar:'Kid’s calendar'},writable=true,deleted=0,held=null,holding=0;
 const state=()=>({suggestions:[card],promises:[],connectors:[],suggestion_counts:{prepared:1},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/calendar'){res.end(JSON.stringify({meetings:writable?meetings:meetings.map(({edit,...m})=>m),calendars:writable?calendars:[]}));return}
+ if(url.pathname==='/api/calendar'){const now=JSON.stringify({meetings:(writable?meetings:meetings.map(({edit,...m})=>m)).filter(m=>m.id!==deleted),calendars:writable?calendars:[]});
+  if(held){holding++;await held}res.end(now);return}  // held: the answer as it was when asked, sent late
  if(url.pathname==='/api/places'){lookups.push(['places',url.searchParams.get('q')]);const q=url.searchParams.get('q').toLowerCase();res.end(JSON.stringify({places:placesFound.filter(p=>q.split(/\s+/).every(w=>p.value.toLowerCase().includes(w)))}));return}
  if(url.pathname==='/api/invitees'){lookups.push(['people',url.searchParams.get('q')]);const q=url.searchParams.get('q').toLowerCase();res.end(JSON.stringify({people:people.filter(p=>(p.name+' '+p.email).toLowerCase().includes(q))}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body||'{}');if(r.action!=='todo_ready')calls.push(r);res.end(JSON.stringify(r.action==='calendar_write'?answer:r.action==='card_chat'?{session:true,status:'ok',active:false,items:[]}:{status:'queued'}));return}
@@ -224,6 +225,17 @@ try{
   assert.deepEqual(await page.locator('#cal-f-cal option').allTextContents(),['owner@example.com','Kid’s calendar']);
   assert.deepEqual([await page.locator('#cal-f-date').inputValue(),await page.locator('#cal-f-start').inputValue()],[day(1),'09:00'],'a late-night new event starts tomorrow morning');
   await context.close()}
+ // A load still on its way when an event is deleted: the page asks again, and the older answer, landing last, doesn't
+ // bring the event back
+ {answer={status:'done',calendar:'owner@example.com'};const {context,page}=await open(1440,900);await showCal(page);
+  await page.waitForFunction(()=>!calLaterRun&&![...calWeeks.values()].some(w=>w.loading));
+  const lunch=page.locator('#calendar-view [data-cal-edit="205"]');assert.equal(await lunch.count(),1);
+  let release;held=new Promise(r=>release=r);await page.evaluate(()=>{window.older=calendarView(true)});await wait(page,()=>holding);assert.ok(holding,'the older load is on its way');
+  held=null;calls=[];await lunch.click();await page.locator('#cal-f-delete').click();deleted=205;await page.locator('#cal-f-delete').click();
+  await page.locator('#cal-dialog').waitFor({state:'hidden'});assert.equal(writes()[0].args.op,'delete');
+  await lunch.waitFor({state:'detached',timeout:20000});
+  release();await page.evaluate(()=>window.older);assert.equal(await lunch.count(),0,'an older answer brings nothing back');
+  deleted=0;await context.close()}
  // Nothing to change: no New event and no editor
  {writable=false;const {context,page}=await open(1440,900);await showCal(page);assert.equal(await page.locator('[data-cal-new]').count(),0);assert.equal(await page.locator('[data-cal-edit]').count(),0);await context.close();writable=true}
  assert.deepEqual(errors,[]);assert.deepEqual(outside,[],'the page talks only to its Machine');
