@@ -65,7 +65,7 @@ def once_without(db, event_ids, label):
                                      (*ids, json.dumps(label)))}
 
 
-def message_check(db, config, area=None, *, owner=None):
+def message_check(db, config, area=None, *, owner=None, few=False):
     """Today's rules for a stored message, as a check: row (or a reading merged over it) -> why its words may not be
     shown, or None. An account that left this Machine, an exclusion rule of today (machine/sources/exclusions.py),
     someone deleted permanently (graph.from_forgotten), a thread kept private or judged sensitive or on an Only you
@@ -81,7 +81,7 @@ def message_check(db, config, area=None, *, owner=None):
             gone, owner = graph.forgotten(db), owner if owner is not None else graph.Owner(config, db)
     except sqlite3.Error:
         broken = True
-    is_held = knowledge.held_check(db, area)  # loads the private threads and Only you messages once for every row
+    is_held = knowledge.held_check(db, area, few)  # loads the private threads and Only you messages once for every row
     failed = []
 
     def check(row):
@@ -101,6 +101,14 @@ def message_check(db, config, area=None, *, owner=None):
             return 'It is kept private.'
         return None
     return check
+
+
+def start_check(db, config, area):
+    """message_check for the few messages (and files on them) a to-do's start may list by itself (related_area), however
+    they were found: also none with someone the owner always keeps private."""
+    from machine.shared_graph import private as shared_graph_private  # noqa: PLC0415
+    check, kept = message_check(db, config, area, few=True), shared_graph_private.kept_by_hand(db)
+    return lambda row: check(row) or ('Someone on it is kept private.' if kept(row) else None)
 
 
 def _meta(value):

@@ -1088,33 +1088,42 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
 
 
 RARE = (600, 100, 5000)  # rare_first ranks at least this many messages, or one in this many, and never more than this (a cold disk)
+FEW_LISTED = 24          # fewer than this many it may list: what it may not list (another area, history) took the places
+# Those it may list, by their index alone. The + keeps the word index in the lead: these are looked up in, once made
+LISTED = 'WITH listed AS MATERIALIZED (SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND history=0) '
 
 
 def rare_first(db, accounts, query, limit, now, age=30, older=2, most=None, fits=None):
     """Keyword matches for a list nobody typed the words of (a to-do and its newest message, so dozens): only the rarest
     words choose and rank, as many as have `most` messages together (RARE). The others say little and push the right one
     down, and scoring what has one is most of a large history. One pass gives both orders: newer first (`age` days old
-    counts for half), and `older` places at the end for the best whatever their age. fits(id): whether it may be listed."""
-    most = most or min(max(RARE[0], (db.execute('SELECT max(id) FROM events').fetchone()[0] or 0) // RARE[1]), RARE[2])
-    seen = {}
-    for word in dict.fromkeys(w.casefold() for w in search_words(query)):
-        if alone := message_seal.match(db, [word], ' OR '):
-            seen[alone] = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (alone, most + 1)).fetchone()[0]
-    words, room = [], most
-    for word in sorted((w for w in seen if seen[w]), key=seen.get):
-        room -= seen[word]
-        if room < 0:
+    counts for half), and `older` places at the end for the best whatever their age. fits(id): whether it may be listed.
+    How rare a word is comes from the whole index, which is quick; when that leaves too few to list (a large import of the
+    other area has the same words), from the messages of these accounts alone, which is slower."""
+    asked = {'accounts': json.dumps(list(accounts)), 'now': now, 'since': 0}
+    asked['words'] = json.dumps(list(dict.fromkeys(m for w in search_words(query) if (m := message_seal.match(db, [w.casefold()], ' OR ')))))
+    rows = []
+    for head, among in (('', ''), (LISTED, ' AND +event_search.rowid IN listed')):
+        total = db.execute(head + ('SELECT count(*) FROM listed' if head else 'SELECT max(id) FROM events'), asked if head else ()).fetchone()[0] or 0
+        room = asked['most'] = most or min(max(RARE[0], total // RARE[1]), RARE[2])
+        seen = {word: n for word, n in db.execute(head + 'SELECT w.value,(SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH w.value' + among + ' LIMIT :most+1)) '
+                                                         'FROM json_each(:words) w', asked) if n}
+        rarest, words = sorted(seen, key=seen.get), []
+        for word in rarest:
+            room -= seen[word]
+            if room < 0:
+                break
+            words.append(word)
+        if not rarest:
             break
-        words.append(word)
-    since = 0
-    if not words:  # only common ones: the newest messages with one of the five rarest
-        words = sorted((w for w in seen if seen[w]), key=seen.get)[:5]
-        if not words:
-            return []
-        since = db.execute('SELECT min(rowid) FROM (SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT ?)', (' OR '.join(words), most)).fetchone()[0]
-    rows = db.execute('SELECT e.id,event_search.rank AS score,max(0,julianday(?)-julianday(e.occurred_at)) AS days FROM event_search JOIN events e ON e.id=event_search.rowid '
-                      'WHERE event_search MATCH ? AND event_search.rowid>=? AND e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0 AND e.history=0',
-                      (now, ' OR '.join(words), since, json.dumps(list(accounts)))).fetchall()
+        match = {**asked, 'words': ' OR '.join(words or rarest[:5])}
+        if not words:  # only common ones: the newest messages with one of the five rarest
+            match['since'] = db.execute(head + 'SELECT min(id) FROM (SELECT event_search.rowid AS id FROM event_search WHERE event_search MATCH :words' + among
+                                        + ' ORDER BY event_search.rowid DESC LIMIT :most)', match).fetchone()[0]
+        rows = db.execute(head + 'SELECT e.id,event_search.rank AS score,max(0,julianday(:now)-julianday(e.occurred_at)) AS days FROM event_search CROSS JOIN events e ON e.id=event_search.rowid '
+                          'WHERE event_search MATCH :words' + among + ' AND event_search.rowid>=:since AND e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=0 AND e.history=0', match).fetchall()
+        if len(rows) >= FEW_LISTED:
+            break
     found = []
     for order, places in ((lambda r: r['score'] / (1 + r['days'] / age), limit - older), (lambda r: r['score'], limit)):
         ids = (r['id'] for r in sorted(rows, key=order) if r['id'] not in found)

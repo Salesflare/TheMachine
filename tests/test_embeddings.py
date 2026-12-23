@@ -1,3 +1,4 @@
+import contextlib
 import json
 import math
 import re
@@ -633,6 +634,86 @@ class Embeddings(unittest.TestCase):
         self.assertEqual(listed(), {rows[0], rows[3]})
         config['accounts'][1]['exclude'] = [{'text': ['0 guests']}]  # a rule of today counts for what came before it
         self.assertEqual(listed(), {rows[3]})
+
+    def test_the_wider_list_has_one_gate_by_meaning_and_by_words(self):
+        from machine.shared_graph import core as shared_graph
+        config = self.app.config
+        config['accounts'] = [{'id': 'work', 'service': 'gmail', 'boundary': 'work:Acme'}]
+        config['related_area'] = True
+        self.store.commit_page('work', {}, [event('7', 'Invoice again', 'The September invoice is unpaid, please pay', metadata={'from': 'Kim <kim@kept.example>'}),
+                                            event('8', 'Invoice copy', 'A copy of the unpaid September invoice', metadata={'from': 'Lou <lou@other.example>', 'thread_id': 'mine'})])
+        one, two, ruled, private = (self.ids('work', s) for s in '1278')
+        while emb.embed_pending(self.store.connect, SETTINGS):
+            pass
+        sid = self.store.suggest('pay', 'Pay the September invoice', 'Unpaid.', [one])['id']
+
+        def listed():
+            text = self.app.related_lines(sid)
+            return 'found by meaning' in text, set(map(int, re.findall(r'^- (\d+) ', text, re.M)))
+        both = lambda: (listed(), self.by_words(listed))  # noqa: E731
+        for meaning, found in both():
+            self.assertEqual({two, ruled, private} - found, set(), meaning)
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            db.execute("INSERT INTO share_threads(thread,hand,at) SELECT ?,'private','x'", (shared_graph.thread_of('gmail.message', {'thread_id': 'mine'}, private),))
+            db.execute("INSERT INTO share_rules(key,choice,name,at) VALUES('@kept.example','private','Kept','x')")
+        (meaning, found), (words, by_words) = both()
+        self.assertEqual((meaning, words), (True, False))
+        for ids in (found, by_words):
+            self.assertIn(two, ids)
+            self.assertFalse({ruled, private} & ids)
+        with self.store.connect() as db:  # a Work message's to-do moved to Personal, and no Personal account: no list, never Work's
+            db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (sid,))
+        self.assertEqual([self.app.related_lines(sid), self.by_words(lambda: self.app.related_lines(sid))], ['', ''])
+
+    def by_words(self, ask):
+        """ask() on a Machine without search by meaning."""
+        with patch.dict(self.app.config):
+            self.app.config.pop('embeddings')
+            return ask()
+
+    def test_someone_kept_private_by_hand_is_known_by_address_organization_and_link(self):
+        from machine.shared_graph import core as shared_graph, private
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            ids = [r[0] for r in db.execute('SELECT id FROM events ORDER BY id')]
+            row = lambda i, **meta: {'id': i, 'kind': 'gmail.message', 'metadata': meta}  # noqa: E731
+            self.assertFalse(private.kept_by_hand(db)(row(ids[0], **{'from': 'kim@kept.example'})))
+            put = lambda i, kind, info: db.execute('INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,1,1,?)', (i, kind, i, json.dumps(info)))  # noqa: E731
+            put('org:kept.example', 'org', {'domain': 'kept.example'})
+            put('person:kim', 'person', {'identifiers': ['email:kim@home.example'], 'org': 'org:kept.example'})
+            db.execute("INSERT INTO share_private(node_id,at) VALUES('org:kept.example','x')")
+            db.execute("INSERT INTO graph_events(node_id,event_id,at) VALUES('person:kim',?,'x')", (ids[1],))
+            kept = private.kept_by_hand(db)
+            self.assertEqual([kept(r) for r in (row(ids[0], **{'from': 'Lee <lee@kept.example>'}), row(ids[0], to='kim@home.example'), row(ids[1]), row(ids[0], **{'from': 'x@other.example'}))],
+                             [True, True, True, False])
+
+    def test_messages_that_may_not_be_listed_never_use_up_the_limit_and_no_thread_call_is_read_whole(self):
+        from machine.shared_graph import core as shared_graph
+        config = self.app.config
+        config['accounts'] = [{'id': 'work', 'service': 'gmail', 'boundary': 'work:Acme'}, {'id': 'home', 'service': 'gmail', 'boundary': 'personal'}]
+        config.pop('embeddings')
+        config['related_area'] = True
+        self.store.commit_page('work', {}, [event('a1', 'Harpsichord', 'When is the harpsichord tuned?'), event('a2', 'Tuning', 'The harpsichord is tuned on Friday')])
+        self.store.commit_page('home', {}, [event(f'p{n}', 'Harpsichord', 'harpsichord tuned friday', 'home') for n in range(12)])  # a later import of the other area
+        sid = self.store.suggest('tune', 'Tell Ann when the harpsichord is tuned', 'Tuning.', [self.ids('work', 'a1')])['id']
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+        ran = []
+        connect = self.store.connect
+
+        @contextlib.contextmanager
+        def traced():
+            with connect() as db:
+                db.set_trace_callback(ran.append)
+                yield db
+                db.set_trace_callback(None)
+        with patch.object(emb, 'RARE', (5, 100, 5)), patch.object(self.store, 'connect', traced):
+            text = self.app.related_lines(sid)
+        self.assertRegex(text, rf"(?m)^- {self.ids('work', 'a2')} \(work\)")
+        self.assertNotIn('(home)', text)
+        self.assertTrue([q for q in ran if 'FROM share_threads WHERE thread=' in q])
+        self.assertFalse([q for q in ran if q.rstrip().endswith('FROM share_threads')])
 
     def test_the_rarest_words_choose_and_no_common_one_is_scored(self):
         self.store.commit_page('work', {}, [event(f'c{n}', 'Hello', 'please send the update') for n in range(30)] + [event('r1', 'Hello', 'please send the harpsichord update'), event('r2', 'Harpsichord', 'old')])

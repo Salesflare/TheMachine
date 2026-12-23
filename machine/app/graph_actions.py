@@ -32,7 +32,6 @@ from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
 from machine.graph import show as graph_show
 from machine.graph import updates as graph_updates
-from machine.knowledge import core as knowledge
 from machine.skills import learned as learned_skills
 import linkedin_sequences
 from machine import ai_text, mail_senders, speed_days
@@ -1119,11 +1118,18 @@ class GraphActionsApp:
         if not row:return ''
         accounts,ids=json.loads(row['account_ids'] or '[]'),json.loads(row['event_ids'] or '[]')
         if not accounts or not ids:return ''
-        found,semantic=self.related(accounts,ids,'',limit,signals_only=True)  # a preparation: never history
+        side,visible=None,None
+        if self.config.get('related_area'):  # never past the to-do's own area, and one gate for both ways of finding (start_check)
+            side=self.lookup_side(suggestion_id)
+            if not side:return ''
+            accounts=[a for a in accounts if a in side[1]] or side[1]
+            def visible(db):
+                check=event_store.start_check(db,self.config,side[2])
+                return lambda r:not check(r)
+        found,semantic=self.related(accounts,ids,'',limit,signals_only=True,visible=visible)  # a preparation: never history
         if not semantic:
-            side=self.lookup_side(suggestion_id) if self.config.get('related_area') else None  # never past the to-do's own area
-            found=self.related_by_words(side[1] if side else accounts,ids,row['title'],limit,side[2] if side else '')  # meaning off, down or slow
-            accounts=side[1] if side else accounts
+            if side:accounts=side[1]
+            found=self.related_by_words(accounts,ids,row['title'],limit,side[2] if side else '')  # meaning off, down or slow
         rows={r['id']:r for r in self.meetings_for_todo(self.store.events(accounts,event_ids=[i for i,_ in found]),suggestion_id) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
         # source_line skips the owner's own to-dos (owner.card: the card says "Added by you"); here each one names what it is
         where=lambda r:(source_line([r]) or 'Source: '+source_text(r))[8:]
@@ -1154,10 +1160,10 @@ class GraphActionsApp:
                               'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES)).fetchall() if skip else []
             titles=[r['title'] for r in newest]
             if area and newest:
-                check=event_store.message_check(db,self.config);held=knowledge.held_check(db,area)
+                check=event_store.start_check(db,self.config,area)
                 def fits(i):
                     row=db.execute('SELECT * FROM events WHERE id=?',(i,)).fetchone()
-                    return i not in skip and not related_noise(row) and not check(row) and not held(row)
+                    return i not in skip and not related_noise(row) and not check(row)
                 query=related_query(title,[*titles,newest[0]['body']],RELATED_ASKED)
                 return [(i,None) for i in embeddings.rare_first(db,accounts,query,limit,now(),RELATED_AGE,RELATED_OLDER,fits=fits)]
             query=related_query(title,titles)
@@ -1166,14 +1172,14 @@ class GraphActionsApp:
             rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN ('+','.join('?'*len(hits))+')',hits)} if hits else {}
         return [(i,None) for i in hits if i in rows and not related_noise(rows[i])][:limit]
 
-    def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False):
+    def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False, visible=None):
         """([(event_id, similarity)], semantic) within the given accounts. With the embedding server
         down (or slower than `timeout` seconds), or not set up, a query still gets keyword matches."""
         settings=embeddings.settings(self.config)
         try:
             if not settings:raise embeddings.EmbeddingError('not_set_up')
             return embeddings.related(self.store.connect,settings,accounts,event_ids,query,limit,exclude=exclude,timeout=timeout,
-                                      signals_only=signals_only),True
+                                      signals_only=signals_only,visible=visible),True
         except embeddings.EmbeddingError as error:
             # The server restarting or busy is a wait: keywords answer, and the embedding worker reports a long outage
             if settings and str(error) not in embeddings.PREPARATION_SKIPS:

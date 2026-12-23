@@ -373,8 +373,19 @@ class Readers_of_parts(Base):
         text = ap.prep_lines(self.app, card['id'])
         self.assertIn(f'- email {bill} (second)', text)
         self.assertNotIn('Copy.pdf', text)
+        from machine.shared_graph import core as shared_graph
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            db.execute("INSERT INTO share_rules(key,choice,name,at) VALUES('sam@client.example','private','Sam','x')")
+        self.assertEqual(ap.prep_lines(self.app, card['id']), '')  # someone the owner always keeps private
+        with self.store.connect() as db:
+            db.execute('DELETE FROM share_rules')
         self.judge('s1', 'personal')
         self.assertEqual(ap.prep_lines(self.app, card['id']), '')
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (card['id'],))
+        self.assertIn('Copy.pdf', ap.prep_lines(self.app, card['id']))
+        self.assertNotIn('(second)', ap.prep_lines(self.app, card['id']))  # a Work mailbox's file stays there, also in a Personal thread
 
     def test_a_client_thread_on_a_personal_mailbox_stays_out_of_personal_ask_and_a_work_to_do_pinned_there(self):
         client = self.email('h1', 'Client invoice', ('Invoice.pdf', 'application/pdf', PDF), account='home')

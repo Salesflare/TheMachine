@@ -5,6 +5,7 @@ per thread, from all its messages (history too), in one read of the accounts' me
 import collections
 import json
 import re
+import sqlite3
 
 from machine.graph import core as graph
 from machine.kinds import of
@@ -122,6 +123,35 @@ def automated_message(metadata):
         return True
     sender = ADDRESS.findall(str(metadata.get('from') or ''))
     return bool(sender) and (graph.bulk(sender[0].lower()) or graph.relay(sender[0].lower()))
+
+
+def kept_by_hand(db):
+    """row -> whether someone the owner always keeps private is on this message: a person or organization with Keep
+    private (share_private), or an address or domain with that rule (share_rules). For a few rows: a Scope reads far more."""
+    try:
+        keys = {r[0] for r in db.execute("SELECT key FROM share_rules WHERE choice='private'")}
+        nodes = {r[0] for r in db.execute('SELECT node_id FROM share_private')}
+    except sqlite3.OperationalError:
+        return lambda row: False  # no Shared Graph here
+    if nodes:
+        marks = json.dumps(sorted(nodes))
+        for r in db.execute("SELECT id,info FROM graph_nodes WHERE kind IN ('person','org') AND (id IN (SELECT value FROM json_each(?1)) "
+                            "OR json_extract(info,'$.org') IN (SELECT value FROM json_each(?1)))", (marks,)).fetchall():
+            info = _metadata(r[1])
+            nodes.add(r[0])
+            keys |= {str(i)[6:].lower() for i in (r[0], *(info.get('identifiers') or ())) if str(i).startswith('email:')}
+            if info.get('domain'):
+                keys.add('@' + str(info['domain']).lower())
+    marks = json.dumps(sorted(nodes))
+
+    def kept(row):
+        if not keys and not nodes:
+            return False
+        meta = row['metadata'] if isinstance(row['metadata'], dict) else _metadata(row['metadata'])
+        return (any(a in keys or '@' + a.rsplit('@', 1)[-1] in keys for a in item_people(meta))
+                or bool(nodes) and bool(db.execute('SELECT 1 FROM graph_events WHERE event_id=? AND node_id IN (SELECT value FROM json_each(?)) LIMIT 1',
+                                                   (row['id'], marks)).fetchone()))
+    return kept
 
 
 # In these accounts (a JSON list, argument ?1): by their index, or reading the table through (the + keeps SQLite off it)
