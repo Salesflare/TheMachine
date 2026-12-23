@@ -32,11 +32,12 @@ class Opened:
     """Every connection sqlite3.connect opens while it is on, with the statements each ran."""
 
     def __init__(self, test):
-        self.connections, self.statements, real = [], [], sqlite3.connect
+        self.connections, self.statements, self.threads, real = [], [], [], sqlite3.connect
 
         def connect(*args, **kwargs):
             db = real(*args, **kwargs)
             db.set_trace_callback(self.statements.append)
+            self.threads.append(threading.get_ident())
             self.connections.append(db)
             return db
         patcher = patch.object(sqlite3, 'connect', side_effect=connect)
@@ -265,7 +266,8 @@ class RequestsCloseTheirConnections(unittest.TestCase):
             for _ in range(25):
                 with self.app.store.connect() as db:
                     db.execute('SELECT 1').fetchone()
-            mine.extend(opened.connections[before:])
+            # Only the request's own thread: a background step may open one of its own meanwhile
+            mine.extend(db for db, thread in zip(opened.connections[before:], opened.threads[before:]) if thread == threading.get_ident())
             return {'ok': True}
         with patch_everywhere(a, 'SLOW_REQUEST_SECONDS', 0.0), patch.object(a.App, 'action', side_effect=many), \
                 self.assertLogs(a.LOG, 'WARNING') as logged:
