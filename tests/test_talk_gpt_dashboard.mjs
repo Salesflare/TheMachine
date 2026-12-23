@@ -13,18 +13,19 @@ const DRAFT={kind:'email',label:'Reply to Lotte',to:['lotte@example.com'],to_nam
 const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1],people:[{id:'p1',name:'Lotte'}],next_actions:[DRAFT]},
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]}];
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
-const actions=[];let focus=null,fallback=false,answer='queued';
+const actions=[];let focus=null,fallback=false,answer='queued',elsewhere=false,moved=false;
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body),a=r.args||{};actions.push(r);
+  if(r.action==='talk_start'&&elsewhere&&!a.replace){res.statusCode=400;res.end(JSON.stringify({error:'Talk is already open. End it first.',field:'replace'}));return}
   const out={
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_start:()=>a.old?{id:'0ld0ld0ld0ld0ld0',via:'signin',tools:[],instructions:'Old',limit:1800,warn:1740,main:true,notes:{}}
     :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{done:'About "{title}": {answer}',new:'New: "{title}"',still:'Still on it.',over:'They spoke meanwhile.',again:'Ask again.'}},
    talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true}:{sdp:'v=0\r\nanswer\r\n'},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
-   talk_line:()=>({ok:true}),talk_end:()=>({ok:true}),
+   talk_line:()=>({ok:true}),talk_end:()=>({ok:true}),talk_alive:()=>({moved}),
    talk_tool:()=>({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
    talk_ask_send:()=>({question:QUESTION,revision:'r1',readout:READOUT,note:'The app asks it.'}),
    talk_send:()=>a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
@@ -184,6 +185,23 @@ try{
   assert.deepEqual(actions.filter(a=>a.action==='talk_start').map(a=>!!a.args.old),[false,true]);
   assert.equal((await sent())[0].session.instructions,'Old');assert.ok(!await page.locator('.toast.show').count());
   await page.locator('#talk-view [data-talk-end]').click();
+
+  // Reloaded in the middle of it: the page ends it on its way out, and the same browser starts again
+  const begun=async()=>{await page.waitForFunction(()=>window.__dc?.readyState==='open');await say({type:'session.started',session:{}});await live()};
+  await open();await begun();const starts=()=>actions.filter(a=>a.action==='talk_start').map(a=>a.args),[began]=starts();
+  assert.match(began.client,/^[a-f0-9]{32}$/);assert.equal(began.replace,undefined);
+  await until(()=>actions.some(a=>a.action==='talk_alive'));actions.length=0;await page.reload();await until(()=>actions.some(a=>a.action==='talk_end'));
+  await open();await begun();assert.equal(starts()[0].client,began.client);
+  // Update pressed while talking: the same, before the page goes
+  actions.length=0;await page.evaluate(()=>updateNow());await until(()=>actions.some(a=>a.action==='talk_end'));await page.waitForFunction(()=>typeof talk!=='undefined'&&!talk&&!window.__dc);
+  // Open on another device: the one main button ends it there and starts it here
+  elsewhere=true;actions.length=0;if(phone)await page.evaluate(()=>drawerOpen());await page.waitForSelector('#side-talk:not([hidden])');await page.locator('#side-talk').click();
+  const here=page.locator('#talk-view [data-talk-here]');await here.waitFor();await shot('elsewhere');
+  assert.equal(await page.locator('#talk-view .talk-err .grow').textContent(),'Talk is open somewhere else.');assert.ok(!await page.getByText('Say something to start.').count());
+  const box=await page.locator('#talk-view .talk-bar').evaluate(b=>{const r=b.getBoundingClientRect();return [...b.children].every(x=>{const c=x.getBoundingClientRect();return c.left>=r.left&&c.right<=r.right&&c.top>=r.top&&c.bottom<=r.bottom})});assert.ok(box);
+  await here.click();await begun();assert.deepEqual(starts().map(a=>a.replace),[undefined,true]);elsewhere=false;
+  // Started somewhere else meanwhile: this one stops and says so
+  moved=true;await page.evaluate(()=>{talk.aliveAt=0});await page.waitForFunction(()=>!talk&&/somewhere else/.test($('#toast').textContent));moved=false;
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('ok Talk on GPT-Live: lines, tools, a draft read and asked, talked over, goodbye, fallback');
