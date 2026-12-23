@@ -1,3 +1,4 @@
+import './noon.mjs';
 import assert from 'node:assert/strict';
 import {catalogText,fillCatalogText} from './i18n-catalog.mjs';
 import {readFile} from 'node:fs/promises';

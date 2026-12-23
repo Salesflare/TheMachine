@@ -32,7 +32,7 @@ import uuid
 
 import activity_log
 from machine.fleet import core as fleet
-import mail_senders
+from machine import mail_senders
 import next_actions
 import task_invites
 from machine.fleet.requests import card_reason

@@ -30,8 +30,8 @@ import contextlib
 import json
 import re
 
-import own_addresses
-from mail_senders import bulk
+from machine import own_addresses
+from machine.mail_senders import bulk
 
 PERSONAL_SPACES = frozenset({'wa', 'tg'})
 WORK_SPACES = frozenset({'slack'})

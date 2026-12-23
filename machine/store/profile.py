@@ -16,7 +16,7 @@ from machine.fleet import learnings as fleet_learnings
 from machine.graph import core as graph
 import learning_loop
 import locale_prefs
-import mail_senders
+from machine import mail_senders
 import memory_use
 from machine import stamps
 from machine.store import action_outcomes

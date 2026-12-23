@@ -23,8 +23,8 @@ import sqlite3
 from pathlib import Path
 
 import i18n
-import mail_senders
-import own_addresses
+from machine import mail_senders
+from machine import own_addresses
 from shared_connectors import received
 import timeutil
 from machine import kinds, services

@@ -97,7 +97,7 @@ class DaysAhead(unittest.TestCase):
                                                   'body': 'Our truck passes in week 2 of the new year. On which days can you take it in?', 'metadata': {'from': 'Ann <ann@acme.example>', 'to': 'me@acme.example'}}])
         with self.store.connect() as db:
             shown = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='wk1'")]
-        found = days_ahead.lines(self.app, shown, ('work', ['work-mail', 'work-cal'], 'work'), NOW, BRUSSELS, True)
+        found = days_ahead.lines(self.app, shown, ('work', ['work-mail', 'work-cal'], 'work'), NOW, BRUSSELS)
         self.assertIn('is Mon 2027-01-11 to Sun 2027-01-17.', found)
         self.assertIn('- Tue 2027-01-12: nothing planned\n- Wed 2027-01-13: 08:00-17:00 Goods-in closed\n- Thu 2027-01-14: nothing planned', found)
         self.assertLess(len(found), 700)  # a whole week: about 200 tokens
@@ -150,21 +150,18 @@ class DaysAhead(unittest.TestCase):
         self.assertEqual(said('Tomorrow?', dt.datetime(2026, 12, 10, 8)), '')  # from today: as it says
         self.assertEqual(said('Tomorrow?', dt.datetime(2026, 12, 9, 0, 30)), '')  # after midnight: which day can't be told
 
-    def test_the_lines_for_a_run_only_with_the_flag_and_without_quoted_words(self):
+    def test_the_lines_for_a_run_unless_the_flag_is_off_and_without_quoted_words(self):
         self.calendars([meeting('c1', 'work-cal', '2026-12-10T13:00:00+00:00', '2026-12-10T14:00:00+00:00', 'Budget round')])
         self.store.commit_page('work-mail', {}, [{'account_id': 'work-mail', 'source_id': 'tm1', 'kind': 'gmail.message', 'occurred_at': '2026-12-09T09:00:00+00:00', 'title': 'Re: Visit', 'deleted': False,
                                                   'body': 'Can I come by tomorrow?\n\nOn Tue, Dec 1, 2026 at 9:00 AM Ann <ann@acme.example> wrote:\n> The day after tomorrow is fine.', 'metadata': {'from': 'Ann <ann@acme.example>', 'to': 'me@acme.example'}}])
         with self.store.connect() as db:
             shown = [r[0] for r in db.execute("SELECT id FROM events WHERE source_id='tm1'")]
-        read = lambda ours=False: days_ahead.lines(self.app, shown, ('work', ['work-mail', 'work-cal'], 'work'), NOW, BRUSSELS, ours)  # noqa: E731
-        self.assertEqual(read(), '')
-        self.assertIn('Budget round', read(ours=True))
-        self.app.config = {**self.app.config, 'days_ahead': True}
+        read = lambda: days_ahead.lines(self.app, shown, ('work', ['work-mail', 'work-cal'], 'work'), NOW, BRUSSELS)  # noqa: E731
         self.assertIn('is Thu 2026-12-10, today.', read())
         self.assertIn('- Thu 2026-12-10: 14:00-15:00 Budget round', read())
         self.assertNotIn('after', read())
         self.app.config = {**self.app.config, 'days_ahead': False}
-        self.assertEqual(read(ours=True), '')
+        self.assertEqual(read(), '')
 
 
 if __name__ == '__main__':

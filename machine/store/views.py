@@ -24,7 +24,7 @@ import i18n
 from machine.people import lookalike
 import learning_loop
 import locale_prefs
-import mail_senders
+from machine import mail_senders
 import preparation_state
 from machine.browser import (
     browser_link,
@@ -83,7 +83,7 @@ import kept_lessons
 import missed_work
 import next_actions
 from machine import feature_flags, linkedin_profile
-import own_addresses
+from machine import own_addresses
 import priority
 import recurring
 import result_files

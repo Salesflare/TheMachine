@@ -300,7 +300,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-cont
  graphContactsIn=graphContactsIn.filter(c=>c.id!==b.dataset.id);toast(r.status==='dismissed'?'Dismissed.':r.status==='merged'?`Added to ${r.name}.`:`Added ${r.name}.`);await people(graphNode,true)}catch(x){errCaught(x);b.disabled=false;toast(x.message,true)}});
 // Domains a review read as an email warm-up tool's traffic: out of the graph, listed here with Undo.
 // Hidden senders: mail a mailing system sent (to a list, replies asked elsewhere, a company's own name) adds nobody to
-// People until the owner writes back (mail_senders.py). A quiet entry under People lists them, a page at a time when it
+// People until the owner writes back (machine/mail_senders.py). A quiet entry under People lists them, a page at a time when it
 // opens; Show as a person counts that address for good, from the next build.
 const HIDDEN_WHY={list:'Sent to a list',reply_to:'Replies go elsewhere',company:'Sent as a company',shared:'A shared inbox'};
 const hiddenRow=h=>html`<article class="hidden-sender"><div class="hs-text"><strong>${h.name}</strong><p class="graph-sub">${t(HIDDEN_WHY[h.why]||'')} · ${t(['{} email','{} emails'],h.mails)} · ${h.address}</p></div><p class="hs-act"><button type="button" class="quiet hs-show" data-show-person="${h.id}">Show as a person</button></p></article>`;

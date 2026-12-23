@@ -1,6 +1,6 @@
 """A Graph build's setup, and what it is computed from (its mark).
 
-The setup: the owner's own addresses (own_addresses.py), organization profiles saved before their check, the people the
+The setup: the owner's own addresses (machine/own_addresses.py), organization profiles saved before their check, the people the
 owner made from their own addresses (About you), and the change counters a build needs. It reads the signals once,
 outside the write lock, and writes only what changed, each under the write lock for a moment; with nothing to change
 (most builds) it takes no lock at all, so it never waits on a sync's or a request's write.
@@ -12,7 +12,7 @@ import json
 import sqlite3
 
 from machine.graph import core as graph
-import own_addresses
+from machine import own_addresses
 from machine import stamps
 from machine.kinds import BROWSING
 

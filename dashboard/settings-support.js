@@ -21,4 +21,5 @@ $('#sa-activity').onclick=()=>lazyRun('settings',()=>{act.filter='access';act.it
 $('#sa-toggle').onclick=async()=>{const b=$('#sa-toggle'),was=!!b.dataset.on;b.disabled=true;
  try{await supportAccessSet(!was);toast(was?'Support access is off.':'Support access is on for 24 hours.')}
  catch{toast('That didn’t work. Try again.',true)}finally{saAt=Date.now();supportAccessRender()}};
-new MutationObserver(()=>{if(!$('#settings').hidden)supportAccessLoad()}).observe($('#settings'),{attributes:true,attributeFilter:['hidden']});
+const saSeen=()=>{if(!$('#settings').hidden)supportAccessLoad()};saSeen();  // Settings may be open already when this part comes in
+new MutationObserver(saSeen).observe($('#settings'),{attributes:true,attributeFilter:['hidden']});

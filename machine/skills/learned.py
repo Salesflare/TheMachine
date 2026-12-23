@@ -43,7 +43,7 @@ import re
 import secrets
 import urllib.parse
 
-import mail_senders
+from machine import mail_senders
 from machine.skills import core as skills
 import team_learnings as tl
 import timeutil

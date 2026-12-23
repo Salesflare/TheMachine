@@ -27,7 +27,7 @@ from machine.graph import core as graph
 import preparation_state
 import todo_areas
 import todo_org
-from mail_senders import recipients, to_people
+from machine.mail_senders import recipients, to_people
 from machine.app import message_reads
 from machine.sources import browser_history
 from machine.store import browsing_refs

@@ -32,6 +32,8 @@ else if(c.error&&connectorHealth(c).tone==='orange'&&!items.some(i=>i.id==='setu
  const who=accountOf(c),name=c.email||c.display_name||c.id,key=who&&who+'|'+name;if(key&&items.some(i=>i.key===key))continue;
  // Only its organization's admin can fix it: no Reconnect
  if(c.error==='microsoft_signin_blocked'){items.push({home:'health',conn:1,key,text:t('Your organization blocks {}. Ask your admin to allow The Machine.',name),action:'Show',tab:'health'});continue}
+ // An own connector whose code doesn't load: only new code helps
+ if(c.error==='connector_code'){items.push({home:'health',conn:1,key,text:t('{} needs its code updated. Ask The Machine in chat to fix it.',c.display_name||c.id),action:'Show',tab:'health'});continue}
  const connect=connectLabel(c),docs=c.error==='docs_not_connected';
  items.push({home:'health',conn:1,key,text:connect?name:TELEGRAM_STOP[c.error]||/:not_installed$/.test(c.error)?syncError(c.error)+'.':who?t('Sign in to {} again. {}',who,name):docs?(c.docs_provider==='google'?'Google Docs waits for your OK to read your files.':'Microsoft OneDrive waits for your OK to read your files.'):`${c.display_name||c.id} needs you to sign in again.`,url:manage?(c.hosted_signin?null:c.account_page||'#connections=add'):null,action:manage||c.connect_name?connect||(docs?'Connect':'Reconnect'):'Show',reconnect:!manage&&c.connect_name?c:null,hosted:manage&&c.hosted_signin?c:null,tab:manage?null:'health'});}
 const free=aiFreeItem();if(free)items.unshift(free);

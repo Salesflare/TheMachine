@@ -250,7 +250,7 @@ class LiveRemoval(unittest.TestCase):
         self.assertEqual(reads, [])  # never read again
 
     def test_own_addresses_of_a_mailbox_disconnected_while_read_are_not_kept(self):
-        import own_addresses
+        from machine import own_addresses
         gmail = {'id': 'home', 'service': 'gmail', 'transport': 'gog', 'email': 'owner@example.com'}
         self.app.config['accounts'] = [gmail]
 

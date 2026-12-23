@@ -58,9 +58,9 @@ from machine.graph import join_keys as graph_joins
 from machine.graph import publish as graph_publish, resume as graph_resume
 import help_search
 from machine.people import lookalike
-import mail_senders
+from machine import mail_senders
 import openclaw_records
-from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
+from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 from machine.people import person_summary
 from machine import services as service_registry, stamps, todo_states
 from machine.graph_lookups import not_resources, resources, slack_names, SOURCE_NAMES  # noqa: F401 (handed out as graph.<name> too)
@@ -252,7 +252,7 @@ def ensure(db):
     db.execute('INSERT OR IGNORE INTO project_org_backfill(id,queued_at) VALUES(1,?)', (timeutil.clock().isoformat(),))
     from machine.people import crm  # owners, organizations with several websites (2026-10-24)
     crm.ensure(db)
-    import own_addresses  # the owner's own addresses, where each came from, and their word on them (2026-10-24)
+    from machine import own_addresses  # the owner's own addresses, where each came from, and their word on them (2026-10-24)
     own_addresses.ensure(db)
     from machine.projects import success as project_success  # a project's success condition, its proof and what stands in its way (2026-11-02)
     project_success.ensure(db)
@@ -262,9 +262,9 @@ def ensure(db):
 
 class Owner:
     """The owner's own identities, from the configured accounts and, with a database, the addresses found as theirs
-    (own_addresses.py: aliases, their calendar, their profiles; never a shared one): never a person in the graph."""
+    (machine/own_addresses.py: aliases, their calendar, their profiles; never a shared one): never a person in the graph."""
     def __init__(self, config, db=None):
-        import own_addresses
+        from machine import own_addresses
         accounts = config.get('accounts', [])
         self.mail_primaries = own_addresses.mail_primaries(accounts)
         self.emails = {str(a.get('email', '')).lower() for a in accounts if '@' in str(a.get('email', ''))}
@@ -776,7 +776,7 @@ def owner_tz(config):
 # graph committed meanwhile (GRAPH_WATCHED, counted in graph_edits) makes the computed graph older than that edit:
 # computed again, BUILD_TRIES times at most, then once under the write lock throughout, as every build did before.
 BUILD_TRIES = 2
-# What the setup reads to know the owner (Owner, own_addresses.py), made before their triggers (owner_numbers: SCHEMA)
+# What the setup reads to know the owner (Owner, machine/own_addresses.py), made before their triggers (owner_numbers: SCHEMA)
 OWNER_TABLES = ('own_addresses', 'own_address_choices', 'own_address_fetched', 'own_domains', 'owner_numbers')
 # The owner's edits a build must never overwrite with an older graph: the ones made right in the graph's own tables
 # (a merge, a removal, a CRM owner) and the owner's choices it is made from. Only low-churn tables: a sync's new
@@ -2370,7 +2370,7 @@ def fold_self_records(db, owner, now):
 def about_you(db, config, addresses=None):
     """About you: the owner's own record. Their name, their addresses (with where each came from, as Settings lists them)
     and numbers. addresses: own_addresses.view's 'yours', else read here."""
-    import own_addresses
+    from machine import own_addresses
     owner = Owner(config or {}, db)
     if addresses is None:
         try:

@@ -5,8 +5,7 @@ messages: nothing is added, and meeting_notes is there as before. A week they na
 The same rules as the one-turn reply's day lookup (one_turn_lookup.lookup_day): only the owner's own calendars, only what
 takes their time (calendar_busy), titles only of the to-do's own side and only those a connected AI may see there. Only
 days known in full are listed. With it, which day "tomorrow" was in a message that is no longer from today: runs count it
-from today, whatever the rules say. No table, no model. On for our own engine's runs; `days_ahead` in config.json says
-otherwise, for these and for OpenClaw's."""
+from today, whatever the rules say. No table, no model. On, unless `days_ahead` in config.json is false."""
 from __future__ import annotations
 
 import datetime as dt
@@ -16,7 +15,7 @@ import re
 import zoneinfo
 
 import meeting_titles
-from machine.engine import checks
+from machine import said_dates
 from machine.meetings import calendar_busy
 from machine.text import mail_people, unquoted, without_forward
 
@@ -26,7 +25,7 @@ WEEKS = 2     # named weeks, five days each
 AHEAD = 60    # days
 TITLE = 50
 # whole names only: short forms are other words elsewhere (French "mon", "mar")
-WEEKDAY = re.compile(r'(?<!\w)(' + '|'.join(d for d in checks.DAYS if len(d) > 4) + r')s?(?!\w)|(?:周|星期|礼拜)([一二三四五六日天])|([月火水木金土日])曜|([월화수목금토일])요일', re.I)
+WEEKDAY = re.compile(r'(?<!\w)(' + '|'.join(d for d in said_dates.DAYS if len(d) > 4) + r')s?(?!\w)|(?:周|星期|礼拜)([一二三四五六日天])|([月火水木金土日])曜|([월화수목금토일])요일', re.I)
 NUMBERED = re.compile(r',?\s+(?:the|de[nrm]?|le|el|il)?\s*(\d{1,2})(?!\d|[:.hu]\d)', re.I)  # "Friday the 18th"
 
 # "week 2" is the calendar week in most of Europe; "next week 3 people come" is no week 3
@@ -43,7 +42,7 @@ _NEXT = "tomorrow|morgen(?:vroeg|ochtend|voormiddag|middag|namiddag|avond)?|dema
 TOMORROW = re.compile(rf'(?<![\w-])(?:(?P<two>{_AFTER})|(?P<one>{_NEXT}))(?![\w-])|(?P<two2>后天|後天|明後日|모레)|(?P<one2>明天|明日|내일)', re.I)
 # where the same word is "morning", or can't be told from it: the Dutch and German one, and the Spanish one
 MORNING = {'morgen': re.compile(r"(?:^\W*|(?<!\w)(?:goede|goeie|guten?|de|den|het|een|elke|iedere|deze|die|am|jeden|diesen|dieser|eines|heute|gestern|vorige|gisteren|"
-                                + '|'.join(d for d in checks.DAYS if len(d) > 4) + r')\s+)$', re.I),
+                                + '|'.join(d for d in said_dates.DAYS if len(d) > 4) + r')\s+)$', re.I),
            'mañana': re.compile(r'(?<!\w)(?:la|una|esta|cada|toda|media|buena)\s+$', re.I)}
 
 # a time with one of these right behind it; the ones that mean different zones to different people (CST, IST) are left out
@@ -129,14 +128,14 @@ def about(messages, today):
     for words, at, _ in messages:
         sent = at.date()
         found.update(sent + dt.timedelta(days=n) for _, n in tomorrows(words) if at.hour >= NIGHT)
-        dated = checks.dates(words, sent)
+        dated = said_dates.dates(words, sent)
         found.update(on for _, on, _, _ in dated)
         with_date = [(at, at + len(said)) for at, _, _, said in dated]
         ends, named = [m.end() for m in ENDS.finditer(words)], weeks_in(words, sent)
         sentence = lambda where: sum(end <= where for end in ends)  # noqa: E731
         for m in WEEKDAY.finditer(words):
             if not any(a <= m.start() < b for a, b in with_date):
-                day = checks.DAYS[m[1].lower()] if m[1] else checks.CJK_DAYS[(m[2] or m[3] or m[4]).replace('天', '日')]
+                day = said_dates.DAYS[m[1].lower()] if m[1] else said_dates.CJK_DAYS[(m[2] or m[3] or m[4]).replace('天', '日')]
                 coming = [sent + dt.timedelta(days=(day - sent.weekday() - 1) % 7 + 1 + 7 * n) for n in range(5)]
                 number = NUMBERED.match(words, m.end())
                 there = {monday for where, monday, _ in named if sentence(where) == sentence(m.start())}
@@ -154,7 +153,7 @@ def times_named(messages, today):
         for part in SENTENCES.split(words):
             days = whole if len(whole) == 1 else about([(part, at, i)], today)
             if len(days) == 1:
-                out.setdefault(days[0], {}).update({t: (part, words) for t, _ in checks.clocks(part)})
+                out.setdefault(days[0], {}).update({t: (part, words) for t, _ in said_dates.clocks(part)})
     return {day: dict(sorted(found.items())) for day, found in out.items()}
 
 
@@ -186,10 +185,9 @@ def sent_words(db, ids, tz):
     return out
 
 
-def lines(app, shown, side, current, tz, ours=False):
-    """Both for a run's start, from the messages it is shown (event ids), or ''. side: lookup_side.
-    ours: a run on our own engine, where they were measured, so where they are on unless config says no."""
-    if app.config.get(CONFIG, ours) is not True or not shown:
+def lines(app, shown, side, current, tz):
+    """Both for a run's start, from the messages it is shown (event ids), or ''. side: lookup_side."""
+    if app.config.get(CONFIG, True) is not True or not shown:
         return ''
     here, ids, _ = side or (None, (), None)
     with app.store.connect() as db:

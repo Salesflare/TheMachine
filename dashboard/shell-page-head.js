@@ -87,7 +87,7 @@ function leaveFlip(go,done,only){const box=$('#suggestions');if(!box||document.h
   const g=n.cloneNode(true);for(const x of[g,...g.querySelectorAll('[id]')])x.removeAttribute('id');g.inert=true;g.classList.add('leave-ghost');if(done)g.append(make('i',{class:'leave-tick'}));
   Object.assign(g.style,{display:'',position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',pointerEvents:'none'});
   box.before(g);g.animate([{opacity:1},{opacity:1,offset:done?.6:.1},{opacity:0,transform:'translateY(-6px)',scale:.97}],{duration:done?340:180,easing:'ease-out'}).finished.catch(()=>{}).then(()=>g.remove())}}
-const listDraw=(box,h,again)=>{const draw=()=>drawKept(box,h,again),left=[...sentWatch.keys()].filter(id=>{const s=cardOf(id);return !s||closed(s)||s.status==='snoozed'}).map(id=>'task-'+id);
+const listDraw=(box,h,again)=>{const draw=()=>{const r=drawKept(box,h,again);listWait();return r},left=[...sentWatch.keys()].filter(id=>{const s=cardOf(id);return !s||closed(s)||s.status==='snoozed'}).map(id=>'task-'+id);
  return left.length?leaveFlip(draw,true,left):draw()};
 // Mark done, Not needed and Snooze answer at once: the to-do leaves the list in this frame (leaveFlip), its message (with Undo)
 // shows, and the save goes behind it. A refusal puts the to-do back as it was, with the error. Undo tapped before the

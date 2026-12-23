@@ -10,7 +10,7 @@ from machine.graph.core import (
     plain_name, shown_id, shown_name,
 )
 from machine.graph.same_person import phone_key
-from mail_senders import address_name, bulk, relay, shared_inbox
+from machine.mail_senders import address_name, bulk, relay, shared_inbox
 
 
 def company_now(group, domains, wrote):

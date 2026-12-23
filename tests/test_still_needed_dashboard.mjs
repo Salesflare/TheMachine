@@ -1,3 +1,4 @@
+import './noon.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
