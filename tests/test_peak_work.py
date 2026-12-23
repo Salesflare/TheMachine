@@ -25,7 +25,7 @@ class PeakWork(unittest.TestCase):
         self.start()
 
     def start(self):
-        peak_work.start(self.folder, self.cgroup, self.folder)
+        peak_work.start(self.folder / 'events.sqlite', self.cgroup, self.folder)
 
     def to(self, mb):
         self.peak.write_text(f'{mb * MB}\n')
@@ -101,6 +101,10 @@ class PeakWork(unittest.TestCase):
         with cpu.step('profile'):
             self.to(250)
         self.assertEqual(self.said(), ('review', 250))
+
+    def test_a_service_without_a_database_starts_all_the_same(self):
+        peak_work.start(None, self.cgroup, self.folder)
+        self.assertEqual(self.said(), ('start', 100))
 
     def test_only_a_word_and_a_number(self):
         text = (self.folder / peak_work.NAME).read_text()

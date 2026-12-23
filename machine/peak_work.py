@@ -35,11 +35,13 @@ def _look(ran=None):
         pass
 
 
-def start(folder, cgroup=Path('/proc/self/cgroup'), root=Path('/sys/fs/cgroup')):
+def start(database, cgroup=Path('/proc/self/cgroup'), root=Path('/sys/fs/cgroup')):
     """The service starts: an earlier run's answer goes, and the peak so far is the start's."""
     global _peak, _file, _told
+    if not database:
+        return
     with _lock:
-        _peak, _file, _told = None, Path(folder) / NAME, 0
+        _peak, _file, _told = None, Path(database).expanduser().with_name(NAME), 0
         with contextlib.suppress(OSError):
             _file.unlink(missing_ok=True)
             own = re.search(r'^0::/(.*)$', cgroup.read_text(), re.M)
