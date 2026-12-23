@@ -120,7 +120,10 @@ Identities join by themselves only on strong evidence:
 - an address their LeadDelta contact lists, once that contact matched them (by an address, or a name only one person
   and one contact carry) and while LeadDelta still lists it, unless the address is a shared inbox's, the owner's own,
   listed by another contact or already someone else's;
-- the same full name with one person carrying it per channel;
+- the same full name with one person carrying it per channel (a chat only the phone's notifications show, like Messenger, is
+  known by the full name on it, each app a channel: `machine/sources/phone_chats.py`). Two people the Graph knows by that name: it links to neither. As
+  with WhatsApp names, two people with one full name on two channels can be taken for one, and someone deleted can come back
+  under another name;
 - an address their one-to-one chat (LinkedIn, WhatsApp, Telegram, Signal, X) shows is theirs, with the same first name
   (`machine/graph/chat_proof.py`, below).
 
