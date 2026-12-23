@@ -353,7 +353,7 @@ class Pages(unittest.TestCase):
 
     def run_of(self, kind='preparation', **more):
         self.asked = []
-        return SimpleNamespace(job='f' * 32, session='f' * 32, kind=SimpleNamespace(name=kind, session='s-', tools=('assistant_signals', 'browser')), config={}, config_path='', stopped=False,
+        return SimpleNamespace(job='f' * 32, session='f' * 32, kind=SimpleNamespace(name=kind, session='s-', tools=('assistant_signals', 'browser')), config={'openclaw': '/nowhere/openclaw'}, config_path='', stopped=False,
                                told=(self.origin + '/plain',), act=lambda name, args: self.asked.append((name, args)) or {'active': True}, **more)
 
     def gated(self, run, **args):
@@ -531,7 +531,7 @@ class Pages(unittest.TestCase):
         sent, heard = self.heard_after('mousePressed', lambda: self.act('click', name='Press'))
         self.assertEqual(sent, ['mouseReleased'])
         self.assertIn('mousedown,mouseup', heard)
-        self.assertNotIn('click', heard)
+        self.assertNotIn('pressed', heard + self.do('snapshot'))  # the button itself was not clicked
         sent, heard = self.heard_after('rawKeyDown', lambda: self.act('press', key='Tab'))
         self.assertEqual(sent, ['keyUp'])
         self.assertIn('keydown,keyup', heard)
@@ -757,9 +757,9 @@ class WhoHasControl(unittest.TestCase):
                 self.assertIsNone(self.owner(self.gateway(answer).port)())
         good = {'ok': True, 'payload': {'controlled': False}}
         self.assertIsNone(self.owner(self.gateway(good, token='another').port)())
-        gone = self.gateway(good)
-        gone.server.close()
-        self.assertIsNone(self.owner(gone.port)())  # it doesn't run, or somewhere else
+        with socket.create_server(('127.0.0.1', 0)) as gone:
+            port = gone.getsockname()[1]
+        self.assertIsNone(self.owner(port)())  # it doesn't run, or somewhere else
         self.assertIsNone(self.owner(self.gateway(good).port, openclaw_config='/nowhere/openclaw.json')())
 
     def test_without_openclaw_there_is_no_panel(self):

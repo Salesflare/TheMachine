@@ -173,9 +173,10 @@ class Chrome:
             except OSError:
                 self.over = True
 
-    def _no_click(self, params):
-        """Once the run is over, a mouse button let go makes no click of the press before it."""
-        return {**params, 'clickCount': 0} if params['type'] == 'mouseReleased' and self.stopped() else params
+    @staticmethod
+    def _beside(params):
+        """A mouse button let go beside the page: as a person does who thinks better of it, so the press before it makes no click or drop."""
+        return {**params, 'x': -1, 'y': -1} if params['type'] == 'mouseReleased' else params
 
     def call(self, method, params=None, session=None, timeout=ANSWER):
         ident, until, tab = next(self.ids), time.monotonic() + timeout, self.sessions.get(session)
@@ -186,7 +187,7 @@ class Chrome:
         self.asked.add(ident)
         sent = False
         try:
-            self.send(method, self._no_click(params) if lets_go else params, session, ident, asks=not lets_go)
+            self.send(method, self._beside(params) if lets_go and self.stopped() else params, session, ident, asks=not lets_go)
             sent = True
             with self.heard:
                 while ident not in self.answers:
@@ -202,7 +203,7 @@ class Chrome:
                 said = self.answers.pop(ident)
         except Trouble as problem:
             if sent and kind in LET_GO and not isinstance(problem, DialogOpen):
-                self.send(method, self._no_click({k: v for k, v in params.items() if k not in ('text', 'commands')} | {'type': LET_GO[kind]}), session)
+                self.send(method, self._beside({k: v for k, v in params.items() if k not in ('text', 'commands')} | {'type': LET_GO[kind]}), session)
             raise
         finally:
             self.asked.discard(ident)
@@ -546,14 +547,12 @@ class Chrome:
         x, y, *_ = self.point(tab, start)
         self._mouse(tab, 'mouseMoved', x, y)
         self._mouse(tab, 'mousePressed', x, y, button='left', clickCount=1)
-        at = (x, y)
         try:
             to_x, to_y, *_ = self.point(tab, end, check=False)
             for part in (0.3, 0.7, 1):
-                at = (x + (to_x - x) * part, y + (to_y - y) * part)
-                self._mouse(tab, 'mouseMoved', *at, button='left', buttons=1)
+                self._mouse(tab, 'mouseMoved', x + (to_x - x) * part, y + (to_y - y) * part, button='left', buttons=1)
         except Trouble:
-            self.send('Input.dispatchMouseEvent', {'type': 'mouseReleased', 'x': at[0], 'y': at[1], 'button': 'left', 'clickCount': 0}, tab.session)
+            self.send('Input.dispatchMouseEvent', self._beside({'type': 'mouseReleased', 'button': 'left', 'clickCount': 1}), tab.session)
             raise
         self._mouse(tab, 'mouseReleased', to_x, to_y, button='left', clickCount=1)
 
