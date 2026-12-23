@@ -109,6 +109,15 @@ def one(A, run, a, machine, work, service, again):
             with app.store.connect() as db:
                 if db.execute("SELECT count(*) FROM graph_nodes WHERE kind='person'").fetchone()[0] < 5:
                     raise SystemExit(f"{machine['machine']}: an empty Graph")
+            if a.kind == 'batched':  # asked by an earlier review, each once a month: with one of these open the app takes the way with lookups
+                old = '2026-11-19T00:00:00+00:00'
+                with app.store.connect() as db:
+                    db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,finished_at,attempts) VALUES('earlier','ok',?,?,?,1)", (old, old, old))
+                for _ in range(20):
+                    if not [ask for ask in ('role_text', 'slipped', 'unnamed_text', 'org_check_text', 'sort_text', 'fit_text') if getattr(app.store, ask)('earlier')]:
+                        break
+                    with app.store.connect() as db:
+                        db.execute("UPDATE graph_role_asks SET run_id='earlier-'||run_id WHERE run_id='earlier'")
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
         app.config.update(openclaw_workspace=str(work / 'workspace'), own_loop=a.arm == 'own', own_loop_kinds=['review', 'batch_review'], review_who_next=True, review_notes=a.notes, openclaw_config=str(work / '.openclaw/openclaw.json'), engine=a.engine,
                           openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'data/api-token')}, app_dir=str(run.ROOT))
