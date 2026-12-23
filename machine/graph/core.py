@@ -3711,6 +3711,28 @@ def mentions(text, needles):
     return isinstance(text, str) and any(re.search(r'(?<![\w@.])' + re.escape(n) + r'(?![\w@])', text, re.IGNORECASE) for n in needles)
 
 
+PERSON_READ = 2000  # messages judged at a time: a whole store at once took a large Machine's memory
+
+
+def _messages_of(db, owner, gone, after=0):
+    """({message id: its account} of the messages that go with someone deleted, the last id read), those after `after`,
+    a few at a time."""
+    found = {}
+    while _table(db, 'events'):
+        rows = db.execute('SELECT id,kind,metadata,account_id FROM events WHERE id>? ORDER BY id LIMIT ?', (after, PERSON_READ)).fetchall()
+        if not rows:
+            break
+        for e in rows:
+            try:
+                m = json.loads(e['metadata'])
+            except (TypeError, ValueError):
+                continue
+            if isinstance(m, dict) and from_forgotten(e['kind'], m, owner, gone):
+                found[e['id']] = e['account_id']
+        after = rows[-1]['id']
+    return found, after
+
+
 def delete_person(db, node_id, config, now):
     """Deletes a person permanently: their graph rows, links, aliases and addresses, looked-up details and photo link,
     relationship scores, the messages they sent or that were only between them and the owner, the notes learned about
@@ -3732,20 +3754,15 @@ def delete_person(db, node_id, config, now):
     names |= {r[0] for r in db.execute('SELECT name FROM identity_names WHERE name IS NOT NULL AND identifier IN (%s)' % ','.join('?' * len(ids)), ids)}
     full = {n for n in names if n and plain_name(n)}
     needles = sorted(full | set(emails))
-    forgotten_people.remember(db, set(ids).union(*map(name_keys, names)), now)
-    gone = forgotten(db)
+    keys = set(ids).union(*map(name_keys, names))
     owner = Owner(config or {}, db)
-    # Messages they sent, or only between them and the owner.
-    dropped, origins = [], {}
-    if _table(db, 'events'):
-        for e in db.execute('SELECT id,kind,metadata,account_id FROM events').fetchall():
-            try:
-                m = json.loads(e['metadata'])
-            except (TypeError, ValueError):
-                continue
-            if isinstance(m, dict) and from_forgotten(e['kind'], m, owner, gone):
-                dropped.append(e['id'])
-                origins[e['id']] = e['account_id']
+    # Messages they sent, or only between them and the owner. Every message is opened for that, a minute's work on a
+    # large store: before the first write, so nobody else waits for the database, then what came in meanwhile.
+    origins, last = _messages_of(db, owner, forgotten(db, keys))
+    forgotten_people.remember(db, keys, now)
+    gone = forgotten(db)
+    origins.update(_messages_of(db, owner, gone, last)[0])
+    dropped = list(origins)
     found = experience.messages(db, dropped)  # what ties kept run detail to their messages, read before they go
     if dropped and _table(db, 'events'):  # which were private, before their thread's marks go with them (the knowledge export)
         from machine.knowledge import core as knowledge
