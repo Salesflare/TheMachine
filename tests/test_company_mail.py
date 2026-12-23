@@ -1,15 +1,18 @@
 """A team brief's line on a to-do: the mail with its company is kept and brought up to date (machine/fleet/company_mail.py)
 with the same answer as reading every mail, and the to-do list never waits for the line's Details. Made-up mail."""
+import contextlib
 import datetime as dt
 import random
+import re
 import unittest
 from unittest import mock
 
-from test_fleet import NOW  # noqa: I001 - first: it puts the repository on the path
+from test_fleet import NOW, mail  # noqa: I001 - first: it puts the repository on the path
 import test_fleet_brief_todos as fixture
 from machine import stamps
 from machine.app.status import StatusApp
 from machine.fleet import brief_todos, company_mail
+from machine.shared_graph import core as shared_graph
 
 # what company_mail replaced, word for word
 NEWEST = ("SELECT id FROM events WHERE kind='gmail.message' AND deleted=0 AND account_id IN ({marks}) "
@@ -22,7 +25,6 @@ class CompanyMail(unittest.TestCase):
     def setUp(self):
         fixture.BriefTodos.setUp(self)
         with self.store.connect() as db:
-            from machine.shared_graph import core as shared_graph
             shared_graph.ensure(db)
         company_mail._KEPT.clear()
         self.rnd, self.n = random.Random(3), 0
@@ -121,6 +123,41 @@ class LinesBehindTheList(unittest.TestCase):
         after = self.shown()
         self.assertNotEqual(after, before)
         self.assertEqual(after, self.shown(kept=False))
+
+    def test_a_build_without_changes_never_reads_all_work_mail_again(self):
+        self.tell(fixture.PAT)
+        read, plain = [], self.fleet.connect
+
+        @contextlib.contextmanager
+        def traced():
+            with plain() as db:
+                db.set_trace_callback(read.append)
+                try:
+                    yield db
+                finally:
+                    db.set_trace_callback(None)
+
+        def whole():  # the statements that look for a company in the mail from its start
+            found = [q for q in read if "'$.from'" in q and 'FROM events' in q and not re.search(r'id>[1-9]', q)]
+            read.clear()
+            return len(found)
+
+        def build():  # the list, then what follows behind it
+            with traced() as db:
+                rows = [dict(r) for r in db.execute("SELECT * FROM suggestions WHERE status='pending' ORDER BY id")]
+                self.fleet.annotate_brief(db, rows, True)
+            self.fleet.brief_shown_again()
+            self.assertTrue([r for r in rows if r.get('fleet_brief')])
+        company_mail._KEPT.clear()
+        with mock.patch.object(self.fleet, 'connect', traced):
+            build()
+            self.assertGreater(whole(), 0)  # the first one has to
+            build()
+            self.assertEqual(whole(), 0)
+            self.store.commit_page('work', {}, [mail('work', 0, 'Ada <ada@globex.example>', 'owner@acme.example')])
+            build()  # a new mail from that very company: only the new one is read
+            self.assertEqual(whole(), 0)
+        self.assertEqual(self.shown(), self.shown(kept=False))
 
     def test_a_new_line_or_one_in_other_words_is_never_an_older_one(self):
         self.tell({'unanswered': [fixture.GLOBEX]})
