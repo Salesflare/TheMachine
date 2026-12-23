@@ -2,6 +2,7 @@
 layer; stacking a greeting over an idle loop once showed two robots' arms at the same time when the face replayed
 the greeting. Every robot image the face names exists."""
 from pathlib import Path
+import math
 import re
 import xml.etree.ElementTree as ET
 import unittest
@@ -49,24 +50,43 @@ class WatchFaceTest(unittest.TestCase):
             choices = [a for c in branch.iter('Condition') for a in c if a.tag != 'Expressions' and a.find('Condition') is None]
             lit = [a for a in choices if a.find('PartAnimatedImage') is not None]
             self.assertEqual([len(list(a.iter('PartAnimatedImage'))) for a in lit], [1] * clips)
-            self.assertEqual(clips, 20 if mood == 'needsYou' else 3)
+            self.assertEqual(clips, 11 if mood == 'needsYou' else 3)
 
     def poses(self, group):
-        """What the group draws in each answer: {(occasion, pose): [pictures]}."""
-        found = {}
-        for c in group.iter('Condition'):
-            for a in c:
-                if a.tag != 'Expressions' and a.find('Condition') is None:
-                    outer = next((o.get('expression', 'any day') for o in group.iter() if o.tag in ('Compare', 'Default') and o is not a and any(x is a for x in o.iter())), '')
-                    found[outer, a.get('expression', 'last')] = [i.get('resource') for i in a.iter() if i.tag in ('Image', 'AnimatedImage')]
-        return found
+        """What the group draws in each answer: {pose: [pictures]}."""
+        return {a.get('expression', 'wave'): [i.get('resource') for i in a.iter() if i.tag in ('Image', 'AnimatedImage')]
+                for c in group.iter('Condition') for a in c if a.tag != 'Expressions'}
+
+    def pose_at(self, month, day, hour, minute, weekday):
+        """The pose the face picks then, by its own expressions, read as Python."""
+        now = {'MONTH': month, 'DAY': day, 'HOUR_0_23': hour, 'MINUTE': minute, 'DAY_OF_WEEK': weekday}
+        def value(e):
+            e = e.strip()
+            depth, mark = 0, None
+            for i, ch in enumerate(e):  # a ? b : c, the outermost one
+                depth += (ch == '(') - (ch == ')')
+                if ch == '?' and not depth and mark is None:
+                    mark = i
+                elif ch == ':' and not depth and mark is not None:
+                    return value(e[mark + 1:i]) if value(e[:mark]) else value(e[i + 1:])
+            if e.startswith('(') and '?' in e:
+                depth = 0
+                for i, ch in enumerate(e):
+                    depth += (ch == '(') - (ch == ')')
+                    if not depth:
+                        return eval(f'{value(e[1:i])!r} {e[i + 1:]}')  # noqa: S307 our own file
+            return eval(re.sub(r'\[(\w+)\]', lambda m: str(now[m[1]]), e).replace('&&', ' and ').replace('||', ' or '), {'floor': math.floor})
+        group = next(g for g in ET.fromstring(self.xml).iter('Group') if g.get('name') == 'needs_you')
+        hits = [e.get('name') for e in next(group.iter('Expressions')) if value(e.text)]
+        self.assertLessEqual(len(hits), 1)
+        return hits[0] if hits else 'wave'
 
     def test_always_on_keeps_the_pose_of_the_lit_robot(self):
         """At a look he stands exactly as he stood in always-on, and before any data came he does too."""
         scene = ET.fromstring(self.xml).find('Scene')
         named = {g.get('name'): self.poses(g) for g in scene.iter('Group')}
         lit = named['needs_you']
-        self.assertEqual(len(lit), 20)
+        self.assertEqual(len(lit), 11)
         for group, base in (('ambient_calm', lit), ('lit_no_data', lit), ('ambient_no_data', lit), ('ambient_calm_working', named['needs_you_working'])):
             kind = 'rest' if group == 'lit_no_data' else 'ambient'
             self.assertEqual(named[group], {k: [v[0].replace('rest', kind)] for k, v in base.items()}, group)
@@ -168,17 +188,21 @@ class WatchFaceTest(unittest.TestCase):
 
     def test_each_occasion_has_its_own_poses(self):
         """Another pose every ten minutes, out of the occasion's own, and every one of them gets its turn."""
-        scene = ET.fromstring(self.xml).find('Scene')
-        clips = {}
-        for (occasion, _), (_, clip) in self.poses(next(g for g in scene.iter('Group') if g.get('name') == 'needs_you')).items():
-            clips.setdefault(occasion, []).append(clip[6:])
-        self.assertEqual(clips, {'newYear': ['party', 'wave', 'music'], 'christmas': ['santa', 'coffee', 'music', 'read'],
-                                 'lateEvening': ['yawn', 'read', 'stretch'], 'morning': ['coffee', 'stretch', 'read'],
-                                 'weekend': ['plant', 'music', 'butterfly'], 'any day': ['wave', 'read', 'wiggle', 'coffee']})
-        for number, of, answer in re.findall(r'<Expression name="pose(\d)">floor\(\(\[HOUR_0_23\] \* 60 \+ \[MINUTE\]\) / 10\) % (\d) == (\d)</Expression>', self.xml):
-            self.assertEqual(number, answer)
-            self.assertLess(int(answer), int(of) - 1)
-        self.assertEqual(self.xml.count('<Expression name="pose'), len(re.findall(r'\) / 10\) % \d == \d</Expression>', self.xml)))
+        at = lambda *when: [self.pose_at(*when[:2], when[2], m, when[3]) for m in (0, 9, 10, 20, 30)]
+        self.assertEqual(at(1, 6, 14, 4), ['wave', 'wave', 'read', 'wiggle', 'coffee'])  # any day
+        self.assertEqual(at(1, 6, 8, 4), ['coffee', 'coffee', 'stretch', 'read', 'coffee'])  # morning
+        self.assertEqual(at(1, 6, 23, 4), ['yawn', 'yawn', 'read', 'stretch', 'yawn'])  # late evening
+        self.assertEqual(at(1, 9, 14, 7), ['plant', 'plant', 'music', 'butterfly', 'plant'])  # weekend
+        self.assertEqual(at(12, 23, 8, 4), ['santa', 'santa', 'coffee', 'music', 'read'])  # Christmas comes before the morning
+        self.assertEqual(at(12, 31, 23, 5), ['party', 'party', 'wave', 'music', 'party'])  # and New Year before the late evening
+        self.assertEqual(at(1, 1, 2, 6)[0], 'party')
+
+    def test_each_clip_is_named_once(self):
+        """The runtime keeps what it has shown for each place that names a clip: with a pose under every occasion it belonged to,
+        the face's memory grew with the day."""
+        clips = re.findall(r'<AnimatedImage resource="(\w+)"', self.xml)
+        self.assertEqual(sorted(clips), sorted(set(clips)))
+        self.assertEqual(len(clips), 16)
 
     def test_always_on_without_any_data_still_has_a_robot(self):
         """Before the app's first answer the slot draws nothing: a still behind it shows, and each mood's own covers it."""
