@@ -366,6 +366,11 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   a result, with its retry (`machine/app/handled_check.py`, `held_release`). Under OpenClaw's Code Mode a call that runs
   long makes the model ask `wait` again and again, each a turn that resends the session, and a run that gave up lost
   its save.
+  A run that ended its turn and only waits for Slack (its save held, or reads it carries on after) uses no AI
+  (`preparation_state.RESTING`): the Gateway isn't asked about it, it takes none of `preparation_concurrency`, a restart
+  needn't wait for it, and the owner's own work never moves it aside. A held save goes back to a run at most once per
+  to-do since the owner's last word, whatever other waits came between. When a held save never landed (a newer run took
+  over, or it was refused), the next run is told so, since the session still says that save goes out by itself.
 - **A lean turn.** Every Machine run, a Do it and the to-do's chat included, gets OpenClaw's smaller prompt (the one
   for sub-agents) and none of the workspace's own files (`AGENTS.md`, `SOUL.md`, `IDENTITY.md`); the plugin adds
   `USER.md` and the instructions it needs (`PREPARATION.md` for a Do it). Your rules on how drafts come out belong in

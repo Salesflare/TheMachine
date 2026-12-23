@@ -105,11 +105,6 @@ def talk_audio_summary(raw):
     return out
 
 
-def quiet_counts(raw):
-    """A GPT-Live conversation's quieting for one log line: these numbers only, whatever else the page sends."""
-    return ' '.join(f'{k}={raw[k]}' for k in ('dips', 'dip_ms', 'stopped', 'silences', 'silent_ms') if type(raw.get(k)) is int and 0 <= raw[k] < 1e8)
-
-
 class TalkApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {**dict.fromkeys(TALK_ACTIONS, 'talk_actions_action')}
@@ -184,14 +179,14 @@ class TalkApp:
                 body = self.meeting_practice_body(sid)
                 if not body:
                     raise OwnerError('This meeting can’t be practiced now.')
-                started = self.talk.start(sid, env, voice, spoken, practice=True)
+                started = self.talk.start(sid, env, voice, spoken, practice=True, client=args.get('client'))
                 return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'noise': talk_live.NOISE,
                         'transcription': talk_live.transcription(spoken), 'limit': talk_live.LIMIT_SECONDS, 'tools': [],
                         'instructions': meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)}
             surface = str(args.get('surface') or '')
             if args.get('old') is not True and surface != 'wear' and gpt_live.ready(self.config):
-                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True)
-            started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True)
+                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'))
+            started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'))
             LOG.info('talk live start via=%s main=%s', started.get('via'), main)
             view = self.talk_view()
             return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'per_use': started.get('via') == 'key',
@@ -213,18 +208,17 @@ class TalkApp:
             return self.talk.focus(args.get('id'), sid)
         if name == 'talk_offer':
             return self.talk.offer(args.get('id'), args.get('sdp'), env)
+        if name == 'talk_alive':
+            return self.talk.alive(args.get('id'))
         if name == 'talk_end':
             if isinstance(args.get('audio'), dict):
                 # The watch Talk's audio summary from the phone (sample rates, packet timing, buffer fill, underruns):
                 # numbers under short names only, one line, so a crackle report can be read from the log
                 LOG.info('talk wear audio %s', json.dumps(talk_audio_summary(args['audio']), separators=(',', ':'), sort_keys=True))
-            if isinstance(args.get('quiet'), dict):
-                # GPT-Live: how often the page turned the voice down and silenced it, and for how long (gptHear)
-                LOG.info('talk live quiet %s', quiet_counts(args['quiet']))
             return self.talk.end(args.get('id'), env)
         if name == 'talk_line':
             with self.store.connect() as db:
-                return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'))
+                return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'))
         if name == 'talk_ask_send':
             return self.talk_said(args.get('id'), self.talk_ask_send(args))
         if name == 'talk_send':
@@ -249,14 +243,14 @@ class TalkApp:
                 out['items'] = talk_live.pick_view(self.talk_cleanup(talk_live.subject(found)), picks)
         return {'output': out}
 
-    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace):
+    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client):
         """A conversation on GPT-Live (gpt_live.py): what the page needs of it. The voice's instructions and tools stay here,
         in the session this service makes when the page's offer comes (talk_offer)."""
         main = sid is None
         with self.store.connect() as db:
             voice = voice_input.live_voice(db, language)
         session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, talk_live.MAIN_TOOLS if main else talk_live.TOOLS)
-        started = self.talk.start(sid, env, voice, spoken, replace=replace, held=gpt_live.Direct(self.config, session))
+        started = self.talk.start(sid, env, voice, spoken, replace=replace, client=client, held=gpt_live.Direct(self.config, session))
         LOG.info('talk live start via=live main=%s', main)
         return {**started, 'gpt': True, 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
                 'limit': talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,

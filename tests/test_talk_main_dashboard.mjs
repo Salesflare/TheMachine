@@ -266,7 +266,7 @@ try{
   assert.deepEqual((({suggestion_id,title})=>({suggestion_id,title}))(actions.filter(a=>a.action==='card_rename').at(-1).args),{suggestion_id:A,title:'Reply to Lotte about the paint'});
   // A dismissed one the page hasn't loaded: it opens, and Reopen goes the Done / dismissed list's way
   const gone=await call('t9','open_todo',{id:X});assert.equal(gone.state,'dismissed');
-  await page.waitForFunction(()=>[...document.querySelectorAll('#talk-view .talk-mark')].some(x=>x.textContent==='Order the new desk chair'));
+  await page.waitForFunction(()=>document.querySelector('#talk-view .talk-about h3')?.textContent==='Order the new desk chair');
   await call('t10','todo_action',{action:'reopen'});assert.deepEqual([decided().suggestion_id,decided().choice],[X,'reopen']);
   assert.equal(actions.filter(a=>a.action==='confirm_action').length,0,'never a send');
   await call('t11','open_todo',{id:A});
@@ -284,7 +284,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#talk-view .talk-about h3')?.textContent==='Decide on the offsite venue');
   assert.equal(await page.evaluate(()=>location.hash),'#talk');
   assert.equal(actions.filter(a=>a.action==='talk_focus').at(-1).args.suggestion_id,B);
-  assert.equal(await page.locator('#talk-view .talk-mark',{hasText:'Decide on the offsite venue'}).count(),1);
+  assert.equal(await page.locator('#talk-view .talk-mark',{hasText:'Decide on the offsite venue'}).count(),0,'the card has the title, once');
   assert.equal(await page.locator('#talk-view .talk-about [data-smart]').count(),0,'no draft, nothing a yes could send');
 
   // Its own limit, on another page: a warning a minute before 30 minutes, then it ends

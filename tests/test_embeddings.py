@@ -58,6 +58,45 @@ class Embeddings(unittest.TestCase):
         with self.store.connect() as db:
             return {r['event_id']: dict(r) for r in db.execute('SELECT * FROM event_vectors')}
 
+    def test_notes_taken_off_a_meeting_leave_no_vector_nor_do_those_from_before(self):
+        text = 'Ann: the invoice comes first. ' * 200
+        self.store.commit_page('work', {}, [event(s, 'Board', text, kind=k) for s, k in (('n', 'meeting.notes'), ('t', 'meeting.transcript'), ('kept', 'meeting.notes'))])
+        while emb.embed_pending(self.store.connect, SETTINGS):
+            pass
+        emb.passage_pass(self.store.connect, SETTINGS, budget=100)
+        notes, transcript, kept = (self.ids('work', s) for s in ('n', 't', 'kept'))
+
+        def left():
+            with self.store.connect() as db:
+                return [{r[0] for r in db.execute(f'SELECT event_id FROM {table}')} & {notes, transcript, kept} for table in ('event_vectors', 'event_passages')]
+        self.assertEqual(left(), [{notes, transcript, kept}] * 2)
+        with self.store.connect() as db:
+            self.store.save_meeting_notes(db, ('remove', notes))
+        self.assertEqual(left(), [{transcript, kept}] * 2)
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (transcript,))  # as removing one did before
+        machine_main.Store(self.store.path)
+        self.assertEqual(left(), [{kept}] * 2)
+
+    def test_a_message_excluded_for_good_leaves_the_search_in_memory_too(self):
+        from machine.store import core
+        emb.INDEXES.clear(); self.addCleanup(emb.INDEXES.clear)
+        while emb.embed_pending(self.store.connect, SETTINGS):
+            pass
+        search = lambda: {hit[0] for hit in emb.related(self.store.connect, SETTINGS, ['work'], query='invoice', query_floor=-1.0)}
+        with self.store.connect() as db:
+            gone = db.execute('SELECT event_id FROM event_vector_changes ORDER BY seq LIMIT 1').fetchone()[0]  # not the last one read in
+            account, source = db.execute('SELECT account_id,source_id FROM events WHERE id=?', (gone,)).fetchone()
+        search()
+        index, = emb.INDEXES.values()
+        self.assertIn(gone, {key >> emb.SHIFT for key in index.keys})
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            core.exclude_sources(db, account, [source], 'excluded')
+        self.assertNotIn(gone, search())
+        index, = emb.INDEXES.values()
+        self.assertNotIn(gone, {key >> emb.SHIFT for key in index.keys if key >= 0})
+
     def test_preparation_shares_the_budget_across_batches_and_lookups(self):
         clock, timeouts = [0.0], []
 
@@ -150,7 +189,7 @@ class Embeddings(unittest.TestCase):
         @contextlib.contextmanager
         def connect():
             with self.store.connect() as db:
-                db.set_trace_callback(lambda sql: seen.append(sql) if 'FROM event_vectors v' in sql else None)
+                db.set_trace_callback(lambda sql: seen.append(sql) if 'FROM event_vectors v' in sql or 'w CROSS JOIN event_vectors v' in sql else None)
                 yield db
                 db.set_trace_callback(None)
         emb.related(connect, SETTINGS, ['work', 'home'], [self.ids('work', '1')])
@@ -166,13 +205,14 @@ class Embeddings(unittest.TestCase):
         with self.store.connect() as db:
             plan = ' | '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql))
         self.assertRegex(plan, r'^SCAN v \| SEARCH e USING INTEGER PRIMARY KEY')
-        from machine.graph import core as graph  # the graph build's vectors: the same order
+        from machine.graph import core as graph  # the graph build's vectors: only the ones asked for, by id
         seen.clear()
         with connect() as db:
-            graph.load_vectors(db, set())
+            self.assertEqual(set(graph.load_vectors(db, {self.ids('work', '1')})), {self.ids('work', '1')})
         sql, = seen
         with self.store.connect() as db:
-            self.assertRegex(' | '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql)), r'^SCAN v \| SEARCH e USING INTEGER PRIMARY KEY')
+            self.assertRegex(' | '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql)),
+                             r'^SCAN w VIRTUAL TABLE .*SEARCH v USING INTEGER PRIMARY KEY .*SEARCH e USING INTEGER PRIMARY KEY')
 
     def test_related_action_returns_the_events_shape_with_similarity(self):
         self.embed_all()

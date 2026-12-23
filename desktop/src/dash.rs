@@ -4,7 +4,7 @@
 //! app keeps, set each time the dashboard is loaded; a to-do in the box has the same one, in a store of its own (card.rs).
 use crate::machine::Machine;
 use crate::place::Rect;
-use crate::{address, card, files, later, quit, signin, windows, Shared};
+use crate::{address, card, chatgpt, files, later, quit, signin, windows, Shared};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse};
@@ -17,7 +17,7 @@ const USUAL: (f64, f64) = (1280.0, 860.0);
 const ZOOMS: [f64; 13] = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
 
 /// How the dashboard knows where it is: it is the same page, but nothing to install, and downloads say where they landed.
-const SCRIPT: &str = "Object.defineProperty(window,'machineDesktop',{value:Object.freeze({version:1})});";
+const SCRIPT: &str = "Object.defineProperty(window,'machineDesktop',{value:Object.freeze({version:1,signIn:true})});";
 
 /// WebKit's own speech recognition on a Mac ends a program that has no permission of its own for it, and WebView2's hears
 /// nothing. The Machine hears what is dictated itself.
@@ -217,6 +217,7 @@ fn open_link(app: &AppHandle, url: &Url) {
     } else if own(&machine, url) && url.scheme() != "blob" {
         open_file(app, url);
     } else {
+        chatgpt::leaves(app, url);
         card::web(app, url);
     }
 }
@@ -289,7 +290,10 @@ fn navigation(app: &AppHandle, url: &Url) -> bool {
         Goes::Out if !there && url.scheme() != "mailto" => View::SignedOut, // a sign-in of its own, in front of it
         Goes::Out => {
             let url = url.clone();
-            later(app, move |app| card::web(app, &url));
+            later(app, move |app| {
+                chatgpt::leaves(app, &url);
+                card::web(app, &url);
+            });
             return false;
         }
         Goes::SignedOut => View::SignedOut,
@@ -538,6 +542,15 @@ pub fn forget(app: &AppHandle) {
         if let Some(any) = app.get_webview_window("robot") {
             let _ = any.clear_all_browsing_data(); // the windows have one store
         }
+    }
+}
+
+/// What OpenAI's page came back with (chatgpt.rs), to the dashboard that started that sign-in, and the window in front again.
+pub fn chatgpt(app: &AppHandle, query: &str) {
+    let there = matches!(app.state::<Shared>().dash.lock().unwrap().at, At::Machine(_, true));
+    if let (Some(window), true) = (window(app), there) {
+        let _ = window.eval(format!("dispatchEvent(new CustomEvent('machinesignin',{{detail:{}}}))", serde_json::json!(query)));
+        windows::front(&window);
     }
 }
 

@@ -7,7 +7,8 @@ running healthy, or the one from before back with its databases and config. Neve
 owner runs the same command; what the agent does there, it does itself (pause, PAUSED).
 
 - update: a run an earlier update left open is closed first (leftovers). OpenClaw's running work gets DRAIN seconds to
-  finish; then the app and OpenClaw's node host stop until the end (pause: the node host holds OpenClaw's state
+  finish (with keep_chats, as the hosting agent asks, what runs longer refuses the update and is never ended); then
+  the app and OpenClaw's node host stop until the end (pause: the node host holds OpenClaw's state
   database, and the app starts new turns), and what still runs is ended the way OpenClaw ends it from its own chat
   (`sessions.abort`, drain). Then a copy of OpenClaw's databases and config (KEPT), then `openclaw update --channel
   stable --tag <version>` in the memory scope the agent passes, with time for the data it has (budget). An OpenClaw
@@ -44,7 +45,7 @@ until `openclaw update repair`. A repair that does not close it is a failure, to
 OpenClaw data (2026-12-18) OpenClaw's own copy alone took 35 minutes, and its Gateway then took its full stop budget
 to drain: a fixed limit cut that update off, so the limit grows with the data (budget).
 
-Reads a JSON payload on stdin ({have, want, bridge, scope, drain, keep_days}); its last output line is the result as
+Reads a JSON payload on stdin ({have, want, bridge, scope, drain, keep_chats, keep_days}); its last output line is the result as
 JSON, or {"error": why}."""
 from __future__ import annotations
 
@@ -207,11 +208,20 @@ def active_sessions():
     return [s['key'] for s in sessions if isinstance(s, dict) and isinstance(s.get('key'), str) and s.get('hasActiveRun') is not False]
 
 
-def drain(wait, pause_first):
+def none_running():
+    """Refused, nothing changed, while OpenClaw works on something or can't say (keep_chats: nobody's chat is ended)."""
+    busy = active_sessions()
+    if busy is None or busy:
+        unsaid = ' (it could not say on what)' if busy is None else ''
+        raise Refused(f'OpenClaw is still working{unsaid}. Nothing changed; it stays on the version it runs until a quieter moment.')
+
+
+def drain(wait, pause_first, keep_chats=False):
     """OpenClaw's running work given `wait` seconds to finish, then the app and node host paused (pause_first), then
     what still runs ended the way OpenClaw's own Stop ends it (`sessions.abort` with its queue cleared): the update's
     own drain then has nothing left to wait for. A Gateway that does not answer is left to that drain, which OpenClaw
-    bounds by the service's stop budget. Returns the sessions it ended."""
+    bounds by the service's stop budget. With `keep_chats` none is ended: what still runs
+    refuses the update (none_running), before the app stops and again after. Returns the sessions it ended."""
     deadline = time.monotonic() + max(0, wait)
     busy = active_sessions()
     if busy:
@@ -219,6 +229,11 @@ def drain(wait, pause_first):
     while busy and time.monotonic() < deadline:
         time.sleep(min(15, max(1, deadline - time.monotonic())))
         busy = active_sessions()
+    if keep_chats:
+        none_running()
+        pause_first()
+        none_running()  # one started while the app stopped
+        return []
     pause_first()
     ended = []
     for key in active_sessions() or ():
@@ -743,10 +758,13 @@ def update(payload):
     leftovers()  # an earlier run left open refuses this one
     if have and not newer(want, have):
         return {'openclaw': have, 'updated': False}
-    drain(int(payload.get('drain', DRAIN)), pause)  # the app stays stopped from here to the end (main: resume)
+    keep_chats = bool(payload.get('keep_chats'))
+    drain(int(payload.get('drain', DRAIN)), pause, keep_chats)  # the app stays stopped from here to the end (main: resume)
     data = data_size()
     with_copy = bool(have) and keep(have, budget=max(1200, int(120 * data / 1e9))) is not None
     say('Kept a copy of OpenClaw\'s data' if with_copy else 'No OpenClaw to keep a copy of')
+    if keep_chats:
+        none_running()  # one started during the copy: the Gateway ran all along
     journal(action='update', have=have, want=want, step='update')
     # A model set meanwhile stops it unchanged ("Config changed during"): it stays, and the next window tries again.
     # Its own time grows with the data; past it, the Gateway's stop budget for its drain and ten minutes to wrap up.

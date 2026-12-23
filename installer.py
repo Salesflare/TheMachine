@@ -51,7 +51,8 @@ import message_seal
 import models
 import onboarding
 from machine.engine import release as engine_release
-from machine.setup import openclaw_pin
+from machine.setup import nightly, openclaw_pin
+from machine.setup.nightly import health
 import service
 from machine.setup import steps as setup_steps
 from machine import bridge_wait, claude_signin, services, update_watch
@@ -225,6 +226,8 @@ def check_prerequisites():
         say(f'  FAIL  need Node.js {NODE_REQUIREMENT}; install a supported version and rerun'
             + ('' if not MACOS else ' (Homebrew: brew install node@24, then put it on your PATH as brew says)'))
     facts['node'] = node
+    if ok:  # what can still be missing for an update is OpenClaw
+        nightly.at('openclaw')
 
     openclaw = resolve_tool(shutil.which('openclaw'))
     want = required_openclaw()
@@ -1720,14 +1723,14 @@ def work_running():
 def bridge_loaded(openclaw):
     """After a Gateway (re)start: (its health or None, whether it loaded the bridge, its error for the bridge or ''),
     waiting up to ASSISTANT_GATEWAY_WAIT seconds for it (a first start on 4 GB takes a minute or more)."""
-    deadline = time.time() + float(os.environ.get('ASSISTANT_GATEWAY_WAIT', 300))
+    deadline = time.monotonic() + float(os.environ.get('ASSISTANT_GATEWAY_WAIT', 300))
     while True:
         live = gateway_health(openclaw)
         plugins = (live or {}).get('plugins') or {}
         if PLUGIN_ID in (plugins.get('loaded') or []):
             return live, True, ''
         errors = [e.get('error') for e in plugins.get('errors') or [] if isinstance(e, dict) and e.get('id') == PLUGIN_ID]
-        if errors or time.time() >= deadline:
+        if errors or time.monotonic() >= deadline:
             return live, False, str(errors[0])[:300] if errors else ''
         time.sleep(5)
 
@@ -2138,24 +2141,12 @@ def load_in_gateway(openclaw, reload_error='', restart=True, recovery=False):
     return False
 
 
-def health(config, timeout):
-    deadline = time.time() + timeout
-    url = f"http://127.0.0.1:{config.get('port', 8787)}/health"
-    while True:
-        try:
-            with urllib.request.urlopen(url, timeout=3) as response:
-                if json.loads(response.read()).get('ok'):
-                    return True
-        except (OSError, ValueError):
-            pass
-        if time.time() >= deadline:
-            return False
-        time.sleep(1)
-
-
 def start_service(config, facts, paths, start, health_timeout):
     """The service, the nightly update and the rest that runs: (started, healthy, the units that did not restart)."""
+    nightly.at('service')
     started = install_unit(config, facts, paths, start=start)
+    if started:
+        nightly.at('health')
     install_updates(config, facts, paths, start=start)
     install_credentials(config, facts, paths, start=start)
     healthy = started and health(config, health_timeout)
@@ -2400,8 +2391,12 @@ def main(argv=None):
     parser.add_argument('--if-bridge-waits', action='store_true', help='do nothing unless a changed bridge still waits to go into OpenClaw (the nightly update uses this)')
     parser.add_argument('--unattended', action='store_true', help='the nightly update: a changed bridge goes in only on a quiet night, with the Gateway restarted around it')
     parser.add_argument('--from-main', action='store_true', help='first install: this checkout as it is, not the newest signed release')
-    parser.add_argument('--health-timeout', type=float, default=120)
+    parser.add_argument('--health-timeout', type=float, help=f'seconds to wait for the app to answer (default {nightly.HEALTH_WAIT}; the nightly update {nightly.NIGHTLY_HEALTH_WAIT})')
     args = parser.parse_args(argv)
+    unattended = unattended_run(args)
+    if args.health_timeout is None:
+        args.health_timeout = nightly.NIGHTLY_HEALTH_WAIT if unattended else nightly.HEALTH_WAIT
+    nightly.begin(unattended)
     interactive = not args.non_interactive and sys.stdin.isatty()
     paths = Paths()
     if args.if_bridge_waits and not (paths.data / BRIDGE_WAITING).exists():
@@ -2453,6 +2448,7 @@ def main(argv=None):
     if not ok:
         say('\nFix the FAIL items above and rerun ./install.sh')
         return 1
+    nightly.at('config')
     fresh = not paths.config.exists()
     steps = (facts, paths, fresh, not args.no_start, args.skip_plugin)
     ahead = Ahead(prepare, *steps, True) if fresh and interactive else None  # only a first install asks questions
@@ -2471,7 +2467,8 @@ def main(argv=None):
         return 1
     setup_secrets(config, facts, paths)
     install_cli(paths)
-    if not (ahead.result() if ahead else prepare(*steps, unattended=unattended_run(args))):
+    nightly.at('bridge')
+    if not (ahead.result() if ahead else prepare(*steps, unattended=unattended)):
         return 1
     if args.activate:
         config = activate(paths)
@@ -2493,4 +2490,4 @@ def main(argv=None):
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(nightly.ended(main))

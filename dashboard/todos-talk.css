@@ -24,6 +24,9 @@
 .talk-record small{color:var(--muted);overflow-wrap:anywhere}
 .talk-again{display:flex;align-items:center;justify-content:center;gap:14px;min-height:52px}.talk-again .talk-mark{margin:0}
 .talk-foot{flex:none;z-index:5;width:var(--chat-col);margin:0 auto;padding:8px 0 calc(12px + env(safe-area-inset-bottom,0px))}.talk-foot .talk{margin:0}  /* on the wash: the transcript scrolls in its own box above it, nothing passes under it */
+/* Open somewhere else: what it says, then the one thing to do about it (End it and start here) */
+.talk-err:has(.talk-here){flex-wrap:wrap;padding:12px 14px}.talk-err:has(.talk-here) .grow{flex:1 0 13em}
+.talk-err .talk-here{flex:none;width:auto;min-height:36px;margin:0;padding:4px 16px;border-radius:999px;font-size:.88rem;line-height:1.2;white-space:nowrap}
 /* Talk (the main conversation) outside a to-do's chat: the same bar, floating at the bottom of the page */
 #talk-dock{position:fixed;z-index:60;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100vw - 32px));margin:0;transform:translateX(-50%)}
 #talk-dock .talk-bar{box-shadow:0 6px 24px rgba(0,0,0,.14)}

@@ -443,7 +443,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-reco
  if(b.dataset.reconnect==='ticktick'&&(state.connectors||[]).filter(c=>c.service==='ticktick').length===1){await lazyPart('connlink');if(await ticktickAgain(b.dataset.account))return}
  b.disabled=true;connectRun=null;if(await connectStart(b.dataset.reconnect,b.dataset.account)){showHealthPane('add');$('nav button[data-tab="health"]')?.click();viewTop($('#connect-add'))}b.disabled=false});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-disconnect]');if(!b||!confirm(`Disconnect ${b.dataset.name}? It stops syncing. What it already brought in stays.`))return;
- b.disabled=true;try{const r=await connectPost('connect_remove',{account:b.dataset.disconnect});if(r.restarting)restartSoon();toast(r.live?'Disconnected.':r.restarting?'Disconnected. Restarting…':'Disconnected. Restart the service to stop syncing it.');connectList=null;setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
+ b.disabled=true;if('hosted' in b.dataset)return hostedDisconnect(b);try{const r=await connectPost('connect_remove',{account:b.dataset.disconnect});if(r.restarting)restartSoon();toast(r.live?'Disconnected.':r.restarting?'Disconnected. Restarting…':'Disconnected. Restart the service to stop syncing it.');connectList=null;setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
+// A sign-in the control plane brokers: it ends it and has this Machine remove the account, a minute or two later (the
+// card says Disconnecting… meanwhile, then goes; after 5 minutes it offers Disconnect again)
+const disconnecting=new Map();
+async function hostedDisconnect(b){const id=b.dataset.disconnect;
+ try{await request('/_machine/disconnect',{method:'POST',body:new URLSearchParams({account:id})});disconnecting.set(id,Date.now()+5*60000);
+  toast('Disconnecting. This takes a minute or two.');connectList=null;b.textContent=t('Disconnecting…');for(const wait of [20000,60000,120000])setTimeout(refresh,wait)}
+ catch(err){errCaught(err);toast(err.message==='unknown'?'Your account doesn’t know this connection yet. Try again in a few minutes.':err.message,true);b.disabled=false}}
 function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.question;if(!r)return;
  const head=html`<div class="connect-run"><h3>${r.state==='done'?'✓ ':''}${r.label||''}</h3><ul class="connect-lines">${(r.lines||[]).map(l=>html`<li>${linkify(l)}</li>`)}</ul>`;
  let body='';
@@ -568,9 +575,9 @@ document.addEventListener('change',async e=>{const s=e.target.closest('select[da
 function connActions(c){
  // shared_connectors.py: no token, no Disconnect here
  if(c.shared_by)return html`<p class="note">${t('Shared by {}. Its admins manage it.',c.shared_by)}</p>`;
- // Disconnect: the account page when it holds the grant
- const disconnect=html`<button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${connTitle(c)}">Disconnect</button>`;
- if(c.hosted_signin&&state.manage_url)return html`<div class="actions conn-actions">${c.switch_signin?'':hostedReconnect(c,reconnectLabel(c),'ghost')}${c.account_page?html`<a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Disconnect ↗</a>`:disconnect}</div>`;
+ // Disconnect: the control plane's when it holds the grant (disconnect_here), or the account page for a shared sign-in
+ const leaving=disconnecting.get(c.id)>Date.now(),disconnect=html`<button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${connTitle(c)}"${c.disconnect_here?html` data-hosted`:''}${leaving?html` disabled`:''}>${leaving?'Disconnecting…':'Disconnect'}</button>`;
+ if(c.hosted_signin&&state.manage_url)return html`<div class="actions conn-actions">${c.switch_signin?'':hostedReconnect(c,reconnectLabel(c),'ghost')}${c.account_page&&!c.disconnect_here?html`<a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Disconnect ↗</a>`:disconnect}</div>`;
  if(c.account_page)return html`<div class="actions conn-actions"><a class="btn-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">Reconnect or disconnect ↗</a></div>`;
  return html`${c.shared_with?html`<p class="note">Shared with ${c.shared_with}.</p>`:''}${c.connect_name?html`<div class="actions conn-actions">${c.switch_signin?'':reconnectButton(c,'Reconnect','ghost')}${disconnect}${c.transport==='extension'&&lazyIn('browser')?browserForget():''}</div>`:''}`}
 // Salesflare (assistant.py salesflare_progress): what it reads, the round of accounts it is on, Stop or Start, Restart

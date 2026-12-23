@@ -33,7 +33,7 @@ import unittest
 import dashboard_parts
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__'}
+SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'target'}  # target: what Rust builds, and on CI Rust itself (tests/engine_program.py)
 
 
 def python_files(tests=True):
@@ -690,7 +690,7 @@ def py_budget_problems(sizes, over=None, budget=None, slack=PY_RATCHET_SLACK):
 
 
 def shipped_sizes():
-    skip = {'.git', 'node_modules', 'tests', '__pycache__'}
+    skip = {'.git', 'node_modules', 'tests', '__pycache__', 'target'}
     return {str(path.relative_to(ROOT)): path.stat().st_size for path in ROOT.rglob('*')
             if path.suffix in {'.html', '.css', '.js', '.mjs'} and path.is_file() and not skip & set(path.relative_to(ROOT).parts)}
 
