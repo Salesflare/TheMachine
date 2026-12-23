@@ -69,6 +69,12 @@ class ResultFiles(unittest.TestCase):
         self.assertEqual(len(wrong('[Plan](memory/assistant/gone.md) and again memory/assistant/gone.md')), 1)
         self.assertIn('memory/assistant/gone.md does not exist', wrong('[Plan](memory/assistant/gone.md)')[0])
         self.assertEqual(wrong('[Plan](memory/assistant/gone.md)', self.dir / 'elsewhere'), [])  # the workspace can't be seen from here
+        with self.store.connect() as db:  # what the run lists as there (files), linked or not
+            listed = lambda *names: result_files.unwritten(db, self.space, self.sid, ('The schedule is ready to print.',), list(names))  # noqa: E731
+            self.assertEqual(listed('memory/assistant/plan.md', str(self.space / 'memory/assistant/plan.md'), 'https://docs.example/d/1', '', None), [])
+            self.assertEqual(len(listed('schedule.pdf', 'schedule.pdf', str(self.dir / 'gone.pdf'))), 2)
+            for odd in (None, 'plan.md', {'a': 1}, [1]):
+                self.assertEqual(result_files.unwritten(db, self.space, self.sid, ('Done.',), odd), [])
         self.link('plan.md'); self.keep(); (self.space / 'memory/assistant/plan.md').unlink()
         self.assertEqual(wrong('[Plan](memory/assistant/plan.md)'), [])  # it was there: its kept version is served
 

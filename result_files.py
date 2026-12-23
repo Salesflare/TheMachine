@@ -109,14 +109,18 @@ def links(texts):
     return found[:FILES_PER_TODO]
 
 
-def unwritten(db, workspace, suggestion_id, texts):
-    """What is wrong with a save that links result files nobody wrote, a line each: the to-do would offer a file that isn't
-    there. Not for a file that was there before (its kept version is served), nor when the workspace can't be seen from here."""
+def unwritten(db, workspace, suggestion_id, texts, named=None):
+    """What is wrong with a save about files nobody wrote, a line each: those its texts link, and those the run itself lists
+    as there (`named`, prepare's files: only the run knows that its words speak of a file). The to-do would offer a file that
+    isn't there. Not for a linked file that was there before (its kept version is served), nor when the workspace can't be
+    seen from here."""
     if not Path(workspace).is_dir():
         return []
-    named = dict.fromkeys(unquote(re.split('[#?`*]', path)[0]) for path in links(texts))  # without what a link or Markdown adds
-    return [f"{path} does not exist: write it first, or leave it out and don't say you made it"
-            for path in named if missing(workspace, path) and not has(db, suggestion_id, path)]
+    linked = list(dict.fromkeys(unquote(re.split('[#?`*]', path)[0]) for path in links(texts)))  # without what a link or Markdown adds
+    listed = [p.strip() for p in named if isinstance(p, str) and p.strip() and '://' not in p][:FILES_PER_TODO] if isinstance(named, list) else []
+    gone = [p for p in linked if missing(workspace, p) and not has(db, suggestion_id, p)]
+    gone += [p for p in dict.fromkeys(listed) if p not in linked and not (Path(workspace) / Path(p).expanduser()).is_file()]
+    return [f"{path} does not exist: write it first, or leave it out and don't say you made it" for path in gone]
 
 
 def _file(workspace, path):
