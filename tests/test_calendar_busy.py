@@ -271,7 +271,7 @@ class Sources(Pinned):
 
     def test_the_line_about_it_in_the_preparations_instructions_stays_short(self):
         config = {'accounts': [{**CAL, 'transport': 'gog'}]}
-        with patch_everywhere(machine_sources_connectors, 'writable_calendars', lambda *_: [{'id': 'cal', 'name': 'Home'}]):
+        with patch_everywhere(machine_sources_connectors, 'writable_calendars', lambda *_, **__: [{'id': 'cal', 'name': 'Home'}]):
             told = machine_sources_connectors.calendar_prompt(config)
         self.assertEqual(told.count(', busy:true if the owner is away or taken'), 1)
 
