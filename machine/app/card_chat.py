@@ -580,6 +580,7 @@ class CardChatApp:
         recipe = recurring.method_item(db, suggestion_id)  # a repeating to-do's way of doing it, saved from here: Edit and Undo
         if recipe:
             owner.append({**recipe, 'at': chat_ms(recipe['at'])})
+        owner.extend({**x, 'at': chat_ms(x['at'])} for x in self.routine_chat_items(db, suggestion_id))  # "repeat this every week": what was saved
         owner.extend({**x, 'at': chat_ms(x['at'])} for x in corrections.chat_items(db, suggestion_id))  # fixed where it came from
         for r in db.execute('SELECT j.id,payload,j.status,source,j.created_at,j.updated_at,approval_id,j.retry_at,basis,'
                             't.status snooze_status,t.account_id snooze_account FROM action_jobs j '

@@ -453,6 +453,8 @@ class CardActionsApp:
         procedure,procedure_note=self.learned_check(args,outcome,early)  # how a site or workflow is done: a skill for later tasks (machine/skills/learned.py)
         if args.get('routine_change') is not None:  # a lasting change to the to-do's routine, from the owner's note: offered, not saved
             with self.store.connect() as db:routine_change=routine_changes.check(db,args['suggestion_id'],args.get('job_id'),args['routine_change'])
+        if (turn or not early) and not args.get('_held'):  # "I'll check this every week" only when that is saved (machine/app/routine_chat.py)
+            self.routine_claim_fix(args,turn['feedback'] if turn else None,(outcome or {}).get('state')=='snoozed')
         done_when=outcomes.clean(args['done_when']) if args.get('done_when') is not None else None  # checked before anything is saved
         done_check=done_checks.clean(args.get('done_check')) if done_when else None  # the page that will show it (done_checks.py)
         checking=False

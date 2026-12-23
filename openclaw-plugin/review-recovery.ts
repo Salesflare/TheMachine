@@ -294,6 +294,19 @@ function journalValue(value:any) {
   return Buffer.byteLength(text,'utf8')<=22000 ? value ?? null : {clipped:true,preview:text.slice(0,5000),full:'retained session transcript'};
 }
 
+// A call that makes a new OpenClaw scheduled job: the cron tool (automations) with add, or its command in a shell. A to-do's
+// run never makes one: what the owner asks to repeat becomes a routine of the app's own. Same rule as
+// machine/engine/tools/openclaw_jobs.py; reading, changing or removing a job someone made is no business of this.
+const JOB_TOOLS = new Set(['cron', 'automations']);
+const JOB_REFUSAL = 'Nothing is scheduled. Not an OpenClaw job: use assistant_signals routines with do: add (when, what, who), so it shows on the Routines page and on this to-do, and its drafts come as a to-do to send. To do this same to-do once more later, save outcome:\'snoozed\' with snooze_until and recheck:true.';
+const jobAdds = (verb: any) => typeof verb === 'string' && ['add', 'create'].includes(verb.toLowerCase());
+function makesJob(name: string, params: any) {
+  if (JOB_TOOLS.has(name)) return jobAdds(params.action);
+  if (!SHELL_TOOLS.has(name)) return false;
+  return commandStages(commandText(params)).some(stage => stage.some((word, i) =>
+    word.split('/').at(-1) === 'openclaw' && JOB_TOOLS.has(stage[i + 1]) && jobAdds(stage[i + 2])));
+}
+
 // undefined = run; {block} = refused, with the reason shown to the agent.
 // Loose on purpose: when the owner asks or confirms, the agent does it. Only reading
 // credentials and rewriting the assistant/Gateway mid-run are refused.
@@ -307,6 +320,7 @@ export function preparationToolPolicy(event: any, ctx: any): undefined | {block:
     if (paths.some(protectedPath)) return {block: 'Preparations do not edit the running assistant or Gateway. For The Machine, fix a git clone under its fix folder and offer a merge (PREPARATION.md); otherwise describe the fix in the result.'};
     return undefined;
   }
+  if (makesJob(name, params)) return {block: JOB_REFUSAL};
   if (!SHELL_TOOLS.has(name)) return undefined;
   const text = commandText(params), cwd = absolute(params.cwd || params.workdir || WORKSPACE);
   // A job's work folder named in the command is not a credential folder (jobWorkPath); every other mention still is.

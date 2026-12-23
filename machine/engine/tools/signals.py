@@ -12,7 +12,7 @@ import run_stamp
 from machine.engine.tools import policy
 
 NAME = policy.SIGNALS
-ACTIONS = (*policy.ACTIONS, policy.SHOP)
+ACTIONS = (*policy.ACTIONS, policy.SHOP, policy.ROUTINES)
 READS = ('status', 'events', 'preparation_history', 'correction_sources', policy.SHOP)
 # Lookups that change nothing: those asked for in one answer run side by side (runner.py); anything else in its turn
 TOGETHER = frozenset((*READS, 'related', 'read_around', 'filter_messages'))
@@ -72,7 +72,7 @@ def host_args(kind, action, args, job, session):
         if not todo:
             raise ValueError(UNSEEN)
         args['job_id'] = job
-    if action in ('events', 'related', 'read_around', 'filter_messages', 'graph', 'status', policy.SHOP):
+    if action in ('events', 'related', 'read_around', 'filter_messages', 'graph', 'status', policy.SHOP, policy.ROUTINES):
         if todo:
             args['_prep_run'] = job
         if kind == 'routine':

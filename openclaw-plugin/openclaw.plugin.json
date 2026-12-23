@@ -22,6 +22,7 @@
       "assistant_memory",
       "assistant_remember",
       "assistant_forget",
+      "assistant_routines",
       "assistant_page_watch",
       "assistant_browser_step"
     ]
@@ -52,6 +53,12 @@
       "sideEffecting": true
     },
     "assistant_forget": {
+      "profiles": [
+        "full"
+      ],
+      "sideEffecting": true
+    },
+    "assistant_routines": {
       "profiles": [
         "full"
       ],
