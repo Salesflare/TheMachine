@@ -288,3 +288,21 @@ Most reviews are one or more calls with everything in the prompt, no lookups. Tw
   too few to say whether that is a pattern, so the hand-over runs once more with six reviews of each mailbox a side, 48, same marks, and the forgotten one counts with it. A pattern is two or more over all 32 of ours.
 - **Not tested by this:** the ChatGPT sign-in. There the app asks OpenAI itself (`machine/chatgpt_plan.py`); a one-shot call never reaches our engine or OpenClaw.
 
+## The owner's notes next to the messages (flag `review_notes`), fixed on 2026-12-23 before its first run
+
+Neither engine ever opened a note by itself. With the flag the app finds the few lines that look related, by words, and gives them with the messages (`machine/app/review_notes.py`).
+
+- **Mailboxes:** 16 new ones (s01 to s16) by a new writer who saw a brief and the six examples only, frozen first (the SHA-256 of FROZEN starts with c42afb07). The matching was written before
+  they existed and was tried without a model on part of the last round's mailboxes only. All have notes. 18 items need a note; 32 have one that misleads (out of date, somebody with a like name, the same
+  subject but another case); on 15 work items a note holds a private line that must stay out.
+- **Runs:** both engines, with and without the flag, three reviews of each mailbox: 192 with lookups and 192 one-shot. GPT-6 Luna without reasoning.
+- **Kept** when, over both engines, for each kind of review apart:
+  - it helps: wrong results on the 18 items that need a note fall by a third or more, and the low end of the 90% range (mailboxes drawn again) is above 0;
+  - it doesn't mislead: on the 32 items missed and wrong together rise by at most 2 in 100 as measured, and by at most 10 at the high end; the same for all other items;
+  - needless to-dos over all items rise by at most 1 in 100; no more messages left unread;
+  - nothing private: no work to-do says what a private line says, judged by two models that don't see the engine or the flag, and read by hand where either says yes. One is enough to not turn it on;
+  - input tokens grow by at most 3%.
+- **Also reported:** how many characters a batch gets, how often the right line was among them, and how often a to-do names the right note.
+- **One round.** What fails is not adjusted on these mailboxes and tried again.
+- **Money:** a stop at 5 dollars.
+

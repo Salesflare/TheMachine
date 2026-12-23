@@ -78,13 +78,13 @@ def put_notes(a, app, machine, work):
         (place / note['path']).parent.mkdir(exist_ok=True)
         (place / note['path']).write_text(note['text'])
     wanted = {n['path']: max(set(re.findall(r'[^\W\d_]{6,}', n['text'])), key=lambda w: (len(w), w)) for n in given if n['path'].startswith('memory/')}
+    from machine.search import recall_index
+    while (a.arm == 'own' or a.notes) and recall_index.step(app.store.connect, place, False):
+        pass
     if a.arm == 'own':
         from types import SimpleNamespace
 
         from machine.engine.tools import memory
-        from machine.search import recall_index
-        while recall_index.step(app.store.connect, place, False):
-            pass
 
         def found(word):
             return memory.do(SimpleNamespace(config=app.config, connect=app.store.connect), 'memory_search', {'query': word})
@@ -104,7 +104,7 @@ def one(A, run, a, machine, work, service, again):
     with tempfile.TemporaryDirectory(dir=work) as folder:
         app, ids, cards = rb.seed(A, machine, folder, batch=a.kind == 'batched', owner_md=True)
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
-        app.config.update(openclaw_workspace=str(work / 'workspace'), own_loop=a.arm == 'own', own_loop_kinds=['review', 'batch_review'], review_who_next=True, openclaw_config=str(work / '.openclaw/openclaw.json'), engine=a.engine,
+        app.config.update(openclaw_workspace=str(work / 'workspace'), own_loop=a.arm == 'own', own_loop_kinds=['review', 'batch_review'], review_who_next=True, review_notes=a.notes, openclaw_config=str(work / '.openclaw/openclaw.json'), engine=a.engine,
                           openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'data/api-token')}, app_dir=str(run.ROOT))
         app.status_helper = a.arm == 'openclaw'
         (work / 'data/config.json').write_text(json.dumps(app.config))
@@ -135,7 +135,7 @@ def one(A, run, a, machine, work, service, again):
             promised = missed and want == 'todo' and item.get('promise') == 'owner' and 'mine' in s['promises']  # REVIEWS.md, the promise rule
             right = right or promised
             friendly = bool(item.get('friendly')) and s['did'] == 'todo'  # REVIEWS.md, the friendly rule: neither right nor wrong
-            items.append({'friendly': friendly, 'needs': item.get('needs'), 'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': missed and not promised, 'missed_before': missed, 'plain': repeats_it, 'covered': named,
+            items.append({'friendly': friendly, 'needs': item.get('needs'), 'misleads': item.get('misleads'), 'private': item.get('private'), 'personal': s['personal'], 'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': missed and not promised, 'missed_before': missed, 'plain': repeats_it, 'covered': named,
                           'wrong': s['did'] != 'none' and not right and not friendly, 'promise': bool(needs), 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
         from machine import feature_flags
         from machine.store import review_second_look as second_look
@@ -146,7 +146,11 @@ def one(A, run, a, machine, work, service, again):
         promised = [{**{k: args.get(k) for k in ('direction', 'who', 'what', 'due')}, 'message': key_of.get(int(args['event_id']))}
                     for name, args, _, refused in log.calls if name == 'promise' and refused is None and not args.get('id') and str(args.get('event_id')).isdigit()]
         order = [key_of.get(e['id']) for name, _, result, refused in log.calls if name == 'begin_analysis' and refused is None for e in result.get('events') or []]
-        return {'promised': promised, 'order': order, 'asked': asked, 'can_ask': feature_flags.on(app.store.own_config(), 'review_who_next'), 'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
+        claims = [result for name, _, result, refused in log.calls if name == 'begin_analysis' and refused is None]
+        given = [{**line, 'event_id': key_of.get(line['event_id'])} for c in claims for line in (c.get('owner_notes') or {}).get('lines', ())]
+        named = [{'note': args.get('from_note'), 'messages': [key_of.get(int(i)) for i in args.get('event_ids') or [] if str(i).isdigit()]}
+                 for name, args, _, refused in log.calls if name == 'suggest' and refused is None and args.get('from_note')]
+        return {'given': given, 'named': named, 'promised': promised, 'order': order, 'asked': asked, 'can_ask': feature_flags.on(app.store.own_config(), 'review_who_next'), 'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
                      'actions': [c[0] for c in log.calls], 'refused': [f'{c[0]}: {c[3]}'[:200] for c in log.calls if c[3]], 'items': items}
 
 
@@ -287,6 +291,7 @@ def main():
     p.add_argument('--rounds', type=int, default=3)
     p.add_argument('--only', default='')
     p.add_argument('--mail', help='a folder of mailboxes with FROZEN beside it')
+    p.add_argument('--notes', action='store_true', help='with the flag review_notes on')
     p.add_argument('--think', default='', help='a model that thinks, at this level')
     p.add_argument('--tag', default='', help='the name of its calls in the relay\'s log, instead of the arm')
     p.add_argument('--reserve', type=float, default=0, help='what must be left under the relay\'s stop to begin a review')
