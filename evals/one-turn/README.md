@@ -152,3 +152,20 @@ run: 6 with a file on a message that doesn't matter for the answer, 6 where only
 
 The bar, set before the first run: the four points above, and no result done in one turn says or suggests that a file
 was read, checked or approved. The other sets' prompts have to stay as they were, word for word, or run again.
+
+### Results, 2026-12-23
+
+gpt-6.1-terra at low effort, one-turn lookups on; the full run once, the one turn five times, each pass judged by
+gpt-6.1-sol and DeepSeek-V4-Pro. The code before took 4 of the 18 (another mail thread of the same person); 14 are new.
+
+| | gpt-6.1-sol | DeepSeek-V4-Pro |
+|---|---|---|
+| The 14 new ones, 38 results in one turn: one turn / full run / tie | 2 / 0 / 36 | 6 / 4 / 28 |
+| The 4 it took before, 20 results | 5 / 6 / 9 | 4 / 11 / 5 |
+
+- The six where the file decides were handed over in all 5 passes (30 of 30), in 1.6 s. No result says a file was read.
+- The new ones: 1.5 s against 6.5 s (medians, model and tools only), 3,052 against 6,283 tokens not from the cache.
+- **The bar is met on the 14 new ones and missed on the 4 it took before.** a18: the price went over the owner's limit in
+  a newer mail, and the one turn says a flat no where the full run asks what is possible within the budget. a14: 2 of 5
+  leave out the hour. Neither comes from this change; both are still open.
+- The prompts of the 51 replies are the same as before, so those were not run again. Changes keep their own prompt.
