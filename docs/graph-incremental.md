@@ -68,9 +68,15 @@ A build reads small lists instead of every message (`machine/graph/lists.py`, `f
    messages (`messages.py`) or from the lists (`gather.py`). All people are still joined and weighed on each build.
 4. **Publish.** Only the rows of changed messages, and of people who became somebody else's, are made and compared.
 
-**Filling.** A Machine without lists fills them between two builds, in the Graph's own process and never beside a build or
-a run: 500 messages per transaction, 20 seconds at a time. A stop loses nothing. Until everything is in, builds read the
-messages.
+**Filling.** A Machine without lists fills them between two builds, in a process of its own and never beside a build:
+500 messages per transaction, 20 seconds at a time. A stop loses nothing. Until everything is in, builds read the messages.
+Each round first checks that the disk has room for a database twice as large (`free_disk`, as history does); the lists are
+about half of it. On a Machine with room for one heavy thing at a time (`openclaw_cli.SLOTS`), neither filling nor
+checking starts while a Do it or a review runs, and the process ends within about a second when one starts.
+
+**The switch.** `graph_lists` in config.json, read at every build, so no restart is needed: `on` (also without it),
+`compare` (builds read the messages; after each timed one, a build from the lists only counts what it would write
+differently) or `off`. What changes while it is off is noted, so on again goes on from there.
 
 **When the lists are not used:** until they are filled, when the last try holds the write lock throughout, and when what
 they were made with changed: the owner's addresses or accounts, warm-up or room rules, another message key, or a newer
@@ -78,6 +84,9 @@ version of the reader. Then everything is read again, in the same small pieces.
 
 **The check.** Once a day, right after a timed build, the same Graph is built from the messages. It writes whatever
 differs. If anything did, the log says how many rows per table, never whose, and the lists are made again from the start.
+Where such a build could take more than an eighth of the memory, a minute a day goes to parts instead: the next messages
+are put into the lists again and the next people added up again, and both must give what is there. That covers the lists,
+not the passes that read them, nor the totals of the owner's own addresses (`graph_own`).
 
 **Forgetting.** Deleting someone permanently takes their text out of `graph_who` in the same transaction; the mark stays, so
 they never come back. Leaving a Work Fleet empties all lists. A message deleted at its source is taken out of the totals
