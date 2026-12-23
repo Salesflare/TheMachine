@@ -15,6 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 from machine.graph import core as graph
+import check_now
 import run_stamp
 import sources
 import timeutil
@@ -238,8 +239,11 @@ class VoiceTests(Voice):
             event = db.execute('SELECT id FROM events').fetchone()[0]
         view = self.store.event_views([event])[0]
         self.assertEqual((view['body'], view.get('media'), view.get('media_only'), view.get('media_seconds')), (SAID, 'voice', None, 12))
-        self.assertEqual(v.listed(*self.body()), 'Voice note: ' + SAID)
+        self.assertEqual(v.listed(*self.body()), 'Voice message: ' + SAID)
         self.assertEqual(v.listed('Just text', {}), 'Just text')
+        body, meta = self.body()  # an Inbox row and what a check just read
+        said = check_now._who_and_what({'kind': 'whatsapp.message', 'title': '', 'body': body}, meta)[1]
+        self.assertTrue(SAID.startswith(said.removeprefix('Voice message: ').rstrip('… ')) and said.startswith('Voice message: '), said)
 
     def test_a_message_that_only_looks_like_a_voice_note_stays_its_own_text(self):
         # a sender types the marker into a plain message: it is their text, never shown as what a voice note said
