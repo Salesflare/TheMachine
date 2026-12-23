@@ -57,7 +57,7 @@ from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, coding_chats, groups
-from machine.store import message_delivery, open_drafts
+from machine.store import event_counts, message_delivery, open_drafts
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -575,9 +575,9 @@ def card_reads(db, cards):
 def signal_counts(db, everything, connected):
     """The review's health: {'total', 'pending', 'first_review', 'set_aside'} of the new signals. Left out: what a removed or
     paused source left unchecked (connected: review_wait.connected; everything: without accounts, a tool's own store).
-    Only the unchecked ones are looked at (events_unchecked), the rest are counted: every message moves these numbers,
+    Only the unchecked ones are looked at (events_unchecked), the rest are counted on: every message moves these numbers,
     and a pass over all of them on each status build cost more than the to-dos."""
-    total = db.execute('SELECT count(*) FROM events WHERE history=0').fetchone()[0]
+    total = sum(event_counts.by_account(db)[1].values())
     ours = db.execute('SELECT count(*) unchecked,'
                       f'coalesce(sum(? OR {review_wait.CONNECTED}),0) pending,'
                       f'coalesce(sum(analyzed_version=0 AND (? OR {review_wait.CONNECTED})),0) first_review,'
@@ -1335,17 +1335,18 @@ class ViewsStore(ConversationStore):
         """Each connection's card on Connections: its sync state, reads and counts. Apart from the rest of the snapshot,
         as these change with each sync round and the rest mostly doesn't (StatusApp.status_kept)."""
         out, chosen = [], history_store.choices(db)
+        everything, signals = event_counts.by_account(db) if accounts else ({}, {})
         for account in accounts:
             row = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
             cutoff = (dt.datetime.fromisoformat(now()) - dt.timedelta(hours=24)).isoformat()
             # The card's total is everything kept from this source, history included (docs/help/history.md), from
-            # events_account_time alone; last 24h and not checked stay new signals only, each from the few rows it counts
+            # event_counts; last 24h and not checked stay new signals only, each from the few rows it counts
             # (events_signal_counts from the cutoff on, events_unchecked). Both None for a source without new signals.
-            counts = db.execute('SELECT (SELECT count(*) FROM events WHERE account_id=?1) total,'
-                                'CASE WHEN n.any THEN (SELECT count(*) FROM events INDEXED BY events_unchecked WHERE account_id=?1 AND history=0 AND analyzed_version<version) END pending,'
-                                'CASE WHEN n.any THEN (SELECT count(*) FROM events WHERE account_id=?1 AND history=0 AND ingested_at>=?2) END signals_24h '
-                                'FROM (SELECT EXISTS(SELECT 1 FROM events WHERE account_id=?1 AND history=0) any) n',
-                                (account['id'], cutoff)).fetchone()
+            counts = {'total': everything[account['id']], 'pending': None, 'signals_24h': None}
+            if signals[account['id']]:
+                counts.update(db.execute('SELECT (SELECT count(*) FROM events INDEXED BY events_unchecked WHERE account_id=?1 AND history=0 AND analyzed_version<version) pending,'
+                                         '(SELECT count(*) FROM events WHERE account_id=?1 AND history=0 AND ingested_at>=?2) signals_24h',
+                                         (account['id'], cutoff)).fetchone())
             state = json.loads(row['state']) if row else {}
             channel_health = {}
             if account.get('service') == 'android':

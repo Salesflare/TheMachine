@@ -468,7 +468,7 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
   person saw; its dialog is
   `dashboard/shell-whats-new.js`), `machine/store/done_milestones.py` (the `DoneMilestonesStore` mixin and
   `LEVELS`: the milestone on done to-dos due on To-dos, shown once; its card and share image are
-  `dashboard/todos-milestone.js`), `machine/store/done_tally.py` (the `DoneTallyStore` mixin: the owner's done
+  `dashboard/todos-milestone.js`), `machine/store/event_counts.py` (each connection's messages, counted on as they come in), `machine/store/done_tally.py` (the `DoneTallyStore` mixin: the owner's done
   today, this week and in one click, and the day's celebration plan from a seed, `day_plan`; its line is
   `dashboard/todos-tally.js`, which passes the reduced-motion preference to `dashboard/todos-cheer.js` when a
   celebration starts; the cheer part doesn't need the tally part to draw), `machine/store/machine_cards.py` (the

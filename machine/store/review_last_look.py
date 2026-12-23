@@ -91,13 +91,13 @@ def decided(db, row):
     return False
 
 
-def set_aside_rows(db, accounts=None, closed=False):
+def set_aside_rows(db, accounts=None, closed=False, limit=500):
     """The set-aside messages (pending, put off SET_ASIDE_AFTER times), with closed ones too when asked; newest first."""
     marks = ','.join('?' * len(accounts)) if accounts else ''
     where = f' AND account_id IN ({marks})' if accounts else ''
     deferrals = 'deferrals>=?' if closed else 'deferrals=?'
     return [dict(r) for r in db.execute(f'SELECT * FROM events WHERE history=0 AND analyzed_version<version AND {deferrals}{where} '
-                                        'ORDER BY ingested_at DESC,id DESC LIMIT 500', (SET_ASIDE_AFTER, *(accounts or ())))]
+                                        'ORDER BY ingested_at DESC,id DESC LIMIT ?', (SET_ASIDE_AFTER, *(accounts or ()), limit))]
 
 
 def due(store, db, accounts, cap=LAST_LOOK_CAP, current=None):
@@ -124,7 +124,7 @@ def listing(store, db, limit=LISTED):
     (no sign it needs the owner, or the owner decided already)."""
     own, people, owners = store.review_own_addresses(db), review_wait.People(db), {}
     out = []
-    for row in set_aside_rows(db, closed=True)[:limit]:
+    for row in set_aside_rows(db, closed=True, limit=limit):
         if row['deferrals'] >= CLOSED_AFTER:
             state = 'closed'
         else:
