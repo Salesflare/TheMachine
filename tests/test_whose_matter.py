@@ -73,6 +73,7 @@ class WhoseMatter(unittest.TestCase):
         with app.store.connect() as db:
             db.execute("UPDATE suggestions SET project='Disputes' WHERE id=?", (cards['T1'],))
             a.graph.label(db, [ids['S2']], 'Disputes', 'agent', a.now())
+        with app.store.connect() as db:
             a.graph.build(db, app.config, a.now())
         with self.assertRaisesRegex(ValueError, 'someone else'):
             self.close(app, cards['T1'], [ids['S2']])
