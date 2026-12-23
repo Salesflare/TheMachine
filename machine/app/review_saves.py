@@ -57,7 +57,7 @@ class ReviewSavesApp:
 
     def own_todo(self, args):
         """A suggest that would rewrite a to-do about someone else (another customer's dispute, order or question) makes a
-        to-do of its own instead, checked like any new one: (args, what the review is told, or None)."""
+        to-do of its own instead, checked like any new one, unless its words are still about the first: (args, what the review is told, or None)."""
         with self.store.connect() as db:
             card = db.execute('SELECT * FROM suggestions WHERE id=?', (args['card_id'],)).fetchone() if args.get('card_id') else db.execute(
                 'SELECT * FROM suggestions WHERE dedupe_key=? OR id=(SELECT suggestion_id FROM suggestion_keys WHERE dedupe_key=?)',
@@ -66,7 +66,10 @@ class ReviewSavesApp:
             if not added:
                 return args, None
             if args.get('waiting_on'):
-                raise ValueError(f"Not saved: these messages are about someone else than to-do {card['id']}, so it doesn't wait on them. Leave it as it is.")
+                raise ValueError(f"{review_saves.OTHERS_GUIDANCE} than to-do {card['id']}, so it doesn't wait on them. Leave it as it is.")
+            if whose_matter.words_of_old(db, card, added, self.config, f"{args['title']}\n{args['body']}"):
+                raise ValueError(f"{review_saves.OTHERS_GUIDANCE} than to-do {card['id']}, and the title and body are still about that one. It stays as it is: "
+                                 'leave it. Only when these messages need something from the owner themselves, suggest that without card_id, in words about them.')
             own = {k: v for k, v in args.items() if k not in ('card_id', 'reopen')}
             own.update(event_ids=added, dedupe_key=review_saves.derived_key(db, added, args['title']))
         return own, f"These messages are about someone else than to-do {card['id']}: that one stays as it is, and they have a to-do of their own."

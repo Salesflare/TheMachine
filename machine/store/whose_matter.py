@@ -150,3 +150,12 @@ def apart(db, card, event_ids, config):
         raise ValueError(f"Not saved yet. These Stripe messages are about several customers, and to-do {card['id']} is about one of them. "
                          'Suggest again with only the messages of its own customer, and give the others a to-do of their own.')
     return [] if all(same) else added
+
+
+def words_of_old(db, card, event_ids, config, text):
+    """Whether a to-do's words are still this to-do's: they name someone it is about, and nobody these messages are from
+    or about. A to-do of their own with those words would name the wrong customer."""
+    read = lambda ids: db.execute('SELECT account_id,kind,title,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()
+    owner = graph.Owner(config, db)
+    old, news = Side(db, read(json.loads(card['event_ids'] or '[]')), owner), Side(db, read(event_ids), owner)
+    return (named(old.names, news.names, text) or called(old.orgs, text)) and not (named(news.names, old.names, text) or called(news.orgs, text))

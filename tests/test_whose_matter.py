@@ -195,6 +195,21 @@ class WhoseMatter(unittest.TestCase):
         self.assertEqual(self.todos(app)[old], ('Correct invoice 4471 for Lin', [old_mail]))
         self.assertEqual(self.suggest(app, 'Correct invoice 4471 with the order number', [same], card_id=old)['id'], old)  # the same organization
 
+    def test_the_old_customers_words_make_no_todo_for_another_customers_messages(self):
+        app = self.shop()
+        asked = self.mail(app, 'm1', 'Person 207 <p207@group207.example>', 'Plinth', 'What does the plinth cost?')
+        notes = self.mail(app, 'm2', 'Person 497 <p497@group497.example>', 'Notes of group 497: rails', 'For your information, the notes of group 497.')
+        disputes = self.stripe(app, 'd1', 'cus_1', 'Linden Books', ''), self.stripe(app, 'd2', 'cus_2', 'Alder Toys', '')
+        for title, held, news in (('Send the plinth price to group 207', asked, notes), ("Respond to Linden Books' dispute", *disputes)):
+            old = self.suggest(app, title, [held])['id']
+            before = self.todos(app)
+            with self.subTest(title=title), self.assertRaisesRegex(ValueError, 'still about that one'):
+                self.suggest(app, title, [news], card_id=old)
+            self.assertEqual(self.todos(app), before)
+            with app.store.connect() as db:  # a step of the review, not a failed save
+                self.assertFalse(db.execute("SELECT count(*) FROM sqlite_master WHERE name='review_save_failures'").fetchone()[0]
+                                 and db.execute('SELECT count(*) FROM review_save_failures').fetchone()[0])
+
     def test_every_real_update_of_the_frozen_sets_still_updates(self):
         for protect in (False, True):
             for m in SETS:

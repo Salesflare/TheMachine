@@ -208,7 +208,7 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   about someone else, the save makes them a to-do of their own and leaves that one as it reads (`own_todo` in
   `machine/app/review_saves.py`, `whose_matter.apart`). A Stripe event updates only a to-do that already rests on an event
   of the same Stripe customer; when that customer isn't known, it gets its own. Mail, chats and support conversations are
-  judged by what they have in common, as above. The next payment or message of the same customer still updates theirs.
+  judged by what they have in common, as above. Words that still name only the first customer are told back, not saved. The next payment or message of the same customer still updates theirs.
 - **A first pass sets the clear ones aside.** While they wait, those automated signals are sorted in batches of 40 by
   the sign-in's small model (`models.small_model`: GPT-6 Luna on a ChatGPT sign-in, Claude Code's `haiku` on the
   Claude CLI route; none on other providers), one call a minute at most, within the same usage pacing as reviews of
