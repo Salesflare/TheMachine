@@ -51,7 +51,7 @@ import message_seal
 import models
 import onboarding
 from machine.engine import host as engine_host, release as engine_release
-from machine.setup import nightly, openclaw_pin
+from machine.setup import bytecode, nightly, openclaw_pin
 from machine.setup.nightly import health
 import service
 from machine.setup import steps as setup_steps
@@ -1130,12 +1130,8 @@ def install_node_packages(node, root=ROOT):
     return True
 
 
-def precompile(facts):
-    """The app's bytecode, so the service's first start reads it instead of compiling every module (about 6 of its
-    9 seconds on a busy machine). Not fatal: the service compiles what is missing itself."""
-    python = facts.get('python') or service.python()
-    result = run([python, '-m', 'compileall', '-q', '-j', '0', '-x', r'/(tests|node_modules|\.git)/', str(ROOT)], timeout=300)
-    return result.returncode == 0
+def precompile(facts, beside=False):
+    return bytecode.compile_app(run, say, facts.get('python') or service.python(), ROOT, beside)
 
 
 def prepare(facts, paths, fresh, start, skip_plugin, bytecode=False, unattended=False):
@@ -1862,7 +1858,7 @@ MESSAGE_AUDIT_SUPPORTED = (2026, 11, 10)
 # What the owner states that stays true is saved as a fact in The Machine (under Learning, where they edit, undo or
 # forget it, and where reviews and drafts read it), not in MEMORY.md or USER.md, which nothing of The Machine's reads
 # back as facts. Those two files stay as they are and stay readable. The chats without the tool keep using them.
-# What they already hold is offered to the owner once, line by line, under Learning (Bring these in, bring_in.py).
+# What they already hold is offered to the owner once, line by line, under Learning (Bring these in, machine/learning/bring_in.py).
 MEMORY_RULES_BEGIN, MEMORY_RULES_END = '<!-- the-machine:memory-rules -->', '<!-- /the-machine:memory-rules -->'
 MEMORY_RULES = f"""{MEMORY_RULES_BEGIN}
 ## Daily memory
@@ -2476,6 +2472,8 @@ def main(argv=None):
     if args.activate:
         config = activate(paths)
     since = onboarding.now()
+    if not fresh and not args.no_start:
+        precompile(facts, beside=True)
     started, healthy, not_restarted = start_service(config, facts, paths, not args.no_start, args.health_timeout)
     if interactive and healthy:
         try:

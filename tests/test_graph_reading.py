@@ -84,7 +84,7 @@ class Reading(unittest.TestCase):
 
 # Fields only other kinds than mail have (chats, calls, calendar, CRM, payments, notes)
 OTHER = """about attendees author_id bot_id calendar_event_id channel_name chat_kind chat_name contact_email contact_name contacts
-conversation_type customer_name from_email from_me from_name group host id meeting name organizer reply_to_account screen_name
+conversation_type customer_name from_email from_me from_name group host id meeting name organizer package_name reply_to_account screen_name
 sender_display sender_id status subtype user_id"""
 
 

@@ -1,4 +1,4 @@
-"""Do it result files kept as records (result_files.py): a run's saved result and its end keep the files its to-do
+"""Do it result files kept as records (machine/runs/result_files.py): a run's saved result and its end keep the files its to-do
 links, a version only on a change, text up to a cap and binary files by hash only; the one import of the files from
 before is read-only and keeps nothing twice; the dashboard opens the kept version when the workspace lost the file;
 the rows go with their to-do (Work Fleet removal), Delete permanently takes a person's lines out, and keep_experience
@@ -17,7 +17,7 @@ import machine.main as machine_main
 from machine.app import graph_actions
 from machine.export import coverage, inventory
 import message_seal
-import result_files
+from machine.runs import result_files
 import timeutil
 import work_removal
 from seams import patch_everywhere  # noqa: E402

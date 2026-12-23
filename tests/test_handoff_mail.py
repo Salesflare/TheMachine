@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import activity_log
+from machine.runs import activity_log
 import handoff_mail
 import task_invites
 import task_pages

@@ -17,7 +17,7 @@ graph = a.graph
 from machine.people import contact_facts  # noqa: E402
 from machine.people import fact_links  # noqa: E402
 from machine.people import fact_ties  # noqa: E402
-import learning_loop  # noqa: E402
+from machine.learning import loop as learning_loop  # noqa: E402
 
 NOW = dt.datetime(2026, 11, 9, 12, tzinfo=dt.timezone.utc)
 CONFIG = {'accounts': [{'id': 'work', 'email': 'sam@acme.example'}, {'id': 'chat', 'service': 'whatsapp', 'email': 'Personal WhatsApp'}]}

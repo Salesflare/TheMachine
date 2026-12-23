@@ -19,7 +19,7 @@ import json
 import re
 
 from machine.skills import learned as learned_skills
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine.skills import core as skills
 import team_learnings as tl
 import timeutil

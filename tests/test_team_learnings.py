@@ -408,7 +408,7 @@ class TeamLearnings(unittest.TestCase):
 
     def test_it_is_on_by_default_and_each_send_is_in_activity_with_withdraw(self):
         self.by_default()
-        import activity_log
+        from machine.runs import activity_log
         view = self.app.learnings_view()
         self.assertEqual((view['offer'], view['auto']), (True, True))
         self.assertIsNone(self.distil([{'text': 'Drafts for new contacts should introduce the context first.'}]))  # not asked: it went

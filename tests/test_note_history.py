@@ -1,4 +1,4 @@
-"""Earlier versions of the owner's notes files (note_history.py): USER.md and MEMORY.md keep each version seen, a run
+"""Earlier versions of the owner's notes files (machine/runs/note_history.py): USER.md and MEMORY.md keep each version seen, a run
 names the USER.md it was given, the owner's own edit is marked as theirs, Delete permanently takes a person's lines out
 of every kept version, and keep_experience off keeps and names nothing new. Bounded: the newest versions keep their
 text, older ones their hash and size, and a file's rows stop at a cap; an unchanged file is not read again, nor one too
@@ -16,10 +16,10 @@ import machine.main as machine_main
 from machine.app import graph_actions
 from machine.export import coverage, inventory
 import message_seal
-import note_history
+from machine.runs import note_history
 import onboarding
 import plain_columns
-import run_record
+from machine.runs import run_record
 import timeutil
 
 

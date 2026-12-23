@@ -50,9 +50,17 @@ class OneTurnStartApp:
     ACTIONS = {}
 
     def one_turn_messages(self, job, start):
-        """(the messages' block, their views): the to-do's own and the newer ones, every one whole; None otherwise."""
-        text, views = inline_block(self, job['suggestion_id'], start.newer, chars=MESSAGE_CHARS, most=MESSAGES, sources=True)
-        return (text, views) if text and set(start.newer) < {v['id'] for v in views} else None
+        """(the messages' block, their views): the to-do's own and the newer ones, every one whole; else one fixed word for
+        why not. The newer ones are also those elsewhere on the to-do's own side: a chat with the same person, a meeting
+        with them, its notes (promise_checks.activity_since), read as a lookup of this turn would."""
+        side = self.lookup_side(job['suggestion_id'])
+        text, views = inline_block(self, job['suggestion_id'], start.newer, chars=MESSAGE_CHARS, most=MESSAGES, sources=True, side=side)
+        if text and set(start.newer) < {v['id'] for v in views}:
+            return text, views
+        if start.newer and inline_block(self, job['suggestion_id'], (), chars=MESSAGE_CHARS, most=MESSAGES, sources=True)[0]:
+            readable = {r['id'] for r in self.read_rows(side[1], side[2], start.newer, sources=True)} if side else set()
+            return 'newer_long' if set(start.newer) <= readable else 'newer_unread'  # unread: on the other side, or kept private
+        return 'messages'
 
     def one_turn_earlier(self, job):
         """What was said and done on the to-do before, '' when nothing was; None when it can't be told whole."""

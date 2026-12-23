@@ -50,7 +50,7 @@ a.btn-link{flex:0 0 auto;white-space:nowrap;padding:8px 14px}
 .summary-row .lead{margin:0}
 .scope-filter{display:inline-flex;border-radius:999px}
 .scope-filter button{border:0;background:none;border-radius:999px;cursor:pointer;min-height:0;box-shadow:none}
-a.chip.who{text-decoration:none;max-width:16em;overflow:hidden;white-space:nowrap}a.chip.who svg{width:11px;height:11px;flex:none;opacity:.7}a.chip.who span{overflow:hidden;text-overflow:ellipsis}a.chip.who:hover{color:var(--text);text-decoration:underline}a.chip.who .who-short{display:none}a.chip.who.org{max-width:12em}@media (max-width:600px){a.chip.who .who-short{display:inline}a.chip.who .who-short~*,a.chip.who .who-full:has(+.who-short){display:none}}
+a.chip.who{text-decoration:none;max-width:16em;overflow:hidden;white-space:nowrap}a.chip.who svg{width:11px;height:11px;flex:none;opacity:.7}a.chip.who span{overflow:hidden;text-overflow:ellipsis}a.chip.who:hover{color:var(--text);text-decoration:underline}a.chip.who .who-short{display:none}a.chip.who.org{max-width:12em}.chip.who.plain span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media (max-width:600px){a.chip.who .who-short{display:inline}a.chip.who .who-short~*,a.chip.who .who-full:has(+.who-short){display:none}}
 .project-todos .done a{color:var(--muted)}
 .lead::before{content:"";flex:none;width:14px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--amber) 0 25%,transparent 25% 37.5%,var(--amber) 37.5% 62.5%,transparent 62.5% 75%,var(--amber) 75%)}
 

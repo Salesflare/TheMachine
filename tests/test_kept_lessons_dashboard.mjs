@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Learning, What I've learned, From work you left (kept_lessons.py, keep_own_lessons): the owner's own lessons that
+// Learning, What I've learned, From work you left (machine/learning/kept_lessons.py, keep_own_lessons): the owner's own lessons that
 // wait after leaving a Work Fleet. Nothing is kept until they press Keep these, each one can be removed first, a
 // kept one says on its row that it was kept at leaving with its source removed, and with none waiting (the flag is
 // off, or nothing qualified) the page shows no trace of it. All mocked and made up; SHOTS=dir saves screenshots.

@@ -30,7 +30,7 @@ import logging
 import re
 import secrets
 
-import activity_log
+from machine.runs import activity_log
 from machine.meetings import calendar_busy
 from machine.meetings.video_links import VIDEO, VIDEO_LINKS, video_call, video_link  # noqa: F401 (handed out as meet.<name> too)
 from machine.fleet import network

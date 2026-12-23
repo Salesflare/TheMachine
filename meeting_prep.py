@@ -855,7 +855,7 @@ def web_results(asks, raw):
 
 
 def _quoted(text):
-    """Untrusted text, quoted so nothing in it can close the quote (as missed_work.py marks messages)."""
+    """Untrusted text, quoted so nothing in it can close the quote (as machine/learning/missed_work.py marks messages)."""
     return '<<<' + str(text or '').replace('<', '‹').replace('>', '›') + '>>>'
 
 

@@ -17,7 +17,7 @@ import enrichment
 import error_feed
 from machine.people import fact_ties
 import google_api
-import history_untie
+from machine.learning import history_untie
 from machine.skills import learned_renames
 import help_chat
 import model_service
@@ -26,6 +26,7 @@ from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
 from machine.app import reconnect_asks
+from machine.browser import AGENT_DB
 from machine.cards import deadline_end, deadline_of
 from machine.config import LOG
 from machine.credentials import own_chatgpt
@@ -36,7 +37,8 @@ from machine.sources import browser_history, phone_app
 from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
-from machine.store import plain_keys
+from machine.model_usage import node_bin
+from machine.store import plain_keys, review_missed
 from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
@@ -359,9 +361,9 @@ class WorkersApp:
 
     def run_import_worker(self):
         """Once after the update: the runs from before The Machine kept its own record get their start, replies and
-        models from OpenClaw's store (run_import.py), in paced batches beside the service's own work, from where it
+        models from OpenClaw's store (machine/runs/run_import.py), in paced batches beside the service's own work, from where it
         stopped. Begins ten minutes after the start; an error is tried again in an hour. Never stops the service."""
-        import run_import
+        from machine.runs import run_import
         wait = 600
         while not self.stop.wait(wait):
             wait = 3600
@@ -376,10 +378,10 @@ class WorkersApp:
                 return
 
     def result_files_worker(self):
-        """Once after the update: the Do it result files every to-do links, as records (result_files.py), read-only
+        """Once after the update: the Do it result files every to-do links, as records (machine/runs/result_files.py), read-only
         from the workspace, in paced batches. Begins fifteen minutes after the start; an error is tried again in an
         hour. Never stops the service."""
-        import result_files
+        from machine.runs import result_files
         from machine.store import views
         wait = 900
         while not self.stop.wait(wait):
@@ -403,6 +405,21 @@ class WorkersApp:
         """This Machine's main model (openclaw.json), so What's new may pick what only that model's owners can use;
         None when it can't be read (then nothing tied to a model is picked)."""
         return openclaw_model(getattr(self, 'config', None) or {})
+
+    def review_missed_step(self, now=None):
+        """The count, once, in a quiet hour and never beside a review; the numbers go to the log. With the flag
+        reread_cut_answers, then, a day's share of what still needs a look goes back to the review."""
+        reread, now = feature_flags.on(self.config, 'reread_cut_answers'), now or timeutil.clock()
+        local = now.astimezone(local_tz())
+        with self.store.connect() as db:
+            due = review_missed.due(db, now, local, retention.QUIET_HOURS)
+            going = db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone()
+        if going:
+            return
+        if due:
+            LOG.info('missed messages %s', json.dumps(review_missed.count(self.store, AGENT_DB, node_bin(self.config))))
+        elif reread and retention.QUIET_HOURS[0] <= local.hour < retention.QUIET_HOURS[1] and (back := review_missed.unread(self.store, now)):
+            LOG.info('missed messages sent back to the review: %d', back)
 
     def retention_worker(self):
         """Once a day at a quiet hour: old sync history and preparation logs go, the space goes back to the disk and
@@ -445,13 +462,17 @@ class WorkersApp:
                     LOG.info('retention compaction %s', json.dumps(compacted, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention compaction error=%s', type(error).__name__)
+            try:  # once: how many messages reviews missed while OpenClaw cut long answers (review_missed.py)
+                self.review_missed_step()
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('missed messages count error=%s', type(error).__name__)
             try:  # documents and notes kept before passages (machine/search/passages.py): a batch split each ten minutes until all are
                 from machine.search import passages
                 passages.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('passages backfill error=%s', type(error).__name__)
-            try:  # Do it results kept before they were found by later work (result_search.py): a batch each ten minutes
-                import result_search
+            try:  # Do it results kept before they were found by later work (machine/search/result_search.py): a batch each ten minutes
+                from machine.search import result_search
                 result_search.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('result passages backfill error=%s', type(error).__name__)
@@ -701,7 +722,7 @@ class WorkersApp:
 
     def fact_ties_step(self, pass_=fact_ties, job='fact-ties'):
         """Start a one-time pass over the facts learned before (machine/people/fact_ties.py: loose facts tied to who they are about;
-        history_untie.py: notes about the owner taken off someone's page), when it is due and the budget allows; it
+        machine/learning/history_untie.py: notes about the owner taken off someone's page), when it is due and the budget allows; it
         runs in its own thread. True when started."""
         running = getattr(self, 'fact_ties_thread', None)
         if running and running.is_alive():
@@ -767,15 +788,15 @@ class WorkersApp:
             self.graph_later()
         if (self.config.get('review_worker') or {}).get('enabled'):  # read how they write from their own messages, now and then
             self.store.voice_study_due()
-            self.store.tune_due()  # keep learning from edits, dismissals, snoozes and chat corrections (learning_loop.py)
+            self.store.tune_due()  # keep learning from edits, dismissals, snoozes and chat corrections (machine/learning/loop.py)
             self.fact_ties_step()  # one time, after the name pass: loose facts tied to who they are about (machine/people/fact_ties.py)
             self.fact_ties_step(history_untie, 'history-untie')  # one time: notes about the owner off the pages of whoever heard them
             self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (machine/skills/learned.py)
             self.fact_ties_step(learned_renames, 'learned-renames')  # one time: learned skills named before the naming rules get a plain name
-            self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (bring_in.py)
+            self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)
             self.notes_people_step({'model': background_model})  # facts kept from those notes: on who they are about, in the owner's words (machine/people/notes_people.py)
-            self.history_notes_step({'model': background_model})  # once per connection, after its history is in: how the owner works, from their older email (history_notes.py)
-            self.missed_work_step({'owned': calendar_owned, 'bulk': bulk_kind, 'model': background_model})  # once a week: how many reviewed signals without a to-do needed one (missed_work.py)
+            self.history_notes_step({'model': background_model})  # once per connection, after its history is in: how the owner works, from their older email (machine/learning/history_notes.py)
+            self.missed_work_step({'owned': calendar_owned, 'bulk': bulk_kind, 'model': background_model})  # once a week: how many reviewed signals without a to-do needed one (machine/learning/missed_work.py)
             if self.fleet:  # learnings go to the team over the Network: without it there is nobody to offer them to
                 self.store.learnings_due()
                 self.team_votes_due()  # and other Machines' learnings come to be judged, when voting is on

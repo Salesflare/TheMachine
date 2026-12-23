@@ -192,7 +192,7 @@ class Log:
 
 def tool(app, name, args, session, run_id):
     """One assistant_signals call as the plugin makes it: host args set by the host, never the model's."""
-    import run_stamp
+    from machine.runs import run_stamp
     if name not in REVIEW_TOOLS:
         raise ValueError('Not a review action')
     args = {k: v for k, v in (args or {}).items() if k not in HOST_ARGS}

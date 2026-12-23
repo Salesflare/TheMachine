@@ -138,7 +138,7 @@ KINDS = {
     'machine.fault': {**_NO, 'service': None, 'name': 'The Machine', 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'machine.parked_fix': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
     'machine.moved': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
-    # a goal proposal's to-do (goals_app.goals_todos): its own signal, so no chat or thread of the owner's reads onto it
+    # a goal proposal's to-do (machine.app.goals.goals_todos): its own signal, so no chat or thread of the owner's reads onto it
     'goal.proposal': {**_NO, 'service': None, 'name': None, 'view': 'card', 'family': CARD, 'mark': 'gateway'},
 }
 

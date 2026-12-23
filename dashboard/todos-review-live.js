@@ -133,7 +133,7 @@ function flNext(d){const steps=[...(d.connect||[]).map(c=>({key:'connect',servic
  const last=typeof palAskable==='function'&&palAskable()?'ask':typeof talkOk==='function'&&talkOk()?'talk':'todo';
  return [...steps,{key:last,label:t(FL_NEXT[last])}].slice(0,2)}
 // Whether What I've learned holds anything (learnedList draws these, learning-missed.js); the link goes only once it does
-const learnedAny=()=>['profile','voices','facts','rules_waiting','facts_ended','moved','bring_in'].some(k=>state[k]?.length)||!!state.goals;
+const learnedAny=()=>['profile','voices','facts','rules_waiting','facts_ended','moved','bring_in'].some(k=>state[k]?.length)||!!state.goals||state.facts_count>0;
 // Goals (machine/routines/goals.py): null while off, so nothing at all; else learning-goals.js draws them, loaded the first time they show
 const goalsBox=()=>state.goals?lazyIn('goals')?goalsSection():(lazyRun('goals',()=>lazyRun('learning',()=>learnEdit==null&&setHTML($('#facts'),learnedList()))),''):'';
 const flLearned=()=>learnedAny()?html`<a class="link fl-learned" href="#learning=learned">${t('See what I’ve learned')}</a>`:'';
