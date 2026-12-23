@@ -43,7 +43,8 @@ const state=()=>({suggestions:[card],promises:[],connectors:[],suggestion_counts
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
- if(url.pathname==='/api/calendar'){const now=JSON.stringify({meetings:(writable?meetings:meetings.map(({edit,...m})=>m)).filter(m=>m.id!==deleted),calendars:writable?calendars:[]});
+ if(url.pathname==='/api/calendar'){const [from,to]=['from','to'].map(k=>new Date(url.searchParams.get(k)));  // only what overlaps the weeks asked for, as the Machine answers
+  const now=JSON.stringify({meetings:(writable?meetings:meetings.map(({edit,...m})=>m)).filter(m=>m.id!==deleted&&new Date(m.start)<to&&new Date(m.end)>from),calendars:writable?calendars:[]});
   if(held){holding++;await held}res.end(now);return}  // held: the answer as it was when asked, sent late
  if(url.pathname==='/api/places'){lookups.push(['places',url.searchParams.get('q')]);const q=url.searchParams.get('q').toLowerCase();res.end(JSON.stringify({places:placesFound.filter(p=>q.split(/\s+/).every(w=>p.value.toLowerCase().includes(w)))}));return}
  if(url.pathname==='/api/invitees'){lookups.push(['people',url.searchParams.get('q')]);const q=url.searchParams.get('q').toLowerCase();res.end(JSON.stringify({people:people.filter(p=>(p.name+' '+p.email).toLowerCase().includes(q))}));return}
