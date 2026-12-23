@@ -5,7 +5,7 @@ summary: 使用ChatGPT登录，即可在你的ChatGPT套餐上运行你的Machin
 covers: chatgpt
 code: docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2bd53fab3adffa4c
+translated: 4fcf2949e0d3a5d2
 ---
 ## 适用场景
 
@@ -21,7 +21,7 @@ translated: 2bd53fab3adffa4c
 
 等了大约一分钟还没反应？请在[ChatGPT安全设置](https://chatgpt.com/settings/security)中再次检查开关。如果设置码过期了，请点击**新建设置码**。
 
-如果页面提供**使用内置AI**，点击它即可开始使用，无需登录。内置AI运行在欧盟的Microsoft Azure OpenAI上。设置码会在**同时连接ChatGPT**下保持有效：批准后，系统就会切换到ChatGPT。如果设置码过期，内置AI会继续运行，你可以获取新的设置码。
+如果页面提供**使用内置AI**，点击它即可开始使用，无需登录。内置AI运行在Microsoft Azure OpenAI上。请求也可能在欧盟以外处理。设置码会在**同时连接ChatGPT**下保持有效：批准后，系统就会切换到ChatGPT。如果设置码过期，内置AI会继续运行，你可以获取新的设置码。
 
 在自己的电脑上，在终端中运行`openclaw models auth login`。
 

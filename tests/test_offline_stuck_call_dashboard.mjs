@@ -14,7 +14,7 @@ const {chromium}=await import('./browser.mjs');
 const raw=await dashboardPage(),sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
 const SCOPE='b3'.repeat(16),iso=new Date().toISOString(),A='1'.repeat(16),B='2'.repeat(16);
 const card=(id,title)=>({id,title,body:'Robin asked for the numbers.',status:'pending',scope:'work',created_at:iso,event_ids:[1]});
-const phone={id:'phone',service:'android',transport:'app-feed',app:'The Machine',error:'android_offline',status:'connected'};
+const phone={id:'phone',service:'android',transport:'app-feed',app:'The Machine',display_name:'Android phone',error:'android_offline',phones:[{id:'ph_1',label:'Moto G',away:true}],status:'connected'};
 const status=()=>({suggestions:[card(A,'Reply to Robin about the plan'),card(B,'Call Sam back')],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],
  review_health:{},review_runs:[],review_live:{runs:[]},connectors:[phone],fleet:{on:false},ui_version:'v1'});
 const page=()=>raw.replace('__CSRF__','').replaceAll('__UI_VERSION__','v1').replace('__BASE__','/').replace('__CACHE_SCOPE__',SCOPE);

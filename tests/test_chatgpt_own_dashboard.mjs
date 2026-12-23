@@ -12,14 +12,14 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage(process.env.DASHBOARD),posts=[];
 const OUT={offered:true,signed_in:false,plan:false,background:false,email:null,welcome:false,failing:false,ended:false,waiting:false,limited:false,problem:null};
 const IN={...OUT,signed_in:true,plan:true,email:'robin@larkspur.example',welcome:true};
-let own,through=true;
+let own,through=true,kind='plus';
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname.startsWith('/brand/')){const mark=url.pathname.startsWith('/brand/logos/'),name=mark?url.pathname.replace('/brand/','dashboard/'):url.pathname.endsWith('.png')?'brand/app-icon-192.png':'';
   try{const bytes=await readFile(new URL('../'+name,import.meta.url));res.setHeader('Content-Type',mark?'image/svg+xml':'image/png');res.end(bytes)}catch{res.statusCode=404;res.end()}return}
  if(url.pathname==='/openai'){res.setHeader('Content-Type','text/html');res.end('<title>OpenAI stand-in</title>');return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],
-  model_status:{model:'openai/example-model',provider:'openai',chatgpt:through,plan:'plus',windows:[{label:'5h',used:20}],usage_page:'https://chatgpt.com/codex/cloud/settings/usage',checked_at:new Date().toISOString()},...(own?{chatgpt_own:own}:{})}));return}
+  model_status:{model:'openai/example-model',provider:'openai',chatgpt:through,plan:kind,windows:[{label:'5h',used:20}],usage_page:'https://chatgpt.com/codex/cloud/settings/usage',checked_at:new Date().toISOString()},...(own?{chatgpt_own:own}:{})}));return}
  if(url.pathname==='/api/action'){const {action,args}=JSON.parse(body),more={};if(action!=='chatgpt_own'){res.end('{}');return}posts.push(args);
   if(args.do==='sign_in'){own={...own,waiting:true};more.url='/openai'}else if(args.do==='cancel')own={...own,waiting:false};else if(args.do==='background')own={...own,background:args.on};
   else if(args.do==='seen')own={...own,welcome:false};else{own=OUT;more.confirmed=true}
@@ -28,7 +28,24 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
 try{
- browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--host-resolver-rules=MAP machine.example 127.0.0.1']});
+ // From another device OpenAI's page can't come back: no offer there, but a sign-in there is shows, and can be ended
+ for(const [width,height,tag] of [[1440,900,'desktop'],[390,844,'phone']]){
+  own={...OUT};through=true;posts.length=0;
+  const context=await browser.newContext({viewport:{width,height},isMobile:width<600,hasTouch:width<600,locale:'en-US'});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='machine.example'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const box=page.locator('#chatgpt-own'),read=()=>page.evaluate(()=>refresh()),button=n=>box.getByRole('button',{name:n,exact:true});
+  const shot=async n=>{if(!process.env.SHOT_DIR)return;await page.locator('#model-panel').scrollIntoViewIfNeeded();await page.screenshot({path:`${process.env.SHOT_DIR}/${n}-${tag}.png`,animations:'disabled'})};
+  await page.goto(`http://machine.example:${server.address().port}`);await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="model"]').click();
+  await page.locator('#model-panel strong').first().waitFor();await page.waitForFunction(()=>typeof chatgptOwnDraw==='function');
+  for(const one of [{},{waiting:true},{ended:true},{problem:'other_account'}]){own={...OUT,...one};await read();assert.equal(await box.isVisible(),false,JSON.stringify(one))}
+  await shot('elsewhere-no-offer');
+  own={...IN,plan:false};await read();await button('Sign out').waitFor();assert.equal(await button('Continue with ChatGPT').count(),0);await shot('elsewhere-no-plan');
+  own={...IN,welcome:false};await read();await box.getByText('Using ChatGPT plan').waitFor();await box.getByRole('link',{name:'Manage usage'}).waitFor();await shot('elsewhere-in-use');
+  page.once('dialog',d=>d.accept());await button('Sign out').click();await box.waitFor({state:'hidden'});assert.deepEqual(posts,[{do:'sign_out'}]);
+  await context.close();
+ }
  for(const [width,height,tag,scheme] of [[1440,900,'desktop','light'],[390,844,'phone','light'],[1440,900,'desktop','dark'],[390,844,'phone','dark'],[320,700,'small','light']]){
   own=null;through=true;posts.length=0;
   const context=await browser.newContext({viewport:{width,height},isMobile:width<600,hasTouch:width<600,locale:'en-US',colorScheme:scheme});
@@ -50,6 +67,17 @@ try{
   const [tab]=await Promise.all([context.waitForEvent('page'),button('Continue with ChatGPT').click()]);await tab.waitForURL('**/openai');await tab.close();
   assert.deepEqual(posts,[{do:'sign_in',another:false}]);
   await box.getByText('Waiting for ChatGPT…').waitFor();await shot('waiting');
+  // OpenAI says no on its own page and sends nothing back: the way on is here, with who can allow it
+  {const [again]=await Promise.all([context.waitForEvent('page'),button('Try again').click()]);await again.waitForURL('**/openai');await again.close();assert.equal(posts.pop().do,'sign_in')}
+  for(const [problem,line] of [['not_allowed','Your work or school doesn’t allow this in ChatGPT yet.'],['declined','It wasn’t allowed on ChatGPT’s page. You can try again.'],['expired','Nothing came back from ChatGPT. Try again.'],['openai_unreachable','ChatGPT can’t be reached right now. Try again in a few minutes.'],['not_saved','Your Machine couldn’t save the sign-in. Try again.'],['identity','The sign-in didn’t finish. Try again.']]){own={...OUT,problem};await read();await box.getByText(line,{exact:true}).waitFor();await button('Continue with ChatGPT').waitFor();if(problem==='not_allowed')await shot('not-allowed')}
+  // One setting of a work plan's admin: a personal plan never reads about it, an unknown one only after a try, a Business one before the press
+  const setting=box.getByRole('link',{name:'Open the setting ↗'});
+  for(const [plan,problem,shows] of [['plus',null,false],['plus','expired',false],['pro 5x','expired',false],[null,'expired',true],['enterprise','expired',true],['business',null,true],['team',null,true]]){kind=plan;own={...OUT,problem};await page.evaluate(()=>{cgTried=false});await read();await button('Continue with ChatGPT').waitFor();assert.equal(await setting.count(),shows?1:0,`${plan} ${problem}`)}
+  kind=null;own={...OUT};await read();await setting.waitFor({state:'detached'});own={...OUT,waiting:true};await read();await button('Cancel').click();await setting.waitFor();
+  kind='business';own={...OUT};await read();assert.equal(await setting.getAttribute('href'),'https://admin.openai.com/external-access?app=dynamic_agent&view=scopes');await shot('work-plan');
+  await context.grantPermissions(['clipboard-read','clipboard-write']);await button('Copy a note for your admin').click();await page.waitForFunction(async()=>(await navigator.clipboard.readText()).includes('dynamic_agent&view=scopes and set “Use ChatGPT plan” to Allowed'));
+  kind='plus';posts.length=1;
+  own={...OUT,waiting:true};await read();
   await button('Cancel').click();await button('Continue with ChatGPT').waitFor();
   own={...OUT,problem:'other_account'};await read();
   const [other]=await Promise.all([context.waitForEvent('page'),button('Use another account').click()]);await other.close();
