@@ -987,6 +987,7 @@ class ReviewStore:
                     LOG.warning('review set aside a signal its runs kept failing on failures=%s', active['failures'])
                     return SETTLED
                 else:
+                    rows = rows[:answer_size.batch(len(rows))]  # a one-shot review's claim, handed over: the rest waits for the next review
                     items, pages = self.review_claim(rows)
                     if not self.claim_lock(db, held, active, rows):
                         return CHANGED

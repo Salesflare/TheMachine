@@ -1485,7 +1485,7 @@ class ReviewApp:
                 self.store.review_given(None, result)
             return self.read_marked(args, result, known)
         if name == 'begin_analysis':
-            result = self.store.begin_analysis(selected, args.get('limit', 40), args.get('_review_session'), args.get('_review_run'))
+            result = self.store.begin_analysis(selected, answer_size.batch(int(args.get('limit', 40))), args.get('_review_session'), args.get('_review_run'))
             if isinstance(result, dict) and result.get('analysis_id'):
                 with self.store.connect() as db:
                     result['projects'] = graph.active_projects(db)  # reuse these names in finish_analysis and suggest
