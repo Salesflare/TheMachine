@@ -50,8 +50,8 @@ MIGRATIONS = {
     28: 'discover_topics, discover_finds and discover_seen: the Discoveries template (machine/routines/discoveries.py), new tables, empty',
     29: 'doc_mentions and doc_mention_mark: which messages link which Google Docs, for kept documents on their projects (doc_links.py), new tables, empty',
     30: 'doc_passages, doc_passage_state and passage_search: kept documents and notes in parts with where each is, and their word index (machine/search/passages.py), new tables, filled a little at a time',
-    31: 'attachment_files and attachment_scan: which email holds the parts of which file, and how far the scan for email files went (attachment_passages.py), new tables, filled a little at a time',
-    32: 'result_passages, result_passage_state and result_passage_search: kept Do it results in parts, found by later work (result_search.py), new tables, filled a little at a time',
+    31: 'attachment_files and attachment_scan: which email holds the parts of which file, and how far the scan for email files went (machine/search/attachment_passages.py), new tables, filled a little at a time',
+    32: 'result_passages, result_passage_state and result_passage_search: kept Do it results in parts, found by later work (machine/search/result_search.py), new tables, filled a little at a time',
     33: "linkedin_sequences and linkedin_limits: LinkedIn sequences and the account-wide limits (linkedin_sequences.py); the LinkedIn welcome's "
         'linkedin_welcome moved in as the first sequence and dropped, its people tagged with it',
     34: 'imessage_receipts: delivery and read states of the owner\'s own iMessages (machine/sources/imessage.py), a new table, empty',

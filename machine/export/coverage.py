@@ -112,7 +112,7 @@ LEFT_OUT = {
     'an AI visibility service\'s numbers per question, for experiments on goals: kept by the full export': {'ai_questions', 'ai_question_days'},
     'in the owner\'s own GBrain already': {'gbrain_meta', 'gbrain_notes', 'gbrain_pages'},
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
-    'their parts and word index, found by later work (result_search.py): made again from result_files': {
+    'their parts and word index, found by later work (machine/search/result_search.py): made again from result_files': {
         'result_passages', 'result_passage_state', 'result_passage_search'},
     'what our own engine\'s memory_search finds (machine/search/recall_index.py): made again from the notes files, run_turns and talk_lines': {
         'recall_files', 'recall_passages', 'recall_vectors', 'recall_search'},

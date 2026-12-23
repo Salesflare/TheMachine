@@ -54,7 +54,7 @@ class Context(unittest.TestCase):
         go, sent = threading.Event(), []
         self.addCleanup(go.set)
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
-        with patch.object(prep_context, 'FILES_WAIT', 0.1), patch('attachment_passages.prep_lines', lambda *a: go.wait(30) and 'FILE LINES'):
+        with patch.object(prep_context, 'FILES_WAIT', 0.1), patch('machine.search.attachment_passages.prep_lines', lambda *a: go.wait(30) and 'FILE LINES'):
             self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
             self.assertFalse(go.is_set())
         self.assertIn('RELATED', sent[0]['message'])
@@ -64,7 +64,7 @@ class Context(unittest.TestCase):
     def test_email_files_found_in_time_are_in_the_start(self):
         sent = []
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
-        with patch('attachment_passages.prep_lines', lambda *a: 'FILE LINES'):
+        with patch('machine.search.attachment_passages.prep_lines', lambda *a: 'FILE LINES'):
             self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
         self.assertIn('FILE LINES', sent[0]['message'])
         self.assertNotIn(prep_context.FILES_LATE.strip(), sent[0]['message'])
