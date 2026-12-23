@@ -71,7 +71,7 @@ def operations(app, ask, at):
         'message info': owner('message_info', event=at['mail']), 'message person': owner('message_person', event=at['slack'], key=at['person']), 'message mentions': owner('message_mentions', account_id='home-whatsapp', chat_id=at['chat_id']),
         'reply status': owner('message_reply_status', event=at['mail']), 'read around': agent('read_around', event_id=at['chat'], account_ids=allof),
         'to-do ready': lambda: app.make_ready(at['todo']), 'to-do chat': owner('card_chat', suggestion_id=at['todo'], id=at['todo']),
-        
+
         'inbox done': owner('inbox_change', choice='times', event=at['slack']),
     }
     out.append(('page', 'to-do list, made again', lambda: app.status_built(100)))  # what a status waits for after any change
