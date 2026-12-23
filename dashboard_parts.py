@@ -198,7 +198,7 @@ LAZY = {
     'whatsnew': ('shell-whats-new.css', 'shell-whats-new.js'),
     'trynext': ('try-next.css', 'try-next.js'),  # Try next's row (machine/app/try_next.py): only on a day with a suggestion
     'leftwork': ('learning-kept.js',),
-    'backup': ('settings-backup.css', 'settings-backup.js'),  # Settings, Export, Backup; not in 'settings', which is at its budget  # lessons that wait after leaving a Work Fleet (kept_lessons.py); not in 'learning', which is at its budget
+    'backup': ('settings-backup.css', 'settings-backup.js'),  # Settings, Export, Backup; not in 'settings', which is at its budget  # lessons that wait after leaving a Work Fleet (machine/learning/kept_lessons.py); not in 'learning', which is at its budget
     'restored': ('settings-backup-review.js',),  # what a restore left to confirm; not in 'backup', which is at its budget
     'aisource': ('settings-ai-source.js',),
     'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it

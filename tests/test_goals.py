@@ -1,4 +1,4 @@
-"""The owner's goals (machine/routines/goals.py, goals_app.py): on by default, with no runs, model calls or view when off; found
+"""The owner's goals (machine/routines/goals.py, machine/app/goals.py): on by default, with no runs, model calls or view when off; found
 only in the owner's own words, never someone else's, each area on its own; checked in code and by a second turn; asked
 about one step at a time, a day apart on What I've learned, or all at once on the proposal's own quiet to-do, which
 closes by itself once answered; added, edited, completed and removed by the owner on the dashboard only; used in code,
@@ -563,7 +563,7 @@ class NeverShared(unittest.TestCase):
         root = Path(__file__).parent.parent
         callers = sorted(str(p.relative_to(root)) for p in root.rglob('*.py') if 'tests' not in p.parts and 'node_modules' not in p.parts
                          and re.search(r'\bgoals_helps\(|\bgoals\.helps\(', p.read_text(errors='ignore')))
-        self.assertEqual(callers, ['goals_app.py', 'machine/web/handler.py'])
+        self.assertEqual(callers, ['machine/app/goals.py', 'machine/web/handler.py'])
         handler = (root / 'machine/web/handler.py').read_text()
         self.assertIn("full = app.action('status'", handler)
         self.assertIn("cards = [dict(c) for c in full.get('suggestions') or []]", handler)

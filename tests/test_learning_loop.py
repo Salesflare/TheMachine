@@ -1,4 +1,4 @@
-"""The learning loop (learning_loop.py): about twice a day, with a few new signals (the owner's own draft edits,
+"""The learning loop (machine/learning/loop.py): about twice a day, with a few new signals (the owner's own draft edits,
 dismissed and snoozed to-dos, corrections in a to-do's chat), one small background turn brings voices, rules and facts
 up to date. Each change is applied, shown under Recent changes with why, and can be undone; a voice the owner wrote
 stays theirs, and an undo never overwrites what they changed since. All local; nothing is sent."""
@@ -13,7 +13,7 @@ import machine.prompts.review as machine_prompts_review
 import machine.store.profile as machine_store_profile
 import timeutil
 
-import learning_loop
+from machine.learning import loop as learning_loop
 
 EMAIL = 'English: Hi + first name\nShort paragraphs\nRegards, then the name'
 

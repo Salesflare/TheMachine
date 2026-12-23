@@ -25,10 +25,10 @@ Once a week (with the weekly recap's rhythm), within the usage budget like every
 The misses it found show on Learning, How it's going, each with a link to the signal, for the owner to label as a
 real miss or not. The labels stay in this Machine's database and grow the human-labeled set; nothing is sent anywhere.
 The audit itself never makes or changes a to-do and never touches the review. The owner's Real miss does two things
-(missed_work_app.py): the message gets its to-do (New to-do with it attached, with Undo), and the miss is kept in
+(machine/app/missed_work.py): the message gets its to-do (New to-do with it attached, with Undo), and the miss is kept in
 review_misses with the review's own line on why it needed nothing (finish_analysis no_todo). A to-do the owner makes
 themselves from a message a review read and left without one is kept there too. The learning loop reads those as `miss`
-signals (learning_loop.py), so its usual pass can add a fact the review reads; no turn of its own.
+signals (machine/learning/loop.py), so its usual pass can add a fact the review reads; no turn of its own.
 
 Also a command, read-only against a database (never written), next to the knowledge eval: tests/missed_work_eval.py.
 It prints counts, rates and patterns only, never a message's text."""

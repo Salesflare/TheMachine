@@ -1,4 +1,4 @@
-"""One way to read memory (machine/app/recall.py) and the log of what was read (memory_use.py)."""
+"""One way to read memory (machine/app/recall.py) and the log of what was read (machine/learning/memory_use.py)."""
 import datetime as dt
 import functools
 import json
@@ -11,7 +11,7 @@ from unittest.mock import patch
 from seams import patch_everywhere
 
 ROOT = Path(__file__).parent.parent
-import memory_use  # noqa: E402
+from machine.learning import memory_use  # noqa: E402
 import retention  # noqa: E402
 import search_ask  # noqa: E402
 import work_removal  # noqa: E402

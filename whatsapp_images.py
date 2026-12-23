@@ -9,7 +9,7 @@ follow their connection. Anything unclear stays personal.
 A sync (machine/sources/whatsapp.py sync_whatsapp) joins what read photos said to their messages (`joined`), stores
 the page, and then notes each new photo of a chat that qualifies whose message it kept (`note`): a message the
 owner's exclusions or a forgotten person leave out is never stored, so its photo is never fetched or read. The worker
-(whatsapp_images_app) downloads it read-only with wacli (`wacli --read-only media download --output`: the media key
+(machine.app.whatsapp_images) downloads it read-only with wacli (`wacli --read-only media download --output`: the media key
 and the file's checksums from wacli's store, the bytes from WhatsApp's media servers, checked by wacli; nothing is
 sent and the session is not touched), checks it (an image, JPEG, PNG or WebP by its first bytes, at most
 IMAGE_BYTES), keeps it here, and has the Machine's own model read it once (`openclaw infer image describe`, the

@@ -1,14 +1,14 @@
 """Bring these in, the App's part: a domain mixin of App (only assistant.py composes it; docs/code-map.md).
 
 From the service's ten-minute step, at most once a day and only when OpenClaw's MEMORY.md or USER.md holds lines no
-pass has read, one small background turn picks the lines worth keeping as facts (bring_in.py). It waits for the usage
+pass has read, one small background turn picks the lines worth keeping as facts (machine/learning/bring_in.py). It waits for the usage
 budget and the gap between background turns like every other (model_budget, background_pause), runs on the background
 model, and never writes a file or a fact: it only keeps candidates, which the owner ticks on Learning. After the owner
 keeps some, another small turn puts each on who it is about, in the owner's words (machine/people/notes_people.py)."""
 import logging
 import threading
 
-import bring_in
+from machine.learning import bring_in
 import help_chat
 import model_service
 import message_seal

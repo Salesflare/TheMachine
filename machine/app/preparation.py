@@ -15,7 +15,7 @@ from pathlib import Path
 import browser_login
 import chat_files
 import chat_model
-import corrections
+from machine.learning import corrections
 from machine.search import embeddings
 import error_feed
 import follow_ups
@@ -60,7 +60,7 @@ from machine.text import encoded
 from machine.timing import rounds
 from machine.skills import learned as learned_skills
 import meeting_prep
-import memory_use
+from machine.learning import memory_use
 import note_history
 import result_search
 import run_record

@@ -53,7 +53,7 @@ from machine.store.views import address_names
 from machine.text import clamp
 from machine.web.handler import event_glance
 import meeting_notes
-import memory_use
+from machine.learning import memory_use
 from machine.store import browsing_refs, proposals
 from machine import own_addresses
 from machine.people import person_birthday
@@ -1093,7 +1093,7 @@ class GraphActionsApp:
             area, sides = self.todo_sides(db, suggestion_id)  # a summary's lines and what is open, in this area only
             text = graph.context_lines(db, ids, skip_card=suggestion_id, sides=sides, skip_facts=skip_facts, account_sides=area) if ids else ''
             brain = self.gbrain_lines(db, ids) if text else ''
-            if text and memory_use.collecting():  # which records its lines are, for the use log (memory_use.py)
+            if text and memory_use.collecting():  # which records its lines are, for the use log (machine/learning/memory_use.py)
                 nodes = [r['id'] for r in graph.for_events(db, ids)[:8] if r['kind'] in ('person', 'project')]
                 lines = text.split('\n')
                 if len(lines) <= len(nodes) and all(line.startswith('- ') for line in lines):  # one line each, strongest first, cut at the end

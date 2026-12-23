@@ -1,7 +1,7 @@
 """The missed-work audit, the App's part: a domain mixin of App (only assistant.py composes it; docs/code-map.md).
 
 Once a week, from the service's ten-minute step, one small background turn judges a sample of reviewed signals that
-got no to-do (missed_work.py). It waits for the usage budget and the gap between background turns like every other
+got no to-do (machine/learning/missed_work.py). It waits for the usage budget and the gap between background turns like every other
 (model_budget, background_pause), runs on the background model, and never touches the review, a to-do or a promise:
 it only keeps its numbers and the misses it found, which the owner labels on Learning, How it's going.
 
@@ -13,7 +13,7 @@ import threading
 import uuid
 
 import i18n
-import missed_work
+from machine.learning import missed_work
 import model_check
 from machine import todo_states
 from machine.owner_error import OwnerError

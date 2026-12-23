@@ -348,7 +348,7 @@ class Experience(Base):
         self.assertEqual(item['more_kept'], f'{5 - ai_experience.REASONS} older lines are left out.')
 
     def test_reviews_said_matches_the_one_message_reading(self):
-        import missed_work
+        from machine.learning import missed_work
         self.reviewed(self.ids['n1'], why='Only a newsletter')
         self.reviewed(self.ids['n2'])
         with self.db() as db:

@@ -22,7 +22,7 @@ import sqlite3
 import journal_scrub
 from machine.knowledge import core as knowledge
 import meeting_notes
-import missed_work
+from machine.learning import missed_work
 from machine.export import experience_records
 from machine.kinds import BROWSING
 from machine.store import action_outcomes, browsing_refs

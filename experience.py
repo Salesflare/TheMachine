@@ -52,8 +52,8 @@ import datetime as dt
 import json
 import re
 
-import learning_loop
-import memory_use
+from machine.learning import loop as learning_loop
+from machine.learning import memory_use
 import preparation_state
 import run_record
 

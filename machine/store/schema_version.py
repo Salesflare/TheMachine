@@ -46,7 +46,7 @@ MIGRATIONS = {
     24: 'signal_receipts: outgoing delivery and read receipts in the Signal store (signal_store.py), a new table, empty',
     25: 'inbox_state: Inbox Done and Snooze choices and their history, a new table, empty',
     26: 'goals, goal_evidence and goal_runs: the owner\'s goals, the quotes they were found in and the weekly run that finds them (machine/routines/goals.py), new tables, empty',
-    27: "forgotten_vectors: a forgotten fact's vector, read only so it is not learned again (history_notes.py), a new table, empty",
+    27: "forgotten_vectors: a forgotten fact's vector, read only so it is not learned again (machine/learning/history_notes.py), a new table, empty",
     28: 'discover_topics, discover_finds and discover_seen: the Discoveries template (machine/routines/discoveries.py), new tables, empty',
     29: 'doc_mentions and doc_mention_mark: which messages link which Google Docs, for kept documents on their projects (doc_links.py), new tables, empty',
     30: 'doc_passages, doc_passage_state and passage_search: kept documents and notes in parts with where each is, and their word index (machine/search/passages.py), new tables, filled a little at a time',

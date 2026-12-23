@@ -5,7 +5,7 @@ personal chats, and the same work or personal rule per chat (whatsapp_images.wan
 arrive after the switch went on (whatsapp_images.voice_since): turning it on never goes back through older ones.
 
 A sync (machine/sources/whatsapp.py sync_whatsapp) stores its page, then notes each new voice note of a chat that
-qualifies whose message it kept (`note`): an audio message in WhatsApp's voice note format (Ogg with Opus). The worker (whatsapp_images_app.whatsapp_voice_step) downloads it
+qualifies whose message it kept (`note`): an audio message in WhatsApp's voice note format (Ogg with Opus). The worker (machine.app.whatsapp_images.whatsapp_voice_step) downloads it
 read-only with wacli (`wacli --read-only media download`, as for a photo) into a fresh private folder
 (mail_attachments.open_root, mode 700), checks it (Ogg Opus by its first bytes, at most VOICE_BYTES and MAX_SECONDS),
 has it written down, and deletes the folder right after, whatever happened. Only the text is kept.
@@ -383,7 +383,7 @@ def transcribe(config, path, run=openclaw_cli.try_run, seen=None):
     """What was said in one clip, through OpenClaw's own transcription at a lower priority: the text ('' for silence),
     or None when it didn't answer. OpenClaw's CLI gives no error code or HTTP status when it fails (only a message on
     stderr), so why is never guessed from words: the worker tells a provider that is down from one bad clip by
-    whether different clips fail in a row (whatsapp_images_app.whatsapp_voice_take). seen: a dict that gets the
+    whether different clips fail in a row (machine.app.whatsapp_images.whatsapp_voice_take). seen: a dict that gets the
     provider and model OpenClaw says answered. Raises openclaw_cli.SlotBusy when another `openclaw` command runs: never
     asked, so no miss counted (the worker tries again on a later step). Straight to OpenAI where that is the same
     (voice_input.direct): sent once, and None when it fails, never through OpenClaw as well."""

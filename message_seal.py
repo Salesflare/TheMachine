@@ -149,8 +149,8 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'graph_imports': ('undo',),  # an import's Undo: what it changed, which can hold a project's notes
            'crm_values': ('value',),  # custom field values the owner typed on a record (machine/people/crm_fields.py)
            'project_success': ('condition', 'evidence_url', 'evidence_note', 'blocker'),  # done when, its proof and blocker (machine/projects/success.py)
-           'missed_audit_items': ('reason',),  # why the missed-work audit saw work in a signal (missed_work.py)
-           'review_misses': ('what', 'why'),  # a confirmed miss: the work the audit saw, the review's line on why none (missed_work.py)
+           'missed_audit_items': ('reason',),  # why the missed-work audit saw work in a signal (machine/learning/missed_work.py)
+           'review_misses': ('what', 'why'),  # a confirmed miss: the work the audit saw, the review's line on why none (machine/learning/missed_work.py)
            'projects': ('stage_reason', 'next_step', 'next_review_why', 'sort_note', 'notes', 'outcome_reason', 'about'),
            'graph_merges': ('project_why', 'project_undo'),
            'board_fits': ('why',), 'board_backfill_asks': ('why',), 'project_moves': ('reason',), 'board_suggestions': ('about', 'reason'), 'board_offers': ('answer',),
@@ -169,9 +169,9 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'fleet_learnings': ('text',), 'fleet_learn_removed': ('text',),
            'learned_drafts': ('data',),  # a Do it run's procedure that waits for its check (machine/skills/learned.py)
            'learned_fixes': ('text',),  # what the first look's old summary said of someone, left off it
-           'learning_changes': ('before', 'after', 'why'),  # a learned change, what it replaced and why (learning_loop.py)
+           'learning_changes': ('before', 'after', 'why'),  # a learned change, what it replaced and why (machine/learning/loop.py)
            'fleet_log': ('what', 'outcome'),  # what was asked, answered or learned in a Fleet, a line each, and the answer (machine/fleet/log.py)
-           # a line of the owner's OpenClaw notes offered as a fact, kept also once dismissed (bring_in.py)
+           # a line of the owner's OpenClaw notes offered as a fact, kept also once dismissed (machine/learning/bring_in.py)
            'bring_in_items': ('text',),
            # an OpenClaw job kept as a record: what it says can name people (openclaw_records.py)
            'openclaw_jobs': ('name', 'description', 'schedule', 'prompt'),

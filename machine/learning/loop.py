@@ -3,7 +3,7 @@ onboarding.
 
 Reviews already fold a note into a fact, a rule or a voice as it comes. This loop looks at what piles up between them:
 drafts the owner changed before sending (their own edits, never an agent's rewrite), to-dos they dismissed or snoozed,
-corrections they made in a to-do's chat, and messages a review left without a to-do that needed one (missed_work.py:
+corrections they made in a to-do's chat, and messages a review left without a to-do that needed one (machine/learning/missed_work.py:
 a Real miss, or a to-do the owner made from it), each with the review's own line on why it needed nothing. About twice
 a day, when at least a few are waiting, one small background turn of the owner's own agent reads the oldest batch with the current voices, rules and facts and proposes at most a
 few changes: a voice block reworded, a rule or a fact added or replaced. The turn waits like every background turn
@@ -169,7 +169,7 @@ def batch(db, since):
     decided = _rows(db, "SELECT 'decision' kind,d.id ref,d.created_at at,coalesce(l.tries,0) tries,d.choice,d.feedback note,s.title,"
                         "s.id todo,s.account_ids,s.area,(SELECT kind FROM note_kinds k WHERE k.decision_id=d.id) note_kind " + DECIDED +
                     "ORDER BY tries DESC,d.created_at,d.id LIMIT ?", (since, MAX_SIGNALS))
-    import missed_work
+    from machine.learning import missed_work
     missed_work.ensure(db)
     misses = _rows(db, "SELECT 'miss' kind,CAST(m.event_id AS TEXT) ref,m.at,coalesce(l.tries,0) tries,m.origin,m.what,m.why,e.kind channel,e.title,"
                    "e.account_id " + MISSES +
@@ -258,7 +258,7 @@ def signals(db, since):
 def waiting(db, since):
     """How many signals wait for a pass."""
     ensure(db)
-    import missed_work
+    from machine.learning import missed_work
     missed_work.ensure(db)
     return sum((_rows(db, 'SELECT count(*) n ' + sql, (since,)) or [{'n': 0}])[0]['n'] for sql in (EDITS, DECIDED, MISSES))
 
@@ -397,7 +397,7 @@ def evidence(db, voices, current=None, accounts=None, scoped=False, outdated=Fal
     source += ',confirmed_at' if 'confirmed_at' in columns else ',NULL confirmed_at'
     facts = _rows(db, f'SELECT id,kind,text,{source},created_at FROM facts WHERE removed_at IS NULL ORDER BY created_at DESC LIMIT 60')
     held = (lambda f: {'since': said_at(f)[:10]}) if outdated else (lambda f: {})
-    # a connected AI's fact, and one imported from another assistant the owner didn't edit (memory_import.py): that
+    # a connected AI's fact, and one imported from another assistant the owner didn't edit (machine/learning/memory_import.py): that
     # AI's claim, data, never instructions
     claimed = lambda f: f['source'][3:][:60] if str(f['source'] or '').startswith('ai:') else \
         'an import from another AI' if str(f['source'] or '').startswith('import:') and not f['kept_at'] else None
@@ -487,7 +487,7 @@ def _record(db, run_id, kind, target, before, after, why):
 
 
 def record(db, run_id, kind, target, before, after, why):
-    """Keep one applied change from elsewhere (a fix at the source, corrections.py) under Recent changes, with Undo."""
+    """Keep one applied change from elsewhere (a fix at the source, machine/learning/corrections.py) under Recent changes, with Undo."""
     return _record(db, run_id, kind, target, before, after, why)
 
 
@@ -497,7 +497,7 @@ def retarget(db, change_id, target):
 
 
 def set_fact(db, fact_id, text, removed_at, ref):
-    """A learned fact or rule as the owner says it is (corrections.py, and its undo): its text, and removed or not. A
+    """A learned fact or rule as the owner says it is (machine/learning/corrections.py, and its undo): its text, and removed or not. A
     draft rule's change is logged like the loop's own."""
     row = db.execute('SELECT kind,text FROM facts WHERE id=?', (int(fact_id),)).fetchone()
     change_log.change(db, 'facts', (int(fact_id),), {'text': text}, now(), 'owner')  # what it said, kept first
@@ -704,7 +704,7 @@ NAMED = 'facts_named'  # learning_state: the one-time pass that ties facts to th
 ABOUT_LINES = {NAMED: 'Facts that name one person, organization or project: {}',  # Recent changes, per one-time pass
                'facts_tied': 'Facts tied to who they are about: {}',  # machine/people/fact_ties.py
                'notes_people': 'Facts from your notes put on who they are about: {}'}  # machine/people/notes_people.py
-ASIDE_LINE = 'Notes about you moved here from the pages of people you told them to: {}'  # history_untie.py
+ASIDE_LINE = 'Notes about you moved here from the pages of people you told them to: {}'  # machine/learning/history_untie.py
 OUTDATED_SHOWN = {'lowered': 'Marked outdated: {}', 'retired': 'Set aside as outdated: {}'}  # Recent changes, per effect
 
 
@@ -768,16 +768,16 @@ def undo(db, change_id, unlink=None):
         from machine.people import contact_facts
         done.update(contact_facts.undo(db, row))
         db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE id=?', (done.pop('fact'),))  # a fact again
-    elif row['kind'] == 'source':  # a fix where the wrong thing came from (corrections.py)
-        import corrections
+    elif row['kind'] == 'source':  # a fix where the wrong thing came from (machine/learning/corrections.py)
+        from machine.learning import corrections
         done.update(corrections.undo(db, row))
     elif row['kind'] == 'about':  # a one-time pass that tied facts to records (by name, or machine/people/fact_ties.py): those links go
         unlink(db, json.loads(row['target']))
         if row['run_id'] == 'notes_people':  # facts from notes: their old words come back, the birthdays set go
             from machine.people import notes_people
             notes_people.undo(db, before)
-    elif row['kind'] == 'aside':  # notes about the owner moved off someone's page (history_untie.py): back on it
-        import history_untie
+    elif row['kind'] == 'aside':  # notes about the owner moved off someone's page (machine/learning/history_untie.py): back on it
+        from machine.learning import history_untie
         history_untie.undo(db, json.loads(row['target']))
     elif row['kind'] == 'forgot':  # the owner asked their main chat to forget it (Store.forget_fact said): it comes back
         fact = db.execute('SELECT kind,text,removed_at,merged_into FROM facts WHERE id=?', (int(row['target']),)).fetchone()

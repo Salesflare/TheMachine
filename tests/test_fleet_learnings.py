@@ -15,7 +15,7 @@ import machine.store.profile as machine_store_profile
 import activity_log
 from machine.fleet import core as fleet
 from machine.fleet import learnings as fl
-import learning_loop
+from machine.learning import loop as learning_loop
 import message_seal
 
 EVIDENCE = {'companies': {'1': 'a' * 16, '2': 'b' * 16, '3': 'a' * 16}}

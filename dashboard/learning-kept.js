@@ -1,4 +1,4 @@
-// From work you left (kept_lessons.py, keep_own_lessons): the owner's own lessons that wait after leaving a Work Fleet,
+// From work you left (machine/learning/kept_lessons.py, keep_own_lessons): the owner's own lessons that wait after leaving a Work Fleet,
 // on top of What I've learned. Nothing is kept unless they press Keep these; each has Remove; unkept ones go on the
 // day shown. No lessons waiting (state.kept_lessons is not there): nothing is drawn. A kept one says so on its row.
 // A part of its own (the Learning part is at its size budget): keptDraw() puts both into Learning's list after each

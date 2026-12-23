@@ -16,7 +16,7 @@ import uuid
 
 import authorship
 import change_log
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine.config import LOG
 from machine.kinds import CHAT, KINDS
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES
@@ -27,7 +27,7 @@ from machine.store.evidence_moments import Moments, conversation_of
 from machine.text import clamp, encoded, unquoted, without_forward
 import i18n
 from machine.mail_senders import addresses
-import memory_use
+from machine.learning import memory_use
 import next_actions
 import team_learnings
 import journal_scrub
@@ -507,7 +507,7 @@ class VoicesStore:
 
     def tune_due(self, current=None):
         """About twice a day, with a few signals waiting (edits, dismissals, snoozes, chat corrections): one small turn
-        reads the next batch and brings voices, rules and facts up to date (learning_loop.py). It waits for the usage
+        reads the next batch and brings voices, rules and facts up to date (machine/learning/loop.py). It waits for the usage
         budget like every background turn. Each signal stays pending until a pass's changes are applied."""
         current = current or dt.datetime.fromisoformat(now())
         with self.connect() as db:

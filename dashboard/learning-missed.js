@@ -1,4 +1,4 @@
-// Missed to-dos (Learning, How it's going): the weekly check of messages that got no to-do (missed_work.py). One
+// Missed to-dos (Learning, How it's going): the weekly check of messages that got no to-do (machine/learning/missed_work.py). One
 // number (the share that likely needed one, with its range; Few when only a couple are left), the misses it found to check (each opens the message and
 // takes the owner's Real miss or Not a miss, kept on this Machine).
 const MW_CHANNEL={email:'Email',message:'Message',meeting:'Meeting'};
@@ -68,7 +68,7 @@ function trendChart(trend){const first=trend?.first,today=trend?.daily?.at(-1)?.
  const since=rows[0].start<=first,sub=byDay?t('Since {}. Each bar is that day’s Worth it.',full({start:first})):since?t('Since {}. Each bar is that week’s Worth it.',localeDate(at(first),DL,{day:'numeric',month:'short'})):t('Last 8 weeks. Each bar is that week’s Worth it.');
  return make('figure',{class:'trend'},make('figcaption',{},make('strong',{},t(byDay?'Worth it, day by day':'Worth it, week by week')),make('small',{},sub)),make('div',{class:'bars'+(byDay?' days':''),role:'list'},rows.map(col)))}
 const renderQuality=()=>$('#quality').replaceChildren(...qualityNodes(state.quality),...missedNodes(state.missed_work));
-// Real miss also adds the to-do (missed_work_app.py), with Undo on its toast: the label goes and so does that to-do
+// Real miss also adds the to-do (machine/app/missed_work.py), with Undo on its toast: the label goes and so does that to-do
 const mwPost=(id,label)=>sharePost('missed_work_label',{event_id:id,label});
 function mwDone(r){state.missed_work=r.missed_work;renderQuality();if(r.removed||r.kept){toast(r.kept?t('Kept the to-do: it changed since.'):t('Undone.'));refresh();return true}return false}
 $('#quality').addEventListener('click',async e=>{const o=e.target.closest('[data-mw-open]');if(o){openEvent(o.dataset.mwOpen,o.dataset.mwTitle);return}
@@ -89,7 +89,7 @@ function learnedShow(id,what,edit){const f=(state.facts||[]).find(x=>x.id===id);
  requestAnimationFrame(()=>{const row=f?document.getElementById('learned-'+id):null;if(row)learnLit={id,at:Date.now()};(row||$('#facts')).scrollIntoView({block:row?'center':'start'});if(row){row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash')}const t=row?.querySelector('textarea');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}})}
 const learnDay=d=>localeDate(d,DL,{weekday:'short',day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});  // Tue, Oct 20, as elsewhere
 const VOICE_ICON={linkedin:'linkedin',whatsapp:'whatsapp',telegram:'telegram',signal:'signal',imessage:'imessage',slack:'slack',email:'mail',gmail:'gmail',outlook:'outlook',teams:'teams',intercom:'intercom',x:'x','x dm':'x',twitter:'x',github:'github'};
-// The learning loop's changes (learning_loop.py): what changed, why, and Undo; an undone one stays, marked.
+// The learning loop's changes (machine/learning/loop.py): what changed, why, and Undo; an undone one stays, marked.
 const LEARN_WHAT={voice:c=>`${c.channel==='All'?'Everywhere':c.channel}: how you write`,source:()=>'Fixed at the source',draft:c=>c.before?'Rule changed':'Rule added',fact:c=>c.before?'Fact changed':'Fact added',learned:()=>'Marked not right',about:()=>'Facts linked',contact:c=>t('Added to {}',c.name),forgot:()=>'Forgotten in chat',aside:()=>'Facts moved'};
 function learnChange(c){const what=(LEARN_WHAT[c.kind]||(()=>'Changed'))(c),text=String((Array.isArray(c.line)?t(...c.line):c.text)||'').split('\n').map(l=>l.trim()).filter(Boolean).join(' · ');
  return html`<div class="change-row${c.undone?html` undone`:''}"><span class="grow"><strong>${what}</strong><span class="change-text">${text}</span>${c.why?html`<small>${c.why}</small>`:''}<small class="change-when">${learnDay(new Date(c.at))}${c.undone?' · Undone':''}</small></span>${c.undone?'':html`<span class="learn-acts"><button type="button" class="quiet" data-learn-undo="${c.id}" aria-label="Undo: ${what}">Undo</button></span>`}</div>`}

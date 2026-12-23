@@ -16,7 +16,7 @@ spec = importlib.util.spec_from_file_location('night_pause_assistant', Path(__fi
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
-import missed_work  # noqa: E402
+from machine.learning import missed_work  # noqa: E402
 import notify  # noqa: E402
 import timeutil  # noqa: E402
 from machine import night_pause  # noqa: E402

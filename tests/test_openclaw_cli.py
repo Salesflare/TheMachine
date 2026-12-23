@@ -151,7 +151,7 @@ class Defaults(unittest.TestCase):
         from machine.skills import core as skills
         import voice_input
         import whatsapp_images
-        import whatsapp_images_app
+        from machine.app import whatsapp_images as whatsapp_images_app
         import whatsapp_voice
         from machine import model_usage, signin_search
         from machine.upkeep import memory_rebuild

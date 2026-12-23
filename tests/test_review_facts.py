@@ -13,7 +13,7 @@ from seams import patch_everywhere
 ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('review_facts_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import memory_use  # noqa: E402
+from machine.learning import memory_use  # noqa: E402
 from machine.app import review_facts  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
 

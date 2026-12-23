@@ -2,7 +2,7 @@
 
 USER.md and MEMORY.md live in the AI's workspace (OpenClaw's, today). USER.md holds the owner's rules and profile and is
 put in front of every review and to-do run (openclaw-plugin/review-recovery.ts, ownerContext); MEMORY.md is what the
-owner's own chat noted, which bring_in.py turns into facts. Both are edited in place, by the owner, by the dashboard's
+owner's own chat noted, which machine/learning/bring_in.py turns into facts. Both are edited in place, by the owner, by the dashboard's
 profile lines, by `assistant profile` and by their chat, so until now an earlier version was gone the moment it changed,
 and no run said which version it was given. This keeps each version, so it outlives an edit and a change of runtime.
 
