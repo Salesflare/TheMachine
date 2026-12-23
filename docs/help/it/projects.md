@@ -1,120 +1,120 @@
 ---
 title: Progetti
 area: graph
-summary: Cosa succede: progetti trovati nei tuoi messaggi o aggiunti a mano, organizzati in bacheche con fasi, come le trattative in un CRM.
-code: graph.py, crm.py, dashboard.html
+summary: Scopri cosa sta succedendo nei tuoi messaggi o aggiungilo a mano, su bacheche con fasi come le trattative in un CRM.
+code: machine/graph/core.py, crm.py, dashboard.html
 order: 4
-translated: c75d7347b2b70ced
+translated: 7f7b295697e98605
 ---
-La tua Machine assegna un nome ai progetti in base agli argomenti dei tuoi messaggi. I messaggi che sembrano collegati a un progetto appaiono come «probabilmente collegati». Se rinomini un progetto con il nome di un altro progetto nella sua pagina, i due si uniscono. Se invece usi **Modifica**, vedrai che quel nome è già in uso. Puoi anche gestire i progetti a mano, come le trattative in un CRM.
+La tua Machine dà un nome ai progetti in base agli argomenti dei tuoi messaggi. I messaggi che sembrano farne parte vengono indicati come «probabilmente collegati». Se rinomini un progetto con il nome di un altro progetto nella sua pagina, i due si uniscono. Con **Modifica**, invece, ti viene detto che il nome è già in uso. Puoi anche gestire i progetti a mano, come le trattative in un CRM.
 
 ## Aggiungere un progetto
 
-Usa **Nuovo progetto** in cima a una bacheca, **+ Aggiungi** sotto una fase, **Nuovo progetto** in cima all’elenco, **+** nella barra superiore sul telefono oppure la pagina di una persona o di un’organizzazione.
+**Nuovo progetto** in cima a una bacheca, **+ Aggiungi** sotto una fase, **Nuovo progetto** in cima all’elenco, **+** nella barra in alto sul telefono oppure dalla pagina di una persona o di un’organizzazione.
 
-Assegna un nome al progetto e scegli una bacheca e una fase. Oppure scegli **+ Nuova bacheca**: assegnale un nome, controlla le fasi suggerite dalla Machine, rimuovine una o aggiungine una tua. Quando salvi, il progetto viene inserito nella prima fase. Puoi anche indicare un’organizzazione (cercala nel tuo Graph oppure usa **Aggiungi** per crearne una), un valore, una data di chiusura prevista, le persone e le note. I progetti già presenti nel tuo Graph con un nome simile vengono mostrati per primi.
+Assegna un nome al progetto, scegli una bacheca e una fase (oppure **+ Nuova bacheca**: assegnale un nome, controlla le fasi suggerite dalla tua Machine, rimuovine una o aggiungine altre. Quando salvi, il progetto viene inserito nella prima fase), un’organizzazione (cercala nel tuo Graph oppure **Aggiungi** un’organizzazione), un valore, una data di chiusura prevista, persone e note. I progetti già presenti nel tuo Graph con un nome simile vengono mostrati per primi.
 
 ## Modificare, vincere o perdere un progetto
 
-- **Modifica** nella pagina del progetto, oppure **Modifica** nel menu **⋯** della bacheca (o premi E), consente di cambiare tutti i dettagli indicati sopra. **Salva** si attiva quando apporti una modifica. Se un progetto non è in nessuna bacheca, nella sua pagina trovi **Mettilo su una bacheca**. Se non hai ancora creato bacheche, ne verrà creata una nuova.
-- Per una trattativa, puoi scegliere **Vinto** o **Perso** e indicare il motivo. Vale per un progetto con un valore o una data di chiusura prevista, oppure in una bacheca che ne contiene uno. Vinto sposta il progetto nell’ultima fase della bacheca, Perso in «In stallo» o «Rifiutato». Gli altri progetti terminano con **Fatto**. **Riapri** annulla l’operazione.
-- **Archivia** rimuove il progetto dalla bacheca e dagli elenchi. Un nuovo messaggio che lo riguarda lo farà riapparire.
+- **Modifica** nella pagina di un progetto, oppure **Modifica** nel menu **⋯** della bacheca (o premi E), permette di cambiare tutte le informazioni indicate sopra. **Salva** si attiva quando apporti una modifica. Se un progetto non è su nessuna bacheca, nella sua pagina trovi **Mettilo su una bacheca**. Se non hai ancora bacheche, ne viene creata una nuova.
+- **Vinto** o **Perso**, con il motivo, per una trattativa: un progetto con un valore o una data di chiusura prevista, o su una bacheca che ne ha uno. Vinto sposta il progetto nell’ultima fase della bacheca; Perso lo sposta in Bloccato o Rifiutato. Gli altri progetti si concludono con **Fatto**. **Riapri** annulla l’operazione.
+- **Archivia** rimuove il progetto dalla bacheca e dagli elenchi. Un nuovo messaggio sul progetto lo ripristina.
 - **Elimina** lo rimuove definitivamente. I messaggi e le persone restano.
 
 ## Descrizione
 
-Una o due frasi sotto il nome del progetto, per spiegare di cosa si tratta e a che punto è. La tua Machine la scrive in base ai messaggi, alle attività, alle promesse, ai fatti e alla fase del progetto, e la aggiorna quando qualcosa cambia, per esempio quando arriva un nuovo messaggio, il progetto passa a un’altra fase, oppure viene vinto o perso. Se non ci sono ancora informazioni specifiche, la descrizione non viene mostrata.
+Una o due frasi sotto il nome del progetto, che spiegano di cosa si tratta e a che punto è. La tua Machine la scrive usando i messaggi, le attività, le promesse, i fatti e la fase del progetto, e la aggiorna quando cambia qualcosa, per esempio quando arriva un nuovo messaggio, cambia la fase o il progetto viene vinto o perso. Se non c’è ancora nulla di specifico da dire, non viene mostrata.
 
-Puoi modificarla in **Descrizione** nella sezione **Modifica** del progetto. Da quel momento sarà tua: verrà indicato «Modificata da te» e la tua Machine non la toccherà. Usa **Tienila aggiornata**, sotto la descrizione o in **Modifica**, per restituirla alla tua Machine. Se la salvi vuota, non verrà mostrata.
+Puoi modificarla in **Descrizione**, nella sezione **Modifica** del progetto. Da quel momento è tua: viene indicato «Modificata da te» e la tua Machine non la tocca. Con **Tienila aggiornata**, sotto la descrizione o in **Modifica**, la lasci di nuovo alla tua Machine. Se la salvi vuota, non viene mostrata.
 
-In un progetto di lavoro condiviso, il team vedrà la descrizione solo se anche tutte le informazioni su cui si basa sono state condivise con il team. Le modifiche che fai tu restano private.
+In un progetto di lavoro condiviso, il tuo team vede la descrizione solo se vede anche tutto ciò su cui si basa. Le modifiche che fai tu restano private.
 
 ## Spostare un progetto
 
-Trascinalo su un’altra colonna, anche molto in basso in una colonna lunga. Se trascini vicino al bordo di una bacheca che scorre in orizzontale, anche la bacheca scorrerà. Sul telefono o usando la tastiera, apri **⋯** e scegli **Sposta in**. La tua scelta resta valida finché un messaggio più recente non sposta il progetto.
+Trascina un progetto su un’altra colonna per spostarlo in una fase diversa, anche in fondo a una colonna lunga. Quando ti avvicini al bordo di una bacheca che scorre di lato, anche la bacheca scorre. Sul telefono o con la tastiera, usa **⋯**, poi **Sposta in**. Lo spostamento resta finché un messaggio più recente non lo cambia.
 
-**Fasi**, in cima a una bacheca, mostra solo le fasi che scegli per quella bacheca. Con **Cancella** le mostri di nuovo tutte.
+**Fasi**, in cima a una bacheca, mostra solo le fasi che scegli per quella bacheca. **Cancella** le mostra di nuovo tutte.
 
-Sotto una fase, «4 senza risposta da più di 10 giorni» indica quanti progetti non hanno ricevuto risposta. Tocca la dicitura per mostrarli da soli, nella bacheca e nell’elenco. Toccala di nuovo per mostrarli tutti.
+«4 senza risposta da più di 10 giorni» sotto una fase: tocca la frase per mostrare solo quei progetti, nella bacheca e nell’elenco. Toccala di nuovo per mostrarli tutti.
 
-Ogni scheda mostra il prossimo passo, il motivo per cui è stata spostata e la data. Nell’angolo indica quanto tempo è passato dall’ultimo contatto, per esempio «3g» o «oggi». Se il nome inizia come molti altri, per esempio «Vendita: Acme» e l’organizzazione è Acme, viene mostrato come «Acme».
+Ogni scheda mostra il prossimo passo, il motivo dello spostamento e la data. Nell’angolo indica quanto tempo è passato dall’ultimo contatto, per esempio «3g» o «oggi». Se il nome inizia come molti altri, come «Vendita: Acme» con Acme come organizzazione, viene mostrato solo «Acme».
 
-Quando è fissata una chiamata per il progetto, la data della chiamata sostituisce il prossimo passo precedente. Dopo la chiamata, la tua Machine controlla gli appunti e i messaggi più recenti per individuare il prossimo passo. Nel frattempo, il vecchio passo non viene mostrato. Se sposti il progetto tu, la fase che hai scelto resta invariata, ma un controllo può comunque aggiornare il prossimo passo.
+Quando è fissata una chiamata per il progetto, la sua data sostituisce il prossimo passo precedente. Dopo la chiamata, la tua Machine controlla gli appunti e i messaggi più recenti per trovare il prossimo passo. Nel frattempo, il passo precedente non viene mostrato. Se sposti tu il progetto, la fase che hai scelto resta invariata, mentre il controllo può comunque aggiornare il prossimo passo.
 
-Il conteggio dei messaggi senza risposta parte dall’ultimo messaggio che hai inviato sul progetto. Una risposta più recente azzera il conteggio.
+Il conteggio dei messaggi senza risposta parte dall’ultimo messaggio che hai inviato sul progetto. Una nuova risposta azzera il conteggio.
 
 ## Dividere un progetto
 
-Se un progetto contiene più di un’attività, scegli **Dividi…** nel menu **⋯**. La tua Machine propone da due a quattro nuovi progetti, ciascuno con un nome, una descrizione e l’indicazione delle conversazioni, delle attività e delle persone da assegnare. Per ora non cambia nulla: puoi rinominare i progetti, spostare elementi da una parte all’altra, lasciarli nel progetto o rimuoverli, poi confermare.
+Quando un progetto include più di un’attività, **Dividi…** nel menu **⋯** chiede alla tua Machine di creare da due a quattro nuovi progetti. Per ciascuno propone un nome, una frase che lo descrive e i thread, le attività e le persone da assegnargli. Per ora non cambia nulla: rinomina i progetti, sposta gli elementi da una parte all’altra, lasciali nel progetto o rimuovili, poi conferma.
 
-I nuovi progetti vengono inseriti nella stessa bacheca e fase dell’originale e condivisi con le stesse persone, mai con altre. Nella pagina del progetto compare un’indicazione della divisione, con **Annulla**, che ripristina tutto.
+I nuovi progetti vengono inseriti nella stessa bacheca e fase dell’originale e condivisi con le stesse persone, mai con altre. Nella pagina viene poi indicato in quali progetti è stato diviso l’originale, con **Annulla** per ripristinare tutto.
 
 ## Un progetto per ogni attività
 
-Un progetto riguarda una singola attività con le stesse persone o un unico obiettivo, come una trattativa con un partner e un cliente, o una festa. Messaggi simili inviati a molte persone diverse, come inviti, proposte o candidature, non formano un unico progetto. Ogni persona che risponde avrà un progetto dedicato, mentre i messaggi senza risposta non vengono inclusi nei progetti.
+Un progetto rappresenta un’attività con le stesse persone o un unico obiettivo, come una trattativa con un partner e un cliente oppure una festa. Lo stesso tipo di messaggio inviato a molte persone diverse, come inviti, proposte o candidature, non corrisponde a un unico progetto: ogni persona che risponde ha il proprio progetto e i messaggi senza risposta non vengono inclusi nei progetti.
 
-La tua Machine evita di aggiungere una nuova conversazione a un progetto che contiene già diversi contatti separati, senza persone in comune. Inoltre, quando un controllo individua un nuovo progetto per un’email o una conversazione Slack che è già inclusa in un progetto su una bacheca, la conversazione resta nel progetto esistente: una conversazione, una scheda. Le tue scelte hanno sempre la precedenza.
+La tua Machine non aggiunge una nuova conversazione a un progetto che contiene già diversi contatti separati che non hanno nessuno in comune. Inoltre, quando un controllo individua un nuovo progetto per un messaggio o un thread Slack già associato a un progetto su una bacheca, il thread resta in quel progetto: una conversazione, una scheda. Le scelte che fai tu hanno sempre la precedenza.
 
-Se due progetti su una bacheca sembrano uguali, scegli **Unisci** o **Tienili entrambi**. Unendo i progetti, vengono raggruppati i messaggi, le persone, le attività e gli spostamenti. La fase scelta da te resta invariata, così come il prossimo passo più recente. **Annulla** ripristina i due progetti separati.
+Se due progetti su una bacheca sembrano uguali, scegli **Unisci** o **Tienili entrambi**. Unendo i progetti, riunisci messaggi, persone, attività e spostamenti. Se avevi scelto una fase, viene mantenuta quella; viene mantenuto anche il prossimo passo più recente. **Annulla** ripristina i due progetti.
 
-Quando un progetto contiene già molti contatti separati, nella sua pagina appare un avviso, per esempio «Include 40 contatti separati, 35 senza risposta». **Dividi…** propone di creare un progetto per ogni contatto che ha risposto, aggiungendolo al suo progetto se ne ha già uno, e di rimuovere i messaggi senza risposta. Non viene eliminato nulla e **Annulla** ripristina tutto. **Mantieni unito** lascia il progetto com’è.
+Se un progetto contiene già molti contatti separati, nella sua pagina viene indicato, per esempio: «Include 40 contatti separati, 35 non hanno mai risposto». **Dividi…** propone un progetto per ogni contatto che ha risposto. Se il contatto ha già un progetto, viene aggiunto lì. I messaggi senza risposta vengono rimossi dal progetto. Non viene eliminato nulla e **Annulla** ripristina tutto. **Mantieni unito** lascia il progetto com’è.
 
-## Le attività di un progetto
+## Attività di un progetto
 
-Un’attività può appartenere a un solo progetto. La tua Machine la assegna quando la conversazione o le persone a cui si riferisce sono presenti in un unico progetto aperto. Il nome del progetto appare sotto il titolo dell’attività. Usa **Progetto** in **Dettagli** dell’attività o **Metti su un progetto** nel menu dei comandi (Ctrl K) per cambiarlo o rimuoverlo. La tua scelta resta valida.
+Un’attività può appartenere a un solo progetto. La tua Machine la assegna al progetto quando il suo thread o le persone a cui si riferisce compaiono in un unico progetto aperto. Il nome del progetto appare sotto il titolo dell’attività. **Progetto** nella sezione **Dettagli** dell’attività, oppure **Metti su un progetto** nel menu dei comandi (Ctrl K), permette di cambiare progetto o rimuovere l’attività. La scelta che fai resta.
 
-La pagina di un progetto elenca le sue attività in **Attività**, con quelle aperte in cima. La bacheca indica quante sono aperte. I **Documenti** sono i documenti collegati dai messaggi del progetto o che ne riportano il nome ([Documenti](docs.md#on-people-and-projects)). Collegare un’attività a un progetto condiviso non condivide altro: il team continua a vedere solo ciò che proviene dai messaggi condivisi.
+La pagina di un progetto mostra le sue attività in **Attività**, con quelle aperte in cima. Sulla bacheca è indicato il numero di attività aperte. I **Documenti** sono i documenti a cui rimandano i messaggi del progetto o che ne riportano il nome ([Documenti](docs.md#on-people-and-projects)). Collegare un’attività a un progetto condiviso non comporta altre condivisioni: il tuo team vede solo ciò che proviene dai messaggi condivisi.
 
-Una volta alla settimana, la tua Machine cerca i progetti inattivi: nessuna novità da almeno 10 giorni, nessuna attività aperta e nessuna promessa. Per un massimo di tre progetti, aggiunge un’attività con un prossimo passo specifico, come «Invia a Sam il modulo d’ordine firmato», collegata al messaggio da cui riprende il discorso. Se non individua un passo chiaro, non aggiunge nulla. Se scarti un suggerimento, quel progetto non verrà proposto di nuovo per quattro settimane.
+Una volta alla settimana, la tua Machine controlla se ci sono progetti fermi: nessuna novità da almeno 10 giorni, nessuna attività aperta e nessuna promessa. Per un massimo di tre progetti, aggiunge un’attività con un prossimo passo specifico, come «Invia a Sam il modulo d’ordine firmato», collegata al messaggio da cui riparte. Se non trova un passo chiaro, non ne aggiunge. Se scarti un suggerimento, quel progetto non viene proposto di nuovo per quattro settimane.
 
-Se il passo consiste nel preparare qualcosa che ti hanno chiesto per iscritto, come un piano o delle risposte, l’attività viene contrassegnata come **Preparata**. Non verrà inviato nulla finché non dai l’approvazione. Tutto il resto, come una scelta o un’attività da svolgere di persona, resta a te.
+Se il passo è qualcosa che ti hanno chiesto per iscritto, come un piano o delle risposte, l’attività viene contrassegnata come **Preparata**. Non viene inviato nulla finché non approvi. Tutto il resto, come una scelta o qualcosa da fare di persona, resta a te.
 
-## L’organizzazione di un progetto
+## Organizzazione di un progetto
 
-Ogni progetto può essere collegato a un’organizzazione. L’organizzazione appare con un link nella pagina del progetto, nell’elenco e sulla bacheca.
+Ogni progetto può essere collegato a un’organizzazione. L’organizzazione è mostrata nella pagina, nell’elenco e sulla bacheca, con un link.
 
-Se non ne hai scelta una, la tua Machine la individua in base alle persone e ai messaggi del progetto, escludendo i colleghi. Lo fa solo quando è chiaro che si tratta della controparte: un indirizzo email personale, come Gmail, non viene mai considerato e un progetto con più aziende resta senza organizzazione. Nel modulo del progetto, in questo caso, appare «Dalle persone coinvolte».
+Se non ne hai scelta una, la tua Machine la assegna in base alle persone e ai messaggi del progetto, escludendo i tuoi colleghi. Lo fa solo quando l’altra parte è chiaramente una sola organizzazione: un indirizzo email personale, come Gmail, non viene mai considerato e un progetto con più aziende non viene associato a nessuna. Nel modulo del progetto viene indicato «Dalle persone del progetto».
 
-Aspetta anche che tu abbia scritto a qualcuno di quell’organizzazione o lo abbia incontrato, così un’email da una persona sconosciuta non assegnerà la sua organizzazione a un progetto.
+Aspetta anche che tu abbia scritto a qualcuno dell’organizzazione o lo abbia incontrato, così un’email di una persona sconosciuta non associa la sua organizzazione al progetto.
 
-Un controllo verifica poi che l’organizzazione sia pertinente al progetto. Se è solo il luogo in cui lavora una delle persone coinvolte, come il datore di lavoro di un amico a un concerto, viene rimossa.
+Un controllo verifica poi che l’organizzazione sia pertinente al progetto. Se è solo il posto in cui lavora una persona coinvolta, come il datore di lavoro di un amico a un concerto, viene rimossa.
 
-La scelta che fai in **Modifica** resta sempre invariata, anche se rimuovi l’organizzazione. **Stessa organizzazione di…** sposta insieme i progetti di un’organizzazione, mentre **Separa** li divide di nuovo.
+La scelta fatta in **Modifica** resta sempre, anche se rimuovi l’organizzazione. **Stessa organizzazione di…** sposta i progetti di un’organizzazione insieme, mentre **Separa** li sposta di nuovo.
 
 ## Bacheche
 
-Le bacheche organizzano progetti dello stesso tipo in fasi, come in una pipeline di valutazione. Nel menu **⋯** di una bacheca trovi **Modifica bacheca** (nome, fasi e progetti inclusi), **Apri su questa bacheca** e **Nuova bacheca**.
+Progetti dello stesso tipo organizzati per fasi, come in una pipeline di valutazione. Nel menu **⋯** di una bacheca trovi **Modifica bacheca** (nome, fasi e progetti inclusi), **Apri su questa bacheca** e **Nuova bacheca**.
 
-I controlli continuano ad aggiungere i progetti pertinenti e ad assegnarli a una fase. Se la Machine non è sicura, la bacheca mostra «2 progetti potrebbero appartenere a questa bacheca»: scegli **Aggiungi** o **Escludi**. Selezionane alcuni o usa **Seleziona tutto** per applicare la scelta a più progetti. Se cambi idea, puoi usare subito **Annulla**. Quando aggiungi un progetto che raccoglie diverse controparti, viene creato un progetto per ciascuna.
+I controlli continuano ad aggiungere i progetti pertinenti e a inserirli in una fase. Se non sono sicuri, la bacheca mostra «2 progetti potrebbero appartenere qui»: scegli **Aggiungi** o **Escludi**. Seleziona alcuni progetti oppure **Seleziona tutto** per gestirli insieme. Se cambi idea, puoi annullare subito con **Annulla**. Quando aggiungi un progetto che riunisce più controparti, viene creato un progetto per ciascuna.
 
-Quando crei una bacheca o salvi una bacheca suggerita, la tua Machine controlla una volta tutta la cronologia. Crea un progetto per ogni organizzazione pertinente e lo inserisce in una fase. Mentre lavora, l’intestazione mostra «Controllo della cronologia in corso…». Al termine, indica quanti progetti ha aggiunto e quanti sono in attesa di una tua conferma. Una bacheca Solo tu mantiene privati i progetti che trova.
+Una nuova bacheca, o una bacheca suggerita che salvi, cerca una sola volta in tutta la cronologia. Crea un progetto per ogni organizzazione pertinente e lo inserisce in una fase. Mentre cerca, nell’intestazione compare «Ricerca nella cronologia…». Alla fine, indica quanti progetti ha aggiunto e quanti sono in attesa di una tua decisione. Una bacheca solo per te mantiene privati i progetti che trova.
 
-**Ricontatti…** nel menu **⋯** di una bacheca invia automaticamente un nuovo messaggio quando qualcuno non risponde. Scopri di più in [Ricontatti](follow-ups.md).
+**Ricontatti…** nel menu **⋯** di una bacheca invia automaticamente un ricontatto quando qualcuno non risponde. Scopri di più in [Ricontatti](follow-ups.md).
 
-## Fatto quando
+## Completamento
 
-**Fatto quando**, in **Modifica** di qualsiasi progetto, anche se non è in una bacheca, indica in parole semplici cosa lo conclude e quale prova lo conferma: **Una pagina online** (la Machine apre il link ricevuto nel loro messaggio e controlla che rimandi a te) oppure **Il loro messaggio**. Per gli annunci dei partner, i controlli suggeriscono un’opzione.
+**Fatto quando**, in **Modifica** su qualsiasi progetto, dentro o fuori da una bacheca, descrive in parole semplici cosa lo completa e quale prova serve: **Una pagina online** (la tua Machine apre il link nel loro messaggio e verifica che rimandi a te) oppure **Il loro messaggio**. I controlli suggeriscono un’opzione per gli annunci di partner.
 
-Un controllo sposta un progetto all’ultima fase solo quando trova la prova indicata, che viene collegata alla pagina del progetto. Se il progetto non è in una bacheca, viene contrassegnato come completato. Puoi usare **Annulla** nel menu **⋯**, sotto Modifiche recenti.
+Un controllo sposta il progetto nell’ultima fase solo quando trova la prova indicata, collegata alla pagina del progetto. Se il progetto non è su una bacheca, viene contrassegnato come completato. Puoi usare **Annulla** nel menu **⋯**, in Modifiche recenti.
 
-Se in seguito modifichi **Fatto quando** e la prova di un progetto completato non corrisponde più, il progetto viene riaperto e la sua attività segue il nuovo criterio. Puoi comunque usare **Fatto** o **Vinto** manualmente. Nella pagina vengono anche mostrate le cause del ritardo, come una risposta che manca da più di 10 giorni o una promessa scaduta, e viene aggiunta un’attività per risolverle, se non ce n’è già una. Il controllo avviene ogni giorno lavorativo, anche quando non arrivano nuovi messaggi. Non viene inviato nulla senza la tua approvazione.
+Se in seguito cambi **Fatto quando** e la prova non è più valida per un progetto completato, il progetto viene riaperto e la sua attività segue il nuovo criterio. Puoi comunque usare **Fatto** o **Vinto** a mano. Nella pagina viene anche indicato cosa lo blocca, come una risposta che manca da più di 10 giorni o una promessa scaduta, e viene aggiunta un’attività se non ce n’è già una. Il controllo viene eseguito ogni giorno lavorativo, anche se non sono arrivati nuovi messaggi. Non viene inviato nulla senza il tuo consenso.
 
 ## Pipeline
 
-**Pipeline**, in cima a una bacheca, somma il valore dei progetti aperti in ogni fase e mostra quelli che dovrebbero concludersi ogni mese, in base alle date di chiusura. I progetti vinti, persi o in stallo non sono aperti. Il totale dei progetti vinti questo mese viene mostrato a parte.
+**Pipeline**, in cima a una bacheca, somma il valore dei progetti aperti per fase e il valore che dovrebbe concludersi ogni mese, in base alle date di chiusura. I progetti vinti, persi o bloccati non sono aperti. Il totale vinto questo mese viene mostrato a parte.
 
-I valori sono in euro, a meno che la tua Machine non sia impostata su un’altra valuta. Se in Filtra scegli **Proprietario**, vengono conteggiati solo i tuoi progetti.
+I valori sono in euro, a meno che la tua Machine non sia impostata su un’altra valuta. Con **Proprietario** nel Filtro, vengono conteggiati solo i tuoi progetti.
 
-## La bacheca di una persona del team
+## Bacheca di un collega
 
-In **Team**, le bacheche condivise dalle persone del team appaiono accanto alle tue, a partire da quelle con più progetti in comune con te. Nell’intestazione trovi il nome della persona a cui appartiene la bacheca e chi può vederla: tutto il team («Bacheca di Ada, condivisa con il team») oppure solo le persone scelte («Ada ha condiviso questa bacheca con te»).
+In **Team**, le bacheche condivise dai colleghi vengono mostrate accanto alle tue, a partire da quelle con più progetti che ti riguardano. Nell’intestazione trovi il nome di chi possiede la bacheca e con chi è condivisa: con tutto il team («Bacheca di Ada, condivisa con il team») o solo con i colleghi scelti («Ada ha condiviso questa bacheca con te»).
 
-Ogni progetto indica l’ultimo aggiornamento e la sua data: la riga più recente condivisa con il team oppure, se più recente, l’ultimo spostamento. Se una bacheca contiene progetti di più persone del team, la riga termina con il nome di chi ne è responsabile («di Ada»).
+Ogni progetto indica l’ultimo aggiornamento e la relativa data: la riga più recente condivisa con il team oppure, se successivo, il suo ultimo spostamento. In una bacheca con progetti di più colleghi, la riga termina con il nome di chi se ne occupa («di Ada»).
 
-La bacheca di una persona del team può contenere meno progetti di quelli che vede lei: un progetto mantenuto privato o con una conversazione personale non lascia mai la sua Machine. Le persone contrassegnate come personali per lei non appaiono nei progetti condivisi. Sulla tua bacheca, l’intestazione indica «Condivisa con il team» e quanti progetti restano privati. Questi progetti hanno un lucchetto.
+La bacheca di un collega può contenere meno progetti di quelli che vede lui: un progetto che ha mantenuto privato o che include una conversazione personale non esce mai dalla sua Machine. Una persona che per lui è personale non viene inclusa nei progetti condivisi. Nella tua bacheca, l’intestazione dice «Condivisa con il team» e indica quanti progetti restano privati. Questi progetti hanno un lucchetto.
 
-Usa **Miei**, **Tocca a me** e **Tutti** per scegliere cosa mostra una bacheca condivisa e quali progetti appaiono nell’elenco del team. Miei mostra i progetti a cui partecipi: quelli con una tua conversazione, di cui sei responsabile o a cui è collegata una tua attività. Tocca a me mostra i progetti che richiedono il tuo intervento: quelli con un’attività aperta che ti riguarda o con una conversazione in cui l’ultimo messaggio è stato inviato a te.
+**Miei**, **Tocca a me** e **Tutti** permettono di scegliere cosa mostra una bacheca condivisa e cosa viene incluso nell’elenco dei progetti del Team. Miei mostra i progetti in cui sei coinvolto: un thread, un progetto di cui sei proprietario o una tua attività. Tocca a me mostra i progetti in attesa di un tuo intervento: un’attività aperta oppure un thread in cui l’ultimo messaggio è stato scritto a te.
 
-Ogni progetto appare come sulla bacheca della persona a cui appartiene, nello stesso ordine: organizzazione, tempo trascorso dall’ultimo aggiornamento condiviso, prossimo passo e «N giorni senza risposta». I prossimi passi e i motivi contenuti in messaggi che restano privati non vengono mostrati. Le altre fasi sono raccolte in **Mostra altri N**. Nulla di tutto questo modifica ciò che viene condiviso.
+Ogni progetto appare come sulla bacheca di chi ne è proprietario, nello stesso ordine: organizzazione, tempo trascorso dall’ultimo aggiornamento condiviso, prossimo passo e «Nessuna risposta da N giorni». Il prossimo passo o il motivo ricavato da un messaggio privato non vengono mostrati. Le altre fasi sono raccolte in **Mostra altri N**. Nulla di tutto questo modifica ciò che è condiviso.
 
-Su qualsiasi bacheca, se un progetto ha lo stesso nome della bacheca, il nome della bacheca non viene mostrato nella scheda («Annunci: Acme» diventa «Acme» nella bacheca Annunci).
+Su qualsiasi bacheca, un progetto con lo stesso nome della bacheca viene mostrato senza quel nome. Per esempio, «Annunci: Acme» viene mostrato come «Acme» nella bacheca Annunci.

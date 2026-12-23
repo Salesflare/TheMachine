@@ -44,7 +44,7 @@ De audio gebruikt de microfoon en luidspreker van het horloge, of aangesloten Bl
 
 Praten op het horloge telt niet als een concept op het scherm bekijken. Open een concept op je telefoon of computer om het zelf te lezen.
 
-Versturen werkt precies hetzelfde: concepten worden volledig voorgelezen, met elke Cc, Bcc, elk onderwerp, bestand en elke tekst. Je moet duidelijk ja zeggen. **Ongedaan maken** telt af op het scherm van het horloge en via je stem. Concepten die te lang zijn, moeten op het scherm worden afgehandeld. Op het horloge zie je **Live**, de huidige to-do, **Dempen**, **Beëindigen** en de aftelling van de laatste minuut. De sessie gaat door als het scherm uit is en wordt beëindigd als je gedag zegt. Bekijk de [Wear OS-app voor je horloge](wear-os.md).
+Versturen werkt precies hetzelfde: concepten worden volledig voorgelezen, met elke Cc, Bcc, elk onderwerp, bestand en elke tekst. Je moet duidelijk ja zeggen. **Ongedaan maken** telt af op het scherm van het horloge en via je stem. Concepten die te lang zijn, moeten op het scherm worden afgehandeld. Op het horloge zie je **Live**, de huidige to-do, **Dempen**, **Beëindigen** en de aftelling van de laatste minuut. De sessie gaat door als het scherm uit is en wordt beëindigd als je gedag zegt. Bekijk de [Wear OS-app](wear-os.md).
 
 ## Vragen stellen en versturen na bevestiging
 
