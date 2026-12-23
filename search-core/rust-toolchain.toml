@@ -1,0 +1,4 @@
+# The compiler every build uses, so the same source gives the same program (.github/workflows/engine.yml, scripts/engine_build.sh)
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
