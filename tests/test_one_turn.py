@@ -5,9 +5,11 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import help_chat
 from machine import chatgpt_plan
+from machine.app import days_ahead
 import machine.main as machine_main
 import model_direct
 import timeutil
@@ -80,6 +82,15 @@ class OneTurn(unittest.TestCase):
         self.assertNotIn(run['status'], ('queued', 'starting', 'running'))
         with self.store.connect() as db:  # the save is on record; nothing went out
             self.assertEqual(db.execute("SELECT count(*) FROM preparation_calls WHERE job_id=?", (run['job_id'],)).fetchone()[0], 1)
+
+    def test_it_reads_the_calendar_of_the_days_the_messages_name(self):
+        settled = "unless the owner's calendar below already settles it"
+        listed = "\n\nThe owner's calendar on the days this is about, in their own time:\n- Fri 2026-11-27: nothing planned"
+        for lines, shown in ((listed, True), ('', False)):
+            with self.subTest(shown), patch.object(days_ahead, 'lines', lambda *a, **k: lines):
+                self.setUp()
+                self.assertEqual(self.do(self.todo(body='Does Friday the 27th work for a short call?')), [])  # done in the one turn
+                self.assertEqual(('- Fri 2026-11-27: nothing planned' in self.asked[0], settled in self.asked[0]), (shown, shown))
 
     def test_the_timing_line_says_which_way_a_run_went(self):
         with self.assertLogs(level='INFO') as log:
