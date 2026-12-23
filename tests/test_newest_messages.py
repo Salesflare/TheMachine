@@ -79,8 +79,8 @@ class Newest(unittest.TestCase):
         store = self.store(1500)
         day = lambda n: (NOW + dt.timedelta(days=n)).isoformat()
         with store.connect() as db:
-            for stretch, walked in ((newest.STRETCH, newest.WALKED), (20, 10 ** 6), (20, 60)):
-                with mock.patch.multiple(newest, STRETCH=stretch, STRETCH_MOST=stretch * 4, WALKED=walked):
+            for stretch, walked in ((newest.STRETCH, newest.LOOKED), (20, 10 ** 6), (20, 60)):
+                with mock.patch.multiple(newest, STRETCH=stretch, STRETCH_MOST=stretch * 4, LOOKED=walked):
                     for accounts, kinds, oldest, limit, after, before in itertools.product(
                             (['a', 'b', 'c'], ['b'], ['nobody']), (list(KINDS), ['slack.message'], ['teams.message'], ['teams.message', 'calendar.event']),
                             (False, True), (1, 200, 5000), (None, day(-90), day(400)), (None, day(-30), day(-800))):

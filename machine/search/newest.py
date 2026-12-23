@@ -16,6 +16,7 @@ FEW = 5000  # matches put in order at once; a word that more messages have is co
 READ = 50  # full rows per read
 STRETCH, STRETCH_MOST = 500, 8000  # messages the word index is asked about at a time, doubling
 WALKED = 15000  # looked at without filling the page (a rare kind, a word of long ago): one query finds the rest
+LOOKED = 3500  # the same for first_ids, which can only start over
 GAP = 256  # ids this far apart are asked about in one go: a stretch's ids lie together, as messages came in
 UPCOMING = "kind='calendar.event' AND occurred_at>=?"
 MATCHES = 'SELECT rowid FROM event_search WHERE event_search MATCH ?'
@@ -75,27 +76,23 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
 
 def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=False):
     """The ids of the first `limit` messages of these kinds, newest first or oldest first, by time alone (after: from
-    then on, before: until then). The same walk, from either end. A kind these accounts hardly have: after WALKED
-    messages one query finds the rest, which reads them all."""
-    way, past = ('ASC', '>') if oldest else ('DESC', '<')
+    then on, before: until then). The same walk, from either end. A kind these accounts hardly have or don't have: past
+    LOOKED messages one query sorts all of that kind, which reads every message of the accounts."""
+    way = 'ASC' if oldest else 'DESC'
     bounds = (' AND occurred_at>=?' if after else '') + (' AND occurred_at<?' if before else '')
-    args = [v for v in (after, before) if v]
+    args, wanted = [v for v in (after, before) if v], json.dumps(list(kinds))
     walks = [db.execute(f'SELECT occurred_at,id FROM events WHERE account_id=?{bounds} ORDER BY occurred_at {way},id {way}', (a, *args))
              for a in dict.fromkeys(accounts)]
     walk = heapq.merge(*(map(tuple, w) for w in walks), reverse=not oldest)
     held = 'deleted=0 AND kind IN (SELECT value FROM json_each(?))'
-    wanted, found, walked, size = json.dumps(list(kinds)), [], 0, STRETCH
-    while len(found) < limit and (stretch := list(itertools.islice(walk, size))):
-        ids = [i for _, i in stretch]
-        keep = {r[0] for r in db.execute(f'SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND {held}', (json.dumps(ids), wanted))}
-        found += [i for i in ids if i in keep]
-        size, walked = min(size * 2, STRETCH_MOST), walked + len(ids)
-        if len(found) < limit and walked >= WALKED:
-            found += [r[0] for r in db.execute(
-                f'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND {held}{bounds} '
-                f'AND occurred_at{past}=? AND (occurred_at,id){past}(?,?) '
-                f'ORDER BY occurred_at {way},id {way} LIMIT ?', (json.dumps(list(accounts)), wanted, *args, stretch[-1][0], *stretch[-1], limit - len(found)))]
-            break
+    found, walked, size = [], 0, STRETCH
+    while len(found) < limit and (stretch := [i for _, i in itertools.islice(walk, size)]):
+        if walked >= LOOKED:
+            return [r[0] for r in db.execute(f'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND {held}{bounds} '
+                                             f'ORDER BY occurred_at {way},id {way} LIMIT ?', (json.dumps(list(accounts)), wanted, *args, limit))]
+        keep = {r[0] for r in db.execute(f'SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND {held}', (json.dumps(stretch), wanted))}
+        found += [i for i in stretch if i in keep]
+        size, walked = min(size * 2, STRETCH_MOST), walked + len(stretch)
     return found[:limit]
 
 
