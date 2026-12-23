@@ -143,6 +143,7 @@ class CallShapes(unittest.TestCase):
     def test_every_action_they_name_is_in_the_tool_schema(self):
         source = (ROOT / 'openclaw-plugin/index.ts').read_text()
         actions = set(json.loads(re.search(r'const TOOL_ACTIONS = (\[[^\]]*\])', source)[1].replace("'", '"')))
+        actions |= set(re.findall(r"'([a-z_]+)'", re.search(r'toDoRun \? \[\.\.\.TOOL_ACTIONS, (.*?)\]', source)[1]))  # only a to-do's run has these
         named = set(itertools.chain(*(re.findall(r'assistant_signals ([a-z]+_?[a-z_]*)(?= args| \{|, |\))', text_of(x)) for x in SOURCES)))
         self.assertLessEqual({'prepare', 'preparation_blocked', 'remember_fact'}, named)
         self.assertEqual(named - actions, set())

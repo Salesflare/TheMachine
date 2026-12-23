@@ -529,7 +529,8 @@ class LoopTest(Base):
     def test_same_tool_as_the_plugin(self):
         source = (ROOT / 'openclaw-plugin/index.ts').read_text(encoding='utf-8')
         actions = re.findall(r"'([a-z_]+)'", re.search(r'const TOOL_ACTIONS = \[(.*?)\]', source).group(1))
-        self.assertEqual(list(gate.ACTIONS), [*actions, 'shop_search', 'routines'])
+        more = re.findall(r"'([a-z_]+)'", re.search(r'toDoRun \? \[\.\.\.TOOL_ACTIONS, (.*?)\]', source).group(1))  # a to-do's run has these as well
+        self.assertEqual(list(gate.ACTIONS), [*actions, *more])
         self.assertIn("description: '" + gate.TOOL['description'] + "'", source)
         gone = set(re.findall(r'delete args\.(\w+)', source.split('async execute(_id: string, params: any)')[1].split('return { content')[0]))
         self.assertEqual(gone, set(gate.HOST))

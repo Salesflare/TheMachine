@@ -16,7 +16,7 @@ const pattern={id:SID,name:'Monday tickets',instructions:'Sum up the open suppor
 const FID='a7'.repeat(16);
 const forward={...pattern,id:FID,name:'School digest',instructions:'Every Friday, sum up this week’s school and club mails for Sam',anchor:'2026-11-13',
  why:{kind:'forward',n:6,weeks:3,to:'Sam'},runs:[{id:'r2',state:'ready',started_at:now,result:'**School trip** on Thursday: bring a packed lunch.\n- Swim club: no training next Tuesday'}]};
-const openclaw={...pattern,id:OID,name:'Dev summary',instructions:'Sum up what each developer shipped',from_openclaw:true,why:null,runs:[]};
+const openclaw={...pattern,id:OID,name:'Dev summary',instructions:'Sum up what each developer shipped',from_openclaw:true,why:null,runs:[{...pattern.runs[0],id:'r3'}]};
 let suggested=[pattern],language='en';
 const state=()=>({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:true,fleets:[]},
  locale:{locale:language==='nl'?'nl-BE':'en-US',region:'US',language,language_set:true,clock:'auto',hour12:language==='en',auto_hour12:true,date_locale:language==='nl'?'nl-BE':'en-US',languages:{en:'English',nl:'Nederlands'},saveable:true}});
