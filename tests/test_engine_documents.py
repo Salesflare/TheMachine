@@ -92,6 +92,11 @@ class Whole(test_own_loop.Base):
         self.assertIsNone(self.attached(FakeModel(), sees=False))
         for data in (PNG + b'x' * documents.PICTURE, png(1200, documents.SIDE + 1), b'\x89PNG made up'):
             self.assertIsNone(self.attached(FakeModel(), data=data))
+        fake = FakeModel([says('Too big.')])  # with OpenClaw off it runs here all the same, and the model hears of it
+        with mock.patch.object(runner.Runner, 'takes', lambda *a: True):
+            self.assertEqual(self.attached(fake, data=png(1200, documents.SIDE + 1))['status'], 'ok')
+        sent = json.dumps(fake.asked[0])
+        self.assertEqual(('input_image' in sent, 'Too big to be shown to you: photo.png' in sent), (False, True))
 
     def test_the_sides_of_each_kind(self):
         jpeg = b'\xff\xd8\xff\xe0\x00\x04ab\xff\xc2\x00\x11\x08' + (900).to_bytes(2, 'big') + (700).to_bytes(2, 'big') + b'\x00' * 9

@@ -54,17 +54,16 @@ def sees(config, way):
 
 
 def attached(request):
-    """The pictures the owner added to what started this run (chat_files.for_run), as the engine takes them."""
-    return [f"data:{one['mimeType']};base64,{one['content']}" for one in request.get('attachments') or ()]
+    """The pictures the owner added to what started this run (chat_files.for_run), as the engine takes them, and the names of
+    those no provider takes as they are."""
+    given = request.get('attachments') or ()
+    return [f"data:{one['mimeType']};base64,{one['content']}" for one in given if fits(one)], [one['fileName'] for one in given if not fits(one)]
 
 
-def fit(request):
-    """Whether every provider takes them as they are. OpenClaw makes a bigger one smaller first."""
-    for one in request.get('attachments') or ():
-        data = base64.b64decode(one['content'])
-        if len(data) > PICTURE or max(sides(data) or (SIDE + 1,)) > SIDE:
-            return False
-    return True
+def fits(one):
+    """OpenClaw makes a bigger one smaller first."""
+    data = base64.b64decode(one['content'])
+    return len(data) <= PICTURE and max(sides(data) or (SIDE + 1,)) <= SIDE
 
 
 def sides(data):

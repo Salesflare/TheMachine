@@ -25,6 +25,8 @@ FLAG = 'own_loop'
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
+PICTURES = True  # a start with pictures runs here (machine/openclaw_switch.py asks before OpenClaw goes off)
+TOO_BIG = '(Too big to be shown to you: {}. Say so where it matters; don\'t guess what is in it.)'
 PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
@@ -100,7 +102,7 @@ class Runner:
         kind = kinds.of(request.get('kind'))
         if not feature_flags.on(self.app.config, FLAG) or kind is None or (way := self.route(request)) is None:
             return False
-        if request.get('attachments') and not (reads_pictures(self.app.config, way) and documents.fit(request)):
+        if request.get('attachments') and not (reads_pictures(self.app.config, way) and all(map(documents.fits, request['attachments']))):
             return False
         if not kinds.on(self.app.config, kind.name) or kind.name == 'review' and not self.reviews(request):
             return False
@@ -188,8 +190,8 @@ class Runner:
             runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background, run.thinking)
         if session != job and not said and not run.before:
             said = sessions.LOST
-        run.attached = documents.attached(request)
-        run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message']) if t)
+        run.attached, left = documents.attached(request)
+        run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message'], TOO_BIG.format(', '.join(left)) if left else '') if t)
         try:
             self.ask(run, run.message, images=run.attached)
         except (OSError, RuntimeError) as error:
