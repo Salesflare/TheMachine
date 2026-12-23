@@ -1,5 +1,6 @@
 """A Change of a drafted message in one turn (machine/app/one_turn_change.py): the text only, else the full run; what it
 teaches is kept after. No model and no Gateway."""
+import preparation_state
 import json
 import threading
 import time
@@ -218,12 +219,43 @@ class FirstWords(unittest.TestCase):
         self.assertEqual(self.kind('typed-1'), ())
 
     def test_what_it_is_not_asked_for(self):
-        for config, said, id in (({'one_turn_changes': False}, 'friday', 'typed-1'), ({}, 'friday', 'chat-1'), ({}, 'x' * 2001, 'typed-2')):
+        for config, said, id in (({'one_turn_changes': False}, 'friday', 'typed-1'), ({}, 'does friday work for them?', 'chat-1'), ({}, 'x' * 2001, 'typed-2')):
             with self.subTest(config=config, id=id):
                 self.app.config['one_turn_changes'] = True
                 self.app.config.update(config)
                 self.change(draft('Friday works.', **SAID), said=said, id=id)
                 self.assertEqual(self.asked, [])
+
+    def in_a_chat(self, *replies, said):
+        """Their message in the chat of a to-do whose first run ended without a draft: (the runs that went, that first run)."""
+        first = []
+        self.app.config['one_turn_replies'] = False
+        self.store.decide(self.sid, 'accept', '', 'first', 'dashboard')
+        self.app.preparation_step(lambda request: first.append(dict(request)) or {'status': 'admitted'})
+        with self.store.connect() as db:
+            preparation_state.end_run(db, first[0]['job_id'], 'ok', '2026-12-10T09:00:00+00:00')
+        self.app.config['one_turn_replies'] = True
+        return self.change(*replies, said=said, id='chat-2'), first[0]['job_id']
+
+    def test_their_words_in_a_chat_that_goes_on(self):
+        sent, first = self.in_a_chat(draft('Friday works.', **SAID), said='friday')
+        self.assertEqual(sent, [])
+        self.assertIn('friday', self.asked[0])
+        self.assertEqual(self.now()['body'], 'Friday works.')
+        self.assertEqual(self.kind('chat-2'), ('fact', 'assistant'))
+        with self.store.connect() as db:  # the session stays the to-do's: its next turn is told what this one left (one_turn_left)
+            self.assertEqual(db.execute('SELECT session_job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()[0], first)
+
+    def test_a_chat_message_handed_over_goes_to_its_session_as_always(self):
+        sent, first = self.in_a_chat('MORE: a file to find', said='find the contract and attach it')
+        self.assertEqual((len(sent), sent[0]['session_job_id'], len(self.asked)), (1, first, 1))
+        self.assertIn('The owner wrote to you in the chat of suggestion', sent[0]['message'])
+        self.assertNotIn('_inline_reads', sent[0])  # what only the turn was given is never marked as read by the run
+        self.assertEqual(self.kind('chat-2'), ())
+
+    def test_a_question_in_a_chat_waits_for_no_turn(self):
+        sent, _ = self.in_a_chat(said='does friday work for them?')
+        self.assertEqual((len(sent), self.asked), (1, []))
 
 
 class Words(unittest.TestCase):

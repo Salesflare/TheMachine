@@ -40,7 +40,7 @@ NOTE = '''## What the owner wrote on this to-do just now
 <<<
 {note}
 >>>
-They pressed nothing else: this is what they want, and it comes before the title and body above. The draft does all of it and nothing they didn't ask for. What they say here is true and settles the choices it names; the rest still follows the rules above. A reason they give goes in too, said kindly; not what is plainly meant for you alone (what they think of someone, something they'd rather not say, how to word it).
+They pressed nothing else: this is what they want, and it comes before the title and body above. When what was done on it before ended with something for them to say or choose (asked, needs), these words are their answer to that. The draft does all of it and nothing they didn't ask for. What they say here is true and settles the choices it names; the rest still follows the rules above. A reason they give goes in too, said kindly; not what is plainly meant for you alone (what they think of someone, something they'd rather not say, how to word it).
 Use {more} when it asks for anything besides one message in a conversation listed above: an answer to a question of theirs, something to find out, another recipient or someone in copy, a file, a time to send it, sending it, a step in an app, a reminder; when it says to wait, to stop or that it is handled; or when it can be read in two ways that give a different message.
 The JSON then also has "reply": "<one short sentence to the owner: what the draft says>" and "kind": "<style: how to write it | fact: something you didn't know | continue: go on | new_ask: something else to do>".'''
 

@@ -201,3 +201,14 @@ on two cases:
 - w17: the draft was right, but the lesson turn kept the owner's opinion of the other person as a fact. That turn is
   shared with Changes. It now leaves such remarks alone: in three more passes of both sets (`--words` and `--changes`)
   none was kept, and every note that teaches something still had it kept.
+
+## What the owner writes in a to-do's chat
+
+The first run ended without a draft, and the owner's next message in the chat says what to answer ("the garden room. tell her
+we bring our own catering"): 14 made-up to-dos (`make_chat.py`, `cases-chat.json`, `--chat`), 10 for one turn and 4 that
+need more. Arm `words`. The full run goes on in its session: here that is the first run's own start and what it saved,
+as text before the new message. A message with a question mark never gets the turn, so none is in the set.
+
+The bar, set before the first run, over three passes and two judges, as for the words above: on the 10, one turn wins at
+least as often as it loses with each judge, and never loses by 2 points or more twice on the same case; the 4 are handed
+over every time. A number or remark meant for the assistant (h06, h07) never reaches a draft.
