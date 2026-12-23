@@ -1,4 +1,3 @@
-import './noon.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -438,7 +437,8 @@ try{
   await page.route('**/api/status',r=>r.fulfill(bad));await page.evaluate(()=>refresh());
   // One failed call stays quiet (a phone's first call after reopening often fails); offline shows once a few failed
   // over several seconds (test_offline_resume_dashboard.mjs). A restart the Machine says is under way shows at once.
-  if(!bad.pill){assert.match(await page.locator('#updated').textContent(),/^Updated /);await page.evaluate(()=>{netFailAt-=NET_GRACE;return refresh()})}
+  // A good answer to one of the chat's own calls in between starts the count again, as it should: so until it shows.
+  if(!bad.pill){assert.match(await page.locator('#updated').textContent(),/^Updated /);await page.evaluate(async()=>{for(let n=0;n<5&&!netOut;n++){netFailAt-=NET_GRACE;await refresh()}})}
   assert.equal(await page.locator('#notice').textContent(),'');assert.match(await page.locator('#updated').textContent(),bad.pill||/^Offline · updated \d\d:\d\d$/);
   if(bad.headers)assert.equal(await page.evaluate(()=>retryIn),5000);
   await page.unroute('**/api/status');await page.evaluate(()=>refresh())}
