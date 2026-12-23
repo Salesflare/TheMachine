@@ -28,7 +28,7 @@ article h3{font-weight:650}
 .chip::before{content:"";border-radius:50%;background:var(--c)}
 /* Still at work (chip.busy, busyDot): a small olive dot that pulses gently beside the word; still with reduced motion */
 .busy-dot{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;vertical-align:.08em}
-.busy-dot,.chip.busy::before{background:var(--c-accent);animation:busy 1.6s ease-in-out var(--endless)}@keyframes busy{50%{opacity:.3}}
+.busy-dot,.chip.busy::before{background:var(--c-accent);animation:busy 1.6s steps(8) var(--endless)}@keyframes busy{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.busy-dot,.chip.busy::before{animation:none}}
 .t-amber{--tone:var(--amber);--c:var(--amber)}.t-mint{--tone:var(--mint);--c:var(--mint)}.t-lavender{--tone:var(--lavender);--c:var(--lavender)}.t-orange{--tone:var(--orange);--c:var(--orange)}.t-muted{--tone:#5d6068;--c:var(--muted)}
 textarea{display:block;width:100%;min-height:44px;height:44px;margin-top:14px;background:var(--sunken);resize:vertical}

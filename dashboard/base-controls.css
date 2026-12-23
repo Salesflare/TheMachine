@@ -5,7 +5,7 @@
 .brand p{margin:3px 0 0}
 .live{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .live::before{content:"";border-radius:50%;background:var(--mint)}
-.live.stale::before{background:var(--orange);box-shadow:0 0 0 3px #eca45b26;animation:none}.live.stale.working::before,.stale-note.working::before{background:var(--lavender);box-shadow:none;animation:backfill-pulse 1.6s ease-in-out var(--endless)}@media (prefers-reduced-motion:reduce){.live.stale.working::before,.stale-note.working::before{animation:none}}
+.live.stale::before{background:var(--orange);box-shadow:0 0 0 3px #eca45b26;animation:none}.live.stale.working::before,.stale-note.working::before{background:var(--lavender);box-shadow:none;animation:backfill-pulse 1.6s steps(8) var(--endless)}@media (prefers-reduced-motion:reduce){.live.stale.working::before,.stale-note.working::before{animation:none}}
 @keyframes pulse{50%{box-shadow:0 0 0 6px #bccba800}}
 
 /* Tabs */

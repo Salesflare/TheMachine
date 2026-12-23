@@ -40,17 +40,17 @@ setTimeout(()=>{const root=document.documentElement,
   walk(document.body,all)};
  const behind=(x,y)=>boxes.some(r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom);
  const clear=f=>{const m=f.r+3;return!(behind(f.x,f.y)||behind(f.x-m,f.y-m)||behind(f.x+m,f.y-m)||behind(f.x-m,f.y+m)||behind(f.x+m,f.y+m))};
- // (at rest: one still picture of the page as it is now)
- const moved=()=>{stale=true;if(root.hasAttribute('data-rest')){clearTimeout(soon);soon=setTimeout(run,300)}};
- new MutationObserver(rs=>{if(rs.some(r=>r.target!==snow&&!r.target.matches?.('img,.elapsed')))moved()}).observe(document.body,{subtree:true,childList:true,attributes:true,characterData:true});
- document.addEventListener('load',moved,true);document.fonts?.addEventListener?.('loadingdone',moved);
- let ctx,W,H,list=[],timer=0,soon=0,last=0,moving=0,got=0,stale=false;
+ // (half a second later, for all that changed; at rest that is one still picture of the page as it is now)
+ const moved=()=>{soon||=setTimeout(()=>{soon=0;boxes=null;if(atRest())run()},500)};
+ new MutationObserver(rs=>{if(rs.some(r=>!r.target.matches('.snow,img,.elapsed')))moved()}).observe(document.body,{subtree:true,childList:true,attributes:true});
+ document.addEventListener('load',moved,true);document.fonts?.addEventListener('loadingdone',moved);
+ let ctx,W,H,list=[],timer,soon,last=0,moving;
  const size=()=>{const d=dpr();W=innerWidth;H=innerHeight;snow.width=W*d;snow.height=H*d;ctx=snow.getContext('2d');ctx.setTransform(d,0,0,d,0,0)};
  const fill=()=>{const dark=root.dataset.theme!=='light';size();
   list=[];for(const [size,v,kinds] of KINDS[dark?'dark':'light']){const n=Math.round(W*H/size/size*kinds.length);
    for(let i=0;i<n;i++){const [r,o]=kinds[i%kinds.length];list.push({x:Math.random()*W,y:Math.random()*H,r,o,a:0,show:false,v:v*(.85+Math.random()*.3),img:sprite(r,dark)})}}};
  const tick=step=>{const now=performance.now(),dt=step||Math.min(now-last,200)/1000;last=now;
-  if(!boxes||stale&&now-got>500){gather();stale=false;got=now}
+  if(!boxes)gather();
   // only where a flake was: a whole phone-sized canvas each time costs more than all the rest
   for(const f of list)if(f.at){ctx.clearRect(f.at[0],f.at[1],f.at[2],f.at[2]);f.at=null}
   list.forEach(f=>{f.y+=f.v*dt;if(f.y-f.r>H){f.y=-f.r-2;f.x=Math.random()*W;f.a=0}
@@ -61,7 +61,7 @@ setTimeout(()=>{const root=document.documentElement,
  // while the page scrolls the flakes step aside, and come back where the page shows through once it stops
  addEventListener('scroll',()=>{if(!snow)return;boxes=null;clearTimeout(moving);snow.classList.add('moving');clearInterval(timer);
   moving=setTimeout(()=>{moving=0;if(!snow)return;gather();for(const f of list){f.show=clear(f);if(!f.show)f.a=0}snow.classList.remove('moving');run()},300)},{capture:true,passive:true});
- const run=()=>{clearInterval(timer);if(!snow||moving)return;if(still.matches)ctx.clearRect(0,0,W,H);else if(root.hasAttribute('data-rest')){boxes=null;tick(.15)}else{last=performance.now();timer=setInterval(()=>tick(),80)}};
+ const run=()=>{clearInterval(timer);if(!snow||moving)return;if(still.matches)ctx.clearRect(0,0,W,H);else if(atRest())tick(.15);else{last=performance.now();timer=setInterval(tick,80)}};
  const apply=flip=>{const yes=on();root.classList.toggle('holiday-look',yes);self.holidayHi=yes?greet:null;
   if(yes&&!snow){snow=document.createElement('canvas');snow.className='snow';snow.setAttribute('aria-hidden','true');document.body.append(snow);fill()}
   if(!yes&&snow){snow.remove();snow=null}

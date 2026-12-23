@@ -69,7 +69,7 @@ document.querySelectorAll('.refresh-tap').forEach(e=>{e.addEventListener('click'
 // Each mascot (sidebar, phone top bar, over the cards, the empty states) on its own timer, never two at once. Not with reduced motion, at rest (shell-tabs.js), while busy (refreshing) or mid-move (a hop, glance or wave below).
 (()=>{const still=matchMedia('(prefers-reduced-motion: reduce)'),seen=new Map(),ready=new Map();let until=0;
  const SHUT={'brand/avatar.png':'brand/avatar-blink.png','brand/wave.webp':'brand/wave-blink.webp','brand/wave-look.webp':'brand/wave-blink.webp'};
- const off=()=>still.matches||document.documentElement.hasAttribute('data-rest');
+ const off=()=>still.matches||atRest();
  // busy, or out of sight (a closed drawer)
  const busy=el=>{if(el.classList.contains('busy')||el.matches('.m-hop,.m-look,.m-wave')||el.closest('[data-blink-off]'))return true;const r=el.getBoundingClientRect();return !r.width||r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth};
  // A frame is used once it has loaded (no empty flash); one that can't load is left out

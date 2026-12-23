@@ -30,7 +30,7 @@ try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const cdp=await browser.newBrowserCDPSession();
  const frames=async(page,ms=4000)=>{let n=0;const take=e=>{for(const v of e.value)if(v.name==='Display::DrawAndSwap'&&v.ph!=='E')n++};cdp.on('Tracing.dataCollected',take);
-  await cdp.send('Tracing.start',{traceConfig:{includedCategories:['viz']},transferMode:'ReportEvents'});await page.waitForTimeout(ms);
+  await cdp.send('Tracing.start',{traceConfig:{includedCategories:['viz']},transferMode:'ReportEvents'});await page.evaluate(ms=>new Promise(r=>setTimeout(r,ms)),ms);
   const done=new Promise(r=>cdp.once('Tracing.tracingComplete',r));await cdp.send('Tracing.end');await done;cdp.off('Tracing.dataCollected',take);return n/ms*1000};
  const open=async(phone,clock)=>{
   const context=await browser.newContext({viewport:phone?{width:390,height:844}:{width:1235,height:900},isMobile:phone,hasTouch:phone,locale:'en-US'});
@@ -45,7 +45,7 @@ try{
  const moving=page=>page.evaluate(()=>document.getAnimations().filter(a=>a.playState==='running'&&a.effect.getComputedTiming().iterations===Infinity).length);
  const rests=page=>page.evaluate(()=>document.documentElement.hasAttribute('data-rest'));
  for(const phone of [false,true]){
-  const kind=phone?'phone':'desktop',page=await open(phone);await page.waitForTimeout(2500);
+  const kind=phone?'phone':'desktop',page=await open(phone);await page.waitForFunction(()=>self.flakes>200);
   assert.equal(await rests(page),false,`${kind}: in use at first`);assert.ok(await moving(page)>0,`${kind}: the dot pulses while the page is in use`);
   // the flakes: drawn, at most about 12 times a second, without reading the page again when nothing changed
   const snow=await page.evaluate(async()=>{let n=0;const c=document.querySelector('canvas.snow').getContext('2d'),clear=c.clearRect;let last=-1;c.clearRect=function(...a){const t=performance.now();if(t-last>20)n++;last=t;return clear.apply(this,a)};
@@ -53,7 +53,7 @@ try{
   assert.ok(snow.flakes>0,`${kind}: flakes fall while the page is in use`);assert.ok(snow.ticks<=14,`${kind}: flakes drawn ${snow.ticks} times a second`);
   assert.ok(snow.reads<snow.all*2.5,`${kind}: the page is read only after a change (${snow.reads} reads of ${snow.all} elements in 3 s)`);
   // another window gets the focus: it all stands still, and the flakes stay on screen
-  await page.evaluate(()=>leave(true));await page.waitForTimeout(800);
+  await page.evaluate(()=>leave(true));await page.waitForFunction(()=>!document.getAnimations().some(a=>a.playState==='running'));
   assert.equal(await rests(page),true,`${kind}: at rest`);assert.equal(await moving(page),0,`${kind}: nothing pulses at rest`);
   const drawn=await page.evaluate(()=>self.flakes),rate=await frames(page);
   assert.ok(rate<=FEW,`${kind}: ${rate} frames a second at rest (at most ${FEW})`);assert.ok(await page.evaluate(()=>self.flakes)-drawn<400,`${kind}: the flakes hang still`);

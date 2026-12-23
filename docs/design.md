@@ -84,7 +84,7 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   (`dashboard/base-looks.css`, kept on the device); `?look=default` goes back.
 - **At rest.** Hidden, behind another window or untouched for two minutes, the page stands still (`data-rest` on the
   root, `dashboard/shell-tabs.js`): each step of an endless animation has the whole window drawn again, on a phone too.
-  Write `var(--endless)` where an animation would say `infinite`, and start a script's own motion or stop it on the
+  Write `var(--endless)` where an animation would say `infinite`, a pulse in `steps(8)`, and start a script's own motion or stop it on the
   `rest` event. Spinners, a recording's dot and the game go on. `tests/test_idle_page_dashboard.mjs` holds it to a few
   frames a second.
 - **The holidays.** From December 14 until January 4, 2:00 on the device's own clock (`HOLIDAYS` in
