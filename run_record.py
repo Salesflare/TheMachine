@@ -636,9 +636,9 @@ def _packs(db, column, values):
     """Runs with a pack that names one of these to-dos (column suggestion_id) or messages (column event_id)."""
     if column == 'event_id':
         sql = ("SELECT DISTINCT i.run_id FROM run_inputs i, json_each(CASE WHEN i.kind='packed' THEN i.ref ELSE '[]' END) j "
-               "WHERE i.kind='packed' AND j.value IN ({})")
+               "WHERE i.kind='packed' AND j.value IN (SELECT value FROM json_each(?))")
     else:
-        sql = "SELECT DISTINCT run_id FROM run_inputs WHERE kind='packed' AND suggestion_id IN ({})"
+        sql = "SELECT DISTINCT run_id FROM run_inputs WHERE kind='packed' AND suggestion_id IN (SELECT value FROM json_each(?))"
     return _ids(db, sql, values)
 
 
@@ -670,11 +670,11 @@ def size(db):
 
 # Time and deletes. Each returns how many rows went or lost their text.
 
-def _marks(db, sql, values):
+def _marks(db, sql, values):  # sql: a fixed statement that reads the values as one bound JSON list
     values, count = sorted({v for v in values or () if v not in (None, '')}, key=str), 0
     for i in range(0, len(values), 500):
         part = values[i:i + 500]
-        count += db.execute(sql.format(','.join('?' * len(part))), part).rowcount
+        count += db.execute(sql, (json.dumps(part),)).rowcount
     return count
 
 
@@ -682,7 +682,7 @@ def _ids(db, sql, values):
     values, found = sorted({v for v in values or () if v not in (None, '')}, key=str), set()
     for i in range(0, len(values), 500):
         part = values[i:i + 500]
-        found |= {r[0] for r in db.execute(sql.format(','.join('?' * len(part))), part)}
+        found |= {r[0] for r in db.execute(sql, (json.dumps(part),))}
     return found
 
 
@@ -707,21 +707,21 @@ def forget_runs(db, run_ids):
     """These runs go whole: turns, inputs, attempts and the run."""
     if not _has(db):
         return 0
-    return sum(_marks(db, f'DELETE FROM {table} WHERE {"id" if table == "runs" else "run_id"} IN ({{}})', run_ids) for table in TABLES)
+    return sum(_marks(db, f'DELETE FROM {table} WHERE {"id" if table == "runs" else "run_id"} IN (SELECT value FROM json_each(?))', run_ids) for table in TABLES)
 
 
 def forget_todos(db, suggestion_ids):
     """A to-do or its chat was deleted: its runs go whole, and any turn or input row that names it."""
     if not _has(db):
         return 0
-    gone = forget_runs(db, _ids(db, 'SELECT id FROM runs WHERE suggestion_id IN ({})', suggestion_ids))
+    gone = forget_runs(db, _ids(db, 'SELECT id FROM runs WHERE suggestion_id IN (SELECT value FROM json_each(?))', suggestion_ids))
     unpack(db, _packs(db, 'suggestion_id', suggestion_ids))  # a pack that names them: its rows, so only theirs go
-    return gone + sum(_marks(db, f'DELETE FROM {table} WHERE suggestion_id IN ({{}})', suggestion_ids) for table in ('run_turns', 'run_inputs'))
+    return gone + sum(_marks(db, f'DELETE FROM {table} WHERE suggestion_id IN (SELECT value FROM json_each(?))', suggestion_ids) for table in ('run_turns', 'run_inputs'))
 
 
 REDACT = {  # the turns that lose their text, by run (only its start) or by turn id; the ids are bound, never in the text
-    'starts': "UPDATE run_turns SET text=NULL,gap='redacted',chars=0 WHERE text IS NOT NULL AND role='start' AND run_id IN ({})",
-    'turns': "UPDATE run_turns SET text=NULL,gap='redacted',chars=0 WHERE text IS NOT NULL AND id IN ({})",
+    'starts': "UPDATE run_turns SET text=NULL,gap='redacted',chars=0 WHERE text IS NOT NULL AND role='start' AND run_id IN (SELECT value FROM json_each(?))",
+    'turns': "UPDATE run_turns SET text=NULL,gap='redacted',chars=0 WHERE text IS NOT NULL AND id IN (SELECT value FROM json_each(?))",
 }
 
 
@@ -746,7 +746,7 @@ def given(db, event_ids=(), facts=()):
     if not _has(db):
         return set()
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
-    packed = _ids(db, 'SELECT DISTINCT run_id FROM run_inputs WHERE event_id IN ({})', ids) | set(_packs(db, 'event_id', ids))
+    packed = _ids(db, 'SELECT DISTINCT run_id FROM run_inputs WHERE event_id IN (SELECT value FROM json_each(?))', ids) | set(_packs(db, 'event_id', ids))
     return packed | _readers(db, ['signal'], ids) | _readers(db, ['fact', 'rule'], facts)
 
 
@@ -758,8 +758,8 @@ def forget_events(db, event_ids):
         return 0
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
     unpack(db, _packs(db, 'event_id', ids))  # a pack that holds them: its rows, so the links below go and the rest stay
-    runs = _ids(db, 'SELECT DISTINCT run_id FROM run_inputs WHERE event_id IN ({})', ids) | _readers(db, ['signal'], ids)
-    return _marks(db, 'DELETE FROM run_inputs WHERE event_id IN ({})', ids) + _redact(db, 'starts', runs)
+    runs = _ids(db, 'SELECT DISTINCT run_id FROM run_inputs WHERE event_id IN (SELECT value FROM json_each(?))', ids) | _readers(db, ['signal'], ids)
+    return _marks(db, 'DELETE FROM run_inputs WHERE event_id IN (SELECT value FROM json_each(?))', ids) + _redact(db, 'starts', runs)
 
 
 def forget_facts(db, fact_ids):
