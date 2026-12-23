@@ -81,6 +81,7 @@ class ReadNow(Base):
         self.assertIn('Call slack_read again', chat['note'])
         self.assertNotIn('wait_seconds', run)
         self.assertIn("Don't wait, sleep or ask again: carry on with what you have", run['note'])
+        self.assertIn("tell the owner plainly that you couldn't read this conversation", run['note'])  # them, never the person written to
 
     def test_a_quiet_channel_waits_a_day_unless_a_run_asks_for_it(self):
         self.assertFalse(machine_app_sync.sync_slack(self.store, {}, SLACK, self.slack)['more'])

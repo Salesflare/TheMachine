@@ -812,7 +812,7 @@ class SyncApp:
         if not names and args.get('job_id'):  # nothing to park on yet, and a run that slept and asked again did so to its time limit
             return {'status': 'reading',
                     'note': "Slack is still bringing in its first conversations, which can take longer than this run. Don't wait, sleep "
-                            "or ask again: carry on with what you have, and say plainly that you couldn't read this conversation."}
+                            "or ask again: carry on with what you have, and tell the owner plainly that you couldn't read this conversation."}
         if not names:
             return {'status': 'reading', 'wait_seconds': 120,
                     'note': 'Slack is still bringing in its first conversations. Call slack_read again in a few minutes.'}
