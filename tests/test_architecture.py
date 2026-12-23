@@ -727,8 +727,8 @@ class Architecture(unittest.TestCase):
         # A root module moved into machine/ keeps a stand-in at its old path for a service still on the release before
         # an update (docs/code-map.md); the code and tests import the new path, so the stand-ins can go on their date.
         stand_ins = {path.stem for path in ROOT.glob('*.py') if STAND_IN.search(path.read_text(encoding='utf-8'))}
-        found = {name: lines for name in python_files() if name.removesuffix('.py') not in stand_ins
-                 for lines in [loads_module(nodes(name), lambda m: m.split('.')[0] in stand_ins)] if lines}
+        found = {name: lines for name in python_files() if name.removesuffix('.py') not in stand_ins  # not kept: only this looks at the tests too, and they took a gigabyte
+                 for lines in [loads_module(nodes.__wrapped__(name), lambda m: m.split('.')[0] in stand_ins)] if lines}
         self.assertEqual(found, {}, 'import the moved module from machine/, not its stand-in at the root')
 
     def test_assistant_is_frozen(self):

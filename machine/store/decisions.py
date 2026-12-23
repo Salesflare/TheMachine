@@ -698,9 +698,11 @@ class DecisionsStore:
         """Whether these signals are all news of money that didn't come in (a payment that failed, a dispute opened):
         whatever a review makes of them, they never show a to-do done."""
         with self.connect() as db:
-            rows = db.execute("SELECT kind,json_extract(metadata,'$.type') type FROM events WHERE id IN (SELECT value FROM json_each(?))",
+            rows = db.execute('SELECT kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
                               (json.dumps(list(event_ids or [])),)).fetchall()
-        return bool(rows) and all(r['kind'] == 'stripe.event' and r['type'] in ('invoice.payment_failed', 'charge.dispute.created') for r in rows)
+        # The type is read here, not in SQL: a sealed message opens only on its way out of the store
+        return bool(rows) and all(r['kind'] == 'stripe.event' and json.loads(r['metadata'] or '{}').get('type') in
+                                  ('invoice.payment_failed', 'charge.dispute.created') for r in rows)
 
     def looks_handled(self, suggestion_id, reason, event_ids, *, private_reason=False):
         """A later signal suggests an open to-do is already done. It looks done for a day unless the first notification

@@ -3,6 +3,7 @@ and runs until stopped; packed_page keeps the dashboard page compressed once per
 assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 from pathlib import Path
 import signal
+import sqlite3
 import sys
 import threading
 import time
@@ -19,6 +20,7 @@ from machine import browser_control, browser_exit, peak_work
 from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.model_usage import node_bin
+import preparation_state
 from machine.store import review_requeue
 from machine.store.views import DONE_FIRST
 from machine.faults import watch_faults
@@ -159,6 +161,7 @@ class ServeApp:
         answered meanwhile: with many accounts the starts alone took 5 s, beside everything that had started already."""
         self.presses_resume()  # a press the last stop cut off (presses.py)
         self.first_list()
+        threading.Thread(target=self.late_indexes, name='late-indexes', daemon=True).start()
         self.watch_first_look()
         for account in accounts:
             if shared_connectors.covered_by(accounts, account):
@@ -225,6 +228,13 @@ class ServeApp:
         if getattr(self, 'protection_waits', False):
             threading.Thread(target=self.protection_waiter, daemon=True).start()
 
+    def late_indexes(self):
+        """An index an update brings on a table that can be large: made while pages are answered."""
+        try:
+            preparation_state.calls_index(self.store.connect)
+        except sqlite3.Error as error:  # a busy or full disk: the next start makes it
+            LOG.warning('index not made error=%s', type(error).__name__)
+
     def first_list(self):
         """The to-do list for the first page, made before the workers start: right after a restart every open page asks for
         it, and beside some fifty threads that all begin at once it took 10 to 30 s on a Machine with a lot of data,
@@ -232,6 +242,7 @@ class ServeApp:
         def make():
             try:
                 self.status_kept(DONE_FIRST)
+                self.status_quality()  # and the figures that go with the first answer
             except Exception as error:  # noqa: BLE001 - the first page has it built then, as before
                 LOG.error('first to-do list error=%s', type(error).__name__)
             finally:
