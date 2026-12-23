@@ -271,6 +271,21 @@ and does no harm; they are no blind proof.
 - **Tried once.** The sentence is not reworded on these mailboxes after its result.
 - **Money:** a stop at 12 dollars at list price for all of it.
 
+**Result (2026-12-23, 576 reviews, all finished, nothing left unread).** The sentence is out; the order does no harm and shows no help.
+
+| Both engines together, 192 reviews a way | As it is | Order | Sentence |
+| --- | --- | --- | --- |
+| Missed, of 1,920 items | 74 | 64 | 69 |
+| Wrong | 104 | 109 | 98 |
+| Needless | 38 | 44 | 43 |
+| Promises missed, of 350 | 157 | 150 | 151 |
+| Input tokens, million | 77.9 | 78.6 | 77.7 |
+
+- **The sentence:** promises missed fell by 1 in 100 (mailbox by mailbox, 90% range 5 fewer to 3 more); 10 was asked. False promises were not judged, since this already decides it.
+- **The order, harm:** missed or wrong on ours 0.5 in 100 lower, on OpenClaw 0.2 higher (limit 2); input tokens +2.2% on ours, -0.5% on OpenClaw (limit 3%). No harm by the rule.
+- **The order, help:** needless to-dos for answered questions whose messages stood apart: 3 of 28 before, 3 of 28 after. For those that stood together 4 of 80 before, 10 of 80 after, but 10 of 80 with the
+  sentence as well, whose order is unchanged, so that is chance or the day. The 9 of 24 that gave the idea did not come back in the round without the change.
+
 ## One-shot reviews, fixed on 2026-12-23 before their first round
 
 Most reviews are one or more calls with everything in the prompt, no lookups. Two test mailboxes were run first, only to see what goes out.
