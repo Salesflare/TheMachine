@@ -112,6 +112,10 @@ class NoTodo(unittest.TestCase):
         self.asked(self.line(0, 'nobody'), self.line(1, 'owner'), reviewed_ids=self.ids[:2])
         self.finish(reviewed_ids=[])
         self.assertEqual(self.unread(), self.ids[1:])
+        claim, batch = self.next_batch()
+        self.assertEqual(batch, self.ids[1:])  # the next review really gets them, and can finish them
+        self.store.finish_analysis(claim, 'Reviewed', SESSION, 'b', reviewed_ids=batch, no_todo=[self.line(1, 'nobody'), self.line(2, 'nobody')])
+        self.assertEqual(self.unread(), [])
 
     def test_every_message_named_leaves_nothing_unread(self):
         self.asked(reviewed_ids=[])

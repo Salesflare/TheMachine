@@ -53,5 +53,6 @@ def cut(db, owner_session, owner_run, kept):
 
 def forget(db):
     """What ended more than a week ago needs no note any more."""
+    ensure(db)
     db.execute("DELETE FROM review_given WHERE analysis_id NOT IN (SELECT id FROM analyses WHERE status IN ('running','retryable') "
                "OR finished_at>=datetime('now','-7 days'))")
