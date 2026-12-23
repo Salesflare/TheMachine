@@ -107,6 +107,12 @@ def owner_turn(db, suggestion_id, job_id):
     return turn if turn and str(turn['feedback'] or '').strip() else None
 
 
+def confirmed_step(db, suggestion_id, job_id):
+    """Whether this run carries out a final step the owner confirmed."""
+    return db.execute("SELECT 1 FROM preparations p JOIN action_jobs a ON a.id=p.action_id WHERE p.suggestion_id=? AND p.job_id=? "
+                      "AND a.status='local_preparation' AND json_extract(a.payload,'$.kind')='finish'", (suggestion_id, job_id)).fetchone() is not None
+
+
 def was_asked(args):
     """What the messages of a to-do asked, as the run that did its confirmed step read them (preparation.FINISH_LEFT)."""
     return [{'what': ' '.join(str(a['what']).split())[:200], 'open': a.get('open') is True}
@@ -392,6 +398,7 @@ class CardActionsApp:
             turn=owner_turn(db,args['suggestion_id'],args.get('job_id'))
             before={a.get('revision') for a in next_actions.actions(db.execute('SELECT next_action FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0] or 'null')}
             early=db.execute('SELECT early FROM suggestions WHERE id=?',(args['suggestion_id'],)).fetchone()[0]
+            finishing=confirmed_step(db,args['suggestion_id'],args.get('job_id'))
         wait_fields(args, outcome, turn)
         doable=[a for a in next_actions.actions(action) if doable_now(a)]
         if 'rename' in args and not isinstance(args['rename'],bool):raise ValueError('rename is true or false')
@@ -407,7 +414,7 @@ class CardActionsApp:
         if kept and outcome and outcome['state'] in ('done','already_done'):
             outcome=None
         asked=was_asked(args)
-        if (outcome or {}).get('state')=='done' and args.get('finish_state')=='completed' and not isinstance(args.get('asked'),list):
+        if finishing and (outcome or {}).get('state')=='done' and args.get('finish_state') in (None,'completed') and not isinstance(args.get('asked'),list):
             raise ValueError("Before this closes the to-do: read its messages once more and add asked:[{what,open}] to this save, one for each thing they "
                              "ask of the owner or the owner promised there ([] when it has no messages). With one open, save its next step instead.")
         if (outcome or {}).get('state')=='done' and any(a['open'] for a in asked):

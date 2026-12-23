@@ -149,6 +149,9 @@ class StepKeepsTodoOpen(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'read its messages once more'):  # nor without saying what was asked
             self.app().action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Cleaned up the doc formatting.',
                                           'next_actions': [OPEN], 'finish_state': 'completed', 'outcome': 'done'})
+        with self.assertRaisesRegex(ValueError, 'read its messages once more'):  # a done without finish_state counts as completed too
+            self.app().action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Cleaned up the doc formatting.',
+                                          'next_actions': [OPEN], 'outcome': 'done'})
         self.assertEqual(self.closed(), 0)
 
     def test_a_confirmed_step_is_told_to_look_for_what_is_left(self):
