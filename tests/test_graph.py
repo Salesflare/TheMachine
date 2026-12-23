@@ -375,9 +375,7 @@ class Graph(unittest.TestCase):
                  mail(1, 'Zed <zed@else.com>', 'sam@acme.com'))
         first, _, other = self.thread_ids()
         claim = self.store.begin_analysis(['work'], 10)
-        with self.assertRaises(ValueError):
-            self.store.finish_analysis(claim['analysis_id'], 'x', projects={'Acme deal': [999999]})
-        self.store.finish_analysis(claim['analysis_id'], 'Reviewed', projects={'Acme deal': [first]})
+        self.store.finish_analysis(claim['analysis_id'], 'Reviewed', projects={'Acme deal': [first, 999999]})  # a message that isn't in the batch is left out
         self.build()
         with self.store.connect() as db:
             project = db.execute("SELECT * FROM graph_nodes WHERE kind='project'").fetchone()
