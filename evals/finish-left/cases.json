@@ -1108,6 +1108,12 @@
   "channel": "gmail",
   "m": [
    [
+    "Ana Ruiz <ana@olmedo.example>",
+    "2026-12-08T09:00",
+    "Hola Robin:\n\nLa cuota del curso son 450 €. ¿Quiénes vienen?\n\nAna",
+    "Curso"
+   ],
+   [
     "me",
     "2026-12-08T10:00",
     "Hola Ana:\n\nPago la cuota mañana y te paso los nombres de los tres asistentes.\n\nRobin",

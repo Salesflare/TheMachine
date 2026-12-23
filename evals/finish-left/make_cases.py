@@ -92,7 +92,7 @@ FRESH = [
             ('Sign the agreement', 'Agreement with Corvane, signed by Robin Hale'), SIGNED, 'Mia asks who joins the kickoff.')),
     (True, ('f4', 'de', 'Lieferadresse ändern', [(JONAS, '2026-12-09T09:00', 'Hallo Robin,\n\nbitte ändert die Lieferadresse auf Hafenstraße 3. Ab wann gilt das, schon für die Lieferung am Montag?\n\nJonas', 'Neue Lieferadresse')],
             ('Submit the address', 'Delivery address of Lindholz: Hafenstraße 3'), 'Address saved. Used from the next delivery, Monday December 14.', 'Jonas asks from when, and the service showed it.')),
-    (True, ('f5', 'es', 'Pagar la cuota a Olmedo', [('me', '2026-12-08T10:00', 'Hola Ana:\n\nPago la cuota mañana y te paso los nombres de los tres asistentes.\n\nRobin', 'Curso')],
+    (True, ('f5', 'es', 'Pagar la cuota a Olmedo', [(ANA, '2026-12-08T09:00', 'Hola Robin:\n\nLa cuota del curso son 450 €. ¿Quiénes vienen?\n\nAna', 'Curso'), ('me', '2026-12-08T10:00', 'Hola Ana:\n\nPago la cuota mañana y te paso los nombres de los tres asistentes.\n\nRobin', 'Curso')],
             ('Pay the fee', '€450.00 to Olmedo, course'), 'Payment sent. The payee gets a payment notice today.', 'The owner promised the three names.')),
     (False, ('f6', 'en', 'Pay invoice 77 from Harrowgate', [(KIM, '2026-12-08T10:00', 'Hi Robin,\n\nInvoice 77 for €95 is attached. No rush.\n\nKim', 'Invoice 77')],
             ('Pay invoice 77', '€95.00 to Harrowgate, reference 77'), 'Payment sent. The payee gets a payment notice today.', 'A plain invoice.')),

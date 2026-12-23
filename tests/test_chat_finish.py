@@ -95,7 +95,7 @@ class ChatFinish(unittest.TestCase):
     def test_a_completed_step_closes_the_card_with_one_status(self):
         action = self.ready_step(CHAT);self.confirm(action['revision'])
         saved = self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Posted the reply; it shows in the conversation.',
-                                            'next_actions': [CHAT], 'outcome': 'done', 'finish_state': 'completed'})
+                                            'next_actions': [CHAT], 'outcome': 'done', 'finish_state': 'completed', 'asked': []})
         self.ended()
         self.assertEqual(saved['status'], 'completed')
         row = self.store.snapshot([])['suggestions'][0]

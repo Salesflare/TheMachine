@@ -402,14 +402,17 @@ class CardActionsApp:
             if early or not turn:raise ValueError('do_now needs the owner’s own message in this turn asking for this step; save without it, for their Confirm')
         elif 'do_now' not in args and turn and not early and [a for a in doable if a.get('revision') not in before]:
             raise ValueError(ask_do_now(turn,[a for a in doable if a.get('revision') not in before]))
-        asked=was_asked(args)
-        if (outcome or {}).get('state')=='done' and any(a['open'] for a in asked):
-            raise ValueError('Not done yet: asked says this is still open: '+'; '.join(a['what'] for a in asked if a['open'])+'. Save it again with the next '
-                             "step for it (a reply for them to send) and outcome:'needs_you', or with open:false when it isn't.")
         # Carrying out one step never drops the other waiting steps; with one kept it isn't done. After do_now: only its own step runs.
         action,kept=self.store.kept_steps(args['suggestion_id'],args.get('job_id'),action,args.get('do_now') is True)
         if kept and outcome and outcome['state'] in ('done','already_done'):
             outcome=None
+        asked=was_asked(args)
+        if (outcome or {}).get('state')=='done' and args.get('finish_state')=='completed' and not isinstance(args.get('asked'),list):
+            raise ValueError("Before this closes the to-do: read its messages once more and add asked:[{what,open}] to this save, one for each thing they "
+                             "ask of the owner or the owner promised there ([] when it has no messages). With one open, save its next step instead.")
+        if (outcome or {}).get('state')=='done' and any(a['open'] for a in asked):
+            raise ValueError('Not done yet: asked says this is still open: '+'; '.join(a['what'] for a in asked if a['open'])+'. Save it again with the next '
+                             "step for it (a reply for them to send) and outcome:'needs_you', or with open:false when it isn't.")
         if outcome and outcome['state']=='done' and args.get('send_now') is not True and args.get('do_now') is not True and self.store.waiting_steps(args['suggestion_id'],action,args.get('finish_state')):
             # Prepared is not done: a draft, review or final click still waits for the owner.
             raise ValueError("Not done yet: a step in next_actions still waits for the owner (a draft to send, a change to approve, a final click). "

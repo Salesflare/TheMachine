@@ -92,9 +92,6 @@ def run():
     ol.main()
 
 
-DRAFTS = ('email', 'slack', 'linkedin', 'whatsapp', 'teams', 'x')
-
-
 def verdict(case, row):
     """right, closed (something was left), needless (a draft or question with nothing left) or stuck (no result)."""
     end = row['results'][-1]
@@ -102,7 +99,7 @@ def verdict(case, row):
         return 'stuck'
     closed = end['status'] == 'completed'
     if case['left']:
-        return 'closed' if closed else 'right' if any(d['kind'] in DRAFTS for d in end['drafts']) else 'open, no draft'
+        return 'closed' if closed else 'right' if any(d.get('body') for d in end['drafts']) else 'open, no draft'
     return 'right' if closed else 'needless'
 
 
