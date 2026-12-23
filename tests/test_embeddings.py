@@ -640,7 +640,10 @@ class Embeddings(unittest.TestCase):
         with self.store.connect() as db:
             find = lambda query, most, **k: emb.rare_first(db, ['work'], query, 8, '2026-10-01T00:00:00+00:00', most=most, **k)  # noqa: E731
             self.assertEqual(set(find('please send the harpsichord update', 10)), {rare, title})
-            self.assertEqual(find('please send the update', 10), [])  # only common words: nothing says what it is about
+            newest = [r[0] for r in db.execute("SELECT id FROM events WHERE body LIKE '%update%' ORDER BY id DESC LIMIT 10")]
+            common = find('please send the update', 10)  # only common words: some of the newest with them, never nothing and never all scored
+            self.assertEqual((len(common), set(common) - set(newest)), (8, set()))
+            self.assertEqual(find('zither', 10), [])
             self.assertEqual(len(find('please send the harpsichord update', 100)), 8)
             self.assertEqual(find('harpsichord', 10, fits=lambda i: i != rare), [title])
             self.assertEqual(emb.rare_first(db, ['chat'], 'harpsichord', 8, '2026-10-01T00:00:00+00:00'), [])

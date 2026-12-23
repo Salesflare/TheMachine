@@ -1091,11 +1091,15 @@ def rare_first(db, accounts, query, limit, now, age=30, older=2, most=None, fits
         if room < 0:
             break
         words.append(word)
-    if not words:
-        return []  # nothing in it is rare enough to say what it is about
+    since = 0
+    if not words:  # only common ones: the newest messages with one of the five rarest
+        words = sorted((w for w in seen if seen[w]), key=seen.get)[:5]
+        if not words:
+            return []
+        since = db.execute('SELECT min(rowid) FROM (SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT ?)', (' OR '.join(words), most)).fetchone()[0]
     rows = db.execute('SELECT e.id,event_search.rank AS score,max(0,julianday(?)-julianday(e.occurred_at)) AS days FROM event_search JOIN events e ON e.id=event_search.rowid '
-                      'WHERE event_search MATCH ? AND e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0 AND e.history=0',
-                      (now, ' OR '.join(words), json.dumps(list(accounts)))).fetchall()
+                      'WHERE event_search MATCH ? AND event_search.rowid>=? AND e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0 AND e.history=0',
+                      (now, ' OR '.join(words), since, json.dumps(list(accounts)))).fetchall()
     found = []
     for order, places in ((lambda r: r['score'] / (1 + r['days'] / age), limit - older), (lambda r: r['score'], limit)):
         ids = (r['id'] for r in sorted(rows, key=order) if r['id'] not in found)
