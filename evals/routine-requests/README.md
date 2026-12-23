@@ -25,3 +25,6 @@ tools. The app's own check of the reply runs on the small model, as shipped. Not
 replies**, on one run. 1.05M input tokens (a third of them cached) and 7K output for the 20. Pilots of two cases
 before it found a bug in the app's start message and one in this eval, both fixed first. Twenty cases on one model is a check that
 it works, not a measured error rate.
+
+The same day, after ordinary replies moved to a check that runs once they are saved (a turn that used the routines tool is still
+checked before): five of the cases again, 5 of 5 as asked, no untrue replies.
