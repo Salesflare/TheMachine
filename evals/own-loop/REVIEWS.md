@@ -168,8 +168,11 @@ the review sent the same finish without them: 1.30 million input tokens in all.
 ## The second blind round on 32 new mailboxes, fixed on 2026-12-23 before its first run
 
 - **Mailboxes:** 32 new ones (r01 to r32), by two new writers who saw a brief and the six examples of `evals/review-batch` only, frozen before the
-  first run. Their counts and the start of FROZEN's SHA-256 are written here before the start. Nobody who works on the engine or the check reads them until the round is over.
-- **The owner's notes and papers:** about 12 of the mailboxes have 2 to 5 of them (`memory/`, `documents/`), in the workspace as on a Machine, with 2 or 3 items
+  first run (the SHA-256 of FROZEN starts with 89d2599f). Nobody who works on the engine or the check reads them until the round is over. 320 items: 103 a new to-do,
+  125 nothing (23 of them friendly), 56 an update (15 say nothing new), 18 handled, 18 wait; 61 promises; 60 to 64 per language and 12 in the owners' other languages.
+- **Items their writers were less sure of,** counted like the others: outcome r02 I9, r16 I7, r19 I10, r21 I9, r26 I2, r28 I9; the promise r03 I10, r05 I9, r10 I6, r13 I6,
+  r13 I9, r21 I1, r25 I1, r31 I9.
+- **The owner's notes and papers:** 12 of the mailboxes have 2 to 5 of them (`memory/`, `documents/`), in the workspace as on a Machine, with 2 or 3 items (35 in all)
   that can only be judged or done well with one. Both sides search the notes by words, as a hosted Machine of the default size does, and no review starts before a word of
   each note under `memory/` is found. Papers under `documents/` are not searched on either side; they can be listed and read.
 - **The friendly rule.** The app's own rule asks for a small "Reply to <name>" when a friend catches up. The writers mark those messages `friendly`, before
