@@ -465,6 +465,7 @@ class Runner:
             said = CUT_OFF  # OpenClaw never starts beside a command of ours: the owner looks first
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
+        LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
         run.attached = ()  # a run that is over stays in the list; its pictures needn't
         run.end(said)
         self.said(run, said)

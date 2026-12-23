@@ -60,7 +60,9 @@ class Reviews(test_own_loop.Base):
         fake = FakeModel([calls('begin_analysis', 1, account_ids=['work'], limit=120)], suggests,
                          lambda handler, body: [calls('finish_analysis', 3, analysis_id=claimed(body)['analysis_id'], summary='One to-do', reviewed_ids=[event['id']])])
         app = self.machine(fake)
-        self.assertEqual(self.review(app), 'ok')
+        with self.assertLogs('personal-assistant', 'INFO') as log:
+            self.assertEqual(self.review(app), 'ok')
+        self.assertIn('engine run ended kind=review status=ok error=None', '\n'.join(log.output))  # how the journal shows who reviewed
         self.assertEqual(len(fake.asked), 3)  # the save ended it: no call more to hear that it was saved
         self.assertEqual(self.rows(app, 'SELECT title FROM suggestions'), [('Order the chairs',)])
         self.assertEqual(self.rows(app, 'SELECT status,owner_session FROM analyses'), [('complete', REVIEW_SESSION_PREFIX + self.rows(app, 'SELECT run_id FROM review_runs')[0][0])])
