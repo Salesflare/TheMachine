@@ -9,6 +9,7 @@ import contextlib
 import fnmatch
 import json
 import os
+import shutil
 import re
 import sqlite3
 from pathlib import Path
@@ -16,7 +17,7 @@ from pathlib import Path
 from machine import openclaw_gateway
 from machine.credentials import openclaw_side
 from machine.engine import route
-from machine.engine.tools import browser_owner, browser_start, memory, search, skill_list
+from machine.engine.tools import browser_owner, browser_start, hand_over, memory, search, skill_list
 
 LAYER = 3
 AGENT, PLUGIN = 'main', 'personal-assistant-bridge'
@@ -29,7 +30,7 @@ PROFILES = {'full': None, 'minimal': ('gateway',), 'coding': (*FILES, *RUNTIME, 
             'messaging': ('message', 'gateway', 'bundle-mcp')}
 SAME = {'bash': 'exec', 'image': 'view_image', 'automations': 'cron'}  # OpenClaw's other names
 OURS = {'ls': 'read', 'browser_fast_step': 'browser'}  # ours, for what it goes by there
-OWN = ('tool_search',)  # ours alone: it only names tools the run has
+OWN = ('tool_search', hand_over.NAME)  # ours alone: one names the tools the run has, the other gives the to-do to OpenClaw
 # Settings that take nothing from a run's tools, or nothing we have
 FREE = {'profile', 'allow', 'alsoAllow', 'deny', 'web', 'exec', 'fs', 'sandbox', 'codeMode', 'toolSearch', 'loopDetection', 'media', 'updatePlan', 'agentToAgent', 'sessions',
         'sessions_spawn', 'subagents', 'openclaw', 'github', 'elevated', 'message', 'links', 'experimental'}
@@ -47,16 +48,24 @@ class Settings:
         self.tool_servers = []  # the names of those that are on, for tools/mcp.py
         self.skills = ''  # the skills OpenClaw offers, for the start of a run that has `read` (tools/skill_list.py)
         self.fetch = {}  # the limits of web_fetch the owner set: maxRedirects, maxResponseBytes, timeoutSeconds
+        self.openclaw = False  # whether a run can be handed to OpenClaw (tools/hand_over.py)
         self.rules, self.closed, self.unmapped = [], set(), {}  # unmapped: {setting: the tools it is about, None for all}
 
     def off(self, name):
         if name in OWN:
-            return False
+            return name == hand_over.NAME and not self.openclaw
         there = OURS.get(name, name)
-        return there in self.closed or any(not rule(there) for rule in self.rules) or any(tools is None or there in tools for tools in self.unmapped.values())
+        return self.off_there(name) or any(tools is None or there in tools for tools in self.unmapped.values())
+
+    def off_there(self, name):
+        """Switched off by the owner, so a run in OpenClaw has none either; not one that is only held back here for a setting we don't follow."""
+        there = OURS.get(name, name)
+        return there in self.closed or any(not rule(there) for rule in self.rules)
 
     def keeps(self, names):
         there = {OURS.get(n, n) for n in names if n not in OWN}
+        if self.openclaw and hand_over.NAME in names:  # held back here: a run that turns out to need it is handed over (tools/hand_over.py)
+            there.discard('browser')
         kept = {setting for setting, tools in self.unmapped.items() if tools is None or there & set(tools)}
         if not kept and 'assistant_signals' in there and self.off('assistant_signals'):
             kept = {'assistant_signals is off'}  # no run of ours works without it
@@ -66,6 +75,7 @@ class Settings:
 def of(config, way=None, skills=True):
     """This Machine's, for a run on that model (route.Route; only web_search depends on it). skills: whether the run is offered any; a list of them we can't follow keeps no other run there. Without an openclaw.json nothing was switched off; one that can't be read keeps every run there."""
     out = Settings()
+    out.openclaw = not (config or {}).get('openclaw_off') and bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
     state = openclaw_gateway.state_dir(config)
     try:
         found = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))

@@ -4,6 +4,7 @@ import contextlib
 import dataclasses
 import datetime as dt
 import http.server
+import functools
 import json
 import os
 import queue
@@ -120,6 +121,7 @@ class Base(unittest.TestCase):
         self.addCleanup(fake.close)
         (self.folder / 'key').write_text('fake-key\n')
         (self.folder / 'openclaw.json').write_text(json.dumps({
+            'gateway': {'auth': {'mode': 'token', 'token': 'made-up'}},  # as its setup writes it: without one nobody can ask who has the browser
             'agents': {'defaults': {'model': {'primary': 'included/fake-model'}}},
             'secrets': {'providers': {'k': {'source': 'file', 'mode': 'singleValue', 'path': str(self.folder / 'key')}}},
             'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': fake.route.base_url, 'models': [{'id': 'fake-model', 'contextWindow': 40_000}],
@@ -160,9 +162,9 @@ class LoopTest(Base):
         self.assertEqual(len([1 for name, _ in self.done if name == 'preparation_tool_result']), 2)
 
     def test_only_what_a_run_may_do(self):
-        shell = {**calls('events', 1), 'name': 'exec'}
+        browser = {**calls('events', 1), 'name': 'browser'}
         broken = {**calls('events', 5), 'arguments': '{"action":'}
-        fake = FakeModel([shell, calls('decide', 2, choice='complete'), calls('skills_found', 3), calls('routine_result', 4), broken], [says('Stopped.')])
+        fake = FakeModel([browser, calls('decide', 2, choice='complete'), calls('skills_found', 3), calls('routine_result', 4), broken], [says('Stopped.')])
         self.go(fake)
         self.assertEqual(self.ran(), [])
         for item in fake.asked[1]['input'][-5:]:
@@ -544,7 +546,9 @@ class StartMessage(unittest.TestCase):
             self.assertEqual(lines.count(part), 1, part)
         for begin in rules.LINES:
             self.assertEqual(sum(line.startswith(begin) for line in lines), 1, begin)
-        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), whole.replace(rules.NOT_HERE[0], ''))  # all but what is told to OpenClaw alone
+        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), functools.reduce(lambda text, change: text.replace(*change), [(words, '') for words in rules.NOT_HERE] + list(rules.OTHERWISE), whole))  # all but what is told to OpenClaw alone
+        for words in (*rules.NOT_HERE, rules.OTHERWISE[0][0]):
+            self.assertEqual(whole.count(words), 1, words)
         less = rules.fitting(whole, {'assistant_signals'})
         self.assertLess(len(less), len(whole) - 5000)
         left_out = [line for line in lines if line and line not in less.split('\n')]

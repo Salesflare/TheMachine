@@ -300,6 +300,8 @@
   globalThis.machine = {
     read, get, again, covered, choose, ready, stand, arm, scroll, at: () => pane()?.scrollTop, landed: () => landed, near: () => near,
     find: id => get(id) || again(id),
+    requests: () => [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')]
+      .map(e => `${e.responseStatus || 'no status'} ${e.initiatorType} ${Math.round(e.duration)} ms ${e.name}`),
     off, followed: () => heard ? !heard.defaultPrevented : null,
     is: el => ({kind: role(el), native: el.tagName === 'SELECT', checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.getAttribute('aria-checked') === 'true'}),
     state: () => ({changes, still: performance.now() - changed, ready: document.readyState, busy: busy()}),

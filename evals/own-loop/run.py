@@ -193,6 +193,7 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
         app.status_helper = a.arm == 'openclaw'  # the kept Node helper is for asking the Gateway
         if engine:
             from machine.engine.runner import Runner
+            from machine.engine.tools import tools_for
             app._own_loop = Runner(app, engine)
         (work / 'data/config.json').write_text(json.dumps(app.config))
         seen, original = [], app.action
@@ -215,7 +216,7 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
                 most[0] = max(most[0], memory(roots()))
                 watcher[0] = time.thread_time()
         threading.Thread(target=watch, daemon=True).start()
-        out, results = [], []
+        out, results, given = [], [], a.tools  # what the model could use: OpenClaw's by its setting, ours by name, as the Kind gave them
         for n, said in enumerate(['', case['then']] if case['then'] else ['']):
             post(a.relay + '/label', {'label': f"{a.arm + ('-' + a.tools if a.tools != 'same' else '')}:{case['key']}:{n}" + (f':again{again}' if again else '')})
             if n:
@@ -230,13 +231,14 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
             out[-1].update(cpu_app=round(app_cpu - (watcher[0] - watched), 2), cpu_beside=round(cpu_used(roots()) - beside - app_cpu, 2))
             if engine:
                 last = list(app._own_loop.runs.values())[-1]
+                given = sorted(tool['name'] for tool in tools_for(last.kind, last.switched))
                 out[-1]['asked'], out[-1]['handed'] = last.asked, round(last.times['handed'] - last.times['request'], 4)
             results.append(ot.left(app, sid))
         stop.set()
         with app.store.connect() as db:
             facts = [r[0] for r in db.execute("SELECT text FROM facts WHERE source NOT LIKE 'notes:%'")]
             sent = db.execute('SELECT count(*) FROM action_jobs').fetchone()[0]
-        return {'key': case['key'], 'run': again, 'arm': a.arm, 'runs': out, 'results': results, 'facts_kept': facts, 'sends': sent, 'memory_most': most[0]}
+        return {'key': case['key'], 'run': again, 'arm': a.arm, 'runs': out, 'results': results, 'facts_kept': facts, 'sends': sent, 'memory_most': most[0], 'tools': given}
 
 
 def main():
