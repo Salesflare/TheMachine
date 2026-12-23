@@ -37,7 +37,7 @@ impl Format for Messages {
         format!("{}{}/messages", self.route.base_url, if self.route.base_url.ends_with("/v1") { "" } else { "/v1" })
     }
 
-    fn headers(&self) -> Vec<(&str, String)> {
+    fn headers(&self, _: &Request) -> Vec<(&str, String)> {
         let mut headers = self.route.heads("x-api-key", self.route.key.clone());
         headers.push(("anthropic-version", VERSION.to_string()));
         headers
