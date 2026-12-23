@@ -106,7 +106,7 @@ def legacy(db):
     """How many references to the owner's browsing the evidence and link tables hold from before the rule."""
     tables = _tables(db)
     from machine.store import proposals  # a kept version's evidence: its own module counts it
-    return sum(db.execute(sql).fetchone()[0] for table, sql in LEGACY.items() if table in tables) + proposals.evidence_on(db, _IN)
+    return sum(db.execute(sql).fetchone()[0] for table, sql in LEGACY.items() if table in tables) + proposals.evidence_on_browsing(db)
 
 
 def drop(db):

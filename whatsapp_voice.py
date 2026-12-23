@@ -37,6 +37,7 @@ import urllib.request
 from pathlib import Path
 
 import file_text
+import i18n
 import mail_attachments
 import models
 import run_stamp
@@ -157,7 +158,7 @@ def listed(body, meta):
     own, heard = said(body, meta)
     if heard is None:
         return str(body or '')
-    return (own + '\n\n' if own else '') + 'Voice note: ' + heard
+    return (own + '\n\n' if own else '') + i18n.t('Voice message') + ': ' + heard
 
 
 def with_voice(event, row):
