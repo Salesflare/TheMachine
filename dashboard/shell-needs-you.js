@@ -24,8 +24,8 @@ const accountOf=c=>/google_signin_expired/.test(c.error)||['gmail','calendar'].i
 function renderNeedsYou(){const items=[...(state.needs_you||[])],manage=state.manage_url;
 if(state.reviews_on===false&&(!startsByItself()||setupStep()))items.unshift({home:'health',card:setupStepOn(),text:setupStep()?.text||((state.suggestions||[]).length?'Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.':'Checks are off, so no to-dos arrive yet.'),...turnOn()});
 for(const c of state.connectors||[])if(c.signed_out)items.push({home:'health',conn:1,text:t('Signed out of {} ({}).',service(c.service),c.display_name||c.id),url:c.sign_in_url||null,action:c.sign_in_url?'Sign in again':'Show',tab:c.sign_in_url?null:'health',blank:true});
-// The Machine app's phone account has no name of its own (its id is "phone"): it reads as "Your phone", never the id
-else if(c.error==='android_offline')items.push({home:'health',conn:1,text:c.display_name?t('{} is not connected. Open {} on it.',c.display_name,c.app||'OpenClaw'):t('Your phone is not connected. Open {} on it.',c.app||'OpenClaw'),action:'Show',tab:'health'});
+// The Machine app's phone reads as "Your phone"; with several, by the one it is about (phone_app.settle_open)
+else if(c.error==='android_offline')items.push({home:'health',conn:1,text:c.silent_phone||!c.phones?t('{} is not connected. Open {} on it.',c.silent_phone||c.display_name,c.app||'OpenClaw'):t('Your phone is not connected. Open {} on it.',c.app||'OpenClaw'),action:'Show',tab:'health'});
 else if(c.error&&connectorHealth(c).tone==='orange'&&!items.some(i=>i.id==='setup-'+c.id)){
  // One line per account, not per service: a Google or Microsoft sign-in covers all of its services (Gmail and Calendar
  // share one sign-in), so one Reconnect restores them all

@@ -639,7 +639,7 @@ def make_handler(app):
             # the desktop robot (desk=): what waits for it to say, next to the status, never part of its changes
             first = lambda name: (args.get(name) or [''])[0]
             said = app.desk_look(first('desk'), args.get('up') == ['1'], first('got').split(','), first('on'), first('none')) if args.get('look') == ['1'] and 'desk' in args else {}
-            full = app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': recent})
+            full = app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': recent, 'agent': self.headers.get('User-Agent')})
             cards = [dict(c) for c in full.get('suggestions') or []]  # don't add owner-only words to the shared status cache
             card_explanations.attach(app.store, cards)  # before dashboard_status, which drops next_action
             shown = dashboard_status({**full, 'suggestions': cards})  # its own copies of the cards

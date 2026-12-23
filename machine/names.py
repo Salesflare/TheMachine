@@ -59,7 +59,7 @@ WORKSPACE_IDS = {'intercom': 'workspace_id', 'stripe': 'stripe_account'}  # whic
 def account_name(account, accounts=(), default=None):
     """What a connection is called on screen: its own name or address; for one without (an Intercom or Stripe shared
     through a Fleet) what it is, 'Intercom', with its workspace when another connection of that kind reads another
-    workspace ('Intercom · Acme'). Else default, else its id: never a raw key where a name can be found."""
+    workspace ('Intercom · Acme'). A phone is 'Android phone' (its id is 'phone'). Else default, else its id."""
     account = account or {}
     own = str(account.get('display_name') or account.get('email') or '').strip()
     if own:
@@ -71,6 +71,8 @@ def account_name(account, accounts=(), default=None):
         others = any(isinstance(a, dict) and a.get('id') != account.get('id') and account_service(a) == service
                      and a.get(key) and a.get(key) != account.get(key) for a in accounts or ())
         return f'{SERVICES[service]} · {workspace}' if workspace and others else SERVICES[service]
+    if service == 'android' and default in (None, account.get('id')):
+        return _t()('{} phone', SERVICES[service])
     return default if default is not None else str(account.get('id') or '')
 
 

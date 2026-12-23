@@ -190,7 +190,9 @@ function lazyScript(group){const file=self.LAZY_FILES?.[group];if(!file||lazyDon
  return lazyLoads[group]??=new Promise((ok,fail)=>{const until=Date.now()+45000,no=()=>{delete lazyLoads[group];fail(new Error(t('Offline.')))},
   again=()=>navigator.onLine!==false&&Date.now()<until?setTimeout(load,3000):no(),
   load=()=>{const s=document.createElement('script');s.src=file;s.onload=()=>{lazyDone[group]=true;ok()};
-  s.onerror=()=>{s.remove();fetch(file,{cache:'no-store'}).then(r=>r.status>=502&&r.status<=504?again():no(),again)};document.head.append(s)};
+  s.onerror=()=>{s.remove();fetch(file,{cache:'no-store'}).then(r=>r.status>=502&&r.status<=504?again():no(),again)};document.head.append(s);
+  // a file that stopped halfway says nothing in WebKitGTK (bodyIn): given up, so the next call loads it
+  setTimeout(()=>{if(!lazyDone[group]&&s.isConnected)s.onerror()},45000)};
  if(group==='inbox'||group==='msgticks')lazyPart('receiptart').then(load,no);else load()})}
 const lazyIdle=()=>new Promise(r=>self.requestIdleCallback?requestIdleCallback(r,{timeout:3000}):setTimeout(r,200));
 const LAZY_QUIET=3000;let lazyTouched=performance.now();
