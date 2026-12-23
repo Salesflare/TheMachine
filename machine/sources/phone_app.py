@@ -146,7 +146,7 @@ def app_on(phone, phones, agent):
 def settle_open(connectors, agent='', clock=time.monotonic):
     """The connections' cards as this page gets them (StatusApp.status_fresh). "Open The Machine on it" is never said on
     the phone where it is open, nor anywhere until OPEN_SECONDS after: the card waits for that phone's check-in
-    instead. With several phones, silent_phone names the one it is about."""
+    instead. With several phones, silent_phone names the one it is about. The same list when nothing changes."""
     at, out = clock(), []
     for c in connectors:
         phones = c.get('phones') or [] if c.get('transport') == TRANSPORT else []
@@ -158,7 +158,7 @@ def settle_open(connectors, agent='', clock=time.monotonic):
             elif len(phones) > 1:
                 c = {**c, 'silent_phone': left[0]['label']}
         out.append(c)
-    return out
+    return out if any(a is not b for a, b in zip(out, connectors)) else connectors
 
 
 def gate_passed(config, client, headers):
