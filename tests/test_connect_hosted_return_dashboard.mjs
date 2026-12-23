@@ -11,7 +11,7 @@ const {chromium}=await import('./browser.mjs');
 // opens the same form, never the account page. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 const MANAGE='https://app.example.org/setup',PLAY='https://play.google.com/store/apps/details?id=computer.themachine.app';
-let states={},asked=[],posted=[],approved=[],ended=[],refuse='',connectors=[],statuses=0;
+let states={},asked=[],posted=[],approved=[],ended=[],refuse='',connectors=[],needsYou=[],started=[],statuses=0;
 const PROVIDERS=['google','microsoft','microsoft_docs','zoom','stripe','intercom','github','whatsapp','android'];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
  const logo=url.pathname==='/brand/avatar.png'?'brand/app-icon-192.png':url.pathname.match(/^\/brand\/(logos\/(?:mono\/)?[a-z_]+\.(?:svg|png))$/)?.[1];
  if(logo){try{const file=await readFile(new URL('../'+(logo.startsWith('logos/')?'dashboard/':'')+logo,import.meta.url));
   res.setHeader('Content-Type',logo.endsWith('.svg')?'image/svg+xml':'image/png');res.end(file)}catch{res.statusCode=404;res.end()}return}
- if(url.pathname==='/api/status'){statuses++;res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],manage_url:MANAGE,connectors,phone_app_store:{android:PLAY}}));return}
+ if(url.pathname==='/api/status'){statuses++;res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],manage_url:MANAGE,connectors,needs_you:needsYou,phone_app_store:{android:PLAY}}));return}
  if(url.pathname==='/_machine/connect-qr'){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/><path d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM9 9h3v3H9z"/></svg>');return}
  if(url.pathname==='/_machine/connect-approve'){let body='';for await(const b of req)body+=b;approved.push(Object.fromEntries(new URLSearchParams(body)));res.end('{"ok":true}');return}
  if(url.pathname==='/_machine/disconnect'){let body='';for await(const b of req)body+=b;ended.push(Object.fromEntries(new URLSearchParams(body)));
@@ -29,10 +29,12 @@ const server=createServer(async(req,res)=>{
   res.statusCode=303;res.setHeader('Location','/#connect='+form.source+'/c_00000000000000cc');res.end();return}
  if(url.pathname==='/_machine/connect-state'){const key=url.searchParams.get('s')+'/'+url.searchParams.get('c');asked.push(key);
   const next=states[key];if(!next){res.statusCode=404;res.end('{"error":"unknown"}');return}res.end(JSON.stringify(Array.isArray(next)?next.length>1?next.shift():next[0]:next));return}
- if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action}=JSON.parse(body);
+ if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);
+  if(action==='connect_start'){started.push(args);res.end(JSON.stringify({session:'s1',source:'imap',label:'IMAP mail',group:'mail',state:'running',lines:[],question:{id:'q1',kind:'text',prompt:'App password for sam@example.org'}}));return}
   if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:MANAGE,sources:[
    {name:'gmail',service:'gmail',group:'mail',label:'Gmail',connected:0,broker:true,hosted_signin:'google'},
    {name:'outlook',service:'outlook',group:'mail',label:'Outlook',connected:1,broker:true,hosted_signin:'microsoft'},
+   {name:'imap',service:'imap',group:'mail',label:'IMAP mail',connected:1,broker:false,form:{}},
    {name:'docs',service:'docs',group:'docs',label:'Microsoft OneDrive',connected:0,broker:false,account_page:'docs',hosted_signin:'microsoft_docs'},
    {name:'github',service:'github',group:'code',label:'GitHub',what:'Review requests, mentions and failed CI runs.',connected:0,broker:false,hosted_signin:'github'},
    {name:'zoom',service:'zoom',group:'meetings',label:'Zoom',what:'Your meetings.',connected:0,broker:true,hosted_signin:'zoom'},
@@ -192,6 +194,23 @@ try{
   await needs.first().click();
   await box(page).getByRole('button',{name:'Sign in with Microsoft'}).waitFor({timeout:10000});
   await shot(page,`reconnect-form-${tag}`);
+  // Needs you, Reconnect on a source without a sign-in page of its own and Finish it on one not set up yet: that
+  // connection's own step, never all of + Add. Without any step here (Docs before its consent is offered): its card
+  const imap={id:'own-mail',service:'imap',group:'mail',display_name:'Own mail',email:'sam@example.org',connect_name:'imap',last_success:'2026-10-20T08:00:00+00:00'};
+  const tasks={id:'own-tasks',service:'google_tasks',group:'work',display_name:'Google Tasks',email:'sam@example.org',account_page:MANAGE+'#source-google_tasks',hosted_signin:'google_tasks'};
+  const notes={id:'own-docs',service:'docs',group:'docs',display_name:'Own docs'};
+  const setup=c=>({id:'setup-'+c.id,text:c.display_name+' is not fully set up yet (not signed in yet).',url:'#connections=add',action:'Finish it'});
+  const press=async(c,items,button)=>{connectors=[c];needsYou=items;started=[];await page.goto('about:blank');await page.goto(base+'/');
+   const line=page.locator('#needs-you li',{hasText:c.display_name});await line.waitFor({timeout:10000});assert.equal(await page.locator('#needs-you li').count(),1,'one line');
+   assert.equal(await line.locator('a').count(),0,'no link to the general page');await shot(page,`needs-${c.id}-${button.replace(' ','-')}-${tag}`);await line.getByRole('button',{name:button,exact:true}).click()};
+  for(const [c,items,button] of [[{...imap,error:'imap:HTTP_401',failures:3},[],'Reconnect'],[imap,[setup(imap)],'Finish it']]){
+   await press(c,items,button);await box(page).getByText('App password for sam@example.org').waitFor({timeout:10000});
+   assert.deepEqual(started.map(a=>[a.name,a.account]),[['imap','own-mail']],button+': for that very account');
+   await shot(page,`own-step-imap-${button.replace(' ','-')}-${tag}`)}
+  await press(tasks,[setup(tasks)],'Finish it');await box(page).locator('h3',{hasText:'Google Tasks'}).waitFor({timeout:10000});
+  assert.deepEqual(started,[],'nothing starts before its sign-in button');await shot(page,`own-step-tasks-${tag}`);
+  await press(notes,[setup(notes)],'Show');await page.locator('[data-conn="own-docs"]').waitFor({timeout:10000});
+  needsYou=[];
   // Disconnect on a sign-in's own card: asked first, then ended right here, never on the account page; a refusal says why
   connectors=[{id:'billing',service:'stripe',group:'customers',display_name:'Stripe',transport:'broker',account_page:MANAGE+'#source-stripe',hosted_signin:'stripe',
    disconnect_here:true,last_success:'2026-10-20T08:00:00+00:00'}];ended=[];refuse='Stop sharing it with Acme first.';

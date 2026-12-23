@@ -11,9 +11,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from machine import actions
+from machine.app import serve as serve_module
 from machine.app import status
 from machine import timing
 import machine.main as machine_main
+from machine.store.views import DONE_FIRST
+from machine.web import handler
 
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 WORK = {'id': 'work', 'email': 'owner@acme.example', 'service': 'gmail', 'boundary': 'work:Acme'}
@@ -64,6 +68,24 @@ class StatusKept(unittest.TestCase):
         self.app.action('status', {'full': True})  # another Done page (the CLI): its own build
         self.assertEqual(self.builds, [None])
 
+    def test_the_first_page_after_a_start_has_the_list_made_before_the_workers(self):
+        waited, self.app.stop = [], threading.Event()
+        self.app.__dict__.pop('_status_quality', None)
+        self.app.first_list()
+        self.assertEqual(self.builds, [DONE_FIRST])
+        self.assertIn('_status_quality', self.app.__dict__, 'with its figures: no page counts them beside the workers')
+        found = self.app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': True}, owner_dashboard=True)
+        self.assertEqual((len(self.builds), 'suggestions' in found), (1, True))  # that one, with nothing built again
+        with patch.object(self.app, 'status_kept', side_effect=ValueError), self.assertLogs(level='ERROR'):
+            self.app.first_list()  # the start goes on
+        going = threading.Event()
+        self.addCleanup(going.set)
+        with patch.object(self.app, 'status_kept', lambda done: going.wait(20)), patch.object(serve_module, 'FIRST_LIST', 0.05):
+            at = time.monotonic()
+            self.app.first_list()  # a slow one never holds the workers up
+            waited.append(time.monotonic() - at)
+        self.assertLess(waited[0], 5)
+
     def test_the_quality_figures_are_counted_after_the_answer_and_the_next_poll_has_them(self):
         """Nobody waits for How it's going's figures: an answer after a to-do changed has the ones before, and the next
         poll the new ones. A to-do that changes while they are counted is counted too."""
@@ -104,6 +126,24 @@ class StatusKept(unittest.TestCase):
     def test_the_first_status_since_the_start_has_the_quality_figures(self):
         del self.app.__dict__['_status_quality'], self.app.__dict__['_status_kept']
         self.assertEqual(self.as_a_request()['quality'], self.store.quality_report())
+
+    def test_the_first_figures_are_counted_once_for_every_page_that_asks(self):
+        del self.app.__dict__['_status_quality']
+        count, asked, together = self.store.quality_report, [], threading.Barrier(4)
+
+        def slow():
+            asked.append(1)
+            time.sleep(0.2)
+            return count()
+
+        def page():
+            together.wait(10)
+            found.append(self.app.status_quality())
+        found = []
+        with patch.object(self.store, 'quality_report', slow):
+            pages = [threading.Thread(target=page) for _ in range(4)]
+            [p.start() for p in pages]; [p.join(20) for p in pages]
+        self.assertEqual((asked, found), ([1], [count()] * 4))
 
     def test_the_command_line_s_status_does_not_take_the_dashboard_s_away(self):
         first = self.status()
@@ -385,6 +425,24 @@ class StatusKept(unittest.TestCase):
         self.assertNotIn(max(cards[2:]), [c['id'] for c in at_once['suggestions']])
         self.assertEqual(at_once['suggestions'], whole['suggestions'])
 
+    def test_what_an_action_did_to_to_dos_it_does_not_name_shows_at_once(self):
+        """Done or Snooze on a conversation in the Inbox closes or snoozes its to-dos, one snoozed to another day keeps
+        its row, and New to-do adds one: none of those actions names a to-do."""
+        event, cards = self.four_cards()
+        until = [(NOW + dt.timedelta(days=n)).isoformat() for n in (3, 9)]
+        self.decide(cards[2], 'snooze', snoozed_until=until[0])
+        self.status(); self.builds.clear()
+
+        def inbox():
+            self.decide(cards[0], 'complete')
+            self.store.decide(cards[2], 'snooze', '', 'later', 'dashboard', snoozed_until=until[1])
+            self.store.suggest('todo-new', 'Call Sam', 'Body', [event])
+        at_once, whole = self.pressed_while_a_build_runs(('', inbox))
+        self.assertEqual(at_once['suggestions'], whole['suggestions'])
+        shown = {c['id']: c for c in at_once['suggestions']}
+        self.assertEqual((shown[cards[0]]['status'], shown[cards[2]]['snoozed_until']), ('completed', until[1]))
+        self.assertIn('Call Sam', [c['title'] for c in at_once['suggestions']])
+
     def test_a_to_do_that_is_gone_leaves_the_list_at_once(self):
         _, cards = self.four_cards()
 
@@ -485,15 +543,15 @@ class OwnerActionMarks(unittest.TestCase):
         self.app.graph_dirty, self.app.owner_token = threading.Event(), 'owner-key'
         self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com', 'dashboard_host': 'machine.example:8443',
                            'port': 0, 'http_timeout': 1, 'digest_at': '08:30'}
-        self.marks = []
-        marking = patch.object(a.App, 'status_written', lambda app, about=None: self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
+        self.marks, self.about = [], []
+        marking = patch.object(a.App, 'status_written', lambda app, about=None: self.about.append(about) or self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
         self.port = served.serve(self, a)
 
-    def post(self, headers, action='whats_new_seen'):
+    def post(self, headers, action='whats_new_seen', args=None):
         import http.client
         import json
         conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
-        conn.request('POST', '/api/action', json.dumps({'action': action, 'args': {}}), {'Content-Type': 'application/json', **headers})
+        conn.request('POST', '/api/action', json.dumps({'action': action, 'args': args or {}}), {'Content-Type': 'application/json', **headers})
         response = conn.getresponse(); response.read(); conn.close()
         return response.status
 
@@ -508,6 +566,18 @@ class OwnerActionMarks(unittest.TestCase):
         for own in ('client_error', 'load_speed'):  # the page's own reports: the status says nothing of them
             self.post(headers, own)
             self.assertEqual(len(self.marks), 2, own)
+        with patch.object(self.app, 'action', return_value={}):
+            for look in handler.LOOKS_UP:  # a search, a person, a skill: the list is no other after it
+                self.assertEqual(self.post(headers, look), 200, look)
+            self.assertEqual(len(self.marks), 2)
+        self.assertLessEqual({*handler.LOOKS_UP, *handler.TODOS_ONLY}, actions.DASHBOARD_ACTIONS)
+        with patch.object(self.app, 'action', return_value={}):
+            self.post(headers, 'card_new')
+        self.assertEqual(self.about[-2:], ['', ''], 'its to-do is found by itself')
+        with patch.object(self.app, 'action', return_value={}):
+            self.post(headers, args={'suggestion_id': ''})
+        self.assertEqual(self.about[-2:], [None, None], 'an empty to-do names none: the whole list')
+        self.marks[2:] = []
         self.post({'Authorization': 'Bearer test-token'})
         self.assertEqual(len(self.marks), 2)
 

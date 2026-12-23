@@ -694,6 +694,16 @@ class DecisionsStore:
         with self.connect() as db:
             return kept_steps(db, suggestion_id, job_id, action, do_now)
 
+    def only_trouble(self, event_ids):
+        """Whether these signals are all news of money that didn't come in (a payment that failed, a dispute opened):
+        whatever a review makes of them, they never show a to-do done."""
+        with self.connect() as db:
+            rows = db.execute('SELECT kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                              (json.dumps(list(event_ids or [])),)).fetchall()
+        # The type is read here, not in SQL: a sealed message opens only on its way out of the store
+        return bool(rows) and all(r['kind'] == 'stripe.event' and json.loads(r['metadata'] or '{}').get('type') in
+                                  ('invoice.payment_failed', 'charge.dispute.created') for r in rows)
+
     def looks_handled(self, suggestion_id, reason, event_ids, *, private_reason=False):
         """A later signal suggests an open to-do is already done. It looks done for a day unless the first notification
         was still held (close_looks_done). A to-do waiting for this result goes through its result check (outcomes.py)."""
@@ -1335,10 +1345,11 @@ class DecisionsStore:
         with self.connect() as db:
             rows = db.execute(f"SELECT s.* FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} "
                               "AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind LIKE 'linear.%')").fetchall()
-            newest = {}  # (account, issue id) -> its latest linear.issue event, of the accounts these to-dos came from
+            newest = {}  # (account, issue id) -> its latest linear.issue event, of the Linear accounts these to-dos came from
+            accounts = {e[0] for row in rows for e in db.execute("SELECT e.account_id FROM json_each(?) j CROSS JOIN events e ON e.id=j.value "
+                                                                 "WHERE e.kind LIKE 'linear.%'", (row['event_ids'],))}
             for e in db.execute("SELECT id,version,account_id,metadata FROM events WHERE kind='linear.issue' AND account_id IN "
-                                "(SELECT account_id FROM events WHERE id IN (SELECT j.value FROM json_each(?) r,json_each(r.value) j)) "
-                                'ORDER BY occurred_at,rowid', (json.dumps([row['event_ids'] for row in rows]),)) if rows else ():
+                                '(SELECT value FROM json_each(?)) ORDER BY occurred_at,rowid', (json.dumps(sorted(accounts)),)) if accounts else ():
                 newest[(e['account_id'], json.loads(e['metadata'] or '{}').get('issue_id'))] = e
             for row in rows:
                 events = db.execute('SELECT e.kind,e.account_id,e.metadata FROM events e JOIN json_each(?) j ON j.value=e.id', (row['event_ids'],)).fetchall()

@@ -679,23 +679,24 @@ class Browser:
             chrome, self.stopped, self.ended = self.chrome, lambda: False, True
             if chrome is None or chrome.over:
                 return
-            chrome.stopped = self.stopped
+            chrome.stopped, closed = self.stopped, set()
             for tab in list(chrome.tabs.values()):
                 if not keep and not tab.acted and not tab.keep:
                     try:
                         chrome.shut(tab)
+                        closed.add(tab.target)
                     except Trouble:
                         pass
             for tab in list(chrome.tabs.values()):
                 chrome.let_go(tab)
             left = bool(chrome.tabs)
             self.drop()
-            if self.started and not left and not self.others():
+            if self.started and not left and not self.others(closed):
                 browser_start.stop(self.place)
 
-    def others(self):
-        """Whether a Chrome we started still has pages open: another run's, or the owner's."""
-        return browser_start.busy(self.place)
+    def others(self, closed=()):
+        """Whether a Chrome we started still has pages open besides those: another run's, or the owner's."""
+        return browser_start.busy(self.place, closed)
 
 
 # --- one of machine/engine/tools' modules -------------------------------------------------------------------------------

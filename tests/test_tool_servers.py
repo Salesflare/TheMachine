@@ -1,5 +1,6 @@
 """A to-do's run starts without the tool servers no to-do used lately, and gets one back when it needs it
 (machine/app/tool_servers.py). Offline, made-up data and servers."""
+import contextlib
 import datetime as dt
 import json
 import unittest
@@ -73,6 +74,47 @@ class ToolServers(unittest.TestCase):
                 self.history(tool=tool, at=at)
                 name = 'tidepool' if 'tide' in tool else 'depot-2'
                 self.assertEqual(name not in self.start()['servers_off'], kept)
+
+    def test_what_was_used_is_read_from_the_index_never_from_what_the_calls_carried(self):
+        with self.store.connect() as db:
+            asked = []
+            db.set_trace_callback(asked.append)
+            tool_server_use.used(db, list(SERVERS), '2026-01-01')
+            db.set_trace_callback(None)
+            plans = [r[3] for sql in asked if 'preparation_calls' in sql for r in db.execute('EXPLAIN QUERY PLAN ' + sql)]
+        self.assertTrue(plans)
+        for step in plans:
+            if ' c ' in step + ' ':
+                self.assertIn('COVERING INDEX', step)
+
+    def test_a_table_with_calls_gets_the_index_beside_the_running_service_with_the_same_answer(self):
+        self.history()
+        made = lambda: [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE name='preparation_calls_tool'")]
+        with self.store.connect() as db:
+            self.assertTrue(made(), 'an empty table has it from the start')
+            with_it = tool_server_use.used(db, list(SERVERS), ago(30))
+            db.execute('DROP INDEX preparation_calls_tool')
+        with self.store.connect() as db:
+            preparation_state.initialize(db)
+            self.assertFalse(made(), 'never while the service starts: 10 s with hundreds of MB of calls')
+            self.assertEqual(tool_server_use.used(db, list(SERVERS), ago(30)), with_it)
+        asked = []
+
+        @contextlib.contextmanager
+        def connect():
+            with self.store.connect() as db:
+                db.set_trace_callback(lambda sql: asked.append((sql.split('(')[0], db.in_transaction)))
+                yield db
+                db.set_trace_callback(None)
+        preparation_state.calls_index(connect)
+        self.assertEqual([(sql, writing) for sql, writing in asked if 'count' in sql], [('SELECT count', False)], 'read first, with no write held')
+        self.assertTrue(asked[-1][0].startswith('CREATE INDEX'))
+        with self.store.connect() as db:
+            self.assertTrue(made())
+            self.assertEqual(tool_server_use.used(db, list(SERVERS), ago(30)), with_it)
+        asked.clear()
+        preparation_state.calls_index(connect)
+        self.assertEqual(len(asked), 1, 'once')
 
     def test_too_little_history_leaves_nothing_out(self):
         for name, history in (('none', None), ('few runs', {'runs': 10}), ('only lately', {'first': 20})):

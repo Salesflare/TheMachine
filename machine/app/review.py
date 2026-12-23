@@ -236,6 +236,9 @@ KIND_WORDS = {'gmail.message': ('email', 'emails'), 'calendar.event': ('meeting'
               'android.notification': ('Android notification', 'Android notifications'), 'x.message': ('X message', 'X messages')}
 
 
+REVIEW_LOOK_SECONDS = 300  # how long App.review_look keeps an answer
+
+
 # Room the review prompt keeps for the blocks added after it (drafts to learn from, condensing, teammates).
 PROMPT_RESERVE = 4000
 
@@ -538,6 +541,16 @@ class ReviewApp:
             return self.store.revise_draft(str(card_id), revision, 'fleet-review', subject=subject, body=body)
         return self.store.review_body(str(card_id), body)
 
+    def review_look(self, what, last, read):
+        """read(), its answer kept for REVIEW_LOOK_SECONDS or until the next review ends (last: the newest ended one). Whether a
+        project's next step waits reads what belongs to every project on a board, and a board looking back reads the whole
+        Graph: up to a second each, and the worker asks twice a minute, all day. Only a review changes much about them."""
+        kept, at, after = self.__dict__.setdefault('_review_looks', {}), dt.datetime.fromisoformat(now()), last and last['finished_at']
+        held = kept.get(what)
+        if not held or held[0] != after or not 0 <= (at - held[1]).total_seconds() < REVIEW_LOOK_SECONDS:
+            held = kept[what] = (after, at, read())
+        return held[2]
+
     def review_step(self, runner=None):
         """Start one isolated review turn when a batch of reviewable signals waits, independent of the
         heartbeat and the main chat session. One run at a time, with a gap between runs."""
@@ -615,9 +628,11 @@ class ReviewApp:
                 if dig or not db.execute("SELECT 1 FROM review_runs WHERE status='ok' LIMIT 1").fetchone():
                     retry = min(retry, FIRST_LOOK_RETRY_SECONDS)
                 # Projects the owner just put on a board are sorted within minutes, with or without new signals
-                sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or bool(project_next.pending(db, now(), 1))
+                sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or \
+                    self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
                 # A new board looks through the history in rounds a few minutes apart, while the model's limits have room
-                backfill_due = not sort_due and self.model_room() and not self.history_paced() and graph_board_reviews.backfill_due(db, now())
+                backfill_due = not sort_due and self.model_room() and not self.history_paced() and \
+                    self.review_look('boards', last, lambda: graph_board_reviews.backfill_due(db, now()))
                 asked = getattr(self, 'review_asked', 0) > time.time() - REVIEW_ASKED_SECONDS  # the owner's Review now
                 gap = retry if recovery or failed else settings.get('sort_gap_seconds', 60) if sort_due else \
                     settings.get('backfill_gap_seconds', 180) if backfill_due else settings.get('gap_seconds', 600)
@@ -1286,6 +1301,9 @@ class ReviewApp:
 
     def looks_handled_action(self, name, args, owner_dashboard=False):
         ids = args.get('event_ids') or []
+        if self.store.only_trouble(ids):  # "handled: the final retry failed", said a review of the to-do that watched the payment
+            raise ValueError(f'Not handled: a failed payment or a new dispute settles nothing. Call suggest with card_id {args["suggestion_id"]}, '
+                             'these event_ids, and a title and body with what happened and what to do now, or leave the to-do as it is')
         with self.store.connect() as db:
             private = coding_chats.private_evidence(db, ids)
         if private:

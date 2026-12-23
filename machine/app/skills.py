@@ -358,8 +358,9 @@ class SkillsApp:
                     if old['status'] == 'pending' and (not old['checked'] or not old['base_sha'] and old['target_sha'] or old['base_sha'] and old['base_sha'] != old['target_sha']):
                         # Offered before skills were checked first, as an addition, or on a version of the skill changed since:
                         # the same card, brought up to date.
-                        db.execute('UPDATE skill_clusters SET fact_ids=?,' + ','.join(k + '=?' for k in fields) + ',checked=1,updated_at=? WHERE id=?',
-                                   (json.dumps(sorted(ids)), *fields.values(), now(), old['id']))
+                        db.execute('UPDATE skill_clusters SET fact_ids=:facts,name=:name,description=:description,body=:body,target_id=:target_id,'
+                                   'target_name=:target_name,base_sha=:base_sha,related_id=:related_id,related_name=:related_name,relation=:relation,'
+                                   'checked=1,updated_at=:at WHERE id=:id', {**fields, 'facts': json.dumps(sorted(ids)), 'at': now(), 'id': old['id']})
                         db.execute("UPDATE suggestions SET title=?,body=? WHERE id=? AND status='pending'", (title, text[:700], old['suggestion_id']))
                         db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (old['suggestion_id'],))
                         return {'id': old['id'], 'suggestion_id': old['suggestion_id'], 'updated': True}
@@ -374,9 +375,10 @@ class SkillsApp:
                 raise OwnerError('These notes have no cards behind them to show as evidence')
             cluster = 'sc_' + secrets.token_hex(6)
             card = self.store.suggest('skill-notes:' + cluster, title, text[:700], events, _db=db)
-            db.execute('INSERT INTO skill_clusters(id,fact_ids,' + ','.join(fields) + ",suggestion_id,status,checked,created_at,updated_at) "
-                       'VALUES(?,?,' + ','.join('?' for _ in fields) + ",?,'pending',1,?,?)",
-                       (cluster, json.dumps(sorted(ids)), *fields.values(), card['id'], now(), now()))
+            db.execute('INSERT INTO skill_clusters(id,fact_ids,name,description,body,target_id,target_name,base_sha,related_id,related_name,relation,'
+                       'suggestion_id,status,checked,created_at,updated_at) VALUES(:id,:facts,:name,:description,:body,:target_id,:target_name,:base_sha,'
+                       ":related_id,:related_name,:relation,:card,'pending',1,:at,:at)",
+                       {**fields, 'id': cluster, 'facts': json.dumps(sorted(ids)), 'card': card['id'], 'at': now()})
         return {'id': cluster, 'suggestion_id': card['id']}
 
     def skills_from_notes_prompt(self):

@@ -3,6 +3,7 @@ from contextlib import closing
 import json
 import sqlite3
 import tempfile
+import sys
 import threading
 import time
 import unittest
@@ -201,8 +202,16 @@ class SlowRequests(unittest.TestCase):
         self.assertGreaterEqual(held, 0.1)
         cpu, total = float(line.split(' cpu=')[1].split('s')[0]), float(line.split('total=')[1].split('s')[0])
         self.assertLess(cpu, total)  # the action slept: its thread's CPU is apart from its total
+        self.assertRegex(line, r' app_cpu=\d+\.\ds core_wait=\d+\.\ds ')  # the whole service's, and no processor free
         self.assertNotIn('sam@client.example', '\n'.join(logged.output))
         self.assertNotIn('secretclient', '\n'.join(logged.output))
+
+    def test_a_busy_thread_gives_way_to_a_request_within_a_millisecond(self):
+        before = sys.getswitchinterval()
+        self.addCleanup(sys.setswitchinterval, before)
+        sys.setswitchinterval(0.005)  # Python's own: a request's every database read waited that long beside a busy thread
+        self.serve()
+        self.assertAlmostEqual(sys.getswitchinterval(), 0.001)
 
     def test_a_query_stays_out_of_the_log(self):
         port = self.serve()

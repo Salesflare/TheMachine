@@ -170,10 +170,11 @@ def wait(base):
     return False
 
 
-def busy(where):
-    """Whether a page is open in it: another run's, or the owner's. True too when that can't be told."""
+def busy(where, closed=()):
+    """Whether a page is open in it: another run's, or the owner's. True too when that can't be told. closed: tabs just closed,
+    which Chrome still lists for a moment."""
     try:
-        return any(url not in ('about:blank', 'chrome://newtab/') for _, url in browser_cdp.pages(where.base, timeout=5))
+        return any(url not in ('about:blank', 'chrome://newtab/') for tab, url in browser_cdp.pages(where.base, timeout=5) if tab not in closed)
     except browser_cdp.CdpError:
         return True
 

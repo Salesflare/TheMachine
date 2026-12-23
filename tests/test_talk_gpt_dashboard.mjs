@@ -224,7 +224,8 @@ try{
   const box=await page.locator('#talk-view .talk-bar').evaluate(b=>{const r=b.getBoundingClientRect();return [...b.children].every(x=>{const c=x.getBoundingClientRect();return c.left>=r.left&&c.right<=r.right&&c.top>=r.top&&c.bottom<=r.bottom})});assert.ok(box);
   await here.click();await begun();assert.deepEqual(starts().map(a=>a.replace),[undefined,true]);elsewhere=false;
   // Started somewhere else meanwhile: this one stops and says so
-  moved=true;await page.evaluate(()=>{talk.aliveAt=0});await page.waitForFunction(()=>!talk&&/somewhere else/.test($('#toast').textContent));moved=false;
+  moved=true;await page.evaluate(()=>{if(talk)talk.aliveAt=0});  // its own next look can be sooner
+  await page.waitForFunction(()=>!talk&&/somewhere else/.test($('#toast').textContent));moved=false;
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('ok Talk on GPT-Live: lines, tools, a draft read and asked, talked over, goodbye, fallback');

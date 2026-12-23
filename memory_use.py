@@ -279,8 +279,8 @@ def summary(db):
     """Counts only: per kind of memory and per item, in how many prompts of a to-do it was, and how those to-dos
     went. {'kinds': {kind: {'prompts', <each of OUTCOMES>}}, 'items': {(kind, row id): the same}}. A to-do with
     several prompts counts once per prompt."""
-    def table(key):
-        out = {}
+    def table(per_item):
+        out, key = {}, 'm.kind,m.row_id' if per_item else 'm.kind'
         sql = (f'SELECT {key},o.outcome,count(DISTINCT m.run_id) FROM memory_use m JOIN '
                f'(SELECT s.id,{_OUTCOME} outcome FROM suggestions s WHERE s.id IN (SELECT suggestion_id FROM memory_use)) o '
                f"ON o.id=m.suggestion_id WHERE m.suggestion_id!='' AND m.purpose!='run' GROUP BY {key},o.outcome")
@@ -289,4 +289,4 @@ def summary(db):
             entry['prompts'] += n
             entry[outcome] += n
         return out
-    return {'kinds': table('m.kind'), 'items': table('m.kind,m.row_id')}
+    return {'kinds': table(False), 'items': table(True)}
