@@ -89,6 +89,25 @@ def received(account):
     return bool(shared) and not (isinstance(shared, dict) and shared.get('origin'))
 
 
+# Whose a payment account's trouble is, said on each of its signals for the review: without it, a failed payment reads as an
+# alert for the whole team that asks the owner nothing
+OWN_PAYMENTS = ('The owner connected this payment account themselves, so money it fails to collect or may lose is their area, also when the '
+                'alert asks nothing of them: a to-do once a person has to act (no automatic retry left, or a dispute to answer), one to-do '
+                'together for several that one round of work settles. None while the service will retry by itself, or when a message shows '
+                'someone has it in hand or it is settled')
+TEAMMATES_PAYMENTS = ('A teammate connected this payment account and shares it with the owner: theirs to act on. Context and the Graph only: '
+                      'no to-do or promise for the owner from it, unless a message asks the owner to step in')
+
+
+def payment_accounts(accounts, views):
+    """Says on each Stripe signal whose account it is (OWN_PAYMENTS, or TEAMMATES_PAYMENTS for one a teammate shares)."""
+    rules = {a.get('id'): TEAMMATES_PAYMENTS if received(a) else OWN_PAYMENTS for a in accounts
+             if isinstance(a, dict) and a.get('service') == 'stripe'}
+    for view in views:
+        if view.get('account_id') in rules:
+            view['whose_account'] = rules[view['account_id']]
+
+
 def covered_by(accounts, account):
     """The id of the owner's own connection that reads the same workspace (Intercom) or Stripe account as this one from a
     Fleet share, else None. A covered share rests: no sync of its own, so one workspace never comes in twice (double
