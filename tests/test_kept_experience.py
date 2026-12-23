@@ -368,7 +368,7 @@ class EveryDelete(unittest.TestCase):
     def build(self):
         with self.store.connect() as db:
             db.isolation_level = None
-            return graph.build(db, {**self.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, tg.NOW.isoformat())
+            return graph.build(db, {**self.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, tg.NOW.isoformat())
 
     def test_the_table_covers_every_kept_store(self):
         self.assertEqual({store for store, _ in EVERY}, set(experience.STORES) | set(ENTITY_STORES) | {'runtime_items'})

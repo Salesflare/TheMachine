@@ -411,6 +411,19 @@ class LoopTest(Base):
         time.sleep(1)
         self.assertEqual((self.ran(), len(fake.asked)), (['events'], 1))
 
+    def test_nothing_between_the_owners_stop_and_the_end(self):
+        self.slow = 0.5
+        fake = FakeModel([calls('events', 1), calls('prepare', 2, body='x')], [calls('graph', 3)], [says('Done.')])
+        runs = runner.Runner(self.app(fake), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        while not self.ran():
+            time.sleep(0.01)
+        runs.halt(self.job)
+        runs.halt('not-a-run')
+        time.sleep(1.5)
+        self.assertEqual(self.ran(), ['events'])
+        self.assertEqual(runs.handle({'action': 'stop', 'job_id': self.job})['status'], 'aborted')
+
     def test_its_tools_let_go_once_when_it_is_over(self):
         """A run stuck on the owner says so (its browser tabs stay); one that is stopped lets go while its tool is still busy."""
         self.answers = {'prepare': {'status': 'prepared'}, 'preparation_blocked': {'status': 'blocked'}}

@@ -115,7 +115,7 @@ PAGE_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 's
 # What the dashboard says when an action fails on something other than a ValueError (which says what to do itself)
 # What an open page posts by itself: no decision of the owner's, so the next status needn't wait for a build begun after it
 # (StatusApp.status_written). Its error and speed reports aren't in the status at all (views.STATUS_QUIET).
-PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed')
+PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed', 'talk_alive')
 ACTION_FAILED = 'That didn’t go through. Reload the page and try again.'
 
 

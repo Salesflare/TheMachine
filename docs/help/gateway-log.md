@@ -16,7 +16,9 @@ While a reply can still be retried or its delivery is uncertain, the alert stays
 
 On your own computer, Machine health can also bring you **Finish installing the last update**: one part of an update needs a short restart at night, and a few nights could not do it. Ask in its chat and The Machine finishes it. It closes by itself once that part is in.
 
-When the nightly update fails, or your Machine hasn't been up to date for over a week (the computer is off or asleep every night, something runs every night, or the update is switched off), you get one to-do, **The update needs a look**, with the reason. Your version keeps working. Ask in its chat and The Machine looks into it. It closes by itself once the update is in.
+When the nightly update fails, or your Machine hasn't been up to date for over a week (the computer is off or asleep every night, something runs every night, or the update is switched off), you get one to-do, **The update needs a look**, with the reason. It closes by itself once the update is in.
+
+Most failed updates need nothing from you: the next night tries again. When there is something you can do, like updating Node.js or restarting the computer, the to-do says so. You can also ask in its chat, and The Machine looks into it.
 
 ## Fixes an update set aside
 

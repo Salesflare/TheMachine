@@ -1620,6 +1620,34 @@ exit 0
         self.assertTrue((self.data / 'plugin-waiting').exists())
         self.assertTrue(stamp.read_text().startswith('0' * 64))
 
+    def test_a_nightly_install_that_fails_ends_with_the_code_of_its_part(self):
+        self.assertEqual(self.install('--no-start').returncode, 0)
+        parts = {part: code for code, part in installer.update_watch.INSTALL_PARTS.items()}
+        self.config.write_text(json.dumps({**json.loads(self.config.read_text()), 'port': 1}))  # nothing answers there
+        self.assertEqual(self.install().returncode, 1)  # by hand: as before
+        self.assertEqual(self.install('--unattended').returncode, parts['health'])
+        kept = self.config.read_text()
+        config = json.loads(kept)
+        config['accounts'].append({'id': 'x', 'service': 'no-such-service'})
+        self.config.write_text(json.dumps(config))
+        result = self.install('--unattended')
+        self.assertEqual(result.returncode, parts['config'], result.stdout + result.stderr)
+        self.assertIn('Unsupported sources', result.stderr)
+        self.config.write_text('{')  # an error nobody foresaw has a part too
+        self.assertEqual(self.install('--unattended').returncode, parts['config'])
+        self.config.write_text(kept)
+        openclaw = (self.bin / 'openclaw').read_text()
+        (self.bin / 'openclaw').unlink()
+        self.assertEqual(self.install('--unattended').returncode, parts['openclaw'])
+        (self.bin / 'openclaw').write_text(openclaw)
+        (self.bin / 'openclaw').chmod(0o755)
+        (self.bin / 'node').unlink()
+        (self.bin / 'node').write_text('#!/bin/sh\necho v22.0.0\n')
+        (self.bin / 'node').chmod(0o755)
+        self.assertEqual(self.install('--unattended').returncode, parts['deps'])
+        script = (ROOT / 'install.sh').read_text()
+        self.assertIn(f"exit {parts['deps']} ", script)  # no Python new enough: the installer never ran
+
     def test_the_nightly_run_leaves_a_bridge_the_gateway_already_runs_alone(self):
         self.assertEqual(self.install('--no-start').returncode, 0)
         stamp = self.data / 'plugin-installed'

@@ -35,6 +35,8 @@ It remembers your earlier talks with it. Ask "what did I decide about the offsit
 
 Other pages are fine meanwhile: the bar stays at the bottom, and **Talk** brings you back. This conversation lasts up to 30 minutes. It keeps going in the background on computers and Android. On iPhone, it stops when the app leaves the screen.
 
+Reloading or closing the page ends Talk. If it's still open on another device, choose **End it and start here**.
+
 ## On your watch
 
 On a paired Wear OS watch, **Talk** on the main screen, the **Talk** tile, or the watch's long-press assistant button (after its [instant answers](wear-os.md#instant-answers)) starts the full sidebar Talk: it goes through **For you** one by one, handles drafts, lookups, earlier talks, "do it", and "report a bug". Opening any to-do on the watch also offers **Talk** for that to-do alone.

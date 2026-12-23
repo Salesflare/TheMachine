@@ -745,17 +745,19 @@ def fade(weight, age_days, half_life):
 
 
 def load_vectors(db, event_ids, settings=None):
-    """Unit vectors by event, when embeddings are on; empty otherwise."""
+    """Unit vectors of these events, when embeddings are on; empty otherwise. Each is read by its id, then its event
+    (CROSS JOIN): a vector is about 1 KB and every message has one, so a build asks for the few it compares."""
     try:
-        # each vector, then its event by id (CROSS JOIN), not a pass over every event: 120 to 66 ms on each graph build
-        rows = db.execute('SELECT v.event_id,v.vector,v.model,v.dims FROM event_vectors v CROSS JOIN events e ON e.id=v.event_id WHERE e.deleted=0 AND e.version=v.version').fetchall()
+        rows = db.execute('SELECT v.event_id,v.vector,v.model,v.dims FROM json_each(?) w CROSS JOIN event_vectors v ON v.event_id=w.value '
+                          'CROSS JOIN events e ON e.id=v.event_id WHERE e.deleted=0 AND e.version=v.version', (json.dumps(sorted(event_ids)),))
     except sqlite3.OperationalError:
         return {}
     # Without explicit settings (offline callers), use one namespace, never mixed models.
-    namespace = (settings.get('model', ''), int(settings.get('dims', 256))) if settings is not None else next(((r[2], r[3]) for r in rows if r[0] in event_ids), None)
+    namespace = (settings.get('model', ''), int(settings.get('dims', 256))) if settings is not None else None
     out = {}
     for eid, blob, model, dims in rows:
-        if eid not in event_ids or (model, dims) != namespace or dims < 1 or len(blob) != dims * 4:
+        namespace = namespace or (model, dims)
+        if (model, dims) != namespace or dims < 1 or len(blob) != dims * 4:
             continue
         vector = array.array('f', blob if sys.byteorder == 'little' else struct.pack('>%df' % dims, *struct.unpack('<%df' % dims, blob)))
         if math.isfinite(sum(vector)):  # a float32 sum never overflows: finite only when every value is (a NaN or inf carries through)

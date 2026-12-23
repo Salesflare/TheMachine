@@ -4,7 +4,6 @@ preparation prompt and its helpers. Moved out of assistant.App as is. A mixin of
 import contextlib
 import datetime as dt
 import json
-import os
 import re
 import sqlite3
 import subprocess
@@ -46,7 +45,7 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, feature_flags, notify_again, openclaw_off, run_status
+from machine import action_basis, feature_flags, notify_again, openclaw_off, run_status, staged_files
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
@@ -427,18 +426,7 @@ def stage_finish_files(step, job_id, config=None):
     """Copy the files the owner saw on a final step out of the store (checksum verified) into the
     browser's uploads folder, one folder per job so file names stay as shown. Returns the paths."""
     folder = Path((config or {}).get('browser_upload_dir') or BROWSER_UPLOADS) / ('machine-' + re.sub(r'[^A-Za-z0-9]', '', job_id)[:32])
-    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-    paths = []
-    for record in step.get('attachments', []):
-        data = next_actions.attachment_bytes(record, config or {})
-        path = folder / record['name']
-        if path.is_symlink():
-            path.unlink()
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, 'O_NOFOLLOW', 0), 0o600)
-        with os.fdopen(fd, 'wb') as out:
-            out.write(data)
-        paths.append(str(path))
-    return paths
+    return staged_files.put(folder, [(record['name'], next_actions.attachment_bytes(record, config or {})) for record in step.get('attachments', [])])
 
 
 def finish_files(step):
@@ -594,15 +582,17 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 return self.owner_preparation_waiting(own)
         return bool(db.execute(f"""SELECT 1 FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
             WHERE s.early=0 AND s.status IN {todo_states.sql(todo_states.PREPARING)}
-            AND p.status IN ('queued','starting','running') AND coalesce(p.decision_id,'') NOT LIKE ?
+            AND p.status IN ('queued','starting','running') AND NOT {preparation_state.RESTING} AND coalesce(p.decision_id,'') NOT LIKE ?
             AND (p.status!='queued' OR p.provider_wait IS NULL OR p.retry_at<=?) LIMIT 1""",
             (corrections.REDO_PREFIX + '%',now())).fetchone())
 
     def yield_ahead(self, db, job_id=None):
         """Keep the original decision and session. The stale-run worker stops the exact old turn;
-        its successor can't start until that turn is confirmed ended."""
-        found = db.execute("""SELECT p.job_id FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
-            WHERE s.early=1 AND p.status IN ('starting','running') AND (? IS NULL OR p.job_id=?)
+        its successor can't start until that turn is confirmed ended. One that ended its turn and only waits for Slack
+        stays: it uses no AI, and moved on its finished save would be lost."""
+        found = db.execute(f"""SELECT p.job_id FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
+            WHERE s.early=1 AND p.status IN ('starting','running') AND (? IS NULL OR p.job_id=?) AND NOT {preparation_state.RESTING}
+            AND NOT EXISTS(SELECT 1 FROM preparation_runs h WHERE h.job_id=p.job_id AND h.held IS NOT NULL)
             AND coalesce(p.decision_id,'') NOT LIKE ?""", (job_id, job_id, open_drafts.PREFIX + '%'))  # one turn, over in seconds
         for (old,) in found.fetchall():
             db.execute("""UPDATE preparations SET job_id=?,status='queued',started_at=NULL,retry_at=NULL,error=NULL,
@@ -674,7 +664,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                                lambda job:self.night_hold(db) or self.background_pause(job='update:'+job['job_id'],db=db))
             # Several cards can be worked on at once: they share the browser lease,
             # each in its own tabs. Check on every active run, then admit queued ones up to the limit.
-            active=[dict(r) for r in db.execute("SELECT p.*,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.status IN ('starting','running') ORDER BY p.created_at").fetchall()]
+            active=[dict(r) for r in db.execute(f"SELECT p.*,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.status IN ('starting','running') AND NOT {preparation_state.RESTING} ORDER BY p.created_at").fetchall()]
             limit=int(self.config.get('preparation_concurrency',3))
             most=owner_limit(limit)  # for what the owner asked for: background work never takes the last places
             room=max(0,most-len(active))
@@ -807,7 +797,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                     if fresh['suggestion_status'] not in todo_states.PREPARING:
                         db.execute("UPDATE preparations SET status='cancelled' WHERE job_id=?",(job['job_id'],));continue
                     if job['status']=='queued':
-                        if db.execute("SELECT count(*) FROM preparations WHERE status IN ('starting','running')").fetchone()[0]>=(limit if unasked(job) else most) \
+                        if db.execute(f"SELECT count(*) FROM preparations p WHERE p.status IN ('starting','running') AND NOT {preparation_state.RESTING}").fetchone()[0]>=(limit if unasked(job) else most) \
                                 or db.execute("SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=? AND (r.suggestion_id=? OR r.session_job_id=?)",
                                               (job['job_id'],job['suggestion_id'],job.get('session_job_id') or job['job_id'])).fetchone():
                             continue
@@ -918,6 +908,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if not job.get('finish'):
                 with self.store.connect() as db:
                     start.add('private_context', todo_context.prompt(db, job['suggestion_id']), start_message.OWNER)
+                    if preparation_state.lost_hold(db,job['suggestion_id'],job['job_id']):start.add('lost_hold','\n\n'+preparation_state.LOST_HOLD,start_message.OWNER)
             if str(job.get('decision_id') or '').startswith(talk_live.RELAY_PREFIX):start.add('talk','\n\n'+talk_live.RELAY_NOTE,start_message.HOW_TO_READ)  # asked in Talk live: look it up now, answer for the ear
             elif str(job.get('decision_id') or '').startswith(talk_live.ASK_PREFIX):start.add('talk','\n\n'+talk_live.RELAY_NOTE+'\n'+talk_live.ASK_MACHINE_NOTE,start_message.HOW_TO_READ)  # Talk's ask_machine: its own new to-do
             try:start.add('agent',self.agent_work(job['suggestion_id']),start_message.OWNER)

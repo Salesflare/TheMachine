@@ -47,7 +47,7 @@ Press **Turn off** to stop. A connection your Fleet shares only reads.
 ## Remove it
 
 - In the dashboard: **Connections**, open Salesforce, **Details**, then **Disconnect**. What it already brought in stays.
-- On a hosted Machine, **Disconnect ↗** there opens your setup page: press **Remove** next to it.
+- On a hosted Machine you can also press **Remove** next to it on your setup page.
 
 ## Revoke it in Salesforce
 

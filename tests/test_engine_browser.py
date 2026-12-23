@@ -24,7 +24,8 @@ import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
 from machine.engine import gateway_ask, tools  # noqa: E402
-from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings  # noqa: E402
+from machine.engine.tools import browser, browser_files, browser_owner, browser_start, commands, owner_settings  # noqa: E402
+from machine.engine.tools.browser_chrome import Late  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -252,6 +253,22 @@ class Pages(unittest.TestCase):
         self.assertIn('Order 7 is on its way', said)
         self.assertNotIn('+ Loading', said)
 
+    def test_a_click_without_an_answer_is_not_called_undone(self):
+        self.open('/plain')
+        call = self.b.chrome.call
+
+        def late(method, params=None, *args, **more):
+            said = call(method, params, *args, **more)
+            if (params or {}).get('type') == 'mouseReleased':
+                raise Late('The page did not answer in time.')
+            return said
+        press = {'kind': 'click', 'ref': self.ref('Press')}
+        with mock.patch.object(self.b.chrome, 'call', late):
+            said = self.act('batch', actions=[press, press])
+        self.assertIn('Step 1 of 2 may or may not be done: The page did not answer in time. Look at the page first', said)
+        self.assertNotIn('not done:', said)
+        self.assertIn('pressed;', said)
+
     def test_a_batch_stops_when_the_page_moves_on(self):
         self.open('/plain')
         said = self.act('batch', actions=[{'kind': 'click', 'ref': 'e1'}, {'kind': 'click', 'ref': 'e2'}])
@@ -329,7 +346,27 @@ class Pages(unittest.TestCase):
 
     def test_a_picture(self):
         self.open('/plain')
-        self.assertTrue(self.do('screenshot').image.startswith(b'\xff\xd8'))
+        self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
+
+    def test_a_picture_that_does_not_come_is_asked_for_again(self):
+        """Chrome waits with it for the page to be drawn, which a tab behind another isn't always."""
+        self.open('/plain')
+        call, waits = self.b.chrome.call, []
+
+        def undrawn(method, params=None, session=None, timeout=20):
+            if method != 'Page.captureScreenshot':
+                return call(method, params, session, timeout)
+            waits.append(timeout)
+            if draw.call_count < 2:
+                raise Late('The page did not answer in time.')
+            return call(method, params, session, timeout)
+        with mock.patch.object(self.b.chrome, 'call', undrawn), mock.patch.object(self.b.chrome, 'draw', wraps=self.b.chrome.draw) as draw:
+            self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
+            self.assertEqual((draw.call_count, sum(waits)), (2, 20))  # and never longer than before
+            draw.reset_mock()
+            waits[:], self.ended = [], True
+            self.assertIsNone(self.do('screenshot').image)
+            self.assertLess(len(waits), 2)  # Stop ends it
 
     def test_a_long_page_in_one_picture(self):
         self.open('/broken')
@@ -338,20 +375,6 @@ class Pages(unittest.TestCase):
         height = lambda image: int.from_bytes(image[image.index(b'\xff\xc0') + 5:][:2], 'big')  # noqa: E731
         self.assertGreater(height(whole.image), 2500)
         self.assertGreater(height(whole.image), height(part.image))
-
-    def test_a_picture_that_does_not_come_is_asked_again(self):
-        self.open('/plain')
-        real, times = self.b.chrome.call, []
-
-        def late(method, *args, **more):
-            if method == 'Page.captureScreenshot':
-                times.append(more['timeout'])
-                if len(times) < 3:
-                    raise browser_chrome.Trouble('The page did not answer in time.')
-            return real(method, *args, **more)
-        with mock.patch.object(self.b.chrome, 'call', late):
-            self.assertTrue(self.do('screenshot').image)
-        self.assertEqual(times, [2, 4, 14])
 
     def test_what_a_page_wrote_and_asked_for(self):
         self.open('/broken')

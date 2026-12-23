@@ -122,7 +122,7 @@ class Lookups(unittest.TestCase):
         self.assertIn('Budget round', told)
         for hidden in ('Dentist', 'Turned down'):
             self.assertNotIn(hidden, told)
-        self.assertEqual(told.count('Taken (private)'), 1)
+        self.assertEqual(told.count('taken (private)'), 1)
 
     def test_an_only_you_meeting_on_this_side_is_only_a_time_that_is_taken(self):
         day = coming(3)
@@ -134,7 +134,7 @@ class Lookups(unittest.TestCase):
             self.do(look(days=[day]), draft())
         self.assertNotIn('Osprey', self.asked[1])
         self.assertIn(f'{day} 10:00 +', self.asked[1])
-        self.assertEqual(self.asked[1].count('Taken (private)'), 1)
+        self.assertEqual(self.asked[1].count('taken (private)'), 1)
         self.assertIn('Budget round', self.asked[1])
         self.assertNotIn('4821', self.asked[1])
 

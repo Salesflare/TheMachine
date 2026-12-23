@@ -21,7 +21,7 @@ import dashboard_parts  # noqa: E402
 import locale_prefs  # noqa: E402
 from machine import kinds, names, services, todo_states  # noqa: E402
 
-SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'tests'}
+SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'tests', 'target'}
 KINDS_FILE = 'machine/kinds.py'
 EVENT_KINDS = frozenset(kinds.KINDS)
 SEND_KINDS = frozenset(kinds.SENDS)

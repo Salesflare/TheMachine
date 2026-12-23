@@ -16,7 +16,7 @@ from pathlib import Path
 
 from machine.browser import task_tabs
 from machine.engine.tools import browser_chrome, browser_files, browser_owner, browser_record, browser_start, policy
-from machine.engine.tools.browser_chrome import DialogOpen, Trouble
+from machine.engine.tools.browser_chrome import DialogOpen, Gone, Late, Trouble
 
 LAYER = 3
 NAME = 'browser'
@@ -485,7 +485,9 @@ class Browser:
             except Trouble as problem:
                 if self.chrome.over or self.stopped():
                     raise
-                notes.append(f'Step {at + 1} of {len(steps)} was not done: {problem}' if len(steps) > 1 else str(problem))
+                unsure = isinstance(problem, (Late, Gone))  # it can have been clicked all the same
+                notes.append((f'Step {at + 1} of {len(steps)} ' + ('may or may not be done: ' if unsure else 'was not done: ') if len(steps) > 1 else '') + str(problem)
+                             + (' Look at the page first; never do a step again that can have been done.' if unsure else ''))
                 break
             done += 1
             if said:

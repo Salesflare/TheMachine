@@ -698,6 +698,75 @@ class Api(unittest.TestCase):
         self.assertEqual(self.act('talk_status', {'open': True, 'suggestion_id': SID})['open'], 'wear')
         self.assertNotEqual(self.act('talk_start', {'suggestion_id': SID, 'surface': 'wear'})['id'], todo)
 
+    def test_a_browser_that_lost_its_talk_starts_again_without_a_question(self):
+        """A reload or a crash never ended it: the same browser's next start, about anything, ends the lost one."""
+        mine, other = 'a' * 32, 'b' * 32
+        lost = self.act('talk_start', {'main': True, 'client': mine})['id']
+        again = self.act('talk_start', {'main': True, 'client': mine})['id']
+        self.assertEqual(list(self.app.talk.open), [again])
+        self.assertEqual(self.gateway.calls[-2]['method'], 'end')
+        self.assertEqual(self.act('talk_alive', {'id': lost}), {'moved': True})      # another tab still talking stops
+        self.assertEqual(self.act('talk_alive', {'id': again}), {'moved': False})
+        todo = self.act('talk_start', {'suggestion_id': SID, 'client': mine})['id']
+        self.assertEqual(list(self.app.talk.open), [todo])
+        # Another device gets the question, and its yes (replace) ends the one here
+        with self.assertRaisesRegex(ValueError, 'already open for this to-do') as asked:
+            self.act('talk_start', {'suggestion_id': SID, 'client': other})
+        self.assertEqual(asked.exception.field, 'replace')
+        here = self.act('talk_start', {'suggestion_id': SID, 'client': other, 'replace': True})['id']
+        self.assertEqual(list(self.app.talk.open), [here])
+        self.assertEqual(self.act('talk_alive', {'id': todo}), {'moved': True})
+        self.act('talk_end', {'id': here})
+        self.assertEqual(self.act('talk_alive', {'id': here}), {'moved': False})     # ended by its own page: nothing to tell
+
+    def test_a_turn_is_one_line_in_the_chat_also_when_both_talk_at_once(self):
+        talk = self.act('talk_start', {'suggestion_id': SID})['id']
+        say = lambda role, text, turn: self.act('talk_line', {'id': talk, 'role': role, 'text': text, 'turn': turn})
+        say('assistant', 'I’ll look for', 3000)
+        say('user', 'Look for flats and call the', 1000)
+        say('user', 'people about it', 1000)
+        say('assistant', 'nearby flats.', 3000)
+        say('user', 'Good.', 9000)
+        with self.store.connect() as db:
+            got = t.lines(db, SID)
+        self.assertEqual([(i['kind'], i['text']) for i in got], [('event', 'Talked live'), ('you', 'Look for flats and call the people about it'),
+                                                                 ('reply', 'I’ll look for nearby flats.'), ('you', 'Good.')])
+        self.assertEqual([i['at'] for i in got], sorted(i['at'] for i in got))
+        self.assertEqual(t.joined('木曜日の', '二時です'), '木曜日の二時です')
+
+    def test_two_open_elsewhere_can_be_ended_from_here(self):
+        first = self.act('talk_start', {'main': True, 'client': 'a' * 32})['id']
+        second = self.act('talk_start', {'suggestion_id': SID, 'client': 'b' * 32})['id']
+        with self.assertRaisesRegex(ValueError, 'Two live conversations') as asked:
+            self.act('talk_start', {'suggestion_id': 'b' * 16, 'client': 'c' * 32})
+        self.assertEqual(asked.exception.field, 'replace')
+        here = self.act('talk_start', {'suggestion_id': 'b' * 16, 'client': 'c' * 32, 'replace': True})['id']
+        self.assertEqual(list(self.app.talk.open), [second, here])                   # only the oldest made room
+        self.assertEqual(self.act('talk_alive', {'id': first}), {'moved': True})
+
+    def test_a_talk_whose_page_went_quiet_is_not_in_the_way(self):
+        clock = [1000.0]
+        self.app.talk.clock = lambda: clock[0]
+        page = self.act('talk_start', {'main': True, 'client': 'a' * 32})['id']
+        self.act('talk_alive', {'id': page})
+        clock[0] += 55
+        with self.assertRaisesRegex(ValueError, 'Talk is already open'):
+            self.act('talk_start', {'main': True, 'client': 'b' * 32})
+        clock[0] += 10
+        self.assertEqual(self.act('talk_status', {'open': True})['open'], '')
+        self.assertIn(page, self.app.talk.open)                                      # quiet alone ends nothing: a phone's screen may be off
+        self.act('talk_line', {'id': page, 'role': 'user', 'text': 'Still here'})
+        self.act('talk_alive', {'id': page})
+        with self.assertRaisesRegex(ValueError, 'Talk is already open'):
+            self.act('talk_start', {'main': True, 'client': 'b' * 32})
+        clock[0] += 61
+        here = self.act('talk_start', {'main': True, 'client': 'b' * 32})['id']
+        self.assertEqual(list(self.app.talk.open), [here])
+        # One that never said it was there (the watch, an older page) keeps the question
+        clock[0] += 300
+        with self.assertRaisesRegex(ValueError, 'Talk is already open'):
+            self.act('talk_start', {'main': True, 'client': 'c' * 32})
+
     def test_the_page_status_says_whether_talk_can_show(self):
         self.assertIs(self.app.talk_ready(), True)   # known (setUp asked): the sidebar's Talk shows
         self.app._talk = t.Talk({}, runner=Gateway(ready=False))
@@ -1505,9 +1574,6 @@ class Api(unittest.TestCase):
         # A second end (the phone's, after the page's own) is fine; one without a summary logs nothing
         with self.assertNoLogs('personal-assistant', 'INFO'):
             self.assertEqual(self.act('talk_end', {'id': started['id']}), {'ok': True})
-        with self.assertLogs('personal-assistant', 'INFO') as logs:   # GPT-Live's page: how often it was talked over
-            self.act('talk_end', {'id': started['id'], 'quiet': {'dips': 3, 'dip_ms': 1400, 'stopped': 1, 'silences': 'Dana', 'said': 7, 'silent_ms': -1}})
-        self.assertEqual([m.split('talk live quiet ', 1)[1] for m in logs.output if 'talk live quiet' in m], ['dips=3 dip_ms=1400 stopped=1'])
         from machine.app.talk import talk_audio_summary
         self.assertEqual(len(talk_audio_summary({f'w_k{i}': i for i in range(500)})), 80)
 

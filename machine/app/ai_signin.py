@@ -92,10 +92,16 @@ def oauth_lapse(config, model, checked, service=None):
     return None, None
 
 
+def ai_step(manage):
+    """The set-up page on its AI step. Named in the query too: with the #part alone it opens on Mail while no mail is
+    connected. An account site that doesn't know the name goes by the #part, as before."""
+    return manage + '?step=model#model'
+
+
 def signin_url(config):
     """Where the owner signs in again: the hosted Machine's set-up page, else the dashboard."""
     manage = str(config.get('manage_url') or '')
-    return manage + '#model' if manage.startswith('https://') else dashboard_link(config)
+    return ai_step(manage) if manage.startswith('https://') else dashboard_link(config)
 
 
 def off_url(config):
