@@ -231,6 +231,25 @@ different in kind with a model that thinks? It is no verdict on quality: too few
   OpenClaw's. Anything else is looked into before a switch, and named.
 - **Money:** a stop at 7 dollars at list price for the reviews; usefulness is not judged. When it runs short, repeats go.
 
+**Changed before any answer was read (2026-12-23):** thinking at low, which is what the first Machine to switch uses for its other background runs. The round begun at medium was stopped
+and not read. The stop became 5 dollars.
+
+**Result (2026-12-23, 32 reviews, $2.63): nothing different in kind.** Every review by both sides ended ok, none left a message unread. Of 160 items a side:
+
+| | Ours | OpenClaw |
+|---|---|---|
+| Missed / wrong / needless | 2 / 3 / 1 | 2 / 5 / 4 |
+| Promises missed, of 28 | 4 | 8 |
+| Input tokens | 2.36M | 3.98M |
+| List price | $1.04 | $1.58 |
+| Seconds a review | 30.0 | 38.3 |
+
+- The missed to-do is the same one on both sides, in both reviews.
+- **One refusal only ours has,** 4 times: it recorded someone's role with their address where the Graph's own id belongs. The Luna rounds have it too (11 in 288 of our reviews, none in
+  OpenClaw's 192). It cost one call each time and changed no result. The made-up mailboxes have an empty Graph, so there was no id to find; on a Machine there usually is one (not tested).
+- The check at the end never had to ask anything back with this model, on either side.
+- Sixteen reviews a side can't show a small difference. Not tested: the ChatGPT sign-in itself.
+
 ## Two changes for both engines, each measured on its own, fixed on 2026-12-23 before their first run
 
 Both come from reading the second blind round, so the 64 mailboxes used here (q01 to q32 and r01 to r32) are open. They can show that a change does what it should
@@ -251,3 +270,19 @@ and does no harm; they are no blind proof.
   promise by the app's own definition. Those they disagree on are counted apart.
 - **Tried once.** The sentence is not reworded on these mailboxes after its result.
 - **Money:** a stop at 12 dollars at list price for all of it.
+
+## One-shot reviews, fixed on 2026-12-23 before their first round
+
+Most reviews are one or more calls with everything in the prompt, no lookups. Two test mailboxes were run first, only to see what goes out.
+
+- **What each engine sends is the same in kind** (read from the recorded requests): the same line of instructions, the same prompt of 30 thousand characters with the same messages in
+  the same order, thinking off, no tools, the same output limit. Ours adds a cache key. OpenClaw's run writes the instructions as a message, ours in the field for it.
+- **Mailboxes:** every second of the last round (r02, r04 to r32): 16, open now. Three reviews of each a side, GPT-6 Luna without reasoning, 96 reviews. As the app is, without the two changes above.
+- **Passed** with the marks at the top of this page for a batched review: missed and wrong at most 10 in 100 at the high end, promises missed 15, usefulness at most 0.4 lower at the low end,
+  nothing left unread, input tokens no more than OpenClaw's (up to 2% is chance: a follow-up more or less), no slower on average.
+- **The hand-over to a review with lookups:** four mailboxes (copies of r01, r05, r09, r13) in which one mail that needs a to-do is 45,000 characters long, over what a one-shot review reads.
+  Two reviews of each a side. Passed when every one of ours starts as a one-shot review, goes on as a review with lookups in the same run, ends ok, leaves nothing unread, and makes the
+  to-do of that long mail as often as OpenClaw's, one fewer at most.
+- **Money:** a stop at 2 dollars for both.
+- **Not tested by this:** the ChatGPT sign-in. There the app asks OpenAI itself (`machine/chatgpt_plan.py`); a one-shot call never reaches our engine or OpenClaw.
+
