@@ -412,6 +412,35 @@ def slack_parked(db, job_id, ended=False):
                       + (' AND finished_at IS NOT NULL' if ended else ''), (str(job_id),)).fetchone() is not None
 
 
+# A preparation still 'running' whose run has ended its turn and only waits for Slack (its save is held, or it carries on by
+# itself once its reads are in). It uses no AI: no place among the runs, no question to the Gateway, never moved aside for
+# the owner's own work. On `preparations p`
+RESTING = ("EXISTS(SELECT 1 FROM preparation_runs w WHERE w.job_id=p.job_id AND w.finished_at IS NOT NULL "
+           "AND (w.held IS NOT NULL OR w.slack_resume_at IS NOT NULL))")
+
+
+def handed_back(db, suggestion_id):
+    """Whether a held save of this to-do went back to a run for newer messages since the owner's last word on it: then its
+    next held save lands as it is. Per to-do, not per run: a run in between that waited for a Slack read made it forget,
+    and a to-do whose people kept writing never showed (2026-12)."""
+    since = db.execute("SELECT max(created_at) FROM decisions WHERE suggestion_id=? AND actor='owner'", (suggestion_id,)).fetchone()[0] or ''
+    return bool(db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND created_at>=? AND id LIKE 'newer:%' LIMIT 1", (suggestion_id, since)).fetchone())
+
+
+def lost_hold(db, suggestion_id, job_id):
+    """Whether the to-do's last held save never landed and nothing was saved since: its session still says that save goes
+    to the owner by itself."""
+    row = db.execute('SELECT held,held_end,held_at FROM preparation_runs WHERE suggestion_id=? AND job_id!=? AND held_at IS NOT NULL ORDER BY held_at DESC,rowid DESC LIMIT 1',
+                     (suggestion_id, job_id)).fetchone()
+    if not row or row['held'] is None and row['held_end'] not in ('replaced', 'refused'):
+        return False
+    return not db.execute('SELECT 1 FROM preparation_runs WHERE suggestion_id=? AND saved_at>=?', (suggestion_id, row['held_at'])).fetchone()
+
+
+LOST_HOLD = ('An earlier save of this to-do was held for Slack and never reached the owner, whatever this session says about it. '
+             'Nothing goes to them by itself: save your result again with prepare before you end your turn.')
+
+
 def note_slack_resume(db, job_id, stamp):
     """The run's blocker waits for its Slack reads since stamp; None: it no longer does (resumed or given up)."""
     db.execute('UPDATE preparation_runs SET slack_resume_at=? WHERE job_id=?', (stamp, str(job_id)))
