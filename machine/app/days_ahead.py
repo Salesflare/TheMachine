@@ -26,11 +26,11 @@ AHEAD = 60    # days
 TITLE = 50
 # whole names only: short forms are other words elsewhere (French "mon", "mar")
 WEEKDAY = re.compile(r'(?<!\w)(' + '|'.join(d for d in said_dates.DAYS if len(d) > 4) + r')s?(?!\w)|(?:周|星期|礼拜)([一二三四五六日天])|([月火水木金土日])曜|([월화수목금토일])요일', re.I)
-NUMBERED = re.compile(r',?\s+(?:the|de[nrm]?|le|el|il)?\s*(\d{1,2})(?!\d|[:.hu]\d)', re.I)  # "Friday the 18th"
+NUMBERED = re.compile(r',?\s{1,3}(?:(?:the|de[nrm]?|le|el|il)\s{1,3})?(\d{1,2})(?!\d|[:.hu]\d)', re.I)  # "Friday the 18th"
 
 # "week 2" is the calendar week in most of Europe; "next week 3 people come" is no week 3
-WEEK = re.compile(r'(?<![\w-])(?:(?P<before>[^\W\d]+)\s+)?(?:week|wk|kw|kalenderwoche|woche|semaine|semana|settimana|недел[яеюи])\.?\s*(?:nr|no|n°|number|nummer)?\.?\s*(?P<n>\d{1,2})'
-                  r'(?!\w|[.:,/–-]\d|\s*(?:%|x\b|times|keer|mal\b|fois|veces|volte|vezes))|第\s*(?P<n2>\d{1,2})\s*[周週]', re.I)
+WEEK = re.compile(r'(?<![\w-])(?:(?P<before>[^\W\d]+)\s{1,3})?(?:week|wk|kw|kalenderwoche|woche|semaine|semana|settimana|недел[яеюи])\.?\s{0,3}(?:(?:nr|no|n°|number|nummer)\.?\s{0,3})?(?P<n>\d{1,2})'
+                  r'(?!\w|[.:,/–-]\d|\s{0,3}(?:%|x\b|times|keer|mal\b|fois|veces|volte|vezes))|第\s{0,3}(?P<n2>\d{1,2})\s{0,3}[周週]', re.I)
 NOT_BEFORE = set('a an per each every this next last past coming one een elke iedere deze volgende vorige komende afgelopen pro eine einer jede jeder diese dieser nächste nächster letzte letzter kommende '
                  'cette chaque par une cada esta por una questa ogni каждую эту эта этой'.split())
 NEXT_WEEK = re.compile(r'(?<!\w)(?:(?:next|volgende|nächste[rn]?|kommende[rn]?|prossima|próxima|proxima)\s+(?:week|woche|settimana|semana)|semaine\s+prochaine|settimana\s+prossima|'
