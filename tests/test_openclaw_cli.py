@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from machine.graph import apart as graph_apart
+from machine import steps_apart
 from machine.shared_graph import apart as shared_graph_apart
 from machine import child_oom, openclaw_cli
 from machine.store import graph_history
@@ -151,7 +152,7 @@ class Defaults(unittest.TestCase):
         from machine.skills import core as skills
         import voice_input
         import whatsapp_images
-        import whatsapp_images_app
+        from machine.app import whatsapp_images as whatsapp_images_app
         import whatsapp_voice
         from machine import model_usage, signin_search
         from machine.upkeep import memory_rebuild
@@ -173,6 +174,7 @@ class GraphSlots(unittest.TestCase):
     builders = (
         (graph_apart, ({}, '', set(), {}, False, False), {'built': {'people': 1}}, {'people': 1}),
         (shared_graph_apart, (([], [], [], []), [], 'secret', [], []), {'found': [], 'read': [], 'nodes': {}}, []),
+        (steps_apart, ('routine patterns', '2026-12-23', 'UTC', []), [{'key': 'one'}], [{'key': 'one'}]),
     )
 
     def setUp(self):
@@ -278,7 +280,7 @@ class ChildOOM(unittest.TestCase):
         start.assert_called_once_with(args, timeout=5)
 
     def test_graph_entry_points_raise_the_score_before_reading_the_request(self):
-        for child in (graph_apart, shared_graph_apart):
+        for child in (graph_apart, shared_graph_apart, steps_apart):
             for platform, failure in (('linux', None), ('linux', OSError()), ('darwin', None)):
                 stdin = Mock()
 

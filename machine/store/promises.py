@@ -9,7 +9,7 @@ import sqlite3
 import uuid
 
 import bounces
-import change_log
+from machine.runs import change_log
 import follow_ups
 from machine.graph import core as graph
 import i18n
@@ -17,7 +17,7 @@ import locale_prefs
 from machine import mail_senders
 from machine.action_basis import OWNER_SOURCES
 from machine.sources.slack import slack_ids_named, slack_name_table
-from machine.store import action_outcomes, decision_rows, graph_identifiers, todo_moves
+from machine.store import action_outcomes, decision_rows, graph_identifiers, mail_met, todo_moves
 from machine.store.cards import awaiting_answer, awaiting_key, same_thread_card
 from machine.store.review import AUTOMATED_LABELS, CARD_OPEN, own_message, ROBOT_SENDER
 from machine.store.facts import SAME_ITEM_MAX
@@ -28,8 +28,8 @@ from machine.mail_quotes import PREFIX
 SAID_AGAIN = ('Not saved: the owner said Not needed to this task from that message. If it also asks for something '
               'else, save only that other task, on its own.')
 from machine.text import _address, encoded, mail_people, unquoted, without_forward
-import memory_use
-import run_stamp
+from machine.learning import memory_use
+from machine.runs import run_stamp
 import todo_areas
 from timeutil import days_since, local_tz, now
 from machine import kinds, todo_states
@@ -745,7 +745,7 @@ class PromisesStore:
                                 "run_id,run_attempt) VALUES(?,?,?,?,?,?,?,?,'open',?,?,?,?,?,?,?,?) ON CONFLICT(event_id,direction,who,what) DO NOTHING",
                                 (direction, who, what, due, check_at, event['id'], event['account_id'], encoded({**watch, 'promise': True}) if watch else None, stamp, stamp,
                                  int(direction == 'mine' and args.get('owner_step') is True), unverified, encoded(refund) if refund else None, area,
-                                 *run_stamp.stamp(db)))  # the review that read it (run_stamp.py)
+                                 *run_stamp.stamp(db)))  # the review that read it (machine/runs/run_stamp.py)
             card = cursor.rowcount and direction == 'mine' and refund is None and owed_unsure_card(db, dict(event))
             if card:
                 # The sent reply of a to-do kept open after an edit (keep_owed, UNSURE) promises this: the promise is that
@@ -833,7 +833,7 @@ class PromisesStore:
         it is checked follow, with a line in its history and the newer message as a source. One that is a to-do now
         moves that to-do too: its date, the newer message first in its sources, and someone else's goes out of sight
         until the morning after the new date (the check it would have had). by: who moved it, for the date and note it
-        replaces (change_log.py). Returns the new check_at."""
+        replaces (machine/runs/change_log.py). Returns the new check_at."""
         check_at = promise_check_at(row['direction'], due, row['made_at'], digest_at)
         if row['direction'] == 'theirs':
             check_at = before_blocked(db, row['event_id'], check_at, digest_at)
@@ -1092,32 +1092,6 @@ class PromisesStore:
             memory_use.note('promise', p['id'], lines[-1], 'always', source='signal', at=p['made_at'])
         return '\n'.join(lines)
 
-    def _mail_with(self, db, people):
-        """{address: (an email the owner sent has it in To, when the first email from it came)}. Reading every email for this
-        took each review longer the more there was: someone asked about before goes on from the last message seen (who a
-        mail is from and to never changes), so only a new address needs them all, in one pass. Kept for this call's
-        people only."""
-        last, kept = getattr(self, '_met', (0, {}))
-        newest = db.execute('SELECT max(id) FROM events').fetchone()[0] or 0
-        if newest < last:
-            kept = {}  # messages were removed
-        met = {}
-        for since, asked in ((last, people & kept.keys()), (0, people - kept.keys())):
-            to, got = set(), {}
-            if asked:
-                for at, sent, to_, frm in db.execute("SELECT occurred_at,instr(metadata,'\"SENT\"')>0,lower(json_extract(metadata,'$.to')),"
-                                                     "lower(json_extract(metadata,'$.from')) FROM events WHERE kind='gmail.message' AND id>?", (since,)):
-                    if sent == 1 and to_ is not None:
-                        to.add(to_)
-                    elif sent == 0 and frm is not None and isinstance(at, str):
-                        got[frm] = min(at, got.get(frm, at))
-            for x in asked:
-                wrote, first = kept.get(x, (False, None))
-                came = [at for frm, at in got.items() if x in frm] + ([first] if first else [])
-                met[x] = wrote or any(x in t for t in to), min(came, default=None)
-        self._met = newest, met
-        return met
-
     def slipped(self, run_id, limit=5):
         """Emails that may have slipped: the owner's own emails that ask something and got no answer in
         4-21 days, and direct questions from people they write with that they haven't answered in 2-14
@@ -1153,7 +1127,7 @@ class PromisesStore:
                 if event_id in done or event_id in carded or (mine and event_id in followed):
                     continue
                 m = json.loads(stored)
-                to = [x.lower() for x in re.findall(r'(?<![^\s<>"\',;])[^\s<>"\',;]+@[^\s<>"\',;]+', mail_senders.to_text(m))]
+                to = [x.lower() for x in mail_met.ADDRESS.findall(mail_senders.to_text(m))]
                 if mine:
                     people = [x for x in to if x not in own and not robot.match(x)]
                     if not people:
@@ -1169,7 +1143,7 @@ class PromisesStore:
                 first = db.execute("SELECT occurred_at,instr(metadata,'\"SENT\"')>0 mine FROM events WHERE +account_id=? AND kind='gmail.message' "
                                    "AND json_extract(metadata,'$.thread_id')=? ORDER BY occurred_at,rowid LIMIT 1", (account, m.get('thread_id'))).fetchone() if mine else None
                 asking.append((row, people, first['occurred_at'] if first and first['mine'] else None))
-            met = self._mail_with(db, {x for row, people, started in asking if started or not row['mine'] for x in people})
+            met = mail_met.met(db, {x for row, people, started in asking if started or not row['mine'] for x in people})
             for row, people, started in asking:
                 if not row['mine']:
                     # Only people the owner writes with: no cold pitches or newsletters.

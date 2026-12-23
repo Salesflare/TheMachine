@@ -1,5 +1,5 @@
-"""Run detail kept for good (experience.py, keep_experience): Do it tool calls, run evidence, memory use, first-pass
-verdicts and The Machine's own record of a run (its turns and inputs, run_record.py) outlive every clock while the
+"""Run detail kept for good (machine/runs/experience.py, keep_experience): Do it tool calls, run evidence, memory use, first-pass
+verdicts and The Machine's own record of a run (its turns and inputs, machine/runs/run_record.py) outlive every clock while the
 flag is on, go by their old clocks with it off, the same at Careful, and the
 owner's deletes still reach them. KEPT names each kept store with how to seed a row and how to count what is left: a
 store added to experience.STORES must be added here, and every delete below is checked against all of them."""
@@ -12,12 +12,12 @@ import unittest
 from pinned import pinned
 import test_graph as tg
 
-import experience
+from machine.runs import experience
 from machine.graph import core as graph
 import machine.main as machine_main
 from machine.store import action_outcomes, core, first_pass
 import retention
-import run_record
+from machine.runs import run_record
 from machine.store import runtime_items
 import security_levels
 import work_removal

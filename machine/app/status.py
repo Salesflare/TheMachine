@@ -59,6 +59,7 @@ def agent_work_status(job):
 
 
 CLOSED = todo_states.CLOSED
+QUALITY_FIRST = threading.Lock()  # one counts the first quality figures, the others wait for them
 STATUS_RECENT = 180  # seconds a kept status may be a page's first read (StatusApp.status_recent)
 # A build that takes this much CPU (seconds) rests before the polls start the next: at most a tenth of a core goes to it.
 # While a Machine reads mail, something changes all the time, and each poll of an open dashboard started a new one. A
@@ -386,7 +387,7 @@ class StatusApp:
         with self.store.connect() as db:
             touched |= {r[0] for r in db.execute('SELECT DISTINCT suggestion_id FROM decisions WHERE rowid>?', (last['decided'],))}
             cards, gone = self.store.cards_since(db, result['suggestions'], last['open'], touched, last['done'])
-            counts = self.store.press_parts(db)
+            counts = self.store.press_parts(db, newest=last['done'] is not None)
         self.status_cards(cards, more=True)
         made = {c['id']: c for c in cards}
         shown = [made.pop(c['id'], c) for c in result['suggestions'] if c['id'] not in gone]
@@ -583,7 +584,9 @@ class StatusApp:
 
     def status_quality(self):
         if '_status_quality' not in self.__dict__:
-            self.status_quality_count()
+            with QUALITY_FIRST:  # once: right after a start every open page asks
+                if '_status_quality' not in self.__dict__:
+                    self.status_quality_count()
         return self.__dict__['_status_quality']
 
     def status_fresh(self, built, agent=''):
@@ -712,7 +715,7 @@ class StatusApp:
         return connectors
 
     def status_built(self, done):
-        result = self.store.snapshot(self.config['accounts'], connectors=False, **({'done': done} if done is not None else {}))
+        result = self.store.snapshot(self.config['accounts'], connectors=False, **({'done': done, 'newest': True} if done is not None else {}))
         result['manage_url'] = self.status_manage_url()
         result['account_url'] = fleet.account_url(self.config)  # the CP Account page, when linked to one (Settings, Account ↗)
         group = getattr(self, 'fleet', None)  # The Machine in Slack's row in Connections (docs/slack-bot.md#adding-it)

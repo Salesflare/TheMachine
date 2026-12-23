@@ -23,7 +23,7 @@ import json
 import sqlite3
 import uuid
 
-import activity_log
+from machine.runs import activity_log
 import follow_ups
 import grant_history
 from machine.graph import core as graph

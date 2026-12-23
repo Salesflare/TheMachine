@@ -1,4 +1,4 @@
-"""Run stamps on what the AI writes (run_stamp.py): a fact, a promise, a role, an organization and a relation a review
+"""Run stamps on what the AI writes (machine/runs/run_stamp.py): a fact, a promise, a role, an organization and a relation a review
 writes name its run and try; so does a role a profile turn writes, and a skill a to-do's run proposes. Outside a run
 (the owner's own edit, an older plugin) they stay NULL. A person's delete takes the rows and their stamps; the run
 keeps only ids and model names. A temporary store with made-up data, no model call, no send."""
@@ -11,8 +11,8 @@ from machine.graph import core as graph
 import machine.main as machine_main
 from machine.store.profile import PROFILE_SESSION_PREFIX
 from machine.store.review import REVIEW_SESSION_PREFIX
-import run_record
-import run_stamp
+from machine.runs import run_record
+from machine.runs import run_stamp
 from machine.skills import core as skills
 import timeutil
 

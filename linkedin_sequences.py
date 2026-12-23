@@ -48,7 +48,7 @@ from heapq import heappop, heappush
 from pathlib import Path
 
 import abilities
-import activity_log
+from machine.runs import activity_log
 from machine.people import crm
 import enrichment
 import grant_history

@@ -9,7 +9,7 @@ import threading
 import agent_jobs
 from machine.app.agents import AgentsApp
 from machine.app.ai_access import AiApp
-from calendar_app import CalendarApp
+from machine.app.calendar import CalendarApp
 import chat_model
 import check_now
 from machine.app.corrections import CorrectionsApp
@@ -139,10 +139,10 @@ from machine.app.discoveries import DiscoverTemplate
 from machine.app.birthdays import Birthdays
 from machine.app.birthdays_facebook import BirthdaysFacebook
 from machine.app.bring_in import BringInApp
-from goals_app import GoalsApp
+from machine.app.goals import GoalsApp
 from machine.app.history_notes import HistoryNotesApp
 from machine.app.memory_import import MemoryImportApp
-from missed_work_app import MissedWorkApp
+from machine.app.missed_work import MissedWorkApp
 import next_actions
 from machine.app.learned_skills import LearnedSkillsApp
 from machine.app.note_pages import NotesApp
@@ -157,7 +157,7 @@ from machine.app.skills import SkillsApp
 from sources import credential, owner_credential
 from machine.app.support import SupportApp
 from timeutil import now, set_timezone, set_work_hours, zone_name
-from whatsapp_images_app import WhatsAppImagesApp
+from machine.app.whatsapp_images import WhatsAppImagesApp
 
 LAYER = 4
 

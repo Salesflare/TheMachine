@@ -514,19 +514,17 @@ def named(db, routine_id, name, stamp):
         db.execute('UPDATE routines SET name=?,name_check=NULL,updated_at=? WHERE id=?', (name, stamp, routine_id))
 
 
-KEPT = ('name', 'instructions', 'rule', 'anchor', 'at', 'trigger', 'state')  # what Undo on a connected AI's change puts back
-
-
 def kept(db, routine_id):
     """A routine's words, rhythm and state, for that Undo."""
-    row = db.execute(f"SELECT {','.join(KEPT)} FROM routines WHERE id=?", (routine_id,)).fetchone()
+    row = db.execute('SELECT name,instructions,rule,anchor,at,"trigger",state FROM routines WHERE id=?', (routine_id,)).fetchone()
     if not row:
         raise ValueError('That routine is gone')
     return dict(row)
 
 
 def put_back(db, routine_id, before, now_local, stamp):
-    db.execute(f"UPDATE routines SET {','.join(k + '=?' for k in KEPT)},updated_at=? WHERE id=?", (*(before[k] for k in KEPT), stamp, routine_id))
+    db.execute('UPDATE routines SET name=:name,instructions=:instructions,rule=:rule,anchor=:anchor,at=:at,"trigger"=:trigger,state=:state,'
+               'updated_at=:stamp WHERE id=:id', {**before, 'stamp': stamp, 'id': routine_id})
     row = db.execute('SELECT * FROM routines WHERE id=?', (routine_id,)).fetchone()
     db.execute('UPDATE routines SET next_due=? WHERE id=?', (_due(row, now_local) if row['state'] == 'on' else None, routine_id))
 
@@ -793,12 +791,11 @@ def report(db, run_id, text=None, nothing=False, why=None, stamp=None, used=None
 def rerule(db, origin, old, at, new, stamp, ids=None):
     """Routines from origin (a template) still on rule old at their time at, on or paused: rule new from now on. One the
     owner set another rhythm or time for keeps it."""
-    where = " WHERE origin=? AND state IN ('on','paused') AND rule=? AND at=?"
     args = (origin, json.dumps(old), at)
     if ids is None:
-        return [r[0] for r in db.execute('SELECT id FROM routines' + where, args)]
+        return [r[0] for r in db.execute("SELECT id FROM routines WHERE origin=? AND state IN ('on','paused') AND rule=? AND at=?", args)]
     for rid in ids:
-        db.execute('UPDATE routines SET rule=?,updated_at=?' + where + ' AND id=?',
+        db.execute("UPDATE routines SET rule=?,updated_at=? WHERE origin=? AND state IN ('on','paused') AND rule=? AND at=? AND id=?",
                    (json.dumps(new), stamp, *args, rid))
 
 

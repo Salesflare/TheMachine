@@ -18,7 +18,7 @@ LAYER = 0  # a leaf
 NAME = 'memory-peak.json'
 STEP = 10  # MB: a smaller rise is not written down
 LOOK_SECONDS = 1
-CHILDREN = ('graph', 'fleet_graph', 'openclaw')  # each a program of its own (openclaw_cli.slot)
+CHILDREN = ('graph', 'fleet_graph', 'step', 'openclaw')  # each a program of its own (openclaw_cli.slot)
 _lock, _open, _busy = threading.Lock(), [], threading.Event()
 _group = _file = None  # the service's cgroup, and where to say it: none before start, on a Mac or Windows, or an older Linux
 _told = 0

@@ -1,4 +1,4 @@
-"""Run stamps (run_stamp.py): a row The Machine's AI writes names the run and the try that wrote it, and from the rows
+"""Run stamps (machine/runs/run_stamp.py): a row The Machine's AI writes names the run and the try that wrote it, and from the rows
 alone that stamp resolves to the run, a try with its model, the fixed prompt text it was given and the code version. A
 fallback is a second try; an older row, an older plugin and a call from outside a run stay NULL; a spoofed run binds
 nothing; deletes reach the stamps. A temporary store with made-up data, the Gateway's runner and OpenClaw's session
@@ -17,15 +17,15 @@ try:  # OpenClaw compresses some events with zstd; Python has it from 3.14 (an o
 except ImportError:
     zstd = None
 
-import experience
+from machine.runs import experience
 import machine.main as machine_main
 import retention
 from machine.config import RULE_FILES
 from machine.prompts.review import instructions
 from machine.store import proposals
 from machine.store.review import REVIEW_SESSION_PREFIX
-import run_record
-import run_stamp
+from machine.runs import run_record
+from machine.runs import run_stamp
 import timeutil
 
 RULES = {path.name: path.read_text(encoding='utf-8') for path in RULE_FILES}

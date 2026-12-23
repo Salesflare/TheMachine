@@ -66,8 +66,8 @@ def emails_worth_checking(db, limit=MAX_PEOPLE):
     """Addresses of people with a detail the Machine could write: in their own words, or set by the owner."""
     ids = set()
     try:
-        ids |= {r[0] for r in db.execute(f"SELECT DISTINCT identifier FROM person_facts WHERE rank>=? AND field IN ({','.join('?' * len(FIELDS))}) "
-                                         f"AND source NOT IN ({','.join('?' * len(CRM_SOURCES))})", (enrichment.STATED, *FIELDS, *CRM_SOURCES))}
+        ids |= {r[0] for r in db.execute("SELECT DISTINCT identifier FROM person_facts WHERE rank>=? AND field IN (SELECT value FROM json_each(?)) "
+                                         "AND source NOT IN (SELECT value FROM json_each(?))", (enrichment.STATED, json.dumps(FIELDS), json.dumps(CRM_SOURCES)))}
         ids |= {r[0] for r in db.execute("SELECT identifier FROM person_edits WHERE json_extract(fields,'$.title') IS NOT NULL "
                                          "OR json_extract(fields,'$.linkedin_url') IS NOT NULL OR json_extract(fields,'$.phones') IS NOT NULL")}
     except Exception:  # noqa: BLE001 - a Machine without these tables yet has nothing to write
@@ -95,8 +95,8 @@ def known(db, ids):
                 if field not in best or parse(seen_at) > parse(best[field][1]):
                     best[field] = (value, seen_at, enrichment.FACT_SOURCES.get(source, source))
     group = sorted(ids)
-    rows = db.execute(f"SELECT fields,updated_at FROM person_edits WHERE identifier IN ({','.join('?' * len(group))}) ORDER BY updated_at",
-                      group).fetchall() if group else []
+    rows = db.execute("SELECT fields,updated_at FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?)) ORDER BY updated_at",
+                      (json.dumps(group),)).fetchall() if group else []
     for fields, at in rows:
         edit = json.loads(fields or '{}')
         phones = (edit.get('phones') or {}).get('added') if isinstance(edit.get('phones'), dict) else None

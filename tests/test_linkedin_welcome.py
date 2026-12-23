@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import activity_log
+from machine.runs import activity_log
 import follow_ups
 from machine.graph import core as graph
 import linkedin_sequences

@@ -12,7 +12,7 @@ from seams import patch_everywhere
 
 ROOT = Path(__file__).parent.parent
 from machine.people import fact_links  # noqa: E402
-import memory_use  # noqa: E402
+from machine.learning import memory_use  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
 from machine.search import embeddings
 from machine.graph import core as graph

@@ -1,4 +1,4 @@
-"""One import of the past (run_import.py): a to-do's runs and signal reviews from before The Machine kept its own record
+"""One import of the past (machine/runs/run_import.py): a to-do's runs and signal reviews from before The Machine kept its own record
 get their start, the replies the chat shows and the model of each try from OpenClaw's store, read-only; missing is
 labeled, never invented; no hidden reasoning; deletes made before the import win; twice gives the same rows; bounded
 batches. OpenClaw's store is a made-up one in a temporary folder (its agent database, archives and transcript files).
@@ -21,8 +21,8 @@ except ImportError:
 
 from machine.graph import core as graph
 import machine.main as machine_main
-import run_import
-import run_record
+from machine.runs import run_import
+from machine.runs import run_record
 import timeutil
 
 KEY = run_record.SESSIONS['preparation']

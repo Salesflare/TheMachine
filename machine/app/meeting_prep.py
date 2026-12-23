@@ -11,7 +11,7 @@ import time
 import enrichment
 from machine.graph import core as graph
 import i18n
-import learning_loop
+from machine.learning import loop as learning_loop
 import locale_prefs
 import meeting_prep
 import meeting_rehearsal

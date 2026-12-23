@@ -784,11 +784,11 @@ def load_home_facts(store, base):
 
 
 def load_history_notes(store, base):
-    """Notes from the owner's older email (history_notes.py), kept as its pass keeps them: their words and the day they
+    """Notes from the owner's older email (machine/learning/history_notes.py), kept as its pass keeps them: their words and the day they
     wrote them, one arrangement with Meridian Robotics on its page. The pass itself has run, so the sandbox never asks
     a model for it."""
-    import history_notes
-    import learning_loop
+    from machine.learning import history_notes
+    from machine.learning import loop as learning_loop
     from machine.store.facts import history_fact
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
@@ -812,7 +812,7 @@ def load_history_notes(store, base):
 def load_outdated(store, base):
     """Learning, Changes with two outdated learnings, as a learning pass marks them (learning_loop.mark_outdated): a
     rule the owner stopped following (lowered), and a fact a newer one says otherwise about (set aside). Both with Undo."""
-    import learning_loop
+    from machine.learning import loop as learning_loop
     said = lambda n, text, kind: store.remember_fact(text, f'webchat-said:sandbox-outdated-{n}', kind=kind, said=True, quote=text,
                                                      said_text=text)['id']
     rule = said(1, 'Offer two time slots when someone asks to meet.', 'draft')
@@ -1002,9 +1002,9 @@ NOTES_PICKS = [(1, 'Thibault at Meridian Robotics wants every quote as a PDF, ne
 
 
 def load_notes(store, config, workspace):
-    """Bring these in (bring_in.py): made-up OpenClaw notes in the sandbox's own workspace, read the way the daily
+    """Bring these in (machine/learning/bring_in.py): made-up OpenClaw notes in the sandbox's own workspace, read the way the daily
     pass reads them, with the judge's answer written out here (the sandbox starts no model)."""
-    import bring_in
+    from machine.learning import bring_in
     workspace = Path(workspace)
     workspace.mkdir(parents=True, exist_ok=True)
     for name, text in NOTES.items():

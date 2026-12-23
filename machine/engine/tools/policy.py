@@ -8,7 +8,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-import run_record
+from machine.runs import run_record
 from machine import key_files
 from machine.engine.tools import addresses, js, openclaw_jobs, shell
 

@@ -84,7 +84,7 @@ def machine(world, folder, lang):
     store = main.Store(Path(folder) / f'{lang}.sqlite')
     store.accounts = world['accounts']
     app = object.__new__(main.App)
-    app.mailbox_lookup = lambda ids, query, limit=5: ([], {})  # no mailbox behind it: nothing older
+    app.mailbox_find = app.mailbox_lookup = lambda ids, query, limit=5, stop=None: ([], {})  # no mailbox behind it: nothing older
     app.store, app.config = store, {'accounts': world['accounts'], 'owner_emails': world['owner_emails'], 'language': lang, 'timezone': 'UTC'}
     if not (Path(folder) / f'{lang}.ready').exists():
         for n, row in enumerate(world['messages']):

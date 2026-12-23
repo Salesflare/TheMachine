@@ -14,6 +14,7 @@ import re
 
 
 DID = ('added', 'changed', 'paused', 'resumed', 'stopped', 'running')
+UNTRUE = 'untrue'  # a saved reply that told of a schedule the record doesn't have: the chat puts the truth on top of it
 RESULT_CHARS = 1500  # of the to-do's result in a run
 NOTES, NOTE_CHARS = 5, 300  # the owner's own words on it, newest first
 PEOPLE = 60  # already written to, newest first
@@ -30,7 +31,7 @@ def ensure(db):
 
 
 def note(db, did, stamp, suggestion_id=None, job_id=None, routine_id=None, series_id=None):
-    if did not in DID:
+    if did not in (*DID, UNTRUE):
         raise ValueError('Unknown change')
     db.execute('INSERT INTO routine_asks(suggestion_id,job_id,routine_id,series_id,did,at) VALUES(?,?,?,?,?,?)',
                (suggestion_id, job_id, routine_id, series_id, did, stamp))
@@ -51,12 +52,13 @@ def by_chat(row):
     return row['origin'] == 'chat' or bool(row['todo'])
 
 
-def job_calls(db, tools, adds):
-    """[(what it answered, the to-do)] of every call of our runs that made an OpenClaw job, oldest first. tools, adds:
+def job_calls(db, tools, adds, job_id=None):
+    """[(what it answered, the to-do)] of every call of our runs (or of one run) that made an OpenClaw job, oldest first. tools, adds:
     engine/tools/openclaw_jobs. The words are sealed, so they are read here and never searched in SQL."""
     out = []
     for r in db.execute("SELECT c.tool,c.params,c.result,p.suggestion_id FROM preparation_calls c JOIN preparation_runs p ON p.job_id=c.job_id "
-                        'WHERE c.error IS NULL AND c.tool IN (SELECT value FROM json_each(?)) ORDER BY c.started_at', (json.dumps(sorted(tools)),)):
+                        'WHERE (:job IS NULL OR c.job_id=:job) AND c.error IS NULL AND c.tool IN (SELECT value FROM json_each(:tools)) ORDER BY c.started_at',
+                        {'job': job_id, 'tools': json.dumps(sorted(tools))}):
         try:
             params = json.loads(r['params'])
         except (TypeError, ValueError):
@@ -72,14 +74,19 @@ def job_todo(calls, job_id):
     return next((todo for result, todo in calls if str(job_id) in result), None)
 
 
+def untrue(db, suggestion_id):
+    """[(run, when it was saved)] of this to-do's replies that told of a schedule that isn't there (note UNTRUE)."""
+    return [(r['job_id'], r['at']) for r in db.execute('SELECT job_id,at FROM routine_asks WHERE suggestion_id=? AND did=? ORDER BY id', (str(suggestion_id), UNTRUE))]
+
+
 def of_job(db, job_id):
     """What this run did, oldest first."""
-    return _named(db, db.execute('SELECT * FROM routine_asks WHERE job_id=? ORDER BY id', (str(job_id or ''),)).fetchall())
+    return _named(db, db.execute('SELECT * FROM routine_asks WHERE job_id=? AND did!=? ORDER BY id', (str(job_id or ''), UNTRUE)).fetchall())
 
 
 def of_todo(db, suggestion_id):
     """What this to-do's chat did, oldest first."""
-    return _named(db, db.execute('SELECT * FROM routine_asks WHERE suggestion_id=? ORDER BY id', (str(suggestion_id),)).fetchall())
+    return _named(db, db.execute('SELECT * FROM routine_asks WHERE suggestion_id=? AND did!=? ORDER BY id', (str(suggestion_id), UNTRUE)).fetchall())
 
 
 def view(row, name=None):
@@ -124,8 +131,8 @@ def written_to(db, suggestion_ids):
     waiting for the owner counts too."""
     out = {}
     for sid in suggestion_ids:
-        for r in db.execute(f"SELECT payload,status,updated_at FROM action_jobs WHERE suggestion_id=? AND status IN ({','.join('?' * len(WENT))}) "
-                            'ORDER BY updated_at DESC', (sid, *WENT)):
+        for r in db.execute('SELECT payload,status,updated_at FROM action_jobs WHERE suggestion_id=? AND status IN (SELECT value FROM json_each(?)) '
+                            'ORDER BY updated_at DESC', (sid, json.dumps(WENT))):
             try:
                 payload = json.loads(r['payload'])
             except ValueError:

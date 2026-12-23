@@ -18,7 +18,8 @@ import browser_login
 import chat_files
 import chat_model
 from machine.people import contact_facts
-import corrections
+from machine.routines import asked as routine_asks
+from machine.learning import corrections
 from machine.fleet import reviews as fleet_reviews
 import grant_history
 import i18n
@@ -68,7 +69,7 @@ from models import background_swap, claude_plan_route, job_model
 from machine.store import browsing_refs, done_checks, message_view, open_drafts, outcomes, promises, result_checks, send_later, todo_context
 from machine.sending.outlook_snooze import snooze_send_status
 import recurring
-import run_record
+from machine.runs import run_record
 import talk_live
 import task_sync
 from timeutil import local_tz, now
@@ -655,6 +656,11 @@ class CardChatApp:
                 d['to'] = [chat_name(t, names, about) for t in d['to']]
             results.setdefault(r['job_id'], []).append({'kind': 'reply', 'text': text, 'drafts': drafts, 'files': files,
                                                        'at': chat_ms(r['started_at'])})
+        # A reply that told of a schedule that isn't there (routine_claim_check): the truth on top of the one that said it
+        for job, at in routine_asks.untrue(db, suggestion_id):
+            said = [r for r in results.get(job, []) if r['at'] <= chat_ms(at)]
+            if said and not said[-1].get('untrue'):
+                said[-1].update(text=self.routine_untrue(said[-1]['text']), untrue=True)
         # Do it on a to-do from the computer's logs (Store.machine_fix): how each run of its fix went, as its reply
         try:
             ran = {x.get('job_id'): x.get('text') for x in json.loads(db.execute('SELECT outcome FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0] or '{}').get('fix_results', [])}

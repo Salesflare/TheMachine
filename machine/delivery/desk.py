@@ -153,7 +153,7 @@ def here(db, clock=notify.wall):
 
 def _known(db, desks):
     try:
-        rows = db.execute(f"SELECT desk,endpoint FROM notify_desks WHERE desk IN ({','.join('?' * len(desks))})", desks).fetchall()
+        rows = db.execute("SELECT desk,endpoint FROM notify_desks WHERE desk IN (SELECT value FROM json_each(?))", (json.dumps(list(desks)),)).fetchall()
     except sqlite3.OperationalError:  # no robot ever opened the dashboard
         rows = []
     found = {}
@@ -291,8 +291,8 @@ def noted(db, current, video, accounts):
     kinds = [kind for service, app in meeting_notes.SOURCES.items() if services.SERVICES.get(service, {}).get('video') == video for kind in app.values()]
     ids = [a.get('id') for a in accounts if services.SERVICES.get(a.get('service'), {}).get('video') == video and a.get('id')]
     since = (current - dt.timedelta(days=NOTED)).isoformat()
-    return any(db.execute(f"SELECT 1 FROM events WHERE account_id=? AND occurred_at>? AND kind IN ({','.join('?' * len(kinds))}) AND deleted=0 LIMIT 1",
-                          (account, since, *kinds)).fetchone() for account in ids) if kinds else False
+    return any(db.execute("SELECT 1 FROM events WHERE account_id=? AND occurred_at>? AND kind IN (SELECT value FROM json_each(?)) AND deleted=0 LIMIT 1",
+                          (account, since, json.dumps(kinds))).fetchone() for account in ids) if kinds else False
 
 
 def meeting(db, current, owner, gone):

@@ -45,14 +45,14 @@ import struct
 import sys
 import unicodedata
 
-import change_log
+from machine.runs import change_log
 import locale_prefs
-import run_stamp
+from machine.runs import run_stamp
 import timeutil
 
 import deletion_reach
 import enrichment
-import experience
+from machine.runs import experience
 from machine.people import forgotten_people
 from machine.graph import join_keys as graph_joins
 from machine.graph import publish as graph_publish, resume as graph_resume
@@ -2431,7 +2431,7 @@ def org_domain(db, node_id):
 def org_edit(db, node_id, fields, now, actor='owner'):
     """The owner's own details for an organization. They win over what an enrichment service says and survive
     every refresh; an empty field gives that one back to the service. actor: who wrote it, for the change kept
-    (change_log.py): the owner, or `ai:<connection id>` for a connected AI."""
+    (machine/runs/change_log.py): the owner, or `ai:<connection id>` for a connected AI."""
     if not db.in_transaction:
         db.execute('BEGIN IMMEDIATE')
     domain, fields = org_domain(db, node_id), fields if isinstance(fields, dict) else {}
@@ -2718,7 +2718,7 @@ def edits_state(db, node_id):
 
 
 def edits_restore(db, state):
-    """Put the owner's details back exactly as edits_state found them. What it replaces is kept first (change_log.py)."""
+    """Put the owner's details back exactly as edits_state found them. What it replaces is kept first (machine/runs/change_log.py)."""
     after = {k: v[0] for k, v in state['rows'].items()}
     if state['kind'] == 'org':
         change_log.replace_each(db, 'org_edits', [state['domain']], after, timeutil.stamp(), 'owner', 'undo')
@@ -3824,7 +3824,7 @@ def delete_person(db, node_id, config, now):
         for pr in db.execute('SELECT id,who,what,note FROM promises').fetchall():
             if mentions(pr['who'], needles) or mentions(pr['what'], needles) or mentions(pr['note'], needles):
                 db.execute('UPDATE promises SET who=?,what=?,note=? WHERE id=?', (_scrub(pr['who'], needles), _scrub(pr['what'], needles), _scrub(pr['note'], needles), pr['id']))
-    # Run detail kept for good (experience.py), which no clock clears: what is tied to their messages, notes or names.
+    # Run detail kept for good (machine/runs/experience.py), which no clock clears: what is tied to their messages, notes or names.
     matches = functools.partial(mentions, needles=needles)
     todo_context.forget_mentions(db, matches, about_them)
     experience.forget_messages(db, found)
@@ -3919,7 +3919,7 @@ def set_card_project(db, card_id, project):
     return card_project_view(db, name)
 
 
-# An owner's fix at the source, undone (corrections.py): what was there before, put back as it was.
+# An owner's fix at the source, undone (machine/learning/corrections.py): what was there before, put back as it was.
 FIX_PUT_BACK = ('person_roles', 'person_orgs', 'person_edits')
 
 

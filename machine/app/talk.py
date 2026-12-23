@@ -17,7 +17,7 @@ from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
 import locale_prefs
 import meeting_rehearsal
-import memory_use
+from machine.learning import memory_use
 from machine.actions import TALK_ACTIONS
 from machine.app.recall import recall
 from machine.app.talk_steps import TalkSteps

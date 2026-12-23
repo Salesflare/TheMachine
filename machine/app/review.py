@@ -23,9 +23,9 @@ from machine.projects import org_checks as project_org_checks
 import i18n
 import meeting_prep
 import meeting_titles
-import memory_use
+from machine.learning import memory_use
 import model_check
-import run_stamp
+from machine.runs import run_stamp
 from machine.app import claim_reply
 from machine.app.batch_review import batch_fits, batched_run
 from machine.app.first_look import (
@@ -234,6 +234,9 @@ def review_steps(db, run, agent_db=None, limit=8):
 KIND_WORDS = {'gmail.message': ('email', 'emails'), 'calendar.event': ('meeting', 'meetings'), 'slack.message': ('Slack message', 'Slack messages'), 'teams.message': ('Teams message', 'Teams messages'),
               'whatsapp.message': ('WhatsApp message', 'WhatsApp messages'), 'telegram.message': ('Telegram message', 'Telegram messages'), 'signal.message': ('Signal message', 'Signal messages'), 'imessage.message': ('iMessage', 'iMessages'), 'linkedin.message': ('LinkedIn message', 'LinkedIn messages'),
               'android.notification': ('Android notification', 'Android notifications'), 'x.message': ('X message', 'X messages')}
+
+
+REVIEW_LOOK_SECONDS = 300  # how long App.review_look keeps an answer
 
 
 # Room the review prompt keeps for the blocks added after it (drafts to learn from, condensing, teammates).
@@ -531,6 +534,16 @@ class ReviewApp:
             return self.store.revise_draft(str(card_id), revision, 'fleet-review', subject=subject, body=body)
         return self.store.review_body(str(card_id), body)
 
+    def review_look(self, what, last, read):
+        """read(), its answer kept for REVIEW_LOOK_SECONDS or until the next review ends (last: the newest ended one). Whether a
+        project's next step waits reads what belongs to every project on a board, and a board looking back reads the whole
+        Graph: up to a second each, and the worker asks twice a minute, all day. Only a review changes much about them."""
+        kept, at, after = self.__dict__.setdefault('_review_looks', {}), dt.datetime.fromisoformat(now()), last and last['finished_at']
+        held = kept.get(what)
+        if not held or held[0] != after or not 0 <= (at - held[1]).total_seconds() < REVIEW_LOOK_SECONDS:
+            held = kept[what] = (after, at, read())
+        return held[2]
+
     def review_step(self, runner=None):
         """Start one isolated review turn when a batch of reviewable signals waits, independent of the
         heartbeat and the main chat session. One run at a time, with a gap between runs."""
@@ -608,9 +621,11 @@ class ReviewApp:
                 if dig or not db.execute("SELECT 1 FROM review_runs WHERE status='ok' LIMIT 1").fetchone():
                     retry = min(retry, FIRST_LOOK_RETRY_SECONDS)
                 # Projects the owner just put on a board are sorted within minutes, with or without new signals
-                sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or bool(project_next.pending(db, now(), 1))
+                sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or \
+                    self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
                 # A new board looks through the history in rounds a few minutes apart, while the model's limits have room
-                backfill_due = not sort_due and self.model_room() and not self.history_paced() and graph_board_reviews.backfill_due(db, now())
+                backfill_due = not sort_due and self.model_room() and not self.history_paced() and \
+                    self.review_look('boards', last, lambda: graph_board_reviews.backfill_due(db, now()))
                 asked = getattr(self, 'review_asked', 0) > time.time() - REVIEW_ASKED_SECONDS  # the owner's Review now
                 gap = retry if recovery or failed else settings.get('sort_gap_seconds', 60) if sort_due else \
                     settings.get('backfill_gap_seconds', 180) if backfill_due else settings.get('gap_seconds', 600)
@@ -720,7 +735,7 @@ class ReviewApp:
                 request['provider'], request['model'] = other.split('/', 1)
                 LOG.info('first look on fallback provider=%s', request['provider'])
             self.store.note_rule_files(RULE_FILES)
-            self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this review gets it (note_history.py)
+            self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this review gets it (machine/runs/note_history.py)
             memory = recall(self, 'review', {'run': run['run_id']}, PROMPT_LIMIT)  # what was learned, as one list of what it read
             parts = dict(preferences=memory.text('history'), facts=memory.text('facts'), slipped=self.store.slipped(run['run_id']),
                          promises=memory.text('promises'), unnamed=self.store.unnamed_text(run['run_id']), roles=self.store.role_text(run['run_id']),
@@ -935,7 +950,7 @@ class ReviewApp:
                     self.review_squeeze = 1.0
                 db.execute('UPDATE review_runs SET status=?,error=?,error_phase=?,last_error=coalesce(?,last_error),last_error_phase=coalesce(?,last_error_phase),error_at=CASE WHEN ? IS NOT NULL THEN ? ELSE error_at END,finished_at=?,updated_at=?,retry_at=NULL,unavailable_since=NULL WHERE run_id=?',
                            (status,None if status == 'ok' else error,None if status == 'ok' else phase,error,phase,error,now(),now(),now(),run['run_id']))
-                # its run's record (run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
+                # its run's record (machine/runs/run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
                 # failed; after the run's end is saved, like the reports below
                 notes.append(lambda: self.review_stamp(run['run_id'], error))
                 # Terminal runtime proof makes its unfinished claim immediately

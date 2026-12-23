@@ -42,7 +42,7 @@ from machine.store import decision_rows, done_checks, message_view, outcomes, se
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
 import recurring
-import result_files
+from machine.runs import result_files
 import routine_changes
 from machine.skills import core as skills
 import task_invites
@@ -281,7 +281,7 @@ class CardActionsApp:
             hand_back.keep(unsaved,args.get('job_id'),args,next_actions.WAITING_KINDS)
             raise
         unsaved.pop(args.get('job_id'),None)
-        # the files this result links, as records that outlive the workspace (result_files.py); a held save's once it lands
+        # the files this result links, as records that outlive the workspace (machine/runs/result_files.py); a held save's once it lands
         if saved.get('status')!='held':self.store.keep_result_files(args.get('suggestion_id'),args.get('job_id'),'saved',self.config,(args.get('body'),args.get('reply')))
         return saved
 
@@ -453,8 +453,8 @@ class CardActionsApp:
         procedure,procedure_note=self.learned_check(args,outcome,early)  # how a site or workflow is done: a skill for later tasks (machine/skills/learned.py)
         if args.get('routine_change') is not None:  # a lasting change to the to-do's routine, from the owner's note: offered, not saved
             with self.store.connect() as db:routine_change=routine_changes.check(db,args['suggestion_id'],args.get('job_id'),args['routine_change'])
-        if (turn or not early) and not args.get('_held'):  # "I'll check this every week" only when that is saved (machine/app/routine_chat.py)
-            self.routine_claim_fix(args,turn['feedback'] if turn else None,(outcome or {}).get('state')=='snoozed')
+        claim=(turn['feedback'] if turn else None,(outcome or {}).get('state')=='snoozed')  # "I'll check this every week" only when that is saved
+        claimed=self.routine_claim_now(args) and self.routine_claim_fix(args,*claim)  # (machine/app/routine_chat.py)
         done_when=outcomes.clean(args['done_when']) if args.get('done_when') is not None else None  # checked before anything is saved
         done_check=done_checks.clean(args.get('done_check')) if done_when else None  # the page that will show it (done_checks.py)
         checking=False
@@ -475,6 +475,7 @@ class CardActionsApp:
             action = next_actions.with_response_options(action, args.get('response_options'))
         saved=self.store.prepare(args['suggestion_id'], args['body'],args.get('job_id'),action,outcome,args.get('note_kind'),require_note=True,finish_state=args.get('finish_state'),title=args.get('title'),send_now=args.get('send_now') is True,rename=args.get('rename') is True,held_seq=held.seq if held else None,explanation=args.get('explanation'),
                                  guard=(lambda db:self.lookup_guard(db,args['suggestion_id'],args['_side'])) if args.get('_side') else None)
+        if (turn or not early) and not claimed and not saved.get('replayed'):self.routine_claim_later(args,*claim)  # shown now, checked on the side
         if checking and saved.get('status')=='prepared':
             with self.store.connect() as db:preparation_state.show_first(db,args['job_id'],now())
         if done_when is not None and not saved.get('replayed'):

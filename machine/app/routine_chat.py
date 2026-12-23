@@ -12,14 +12,17 @@ this to-do or a new one. The owner asked for exactly this, so it is on at once, 
 What it answers is read back from what was saved, with the rhythm and dates as the owner reads them. The to-do's chat draws
 its line from the same record (machine/routines/asked.py), and a reply that says something is scheduled is compared with that
 record before it is saved (routine_claim): one that isn't true goes back to the run, and never reaches the owner."""
+import contextvars
 import datetime as dt
 import json
 import logging
+import threading
 
 import i18n
 import locale_prefs
 import model_service
 from machine.app import passkey_notice
+from machine.engine.tools import openclaw_jobs
 from machine.owner_error import OwnerError
 from machine.routines import asked as routine_asks
 from machine.routines import core as routines
@@ -28,6 +31,7 @@ from machine.text import clamp
 from models import background_model, small_model
 import preparation_state
 import recurring
+import timeutil
 
 LOG = logging.getLogger('personal-assistant')
 DOS = ('list', 'add', 'change', 'pause', 'resume', 'stop', 'run_now')
@@ -53,6 +57,7 @@ class RoutineChatApp:
                 raise ValueError('Routines are changed when the owner asks, in their own chat or on a to-do')
             if do != 'list' and preparation_state.prepared_ahead(db, run):
                 raise ValueError('Nobody asked for this yet: only the owner’s own words start or change a routine')
+        self.__dict__.setdefault('_routine_turns', set()).add(job)  # its reply is about this: checked before it is saved (routine_claim_fix)
         return self.routine_ask(do, args, run['suggestion_id'], job)
 
     def routines_chat_action(self, name, args, owner_dashboard):
@@ -356,6 +361,8 @@ class RoutineChatApp:
         if not reply or not job_id:
             return ''
         with self.store.connect() as db:
+            if routine_asks.job_calls(db, openclaw_jobs.MAKERS, openclaw_jobs.adds, job_id):
+                return ''  # an older bridge still let it make an OpenClaw job: it does run, and is offered as a routine (routines_own_jobs)
             did = [f"{PAST[x['did']]}: {x['name']}" for x in routine_asks.of_job(db, job_id)]
         have = self.routine_list(suggestion_id)
         kept = [f"- {r['name']}: {r['when']}, {r['state']}" + (f", next {r['next']}" if r.get('next') else '') + (f", until {r['until']}" if r.get('until') else '') + f". {clamp(r['does'], 160)}"
@@ -387,19 +394,75 @@ class RoutineChatApp:
             LOG.warning('routine claim check error=%s', type(error).__name__)
             return ''
 
-    def routine_claim_fix(self, args, message, comes_back):
-        """The reply of a chat turn, true about what is scheduled: refused (ValueError) while the run can still set it right,
-        then with the plain truth added."""
+    def routine_claim_now(self, args):
+        """Whether this save waits for the check: only when its run used the routines tool, so the reply is about this. Every other
+        reply is saved and shown at once and checked after it (routine_claim_later)."""
+        return not args.get('_held') and args.get('job_id') in self.__dict__.get('_routine_turns', ())
+
+    def routine_claim_later(self, args, message, comes_back):
+        """Check a saved reply on the side, one at a time. A run that saves again before its turn is checked once, on its last."""
         key = 'reply' if str(args.get('reply') or '').strip() else 'body'
-        why = self.routine_claim(args['suggestion_id'], args.get('job_id'), args.get(key), message, comes_back)
-        if not why:
+        if not args.get('job_id') or not str(args.get(key) or '').strip():
             return
-        tries = self.__dict__.setdefault('_routine_claims', {})
-        tries[args.get('job_id')] = tries.get(args.get('job_id'), 0) + 1
-        if tries[args.get('job_id')] <= CLAIM_TRIES:
+        work = (contextvars.copy_context(), {'sid': args['suggestion_id'], 'job': args['job_id'], 'key': key, 'text': args[key], 'message': message,
+                                             'comes_back': comes_back, 'at': timeutil.clock().isoformat()})
+        kept = self.__dict__.setdefault('_claims_later', {'lock': threading.Lock(), 'waiting': {}, 'busy': None, 'thread': None})
+        with kept['lock']:
+            kept['waiting'][args['job_id']] = work
+            if kept['thread'] is None:  # it ends when nothing waits
+                kept['thread'] = threading.Thread(target=self.routine_claims_run, args=(kept,), name='routine-claims', daemon=True)
+                kept['thread'].start()
+
+    def routine_claims_run(self, kept):
+        while True:
+            with kept['lock']:
+                if not kept['waiting']:
+                    kept['thread'] = kept['busy'] = None
+                    return
+                kept['busy'] = next(iter(kept['waiting']))
+                context, work = kept['waiting'].pop(kept['busy'])
+            try:
+                context.run(self.routine_claim_check, **work)
+            except Exception as error:  # noqa: BLE001 - the next one is still checked
+                LOG.warning('routine claim check error=%s', type(error).__name__)
+
+    def routine_claim_waiting(self, job):
+        """Whether this run's saved reply still waits for its check: for a place that can't put a reply right once it is out (Slack)."""
+        kept = self.__dict__.get('_claims_later')
+        if not kept:
+            return False
+        with kept['lock']:
+            return job in kept['waiting'] or job == kept['busy']
+
+    def routine_claim_check(self, sid, job, key, text, message, comes_back, at):
+        """A saved reply that isn't true gets the truth on top: in the chat from the record (card_chat), and in the to-do's text when
+        that is what it was, unless something changed it since."""
+        if not self.routine_claim(sid, job, text, message, comes_back):
+            return
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            routine_asks.note(db, routine_asks.UNTRUE, at, sid, job)
+            row = db.execute('SELECT body FROM suggestions WHERE id=?', (sid,)).fetchone()
+            if key == 'body' and row and row['body'] == text[:5000]:
+                db.execute('UPDATE suggestions SET body=? WHERE id=?', (self.routine_untrue(text)[:5000], sid))
+        self.status_written(sid)
+
+    @staticmethod
+    def routine_untrue(text):
+        return i18n.t('Nothing is scheduled for this yet.') + '\n\n' + str(text).strip()
+
+    def routine_claim_fix(self, args, message, comes_back):
+        """The reply of a turn that used the routines tool, true about what is scheduled: refused (ValueError), so the run sets it
+        right. False once it was refused CLAIM_TRIES times: then it is saved, and gets the truth on top as any other."""
+        key = 'reply' if str(args.get('reply') or '').strip() else 'body'
+        tries, job = self.__dict__.setdefault('_routine_claims', {}), args['job_id']
+        if tries.get(job, 0) >= CLAIM_TRIES:
+            return False
+        why = self.routine_claim(args['suggestion_id'], job, args.get(key), message, comes_back)
+        if why:
+            tries[job] = tries.get(job, 0) + 1
             raise ValueError(why)
-        tries.pop(args.get('job_id'), None)
-        args[key] = i18n.t('Nothing is scheduled for this yet.') + '\n\n' + str(args[key]).strip()
+        return True
 
     # --- a result to tell ----------------------------------------------------------------------------------------------
 

@@ -196,6 +196,8 @@ const configPath = () => process.env.ASSISTANT_CONFIG || join(homedir(), '.local
 function ownerChat(): string {
   try { return String(JSON.parse(readFileSync(configPath(), 'utf8')).telegram_owner || ''); } catch { return ''; }
 }
+const ROUTINE_ACTIONS = new Set(['routines', 'routines_chat']);
+const NO_ROUTINES = 'Nothing is scheduled or changed: The Machine’s app takes no routines from a chat until its update is in. Say so, and that Routines on the dashboard has New routine.';
 async function call(action: string, args: Record<string, unknown> = {}) {
   const config = await settings();
   const token = (await readFile(config.credentials['api-token'], 'utf8')).trim();
@@ -208,6 +210,8 @@ async function call(action: string, args: Record<string, unknown> = {}) {
     body: JSON.stringify({ action, args }), signal: AbortSignal.timeout(30000),
   });
   const result = await response.json();
+  // This bridge before the app that knows it (an app put back to an older version): the run says so instead of guessing
+  if (!response.ok && ROUTINE_ACTIONS.has(action) && result.error === 'Unknown operation') throw Object.assign(new Error(NO_ROUTINES),{status:response.status});
   if (!response.ok) throw Object.assign(new Error(result.error || 'Local assistant request failed'),{status:response.status});
   return result;
 }

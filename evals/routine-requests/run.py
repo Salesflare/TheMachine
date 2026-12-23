@@ -25,6 +25,7 @@ spec.loader.exec_module(pi)
 rb = pi.rb
 sys.path.insert(0, str(HERE.parents[1]))
 import timeutil  # noqa: E402
+from machine.routines import asked as routine_asks  # noqa: E402
 
 NOW = '2026-12-22T14:30:00+01:00'  # a Tuesday
 MACHINE = {'machine': 'rr', 'now': NOW, 'owner': {'name': 'Robin Vale', 'company': 'Acme', 'role': 'Office manager', 'language': 'en'},
@@ -129,7 +130,12 @@ def one(A, preparation, case, opts, base, key, spend):
         saved = became(app)
         with app.store.connect() as db:
             card = dict(db.execute('SELECT status,snoozed_until,outcome FROM suggestions WHERE id=?', (sid,)).fetchone())
-        reply = replies[-1] if replies else ''
+        side = (app.__dict__.get('_claims_later') or {}).get('thread')
+        if side:
+            side.join(60)  # a reply saved without the routines tool is checked after it
+        with app.store.connect() as db:
+            untrue = routine_asks.untrue(db, sid)
+        reply = (app.routine_untrue(replies[-1]) if untrue else replies[-1]) if replies else ''  # as the chat shows it
         judged = rb.post(base, key, {'model': opts.judge, 'store': False, 'max_output_tokens': 3000, 'reasoning': {'effort': 'low'},
                                      'input': JUDGE + f"Today: {NOW}\nThe owner wrote: {case['said']}\nThe reply: {reply}\n\nSaved now: {json.dumps(saved, ensure_ascii=False)}\n"
                                      f"This to-do itself: {json.dumps(card)}" + (f"\nBefore this turn there was: {json.dumps(case['has'])}" if case.get('has') else '')})

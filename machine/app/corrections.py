@@ -1,12 +1,12 @@
 """Fix it where it came from, the App's part: a domain mixin of App (only assistant.py composes it; docs/code-map.md).
 
 A to-do's chat turn looks up where a wrong thing came from (correction_sources) and fixes it there (fix_source), from
-the owner's own note on that to-do (corrections.py). The Undo is learning_undo, the owner's own, like every learned
+the owner's own note on that to-do (machine/learning/corrections.py). The Undo is learning_undo, the owner's own, like every learned
 change. A fix in the Graph rebuilds it, and wakes the GBrain sync when that is on, so The Machine's section on a
 GBrain page says the right thing too (only that section: what the owner wrote there stays theirs). The owner's other
 ready drafts built on the wrong thing are drafted again in the same step (correction_redo)."""
-import corrections
-import learning_loop
+from machine.learning import corrections
+from machine.learning import loop as learning_loop
 
 
 class CorrectionsApp:

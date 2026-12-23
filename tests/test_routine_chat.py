@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import sqlite3
 import tempfile
+import threading
 import time
 import unittest
 from contextlib import closing
@@ -14,9 +15,10 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 import recurring
+import timeutil
 from machine.engine.tools import openclaw_jobs, policy
 from machine.owner_error import OwnerError
-from machine.routines import asked
+from machine.routines import asked as routine_asks
 from machine.routines import core as rt
 from pinned import pinned
 from test_routine_imports import JOB, cron, job_row, openclaw
@@ -81,7 +83,7 @@ class Asked(unittest.TestCase):
         with self.store.connect() as db:
             item, = self.app.routine_chat_items(db, self.sid)
             card = {'id': self.sid}
-            asked.annotate(db, [card])
+            routine_asks.annotate(db, [card])
         self.assertEqual((item['did'], item['routine']['next_due'], item['routine']['at']), ('added', '2026-11-11', '10:00'))
         self.assertEqual(card['routines'][0]['id'], row['id'])
         self.assertEqual(self.app.routines_view()['routines'][0]['todo'], {'id': self.sid, 'title': 'Find a used standing desk'})
@@ -202,7 +204,51 @@ class Asked(unittest.TestCase):
         return self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': job, 'reply': reply, 'body': 'Three sellers wrote back.', 'outcome': 'answered', 'checked': True, 'note_kind': 'new_ask', **more},
                                owner_dashboard=False)
 
-    def test_a_claim_that_isnt_saved_never_reaches_the_owner(self):
+    def said(self, job, reply, **more):
+        """One saved reply as a run saves it: its call kept first, then the save. What the to-do's chat shows for it."""
+        with self.store.connect() as db:
+            self.calls = getattr(self, 'calls', 0) + 1
+            db.execute('INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING', (job, self.sid, job, 'ok', 'x'))
+            db.execute('INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,?,?,?)', (job, f'r{self.calls}', 'assistant_signals',
+                       json.dumps({'action': 'prepare', 'args': {'suggestion_id': self.sid, 'reply': reply, **more}}), timeutil.clock().isoformat()))
+        return self.save(job, reply, **more)
+
+    def shown(self, job):
+        with self.store.connect() as db:
+            return [r['text'] for r in self.app.card_chat_service(db, self.sid)[1].get(job, [])]
+
+    def checked(self):
+        thread = (self.app.__dict__.get('_claims_later') or {}).get('thread')
+        if thread:
+            thread.join(10)
+
+    def test_a_reply_is_saved_and_shown_before_its_check(self):
+        go, seen = threading.Event(), []
+
+        def judge(prompt):
+            seen.append(prompt); go.wait(10)
+            return 'FALSE' if 'I will look every week' in prompt else 'TRUE'
+        self.app.routine_claim_model = judge
+        job = self.note()
+        self.assertEqual(self.said(job, 'Yes, I will look every week.')['status'], 'prepared')  # the check still waits
+        self.assertEqual(self.shown(job), ['Yes, I will look every week.'])
+        self.assertTrue(self.app.routine_claim_waiting(job))  # what Slack waits for: a posted reply can't be put right
+        go.set(); self.checked()
+        self.assertFalse(self.app.routine_claim_waiting(job))
+        self.assertEqual(self.shown(job), ['Nothing is scheduled for this yet.\n\nYes, I will look every week.'])
+        self.assertEqual(self.rows('SELECT body FROM suggestions WHERE id=?', self.sid)[0]['body'], 'Three sellers wrote back.')
+        with self.store.connect() as db:
+            self.assertEqual(routine_asks.of_todo(db, self.sid), [])  # no line about a change
+        job = self.note('thanks', 2)
+        self.said(job, 'You are welcome.'); self.checked()
+        self.assertEqual((self.shown(job), len(seen)), (['You are welcome.'], 2))
+
+    def test_a_result_that_is_the_todos_text_is_put_right_there_too(self):
+        self.app.routine_claim_model = lambda prompt: 'FALSE'
+        self.save(self.note(), '', body='I check this every Monday.'); self.checked()
+        self.assertEqual(self.rows('SELECT body FROM suggestions WHERE id=?', self.sid)[0]['body'], 'Nothing is scheduled for this yet.\n\nI check this every Monday.')
+
+    def test_a_turn_about_routines_is_checked_before_it_is_saved(self):
         seen = []
 
         def judge(prompt):
@@ -210,22 +256,33 @@ class Asked(unittest.TestCase):
             return 'FALSE' if 'nothing at all' in prompt else 'TRUE'
         self.app.routine_claim_model = judge
         job = self.note()
+        self.ask(job, do='list')
         for _ in range(2):
             with self.assertRaisesRegex(ValueError, 'assistant_signals routines'):
                 self.save(job, 'Yes. I scheduled it for Wednesdays at 10:00.')
-        self.save(job, 'Yes. I scheduled it for Wednesdays at 10:00.')  # still: the plain truth first
-        self.assertTrue(self.rows('SELECT reply FROM preparation_runs')[-1]['reply'].startswith('Nothing is scheduled for this yet.')
-                        if 'reply' in (self.rows('SELECT * FROM preparation_runs') or [{}])[-1] else True)
+        self.said(job, 'Yes. I scheduled it for Wednesdays at 10:00.'); self.checked()  # still: saved, with the truth on top
+        self.assertTrue(self.shown(job)[-1].startswith('Nothing is scheduled for this yet.'))
         job = self.note('really?', 2)
         self.ask(job, do='add', who='machine', when='every Wednesday at 10:00', what=WHAT, name='Desks')
+        asked = len(seen)
         self.save(job, 'Added. It runs on Wednesdays at 10:00.')
+        self.assertEqual(len(seen), asked + 1)  # once, not again after it
         self.assertIn('Desks: ', seen[-1])
         self.assertIn('Done in this turn: added: Desks', seen[-1])
 
         def broken(prompt):
             raise TimeoutError
         self.app.routine_claim_model = broken
-        self.save(self.note('thanks', 3), 'You are welcome.')  # the check never keeps a reply back by itself failing
+        self.said(self.note('thanks', 3), 'You are welcome.'); self.checked()  # a check that fails changes nothing
+        self.assertIsNone(self.app._claims_later['thread'])
+
+    def test_an_older_bridge_that_let_a_run_make_a_job_is_not_called_untrue(self):
+        self.app.routine_claim_model = lambda prompt: 'FALSE'
+        self.own_job()
+        with self.store.connect() as db:
+            job = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()[0]
+        self.said(job, 'I look every Wednesday.'); self.checked()
+        self.assertEqual(self.shown(job)[-1], 'I look every Wednesday.')  # it does run, and is offered as a routine
 
     def run_of(self, rid):
         with self.store.connect() as db:
@@ -318,7 +375,7 @@ class Asked(unittest.TestCase):
             rt.create(db, WHAT, {'unit': 'week', 'n': 1}, self.now.date(), '10:00', self.now, 'x', origin='openclaw:' + JOB, state='skipped')
         self.app._routines_own_at = 0
         self.assertEqual(self.step(), 0)
-        with patch.object(asked, 'job_todo', return_value=self.sid):
+        with patch.object(routine_asks, 'job_todo', return_value=self.sid):
             self.app._routines_own_at = 0
             self.assertEqual(self.step(), 1)
         self.assertEqual([r['state'] for r in self.rows('SELECT state FROM routines')], ['suggested'])

@@ -517,11 +517,10 @@ def _sync_mail(store, config, account, microsoft):
                 recent_modified[source_id] = modified
         if refs:
             with store.connect() as db:
-                marks = ','.join('?' for _ in refs)
                 kept = {r['source_id']: r for r in db.execute(
                     'SELECT source_id,kind,occurred_at,title,body,metadata FROM events WHERE account_id=? '
-                    f"AND kind='gmail.message' AND deleted=0 AND source_id IN ({marks})",
-                    (account['id'], *(r['id'] for r in refs)))}
+                    "AND kind='gmail.message' AND deleted=0 AND source_id IN (SELECT value FROM json_each(?))",
+                    (account['id'], json.dumps([r['id'] for r in refs])))}
             for ref in refs:
                 source_id = ref['id']
                 take(source_id, lambda: outlook_copy(source, ref, kept.get(source_id)) or read(source_id)())

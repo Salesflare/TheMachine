@@ -42,7 +42,7 @@ from xml.parsers import expat
 
 from machine.search import passages
 import timeutil
-from machine import kinds
+from machine import ai_text, kinds
 
 LOG = logging.getLogger('personal-assistant')
 
@@ -568,11 +568,10 @@ def prep_lines(app, suggestion_id):
     to-do's one area (todo_areas.current, its pin too): of its accounts in that area, less threads judged the other
     side's; a thread judged Personal on a Work mailbox reaches a Personal to-do. Found by the words of its title and its
     emails' subjects, up to PREP_FILES short lines in PREP_FILES_CHARS. '' when none. File text is untrusted."""
-    import ai_access  # noqa: PLC0415
     from machine.knowledge import core as knowledge  # noqa: PLC0415
-    import memory_use  # noqa: PLC0415
+    from machine.learning import memory_use  # noqa: PLC0415
     import todo_areas  # noqa: PLC0415
-    from machine.app.graph_actions import related_query  # noqa: PLC0415
+    from machine.search.embeddings import related_query  # noqa: PLC0415
     with app.store.connect() as db:
         row = db.execute('SELECT title,account_ids,event_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         if not row:
@@ -597,14 +596,14 @@ def prep_lines(app, suggestion_id):
         # an email's area is its mailbox's, unless its thread was judged the owner's own life (then Personal)
         rows = {i: r for i, r in rows.items() if areas.get(r['account_id']) == area or (side == 'personal' and verdict(r) == 'personal')}
         found = allowed(db, app.config, rows, found, side)
-    mark = lambda text: ai_access.untrusted(text, 'email')  # noqa: E731
+    mark = lambda text: ai_text.untrusted(text, 'email')  # noqa: E731
 
     def line_of(p):
         name, place = where(p['ref'])
         r = rows[p['event_id']]
         return (f"- email {p['event_id']} ({r['account_id']}) · {str(r['occurred_at'])[:10]} · file {mark(name[:120])}"
                 + (f" · at {mark(place)}" if place else '') + f" · {mark(passages.excerpt(p['text'], query, PREP_FILE_CHARS))}")
-    found = [p for p in found if not ai_access.has_code(p['title'], p['text'], {})][:PREP_FILES]
+    found = [p for p in found if not ai_text.has_code(p['title'], p['text'], {})][:PREP_FILES]
     lines = passages.fit(found, PREP_FILES_CHARS, line_of)
     for p, line in zip(found, lines):
         memory_use.note('signal', p['event_id'], line, 'match', source='signal', at=rows[p['event_id']]['occurred_at'], score=p['score'])
