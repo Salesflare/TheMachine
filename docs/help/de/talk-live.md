@@ -46,7 +46,7 @@ Der Ton wird über das Mikrofon und den Lautsprecher der Uhr wiedergegeben oder,
 
 Sprechen auf der Uhr zählt nicht als Entwurf auf dem Bildschirm ansehen. Um einen Entwurf selbst zu lesen, öffne ihn auf deinem Handy oder Computer.
 
-Fürs Senden gelten genau dieselben Regeln: Entwürfe werden vollständig vorgelesen, einschließlich aller Cc- und Bcc-Empfänger, Betreffzeilen, Dateien und Texte. Du musst eindeutig zustimmen. **Rückgängig** zählt auf dem Bildschirm der Uhr und per Sprache herunter. Zu lange Entwürfe musst du auf dem Bildschirm bearbeiten. Auf der Uhr werden **Live**, die aktuelle Aufgabe, **Stummschalten**, **Beenden** und der Countdown für die letzte Minute angezeigt. Sprechen läuft bei ausgeschaltetem Bildschirm weiter und endet, wenn du dich verabschiedest. Weitere Informationen findest du unter [Wear OS App](wear-os.md).
+Fürs Senden gelten genau dieselben Regeln: Entwürfe werden vollständig vorgelesen, einschließlich aller Cc- und Bcc-Empfänger, Betreffzeilen, Dateien und Texte. Du musst eindeutig zustimmen. **Rückgängig** zählt auf dem Bildschirm der Uhr und per Sprache herunter. Zu lange Entwürfe musst du auf dem Bildschirm bearbeiten. Auf der Uhr werden **Live**, die aktuelle Aufgabe, **Stummschalten**, **Beenden** und der Countdown für die letzte Minute angezeigt. Sprechen läuft bei ausgeschaltetem Bildschirm weiter und endet, wenn du dich verabschiedest. Weitere Informationen findest du unter [Wear OS-App für die Uhr](wear-os.md).
 
 ## Etwas anfragen und mit Zustimmung senden
 
