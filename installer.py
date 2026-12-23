@@ -51,7 +51,7 @@ import message_seal
 import models
 import onboarding
 from machine.engine import release as engine_release
-from machine.setup import nightly, openclaw_pin
+from machine.setup import bytecode, nightly, openclaw_pin
 from machine.setup.nightly import health
 import service
 from machine.setup import steps as setup_steps
@@ -1130,12 +1130,8 @@ def install_node_packages(node, root=ROOT):
     return True
 
 
-def precompile(facts):
-    """The app's bytecode, so the service's first start reads it instead of compiling every module (about 6 of its
-    9 seconds on a busy machine). Not fatal: the service compiles what is missing itself."""
-    python = facts.get('python') or service.python()
-    result = run([python, '-m', 'compileall', '-q', '-j', '0', '-x', r'/(tests|node_modules|\.git)/', str(ROOT)], timeout=300)
-    return result.returncode == 0
+def precompile(facts, beside=False):
+    return bytecode.compile_app(run, say, facts.get('python') or service.python(), ROOT, beside)
 
 
 def prepare(facts, paths, fresh, start, skip_plugin, bytecode=False, unattended=False):
@@ -2473,6 +2469,8 @@ def main(argv=None):
     if args.activate:
         config = activate(paths)
     since = onboarding.now()
+    if not fresh and not args.no_start:
+        precompile(facts, beside=True)
     started, healthy, not_restarted = start_service(config, facts, paths, not args.no_start, args.health_timeout)
     if interactive and healthy:
         try:
