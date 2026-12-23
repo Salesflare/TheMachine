@@ -318,15 +318,22 @@ The browser helper also logs its own timing. For the bundled LinkedIn reply path
 
 `assistant openclaw off` stops OpenClaw's Gateway on this Machine for good, which frees its memory; The Machine's own engine does the AI work. It is
 refused, with the reasons, while anything here still needs OpenClaw: work the engine doesn't do yet, a model, sign-in or search provider it can't use, a
-browser that OpenClaw starts (so for now on every computer of your own that doesn't set the browser's address), scheduled jobs, chats or agents of your
+browser that only OpenClaw can start (one you start yourself, a second profile for LinkedIn or X, or no Chrome found), scheduled jobs, chats or agents of your
 own in OpenClaw, a phone that sends its notifications through it, a to-do that The Machine gave to OpenClaw, or work that is going on. `assistant openclaw status` shows the reasons, and what works
 on but does less without OpenClaw, such as how much of a ChatGPT plan is used; `off` asks for `--yes` for that. A switch that was cut off halfway
 is finished by the same command again; `status` says so, and what really runs. Nothing of OpenClaw's is removed or
 changed, and The Machine still reads its model settings from there. `assistant openclaw back` starts the
 Gateway again, and The Machine uses it once it answers. Linux with systemd only.
 
+On a computer of your own The Machine then starts the assistant's browser itself: the same Chrome profile, so the same sign-ins, for runs and for reading
+and sending on LinkedIn and X (`machine/reader_browser.py`). It does so only once the Gateway has really stopped and nobody else has the profile, and closes
+a Chrome it started when no page is open in it any more. `assistant openclaw back` closes that browser first; if it doesn't close, OpenClaw stays off and the
+command says so. A Chrome that hangs is never killed: close it yourself.
+On Linux it runs in a systemd unit of its own (`the-machine-browser-*.service`), so an update or restart of The Machine leaves it open.
+
 `assistant openclaw lean` is for a Machine whose ChatGPT plan is signed in through OpenClaw. The Gateway keeps running with almost nothing in it, only
-for the model calls of The Machine's own engine, which takes much less memory. It is refused for the same reasons, except that sign-in. OpenClaw's own
+for the model calls of The Machine's own engine, which takes much less memory. It is refused for the same reasons, except that sign-in, and also
+while OpenClaw starts the browser. OpenClaw's own
 settings are kept next to `openclaw.json` (`openclaw.json.before-lean`), and `assistant openclaw back` or `off` puts them back; what you changed in
 `openclaw.json` meanwhile stays. How much of the plan is used shows in Settings as before: the app asks the Gateway for it directly.
 

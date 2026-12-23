@@ -43,7 +43,8 @@ def key(found):
 
 @contextlib.contextmanager
 def line(config, port, wait):
-    """A connection to it, for `wait` seconds in all: asked(method, params) gives the answer. One of NO_ANSWER when there is none."""
+    """A connection to it, for `wait` seconds in all: asked(method, params) gives the answer, asked.can
+    says what it answers. One of NO_ANSWER when there is none."""
     until, path = time.monotonic() + wait, openclaw_side.settings_file(config)
     opens = key(json.loads(path.read_text(encoding='utf-8')))
     socket, count = browser_cdp._Socket(f'http://127.0.0.1:{port}', '', wait, path='/'), 0

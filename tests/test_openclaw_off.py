@@ -27,7 +27,7 @@ from machine import chatgpt_plan, openclaw_cli, openclaw_off, openclaw_switch, s
 from machine.app import card_chat, preparation, start_message, talk  # noqa: E402
 from machine.credentials import own_chatgpt  # noqa: E402
 from machine.engine import account, host, kinds, release, runner  # noqa: E402
-from machine.engine.tools import owner_settings  # noqa: E402
+from machine.engine.tools import browser_start, owner_settings  # noqa: E402
 from machine.main import Store  # noqa: E402
 from machine.search import recall_index  # noqa: E402
 
@@ -42,7 +42,7 @@ def done(code=0, out=''):
 class Here(unittest.TestCase):
     def setUp(self):
         self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        self.settings = {'agents': {'defaults': {'model': 'included/gpt-6-luna'}}, 'browser': {'profiles': {'openclaw': {'cdpUrl': 'http://127.0.0.1:9222'}}},
+        self.settings = {'gateway': {'auth': {'token': 'made-up'}}, 'agents': {'defaults': {'model': 'included/gpt-6-luna'}}, 'browser': {'profiles': {'openclaw': {'cdpUrl': 'http://127.0.0.1:9222'}}},
                          'models': {'providers': {'included': {'baseUrl': 'https://ai.example.com/v1', 'api': 'openai-responses', 'apiKey': 'made-up',
                                                                'models': [{'id': 'gpt-6-luna'}]}}}}
         self.config = {'database': str(self.folder / 'assistant.sqlite'), 'openclaw_config': str(self.folder / 'openclaw.json'),
@@ -138,12 +138,21 @@ class Needs(Here):
         self.write_settings()
         self.one('sandbox.mode')
 
+    def test_limits_on_addresses_that_our_browser_does_not_follow(self):
+        self.settings['browser']['ssrfPolicy'] = {'hostnameAllowlist': ['example.com']}
+        self.write_settings()
+        with mock.patch('shutil.which', return_value='/x/openclaw'):  # with an OpenClaw that could take a to-do over
+            self.one('browser.ssrfPolicy.hostnameAllowlist')
+
     def test_a_setting_that_only_goes_unnoticed_while_openclaw_can_take_over(self):
         held = owner_settings.Settings()
         held.openclaw = True
         with mock.patch.object(owner_settings, 'of', return_value=held), \
                 mock.patch.object(owner_settings.Settings, 'keeps', lambda settings, names: [] if settings.openclaw else ['browser.ssrfPolicy.mode']):
             self.one('browser.ssrfPolicy.mode')
+        with mock.patch.object(owner_settings, 'of', return_value=held), mock.patch.object(owner_settings.Settings, 'keeps', lambda settings, names: ['gateway.tls']):
+            self.assertEqual(openclaw_switch.needs(self.config), [])  # only how a Gateway is reached that is gone then
+            self.assertIn('gateway.tls', ' '.join(openclaw_switch.needs(self.config, lean=True)))
 
     def test_their_own_jobs_but_not_the_ones_of_a_plugin_or_switched_off(self):
         self.jobs(('a', '[managed-by=memory]', 1), ('b', '', 0))
@@ -151,6 +160,19 @@ class Needs(Here):
         Path(self.config['openclaw_state']).unlink()
         self.jobs(('a', 'every morning', 1), ('b', '', 1))
         self.one('jobs of your own: A job.')
+
+    def test_a_browser_we_can_start_ourselves(self):
+        self.settings['browser'] = {}
+        self.write_settings()
+        with mock.patch.object(browser_start, 'can', return_value=True):
+            self.assertEqual(openclaw_switch.needs(self.config), [])
+            self.assertIn('starts the browser', ' '.join(openclaw_switch.needs(self.config, lean=True)))  # that Gateway could start it too
+            self.assertIn('hangs', ' '.join(openclaw_switch.less(self.config)))  # and nobody starts one that hangs again
+            self.config['accounts'] = [{'id': 'l', 'service': 'linkedin', 'browser_profile': 'second'}]
+            self.one('LinkedIn is read in')  # a profile of its own, which only OpenClaw starts
+        with mock.patch.object(browser_start, 'can', return_value=False):
+            self.config['accounts'] = []
+            self.one('starts the browser')
 
     def test_what_cannot_be_read_counts(self):
         path = Path(self.config['openclaw_state'])
@@ -171,6 +193,7 @@ class Needs(Here):
         self.config['accounts'] = [{'service': 'android', 'transport': 'app'}, {'service': 'linkedin'}]
         self.assertEqual(openclaw_switch.needs(self.config), [])  # the browser has an address of its own here
         self.settings['browser'] = {}
+        self.can = self.enterContext(mock.patch.object(browser_start, 'can', return_value=False))  # no Chrome that we could start
         self.write_settings()
         self.one('that LinkedIn is read in')
         self.config['accounts'] = []
@@ -199,6 +222,12 @@ class Needs(Here):
         self.assertNotIn('ChatGPT', ' '.join(few))
         for words in ('ChatGPT plan is used', 'family members', 'voice notes', 'connector', 'Skills page'):
             self.assertIn(words, many)
+
+    def test_lean_does_less_in_all_the_same_but_the_plans_usage(self):
+        with mock.patch.object(chatgpt_plan, 'takes', return_value=True):
+            off, lean = openclaw_switch.less(self.config), openclaw_switch.less(self.config, lean=True)
+        self.assertEqual([words for words in off if words not in lean], ['How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'])
+        self.assertEqual([words for words in lean if words not in off], [])
 
     def test_a_search_for_a_meeting_asks_no_openclaw(self):
         self.assertFalse(signin_search.provider_set_up({**self.config, 'openclaw_off': True}, run=None))
@@ -284,6 +313,13 @@ class Switch(Here):
         self.back()
         self.assertEqual([r for r in self.ran if r[0] != 'app'], [('stop', UNIT), ('start', UNIT)])
 
+    def test_from_lean_to_off_says_only_what_is_new(self):
+        self.enterContext(mock.patch.object(chatgpt_plan, 'takes', return_value=True))
+        self.assertNotIn('plan is used', ' '.join(self.refused(self.lean, '--yes', agreed=False)))
+        self.lean()
+        self.assertEqual(self.refused(self.off, 'plan is used', agreed=False)[1:],
+                         ['How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'])
+
     def test_refused_while_needed_changes_nothing(self):
         self.assertEqual(self.refused(self.off, 'Something', check=lambda config: ['Something needs it.']), ['Something needs it.'])
         self.units.return_value = [UNIT, 'openclaw-gateway-two.service']
@@ -342,6 +378,30 @@ class Switch(Here):
                 mock.patch.object(openclaw_switch.service, 'start', lambda run: self.ran.append('start')):
             self.back()
         self.assertEqual(self.ran, ['stop', ('enable', UNIT), ('start', UNIT), 'start', ('app', None)])
+
+    def own_browser(self):
+        """A computer of the owner's own, where OpenClaw starts the browser."""
+        self.settings['browser'] = {}
+        self.write_settings()
+        self.enterContext(mock.patch.object(browser_start, 'can', return_value=True))
+        self.enterContext(mock.patch.object(openclaw_switch.service, 'stop', lambda run: self.ran.append('stop')))
+        self.enterContext(mock.patch.object(openclaw_switch.service, 'start', lambda run: self.ran.append('start')))
+
+    def test_our_browser_closes_before_the_gateway_starts(self):
+        self.own_browser()
+        self.off()
+        self.ran.clear()
+        with mock.patch.object(browser_start, 'let_go', side_effect=lambda where: self.ran.append('closed') or True):
+            self.back()
+        self.assertEqual(self.ran, ['stop', 'closed', ('enable', UNIT), ('start', UNIT), 'start', ('app', None)])
+
+    def test_a_browser_that_does_not_close_keeps_openclaw_off(self):
+        self.own_browser()
+        self.off()
+        self.ran.clear()
+        with mock.patch.object(browser_start, 'let_go', return_value=False):
+            self.refused(self.back, 'didn’t close')
+        self.assertEqual((self.ran, self.flag(), self.gateway), (['stop', 'start'], True, 'inactive'))
 
     def openclaw(self):
         return Path(self.config['openclaw_config'])
@@ -532,6 +592,21 @@ class WhileOff(Here):
         self.assertIn('OpenClaw is off', str(checks))
         self.assertEqual([a for a in asked if 'plugins' in a], [])
 
+
+    def test_a_browser_setting_added_while_off_ends_the_run_with_its_reason(self):
+        ours = runner.Runner(SimpleNamespace(config=self.config, store=self.store()), engine=object())
+        start = {'action': 'start', 'job_id': 'j1', 'provider': 'included', 'model': 'gpt-6-luna', 'kind': 'preparation'}
+        with mock.patch('shutil.which', return_value='/x/openclaw'), \
+                mock.patch.object(openclaw_switch.openclaw_gateway, 'running', return_value=False):
+            self.assertTrue(ours.takes(start))
+            self.settings['browser']['ssrfPolicy'] = {'hostnameAllowlist': ['example.com']}
+            self.write_settings()
+            self.assertFalse(ours.takes(start))
+            found = preparation.PreparationApp.without_openclaw(None, ours, start)
+        self.assertEqual((found['status'], found['error']), ('error', 'engine_cannot'))
+
+    def store(self):
+        return SimpleNamespace(connect=lambda: contextlib.closing(sqlite3.connect(self.config['database'])))
 
     def test_the_next_run_after_a_failed_one_is_ours_too(self):
         app = SimpleNamespace(config=self.config, store=None)

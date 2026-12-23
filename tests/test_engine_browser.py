@@ -914,6 +914,7 @@ class Start(unittest.TestCase):
         self.folder = self.home / 'browser/openclaw/user-data'
         self.folder.mkdir(parents=True)
         self.place = browser_start.Place('http://127.0.0.1:9', self.folder, chrome='/bin/false')
+        self.service = self.enterContext(mock.patch.object(browser_start.agent_jobs, 'can_detach', return_value=False))
 
     def test_the_same_browser_as_openclaws(self):
         config, folder = {}, mock.patch.dict(os.environ, {'OPENCLAW_STATE_DIR': str(self.home)})
@@ -945,6 +946,70 @@ class Start(unittest.TestCase):
             self.assertRaises(browser_start.Unsure, browser_start.ready, self.place, 'openclaw')
         self.assertEqual(run.call_args[0][0][-1], 'start')
         popen.assert_not_called()
+
+    def test_while_openclaw_is_off_on_purpose_we_start_it(self):
+        off, place = {'openclaw_off': True}, browser_start.Place('http://127.0.0.1:9', self.folder, chrome='/bin/false')
+        with mock.patch.object(browser_start.openclaw_cli, 'run') as run, mock.patch.object(browser_start.subprocess, 'Popen') as popen, \
+                mock.patch.object(browser_start.shutil, 'which', return_value='/x/openclaw'), mock.patch.object(browser_start, 'wait', return_value=True), \
+                mock.patch.object(browser_start.openclaw_gateway, 'show', lambda run=None, name=None: {'ActiveState': self.gateway}), \
+                mock.patch.object(browser_start.openclaw_gateway, 'accepts', lambda number, timeout=1: self.listens):
+            for self.gateway, self.listens, config in (('active', True, off), ('activating', False, off), ('inactive', True, off), ('inactive', False, {'openclaw_off': 'lean'})):
+                with self.subTest(gateway=self.gateway, listens=self.listens, config=config):
+                    self.assertRaises(browser_start.Unsure, browser_start.ready, place, config=config)
+                    self.assertTrue(browser_owner.here(config))
+            self.gateway, self.listens = 'inactive', False
+            self.assertFalse(browser_owner.here(off))
+            self.assertTrue(browser_owner.here({}))  # a Gateway that only isn't there now
+            place.attached = True
+            self.assertRaises(browser_start.Unsure, browser_start.ready, place, config=off)
+            place.attached = False
+            popen.assert_not_called()
+            (self.folder / 'SingletonLock').symlink_to(f'{browser_start.socket.gethostname()}-{os.getpid()}')
+            self.assertRaises(browser_start.Unsure, browser_start.ready, place, config=off)  # somebody has the profile
+            popen.assert_not_called()
+            (self.folder / 'SingletonLock').unlink()
+            self.assertTrue(browser_start.ready(place, config=off))
+            popen.assert_called_once()
+            self.assertFalse(browser_start.ready(place, config={**off, 'browser_cdp_url': 'http://localhost:9'}))  # the dashboard shows this one: it stays open
+            for other in ('http://127.0.0.1:9222', 'http://127.0.0.1:99999'):  # another one, a mistyped one
+                self.assertTrue(browser_start.ready(place, config={**off, 'browser_cdp_url': other}))
+            run.assert_not_called()
+
+    def test_in_a_service_it_gets_a_unit_of_its_own(self):
+        self.service.return_value = True
+        with mock.patch.object(browser_start.subprocess, 'run', return_value=SimpleNamespace(returncode=0)) as run, mock.patch.object(browser_start.subprocess, 'Popen') as popen, \
+                mock.patch.dict(os.environ, {'DISPLAY': ':9', 'SOME_API_KEY': 'made-up'}):
+            browser_start.begin(['/x/chrome', '--a'])
+            line = run.call_args[0][0]
+            self.assertEqual((line[0], line[-3:]), ('systemd-run', ['--', '/x/chrome', '--a']))
+            self.assertIn('--setenv=DISPLAY=:9', line)  # a name alone: only from systemd 248
+            self.assertFalse([part for part in line if 'BindsTo' in part or 'PrivateTmp' in part or 'KEY' in part])  # it outlives the app, sees the real /tmp
+            run.return_value.returncode = 1
+            self.assertRaises(browser_start.Unsure, browser_start.begin, ['/x/chrome'])
+            popen.assert_not_called()
+
+    def test_openclaw_gets_the_profile_only_once_it_is_free(self):
+        with mock.patch.object(browser_start, 'answers', return_value=True), mock.patch.object(browser_start, 'stop') as stop:
+            self.assertTrue(browser_start.let_go(self.place))
+            stop.assert_called_once()
+            (self.folder / 'SingletonLock').symlink_to(f'{browser_start.socket.gethostname()}-{os.getpid()}')
+            self.assertFalse(browser_start.let_go(self.place, within=0))
+        self.assertTrue((self.folder / 'SingletonLock').is_symlink())
+
+    @unittest.skipUnless(any(map(shutil.which, browser_start.CHROMES[:4])), 'needs Chrome')
+    def test_a_real_chrome_starts_and_lets_go(self):
+        with socket.socket() as free:
+            free.bind(('127.0.0.1', 0))
+            port = free.getsockname()[1]
+        place = browser_start.Place(f'http://127.0.0.1:{port}', self.folder, headless=True)
+        with mock.patch.object(browser_start.openclaw_gateway, 'running', return_value=False):
+            self.assertTrue(browser_start.ready(place, config={'openclaw_off': True}))
+            self.addCleanup(browser_start.stop, place)
+            self.assertFalse(browser_start.ready(place, config={'openclaw_off': True}))  # the next one joins it
+        self.assertTrue(browser_start.held(self.folder))
+        self.assertFalse(browser_start.busy(place))
+        self.assertTrue(browser_start.let_go(place))
+        self.assertFalse(browser_start.answers(place.base))
 
     def test_a_hosted_machines_browser_is_never_started_by_us(self):
         with mock.patch.object(browser_start, 'answers', return_value=False), mock.patch.object(browser_start.subprocess, 'Popen') as popen:
