@@ -76,7 +76,7 @@ Use it in ChatGPT to:
 - Add to-dos and email drafts, and keep someone's page up to date
 - Make something you keep asking for run by itself
 
-Nothing goes out without your OK. Press Send on a to-do's email in ChatGPT, or send it from The Machine. If you turn on "Send when I say so", ChatGPT can also send an email for you, after you've read the whole draft and told it to.
+Nothing goes out without your OK. Press Send on a to-do's email in ChatGPT, or send it from The Machine. If you turn on "Send when I say so", ChatGPT can also send an email for you, after you've read the whole draft and told it to. If you allow it, ChatGPT can also add people to a LinkedIn sequence you approved.
 
 You choose what ChatGPT may see and do: Work, Personal or both, read or read and edit, and for how long. Reading your messages is off until you turn it on. Changes ChatGPT makes are marked as coming from ChatGPT. Change or remove the connection any time in The Machine's Settings, under Apps.
 
