@@ -7,14 +7,14 @@ code: message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: e6a930cff78b7865
+translated: 62cc22a181888392
 ---
 ## Kurz gesagt
 
 - Deine eigene Machine: Eine gehostete Machine läuft nur für dich in der EU-Cloud und wird nie mit anderen geteilt. Oder du führst sie auf deinem eigenen Computer aus.
 - Wir lesen deine Mails nicht: Nachrichten werden verschlüsselt gespeichert und unsere Support-Tools können sie nicht öffnen.
 - Nichts wird ohne dein OK versendet: Die Machine liest und erstellt Entwürfe. Du entscheidest, was verschickt wird. Mehr dazu unter [Ausführen](do-it.md).
-- Deine Daten werden nicht zum Trainieren von KI verwendet: Wir trainieren keine KI-Modelle. Dein Anbieter arbeitet unter deinem Konto und seinen Nutzungsbedingungen. Wenn du **Included AI** auswählst, läuft sie auf Microsoft Azure OpenAI in der EU.
+- Deine Daten werden nicht zum Trainieren von KI verwendet: Wir trainieren keine KI-Modelle. Dein Anbieter arbeitet unter deinem Konto und seinen Nutzungsbedingungen. Wenn du **Included AI** auswählst, läuft sie auf Microsoft Azure OpenAI. Anfragen können auch außerhalb der EU verarbeitet werden.
 - Erkenntnisse für das Team, sofern du sie nicht deaktivierst: Ab und zu werden ein paar allgemeine Tipps geteilt, nichts Persönliches. Vor dem Teilen werden sie überprüft. Mehr dazu unter [Erkenntnisse teilen](share-learnings.md).
 - Fehlerberichte, sofern du sie nicht deaktivierst: Wenn etwas schiefläuft, werden die Art des Fehlers und die Stelle im Code erfasst. Niemals deine Nachrichten, Namen oder Adressen. Mehr dazu unter [Fehlerberichte](error-reports.md).
 - Nutzungszahlen auf einer gehosteten Machine: tägliche Zählungen deiner Aktivitäten, etwa geöffnete Aufgaben oder versendete Mails, niemals deren Inhalt. Außerdem werden erfasst, wann du The Machine zuletzt verwendet und eine Aufgabe zuletzt bearbeitet hast und wie schnell dein Dashboard geöffnet wird. Dabei werden nur Ladezeiten erfasst, auf Handy oder Computer und in App oder Browser.

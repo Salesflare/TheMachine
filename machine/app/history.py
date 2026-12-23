@@ -26,6 +26,7 @@ import time
 
 import abilities
 import attachment_passages
+from machine import peak_work
 from machine.meetings import bookings
 import bounces
 import check_now
@@ -297,6 +298,7 @@ class HistoryApp:
             return 'memory'
         return None
 
+    @peak_work.mark('history')
     def history_step(self, current=None):
         """One small step for the first connection whose history isn't in yet. True when it did one (the next follows
         soon), False when there is nothing to do or a reason to wait."""

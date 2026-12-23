@@ -61,13 +61,16 @@ nav button.active .badge,[data-theme="light"] nav button.active .badge{backgroun
 @media(prefers-reduced-motion:reduce){#settings .flash{animation:none}}
 
 /* A notice (.notice-card, pageNotice(), each Needs you line, offline): one line of text at the top of a page, led by a dot over
-   the to-dos. The dot is part of the words, so it stays on their first line, as far from the edge as from them. What it
-   offers sits on the right when the words keep 16em beside it, else under them, on their left edge. */
+   the to-dos. The dot is part of the words, so it stays on their first line, 9px before them. On a wide screen it hangs in
+   the padding and the words line up with the section heads. A phone's padding is too narrow for that: there the dot
+   lines up with the cards' text, and all the words sit after it. What it offers sits on the right when the
+   words keep 16em beside it, else under them, on their left edge. */
 .notice-card,#needs-you li{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2);padding:10px 12px 10px calc(var(--head-text) - 1px);color:var(--text);font-size:var(--fs-md);line-height:1.45}
 .notice-card{margin-bottom:var(--sp-4);border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-sm)}
 .notice-card>span,#needs-you li>span{flex:1 1 16em;min-width:0;overflow-wrap:anywhere}
-.notice-card .head-link,#needs-you .head-link{flex:none;margin:0;min-height:30px;padding:0 12px;font:inherit;font-size:var(--head-meta);cursor:pointer}
-:is(.limit-banner,.fixed-notice,.offline-bar)>span:first-child::before,#needs-you li>span::before,.stale-note::before{content:"";display:inline-block;width:6px;height:6px;margin:0 calc((var(--head-text) - 7px)/2) 0 calc((var(--head-text) + 5px)/-2);border-radius:50%;background:var(--amber);vertical-align:2px}
+.notice-card .head-link,#needs-you .head-link{flex:none;align-self:center;margin:0;min-height:30px;padding:0 12px;font:inherit;font-size:var(--head-meta);cursor:pointer}
+:is(.limit-banner,.fixed-notice,.offline-bar)>span:first-child::before,#needs-you li>span::before,.stale-note::before{content:"";display:inline-block;width:6px;height:6px;margin:0 9px 0 -15px;border-radius:50%;background:var(--amber);vertical-align:2px}
+@media(max-width:560px){:is(.limit-banner,.fixed-notice,.offline-bar),#needs-you li{padding-left:calc(var(--head-text) + 14px)}}
 /* A command to run: a quiet field with Copy */
 .copy-line{display:flex;align-items:center;box-sizing:border-box;max-width:100%;padding-left:10px;border:1px solid var(--border);border-radius:var(--r-md)}.copy-line code{overflow-x:auto;padding:0;background:none;font-size:var(--head-meta);white-space:nowrap}.copy-line button{flex:none;min-height:30px;margin:0;padding:0 10px;font-size:var(--head-meta)}
 .nobr{white-space:nowrap}

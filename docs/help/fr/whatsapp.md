@@ -5,7 +5,7 @@ summary: Vos discussions WhatsApp sont lues comme sur un appareil associé. Les 
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, whatsapp_images.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: b80a8e4043418b21
+translated: f2f0ede5e9f022d6
 ---
 ## Ce que la Machine lit
 
@@ -37,7 +37,7 @@ La tâche et le message affichent la photo. Touchez-la pour l’agrandir.
 
 Une note vocale est transcrite : le message indique sa durée, **Transcription** et le texte prononcé. Seul le texte est conservé, chiffré comme le message. Le fichier audio est supprimé immédiatement après. La transcription utilise le service de conversion de la parole en texte déjà disponible avec votre connexion d’IA : une clé OpenAI ou une connexion ChatGPT, une clé Google ou une clé Deepgram. Sans aucun de ces services, une note vocale reste indiquée comme « Audio envoyé ».
 
-Avec l’IA incluse, vos notes vocales sont transcrites par Microsoft Azure OpenAI dans l’UE, comme le texte de vos messages. Elles comptent dans votre utilisation mensuelle, jusqu’à un quart de celle-ci.
+Avec l’IA incluse, vos notes vocales sont transcrites par Microsoft Azure OpenAI, comme le texte de vos messages. Elles comptent dans votre utilisation mensuelle, jusqu’à un quart de celle-ci. Les requêtes peuvent aussi être traitées hors de l’UE.
 
 La durée maximale est de 10 minutes et la taille maximale de 3 Mo, avec une limite de 200 par jour. Seules les notes vocales reçues après l’activation sont concernées. Si vous désactivez l’un ou l’autre des deux réglages, les photos et les notes vocales encore en attente sont supprimées, même si vous réactivez le réglage ensuite. Les codes à usage unique présents dans une note vocale sont ignorés.
 

@@ -422,11 +422,13 @@ class Broker:
             return False
 
         def caught_up(doc):
-            entry = doc['credentials'].get(name)
-            if entry:
-                entry['openclaw_behind'] = None
-                entry.pop('waiting_since', None)
-                entry['handed_on'] = entry.get('generation', 0)
+            entry, generation = doc['credentials'].get(name), record.get('generation', 0)
+            newest = (entry or {}).get('generation', 0)
+            if entry and (entry.get('handed_on') or 0) <= generation <= newest:  # else a newer pair went there, or this is from before a move
+                if generation == newest:  # a later refresh's mark stays
+                    entry['openclaw_behind'] = None
+                    entry.pop('waiting_since', None)
+                entry['handed_on'] = generation
                 entry['copy_refresh'] = record['refresh_token']  # what OpenClaw's copy holds now (for the next swap)
                 entry['copy_expires_at'] = record['expires_at']  # and when the access token in it ends
         self._note(caught_up)
