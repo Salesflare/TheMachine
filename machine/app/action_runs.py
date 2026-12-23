@@ -177,6 +177,10 @@ class ActionRunsApp:
     def delivery_worker(self):
         for _ in rounds(self.stop, 10):
             try:
+                self.wear_wake_step()
+            except Exception as error:  # the watch's robot never holds up a notification
+                loop_failed(LOG, 'watch wakeup', error)
+            try:
                 if not self.config.get('delivery_enabled', False):
                     self.store.wake_snoozed()  # Later and scheduled checks also work without notifications.
                     continue
