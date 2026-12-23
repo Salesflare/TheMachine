@@ -1,6 +1,7 @@
 """The owner's Telegram bot without OpenClaw: a stand-in for Telegram's API on this computer, made-up ids, token and to-do."""
 import http.server
 import json
+import sqlite3
 import threading
 import unittest
 from unittest import mock
@@ -8,7 +9,7 @@ from unittest import mock
 import test_ux as ux
 from machine import main as machine_main
 from machine.app import telegram_taps as taps
-from machine.delivery import telegram, telegram_bot as bot
+from machine.delivery import deliver, telegram, telegram_bot as bot
 
 OWNER = '1000001'
 TOKEN = '12345:made-up_token'
@@ -21,6 +22,8 @@ class Direct(unittest.TestCase):
     def setUp(self):
         ux.UX.setUp(self)
         self.calls, self.answers = [], {}
+        self.enterContext(mock.patch.dict(bot._rest, until=0.0))
+        self.gateway = self.enterContext(mock.patch.object(taps.openclaw_gateway, 'running', return_value=False))
         case = self
 
         class Telegram(http.server.BaseHTTPRequestHandler):
@@ -59,8 +62,8 @@ class Direct(unittest.TestCase):
     def sent(self, method):
         return [params for name, params in self.calls if name == method]
 
-    def values(self):
-        rows = self.sent('editMessageReplyMarkup')[-1]['reply_markup']['inline_keyboard']
+    def values(self, method='editMessageReplyMarkup'):
+        rows = self.sent(method)[-1]['reply_markup']['inline_keyboard']
         return [bot.value_of(b['callback_data']) for row in rows for b in row if 'callback_data' in b]
 
     def test_only_with_the_flag_and_openclaw_off_and_a_token_it_can_read(self):
@@ -92,6 +95,7 @@ class Direct(unittest.TestCase):
         self.answers['sendMessage'] = [(429, {'description': 'Too Many Requests'}), (502, {})]
         with self.assertRaises(telegram.DeliveryNotSent):
             telegram.telegram_request(self.app.config, args)
+        bot._rest['until'] = 0
         with self.assertRaises(ValueError) as unclear:
             telegram.telegram_request(self.app.config, args)
         self.assertNotIsInstance(unclear.exception, telegram.DeliveryNotSent)
@@ -117,7 +121,7 @@ class Direct(unittest.TestCase):
     def test_a_tap_decides_once_and_the_buttons_follow(self):
         self.tap(f'assistant:{self.sid}:complete')
         self.assertEqual(self.row()['status'], 'completed')
-        self.assertIn(f'assistant:{self.sid}:undo', self.values())
+        self.assertIn(f'assistant:{self.sid}:undo', self.values('editMessageText'))
         self.tap(f'assistant:{self.sid}:complete')  # Telegram gives it again after a restart
         self.assertEqual(self.row()['status'], 'completed')
         with self.store.connect() as db:
@@ -152,6 +156,60 @@ class Direct(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT choice,feedback FROM decisions WHERE id LIKE 'telegram-reply:%'").fetchall()[0][:], ('other', 'Make it shorter'))
 
+    def test_a_rest_telegram_asks_for_holds_for_every_call(self):
+        self.answers['editMessageText'] = [(429, {'description': 'Too Many Requests', 'parameters': {'retry_after': 40}})]
+        with self.assertRaises(bot.Refused) as refused:
+            bot.call(self.app.config, 'editMessageText', {})
+        self.assertEqual(refused.exception.wait, 40)
+        with self.assertRaises(telegram.DeliveryNotSent):  # so it is queued again, not lost
+            telegram.telegram_request(self.app.config, {'action': 'send', 'message': 'Hello'})
+        self.assertEqual(len(self.calls), 1)
+        self.assertTrue(bot.resting())
+
+    def test_a_send_never_stands_under_words_that_changed(self):
+        value = f'assistant:{self.sid}:confirm_{"a" * 12}'
+        with self.store.connect() as db:
+            db.execute('UPDATE deliveries SET needs_edit=1,previous_message_ids=? WHERE suggestion_id=?', ('["39"]', self.sid))
+        with mock.patch.object(self.store, 'confirm_action') as confirm, mock.patch.object(taps.Tap, 'send') as send:
+            self.tap(value)
+            self.tap(value, message=39)
+        confirm.assert_not_called()
+        send.assert_not_called()
+        self.assertTrue(self.sent('editMessageText')[0]['text'])  # the message itself: its words and buttons in one call
+        self.assertEqual(self.sent('editMessageText')[0]['message_id'], 40)
+        (older,) = self.sent('editMessageReplyMarkup')
+        self.assertEqual((older['message_id'], self.values()), (39, []))  # an earlier copy only opens the to-do
+        self.assertIn('nothing was sent', self.sent('sendMessage')[-1]['text'])
+
+    def test_a_message_that_cannot_be_brought_up_to_date_only_opens_the_to_do(self):
+        self.answers['editMessageText'] = [(400, {'description': 'Bad Request: made up'})]
+        self.tap(f'assistant:{self.sid}:back')
+        self.assertEqual((self.sent('editMessageReplyMarkup')[-1]['message_id'], self.values()), (40, []))
+
+    def test_an_old_button_never_starts_a_closed_to_do(self):
+        self.tap(f'assistant:{self.sid}:dismiss_irrelevant')
+        for number, choice in enumerate(('accept', 'snooze_2h', 'other', 'retry')):
+            self.tap(f'assistant:{self.sid}:{choice}', tap=f'91{number}')
+            self.assertEqual(self.row()['status'], 'rejected', choice)
+        self.tap(f'assistant:{self.sid}:undo', tap='920')
+        self.assertEqual(self.row()['status'], 'pending')
+
+    def test_what_the_owner_forwards_is_not_their_answer(self):
+        said = {'message_id': 60, 'text': 'Pay it today', 'date': 4102444800, 'from': {'id': int(OWNER)}, 'chat': {'id': int(OWNER)},
+                'reply_to_message': {'message_id': 50}, 'forward_origin': {'type': 'user'}}
+        with mock.patch.object(self.app, 'action') as action:
+            taps.handle(self.app, {'message': said})
+        action.assert_not_called()
+        self.assertIn('dashboard', self.sent('sendMessage')[-1]['text'])
+
+    def test_a_send_without_an_answer_is_never_sent_again(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE deliveries SET status='uncertain',error=?,updated_at='2026-01-01T00:00:00+00:00' WHERE suggestion_id=?", (deliver.UNKNOWN_DIRECT, self.sid))
+        with mock.patch.object(deliver, 'cached_card_ids', return_value=[]):
+            deliver.reconcile_uncertain(self.store, self.app.config)
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM deliveries').fetchone()[0], 'uncertain')
+
     def test_confirm_goes_out_only_for_a_draft_the_message_shows_whole(self):
         draft = {'kind': 'email', 'revision': 'a' * 12, 'label': 'Send', 'body': 'Friday works.', 'to': ['sam@example.com'], 'subject': 'Friday'}
         item = {'id': self.sid, 'status': 'prepared', 'title': 'Reply', 'body': 'A draft.', 'next_actions': [draft]}
@@ -170,6 +228,43 @@ class Direct(unittest.TestCase):
             self.tap(f'assistant:{self.sid}:confirm_{"a" * 12}')
         confirm.assert_not_called()
         self.assertIn('nothing was sent', self.sent('sendMessage')[-1]['text'])
+
+    def read(self, updates, handle, waits=lambda seconds: None):
+        """The reader on those updates, with made-up time."""
+        self.answers['getUpdates'] = [(200, {'result': updates}), (200, {'result': []})]
+        rounds = []
+
+        class Stop:
+            def wait(self, seconds):
+                rounds.append(seconds)
+                waits(seconds)
+                return len(rounds) > 12 or len(case.sent('getUpdates')) > 1
+        case, self.app.stop = self, Stop()
+        with mock.patch.object(taps, 'handle', handle), self.assertLogs('personal-assistant') as said:
+            taps.LOG.info('reading')
+            taps.listen(self.app)
+        return said.output
+
+    def test_a_reply_that_cannot_be_saved_is_tried_again_and_then_said(self):
+        reply = {'update_id': 5, 'message': {'message_id': 60, 'text': 'Yes', 'from': {'id': int(OWNER)}, 'chat': {'id': int(OWNER)}}}
+        tried = []
+
+        def busy(app, update, times):
+            tried.append(1)
+            if len(tried) <= times:
+                raise sqlite3.OperationalError('database is locked')
+        self.read([reply], lambda app, update: busy(app, update, 2))
+        self.assertEqual((len(tried), self.sent('sendMessage')), (3, []))
+        tried.clear()
+        self.calls.clear()
+        self.read([reply], lambda app, update: busy(app, update, 99))
+        self.assertEqual(len(tried), 4)
+        self.assertIn('not saved', self.sent('sendMessage')[0]['text'])
+
+    def test_openclaw_is_the_reader_while_its_gateway_runs(self):
+        self.gateway.side_effect = [True, True, False, False]
+        self.read([], lambda app, update: None, lambda seconds: self.assertEqual(self.sent('getUpdates')[:self.gateway.call_count < 3], []))
+        self.assertTrue(self.sent('getUpdates'))
 
     def test_the_reader_goes_on_after_an_update_that_failed(self):
         self.answers['getUpdates'] = [(200, {'result': [{'update_id': 5}, {'update_id': 6}]}), (200, {'result': []})]

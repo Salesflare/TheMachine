@@ -6,6 +6,7 @@ import html
 import json
 import re
 import socket
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -13,6 +14,9 @@ from pathlib import Path
 from machine.model_usage import telegram_account, telegram_on
 
 API = 'https://api.telegram.org'
+QUICK = 8     # seconds for an edit, or the answer to a tap
+SILENT = 20   # and how long nothing is asked after Telegram didn't answer
+_rest = {'until': 0.0}
 LIMIT = 4096  # characters of a message, as shown
 _MARKS = re.compile(r'''
     ^(?P<fence>`{3,})[^\n`]*\n(?P<block>.*?)\n(?P=fence)[ ]*$
@@ -27,9 +31,9 @@ _MARKS = re.compile(r'''
 class Refused(Exception):
     """Telegram took the call and said no. code: its number (400, 401, 403, 409, 429)."""
 
-    def __init__(self, code, why):
+    def __init__(self, code, why, wait=0):
         super().__init__(f'telegram {code}: {why}')
-        self.code, self.why = code, why
+        self.code, self.why, self.wait = code, why, wait
 
 
 class NotReached(OSError):
@@ -60,23 +64,38 @@ def direct(config):
     return config.get('telegram_direct') is True and config.get('openclaw_off') is True and telegram_on(config) and bool(token(config))
 
 
-def call(config, method, params, timeout=30):
-    """Telegram's answer to one call. Raises NotReached, Refused, or another OSError when it may have gone through."""
+def resting():
+    return _rest['until'] > time.monotonic()
+
+
+def call(config, method, params, timeout=None):
+    """Telegram's answer to one call. Raises NotReached, Refused, or another OSError when it may have gone through. While Telegram
+    asked for a rest, or right after it didn't answer, nothing is asked: Refused at once, so nothing else waits for it."""
+    if (left := _rest['until'] - time.monotonic()) > 0:
+        raise Refused(429, 'resting', left)
+    timeout = timeout or (30 if method == 'sendMessage' else QUICK)
     request = urllib.request.Request(f'{API}/bot{token(config)}/{method}', data=json.dumps(params).encode(), headers={'Content-Type': 'application/json'})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.loads(response.read())['result']
     except urllib.error.HTTPError as error:
         try:
-            why = str(json.loads(error.read()).get('description') or '')
-        except (OSError, ValueError, AttributeError):
-            why = ''
+            said = json.loads(error.read())
+            why, wait = str(said.get('description') or ''), float((said.get('parameters') or {}).get('retry_after') or 0)
+        except (OSError, ValueError, AttributeError, TypeError):
+            why, wait = '', 0
+        if error.code == 429:
+            _rest['until'] = time.monotonic() + (wait or SILENT)
         if error.code >= 500:
             raise OSError(f'telegram {error.code}') from None
-        raise Refused(error.code, why) from None
+        raise Refused(error.code, why, wait) from None
     except urllib.error.URLError as error:  # never with the address, which has the token in it
+        _rest['until'] = time.monotonic() + SILENT
         kind = NotReached if isinstance(error.reason, (socket.gaierror, ConnectionRefusedError)) else OSError
         raise kind(type(error.reason).__name__) from None
+    except TimeoutError as error:
+        _rest['until'] = time.monotonic() + SILENT
+        raise OSError(type(error).__name__) from None
 
 
 def as_html(text):

@@ -3,13 +3,14 @@ what the OpenClaw plugin's Telegram handler does (openclaw-plugin/index.ts), thr
 owner's private chat with the bot counts; everything else is left unanswered."""
 import json
 import re
+import sqlite3
 
 import i18n
-from machine.cards import card_draft, controls, snooze_choices
+from machine.cards import card_draft, snooze_choices
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
-from machine.delivery import telegram_bot as bot
-from machine import todo_states
+from machine.delivery import deliver, telegram_bot as bot
+from machine import openclaw_gateway, todo_states
 import next_actions
 
 WAIT = 50  # seconds Telegram holds a question for news
@@ -20,19 +21,28 @@ SEPARATE = ((re.compile(r'assistant:fleet:(q_[a-f0-9]{16}):(once|always|decline|
             (re.compile(r'assistant:recap:(r_[a-f0-9]{12}):(filter|keep|undo|drop|now)'), 'recap_decide'))
 CARD = re.compile(r'assistant:([a-f0-9]{16}):(accept|reject|snooze|other|complete|undo|unmerge|retry|back|snooze_(?:2h|tomorrow|3d|1w)'
                   r'|dismiss_(?:irrelevant|handled|wrong|other|none)|(?:send|confirm|next)_[a-f0-9]{12}|confirm_[a-f0-9]{12}_[0-5])')
+CHANGED = 'That draft changed or is no longer ready, so nothing was sent. Check the updated to-do.'
+BUSY = (1, 3, 10)  # seconds before a tap or reply that couldn't be saved is tried again
 UNKNOWN = 'That button did nothing: it is not one this Machine knows. Please use the dashboard.'
 
 
 def listen(app):
-    """The bot's one reader, until the app stops."""
-    after, pause = None, 0
+    """The bot's one reader, until the app stops. While OpenClaw's Gateway runs here (it is being turned off, or brought back) that is
+    the reader, and this one waits."""
+    after, pause, owed = None, 0, []
     while not app.stop.wait(pause):
+        if openclaw_gateway.running(app.config):
+            pause = 15
+            continue
         try:
+            while owed:
+                write(app, owed[0])
+                owed.pop(0)
             news = bot.call(app.config, 'getUpdates', {'timeout': WAIT, 'allowed_updates': ['message', 'callback_query'], **({'offset': after} if after else {})},
                             timeout=WAIT + 15)
             pause = 0
         except bot.Refused as refused:  # 409: something else reads this bot; 401: its token is over
-            pause = 60 if refused.code in (409, 429) else 600
+            pause = max(1, refused.wait or 60) if refused.code == 429 else 60 if refused.code == 409 else 600
             LOG.warning('telegram reading refused code=%s', refused.code)
             continue
         except (OSError, ValueError, KeyError) as error:
@@ -42,17 +52,37 @@ def listen(app):
         for update in news:
             after = update['update_id'] + 1  # each once: a tap that failed says so, and the owner taps again
             try:
-                handle(app, update)
+                saved(app, update)
             except Exception as error:  # noqa: BLE001 - one update never ends the reader
                 LOG.error('telegram update error=%s', type(error).__name__)
+                if ours(app, update):
+                    owed.append(i18n.t('Your Machine did not answer just now, so nothing was done. Tap the button again in a minute.') if update.get('callback_query') else
+                                i18n.t('Your reply was not saved. Please send it again in a minute.'))
 
 
-def handle(app, update):
+def saved(app, update):
+    """handle(), tried again while the database is busy: each tap and reply counts once, by its own id."""
+    for wait in BUSY:
+        try:
+            return handle(app, update)
+        except sqlite3.OperationalError:
+            if app.stop.wait(wait):
+                break
+    return handle(app, update)
+
+
+def ours(app, update):
+    """Whether it is the owner's, in their private chat with the bot."""
     owner = str(app.config.get('telegram_owner') or '')
     tap, message = update.get('callback_query'), update.get('message')
     given = (tap or {}).get('message') or message or {}
     sender = (tap or message or {}).get('from') or {}
-    if not owner or str(sender.get('id')) != owner or str((given.get('chat') or {}).get('id')) != owner:
+    return bool(owner) and str(sender.get('id')) == owner and str((given.get('chat') or {}).get('id')) == owner
+
+
+def handle(app, update):
+    tap, message = update.get('callback_query'), update.get('message')
+    if not ours(app, update):
         return
     if tap:
         Tap(app, tap).answer()
@@ -61,9 +91,10 @@ def handle(app, update):
 
 
 def said(app, message):
-    """A reply to a to-do's question, else a word that chatting happens on the dashboard."""
+    """A reply to a to-do's question, else a word that chatting happens on the dashboard. What the owner forwards is someone else's
+    words, never their answer."""
     reply = message.get('reply_to_message') or {}
-    result = app.action('feedback_reply', {'text': message['text'], 'message_id': str(message['message_id']), 'timestamp': message.get('date'),
+    result = {} if message.get('forward_origin') else app.action('feedback_reply', {'text': message['text'], 'message_id': str(message['message_id']), 'timestamp': message.get('date'),
                                            'reply_to_id': str(reply['message_id']) if reply.get('message_id') else ''})
     if result.get('cancelled'):
         write(app, i18n.t('Canceled.'))
@@ -95,9 +126,6 @@ class Tap:
             return self.card(*found.groups()) if found else self.say(i18n.t(UNKNOWN))
         except bot.Refused as refused:  # the message is gone or too old to change; what was asked is done
             LOG.info('telegram answer refused code=%s', refused.code)
-        except Exception:
-            self.say(i18n.t('Your Machine did not answer just now, so nothing was done. Tap the button again in a minute.'))
-            raise
 
     def say(self, text):
         write(self.app, text)
@@ -110,8 +138,21 @@ class Tap:
             if 'not modified' not in refused.why:
                 raise
 
-    def choices(self, item):
-        return bot.keyboard(controls(item, self.root))['inline_keyboard']
+    def open(self, item_id, text='Open'):
+        return [[{'text': i18n.t(text), 'url': f'{self.root}#chat={item_id}'}]] if self.root else []
+
+    def follow(self, item_id):
+        """The message as the to-do is now, its text and buttons together: a Send never stands under words it doesn't send. An earlier
+        copy keeps its words, so it only opens the to-do."""
+        delivery, item = self.state(item_id)
+        if not item or not delivery:
+            return self.buttons([])
+        if self.message != str(delivery['message_id']):
+            return self.buttons(self.open(item_id))
+        deliver.redraw(self.app.store, self.app.config, item_id)
+        if self.state(item_id)[0]['needs_edit']:  # not shown yet: no button that does anything until it is
+            self.buttons(self.open(item_id))
+        return None
 
     def separate(self, action, item, choice):
         """A Fleet question, a request to the Fleet's owner, a line of the weekly recap: the action takes it only from the message
@@ -147,10 +188,14 @@ class Tap:
             return self.say(i18n.t('This to-do is not the current recorded delivery. Please use the dashboard.'))
         if not item:
             return self.buttons([])
-        opens = lambda text: [[{'text': text, 'url': f'{self.root}#chat={item_id}'}]] if self.root else []
         if notice and item['status'] in todo_states.CLOSED_OR_SNOOZED:
-            return self.buttons(opens(i18n.t('Open')))
+            return self.buttons(self.open(item_id))
+        if item['status'] in todo_states.CLOSED and choice not in ('undo', 'unmerge'):  # an old button never starts a closed to-do again
+            return self.follow(item_id)
         if choice.startswith(('send_', 'confirm_', 'next_')):
+            if self.message != str(delivery['message_id']) or delivery['needs_edit']:  # it may show other words than that draft's
+                self.follow(item_id)
+                return self.say(i18n.t(CHANGED)) if choice.startswith('confirm_') else None
             return self.send(item, *choice.split('_')[:3])
         about = {'suggestion_id': item_id}
         if choice in ('other', 'dismiss_other'):
@@ -166,8 +211,7 @@ class Tap:
                     self.app.action('undo_merge', {**about, 'approval_id': self.source})
                 except ValueError as refused:
                     self.say(str(refused))
-            self.app.action('refresh_card', about)
-            return self.buttons(self.choices(item)) if choice == 'back' else None
+            return self.follow(item_id)
         press = lambda text, value: {'text': i18n.t(text), 'callback_data': bot.mark(f'assistant:{item_id}:{value}')}
         if item['status'] not in todo_states.CLOSED and choice == 'snooze':
             days = [press(label, 'snooze_' + option) for option, label in snooze_choices(self.app.is_work(item.get('account_ids')))]
@@ -184,17 +228,16 @@ class Tap:
                 self.say(str(refused))
         else:
             if notice:
-                return self.buttons(opens(i18n.t('Marked it done' if choice == 'complete' else 'Snoozed it')))
-        now = self.state(item_id)[1]
-        return self.buttons(self.choices(now) if now else [])
+                return self.buttons(self.open(item_id, 'Marked it done' if choice == 'complete' else 'Snoozed it'))
+        return self.follow(item_id)
 
     def send(self, item, step, revision, pick=None):
         """Send or Confirm on a draft the message shows whole goes to the same confirm as the dashboard's; any other draft opens there."""
         about = {'suggestion_id': item['id']}
         draft = next((a for a in next_actions.visible_actions({'kind': 'menu', 'actions': item.get('next_actions') or []}) if a.get('revision') == revision), None)
         if not draft or item['status'] != 'prepared':  # a button on an older version of the to-do
-            self.buttons(self.choices(item))
-            return self.say(i18n.t('That draft changed or is no longer ready, so nothing was sent. Check the updated to-do.')) if step == 'confirm' else None
+            self.follow(item['id'])
+            return self.say(i18n.t(CHANGED)) if step == 'confirm' else None
         shown = card_draft(item)
         if draft['kind'] != 'prepare' and not (step == 'confirm' and shown and shown['full'] and shown['action']['revision'] == revision):
             if not self.root:

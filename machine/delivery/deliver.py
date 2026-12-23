@@ -13,6 +13,7 @@ from machine.cards import card, controls, delivery_time
 from machine.dashboard_link import dashboard_link
 from machine.config import LOG
 from machine.delivery.push import first_result, hold_mail, push_notify, push_reach, push_send, reply_waits, result_lead, shown_as_reminder
+from machine.delivery import telegram_bot
 from machine.delivery.telegram import DeliveryNotSent, telegram
 from machine.text import code_text, encoded
 from machine.store import ahead_hold
@@ -60,6 +61,10 @@ def cached_card_ids(config, suggestion_id, since):
     return found
 
 
+# Sent by us without OpenClaw, and no answer: its cache has nothing of it, so never proof that it didn't arrive. Not sent again
+UNKNOWN_DIRECT = 'direct_outcome_unknown'
+
+
 def reconcile_uncertain(store, config, grace_minutes=30):
     """An unknown send outcome (e.g. Telegram network trouble outlasting the helper's
     timeout) must not silence a card forever. Confirm it from the cached bot message
@@ -68,8 +73,8 @@ def reconcile_uncertain(store, config, grace_minutes=30):
     current = timeutil.clock()
     with store.connect() as db:
         rows = db.execute("SELECT suggestion_id,updated_at,send_kind,message_id,notification_message_id,previous_message_ids "
-                          "FROM deliveries WHERE status='uncertain' AND updated_at<?",
-                          ((current - dt.timedelta(minutes=2)).isoformat(),)).fetchall()
+                          "FROM deliveries WHERE status='uncertain' AND coalesce(error,'')!=? AND updated_at<?",
+                          (UNKNOWN_DIRECT, (current - dt.timedelta(minutes=2)).isoformat(),)).fetchall()
     for row in rows:
         attempted = dt.datetime.fromisoformat(row['updated_at'])
         notice=row['send_kind']=='notice'
@@ -225,6 +230,42 @@ def delivery_disposition(db, row, config, edit_cards):
     return ('notice' if notice else 'card'), None
 
 
+def edit_card(store, config, row):
+    """One to-do's message brought up to date: its text and its buttons together."""
+    try:
+        with store.connect() as db:
+            row.update(store.suggestion_result(row,db))
+        telegram(config,row,'edit',row['message_id'])
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            # Clear only if the card still renders the same: a concurrent change to
+            # preparation status/reason or snooze time must get its own edit.
+            current = db.execute(shown_rows(db, EDIT_ROWS) + ' AND s.id=?', (row['id'],)).fetchone()
+            current=dict(current) if current else None
+            if current:current.update(store.suggestion_result(current,db))
+            same = current and card(current) == card(row) and controls(current) == controls(row) and current['requested_feedback']==row['requested_feedback']
+            # Changed meanwhile, or an edit for a tap went between (redraw): once more
+            db.execute('UPDATE deliveries SET needs_edit=?,edit_failures=0,edit_retry_at=NULL,updated_at=? WHERE suggestion_id=?',
+                       (0 if same else 1, now(), row['id']))
+    except (subprocess.TimeoutExpired,ValueError):
+        # e.g. the owner deleted the message. Back off (1 min doubling to 6 h)
+        # instead of spawning node every 10 seconds forever.
+        failures = row.get('edit_failures', 0) + 1
+        retry = timeutil.clock() + dt.timedelta(minutes=min(2 ** (failures - 1), 360))
+        with store.connect() as db:
+            db.execute('UPDATE deliveries SET edit_failures=?,edit_retry_at=? WHERE suggestion_id=?',
+                       (failures, retry.isoformat(), row['id']))
+
+
+def redraw(store, config, suggestion_id):
+    """edit_card at once, for a tap on that message."""
+    with store.connect() as db:
+        db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (suggestion_id,))
+        row = db.execute(shown_rows(db, EDIT_ROWS) + ' AND s.id=?', (suggestion_id,)).fetchone()
+    if row:
+        edit_card(store, config, dict(row))
+
+
 def deliver_one(store, config, edit_cards=True):
     # One existing OpenClaw bot, never a second getUpdates consumer.
     store.wake_snoozed()
@@ -233,28 +274,9 @@ def deliver_one(store, config, edit_cards=True):
     with store.connect() as db:
         edits = [dict(r) for r in db.execute(shown_rows(db, EDIT_ROWS) + ' AND (d.edit_retry_at IS NULL OR d.edit_retry_at<=?)', (now(),))] if edit_cards else []
     for row in edits:
-        try:
-            with store.connect() as db:
-                row.update(store.suggestion_result(row,db))
-            telegram(config,row,'edit',row['message_id'])
-            with store.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                # Clear only if the card still renders the same: a concurrent change to
-                # preparation status/reason or snooze time must get its own edit.
-                current = db.execute(shown_rows(db, EDIT_ROWS) + ' AND s.id=?', (row['id'],)).fetchone()
-                current=dict(current) if current else None
-                if current:current.update(store.suggestion_result(current,db))
-                if current and card(current) == card(row) and controls(current) == controls(row) and current['requested_feedback']==row['requested_feedback']:
-                    db.execute('UPDATE deliveries SET needs_edit=0,edit_failures=0,edit_retry_at=NULL,updated_at=? WHERE suggestion_id=?',
-                               (now(), row['id']))
-        except (subprocess.TimeoutExpired,ValueError):
-            # e.g. the owner deleted the message. Back off (1 min doubling to 6 h)
-            # instead of spawning node every 10 seconds forever.
-            failures = row.get('edit_failures', 0) + 1
-            retry = timeutil.clock() + dt.timedelta(minutes=min(2 ** (failures - 1), 360))
-            with store.connect() as db:
-                db.execute('UPDATE deliveries SET edit_failures=?,edit_retry_at=? WHERE suggestion_id=?',
-                           (failures, retry.isoformat(), row['id']))
+        if telegram_bot.resting():
+            break  # the bot can't be reached just now: the rest goes with a later round, and the other notifications go on
+        edit_card(store, config, row)
     if not in_hours(timeutil.clock(local_tz())):
         return  # quiet outside the owner's hours (work_hours.start–end)
     with store.connect() as db:
@@ -280,8 +302,8 @@ def deliver_one(store, config, edit_cards=True):
         db.execute('BEGIN IMMEDIATE')
         # A crash/timeout after sending may have delivered. Never blindly resend.
         for sid in interrupted:
-            db.execute("UPDATE deliveries SET status='uncertain',error='interrupted_delivery' " + INTERRUPTED + ' AND suggestion_id=?',
-                       (interrupted_at, sid))
+            db.execute("UPDATE deliveries SET status='uncertain',error=? " + INTERRUPTED + ' AND suggestion_id=?',
+                       (UNKNOWN_DIRECT if telegram_bot.direct(config) else 'interrupted_delivery', interrupted_at, sid))
         if not picked:
             return
         sid = picked[0]
@@ -363,7 +385,7 @@ def deliver_one(store, config, edit_cards=True):
     except DeliveryNotSent as failure:
         status, error = 'queued', str(failure)
     except (subprocess.TimeoutExpired, ValueError):
-        error = 'delivery_outcome_unknown'
+        error = UNKNOWN_DIRECT if telegram_bot.direct(config) else 'delivery_outcome_unknown'
     push = not row['_quiet'] and not row['_calm'] and not row['_pushed']
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
