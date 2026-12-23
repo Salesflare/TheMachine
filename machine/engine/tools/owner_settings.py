@@ -14,8 +14,9 @@ import sqlite3
 from pathlib import Path
 
 from machine import openclaw_gateway
+from machine.credentials import openclaw_side
 from machine.engine import route
-from machine.engine.tools import search, skill_list
+from machine.engine.tools import browser_owner, browser_start, memory, search, skill_list
 
 LAYER = 3
 AGENT, PLUGIN = 'main', 'personal-assistant-bridge'
@@ -45,6 +46,7 @@ class Settings:
         self.search = ''  # who searches the web for this run (search.by)
         self.tool_servers = []  # the names of those that are on, for tools/mcp.py
         self.skills = ''  # the skills OpenClaw offers, for the start of a run that has `read` (tools/skill_list.py)
+        self.fetch = {}  # the limits of web_fetch the owner set: maxRedirects, maxResponseBytes, timeoutSeconds
         self.rules, self.closed, self.unmapped = [], set(), {}  # unmapped: {setting: the tools it is about, None for all}
 
     def off(self, name):
@@ -65,15 +67,19 @@ def of(config, way=None, skills=True):
     """This Machine's, for a run on that model (route.Route; only web_search depends on it). skills: whether the run is offered any; a list of them we can't follow keeps no other run there. Without an openclaw.json nothing was switched off; one that can't be read keeps every run there."""
     out = Settings()
     state = openclaw_gateway.state_dir(config)
-    path = Path((config or {}).get('openclaw_config') or os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() or state / 'openclaw.json').expanduser()
     try:
-        found = json.loads(path.read_text(encoding='utf-8'))
+        found = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))
     except FileNotFoundError:
         found = {}
     except (OSError, ValueError):
         found = None
     try:
         _read(out, found)
+        cant = '' if out.off('browser') else browser_owner.never(config, found)
+        if cant:  # who has control of the browser
+            out.unmapped[cant] = ('browser',)
+        if not memory.reach(config)[0]:  # both, as there
+            out.closed.update(MEMORY)
         out.search = search.by(config, found, {**os.environ, **route.environment(config, found)}, way) if isinstance(found, dict) else ''
         if skills:
             offered = skill_list.of(config, found or {}, state)
@@ -117,6 +123,8 @@ def _read(out, found):
     out.tool_servers = sorted(name for name, server in _part(_part(found, 'mcp'), 'servers').items() if isinstance(server, dict) and server.get('enabled') is not False)
     if _part(found, 'browser').get('enabled') is False:
         out.closed.add('browser')
+    for key in browser_start.unfollowed(_part(found, 'browser').get('ssrfPolicy')):
+        out.unmapped[f'browser.ssrfPolicy.{key}'] = ('browser',)
 
 
 def _part(found, key):
@@ -149,6 +157,12 @@ def _scope(out, name, scope):
     limits = [k for k, v in _part(_part(web, 'search'), 'openaiCodex').items() if k not in ('enabled', 'contextSize', 'userLocation') and v not in (None, [])]
     if limits:  # which sites a search may use, or only what OpenAI has kept
         out.unmapped.update({f'{name}.web.search.openaiCodex limits': ('web_search',)})
+    for key, least in (('maxRedirects', 0), ('maxResponseBytes', 1), ('timeoutSeconds', 1)):
+        most = _part(web, 'fetch').get(key)
+        if isinstance(most, (int, float)) and not isinstance(most, bool) and most >= least:
+            out.fetch[key] = int(most)
+        elif most is not None:
+            out.unmapped[f'{name}.web.fetch.{key}'] = ('web_fetch',)
     for key, value in _part(web, 'fetch').items():
         if key not in FREE_FETCH and value not in (None, False, {}):
             out.unmapped[f'{name}.web.fetch.{key}'] = ('web_fetch',)
@@ -172,21 +186,48 @@ def _one_of(entries):
     return named
 
 
+LISTED = {'pattern': str, 'id': str, 'argPattern': str, 'lastUsedAt': (int, float), 'lastUsedCommand': str, 'lastResolvedPath': str}
+CHOICES = {'security': ('allowlist', 'full', 'deny'), 'ask': ('always', 'off', 'on-miss'), 'askFallback': ('allowlist', 'full', 'deny'), 'autoAllowSkills': (True, False)}
+
+
+def _known_approvals(found):
+    """Whether OpenClaw itself takes this record of approvals: an older one (`agents.default`, `commandText`) it refuses until its
+    Doctor has rewritten it, and then no command runs there (its docs/tools/exec-approvals.md)."""
+    def policy(part):
+        return isinstance(part, dict) and all(part[key] in told for key, told in CHOICES.items() if key in part)
+
+    def entry(e):
+        return (isinstance(e, dict) and 'commandText' not in e and all(isinstance(e[key], kind) for key, kind in LISTED.items() if key in e)
+                and bool(str(e.get('pattern') or '').strip() and e.get('id')) and e.get('source', 'allow-always') == 'allow-always')
+    agents = found.get('agents', {})
+    return (found.get('version') == 1 and policy(found.get('defaults', {})) and isinstance(agents, dict) and 'default' not in agents
+            and all(policy(a) and isinstance(a.get('allowlist', []), list) and all(map(entry, a.get('allowlist', []))) for a in agents.values()))
+
+
 def _approvals(out, path):
-    """Commands that need an approval, or are held to a list, on this computer: kept in OpenClaw's own state."""
+    """Commands that need an approval, or are held to a list, on this computer: kept in OpenClaw's own state. An older file with
+    them that still has to be moved there, and nothing there yet: OpenClaw starts no command then."""
+    moved = path.parent.parent / 'exec-approvals.json'
+    waiting = moved.exists() or moved.is_symlink()
     if not path.exists():
+        if waiting:
+            out.unmapped['exec approvals'] = RUNTIME
         return
     try:
         with contextlib.closing(sqlite3.connect(f'{path.resolve().as_uri()}?mode=ro', uri=True, timeout=1)) as db:
             rows = db.execute('SELECT raw_json FROM exec_approvals_config').fetchall()
+        if waiting and not rows:
+            out.unmapped['exec approvals'] = RUNTIME
         for row in rows:
             found = json.loads(row[0])
             agents = found.get('agents') or {}
+            if not _known_approvals(found):
+                out.unmapped['exec approvals'] = RUNTIME
             for part in (found.get('defaults') or {}, agents.get('*') or {}, agents.get(AGENT) or {}):
                 if part.get('security', 'full') != 'full' or part.get('ask', 'off') != 'off':
                     out.unmapped['exec approvals'] = RUNTIME
     except sqlite3.OperationalError as problem:
-        if 'no such table' not in str(problem):
+        if waiting or 'no such table' not in str(problem):
             out.unmapped['exec approvals'] = RUNTIME
     except (sqlite3.Error, ValueError, AttributeError, TypeError):
         out.unmapped['exec approvals'] = RUNTIME

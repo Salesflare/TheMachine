@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from machine.engine.route import settings
+from machine.routines.core import run_events
 from machine.search import embeddings, recall_index
 
 RESULTS, MOST = 6, 20  # results when none is asked for, as OpenClaw; and at most
@@ -41,6 +42,8 @@ def looks(name, params):
 
 def do(run, name, params):
     workspace = workspace_of(run.config)
+    if name == 'memory_get' and not reach(run.config)[0]:
+        return json.dumps({'path': str(params.get('path') or ''), 'text': '', 'disabled': True}, ensure_ascii=False)
     return json.dumps(found(run, workspace, params) if name == 'memory_search' else part(workspace, params), ensure_ascii=False)
 
 
@@ -74,6 +77,15 @@ def reach(config):
     return first('enabled', True) is not False, 'sessions' in (first('sources', ()) or ()) and indexed and seen
 
 
+def one_side(run, db):
+    """Whether this is a routine's run that a message started: it reads only that message's side, Work or Personal
+    (RoutinesApp.routine_read_scope), and an earlier conversation doesn't say which side it was."""
+    if getattr(getattr(run, 'kind', None), 'name', '') != 'routine':
+        return False
+    row = db.execute('SELECT events FROM routine_runs WHERE id=?', (run.session,)).fetchone()
+    return row is None or bool(run_events({'events': row[0]}))
+
+
 def found(run, workspace, params):
     query, corpus = params.get('query'), params.get('corpus') or 'all'
     if not isinstance(query, str) or not query.strip():
@@ -86,6 +98,8 @@ def found(run, workspace, params):
     limit, settings = whole(params.get('maxResults'), RESULTS, MOST), embeddings.settings(run.config)
     vector = recall_index.question(settings, query)
     with run.connect() as db:
+        conversations = conversations and not one_side(run, db)
+
         def of(*sources):
             return recall_index.search(db, workspace, query, sources, limit, vector, settings)
         notes = of('file') if corpus in ('memory', 'all') else []

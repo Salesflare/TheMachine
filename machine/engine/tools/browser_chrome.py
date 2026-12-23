@@ -25,6 +25,9 @@ SETTLE = 2.5      # for a page to come to rest after an action; one that never d
 LOAD = 10         # for a new page to be there
 STILL = 0.15      # nothing changed for this long: at rest
 FRAMES = 8        # iframes read in one page
+LET_GO = {'mousePressed': 'mouseReleased', 'keyDown': 'keyUp', 'rawKeyDown': 'keyUp'}
+INSIDE = {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True, 'filter': [{'type': 'iframe'}]}  # a frame in a process of its own waits for us
+DOCUMENTS = {'patterns': [{'urlPattern': '*', 'resourceType': 'Document', 'requestStage': 'Request'}]}
 
 KEYS = {'enter': ('Enter', 13, '\r'), 'tab': ('Tab', 9, ''), 'escape': ('Escape', 27, ''), 'backspace': ('Backspace', 8, ''), 'delete': ('Delete', 46, ''),
         'space': (' ', 32, ' '), 'arrowup': ('ArrowUp', 38, ''), 'arrowdown': ('ArrowDown', 40, ''), 'arrowleft': ('ArrowLeft', 37, ''),
@@ -56,22 +59,31 @@ class Tab:
         self.unseen = None  # a click whose arrival wasn't seen
         self.shown = -1     # the page (loads) that `lines` are of
         self.acted = False  # something was clicked or typed here
+        self.worked = False  # the last step was work, so a tab it opened is too
+        self.controls = {}  # {number: what the page's script says of a control}, of its last reading
+        self.secret = {}    # {number: whether what is typed there may be a password or a code}, of this page
+        self.went = None    # the first page asked for since the last click: (method, address)
+        self.denied = None  # why the page it was led to is not opened
 
 
 class Chrome:
-    """stopped: asked before and during every wait; true ends the call at once."""
+    """stopped: asked right before everything that is sent and during every wait; true ends the call at once. free: raises when a click
+    or a key may not go out now, asked right before each. refused: why an address isn't opened, or None: asked
+    for every page and frame before its request goes out, redirects too, as OpenClaw does."""
 
-    def __init__(self, base, stopped=lambda: False, wide=(1280, 900)):
+    def __init__(self, base, stopped=lambda: False, wide=(1280, 900), refused=lambda url: None, free=lambda: None):
         info = browser_cdp._http(base, '/json/version', timeout=20)
         path = urllib.parse.urlsplit(str(info.get('webSocketDebuggerUrl') or '')).path if isinstance(info, dict) else ''
         if '/devtools/browser' not in path:
             raise Trouble('the browser gave no DevTools address')
         self.socket = browser_cdp._Socket(base, path.rpartition('/devtools/browser')[2].lstrip('/'), 20, 'browser')
         self.socket.sock.settimeout(None)
-        self.stopped, self.wide = stopped, wide
+        self.stopped, self.wide, self.refused, self.free = stopped, wide, refused, free
         self.ids, self.names, self.sending, self.heard = itertools.count(1), itertools.count(1), threading.Lock(), threading.Condition()
+        self.waits = {}  # {command: session}: a frame that waits until its requests are held
         self.answers, self.asked, self.tabs, self.sessions, self.over, self.next = {}, set(), {}, {}, False, 1
-        threading.Thread(target=self._read, name='engine-browser', daemon=True).start()
+        self.reader = threading.Thread(target=self._read, name='engine-browser', daemon=True)
+        self.reader.start()
 
     # --- the connection
 
@@ -81,6 +93,9 @@ class Chrome:
                 said = json.loads(self.socket.receive())
                 with self.heard:
                     if 'id' in said:
+                        child = self.waits.pop(said['id'], None)
+                        if child and 'error' not in said:  # its requests are held from here on: now it may go
+                            self.send('Runtime.runIfWaitingForDebugger', session=child)
                         if said['id'] in self.asked:
                             self.answers[said['id']] = said
                     else:
@@ -106,8 +121,16 @@ class Chrome:
                 tab.loads += 1
                 tab.asked.clear()
         elif method == 'Page.downloadWillBegin':
-            tab.downloads.append({'name': str(params.get('suggestedFilename') or 'a file')[:200], 'at': time.time()})
+            tab.downloads.append({'name': str(params.get('suggestedFilename') or 'a file')[:200], 'at': time.time(), 'guid': str(params.get('guid')), 'state': None, 'size': None})
+        elif method == 'Page.downloadProgress':
+            for item in tab.downloads:
+                if item['guid'] == params.get('guid'):
+                    item.update(state=params.get('state'), size=params.get('receivedBytes'))
+        elif method == 'Fetch.requestPaused':  # not here: it can take a look at the network's names
+            threading.Thread(target=self._asks, args=(tab, session, params), name='engine-browser-asks', daemon=True).start()
         elif method == 'Network.requestWillBeSent':
+            if params.get('type') == 'Document' and params.get('frameId') == tab.main and tab.went is None:
+                tab.went = (params['request'].get('method'), params['request'].get('url'))
             if params.get('type') in ('XHR', 'Fetch', 'Document'):
                 tab.asked.add(params.get('requestId'))
         elif method in ('Network.loadingFinished', 'Network.loadingFailed'):
@@ -118,7 +141,10 @@ class Chrome:
                 tab.children[info['targetId']] = (child, session)
                 self.sessions[child] = tab
                 self.send('Page.enable', session=child)
-                self.send('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': False, 'flatten': True, 'filter': [{'type': 'iframe'}]}, child)
+                self.send('Target.setAutoAttach', INSIDE, child)
+                held = next(self.ids)
+                self.waits[held] = child
+                self.send('Fetch.enable', DOCUMENTS, child, held)
         elif method == 'Target.detachedFromTarget':
             self.sessions.pop(params.get('sessionId'), None)
             tab.children = {k: v for k, v in tab.children.items() if v[0] != params.get('sessionId')}
@@ -126,19 +152,43 @@ class Chrome:
             tab.dialog = None
             tab.loads += 1
 
-    def send(self, method, params=None, session=None, ident=None):
+    def _asks(self, tab, session, params):
+        url = str((params.get('request') or {}).get('url') or '')
+        try:
+            why = self.refused(url) if re.match('https?:', url, re.I) else None
+        except Exception:  # noqa: BLE001 - not known is no
+            why = 'It could not be checked.'
+        if why and params.get('frameId') == tab.main:
+            tab.denied = why
+        self.send(*(('Fetch.failRequest', {'requestId': params['requestId'], 'errorReason': 'Aborted'}) if why else ('Fetch.continueRequest', {'requestId': params['requestId']})), session)
+
+    def send(self, method, params=None, session=None, ident=None, asks=False):
+        """asks: not once the run is over (over() itself may: it cleans up)."""
         ident = ident or next(self.ids)
         with self.sending:
+            if asks and self.stopped():
+                raise Trouble('This run is over.')
             try:
                 self.socket.send(json.dumps({'id': ident, 'method': method, 'params': params or {}, **({'sessionId': session} if session else {})}))
             except OSError:
                 self.over = True
 
+    @staticmethod
+    def _beside(params):
+        """A mouse button let go beside the page: as a person does who thinks better of it, so the press before it makes no click or drop."""
+        return {**params, 'x': -1, 'y': -1} if params['type'] == 'mouseReleased' else params
+
     def call(self, method, params=None, session=None, timeout=ANSWER):
         ident, until, tab = next(self.ids), time.monotonic() + timeout, self.sessions.get(session)
+        kind = (params or {}).get('type') if method.startswith('Input.') else None
+        lets_go = kind in LET_GO.values()  # what was pressed is let go, whatever happened since
+        if method.startswith('Input.') and not lets_go:
+            self.free()
         self.asked.add(ident)
+        sent = False
         try:
-            self.send(method, params, session, ident)
+            self.send(method, self._beside(params) if lets_go and self.stopped() else params, session, ident, asks=not lets_go)
+            sent = True
             with self.heard:
                 while ident not in self.answers:
                     if self.over:
@@ -151,6 +201,10 @@ class Chrome:
                         raise Trouble('The page did not answer in time.')
                     self.heard.wait(0.1)
                 said = self.answers.pop(ident)
+        except Trouble as problem:
+            if sent and kind in LET_GO and not isinstance(problem, DialogOpen):
+                self.send(method, self._beside({k: v for k, v in params.items() if k not in ('text', 'commands')} | {'type': LET_GO[kind]}), session)
+            raise
         finally:
             self.asked.discard(ident)
         if 'error' in said:
@@ -169,6 +223,14 @@ class Chrome:
         self.over = True
         self.socket.close()
 
+    def let_go(self, tab):
+        """A tab that stays for the owner: no request of it waits for us any more."""
+        for session in (tab.session, *(s for s, _ in list(tab.children.values()))):
+            try:
+                self.call('Fetch.disable', session=session, timeout=3)
+            except Trouble:
+                pass
+
     # --- tabs
 
     def attach(self, target, name=None):
@@ -181,7 +243,8 @@ class Chrome:
             self.sessions[session] = tab
         self.tabs[tab.name] = tab
         for method, params in (('Page.enable', {}), ('Network.enable', {'maxTotalBufferSize': 0, 'maxResourceBufferSize': 0}),
-                               ('Target.setAutoAttach', {'autoAttach': True, 'waitForDebuggerOnStart': False, 'flatten': True, 'filter': [{'type': 'iframe'}]}),
+                               ('Fetch.enable', DOCUMENTS),
+                               ('Target.setAutoAttach', INSIDE),
                                ('Emulation.setFocusEmulationEnabled', {'enabled': True})):  # a tab behind another draws and scrolls as one in front
             try:
                 self.call(method, params, session)
@@ -200,11 +263,18 @@ class Chrome:
         return tab
 
     def go(self, tab, url):
-        before = tab.loads
+        before, tab.denied = tab.loads, None
         answer = self.call('Page.navigate', {'url': url}, tab.session, timeout=30)
+        self.led(tab)
         if answer.get('errorText') and answer['errorText'] != 'net::ERR_ABORTED':  # aborted: it became a download
             raise Trouble(f"The page did not open: {answer['errorText']}.")
         self.settle(tab, before if answer.get('loaderId') else None)
+
+    def led(self, tab):
+        """Raises when the page was led to an address that isn't opened: nothing went out to it, and the page is still the one before."""
+        why, tab.denied = tab.denied, None
+        if why:
+            raise Trouble('The site led to an address that is not opened. ' + why)
 
     def back(self, tab, step=-1):
         history = self.call('Page.getNavigationHistory', session=tab.session)
@@ -295,16 +365,16 @@ class Chrome:
         if found is None:
             raise Trouble('The page keeps loading anew: it can’t be read now.')
         if tab.refs_of != tab.loads:  # another page: the old references mean nothing here
-            tab.refs, tab.refs_of = {}, tab.loads
+            tab.refs, tab.secret, tab.refs_of = {}, {}, tab.loads
+        tab.controls = {}
         tab.url, tab.title = found['url'], found['title']
         found['lines'] = self._with_frames(tab, frames, frames[0], found, urls, [FRAMES])
         return found
 
     def _with_frames(self, tab, frames, here, found, urls, left):
         self.next = max(self.next, found['next'])
-        for line in found['lines']:
-            for ref in re.findall(r'\[e(\d+) ', line):
-                tab.refs[int(ref)] = here
+        for control in found['controls']:  # by the page's script, never by what a line looks like
+            tab.refs[control['id']], tab.controls[control['id']], tab.secret[control['id']] = here, control, control['secret']
         lines, insides = found['lines'], {}
         for index, at in enumerate(found['frames']):
             if left[0] <= 0:
@@ -420,7 +490,7 @@ class Chrome:
     def click(self, tab, ref, double=False, button='left', modifiers=()):
         """Whether the page's click event was seen on the element; None: none was seen (some menus act on the press already)."""
         x, y, element, frame, session = self.point(tab, ref)
-        loads = tab.loads
+        loads, tab.went = tab.loads, None
         self.run(tab, frame, session, '(e) => machine.arm(e)', element)
         if session != tab.session:  # another process draws this frame, and hears of a scroll a moment later: press once it feels the mouse there
             until, step = time.monotonic() + FIND, 0
@@ -439,6 +509,15 @@ class Chrome:
             raise Trouble(f'The click did not reach e{ref}: the page moved while it was made. Look at the page again.')
         return landed
 
+    def followed(self, tab, ref, to):
+        """Whether the last click, on this link, did nothing but follow it. A page that acts on the click itself keeps the browser from
+        following: that can be anything. Where the page is gone, what was asked for says it."""
+        try:
+            said = self.run(tab, *tab.refs[ref], '() => machine.followed()', timeout=3)
+        except (Trouble, KeyError):
+            said = None
+        return tab.went == ('GET', to) if said is None else said
+
     def mouse(self, tab, x, y, double=False, button='left', modifiers=()):
         held = sum({MODIFIERS.get(str(m).lower(), 0) for m in modifiers})
         self._glide(tab, x, y, held)
@@ -449,7 +528,8 @@ class Chrome:
 
     def _glide(self, tab, x, y, held=0):
         """The mouse moved, without waiting to hear so: a tab behind another answers only after a second. The press comes after it anyway."""
-        self.send('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': x, 'y': y, 'modifiers': held}, tab.session)
+        self.free()
+        self.send('Input.dispatchMouseEvent', {'type': 'mouseMoved', 'x': x, 'y': y, 'modifiers': held}, tab.session, asks=True)
 
     def _mouse(self, tab, kind, x, y, held=0, **more):
         try:
@@ -467,9 +547,13 @@ class Chrome:
         x, y, *_ = self.point(tab, start)
         self._mouse(tab, 'mouseMoved', x, y)
         self._mouse(tab, 'mousePressed', x, y, button='left', clickCount=1)
-        to_x, to_y, *_ = self.point(tab, end, check=False)
-        for part in (0.3, 0.7, 1):
-            self._mouse(tab, 'mouseMoved', x + (to_x - x) * part, y + (to_y - y) * part, button='left', buttons=1)
+        try:
+            to_x, to_y, *_ = self.point(tab, end, check=False)
+            for part in (0.3, 0.7, 1):
+                self._mouse(tab, 'mouseMoved', x + (to_x - x) * part, y + (to_y - y) * part, button='left', buttons=1)
+        except Trouble:
+            self.send('Input.dispatchMouseEvent', self._beside({'type': 'mouseReleased', 'button': 'left', 'clickCount': 1}), tab.session)
+            raise
         self._mouse(tab, 'mouseReleased', to_x, to_y, button='left', clickCount=1)
 
     def write(self, tab, ref, text, slowly=False):
@@ -531,13 +615,13 @@ class Chrome:
         element, _, session = self.element(tab, ref)
         self.call('DOM.scrollIntoViewIfNeeded', {'objectId': element['objectId']}, session)
 
-    def says(self, tab, ref):
-        """An element's line as it is now, or None."""
+    def now(self, tab, ref):
+        """What an element is now: {'kind', 'native': a list of the browser's own, 'checked'}; {} when it is gone."""
         try:
             element, frame, session = self.element(tab, ref)
-            return self.run(tab, frame, session, '(e) => machine.says(e)', element)
+            return self.run(tab, frame, session, '(e) => machine.is(e)', element)
         except Trouble:
-            return None
+            return {}
 
     def has(self, tab, text):
         return any(self._has(tab, frame, session, text) for frame, session in self.frames(tab))

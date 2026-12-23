@@ -368,11 +368,11 @@ class Runner:
         while True:
             said = run.lines.get()
             if said['type'] == 'items':
-                run.kept.add(said['items'])
+                run.kept.add([tools.kept(run, item) for item in said['items']])
                 for item in said['items']:
                     run.outputs.pop(item.get('call'), None)  # kept now
             elif said['type'] == 'fold':
-                run.kept.fold(said['items'])
+                run.kept.fold([tools.kept(run, item) for item in said['items']])
             elif said['type'] == 'asked':
                 run.asked.append(said)
                 with self.app.store.connect() as db:
@@ -423,7 +423,7 @@ class Runner:
         """The engine ended, not the app: what became of each call is known here, so the run can always go on. Returns
         its end when it had ended, None when it is lost."""
         try:
-            run.kept.add([{'type': 'result', 'call': i['id'], 'output': run.outputs.get(i['id'], sessions.NOT_DONE)} for i in run.kept.left()[1]])
+            run.kept.add([tools.kept(run, {'type': 'result', 'call': i['id'], 'output': run.outputs.get(i['id'], sessions.NOT_DONE)}) for i in run.kept.left()[1]])
             ended = self.answered(run, run.kept.left()[3])
             if ended:
                 return {'type': 'done', **ended}

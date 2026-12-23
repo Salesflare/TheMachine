@@ -92,7 +92,7 @@ KINDS = {kind.name: kind for kind in (
     # Find my skills (App.skills_find_start): the app has read the accounts itself, so this only judges its list and needs no browser (skills_find_prompt)
     Kind('skills', 'agent:main:assistant-review-skills-', ('assistant_signals',), PROFILER, ('USER.md',), seconds=900, last=PROFILE_LAST, fold=PROFILE_FOLD, skills=False),
     # The browser, to look only, isn't named yet: what a routine may do with it the gate knows already (policy.RULES)
-    Kind('routine', 'agent:main:assistant-review-routine-', (*READS, 'web_search', 'web_fetch', 'exec', 'process'), ROUTINER, ('USER.md',), seconds=900, rounds=60,
+    Kind('routine', 'agent:main:assistant-review-routine-', (*READS, 'web_search', 'web_fetch', 'exec'), ROUTINER, ('USER.md',), seconds=900, rounds=60,
          last=ROUTINE_LAST, fold=PROFILE_FOLD, ends_with=('routine_result',), skills=False),
     # A question with its whole context in it (once.py): no session, no gate, one call, never folded
     Kind('once', '', (), 'Current model identity: {ref}. If asked what model you are, answer with this value for the current run.', rounds=1, last='', fold=''),

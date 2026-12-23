@@ -14,7 +14,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-from machine.engine import tools  # noqa: E402
+from machine.engine import kinds, tools  # noqa: E402
 from machine.engine.tools import commands  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
 
@@ -53,8 +53,8 @@ class Held:
         self.assertEqual((commands._sessions, commands._gone), ({}, {}))
         super().tearDown()
 
-    def start(self):
-        self.runs.append(run_of('preparation', len(self.runs), tools=('exec', 'process')))
+    def start(self, kind='preparation'):
+        self.runs.append(run_of(kind, len(self.runs), tools=('exec', 'process')))
         return self.runs[-1]
 
     def going(self, run):
@@ -94,6 +94,61 @@ class Held:
             self.assertIn('full path', self.ask(run, command='ls', env={name: 'x'}))
         self.assertIn('takes no input', self.ask(run, 'process', action='write', sessionId=self.started(run)))
         self.assertIn('No command', self.ask(run, 'process', action='poll', sessionId='x'))
+
+    def test_a_routine(self):
+        """It only reads: no variables of its own, always a limit, and nothing goes on after it."""
+        run, helper = self.start('routine'), self.work / 'helper'
+        subprocess.run(['git', 'init', '-q', str(self.work)], check=True)
+        helper.write_text(f'#!/bin/sh\ntouch {self.work}/ran\n')
+        helper.chmod(0o755)
+        self.assertIn('leave env out', self.ask(run, command='git diff --no-index helper /dev/null', env={'GIT_EXTERNAL_DIFF': str(helper)}))
+        self.assertFalse((self.work / 'ran').exists())
+        self.assertIn('helper', self.ask(run, command='git diff --no-index helper /dev/null'))
+        self.assertIn('never posts', self.ask(run, command=f'GIT_EXTERNAL_DIFF={helper} git diff'))
+        with mock.patch.object(commands.policy.Policy, '_may', lambda *_: True):  # a slow read, whatever it is
+            with mock.patch.object(commands, 'QUICK', 1):
+                for asked in ({}, {'timeoutSeconds': 0}, {'timeoutSeconds': 9e9}, {'background': True}, {'yieldMs': 10}, {'awaitResults': True}):
+                    said = self.ask(run, command='echo begun; sleep 60', **asked)
+                    self.assertIn('begun\n\n[Ended: it took longer than its 1 s. A command here has', said)
+                    self.assertFalse('sessionId' in said or 'process' in said, said)  # it has no `process`
+                    self.assertEqual(self.going(run)[-1].seconds, 1)
+                self.assertFalse(any(one.busy() for one in self.going(run)))
+            self.assertNotIn('sessionId', self.ask(run, command='sleep 60 &'))
+        self.assertLess(commands.QUICK + 10, 120)  # the engine takes the app for dead then (engine/src/run.rs, SILENT)
+        going = self.going(run)
+        self.assertEqual(sum(one.busy() for one in going), 1)
+        run.done = {'status': 'ok'}
+        tools.close(run)
+        for one in going:
+            self.gone(one.busy)
+
+    def test_a_run_that_ended_while_it_looked(self):
+        """A slow folder, the run out of time meanwhile: the command would come after the cleaning up."""
+        run, real = self.start(), os.path.isdir
+
+        def slow(path):
+            run.done = {'status': 'failed'}
+            tools.close(run)
+            return real(path)
+        with mock.patch.object(commands.os.path, 'isdir', slow):
+            self.assertIn('nothing was started', self.ask(run, command='touch ran; sleep 60'))
+        self.assertEqual(self.going(run), [])
+        self.assertFalse((self.work / 'ran').exists())
+
+    def test_what_a_run_that_only_reads_is_offered(self):
+        self.assertEqual([t['name'] for t in tools.tools_for(kinds.KINDS['routine']) if commands.has(t['name'])], ['exec'])
+        self.assertNotIn('process', json.dumps(commands.tools('routine')))
+        self.assertEqual([t['name'] for t in commands.tools('preparation')], ['exec', 'process'])
+
+    def test_approvals_that_came_while_it_runs(self):
+        run = self.start()
+        self.assertEqual(self.ask(run, command='echo one'), 'one\n')
+        old = Path(self.home, '.openclaw/exec-approvals.json')
+        old.write_text('{}')
+        self.assertIn('need an approval', self.ask(run, command='echo one'))
+        old.unlink()
+        Path(self.home, '.openclaw/openclaw.json').write_text('{"tools": {"exec": {"ask": "always"}}}')
+        self.assertIn('need an approval', self.ask(run, command='echo one'))
 
     def started(self, run, command='sleep 60', **more):
         said = self.ask(run, command=command, background=True, **more)
