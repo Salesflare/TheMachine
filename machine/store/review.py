@@ -480,6 +480,17 @@ def not_in_batch(ids, items):
     return f": leave out {', '.join(wrong[:40])}, and finish again with the rest" if wrong else ': give them as numbers'
 
 
+def of_batch(ids, items, what):
+    """These ids without the ones from outside the batch: earlier messages the review read along the way. It used to be refused
+    and told to leave them out, which it did to the letter, for one more call with the whole conversation. Still refused: ids
+    given as text, which would drop messages it did judge."""
+    batch = {i['id'] for i in items}
+    kept = set(ids) & batch
+    if {str(i) for i in set(ids) - batch} & {str(i) for i in batch}:
+        raise OwnerError(f'{what} IDs must belong to this batch: give them as numbers')
+    return kept
+
+
 SERVICE_RUN_ID = re.compile(r'[a-f0-9]{32}')
 
 
@@ -1739,8 +1750,9 @@ class ReviewStore:
             items = json.loads(row['items'])
             private = {r['id'] for r in private_evidence(db, [item['id'] for item in items])}
             reviewed = set(reviewed_ids) if reviewed_ids is not None else {i['id'] for i in items}
-            if not reviewed <= {i['id'] for i in items}:
-                raise OwnerError('Reviewed IDs must belong to this batch' + not_in_batch(reviewed, items))
+            given, reviewed = reviewed, of_batch(reviewed, items, 'Reviewed')
+            if given and not reviewed:  # none of them: more likely a wrong list than nothing judged
+                raise OwnerError('Reviewed IDs must belong to this batch' + not_in_batch(given, items))
             if looks_back:
                 no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
                 reviewed |= review_second_look.judged(items, no_todo)
@@ -1754,12 +1766,9 @@ class ReviewStore:
                 # Signals that belong to an ongoing piece of work, named for the people and projects graph.
                 if not isinstance(projects, dict) or not all(isinstance(v, list) for v in projects.values()):
                     raise ValueError('projects is {"Project name": [event_ids]}')
-                batch = {i['id'] for i in items}
-                for name, ids in projects.items():
-                    if not set(ids) <= batch:
-                        raise OwnerError('Project event IDs must belong to this batch' + not_in_batch({i for of in projects.values() for i in of}, items))
+                projects = {name: sorted(of_batch(ids, items, 'Project event')) for name, ids in projects.items()}
                 # through the catch-all guard: a thread with nobody on the project joins no catch-all (machine/projects/spread.py)
-                project_spread.label(db, {n: ids for n, ids in projects.items() if not (set(ids) & private)}, graph.Owner(self.own_config(), db), now())
+                project_spread.label(db, {n: ids for n, ids in projects.items() if ids and not set(ids) & private}, graph.Owner(self.own_config(), db), now())
             moved = []
             if stages is not None:
                 # Projects on a board moved by what a message in this batch means (graph.set_stage): the owner's own move wins
