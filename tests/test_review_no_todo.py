@@ -8,7 +8,7 @@ from pathlib import Path
 
 from machine import main
 from machine.prompts import review as prompts
-from machine.store import review_saves
+from machine.store import review_saves, review_whys
 from machine.store.review import NotFinished
 
 SESSION, RUN = 'agent:main:assistant-review-signals-a', 'a'
@@ -39,6 +39,10 @@ class NoTodo(unittest.TestCase):
     def unread(self):
         with self.store.connect() as db:
             return [r[0] for r in db.execute('SELECT id FROM events WHERE analyzed_version<version ORDER BY id')]
+
+    def whys(self):
+        with self.store.connect() as db:
+            return review_whys.read(db.execute('SELECT whys FROM analyses WHERE id=?', (self.claim,)).fetchone()[0])
 
     def mail(self, source, thread, **meta):
         self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': source, 'kind': 'gmail.message', 'occurred_at': main.now(), 'title': f'About {source}', 'body': 'It is here.',
@@ -87,6 +91,27 @@ class NoTodo(unittest.TestCase):
         self.assertNotIn(f'{self.ids[1]} "Matter 1"', said)
         self.finish(self.line(1, 'nobody'), reviewed_ids=self.ids[:2])
         self.assertEqual(self.unread(), self.ids[2:])  # still left out: a later review has it
+
+    def test_what_was_judged_before_the_question_stays_judged(self):
+        self.asked(self.line(0, 'nobody'), self.line(1, 'nobody'), reviewed_ids=self.ids[:2])
+        self.finish(self.line(2, 'nobody'), reviewed_ids=self.ids[2:])  # only what it was asked about, as in 2 of 96 reviews (2026-12-23)
+        self.assertEqual(self.unread(), [])
+        self.assertEqual(self.whys(), {i: {'no_todo': f'Reason {n}'} for n, i in enumerate(self.ids)})
+
+    def test_the_last_word_on_a_message_counts(self):
+        self.asked(self.line(0, 'nobody'), self.line(1, 'nobody'), replies=[{'event_id': self.ids[1], 'why': 'A thanks'}])
+        self.card(0)
+        self.finish({'event_id': self.ids[1], 'why': 'Settled'}, self.line(2))
+        self.assertEqual(self.whys(), {self.ids[1]: {'no_todo': 'Settled', 'no_reply': 'A thanks'}, self.ids[2]: {'no_todo': 'Reason 2'}})
+
+    def test_a_line_of_its_own_is_a_judgment(self):
+        self.assertEqual(self.finish(*self.fine(), reviewed_ids=self.ids[:2])['status'], 'complete')
+        self.assertEqual(self.unread(), [])
+
+    def test_what_it_was_asked_about_and_left_again_comes_back(self):
+        self.asked(self.line(0, 'nobody'), self.line(1, 'owner'), reviewed_ids=self.ids[:2])
+        self.finish(reviewed_ids=[])
+        self.assertEqual(self.unread(), self.ids[1:])
 
     def test_every_message_named_leaves_nothing_unread(self):
         self.asked(reviewed_ids=[])
