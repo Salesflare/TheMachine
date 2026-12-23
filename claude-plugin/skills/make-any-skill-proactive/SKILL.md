@@ -13,7 +13,7 @@ Take both from the conversation: what happens ("a customer reports a bug") or a 
 they want to get. Ask one question only when you can't tell what "this" is or what starts it, and then still give the words that start it and where they go. Don't ask for settings.
 
 With The Machine, look once at `list_routines` and `list_skills`. If a routine already does it, say so; if it's paused,
-offer to resume it. A skill that does the job is read with `get_skill` and followed in step 2.
+offer to resume it only with their OK. If `waiting` explains a setup issue, show the fix. It clears automatically. A skill that does the job is read with `get_skill` and followed in step 2.
 
 Before every meeting? The Machine already makes a **Prepare for** to-do for meetings with people from outside their
 company. No routine needed.
@@ -43,9 +43,9 @@ can also paste one message to try it on now.
 When a tool here can propose a routine, use it with the words below: it waits for their OK. Otherwise they turn it on in
 The Machine, in under a minute. Give the exact words in a code block, with the path:
 
-- **A skill in The Machine:** Settings > Skills, **Run when…** on that skill, and only what starts it:
+- **A skill in The Machine:** Learning > Skills, **Run when…** on that skill, and only what starts it:
   `a customer reports a bug`
-- **A skill from somewhere else:** first Settings > Skills > **Import**. When they only have a prompt or a habit, write it
+- **A skill from somewhere else:** first Learning > Skills > **Import**. When they only have a prompt or a habit, write it
   as a short skill to paste there: a name, when to use it, the steps.
 - **One simple chore:** on Routines, one line: `whenever an invoice comes in, only if it is over 1,000, list the amount and due date`
 

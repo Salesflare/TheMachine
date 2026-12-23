@@ -17,11 +17,11 @@ time: an older open item is worth one line at the end, marked as older.
 With The Machine, all of these, in one go where you can:
 
 1. `list_todos`: what it already found that needs them, with drafts that are ready.
-2. `search_messages`, when it's allowed, without a query: the newest messages. Then once for each `channel` in use and
+2. `search_messages`, when it's allowed, without a query and with `after`: the newest messages in that period. Then once for each `channel` in use and
    for `personal`, because one busy mailbox hides the rest. Its to-dos can miss something, and don't hold what changed.
 3. `list_promises`: only what came due in that time.
 
-Read a thread to its end (`read_thread`) before you call something open, and look for a later message in another thread
+Page search results when there are more. Read a thread to its end (`read_thread`, paging later messages) before you call something open, and look for a later message in another thread
 or chat that settles it. Somebody else answered, it was called off, or they answered themselves: settled.
 
 If the messages you got don't reach back to the start of that time, say how far you got.
@@ -47,7 +47,7 @@ which is which.
 ## If they ask you to answer something
 
 `create_draft` puts an email ready for them to send; for a chat, give the text. Don't accept, confirm or promise
-anything they haven't decided: ask, or leave that choice open in the draft. Never say it was sent.
+anything they haven't decided: ask, or leave that choice open in the draft. Never say it was sent before `get_todo` confirms it.
 
 ## Always
 

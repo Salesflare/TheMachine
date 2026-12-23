@@ -1,6 +1,17 @@
 # The Machine for Claude
 
-The Machine is an open source personal assistant that follows your mail, chats and calendar, keeps track of your to-dos, promises and people, and prepares work for you to approve. This plugin connects Claude to your own Machine, with skills that put it to work. What you teach one AI, your others know too: your rules, facts about you and how you write live in your Machine, where you can read and change them. One finds what you promised, what others owe you and who waits for your reply, and checks what is already settled. Another briefs you on anyone before you meet or call them from your own history together, one sets up what you keep asking for so it starts by itself, after a try on your past messages, and one catches you up after time away: what still needs you and what changed, without what others settled. Two more go through a to-do list that fills itself, one to-do at a time with its reply ready, and answer from a CRM nobody has to fill in. The last turns a meeting's notes into what was decided and who does what, with your part as to-dos.
+The Machine is an open source personal assistant. It finds what needs doing in your email, chats and calendar, and gets the next step ready. You decide what goes out.
+
+With this plugin you use it from Claude:
+
+- **Go through your to-dos**, one at a time, with the reply ready. The list fills itself.
+- **Keep your promises:** what you promised, what others owe you and who waits for your reply, without what is already settled.
+- **Know who you're meeting:** a short brief from your own history together.
+- **Catch up after time away:** what still needs you and what changed.
+- **Turn a meeting's notes into next steps:** what was decided and who does what, with your part as to-dos.
+- **Look up customers and contacts** in a CRM nobody has to fill in.
+- **Let a repeated request run by itself**, after a try on your past messages.
+- **Teach it once:** your rules and how you write are kept in The Machine, so your other AIs know them too. You can read and change them there.
 
 ## What you can ask
 
@@ -13,11 +24,11 @@ The Machine is an open source personal assistant that follows your mail, chats a
 - "What did we agree in this morning's meeting, and who does what?"
 - "Brief me on my 3 o'clock." or "Who is this person who just emailed me, and have we talked before?"
 - "Run this skill whenever an invoice comes in, and try it on last week's messages first."
-- "Draft a reply the way I'd write it." The draft waits in The Machine until you send it.
+- "Draft a reply the way I'd write it." Nothing goes out without your OK.
 
 ## What's in it
 
-- **The connection** (`.mcp.json`): your Machine's MCP server, at `https://mcp.themachine.computer/mcp`.
+- **The connection** (`.mcp.json`): how Claude reaches The Machine, an MCP server at `https://mcp.themachine.computer/mcp`.
 - **The skills** (`skills/`): plain instructions, no scripts. They load when a request fits them.
 
 ## Connect it
@@ -26,12 +37,14 @@ The Machine is an open source personal assistant that follows your mail, chats a
 2. Sign in when Claude asks. You choose on The Machine's own page what Claude may see: Work, Personal or both, read only or read and edit, for how long, and whether it may read messages.
 3. Ask one of the questions above.
 
-You need a Machine: run it on your own computer, or use a hosted one. [How connecting works](https://themachine.computer/help/ai-connections).
+You need The Machine itself: run it on your own computer, or have it hosted for you. [How connecting works](https://themachine.computer/help/ai-connections).
 
 ## What it sends and what it can't do
 
 - Claude calls your Machine's server with what a request needs (a name to look up, a to-do's text). Your Machine answers with what you allowed this connection to see. The plugin runs nothing on your computer and sends nothing anywhere else.
-- It can't send a message, pay or book. A draft or a to-do it adds waits for you in The Machine.
+- Nothing goes out without your OK. Claude can't send an email unless you turn on **Send when I say so** for it in The Machine, under **Settings**, **Apps**. Then it sends one only after you've read the whole draft and said "send it".
+- It can add people to a LinkedIn sequence only if you allowed that on the sequence. The Machine sends them the messages you approved.
+- It can't pay or book.
 - Every change shows in The Machine under Activity, most with Undo. You can narrow or end the connection there at any time.
 
 [Privacy](https://themachine.computer/privacy) · [Help](https://themachine.computer/help/get-support) · [Source](https://github.com/Salesflare/TheMachine)

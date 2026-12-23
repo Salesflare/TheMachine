@@ -1,7 +1,7 @@
 {
   "name": "the-machine",
-  "version": "1.1.0",
-  "description": "Connects Claude to your own Machine, with skills that say when and how to use it: your to-dos, promises, people and how you write.",
+  "version": "1.1.1",
+  "description": "Finds what needs doing in your email, chats and calendar, and gets the next step ready. Go through your to-dos, promises and people in Claude. Nothing goes out without your OK.",
   "author": {
     "name": "The Machine"
   },
