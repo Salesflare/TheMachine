@@ -15,8 +15,7 @@ try {
     await page.goto('data:text/html,<p>noon</p>');
     const before = Date.now(), there = await page.evaluate(() => Date.now()), after = Date.now();
     assert.ok(there >= before - 50 && there <= after + 50, `the page's clock is the test's: ${before} ${there} ${after}`);
-    await page.waitForTimeout(300);
-    assert.ok(await page.evaluate(() => Date.now()) >= there + 250, 'time runs on');
+    await page.waitForFunction((from) => Date.now() >= from + 250, there);  // time runs on
   }
   assert.ok(Date.now() > started);
 } finally {

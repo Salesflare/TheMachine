@@ -63,6 +63,8 @@ what the page shows (a locator's `waitFor`, `page.waitForFunction`), or, before 
 page to settle (`quiet`). `tests/test_fixed_waits.py` counts the
 `page.waitForTimeout` calls left per file, and the counts only come down. It also fails on code in a trailing
 `//` comment, which takes the rest of its line with it.
+A test that names days ("yesterday", "3 days ago") starts with `import './noon.mjs'`: its clock and its pages' start at
+noon, so a run over midnight keeps its days.
 When a test checks localized UI copy, look up the expected wording by its English key in the catalog (see
 `tests/i18n-catalog.mjs`). Use fixture text when the test needs wording or string lengths that stay fixed.
 For calendar dates relative to today, set Node's `TZ` and the browser's `timezoneId` to the same zone, and
