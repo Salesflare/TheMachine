@@ -16,6 +16,8 @@ LINES = {
     '- To create or change a skill, propose it:': SHELL,
     '- Look at files you make before offering them.': SHELL,
 }
+# A sentence that never fits here: in our engine a clean save ends the run itself, and this one invites the word without a save
+NOT_HERE = (' If your turn goes on after it, end it with one word: Saved.',)
 
 
 # Parts of AGENTS.md for other work than a review, as the plugin leaves them out (review-recovery.ts NOT_FOR_REVIEWS)
@@ -53,6 +55,8 @@ def fitting(text, names):
             inside = level if PARTS.get(line, '') not in ('', *names) else 0
         if inside or any(line.startswith(begin) and tool not in names for begin, tool in LINES.items()):
             continue
+        for words in NOT_HERE:
+            line = line.replace(words, '')
         if line or (kept and kept[-1]):  # no row of empty lines where a part was
             kept.append(line)
     return '\n'.join(kept)

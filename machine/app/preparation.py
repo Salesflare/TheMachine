@@ -963,7 +963,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # Its save is held for Slack's reads: that save lands, goes back to the run, or fails by itself
             # (handled_check.held_release, within HOLD_SECONDS + HELD_GRACE). Neither the run's end nor the deadline drops it.
             held=preparation_state.held(db,job['job_id'])
-            if held and status in preparation_state.TERMINAL:return
+            if held and status in preparation_state.TERMINAL or status=='ok' and not preparation_state.waits_for_result(db,job['job_id']):return
             if status=='admitted':
                 # A start that waited for the Gateway to come back (openclaw_unavailable) gets its full time from now.
                 db.execute("UPDATE preparations SET status='running',started_at=CASE WHEN status='starting' AND error='openclaw_unavailable' THEN ? ELSE started_at END,updated_at=?,error=NULL,retry_at=NULL WHERE job_id=?",(now(),now(),job['job_id']))
