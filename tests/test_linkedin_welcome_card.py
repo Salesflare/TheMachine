@@ -207,7 +207,7 @@ class Card(Base):
             db.execute('CREATE TABLE IF NOT EXISTS person_facts(identifier TEXT,field TEXT,value TEXT,rank INTEGER,source TEXT,seen_at TEXT)')
             db.execute("INSERT INTO graph_identifiers VALUES('sam@client.example','person:sam')")
             db.execute("INSERT INTO person_facts VALUES('sam@client.example','linkedin_url',?,1,'linkedin','2026-12-01')", (URL,))
-            import crm
+            from machine.people import crm
             crm.ensure(db)
             lw.add(db, 'Sam Rivera', 'sam-rivera-123', self.cid)
             lw.add(db, 'Kim Lee', 'kim-lee', self.cid)

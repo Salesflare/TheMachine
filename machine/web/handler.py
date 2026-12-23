@@ -22,7 +22,7 @@ import browser_viewer
 from machine.sending import calendar_writes
 import chat_files
 import chat_groups
-import crm
+from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_import
 from machine.search import embeddings
@@ -901,7 +901,7 @@ def make_handler(app):
                                 found['follow_up'] = app.follow_up_project(db, found['id'])
                         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
                             LOG.info('follow-up detail error=%s', type(error).__name__)
-                    if app.fleet and found.get('kind') == 'person':  # sharing a contact (contact_share.py)
+                    if app.fleet and found.get('kind') == 'person':  # sharing a contact (machine/people/contact_share.py)
                         try:
                             with app.store.connect() as db:
                                 found['shared_by'] = app.fleet.contact_mark(db, found['id'])
@@ -950,7 +950,7 @@ def make_handler(app):
                         except (sqlite3.Error, ValueError) as error:
                             LOG.info('updated today error=%s', type(error).__name__)
                         if app.fleet:
-                            try:  # contacts teammates, friends and Family shared here, waiting for Add or Dismiss (contact_share.py)
+                            try:  # contacts teammates, friends and Family shared here, waiting for Add or Dismiss (machine/people/contact_share.py)
                                 found['contacts_in'] = app.fleet.contacts_in()
                             except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
                                 LOG.info('contacts in error=%s', type(error).__name__)

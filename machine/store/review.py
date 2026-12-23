@@ -1554,7 +1554,7 @@ class ReviewStore:
                                 + (f'; LinkedIn headline: "{info["headline"]}"' if info.get('headline') else '') + ')')
         headed = lambda db, r: {**json.loads(r['info'] or '{}'), 'headline': graph.headline(db, r['id'])}
         parts = []
-        # a lookalike sender gets no role from a review (lookalike.py): never asked about
+        # a lookalike sender gets no role from a review (machine/people/lookalike.py): never asked about
         asked = f"AND json_extract(n.info,'$.lookalike') IS NULL AND n.id NOT IN ({ROLE_ASKED})"
         marks = ','.join('?' for _ in graph.OPEN_CARD)
         on_cards = db.execute(f"SELECT DISTINCT n.* FROM suggestions s JOIN json_each(s.event_ids) j JOIN graph_events g ON g.event_id=j.value AND g.direct=1 "

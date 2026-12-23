@@ -219,7 +219,7 @@ FRIEND_ACTIONS = {
     'fleet_network',
 }  # fleet_network: finding people on the Network (discovery.py)
 OWNER_ACTIONS |= FRIEND_ACTIONS
-# Sharing a contact (contact_share.py): what can go, the exact preview, Send, and Add or Dismiss on one shared here.
+# Sharing a contact (machine/people/contact_share.py): what can go, the exact preview, Send, and Add or Dismiss on one shared here.
 # The owner's own, from their dashboard only.
 CONTACT_ACTIONS = {
     'fleet_contact_decide',
@@ -426,7 +426,7 @@ LEARNING_ACTIONS = {
     'set_learnings_vote',
 }
 OWNER_ACTIONS |= LEARNING_ACTIONS
-# The Graph as a CRM (crm.py, machine/people/crm_import.py): who owns a record, one organization with several websites, and a
+# The Graph as a CRM (machine/people/crm.py, machine/people/crm_import.py): who owns a record, one organization with several websites, and a
 # spreadsheet imported; the owner's own, from their dashboard only.
 CRM_ACTIONS = {
     'graph_birthday',

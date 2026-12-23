@@ -10,7 +10,7 @@ from unittest import mock
 
 import test_graph as tg
 from machine.fleet import core as fleet
-import person_summary
+from machine.people import person_summary
 from machine.store import graph_history
 
 graph, mail = tg.graph, tg.mail

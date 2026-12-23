@@ -1,5 +1,5 @@
 """LeadDelta: the email addresses, phones, titles and companies of the owner's LinkedIn connections, put on the people
-already in the Graph (leaddelta_people.py). It brings in no messages and makes no to-dos.
+already in the Graph (machine/people/leaddelta.py). It brings in no messages and makes no to-dos.
 
 Read only: GET requests to one endpoint of LeadDelta's REST API, the owner's connections list
 (https://api.leaddelta.com/profiles/v1/public, paged with skip and limit), with the key in an `apikey` header.
@@ -27,7 +27,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import leaddelta_people
+from machine.people import leaddelta as leaddelta_people
 
 KINDS = {}  # no messages: what it reads goes on the Graph's people
 VIEWS = {}

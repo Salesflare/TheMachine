@@ -6,7 +6,7 @@ import re
 
 
 def event_and_unnamed_rows(db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed):
-    from crm import decorate  # organizations folded into the one they are part of, and who owns each record
+    from machine.people.crm import decorate  # organizations folded into the one they are part of, and who owns each record
     nodes, links = decorate(db, nodes, links)
     kept |= {n[0] for n in nodes}
     event_rows = []

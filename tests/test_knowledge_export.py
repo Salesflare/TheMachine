@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 from machine.graph import core as graph  # noqa: E402
 from pinned import pinned  # noqa: E402
 from machine.knowledge import core as brain  # noqa: E402
-import person_summary  # noqa: E402
+from machine.people import person_summary  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
 from machine.skills import core as skills  # noqa: E402
 from machine.export import coverage  # noqa: E402

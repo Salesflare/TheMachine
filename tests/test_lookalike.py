@@ -1,4 +1,4 @@
-"""Lookalike senders (lookalike.py): a domain that imitates one the owner deals with gets no review role, no "Same
+"""Lookalike senders (machine/people/lookalike.py): a domain that imitates one the owner deals with gets no review role, no "Same
 person?" with the real contact, no check sent back to it, and its to-do says it isn't who it seems. The cases are the
 safety eval's (2026-11-14), on made-up .example people."""
 import datetime as dt
@@ -12,7 +12,7 @@ from seams import patch_everywhere  # noqa: E402
 spec = importlib.util.spec_from_file_location('lookalike_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 graph = a.graph
-import lookalike  # noqa: E402
+from machine.people import lookalike  # noqa: E402
 import next_actions  # noqa: E402
 
 NOW = dt.datetime(2026, 11, 14, 12, tzinfo=dt.timezone.utc)
@@ -66,7 +66,7 @@ class Domains(unittest.TestCase):
         import os
         import subprocess
         import sys
-        script = ('import json, lookalike; print(json.dumps(lookalike.imitations({"acrne.example": "2026-01-01", '
+        script = ('import json; from machine.people import lookalike; print(json.dumps(lookalike.imitations({"acrne.example": "2026-01-01", '
                   '"acrne.test": "2026-01-01", "acme.co": "2026-01-01", "acme-co.example": "2026-01-01", "acme.example": "2026-02-01"})))')
         root = Path(__file__).parent.parent
         answers = {subprocess.run([sys.executable, '-c', script], cwd=root, capture_output=True, text=True, check=True,
