@@ -48,8 +48,25 @@ What to know about these numbers:
 - Most needless to-dos that went away were in a teammate's shared account. In the owner's own accounts they went from 30 to 27.
 - One single payment that failed for good is still missed often: `p5/I1` 12 of 16 times (10 with the old rule).
 - A dispute or payment a teammate already handles still gets a to-do often (`p5/I3` 12 of 16, as before).
-- With either rule, an open to-do to watch a payment is mostly offered as handled when its last try fails (`p4/I1`).
+- With either rule, an open to-do to watch a payment was mostly offered as handled when its last try failed (`p4/I1`): see below.
 - Only the batched review was measured, on one model.
+
+## News on an open to-do (2026-12-23)
+
+A to-do that watches a payment was offered as handled, and sometimes closed by itself, when the last retry failed. The answer was
+the review's own ("handled: the final retry failed"). `third/` (18 items) and `fourth/` (9) hold news on open to-dos, bad and good.
+
+Two versions that asked the review what is left for the owner were measured, both engines together, eight runs of each Machine:
+
+| Version | Bad news marked handled, payments | the same, third and fourth | Needed to-dos, second | Needed to-dos, noise |
+|---|---|---|---|---|
+| before (two rounds) | 16/16, 16/16 | 17/208, 24/208 | 111/128, 110/128 | 223/288, 220/288 |
+| a paragraph in the prompt and a check | 12/16 | 3/208 | 96/128 | 202/288 |
+| only a field in the answer, a check and the fixed rule | 1/16 | 7/208 | 97/128 | 217/288 |
+
+Both made fewer needed to-dos, so neither is in the app. What is: a failed payment or a new dispute never shows a to-do done
+(`Store.only_trouble`), decided by the kind of event, with the prompt as it was. It does not cover other bad news: of 19 to-dos
+that closed by themselves on bad news in three rounds before it, one was about a payment.
 
 ## Run
 
