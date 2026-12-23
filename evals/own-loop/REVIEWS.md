@@ -87,4 +87,8 @@ What was wrong in the setup of the earlier rounds, on every side: the made-up Ma
 every company name was refused, also the right one. That is repaired, and so is the settings file, which stood in the folder above the
 workspace. The numbers of this round are therefore not to be laid beside those of the earlier ones.
 
+The mailboxes: 160 items (51 a new to-do, 61 nothing, 32 an update, 8 handled, 8 wait), 32 each in English, Dutch, French, German and
+Spanish; FROZEN starts with 5bf1a87e. Their writer was less sure of six items (p04 I2, p06 I9, p10 I2, p12 I7, p13 I9, p15 I2). They stay as
+written and count like the others, on both sides.
+
 If a mark isn't met, there is no further round.
