@@ -1,4 +1,4 @@
-"""Person summaries in the service (person_summary.py has the summaries): now and then one background turn rewrites the
+"""Person summaries in the service (machine/people/person_summary.py has the summaries): now and then one background turn rewrites the
 lines of a few people whose evidence changed, and the owner's own change to a line. Moved out of assistant.App as is.
 Project descriptions the same way (machine/projects/about.py): one turn for a few projects whose evidence changed. And once a
 week a next step for a few projects that went quiet (machine/projects/stall.py). A mixin of assistant.App (APP_MIXINS)."""
@@ -15,7 +15,7 @@ import locale_prefs
 from machine import model_reply
 from models import background_model, openclaw_model
 from machine.routines import opportunities
-import person_summary
+from machine.people import person_summary
 from machine.projects import about as project_about
 from machine.projects import stall as project_stall
 from machine.routines import templates as routine_templates
@@ -33,7 +33,7 @@ class SummariesApp:
 
     def summary_step(self):
         """Now and then: one background turn rewrites the summaries of a few people whose evidence changed
-        (person_summary.py), in a thread of its own, within the usage budget like every background turn."""
+        (machine/people/person_summary.py), in a thread of its own, within the usage budget like every background turn."""
         if not (self.config.get('review_worker') or {}).get('enabled'):
             return None
         thread = getattr(self, '_summary_thread', None)

@@ -1,4 +1,4 @@
-"""The Graph's and the CRM's actions in the service (machine/graph/core.py and crm.py do the work): the agent's and the dashboard's
+"""The Graph's and the CRM's actions in the service (machine/graph/core.py and machine/people/crm.py do the work): the agent's and the dashboard's
 graph calls (graph_action), finding and listing people, organizations and projects, About you and the CRM actions
 (crm_action). Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import base64
@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 import chat_groups
-import crm
+from machine.people import crm
 from machine.people import crm_fields
 import crm_fixes
 from machine.people import crm_import
@@ -34,7 +34,7 @@ from machine.skills import learned as learned_skills
 import linkedin_sequences
 import mail_senders
 import note_history
-import person_summary
+from machine.people import person_summary
 import signal_store
 import telegram_store
 from machine.actions import CRM_ACTIONS

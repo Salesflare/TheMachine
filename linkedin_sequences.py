@@ -49,7 +49,7 @@ from pathlib import Path
 
 import abilities
 import activity_log
-import crm
+from machine.people import crm
 import enrichment
 import grant_history
 from machine.graph import core as graph

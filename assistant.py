@@ -58,7 +58,7 @@ from machine.knowledge import core as knowledge
 import own_addresses
 import parked_fixes
 from machine.projects import success as project_success
-import crm
+from machine.people import crm
 from machine.people import crm_fields
 import crm_fixes
 from machine.people import crm_import
@@ -98,7 +98,7 @@ import corrections
 import learning_loop
 import bring_in
 import missed_work
-import person_summary
+from machine.people import person_summary
 from machine.fleet import learnings as fleet_learnings
 import google_api
 import ms_graph

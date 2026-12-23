@@ -75,7 +75,7 @@ def project_org(db, key):
     """A project's organization for its page, row and tile: {id, name, domain, logo}; None when there is none."""
     if not key:
         return None
-    import crm
+    from machine.people import crm
     key = crm.canonical_key(db, key)
     if key.startswith('named:'):
         row = db.execute("SELECT name FROM graph_nodes WHERE id=? AND kind='org'", ('org:' + key,)).fetchone()
@@ -86,7 +86,7 @@ def project_org(db, key):
 
 def org_keys(db, node_id):
     """The project keys that point at an organization: its own, and those of the websites and organizations folded into it."""
-    import crm
+    from machine.people import crm
     node_id = crm.canonical(db, str(node_id or ''))
     return [k for k in (graph.org_key(i) for i in [node_id, *(a for a, t in crm.aliases(db).items() if t == node_id)]) if k]
 

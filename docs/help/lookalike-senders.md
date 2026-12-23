@@ -3,7 +3,7 @@ title: Lookalike senders
 area: security
 summary: Mail from an address that imitates someone you deal with is flagged on its to-do, and drafts never go to it.
 covers: lookalike-senders
-code: lookalike.py, dashboard/todos-cards.js
+code: machine/people/lookalike.py, dashboard/todos-cards.js
 order: 5
 keywords: phishing, fake address, spoof, scam, impersonation, lookalike domain, fraud
 ---

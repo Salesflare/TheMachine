@@ -1,4 +1,4 @@
-"""LeadDelta tests (connectors/leaddelta.py, leaddelta_people.py): every HTTP answer and credential read is canned and
+"""LeadDelta tests (connectors/leaddelta.py, machine/people/leaddelta.py): every HTTP answer and credential read is canned and
 every person made up; no live calls. It only ever GETs the one connections endpoint with the key in an `apikey` header,
 keeps the whole list, enriches only people already in the Graph (by email, or by a name unique on both sides), notes a
 job change once whatever source saw it first, joins a listed address to its person, and forgets on Delete permanently."""
@@ -17,9 +17,9 @@ from unittest.mock import Mock, patch
 from connectors import leaddelta
 from seams import patch_everywhere
 from test_connectors import Response
-import crm
+from machine.people import crm
 import enrichment
-import leaddelta_people
+from machine.people import leaddelta as leaddelta_people
 from machine.app import graph_actions
 import machine.sources.connectors as machine_sources_connectors
 import sources

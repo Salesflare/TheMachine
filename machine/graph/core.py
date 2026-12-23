@@ -57,11 +57,11 @@ from machine.people import forgotten_people
 from machine.graph import join_keys as graph_joins
 from machine.graph import publish as graph_publish
 import help_search
-import lookalike
+from machine.people import lookalike
 import mail_senders
 import openclaw_records
 from mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
-import person_summary
+from machine.people import person_summary
 from machine import services as service_registry, stamps, todo_states
 from machine.graph_lookups import not_resources, resources, slack_names, SOURCE_NAMES  # noqa: F401 (handed out as graph.<name> too)
 from machine.kinds import BROWSING, KINDS, of
@@ -250,7 +250,7 @@ def ensure(db):
     # A project's organization (2026-10-25): projects made before it was set on its own get it once, from their people,
     # on the next graph build (fill_orgs); what that set is kept in project_org_fills, so undo_org_fills takes it back.
     db.execute('INSERT OR IGNORE INTO project_org_backfill(id,queued_at) VALUES(1,?)', (timeutil.clock().isoformat(),))
-    import crm  # owners, organizations with several websites (2026-10-24)
+    from machine.people import crm  # owners, organizations with several websites (2026-10-24)
     crm.ensure(db)
     import own_addresses  # the owner's own addresses, where each came from, and their word on them (2026-10-24)
     own_addresses.ensure(db)
@@ -1244,7 +1244,7 @@ def page(db, name, sort='', cursor=0, limit=30, filters=None):
     organization's size, a project's stage, value or expected close); the cursor is where the page starts, next the cursor of the page after it, or None at the end.
     filters (crm.KIND_FILTERS for its kind: a project's board, stage, value and close date; how close a person or
     organization is, the last contact, an organization's industry, size and country) narrow it, and total counts what is left."""
-    import crm
+    from machine.people import crm
     if name not in PAGED and name != 'warmup':
         raise ValueError('list is one of ' + ', '.join([*PAGED, 'warmup']))
     filters = crm.clean_filters(filters, crm.kind_of(name)) if name != 'warmup' else {}
@@ -1293,7 +1293,7 @@ def page(db, name, sort='', cursor=0, limit=30, filters=None):
 
 def page_ids(db, name, filters):
     """Every id on a Graph list that its filters keep, for the Projects board: the board shows the List's filters too."""
-    import crm
+    from machine.people import crm
     if name not in PAGED:
         raise ValueError('list is one of ' + ', '.join(PAGED))
     # The List's own query (crm.page_rows) with no limit (-1): no second place that puts SQL together from the request
@@ -1386,7 +1386,7 @@ def detail(db, node_id, events=12):
         if view.get('org'):
             org = db.execute('SELECT name FROM graph_nodes WHERE id=?', (view['org'],)).fetchone()
             view['org_name'] = org['name'] if org else json.loads(row['info'] or '{}').get('org_name')  # one just named: at the next build
-        try:  # the summary on top of their page, each line with its sources (person_summary.py)
+        try:  # the summary on top of their page, each line with its sources (machine/people/person_summary.py)
             view['summary'] = person_summary.view(db, node_id)
         except (sqlite3.Error, ValueError, KeyError, TypeError):
             view['summary'] = None
@@ -1408,7 +1408,7 @@ def detail(db, node_id, events=12):
         view['about'], view['split'] = project_about.view(db, pid := int(node_id.split(':', 1)[1])), project_split.page_line(db, pid)
         if view['todos']:
             view['open'].pop('cards', None)
-    import crm
+    from machine.people import crm
     view['changes'] = crm.changes(db, row)  # owner changes, organizations merged in or split off
     from machine.people import crm_fields
     view['fields'] = crm_fields.values_for(db, row)  # the owner's own fields, and the tags on it
@@ -2840,7 +2840,7 @@ def set_stage(db, project, stage, source, now, board=None, stages=None, reason=N
         at, event_id = found['occurred_at'], int(event_id)
         if not row or row['board_id'] != target['id']:
             from machine.projects import duplicates as project_duplicates
-            import crm
+            from machine.people import crm
             ids = list(dict.fromkeys([event_id, *(int(e) for e in list(events)[:120])]))
             duplicates, inferred = project_duplicates.candidates(db, target['id'], row, ids,
                 crm.canonical_key(db, website_domain(org)) if website_domain(org) else None)
@@ -2883,10 +2883,10 @@ def set_stage(db, project, stage, source, now, board=None, stages=None, reason=N
         domain = re.sub(r'^(?:https?://)?(?:www\.)?', '', str(org).strip().lower()).split('/')[0]
         if not ORG_DOMAIN.fullmatch(domain):
             raise ValueError('org: the organization\'s web domain, like "example.com"')
-        import crm
+        from machine.people import crm
         domain = crm.canonical_key(db, domain)
         # The owner's pick stays; a personal mail domain (gmail.com) or the owner's own company is no counterpart, nor
-        # a domain that only imitates one the owner deals with (lookalike.py)
+        # a domain that only imitates one the owner deals with (machine/people/lookalike.py)
         if row['org_by'] != 'owner' and not personal_mail(db, domain) and not own_domain(db, domain) and (owner or not lookalike.of_domain(db, domain)):
             db.execute("UPDATE projects SET org=?,org_by='review' WHERE id=?", (domain, row['id']))
         else:
@@ -3359,7 +3359,7 @@ def project_row(db, node_id):
 def owner_org(db, said):
     """The organization the owner picked for a project, as its key: an org:… node id from the picker, a website, or the
     name of one in the graph. Empty is none. Personal mail (gmail.com) is no organization."""
-    import crm
+    from machine.people import crm
     said = ' '.join(str(said or '').split())
     if not said:
         return None
@@ -3527,7 +3527,7 @@ MESSAGE_KINDS = ('gmail.message', 'salesflare.email', 'linkedin.message', 'slack
 
 def org_card(db, domain):
     """An organization's name and logo for a tile: the owner's edits over the enrichment service's profile."""
-    import crm
+    from machine.people import crm
     domain = crm.canonical_domain(db, domain)  # a website of an organization with several
     found = db.execute("SELECT name,info FROM graph_nodes WHERE id=?", ('org:' + domain,)).fetchone()
     info = json.loads(found['info'] or '{}') if found else {}
@@ -3584,7 +3584,7 @@ def merge(db, a, b, same, now, source='agent', keep=None):
     said = db.execute('SELECT source FROM graph_merges WHERE a=? AND b=?', (a, b)).fetchone()
     if said and said['source'] == 'owner' and source != 'owner':
         raise OwnerError('The owner already decided about these two; their word stays')
-    if same and source != 'owner':  # a review never makes one person of an address and its imitation (lookalike.py)
+    if same and source != 'owner':  # a review never makes one person of an address and its imitation (machine/people/lookalike.py)
         def held(node):
             row = db.execute('SELECT info FROM graph_nodes WHERE id=?', (node,)).fetchone()
             return (json.loads(row[0] or '{}').get('identifiers') if row else None) or [node]
@@ -3771,7 +3771,7 @@ def delete_person(db, node_id, config, now):
     if emails:
         db.executemany('DELETE FROM identity_names WHERE lower(email)=?', [(e,) for e in emails])
     person_summary.forget(db, ids)
-    __import__('leaddelta_people').forget(db, ids, now)  # their LeadDelta connection (here: it imports this module)
+    __import__('machine.people.leaddelta', fromlist=['x']).forget(db, ids, now)  # their LeadDelta connection (here: it imports this module)
     row_sides.forget(db, ids)  # no inferred scope of a fact names them
     entities.forget(db, ids)  # their permanent id and every row that names one of their identifiers
     change_log.forget(db, ids, dropped)  # what their role, organization, name or details were, and changes resting on their messages
