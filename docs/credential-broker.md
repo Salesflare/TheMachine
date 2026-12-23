@@ -263,7 +263,8 @@ needs neither the service above nor a take-over.
 - **Signing in**: **Continue with ChatGPT** in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
   The person signs in there, and accepts OpenAI's terms there, themselves. The first sign-in registers The Machine for
   that account and brings back a client id, used again at every later sign-in. `--another` starts with another account.
-  The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer.
+  The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer:
+  Settings shows the button only there (opened at `127.0.0.1` or `localhost`). Elsewhere it shows a sign-in there is, with usage and **Sign out**.
 - **Checked** before anything is kept: the attempt's own state and PKCE verifier, and the ID token's signature against
   OpenAI's published keys, its issuer, audience, end and nonce. A sign-in for another account than before is refused.
   Canceled, or signed out, before that is done: nothing is kept. Checking the signature takes the Python package

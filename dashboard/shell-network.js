@@ -25,6 +25,9 @@ let restartUntil=0;const restartSoon=(ms=120000)=>{restartUntil=Date.now()+ms},r
 const callsWaiting=new Map();
 async function inTime(call){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),45000);callsWaiting.set(stop,Date.now());
  try{return await call(stop.signal)}finally{clearTimeout(timer);callsWaiting.delete(stop)}}
+// An answer whose rest never comes: WebKitGTK (the Linux app) never settles r.json() when the Machine stops halfway through
+// it behind an HTTP/2 proxy (Tailscale's). It counts as cut off, for every call.
+const bodyIn=r=>new Promise((ok,no)=>{setTimeout(()=>no(Error()),45000);r.json().then(ok,no)});
 const callsAgain=()=>{for(const[stop,at]of callsWaiting)if(Date.now()-at>=NET_SLOW)stop.abort()};
 // A page opened from the app's on-device copy (sw.js) has no CSRF token of its own: a change waits for api/session,
 // which brings it (sessionCheck).
@@ -64,7 +67,7 @@ async function requestOnce(path,options){let r;if(options?.method&&options.metho
  // The sign-in gate in front of a hosted Machine answers with a redirect to its sign-in page (seen with redirect:'manual')
  if(r.type==='opaqueredirect')throw sessionGone();
  // Only a JSON answer is read; an empty or HTML 502 while the service restarts, a cut-off body or any 5xx is "offline"
- const json=/json/i.test(r.headers.get('content-type')||'');let d=null;if(json||r.status<500)netHeardAt=Date.now();if(json)try{d=await r.json()}catch(e){if(r.ok||r.status>=500){slowSet(false);throw offline(e)}}
+ const json=/json/i.test(r.headers.get('content-type')||'');let d=null;if(json||r.status<500)netHeardAt=Date.now();if(json)try{d=await bodyIn(r)}catch(e){if(r.ok||r.status>=500){slowSet(false);throw offline(e)}}
  // A 5xx the Machine answered itself (JSON) is a failed call for the error reports, and a gateway timeout (504) a timeout;
  // an HTML 502 or 503 is the Machine away or restarting, as is an answer that says so
  if(r.status>=500&&!d?.restarting&&(json||r.status===504))errApi(path,options,json?r.status:'timeout')
@@ -86,8 +89,12 @@ const localCache=(()=>{const DB='tm-cache',MAX_AGE=7*864e5,MAX_BYTES=8e6,MAX_ITE
  const aad=name=>new TextEncoder().encode(CACHE_SCOPE+'\n'+name);  // a copy only opens under its own name and owner
  const SECRET=/^(csrf|token|secret|password|passcode|api_?key|private_?key|cookie|authorization)$|_(token|secret|password|key)$/i;
  const scrub=v=>Array.isArray(v)?v.map(scrub):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([k])=>!SECRET.test(k)).map(([k,x])=>[k,scrub(x)])):v;
- let opened=null,db=null,last=0,blocked=false;const writes=new Map(),durable=name=>['outbox','chat-drafts','kept'].includes(name);
- const open=()=>opened||(opened=(async()=>{db=await new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{r.result.createObjectStore('meta');r.result.createObjectStore('data')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(Error('blocked'))});
+ let opened=null,db=null,last=0,blocked=false,badAt=0;const writes=new Map(),durable=name=>['outbox','chat-drafts','kept'].includes(name);
+ const drop=()=>new Promise(ok=>{try{const r=indexedDB.deleteDatabase(DB);r.onsuccess=r.onerror=r.onblocked=()=>ok()}catch{ok()}});
+ // A file this browser can't open (the Linux app went to an older WebKitGTK than the one that made it) never opens
+ // again, and nothing was kept from then on: still so a minute later, it goes, and the next use starts a new one.
+ const bad=async e=>{if(e?.name==='UnknownError'){badAt=badAt||Date.now();if(Date.now()-badAt>6e4){badAt=0;await drop()}}throw e};
+ const open=()=>opened||(opened=(async()=>{db=await new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{r.result.createObjectStore('meta');r.result.createObjectStore('data')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(Error('blocked'))}).catch(bad);badAt=0;
   db.onversionchange=()=>{db.close();db=null;opened=null};
   let meta=await req(store(db,'meta').get('key'));
   if(!meta||meta.scope!==CACHE_SCOPE||!(meta.key instanceof CryptoKey)){  // another owner, or nothing yet: start over
@@ -109,7 +116,7 @@ const localCache=(()=>{const DB='tm-cache',MAX_AGE=7*864e5,MAX_BYTES=8e6,MAX_ITE
  // Everything this device kept: the data, its key, the loading outline's shape (skeleton-*) and the service worker's copy of the page.
  async function wipe(){blocked=true;await Promise.allSettled([...writes.values()]);try{await opened}catch{}opened=null;try{db?.close()}catch{}db=null;
   try{for(const k of ['kept','skeleton-cards','skeleton-head','skeleton-setup','skeleton-fleet','skeleton-talk'])localStorage.removeItem(k)}catch{}
-  await Promise.all([new Promise(ok=>{try{const r=indexedDB.deleteDatabase(DB);r.onsuccess=r.onerror=r.onblocked=()=>ok()}catch{ok()}}),
+  await Promise.all([drop(),
    (async()=>{try{for(const k of await caches.keys())if(k.startsWith('tm-'))await caches.delete(k)}catch{}})()])}
  return {on,put,read,wipe}})();
 // A screen's last data: on the first look this page, what the device kept (at once) while the live answer loads, then

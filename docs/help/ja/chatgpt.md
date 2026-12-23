@@ -5,7 +5,7 @@ summary: ChatGPTでログインすると、ChatGPTのプランでMachineを利�
 covers: chatgpt
 code: docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2bd53fab3adffa4c
+translated: 4fcf2949e0d3a5d2
 ---
 ## できること
 
@@ -21,7 +21,7 @@ ChatGPTでログインすると、利用中のChatGPTプランでMachineがChatG
 
 1分ほど待っても進まない場合は、[ChatGPTのセキュリティ設定](https://chatgpt.com/settings/security)でもう一度スイッチを確認してください。コードの有効期限が切れた場合は、**新しいコード**を押します。
 
-**付属のAIを使う**が表示された場合は、押すとログインせずに使い始められます。付属のAIはEU内のMicrosoft Azure OpenAI上で動作します。コードは**ChatGPTにも接続**から引き続き使えます。承認するとChatGPTに切り替わります。コードの有効期限が切れても付属のAIはそのまま使えます。新しいコードも取得できます。
+**付属のAIを使う**が表示された場合は、押すとログインせずに使い始められます。付属のAIはMicrosoft Azure OpenAI上で動作します。リクエストはEU外で処理されることもあります。コードは**ChatGPTにも接続**から引き続き使えます。承認するとChatGPTに切り替わります。コードの有効期限が切れても付属のAIはそのまま使えます。新しいコードも取得できます。
 
 自分のコンピューターで使う場合は、ターミナルで`openclaw models auth login`を実行します。
 

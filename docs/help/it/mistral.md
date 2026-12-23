@@ -5,11 +5,11 @@ summary: Usa la tua Machine con i modelli di Mistral tramite una chiave API. Le 
 covers: mistral
 code: docs/models.md, dashboard/settings-models.js
 site: Other AI services, Save key, Keys, Remove
-translated: 0d1449e0fa408542
+translated: 0479f4cb460cb2a1
 ---
 ## A cosa serve
 
-Mistral è un provider europeo di IA. Con una chiave API di Mistral, la tua Machine usa i modelli di Mistral per leggere e creare bozze. Non addestriamo modelli di IA: le richieste vanno direttamente a Mistral, con il tuo account e secondo i termini del servizio. Se invece scegli IA inclusa, le richieste vengono elaborate con Microsoft Azure OpenAI nell’UE.
+Mistral è un provider europeo di IA. Con una chiave API di Mistral, la tua Machine usa i modelli di Mistral per leggere e creare bozze. Non addestriamo modelli di IA: le richieste vanno direttamente a Mistral, con il tuo account e secondo i termini del servizio. Se invece scegli IA inclusa, le richieste vengono elaborate con Microsoft Azure OpenAI. Le richieste possono essere elaborate anche fuori dall’UE.
 
 ## Crea una chiave
 

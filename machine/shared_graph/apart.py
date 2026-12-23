@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 import timeutil
-from machine import child_oom, openclaw_cli
+from machine import child_oom, openclaw_cli, peak_work
 from machine.openclaw_cli import SlotBusy as Busy  # noqa: F401 (for callers)
 
 LOG = logging.getLogger('personal-assistant')
@@ -92,7 +92,7 @@ def run(store, scope_args, keys, secret, kept, grants, reads=False):
     path, key = getattr(store, 'path', None), getattr(store, '_seal_key', None)
     if path is None or (getattr(store, 'sealer', None) and not key):
         return None
-    with openclaw_cli.slot(wait=False):
+    with openclaw_cli.slot(wait=False), peak_work.mark('fleet_graph'):
         request = _dumps({'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False)),
                           'scope': [sorted(a) if isinstance(a, (set, frozenset)) else a for a in scope_args], 'keys': list(keys),
                           'secret': secret, 'kept': set(kept), 'grants': [list(map(sorted, g)) for g in grants], 'state': _state()})

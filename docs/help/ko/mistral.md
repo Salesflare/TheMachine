@@ -5,11 +5,11 @@ summary: Mistral 모델을 API 키로 내 Machine에서 실행해요. Le Chat Pr
 covers: mistral
 code: docs/models.md, dashboard/settings-models.js
 site: Other AI services, Save key, Keys, Remove
-translated: 0d1449e0fa408542
+translated: 0479f4cb460cb2a1
 ---
 ## 용도
 
-Mistral은 유럽의 AI 제공업체예요. Mistral API 키를 연결하면 내 Machine이 Mistral 모델로 읽고 초안을 작성해요. 저희는 AI 모델을 학습시키지 않아요. 요청은 계정과 Mistral의 약관에 따라 Mistral로 직접 전송돼요. 대신 포함된 AI를 선택하면 EU의 Microsoft Azure OpenAI에서 실행돼요.
+Mistral은 유럽의 AI 제공업체예요. Mistral API 키를 연결하면 내 Machine이 Mistral 모델로 읽고 초안을 작성해요. 저희는 AI 모델을 학습시키지 않아요. 요청은 계정과 Mistral의 약관에 따라 Mistral로 직접 전송돼요. 대신 포함된 AI를 선택하면 Microsoft Azure OpenAI에서 실행돼요. 요청은 EU 밖에서 처리될 수도 있어요.
 
 ## 키 만들기
 

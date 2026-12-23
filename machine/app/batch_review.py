@@ -320,7 +320,7 @@ class Answers:
         released = sorted(set(ids) & self.released - self.defer)
         return {'analysis_id': analysis_id, 'summary': ' '.join(self.summary)[:4000] or 'Reviewed.',
                 'reviewed_ids': [i for i in ids if i not in self.defer and i not in self.released],
-                **({'_released_ids': released} if released else {}),
+                '_released_ids': released,  # also when empty: it says this run can't be asked anything back (Store.second_look)
                 'no_todo': list(self.no_todo.values()), **({'replies': list(self.replies.values())} if self.replies else {}),
                 **({'projects': projects} if projects else {}), **({'stages': self.stages} if self.stages else {}),
                 **({'team': list(self.team.values())} if self.team else {}), **({'read': self.read} if self.read else {}), **host}

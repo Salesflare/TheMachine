@@ -7,14 +7,14 @@ code: message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: e6a930cff78b7865
+translated: 62cc22a181888392
 ---
 ## Kort samengevat
 
 - Je eigen Machine: een gehoste Machine draait alleen voor jou in de EU-cloud en wordt nooit gedeeld. Je kunt hem ook op je eigen computer draaien.
 - We lezen je e-mail niet: berichten worden versleuteld opgeslagen en onze supporttools kunnen ze niet openen.
 - Er wordt niets verstuurd zonder jouw akkoord: The Machine leest en maakt concepten, jij beslist wat er wordt verstuurd. Zie [Doe het](do-it.md).
-- Je gegevens worden niet gebruikt om AI te trainen: we trainen geen AI-modellen. Je provider werkt onder jouw account en de voorwaarden van die provider. Als je Inbegrepen AI kiest, draait die op Microsoft Azure OpenAI in de EU.
+- Je gegevens worden niet gebruikt om AI te trainen: we trainen geen AI-modellen. Je provider werkt onder jouw account en de voorwaarden van die provider. Als je Inbegrepen AI kiest, draait die op Microsoft Azure OpenAI. Aanvragen kunnen ook buiten de EU worden verwerkt.
 - Inzichten voor het team, tenzij je die uitschakelt: af en toe delen we een paar algemene tips, niets persoonlijks. Ze worden gecontroleerd voordat ze worden gedeeld. Zie [Inzichten delen](share-learnings.md).
 - Foutrapporten, tenzij je die uitschakelt: als er iets misgaat, delen we het type fout en waar die in de code zit. Nooit je berichten, namen of adressen. Zie [Foutrapporten](error-reports.md).
 - Gebruiksstatistieken op een gehoste Machine: dagelijkse aantallen van wat je hebt gedaan, zoals geopende to-do's of verstuurde e-mails. De inhoud daarvan wordt nooit bijgehouden. Ook worden het tijdstip waarop je The Machine voor het laatst hebt gebruikt, wanneer je voor het laatst een to-do hebt afgehandeld en hoe snel je dashboard wordt geopend bijgehouden. Dat zijn alleen laadtijden, per telefoon of computer, app of browser.

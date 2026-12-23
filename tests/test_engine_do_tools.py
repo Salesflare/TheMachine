@@ -63,8 +63,7 @@ class Told(Base):
         self.go(fake, must_end='')
         body = fake.asked[0]
         # no web_search: nobody searches the web on this Machine (tools/search.py `by`)
-        self.assertEqual([t['name'] for t in body['tools'] if t['name'] != 'hand_over'], [  # that one only where OpenClaw is, as on the computer of this test or not
-            'assistant_signals', 'memory_search', 'memory_get', 'read', 'ls', 'write', 'edit', 'exec', 'process', 'web_fetch'])
+        self.assertEqual([t['name'] for t in body['tools'] if t['name'] != 'hand_over'], ['assistant_signals', 'memory_search', 'memory_get', 'read', 'ls', 'write', 'edit', 'exec', 'process', 'web_fetch'])
         told = json.dumps(body, ensure_ascii=False)
         self.assertIn('There is no browser,', told)
         self.assertNotIn('no browser, shell', told)
