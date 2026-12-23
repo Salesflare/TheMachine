@@ -15,7 +15,7 @@ from machine import feature_flags
 from machine.engine import checks, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, route
-from machine.engine.tools import owner_settings, policy
+from machine.engine.tools import documents, owner_settings, policy
 from machine.store import model_use, runtime_items
 
 LOG = logging.getLogger('personal-assistant')
@@ -169,7 +169,7 @@ class Runner:
         """The engine goes on with what is kept of this run's session, and this message."""
         way, kind, session = run.way, run.kind, run.session
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
-        told = {'route': way.for_work(run.work).told(), 'session': session,
+        told = {'route': self.told(run, way), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message,
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
@@ -177,6 +177,10 @@ class Runner:
         run.read = checks.given(told)
         self.engine.start(run.job, told, lambda said: self.hear(run, said))
         run.times.setdefault('handed', time.monotonic())
+
+    def told(self, run, way):
+        """A route as the engine gets it, with what this run is for and whether a tool may show its model a picture."""
+        return {**way.for_work(run.work).told(), 'sees': documents.sees(self.app.config, way)}
 
     def found(self, job):
         """The run going under this id, taken up again when the app ended in the middle of it; else None."""
@@ -320,7 +324,7 @@ class Runner:
             LOG.error('engine route failed error=%s', type(failed).__name__)
             way = None
         run.ways += [way] if way else []
-        self.engine.send({'type': 'route', 'run': run.job, 'route': way and way.for_work(run.work).told()})
+        self.engine.send({'type': 'route', 'run': run.job, 'route': way and self.told(run, way)})
 
     def went_on(self, run):
         """The engine ended, not the app: what became of each call is known here, so the run can always go on. Returns
@@ -364,7 +368,8 @@ class Runner:
         run.outputs[said['call']] = output
         end = finish.ends(run.kind, said['arguments'], output)
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
-        self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({} if end is None else {'end': end})})
+        image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
+        self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
 
     @staticmethod
     def save_held(run):

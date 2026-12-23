@@ -105,7 +105,7 @@ impl Completions {
     fn messages(&self, items: &[Item], messages: &mut Vec<Value>) {
         for item in items {
             match &item.what {
-                What::Result { call, output } => messages.push(json!({"role": "tool", "tool_call_id": self.id(call), "content": output})),
+                What::Result { call, output, images } => messages.push(json!({"role": "tool", "tool_call_id": self.id(call), "content": super::given(output, images, false).0})),
                 What::Message { role: Role::User | Role::Host, text, images, .. } => {
                     let content = if images.is_empty() {
                         json!(text)

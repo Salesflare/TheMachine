@@ -112,6 +112,12 @@ impl Format for Messages {
     }
 }
 
+/// A picture as a block of its own.
+fn shown(image: &str) -> Option<Value> {
+    let (kind, data) = picture(image)?;
+    Some(json!({"type": "image", "source": {"type": "base64", "media_type": kind, "data": data}}))
+}
+
 impl Messages {
     /// Turns: what one side says in a row is one message, and the results of a turn's tool calls come first in the next.
     fn messages(&self, items: &[Item], hosts: bool) -> Vec<Value> {
@@ -121,11 +127,15 @@ impl Messages {
                 What::Message { role: Role::Assistant, text, .. } => ("assistant", vec![words(text)]),
                 What::Message { role: Role::Host, text, .. } => (if hosts { "system" } else { "user" }, vec![words(text)]),
                 What::Message { text, images, .. } => {
-                    let pictures = images.iter().filter_map(|image| picture(image)).map(|(kind, data)| Some(json!({"type": "image", "source": {"type": "base64", "media_type": kind, "data": data}})));
+                    let pictures = images.iter().filter_map(|image| shown(image)).map(Some);
                     ("user", pictures.chain([words(text)]).collect())
                 }
                 What::Call { id, name, arguments } => ("assistant", vec![Some(json!({"type": "tool_use", "id": super::id(id), "name": name, "input": super::object(arguments)}))]),
-                What::Result { call, output } => ("user", vec![Some(json!({"type": "tool_result", "tool_use_id": super::id(call), "content": output}))]),
+                What::Result { call, output, images } => {
+                    let (text, images) = super::given(output, images, self.route.sees);
+                    let content = if images.is_empty() { json!(text) } else { [json!({"type": "text", "text": text})].into_iter().chain(images.iter().filter_map(|image| shown(image))).collect() };
+                    ("user", vec![Some(json!({"type": "tool_result", "tool_use_id": super::id(call), "content": content}))])
+                }
                 What::Thought => ("assistant", vec![item.own(&self.route.of).cloned()]),
             };
             let blocks = blocks.into_iter().flatten();

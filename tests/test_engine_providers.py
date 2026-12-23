@@ -298,7 +298,7 @@ class Providers(unittest.TestCase):
                      'tools': [{'name': n, 'description': 'd', 'parameters': {'type': 'object', 'properties': {}}} for n in ('mail', 'events')], **start})
         return f'r{self.runs}'
 
-    def run_of(self, route, others=(), **start):
+    def run_of(self, route, others=(), images_back=(), **start):
         """All lines of one run; its tool calls get 'fine', and a question for another route the next of `others`."""
         others, said = list(others), []
         run = self.engine_starts(route, routes=bool(others), **start)
@@ -310,7 +310,7 @@ class Providers(unittest.TestCase):
             if line['type'] == 'done':
                 return said
             if line['type'] == 'call':
-                self.tell(type='result', run=run, call=line['call'], output='fine')
+                self.tell(type='result', run=run, call=line['call'], output='fine', images=list(images_back))
             if line['type'] == 'route':
                 self.tell(type='route', run=run, route=others.pop(0) if others else None)
 
@@ -360,6 +360,32 @@ class Providers(unittest.TestCase):
                 self.assertEqual(said[-1]['text'], '{"ok":true}')
                 self.assertEqual((speaks.picture(server.asked[0]), speaks.shape(server.asked[0])), (picture, SHAPE))
                 self.assertEqual(said[0]['items'][0]['images'], 1)  # the app's record gets no picture
+
+    def test_a_picture_in_a_tools_answer(self):
+        """With the words where the provider takes it and the model sees; else, also after a move to another model, words that say so."""
+        picture, blind = 'data:image/png;base64,' + PNG, "You can't be shown the picture here"
+        for speaks in SPEAKS:
+            for sees, image in ((True, picture), (False, picture), (True, 'http://made.up/x.png')):
+                with self.subTest(api=speaks.api, sees=sees, image=image[:4]):
+                    server = self.server(speaks.answer('', CALLS[:1]), speaks.answer(SAID))
+                    said = self.run_of(server.route(speaks, sees=sees), images_back=[image])
+                    self.assertEqual(said[-1]['status'], 'ok')
+                    sent = json.dumps(server.asked[1])
+                    there = sees and image == picture and speaks.api in ('responses', 'chatgpt', 'messages')
+                    self.assertEqual((PNG in sent, blind in sent, 'fine' in sent), (there, not there, True))
+                    kept = [i for line in said if line['type'] == 'items' for i in line['items'] if i['type'] == 'result']
+                    self.assertEqual([(i['output'], i['images']) for i in kept], [('fine', 1)])  # the app's record gets no picture
+        first, claude = Responses(), Messages()
+        one, two = self.server(first.answer('', CALLS[:1]), (401, {}, 'no')), self.server(claude.answer(SAID))
+        said = self.run_of(one.route(first, sees=True), [two.route(claude, sees=False)], images_back=[picture])
+        self.assertEqual(said[-1]['status'], 'ok')
+        self.assertIn(PNG, json.dumps(one.asked[1]))
+        self.assertNotIn(PNG, json.dumps(two.asked[0]))
+        self.assertIn(blind, json.dumps(two.asked[0]))
+        kept = [{'type': 'message', 'role': 'user', 'text': 'Look'}, {'type': 'call', 'id': 'c1', 'name': 'mail', 'arguments': '{}'}, {'type': 'result', 'call': 'c1', 'output': 'fine', 'images': 1}]
+        again = self.server(first.answer(SAID))
+        self.run_of(again.route(first, sees=True), items=kept)
+        self.assertIn('The picture is no longer here', json.dumps(again.asked[0]))
 
     def test_a_look_on_the_web(self):
         """The provider's own search: asked for as each names it, and what comes of it before the answer is not ours to run."""
