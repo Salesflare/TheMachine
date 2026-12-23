@@ -727,6 +727,33 @@ class Protected(unittest.TestCase):
         with opened.connect() as db:
             db.execute("INSERT INTO event_search(event_search,rank) VALUES('integrity-check',1)")
 
+    def test_a_large_mailbox_is_sealed_and_opened_a_part_at_a_time(self):
+        """Every row, also around the gaps deleted rows left, and never a whole column in memory: that was hundreds of
+        megabytes on a large mailbox (an export opens its copy inside the service)."""
+        import tracemalloc
+        store = machine_main.Store(self.path)
+        rows = [{**event(n, 'gmail.message'), 'body': f'{CANARY} {n} ' + 'long text ' * 20000} for n in range(60)]
+        store.commit_page('acct', {}, rows)
+        everything = 'SELECT rowid,title,body,metadata FROM events ORDER BY rowid'
+        with contextlib.closing(sqlite3.connect(self.path, factory=message_seal.Connection)) as db:
+            with db:
+                db.execute('DELETE FROM events WHERE id IN (1,2,7,20,21,22,23,24,60)')
+            before = [tuple(r) for r in db.execute(everything)]
+            message_seal.attach(db, message_seal.Sealer(os.urandom(32)))
+            with unittest.mock.patch.object(message_seal, 'COLUMN_ROWS', 4):
+                for work in (message_seal.protect, message_seal.unprotect):
+                    tracemalloc.start()
+                    try:
+                        with db:
+                            work(db)
+                        most = tracemalloc.get_traced_memory()[1]
+                    finally:
+                        tracemalloc.stop()
+                    self.assertLess(most, 4_000_000, f'{work.__name__}: the bodies together are over 10 MB')
+                    sealed = db.execute("SELECT count(*) FROM events WHERE typeof(CAST(title AS BLOB))='blob' AND substr(CAST(body AS BLOB),1,4)=?", (message_seal.MAGIC[:4],)).fetchone()[0]
+                    self.assertEqual(sealed, len(before) if work is message_seal.protect else 0)
+            self.assertEqual([tuple(r) for r in db.execute(everything)], before)
+
     def test_a_failed_migration_changes_nothing(self):
         plain = machine_main.Store(self.path)
         self.fill(plain)
