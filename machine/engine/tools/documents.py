@@ -8,12 +8,13 @@ import io
 
 import attachment_passages
 import file_text
-import models
+from machine.engine.route import reads_pictures
 from machine.engine.tools import file_work
 
 LAYER = 3
 PDF_CHARS = 400_000  # of a PDF's text; of an Office file the reader keeps FILE_CHARS
 PICTURE = 3_700_000  # bytes: Anthropic takes 5 MB of base64 for one
+SIDE = 8000  # pixels: Anthropic refuses a picture wider or higher (a screenshot of a whole page can be)
 PICTURES = 15_000_000  # bytes of all pictures of one run: they go along with each of its model calls
 APIS = ('responses', 'messages')  # the ways that take a picture in a tool's answer; `chatgpt` was never tried
 NAMES = {'pdf': 'PDF', 'word': 'Word file', 'sheet': 'workbook', 'slides': 'presentation'}
@@ -37,6 +38,8 @@ def _picture(run, full, kind, data):
         raise ValueError(f'{full} is a picture ({kind}), and this model can\'t be shown one here. Tell the owner so in your result; don\'t guess what is in it.')
     if len(data) > PICTURE:
         raise ValueError(f'{full} is a picture of {len(data) / 1e6:.1f} MB, and read shows them up to {PICTURE / 1e6:.1f} MB. Tell the owner so in your result; don\'t guess what is in it.')
+    if max(sides(data) or (0,)) > SIDE:
+        raise ValueError(f'{full} is a picture of more than {SIDE} pixels wide or high, and read can\'t show it. Tell the owner so in your result; don\'t guess what is in it.')
     run.pictures = getattr(run, 'pictures', 0) + len(data)
     if run.pictures > PICTURES:
         raise ValueError(f'This run has looked at {PICTURES // 1_000_000} MB of pictures, the most it can. Go on with what they showed.')
@@ -47,7 +50,44 @@ def _picture(run, full, kind, data):
 
 def sees(config, way):
     """Whether the model of this route is known to read pictures, and gets them in a tool's answer."""
-    return bool(way) and way.api in APIS and (way.kind() in ('openai', 'anthropic') or models.takes_images(config, f'{way.provider}/{way.model}'))
+    return bool(way) and way.api in APIS and reads_pictures(config, way)
+
+
+def attached(request):
+    """The pictures the owner added to what started this run (chat_files.for_run), as the engine takes them."""
+    return [f"data:{one['mimeType']};base64,{one['content']}" for one in request.get('attachments') or ()]
+
+
+def fit(request):
+    """Whether every provider takes them as they are. OpenClaw makes a bigger one smaller first."""
+    for one in request.get('attachments') or ():
+        data = base64.b64decode(one['content'])
+        if len(data) > PICTURE or max(sides(data) or (SIDE + 1,)) > SIDE:
+            return False
+    return True
+
+
+def sides(data):
+    """A picture's width and height, from its first bytes. None: not found there."""
+    number = lambda at, size, order: int.from_bytes(data[at:at + size], order)  # noqa: E731
+    if data.startswith(b'\x89PNG') and data[12:16] == b'IHDR':
+        return number(16, 4, 'big'), number(20, 4, 'big')
+    if data.startswith(b'GIF8') and len(data) >= 10:
+        return number(6, 2, 'little'), number(8, 2, 'little')
+    if data.startswith(b'RIFF') and data[8:12] == b'WEBP' and len(data) >= 30:
+        if data[12:16] == b'VP8X':
+            return number(24, 3, 'little') + 1, number(27, 3, 'little') + 1
+        if data[12:16] == b'VP8L':
+            both = number(21, 4, 'little')
+            return (both & 0x3fff) + 1, (both >> 14 & 0x3fff) + 1
+        return number(26, 2, 'little') & 0x3fff, number(28, 2, 'little') & 0x3fff
+    at = 2
+    while data.startswith(b'\xff\xd8') and at + 9 <= len(data) and data[at] == 0xff:
+        mark = data[at + 1]
+        if 0xc0 <= mark <= 0xcf and mark not in (0xc4, 0xc8, 0xcc):  # the frame's own header
+            return number(at + 7, 2, 'big'), number(at + 5, 2, 'big')
+        at += 1 if mark == 0xff else 2 + number(at + 2, 2, 'big')
+    return None
 
 
 def url(data):

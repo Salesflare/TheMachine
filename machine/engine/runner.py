@@ -16,7 +16,7 @@ import timeutil
 from machine import feature_flags
 from machine.engine import checks, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
-from machine.engine.route import after, more_there, route
+from machine.engine.route import after, more_there, reads_pictures, route
 from machine.engine.tools import documents, owner_settings, policy
 from machine.store import model_use, runtime_items
 
@@ -25,6 +25,7 @@ FLAG = 'own_loop'
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
+PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
 WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
@@ -58,6 +59,7 @@ class Run:
         self.ways, self.background = [], True  # its models so far, the last one its own now; and whether nobody asked for it
         self.thinking = None  # the level its start asked for; None: the owner's (thinking.py)
         self.kept, self.message, self.connect = None, '', None
+        self.attached = ()  # the pictures that came with its message: only here, never kept
         self.work = WORK.get(kind.name)
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
         self.told_open = 0  # how often it stopped too early and heard what is still open
@@ -96,7 +98,9 @@ class Runner:
         if request.get('action') != 'start':
             return request.get('job_id') in self.runs or self.ran(request.get('job_id'))
         kind = kinds.of(request.get('kind'))
-        if not feature_flags.on(self.app.config, FLAG) or kind is None or request.get('attachments') or (way := self.route(request)) is None:
+        if not feature_flags.on(self.app.config, FLAG) or kind is None or (way := self.route(request)) is None:
+            return False
+        if request.get('attachments') and not (reads_pictures(self.app.config, way) and documents.fit(request)):
             return False
         if not kinds.on(self.app.config, kind.name) or kind.name == 'review' and not self.reviews(request):
             return False
@@ -174,9 +178,10 @@ class Runner:
             runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background, run.thinking)
         if session != job and not said and not run.before:
             said = sessions.LOST
+        run.attached = documents.attached(request)
         run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message']) if t)
         try:
-            self.ask(run, run.message)
+            self.ask(run, run.message, images=run.attached)
         except (OSError, RuntimeError) as error:
             LOG.error('engine start failed error=%s: this run goes to OpenClaw', type(error).__name__)
             with self.lock:
@@ -187,13 +192,13 @@ class Runner:
         threading.Thread(target=self.follow, args=(run,), name='engine-run', daemon=True).start()
         return {'run_id': job, 'status': 'admitted'}
 
-    def ask(self, run, message, seconds=None, rounds=None):
+    def ask(self, run, message, seconds=None, rounds=None, images=()):
         """The engine goes on with what is kept of this run's session, and this message; with what is left of its time and rounds."""
         way, kind, session = run.way, run.kind, run.session
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
         told = {'route': self.told(run, way), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
-                'message': message,
+                'message': message, 'images': list(images),
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}
         run.read = checks.given(told)
@@ -201,8 +206,8 @@ class Runner:
         run.times.setdefault('handed', time.monotonic())
 
     def told(self, run, way):
-        """A route as the engine gets it, with what this run is for and whether a tool may show its model a picture."""
-        return {**way.for_work(run.work).told(), 'sees': documents.sees(self.app.config, way)}
+        """A route as the engine gets it, with what this run is for and whether a tool or a message may show its model a picture."""
+        return {**way.for_work(run.work).told(), 'sees': documents.sees(self.app.config, way), 'pictures': reads_pictures(self.app.config, way)}
 
     def found(self, job):
         """The run going under this id, taken up again when the app ended in the middle of it; else None."""
@@ -318,7 +323,8 @@ class Runner:
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, resumed=1)
         LOG.warning('engine run goes on after a restart')
-        self.ask(run, GO_ON if run.kept.left()[0] else run.message)
+        kept = run.kept.left()[0]
+        self.ask(run, (GO_ON + (PICTURES_AGAIN if run.attached else '')) if kept else run.message, images=run.attached)
 
     @staticmethod
     def hear(run, said):
@@ -417,6 +423,7 @@ class Runner:
         self.save_held(run)
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
+        run.attached = ()  # a run that is over stays in the list; its pictures needn't
         run.end(said)
         self.said(run, said)
 

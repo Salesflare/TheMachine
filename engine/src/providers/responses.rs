@@ -95,6 +95,7 @@ impl Responses {
                 message
             }
             What::Message { role, text, images, .. } => {
+                let (text, images) = super::given(text, images, self.route.pictures);
                 let mut content = vec![json!({"type": "input_text", "text": text})];
                 content.extend(images.iter().map(|image| json!({"type": "input_image", "image_url": image})));
                 json!({"type": "message", "role": if *role == Role::Host { "developer" } else { "user" }, "content": content})
