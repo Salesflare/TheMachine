@@ -129,6 +129,14 @@ class TheRunWaits(Base):
         self.assertEqual([m['method'] for m in self.chrome.got], ['Runtime.evaluate', 'Input.dispatchMouseEvent', 'Input.dispatchMouseEvent', 'Page.enable'])
         self.assertNotIn(b'xtensions', self.chrome.head)  # no compression: the switch reads the messages
 
+    def test_an_answer_is_not_held_up_on_its_way(self):
+        run = self.run_()
+        run.call({'method': 'Page.enable'})
+        began = time.monotonic()
+        for _ in range(50):
+            run.call({'method': 'Page.enable'})
+        self.assertLess(time.monotonic() - began, 1.5)  # the network held an answer sent in two pieces up for 40 ms
+
     def test_big_and_split_messages_pass_both_ways(self):
         said = run_said = {**SCRIPT, 'big': 300000, 'pad': 'y' * 200000}
         self.assertEqual(len(self.run_().call(run_said, parts=3)['result']['big']), 300000)
