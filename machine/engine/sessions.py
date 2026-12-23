@@ -117,6 +117,19 @@ def handed(db, session, job, room=NOTES):
     return ''
 
 
+NOTHING_DONE = ('this to-do was handed to you for something the program before you couldn\'t do, and you have used no tool for it in this run. Do it first, '
+                'and say only what you did and saw; when you can\'t, save what stands in the way instead')
+
+
+def nothing_done(db, job):
+    """What a save is told, once, in the run that goes on with a to-do our engine handed over and used no other tool than
+    The Machine's own: GPT-6 Luna saved "Created and verified" of a job it never made (our test Machine, 2026-12-23). []: fine."""
+    row = db.execute("SELECT coalesce(nullif(session_job_id,''),job_id) FROM preparation_runs WHERE job_id=?", (str(job or ''),)).fetchone()
+    if not row or runtime_items.known(db, job) or not runtime_items.had(db, row[0]) or not handed(db, row[0], job):
+        return []
+    return [] if db.execute("SELECT 1 FROM preparation_calls WHERE job_id=? AND tool!='assistant_signals' LIMIT 1", (job,)).fetchone() else [NOTHING_DONE]
+
+
 def left_behind(connect, request):
     """The answer about a run of ours for an app that started again with our engine off: nothing goes on with it. Its end when that
     was written down; else lost, and where a step of it was under way the owner has to look first (unsure). None: not one of ours."""
