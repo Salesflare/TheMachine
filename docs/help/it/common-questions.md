@@ -13,7 +13,7 @@ Premi **Invia più tardi** accanto a **Invia ora** e scegli un orario. L’email
 
 ## Annullare un’email o un messaggio già inviato
 
-Una volta inviato, non si può annullare. Nulla parte senza il tuo consenso, quindi rileggi il messaggio in **Rivedi e invia**. In alcuni casi puoi ancora fermare l’invio: premi **Annulla** per un messaggio [programmato](send-later.md); in [Parla dal vivo](talk-live.md), **Annulla** è disponibile per alcuni secondi dopo che hai dato il via libera; **Interrompi l’invio** blocca i messaggi rimanenti di una serie di [email di follow-up](follow-ups.md).
+Una volta inviato, non si può annullare. Nulla parte senza il tuo consenso, quindi rileggi il messaggio in **Rivedi e invia**. In alcuni casi puoi ancora fermare l’invio: premi **Annulla** per un messaggio [programmato](send-later.md); in [Conversazione dal vivo](talk-live.md), **Annulla** è disponibile per alcuni secondi dopo che hai dato il via libera; **Interrompi l’invio** blocca i messaggi rimanenti di una serie di [email di follow-up](follow-ups.md).
 
 ## Dove trovare una bozza
 

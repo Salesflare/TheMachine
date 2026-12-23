@@ -386,3 +386,39 @@ if (window.top === window) {
     paint();
     check();
 }
+
+// ---------------------------------------------------------------- who has the browser (any view)
+// The person and a run take turns (machine/browser_person.py): one short line while a run waits for them, or while
+// their keys go nowhere because a run moved the focus. Asked only after a click or a key here, until it is over.
+{
+    const line = document.createElement('div');
+    line.id = 'machine-turn';
+    line.setAttribute('role', 'status');
+    line.hidden = true;
+    const css = document.createElement('style');
+    css.textContent = '#machine-turn{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:1002;box-sizing:border-box;' +
+        'max-width:calc(100% - 16px);padding:8px 16px;border-radius:18px;background:#1d2026f2;color:#fff;font:600 14px/20px system-ui,sans-serif;' +
+        'text-align:center;box-shadow:0 2px 10px #0008;pointer-events:none}#machine-turn[hidden]{display:none}';
+    document.head.append(css);
+    document.body.append(line);
+    let last = 0, asking = false;
+    async function ask() {
+        if (asking) return;
+        asking = true;
+        while (Date.now() - last < 15000) {
+            let turn = null;
+            try {
+                const r = await fetch('../api/browser-now', {cache: 'no-store', credentials: 'same-origin'});
+                turn = r.ok && /json/.test(r.headers.get('Content-Type') || '') ? (await r.json()).person : null;
+            } catch { turn = null; }
+            if (!turn) break;  // no dashboard behind this view, or one that doesn't say
+            const text = turn.click ? t('Click where you want to type') : turn.waits ? t('The Machine waits while you type') : '';
+            if (line.textContent !== text) line.textContent = text;
+            line.hidden = !text;
+            await new Promise((r) => setTimeout(r, 1000));
+        }
+        line.hidden = true;
+        asking = false;
+    }
+    for (const kind of ['keydown', 'pointerdown']) addEventListener(kind, () => { last = Date.now(); ask(); }, true);
+}

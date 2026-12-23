@@ -308,9 +308,10 @@ class TalkApp(TalkSteps):
         this exact text, so a send by voice needn't read it out again. What the page showed must be the draft as it is."""
         sid, revision = str(args.get('suggestion_id') or ''), str(args.get('revision') or '')
         action = self.talk_draft(sid, revision) if re.fullmatch(r'[a-f0-9]{16}', sid) and revision else None
-        shown = {'to': [str(x) for x in args.get('to') or []] if isinstance(args.get('to'), list) else [],
-                 'subject': str(args.get('subject') or ''), 'body': str(args.get('body') or '')}
-        if not action or shown != {'to': [str(x) for x in action.get('to') or []], 'subject': str(action.get('subject') or ''),
+        rows = lambda source, key: [str(x) for x in source.get(key) or []] if isinstance(source.get(key) or [], list) else []  # noqa: E731
+        shown = {**{k: rows(args, k) for k in ('to', 'cc', 'bcc', 'files')}, 'subject': str(args.get('subject') or ''), 'body': str(args.get('body') or '')}
+        if not action or shown != {**{k: rows(action, k) for k in ('to', 'cc', 'bcc')},
+                                   'files': [str(f.get('name') or '') for f in action.get('attachments') or () if isinstance(f, dict)], 'subject': str(action.get('subject') or ''),
                                    'body': str(action.get('body') or action.get('message') or '')}:
             return {'ok': False}
         self.record_draft_seen(sid, action)
@@ -462,9 +463,11 @@ class TalkApp(TalkSteps):
         blocked = [{'what': self.talk_phrase(s['action']), 'why': s['why'] or 'they still have to choose who gets it'} for s in steps if s['why'] or s['action'].get('to_options')]
         mine = [s['action'] for s in steps if not s['why'] and not s['action'].get('to_options')]
         at, items, drafts, names, kept = int(time.time() * 1000), [], [], [], []
-        for action, facts in zip(mine, self.talk_group_facts(mine)):
+        group = self.talk_group_facts(mine)
+        among = [f for f in group if f is not None]
+        for action, facts in zip(mine, group):
             everyone, name = self.talk_who(action)
-            draft = {'to': [], 'facts': facts} if facts is not None else self.talk_reads(action, everyone)
+            draft = {'to': [], 'facts': facts, 'among': among} if facts is not None else self.talk_reads(action, everyone)
             read = facts is not None or not self.talk_seen(talk_id, sid, action['revision'], action)
             if (long := self.talk_turned(action) or read and self.talk_too_long(action, draft)):
                 blocked.append({'what': self.talk_phrase(action), 'why': long})
@@ -536,18 +539,17 @@ class TalkApp(TalkSteps):
         if picking:
             return self.talk_picks_answer(status, asked)
         if status != 'yes':
-            return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}),
+            return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}), **({'over': True} if (asked or {}).get('over') else {}),
                     'say': talk_live.SAY[status].replace('{name}', (asked or {}).get('name') or 'them').replace('{missing}', '; '.join((asked or {}).get('missing') or ()))}
-        sent, failed, later = [], [], []
+        sent, failed = [], []
         for item in asked['items']:
             approval = 'voice:' + uuid.uuid4().hex
             action = self.talk_draft(item['sid'], item['revision'], item.get('to')) or {}
-            held = action.get('kind') != 'finish'   # The Machine does a last step itself, right away, as its button: nothing to hold
             with self.store.connect() as db:
                 said = proposals.read_out(db, item['sid'], item['revision'])
             try:
                 with decision_rows.tapped({'suggestion_id': item['sid'], 'rev': said}, surface='talk'):
-                    done = self.store.confirm_action(item['sid'], item['revision'], approval, 'voice', recipients=item.get('to'), hold=talk_live.UNDO_SECONDS if held else None)
+                    done = self.store.confirm_action(item['sid'], item['revision'], approval, 'voice', recipients=item.get('to'), hold=talk_live.UNDO_SECONDS)
             except ValueError as error:
                 failed.append({'what': self.talk_phrase(action) if action else 'the step', 'why': clamp(str(error), 200)})
                 continue
@@ -556,16 +558,14 @@ class TalkApp(TalkSteps):
             if not mine:
                 failed.append({'what': self.talk_phrase(action), 'why': 'It went out already.' if done['status'] in ('sent', 'done') else 'An earlier try is still being checked.'})
                 continue
-            (sent if held else later).append({'suggestion_id': item['sid'], 'approval_id': approval, 'to': self.talk_who(action)[1] if action.get('kind') in talk_live.SEND_KINDS else '',
-                                              'kind': str(action.get('kind') or '')})   # Talk's Undo bar says who it goes to
+            sent.append({'suggestion_id': item['sid'], 'approval_id': approval, 'to': self.talk_who(action)[1] if action.get('kind') in talk_live.SEND_KINDS else '',
+                         'kind': str(action.get('kind') or '')})   # Talk's Undo bar says who it goes to
         left_out = {'failed': failed, 'not_sent': len(failed)} if failed else {}
         why = ' '.join('%s: %s' % (f['what'], f['why']) for f in failed)
-        if not sent and not later:
+        if not sent:
             return {'status': 'failed', **left_out, 'say': talk_live.SAY['failed'].replace('{why}', why)}
         many_ = len(asked['items']) > 1
         also = ' ' + talk_live.SAY['failed'].replace('{why}', why) if failed else ''
-        if not sent:
-            return {'status': 'started', 'approval_id': later[0]['approval_id'], 'sent': later, 'undo_ms': 0, 'undo_seconds': 0, **left_out, 'say': talk_live.SAY['started'] + also}
         # One count for the voice and the Undo bar: what the outbox still holds (its retry_at), not a number of our own
         with self.store.connect() as db:
             held = [r['retry_at'] for r in db.execute("SELECT retry_at FROM action_jobs WHERE source='voice' AND approval_id IN "

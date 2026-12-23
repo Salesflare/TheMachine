@@ -144,6 +144,12 @@ try{
   assert.equal(await page.locator('#talk-view .talk-about-what').textContent(),'Lotte asked when the order can be picked up.');
   assert.equal(await page.locator('#talk-view .talk-about-step [data-smart="r1"]').count(),1);
   assert.match(await page.locator('#talk-view .talk-about .chat-draft').textContent(),/Thursday after two works/);
+  // All of what goes out is on the card: who is in copy, the files. And a next step keeps its button once another went out
+  const drawn=await page.evaluate(d=>{const text=(...a)=>{const box=document.createElement('div');box.innerHTML=String(a[0]);return box};
+   const s={id:'1'.repeat(16),status:'prepared',next_actions:[{...d,cc:['kim@example.com'],bcc:['books@example.com'],attachments:[{name:'quote.pdf'}]},{kind:'linear',op:'state',label:'Move it',revision:'l1',identifier:'ENG-4',state_name:'Done'}]};
+   const rest=[...text(talkDraftHtml(s)).querySelectorAll('.talk-about-rest div')].map(x=>x.textContent);s.next_actions[0].state={status:'sent'};
+   return [rest,text(talkStepHtml(s)).querySelector('[data-smart]')?.dataset.smart,String(talkDraftHtml(s))]},DRAFT);
+  assert.deepEqual(drawn,[['Cc: kim@example.com','Bcc: books@example.com','quote.pdf'],'l1','']);
   assert.equal(await page.locator('.chat-compose .talk').count(),0);
   assert.match((await call('o2','open_todo',{id:'ffffffffffffffff'})).error,/No to-do with that id/);
   // One transcript, in Talk's view; the lines are kept for the to-do too

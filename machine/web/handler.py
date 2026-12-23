@@ -37,7 +37,7 @@ from machine import own_addresses
 import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
-from machine import browser_control, browser_exit
+from machine import browser_control, browser_exit, browser_person
 from machine.config import BRAND_ASSETS, LOG, ROOT
 from machine.delivery import desk
 from machine.delivery.push import app_notice, push_key, shown
@@ -1057,7 +1057,7 @@ def make_handler(app):
 
         def get_api_browser_now(self, path):
             # the note in the browser's own viewer: what it is doing now
-            self.output(200, {**app.browser_now(), 'lang': locale_prefs.language()})  # lang: the viewer's own words
+            self.output(200, {**app.browser_now(), 'lang': locale_prefs.language(), 'person': browser_person.TURNS.state()})  # lang: the viewer's own words
 
         def get_api_peek(self, path):
             # the live look at a preparing card's browser tab

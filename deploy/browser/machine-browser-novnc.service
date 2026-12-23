@@ -5,7 +5,8 @@ After=machine-browser-display.service
 StopWhenUnneeded=yes
 
 [Service]
-ExecStart=/usr/bin/websockify --web %h/.local/share/machine-browser/web --heartbeat 25 --unix-target %t/machine-browser/vnc.sock 127.0.0.1:6081
+# through The Machine's relay: the person and a run take turns with the browser (machine/browser_person.py); an app without it: straight
+ExecStart=/bin/sh -c 'if grep -qs "^def view(" %h/.openclaw/workspace/tools/personal-assistant/browser_viewer.py; then exec /usr/bin/python3 %h/.openclaw/workspace/tools/personal-assistant/browser_viewer.py view %t/machine-browser/person.sock %t/machine-browser/vnc.sock /usr/bin/websockify --web %h/.local/share/machine-browser/web --heartbeat 25 --unix-target %t/machine-browser/person.sock 127.0.0.1:6081; else exec /usr/bin/websockify --web %h/.local/share/machine-browser/web --heartbeat 25 --unix-target %t/machine-browser/vnc.sock 127.0.0.1:6081; fi'
 ExecStartPost=/bin/sh -c 'for i in $(seq 100); do curl -sf -o /dev/null http://127.0.0.1:6081/vnc.html && exit 0; sleep 0.1; done; exit 1'
 Restart=on-failure
 RestartSec=2
