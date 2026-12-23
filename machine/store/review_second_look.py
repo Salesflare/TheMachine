@@ -51,6 +51,33 @@ def decided(db, event_ids, no_todo):
     return {i for i in event_ids if i in said or db.execute(SAVED[1], (i,)).fetchone()}
 
 
+def judged(items, no_todo):
+    """The messages answered without being in this finish's reviewed_ids: judged before the question, or with a line of their own."""
+    said = {int(n['event_id']) for n in _lines(no_todo)}
+    return {i['id'] for i in items if i.get('judged') or i['id'] in said}
+
+
+def lines(no_todo, replies, but):
+    """What the finish that got the question said of the messages it was not asked about, as analyses.whys keeps it (sealed)."""
+    found = {}
+    for kind, said in (('no_todo', no_todo), ('no_reply', replies)):
+        for line in _lines(said):
+            if int(line['event_id']) not in but and str(line.get('why') or '').strip():
+                found.setdefault(int(line['event_id']), {})[kind] = ' '.join(str(line['why']).split())[:400]
+    return found
+
+
+def with_earlier(db, earlier, no_todo, replies):
+    """(no_todo, replies) with those lines, where this finish doesn't say it anew and no to-do was made of the message since."""
+    out = []
+    for kind, said in (('no_todo', no_todo), ('no_reply', replies)):
+        now = {int(n['event_id']) for n in _lines(said)}
+        more = [{'event_id': i, 'why': found[kind]} for i, found in earlier.items() if isinstance(found.get(kind), str) and i not in now
+                and (kind == 'no_reply' or not db.execute(SAVED[0], (i,)).fetchone())]
+        out.append([*said, *more] if more and isinstance(said, list) else more if more and said is None else said)
+    return out
+
+
 def _meta(row):
     try:
         found = json.loads(row['metadata'] or '{}')
@@ -104,7 +131,7 @@ def left(db, items, reviewed_ids, no_todo, replies, since, hidden=()):
     for event_id in sorted(review_saves.failed_since(db, sorted(batch), since) - saved - answered):
         ask(event_id, 'not_saved')
     if reviewed_ids is not None:
-        for event_id in sorted(batch - set(reviewed_ids)):
+        for event_id in sorted(batch - set(reviewed_ids) - set(said)):
             ask(event_id, 'left_out')
     for thread in _threads(rows.values()):
         ids, last = {r['id'] for r in thread}, thread[-1]
