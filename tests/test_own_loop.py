@@ -121,6 +121,7 @@ class Base(unittest.TestCase):
         self.addCleanup(fake.close)
         (self.folder / 'key').write_text('fake-key\n')
         (self.folder / 'openclaw.json').write_text(json.dumps({
+            'gateway': {'auth': {'mode': 'token', 'token': 'made-up'}},  # as its setup writes it: without one nobody can ask who has the browser
             'agents': {'defaults': {'model': {'primary': 'included/fake-model'}}},
             'secrets': {'providers': {'k': {'source': 'file', 'mode': 'singleValue', 'path': str(self.folder / 'key')}}},
             'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': fake.route.base_url, 'models': [{'id': 'fake-model', 'contextWindow': 40_000}],

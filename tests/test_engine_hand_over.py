@@ -65,7 +65,8 @@ class HandOver(test_engine_told_to_save.ToldToSave):
         self.assertIn(hand_over.NAME, [t['name'] for t in tools_for(KINDS['preparation'], there)])
         self.assertNotIn(hand_over.NAME, [t['name'] for t in tools_for(KINDS['review'], there)])
         about = lambda: next(t['description'] for t in tools_for(KINDS['preparation'], there) if t['name'] == hand_over.NAME)  # noqa: E731
-        self.assertIn('work in a browser', about())
+        self.assertIn('make a picture', about())
+        self.assertNotIn('work in a browser', about())  # it has that here
         there.closed.add('browser')  # by the owner, so OpenClaw has none either
         self.assertNotIn('work in a browser', about())
         self.assertEqual(there.keeps(KINDS['preparation'].tools), [])
