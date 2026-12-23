@@ -15,6 +15,7 @@ turn answers with what they found. What they found goes along when the full run 
 The result goes through the same save as a run's (card_actions.prepare_action): every check on a draft, the newer
 messages and Slack's reads (handled_check), the hold, the proposal log. A save that is refused goes to the full run too.
 Nothing is ever sent from here. It works on every model route (model_service)."""
+import datetime as dt
 import json
 import sqlite3
 import time
@@ -29,7 +30,7 @@ import preparation_state
 import run_record
 import run_stamp
 from machine import chatgpt_plan, model_reply, owner_name, reply_target
-from machine.app import one_turn_lookup, start_message
+from machine.app import days_ahead, one_turn_lookup, start_message
 from machine.app.start_status import OWNER_SOURCES
 from machine.chat import owner_time_line
 from machine.config import LOG
@@ -38,14 +39,13 @@ from machine.owner_error import OwnerError
 from machine.prompts import bias, one_turn as prompts
 from machine.store import open_drafts
 from models import openclaw_model
-from timeutil import now
+from timeutil import local_tz, now
 
 TURN_SECONDS = 60
 PROFILE_CHARS = 12000
 # The start's blocks the turn reads as they are; one it has no place for sends the to-do to the full run
-READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'files', 'results', 'inline', 'private_context')
+READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'files', 'results', 'days', 'inline', 'private_context')
 IGNORES = ('area', 'evidence', 'learn', 'hint', 'skill_reads', 'tool_servers', 'files_late',  # how to use tools it doesn't have
-           'days',  # the calendar on the days its messages name: a question about a time goes to the full run, as it did
            'status', 'no_history')  # its own card and no feedback, which it checks itself (one_turn_ask)
 TOLD = ('history', 'draft', 'skills', 'inline')  # told in its own way, with more room (one_turn_start.py; only with lookups)
 CONFIG = 'one_turn_replies'
@@ -81,8 +81,11 @@ class OneTurnApp:
             return 'not_inline'
         if strange := sorted(names - {*READS, *IGNORES, *(TOLD if more else ())}):
             return 'part_' + strange[0]  # a block's own name, never text
-        blocks = [f'(Part: {name})\n{block}' if name == 'records' else block for name, block, *_ in start.blocks if name in READS and not (more and name in TOLD)]
+        blocks = [f'(Part: {name})\n{block}' if name == 'records' else block for name, block, *_ in start.blocks if name in READS and name != 'days' and not (more and name in TOLD)]
         views = request.get('_inline_reads') or ()
+        # without a side: only when the owner is taken, never with what. One answer, that nothing reads again before it is saved, has no use for it
+        days = days_ahead.lines(self, [v['id'] for v in views], None, dt.datetime.fromisoformat(now()), local_tz()) if 'days' in names else ''
+        blocks += [days] if days else []
         if more:
             messages, earlier, skills = self.one_turn_messages(job, start), self.one_turn_earlier(job), self.one_turn_skills(job, parts['rules'], True)
             if messages is None or earlier is None or skills is None:
@@ -129,7 +132,7 @@ class OneTurnApp:
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
             options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
-            lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '')
+            calendar=days_ahead.CALENDAR in days, lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '')
         if len(text) > start.limit:
             return 'too_long'  # never longer than a full run's first message
         request['_one_turn_reads'] = list(views)

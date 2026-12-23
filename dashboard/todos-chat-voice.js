@@ -24,7 +24,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-phone-settings
  window.machinePhone?.settings().catch(()=>{});micCancel();if(talk?.state==='error')talkEnd()},true);
 const micOk=()=>!!(window.isSecureContext&&navigator.mediaDevices?.getUserMedia&&window.MediaRecorder&&window.OfflineAudioContext);
 const micClock=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
-const micPost=(action,args={},upload=false)=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,...(upload?{'X-Upload':'voice'}:{})},body:JSON.stringify({action,args})});
+// talk_end also gets there from a page that is going away (keepalive)
+const micPost=(action,args={},upload=false)=>request('api/action',{method:'POST',keepalive:action==='talk_end',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,...(upload?{'X-Upload':'voice'}:{})},body:JSON.stringify({action,args})});
 function micClose(v){if(v.box){v.box.classList.remove('mic-on');v.box.querySelector(':scope>.mic-bar')?.remove()}if(mic===v)mic=null}
 function micRelease(v){clearInterval(v.tick);v.tick=null;try{v.stream?.getTracks().forEach(x=>x.stop())}catch{}try{v.meter?.close()}catch{}v.meter=null}
 function micCancel(){const v=mic;if(!v)return;mic=null;if(v.sr){try{v.sr.abort()}catch{}v.sr=null}if(v.rec){v.rec.onstop=null;try{if(v.rec.state!=='inactive')v.rec.stop()}catch{}}micRelease(v);micClose(v);document.getElementById(v.input)?.focus({preventScroll:true})}

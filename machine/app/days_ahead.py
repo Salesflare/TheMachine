@@ -20,6 +20,7 @@ from machine.meetings import calendar_busy
 from machine.text import mail_people, unquoted, without_forward
 
 CONFIG = 'days_ahead'
+CALENDAR = "The owner's calendar on the days this is about"  # how the block begins when a calendar was read; the lines before it are only dates
 MOST = 4      # days; a message about more is about a period, for the run to look at
 WEEKS = 2     # named weeks, five days each
 AHEAD = 60    # days
@@ -45,10 +46,15 @@ MORNING = {'morgen': re.compile(r"(?:^\W*|(?<!\w)(?:goede|goeie|guten?|de|den|he
                                 + '|'.join(d for d in said_dates.DAYS if len(d) > 4) + r')\s+)$', re.I),
            'mañana': re.compile(r'(?<!\w)(?:la|una|esta|cada|toda|media|buena)\s+$', re.I)}
 
-# a time with one of these right behind it; the ones that mean different zones to different people (CST, IST) are left out
+# a time with one of these right behind it
 ZONE_CODES = {'ET': 'America/New_York', 'EST': 'America/New_York', 'EDT': 'America/New_York', 'PT': 'America/Los_Angeles', 'PST': 'America/Los_Angeles',
               'PDT': 'America/Los_Angeles', 'GMT': 'UTC', 'UTC': 'UTC', 'CET': 'Europe/Brussels', 'CEST': 'Europe/Brussels', 'JST': 'Asia/Tokyo'}
-ZONE_CODE = re.compile(r'\d\s*(?:[ap]\.?m\.?)?\s*\(?(' + '|'.join(ZONE_CODES) + r')\b')
+UNCLEAR_CODES = 'CST|CDT|CT|MST|MDT|MT|IST|BST|WET|WEST|EET|EEST|MSK|SGT|HKT|AEST|AEDT|ACST|AWST|NZST|NZDT'  # mean several zones, or one that isn't here: known to be a zone, not which
+_OFFSET = r'\s?(?:\+\s?|[−–-])\d'  # "UTC+2", "GMT -3"; with a space on both sides it is a span ("10:00 GMT - 11:00 GMT")
+STRICT = {'EST': -5, 'EDT': -4, 'PST': -8, 'PDT': -7, 'CET': 1, 'CEST': 2}  # hours from UTC; "CEST" in December is meant either way
+ZONE_CODE = re.compile(r'\d\s{0,3}(?:[ap]\.?m\.?)?\s{0,3}\(?(' + '|'.join(ZONE_CODES) + '|' + UNCLEAR_CODES + r')\b(?!' + _OFFSET + ')')
+OFFSET = re.compile(r'\b(?P<code>UTC|GMT|' + '|'.join(c for c in ZONE_CODES if c not in ('UTC', 'GMT')) + '|' + UNCLEAR_CODES + r')(?=' + _OFFSET + r')\s?(?P<sign>[+−–-])\s?(?P<h>\d+?)(?:(?P<sep>[:.]?)(?P<m>\d\d))?(?!\d)'
+                    r'|(?<=\d:\d\d)\s?(?P<z>Z)\b|(?<=\d:\d\d)\s?(?P<sign2>\+)(?P<h2>\d\d):(?P<m2>\d\d)(?!\d)')  # and "15:00Z", "15:00+02:00"
 NOT_CITIES = {'Male', 'Easter', 'Midway', 'Wake', 'Christmas', 'Reunion', 'Troll', 'North', 'South', 'West', 'Victoria', 'Center', 'Knox', 'Nelson', 'Faith'}
 SENTENCES = re.compile(r'(?<=[a-zà-ÿ)][.!?])\s+|\n+')
 ENDS = re.compile(r'[.!?](?=\s)|[。！？\n]')  # and after a time ("at 14:00. See you")
@@ -70,13 +76,29 @@ def _cities():
     return re.compile(r'(?<![\w-])(' + '|'.join(sorted(map(re.escape, names), key=len, reverse=True)) + r')(?=er\b|(?![\w-]))'), names
 
 
+def offset(m):
+    """The zone an OFFSET match says, or None where it can't be told: more than any zone has, not on UTC or GMT, or maybe the end of a span ("10:00 UTC-11:00")."""
+    if m['z']:
+        return dt.timezone.utc
+    h, minutes, minus = m['h'] or m['h2'], m['m'] or m['m2'] or '00', m['sign'] and m['sign'] != '+'
+    if m['m'] and not m['sep'] and len(h) == 1:  # "UTC+530": which digits are the hours is a guess
+        return None
+    away = dt.timedelta(hours=int(h), minutes=int(minutes)) if len(h) <= 2 else None
+    if away is None or m['code'] not in (None, 'UTC', 'GMT') or minutes not in ('00', '15', '30', '45') or away > dt.timedelta(hours=12 if minus else 14) or minus and m['m'] and h[0] != '0':
+        return None
+    return dt.timezone(-away if minus else away)
+
+
 def zone_named(words, moment):
-    """(name, zone) of the one place or code in a message whose clock differs from the owner's at that moment, None without one or with several."""
+    """(name, zone) of the one place, code or offset in a message whose clock differs from the owner's at that moment, None without
+    one, (None, None) with several or where the zone it names can't be told."""
     pattern, names = _cities()
-    found = {m[1]: names[m[1]] for m in pattern.finditer(words)} | {m[1]: ZONE_CODES[m[1]] for m in ZONE_CODE.finditer(words)}
+    found = {m[1]: names[m[1]] for m in pattern.finditer(words)} | {m[1]: ZONE_CODES.get(m[1]) for m in ZONE_CODE.finditer(words)}
+    found = {name: zone and zoneinfo.ZoneInfo(zone) for name, zone in found.items()} | {m[0].strip(): offset(m) for m in OFFSET.finditer(words)}
+    if None in found.values() or any(dt.timedelta(hours=STRICT[n]) != moment.replace(tzinfo=found[n]).utcoffset() for n in STRICT.keys() & found.keys()):
+        return None, None
     apart = {}
     for name, zone in found.items():
-        zone = zoneinfo.ZoneInfo(zone)
         if moment.replace(tzinfo=zone).utcoffset() != moment.utcoffset():
             apart.setdefault(moment.replace(tzinfo=zone).utcoffset(), (name, zone))
     return next(iter(apart.values())) if len(apart) == 1 else (None, None) if apart else None
@@ -153,7 +175,7 @@ def times_named(messages, today):
         for part in SENTENCES.split(words):
             days = whole if len(whole) == 1 else about([(part, at, i)], today)
             if len(days) == 1:
-                out.setdefault(days[0], {}).update({t: (part, words) for t, _ in said_dates.clocks(part)})
+                out.setdefault(days[0], {}).update({t: (part, words) for t, _ in said_dates.clocks(OFFSET.sub(' ', part))})  # an offset's own digits ("+5:30") are no time
     return {day: dict(sorted(found.items())) for day, found in out.items()}
 
 
@@ -189,13 +211,12 @@ def lines(app, shown, side, current, tz):
     """Both for a run's start, from the messages it is shown (event ids), or ''. side: lookup_side."""
     if app.config.get(CONFIG, True) is not True or not shown:
         return ''
-    here, ids, _ = side or (None, (), None)
     with app.store.connect() as db:
         messages, today = sent_words(db, shown, tz), current.astimezone(tz).date()
         named = weeks(messages, today)
         days = {monday + dt.timedelta(days=n) for monday in named for n in range(5)}
         days = sorted({d for d in days if d >= today} | set(about(messages, today)))
-        return meant(messages, today) + which(named) + block(db, app.config, current, tz, days, ids, here, times_named(messages, today))
+        return meant(messages, today) + which(named) + block(db, app.config, current, tz, days, side, times_named(messages, today))
 
 
 def taken(db, config, start, end):
@@ -213,20 +234,22 @@ def taken(db, config, start, end):
     return out
 
 
-def block(db, config, current, tz, days, ids=(), area=None, asked=None):
-    """The lines for the start message, or '' when none of these days is known. ids, area: the to-do's own side (lookup_side). asked:
+def block(db, config, current, tz, days, side=None, asked=None):
+    """The lines for the start message, or '' when none of these days is known. side: the to-do's own (lookup_side). asked:
     {day: times} the messages name (times_named): whether each is taken is worked out here, since runs get that wrong."""
+    until = lambda moment, at, clock: (f'taken until {clock(max(b for a, b in at if a <= moment < b))}' if any(a <= moment < b for a, b in at) else  # noqa: E731
+                                       'open' + (f' until {clock(min(a for a, _ in at if a > moment))}' if any(a > moment for a, _ in at) else ''))
     lines, midnight = [], lambda day: dt.datetime.combine(day, dt.time(), tz)
     for date in days:
         day, after = midnight(date), midnight(date + dt.timedelta(days=1))
         if calendar_busy.read(db, config, max(day, current), after, current)[1]:
             continue
         rows = taken(db, config, day, after)
-        titles = meeting_titles.shown(db, {r[2]: r[4] for r in rows if r[3] in ids}, area)
+        titles = meeting_titles.on_side(db, {r[2]: (r[3], r[4]) for r in rows}, side)
         clock = lambda at, end=after: '24:00' if at == end else f'{at.astimezone(tz):%H:%M}'  # noqa: E731
         at = {}
         for a, b, i, _, _ in rows:
-            at.setdefault((max(a, day), min(b, after)), []).append(' '.join(str(titles.get(i) or 'taken (private)').split())[:TITLE])
+            at.setdefault((max(a, day), min(b, after)), []).append(' '.join(titles[i].split())[:TITLE])
         parts = [('all day' if (a, b) == (day, after) else f'{clock(a)}-{clock(b)}') + ' ' + ' / '.join(dict.fromkeys(at[a, b])) for a, b in sorted(at)]
         named = (asked or {}).get(date, {})
         if not at and not named and date == current.astimezone(tz).date():
@@ -238,17 +261,15 @@ def block(db, config, current, tz, days, ids=(), area=None, asked=None):
             if there or zone_named(message, moment):  # runs forget to count, or take it for the owner's; a place further off can be just a signature
                 if there and there[0]:
                     here = moment.replace(tzinfo=there[1]).astimezone(tz)
-                    in_it = any(a <= here < b for a, b in at)
-                    parts.append(f'{said:%H:%M}, if that is {there[0]} time, is {here:%H:%M} for the owner' + (f' on {here:%a %Y-%m-%d}' if here.date() != date else ', ' + ('taken' if in_it else 'open')))
+                    parts.append(f'{said:%H:%M}, if that is {there[0]} time, is {here:%H:%M} for the owner' + (f' on {here:%a %Y-%m-%d}' if here.date() != date else ', ' + until(here, at, clock)))
                 continue
             in_it = [b for a, b in at if a <= moment < b]
-            after_it = [a for a, _ in at if a > moment]
             if len(named) == 1 and at:
-                parts.append(f'so {said:%H:%M} is ' + (f'taken until {clock(max(in_it))}' if in_it else 'open' + (f' until {clock(min(after_it))}' if after_it else '')))
+                parts.append(f'so {said:%H:%M} is ' + until(moment, at, clock))
             elif in_it and moment not in {a for a, _ in at}:  # one of several can be where a span ends: only what is true either way
                 parts.append(f'so {said:%H:%M} is taken until {clock(max(in_it))}')
         lines.append(f'- {day:%a %Y-%m-%d}: ' + '; '.join(([] if at else ['nothing planned']) + parts))
     if not lines:
         return ''
-    return (f'\n\nThe owner\'s calendar on the days this is about, in their own time ({getattr(tz, "key", tz)}), read already; any other day: '
+    return (f'\n\n{CALENDAR}, in their own time ({getattr(tz, "key", tz)}), read already; any other day: '
             'meeting_notes.\n' + meeting_titles.mark('\n'.join(lines)))

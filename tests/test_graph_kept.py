@@ -3,6 +3,7 @@ Whatever changes between builds (a signal added, a vector made again, a merge an
 a labeled signal deleted), a build that reuses what was kept publishes the same Graph as one that keeps nothing, and
 compares only the signals whose candidates changed."""
 import datetime as dt
+import json
 import sys
 import unittest
 from unittest.mock import patch
@@ -10,6 +11,7 @@ from unittest.mock import patch
 import test_graph as tg
 from machine.graph import core as graph
 from machine.graph import kept, projects
+from machine.store import graph_history
 
 TABLES = {'graph_nodes': 'id,kind,name,strength,last_at,signals,gap_days,quiet,trend,info', 'graph_links': 'a,b,kind,strength,last_at',
           'graph_events': 'node_id,event_id,at,probable,direct', 'graph_unnamed': 'event_ids,people,size,last_at'}
@@ -90,6 +92,47 @@ class Kept(unittest.TestCase):
         self.assertEqual(self.probable(), {})
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM graph_probable').fetchone()[0], 0)
+
+    def test_a_build_reads_only_the_vectors_it_compares_a_batch_at_a_time(self):
+        """A vector is about 1 KB and every message has one: a build reads those of labeled signals, of signals that share
+        a person with one, and of the last weeks' mail without a project. Never a chat with somebody else, old mail, a
+        meeting, a label of a closed project or history; and a batch's size changes nothing."""
+        meeting = {'account_id': 'work', 'source_id': 'meet1', 'kind': 'calendar.event', 'occurred_at': tg.at(60), 'title': 'Call', 'body': '', 'deleted': False,
+                   'metadata': {'attendees': [{'email': 'sam@acme.com', 'self': True}, {'email': 'ann@client.com'}]}}
+        mails = {'label': tg.mail(90, 'Ann <ann@client.com>', 'sam@acme.com'), 'alike': tg.mail(80, 'Ann <ann@client.com>', 'sam@acme.com'),
+                 'history': tg.mail(70, 'Ann <ann@client.com>', 'sam@acme.com'), 'stranger': tg.mail(75, 'Zed <zed@else.com>', 'sam@acme.com'),
+                 'closed': tg.mail(85, 'Bo Berg <bo@else.com>', 'sam@acme.com'), 'bo': tg.mail(84, 'Bo Berg <bo@else.com>', 'sam@acme.com'),
+                 'chat': tg.chat(3, '00000000001', 'Kim Chat'), 'meeting': meeting,
+                 **{f'new{n}': tg.mail(9 - n, 'Lee Park <lee@new.com>', 'Sam Stone <sam@acme.com>', thread=f'n{n}') for n in range(3)},
+                 'mine': tg.mail(5, 'Sam Stone <sam@acme.com>', 'Lee Park <lee@new.com>', ('SENT',), thread='n0')}
+        self.add(*mails.values())
+        self.vectors([(m['source_id'], [1, 0.02 * n, 0, 0]) for n, m in enumerate(mails.values())])
+        ids = dict(zip(mails, self.ids([m['source_id'] for m in mails.values()])))
+        with self.store.connect() as db:
+            graph.label(db, [ids['label']], 'Acme deal', 'review', tg.NOW.isoformat())
+            graph.label(db, [ids['closed']], 'Beta', 'review', tg.NOW.isoformat())
+            db.execute("UPDATE projects SET closed_at=? WHERE name='Beta'", (tg.NOW.isoformat(),))
+            db.execute('UPDATE events SET history=1 WHERE id=?', (ids['history'],))
+            db.execute('DELETE FROM event_vectors WHERE event_id=?', (ids['new0'],))  # its thread goes on without it
+            graph_history.advance(db, tg.at(300), tg.NOW.isoformat())
+        graphs, name_of = [], {i: name for name, i in ids.items()}
+        for size in (500, 1):
+            read, most, real = set(), [], projects.load_vectors
+
+            def loaded(db, wanted, settings):
+                found = real(db, wanted, settings)
+                read.update(name_of[i] for i in found)
+                most.append(len(found))
+                return found
+            with patch.object(projects, 'load_vectors', loaded), patch.object(projects, 'BATCH', size), self.store.connect() as db:
+                db.isolation_level = None
+                self.assertEqual(graph.build(db, {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, tg.NOW.isoformat(), history=True)['history'], 1)
+            self.assertEqual(read, {'label', 'alike', 'new1', 'new2', 'mine'})
+            graphs.append(self.graph())
+        self.assertEqual(max(most), 1)
+        self.assertEqual(graphs[0], graphs[1])
+        self.assertEqual(self.probable(), {ids['alike']: 'project:1'})
+        self.assertEqual([r[0] for r in graphs[0]['graph_unnamed']], [json.dumps(sorted(ids[k] for k in ('new1', 'new2', 'mine')))])
 
     def test_once_a_week_what_was_kept_is_computed_again(self):
         tz = graph.owner_tz({'timezone': 'Europe/Brussels'})

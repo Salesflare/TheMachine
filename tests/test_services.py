@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 import dashboard_parts  # noqa: E402
 from machine import services  # noqa: E402
 
-SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'tests'}
+SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'tests', 'target'}
 SERVICES_FILE = 'machine/services.py'
 SERVICE_KEYS = frozenset(services.SERVICES)
 # keys that are only ever a service ('calendar', 'docs', 'x', 'rss' are words of their own too)

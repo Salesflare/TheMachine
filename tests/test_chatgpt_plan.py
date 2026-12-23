@@ -6,6 +6,7 @@ import re
 import tempfile
 import time
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest import mock
 
@@ -16,6 +17,7 @@ from machine import chatgpt_plan
 from machine.app import family_questions, one_turn, search_ask
 from machine.app.chatgpt_own import ASKED, BACKGROUND, ChatGPTOwnApp
 from machine.credentials import own_chatgpt as own
+from machine.owner_error import OwnerError
 from model_direct import Down
 from test_architecture import MODEL_RUN_SITES, ROOT
 
@@ -240,6 +242,24 @@ class Plan(unittest.TestCase):
         self.assertFalse(act(do='cancel')['chatgpt_own']['waiting'])
         self.assertIsNone(app.chatgpt_own_view()['problem'])
         self.assertIn('auth.openai.com', waiting['url'])
+        # from another device: the app or the owner brings the address back, and it is worth something once
+        started = act(do='sign_in', away=True)
+        self.assertTrue(started['chatgpt_own']['away'])
+        asked = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(started['url']).query))
+        self.openai.codes['code-9'] = asked
+        back = asked['redirect_uri'] + '?' + urllib.parse.urlencode({'code': 'code-9', 'client_id': 'oaiapp_1', 'state': asked['state']})
+        for wrong in (None, '', 'x' * 9000, 'https://example.com/?code=code-9&state=x', asked['redirect_uri']):
+            with self.assertRaises(OwnerError) as said:
+                act(do='answer', address=wrong)
+            self.assertNotIn('code-9', str(said.exception))
+        with self.assertRaises(ValueError):
+            app.chatgpt_own_action('chatgpt_own', {'do': 'answer', 'address': back})
+        with self.assertNoLogs(level='WARNING'):
+            view = act(do='answer', address=f' {back} ')['chatgpt_own']
+        self.assertEqual([view[k] for k in ('signed_in', 'plan', 'waiting', 'away', 'problem')], [True, True, False, False, None])
+        with self.assertRaises(OwnerError):
+            act(do='answer', address=back)
+        act(do='sign_out')
         # nothing of it where it can't be used
         with mock.patch.object(own, 'can_sign_in', return_value=False):
             self.assertIsNone(app.chatgpt_own_view())

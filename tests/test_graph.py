@@ -78,7 +78,7 @@ class Graph(unittest.TestCase):
     def build(self):
         with self.store.connect() as db:
             db.isolation_level = None
-            return graph.build(db, {**CONFIG, 'embeddings': {'model': 'test', 'dims': getattr(self, 'vector_dims', 4)}}, NOW.isoformat())
+            return graph.build(db, {**CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': getattr(self, 'vector_dims', 4)}}, NOW.isoformat())
 
     def node(self, node_id):
         with self.store.connect() as db:

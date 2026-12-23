@@ -266,9 +266,9 @@ class MobileShellTest(unittest.TestCase):
         self.assertTrue(javac and java, 'no JDK: CI sets one up for this file (setup-java in .github/workflows/ci.yml)')
         src = MOBILE / 'android/app/src'
         app, tests = src / 'main/java/computer/themachine/app', src / 'test/java/computer/themachine/app'
-        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'UploadHost', 'Pairing', 'AppLink', 'MicOrigin', 'MicGate']
+        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'UploadHost', 'Pairing', 'AppLink', 'MicOrigin', 'MicGate', 'SignInAnswer']
         suites = ['PushTextTest', 'PhoneNotesTest', 'PhoneCallsTest', 'UploadHostTest', 'PairingTest', 'AppLinkTest',
-                  'MicOriginTest', 'MicGateTest']
+                  'MicOriginTest', 'MicGateTest', 'SignInAnswerTest']
         for name in pure:  # pure: nothing of Android, so these run anywhere
             self.assertNotRegex((app / f'{name}.java').read_text(), r'(?m)^import (android|androidx|org\.json)\.', name)
         with tempfile.TemporaryDirectory() as tmp:
@@ -830,11 +830,12 @@ class IOSNotifications(unittest.TestCase):
         self.assertNotIn('One-time codes stay out', (res / 'values/strings.xml').read_text())
         # staying alive the plain way: Android rebinds the listener (on disconnect, each start, each upload run); no
         # foreground service, no ongoing notification, no battery-exemption permission. Setup's battery step opens the
-        # app's own settings page, skipped when the phone already counts the app as unrestricted. The one foreground
+        # app's own settings page, skipped when the phone already counts the app as unrestricted. The only foreground
         # services are the watch's Talk while it runs (shortService: no Play declaration, renewed by the watch's
-        # /machine/wear/talk/keep) and Record meeting while it records (the microphone), never the uploads
+        # /machine/wear/talk/keep), a ChatGPT sign-in while the owner is in the browser (SignInAnswer, the same kind) and
+        # Record meeting while it records (the microphone), never the uploads
         self.assertNotIn('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', manifest)
-        self.assertEqual(re.findall(r'android:foregroundServiceType="([^"]+)"', manifest), ['shortService', 'microphone'])
+        self.assertEqual(re.findall(r'android:foregroundServiceType="([^"]+)"', manifest), ['shortService', 'shortService', 'microphone'])
         self.assertEqual(sorted(set(re.findall(r'android\.permission\.(FOREGROUND_SERVICE\w*)', manifest))),
                          ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MICROPHONE'])
         self.assertNotIn('CHANGE_NETWORK_STATE', manifest)  # only connectedDevice's prerequisite

@@ -1294,6 +1294,21 @@ class SharedGraphMore(base.SharedGraph):
             _, section = self.mem.team_for(db, next(e['key'] for e in self.mem.team_graph(db) if e['kind'] == 'person'))
         self.assertEqual(len(section['threads']), 1)  # Mo was not on it: he sees it
 
+    def test_an_organization_opens_the_same_from_the_teams_organizations_alone(self):
+        self.add(self.own, mail('work', 1, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Rescheduling', 'Can we move it?', 3, 't-r'))
+        self.judge(self.own, ('work-1', 'client', 'Olive and Lee agreed to reschedule'))
+        self.rounds()
+        with self.mem.store.connect() as db:
+            everyone = self.mem.team_graph(db)
+            orgs = [e for e in everyone if e['kind'] == 'org']
+            self.assertTrue(orgs)
+            self.assertIn('person', {e['kind'] for e in everyone})
+            self.assertEqual(self.mem.team_graph(db, ('org',)), orgs)
+            for entry in everyone:  # each opens as found among all of them
+                section = self.mem.team_section(db, entry)
+                for node in filter(None, {entry['key'], entry['local']}):
+                    self.assertEqual(self.mem.team_for(db, node), (entry, section if section['people'] else None))
+
     def test_each_fact_shows_once(self):
         self.add(self.own, mail('work', 1, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Rescheduling', 'Can we move it?', 3, 't-r'),
                  mail('work', 2, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Re: Rescheduling', 'November 25 works.', 2, 't-r'))

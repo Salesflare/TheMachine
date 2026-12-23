@@ -22,7 +22,7 @@ ext {
     wearInputVersion = '1.2.0'
     wearWatchFacePushVersion = '1.0.0'
     // The wear app and the watch face it carries share one version, so each app update can update the face too.
-    wearVersionCode = 100031
+    wearVersionCode = 100033
     horologistVersion = '0.7.15'
     coroutinesVersion = '1.10.2'
     junitVersion = '4.13.2'

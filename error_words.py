@@ -95,6 +95,8 @@ response timestamp media payment redirect required answered stalled unlinked out
 SAFE_WORDS |= set('''model bridge queue provider tool draining'''.split())
 # The nightly update's step or why it is behind (machine/update_watch.py): "update failed: install", "update behind: missed"
 SAFE_WORDS |= set('''update behind install missed'''.split())
+# and which part of its install failed (INSTALL_PARTS there): "update failed: install.health"
+SAFE_WORDS |= set('''deps config health'''.split())
 # AI search visibility connectors: a project or account that tracks no brand of its own (rankshift_no_brand)
 SAFE_WORDS |= set('''brand'''.split())
 SAFE_TYPES = set('''Error Exception Warning BaseException RuntimeError ValueError TypeError KeyError IndexError AttributeError NameError ImportError ModuleNotFoundError SyntaxError ReferenceError RangeError AbortError TimeoutError ConnectionError ConnectionResetError ConnectionRefusedError BrokenPipeError FileNotFoundError PermissionError OSError IOError EOFError UnicodeError UnicodeDecodeError UnicodeEncodeError RecursionError OverflowError MemoryError ZeroDivisionError AssertionError LookupError StopIteration SystemExit KeyboardInterrupt NotImplementedError OperationalError DatabaseError IntegrityError HttpError SourceError BrokerError'''.split())

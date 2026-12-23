@@ -533,7 +533,7 @@ class SignIn(unittest.TestCase):
         self.assertEqual(onboarding.missing({'credentials': {}}, ACCOUNT), 'google_meet_broker url is not set')
         account = {**ACCOUNT, 'id': 'acme-meet'}
         self.assertEqual(assistant.reconnect_help(account, hosted['manage_url']),
-                         {'account_page': 'https://cp.example/setup#source-google_meet', 'hosted_signin': 'google_meet'})
+                         {'account_page': 'https://cp.example/setup#source-google_meet', 'hosted_signin': 'google_meet', 'disconnect_here': True})
         self.assertEqual(assistant.reconnect_help(account, None), {'connect_name': 'google_meet'})
         html = dashboard_parts.assemble(Path(assistant.__file__).parent)
         self.assertIn("google_meet:{label:'Google',title:'Google Meet',about:'Transcripts and Gemini notes of your meetings. Reads only.'}", html)

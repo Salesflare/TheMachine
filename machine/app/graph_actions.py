@@ -513,7 +513,7 @@ class GraphActionsApp:
                 guessed = set(found['probable_ids'])
                 if args.get('lines', True):
                     found['recent'] = [line + (' (probably part of it)' if int(line.split(' ', 1)[0]) in guessed else '')
-                                       for line in self.graph_event_lines(found.pop('event_ids'), keep_order=True)]  # graph.detail's: past first
+                                       for line in self.graph_event_lines(found.pop('event_ids'), keep_order=True, args=args)]  # graph.detail's: past first
                 else:  # the dashboard's record page: its timeline shows them, only their ids are asked
                     found['recent'] = found.pop('event_ids')
                     if found.get('kind') == 'project' and found.get('project'):  # a catch-all says so, with Split up and Keep as one
@@ -814,12 +814,14 @@ class GraphActionsApp:
             return graph_resume.left(db, lambda: _inputs((self.config, None, self.fleet_addresses(), self.fleet_circles()),
                                                          graph_setup.owner_config(self.config, saved)[1]), now(), GRAPH_EVERY_SECONDS)
 
-    def graph_event_lines(self, event_ids, keep_order=False):
+    def graph_event_lines(self, event_ids, keep_order=False, args=None):
         """One line per signal, newest first (keep_order: in the order given): "<id> (<account>) <what, from whom, when> ·
-        <title>". A signal that can't be read is logged and left out, so one odd event never fails a whole page."""
+        <title>". A signal that can't be read is logged and left out, so one odd event never fails a whole page.
+        args: the graph call's, for a to-do's run (meetings_for_run)."""
         event_ids = list(event_ids)
         # never the owner's browsing, even when a project or person has it (browser_history.readable): this is the agent's view
         rows = self.store.events(browser_history.readable(self.config['accounts']), event_ids=event_ids) if event_ids else []
+        rows = self.meetings_for_run(rows, args or {})
         lines = []
         place = {e: i for i, e in enumerate(event_ids)}
         for r in sorted(rows, key=lambda r: place.get(r['id'], 0)) if keep_order else sorted(rows, key=lambda r: str(r['occurred_at'] or ''), reverse=True):
@@ -1110,7 +1112,7 @@ class GraphActionsApp:
         if not accounts or not ids:return ''
         found,semantic=self.related(accounts,ids,'',limit,signals_only=True)  # a preparation: never history
         if not semantic:found=self.related_by_words(accounts,ids,row['title'],limit)  # meaning off, down or slow
-        rows={r['id']:r for r in self.store.events(accounts,event_ids=[i for i,_ in found]) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
+        rows={r['id']:r for r in self.meetings_for_todo(self.store.events(accounts,event_ids=[i for i,_ in found]),suggestion_id) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
         # source_line skips the owner's own to-dos (owner.card: the card says "Added by you"); here each one names what it is
         where=lambda r:(source_line([r]) or 'Source: '+source_text(r))[8:]
         part=embeddings.starts(found)  # a long one that matched further on: where to read it
