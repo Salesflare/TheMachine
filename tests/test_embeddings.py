@@ -614,7 +614,7 @@ class Embeddings(unittest.TestCase):
         self.assertEqual(words('', 'invoice'), '')
         self.assertEqual(words('invoice: a line of a private log', 'invoice', 'gateway.alert'), '')  # as events shows it: not at all
 
-    def test_the_wider_list_never_names_a_private_conversation_of_another_mailbox(self):
+    def test_the_wider_list_never_names_the_owners_own_life_in_work_or_what_a_rule_leaves_out(self):
         from machine.shared_graph import core as shared_graph
         config = self.app.config
         config['accounts'] = [{'id': i, 'service': 'gmail', 'boundary': 'work:Acme'} for i in ('work', 'second')]
@@ -631,9 +631,9 @@ class Embeddings(unittest.TestCase):
             for n, verdict in ((1, 'personal'), (2, 'sensitive'), (3, 'client')):
                 row = db.execute('SELECT id,kind,metadata FROM events WHERE id=?', (rows[n],)).fetchone()
                 db.execute('INSERT INTO share_threads(thread,verdict,at) VALUES(?,?,?)', (shared_graph.thread_of(row['kind'], json.loads(row['metadata']), row['id']), verdict, 'x'))
-        self.assertEqual(listed(), {rows[0], rows[3]})
+        self.assertEqual(listed(), {rows[0], rows[2], rows[3]})  # the sensitive one too: nobody else sees this to-do
         config['accounts'][1]['exclude'] = [{'text': ['0 guests']}]  # a rule of today counts for what came before it
-        self.assertEqual(listed(), {rows[3]})
+        self.assertEqual(listed(), {rows[2], rows[3]})
 
     def gated_to_do(self):
         """A to-do that is the owner's alone, with four messages it may list or not: (its id, their ids, what is listed)."""
