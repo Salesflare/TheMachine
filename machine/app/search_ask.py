@@ -640,7 +640,7 @@ class SearchAskApp:
         if scope['relation'] and (maybe := self.search_ask_maybe(plan, about, area, days, only, mine)):
             scope['maybe'], shown = maybe
             have = {r['id'] for r in shown}
-            scope.update(named={}, none=False)
+            scope.update(named={}, none=False, weighed=have - {r['id'] for r in rows})  # weighed: read only to see who it is
             return shown + [r for r in rows if r['id'] not in have][:MAYBE_REST], scope
         if only and not theirs(rows):
             latest = theirs(recent)[:search_ask.SCOPED_SOURCES]
@@ -871,6 +871,8 @@ class SearchAskApp:
         page's own search stays."""
         about, who, found = found.get('about'), found.get('who'), {k: v for k, v in found.items() if k not in ('about', 'who')}
         maybe = (scope or {}).get('maybe') or ()
+        if maybe and about and not (who and who['may']):  # it is none of them: what they wrote is no result
+            about = [i for i in about if i not in scope['weighed']]
         if maybe and who and (may := [maybe[n - 1] for n in who['may'] if n <= len(maybe)]):  # who it may be, to pick from (graph_role keeps it)
             may = [p for p in maybe if p['name'] in found['answer']] or may  # the one the answer names, never another
             role = who['role'] or scope['means'] or scope['unknown']

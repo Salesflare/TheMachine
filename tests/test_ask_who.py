@@ -41,10 +41,10 @@ class AskWho(unittest.TestCase):
         found = self.ask('when does my plumber come?')
         otto = next(p for p in found['who']['people'] if p['name'] == 'Otto Finn')
         self.app.action('graph_role', {'node_id': otto['id'], 'role': otto['role']}, owner_dashboard=True)
-        self.plan = {**self.plan, 'labels': {'Plumber': 'plumber'}, 'means': 'plumber', 'signs': []}
+        self.plan = {**self.plan, 'labels': {'plumber': 'plumber'}, 'means': 'plumber', 'signs': []}
         self.reply = 'Otto comes on Thursday at 8 [1].'
         found = self.ask('when does my plumber come?')
-        self.assertIn('Plumber', self.plans[-1])
+        self.assertIn('The list: plumber.', self.plans[-1])
         self.assertNotIn('who', found)
         self.assertEqual([s['title'] for s in found['sources']], ['Leak'])
 
@@ -73,6 +73,13 @@ class AskWho(unittest.TestCase):
         self.assertNotIn('who', self.ask('when does my plumber come?'))
         self.reply = 'I do not know yet who that is. [0]\nWHO J | Who is your plumber? | plumber'  # no such number
         self.assertNotIn('who', self.ask('when does my plumber come?'))
+
+    def test_what_was_read_only_to_weigh_someone_is_no_result(self):
+        self.plan = {**self.plan, 'about': 'tulips'}  # nothing here has it
+        self.reply = 'I do not know yet who that is. [0]\nWHO 0 | Who is your plumber? | plumber\nABOUT 1, 2'
+        self.assertEqual(self.ask('what did my plumber say about the tulips?').get('messages'), [])
+        self.reply = 'I do not know yet who that is. [0]\nWHO A | Who is your plumber? | plumber\nABOUT 1, 2'
+        self.assertTrue(self.ask('what did my plumber say about the tulips?').get('messages'))
 
     def test_the_one_the_answer_names_is_the_one_to_pick(self):
         self.reply = 'Probably Otto Finn: he comes on Thursday at 8 [1].\nWHO A, B, C | Who is your plumber? | plumber'
