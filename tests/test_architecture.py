@@ -1380,7 +1380,7 @@ MODEL_RUN_SITES = {
     'machine/app/bring_in.py': 2, 'bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'goals_app.py': 1, 'machine/app/history_notes.py': 1, 'kept_lessons.py': 1,
     'machine/app/learned_skills.py': 1,
     'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'missed_work.py': 1, 'machine/app/reading_digest.py': 1,
-    'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
+    'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routine_chat.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
     'machine/experiments/turns.py': 1,
     'machine/app/ai_drafts.py': 1, 'machine/app/batch_review.py': 1, 'machine/app/bot.py': 1, 'machine/app/done_elsewhere.py': 1, 'machine/app/family_questions.py': 1,
     'machine/app/first_pass.py': 1, 'machine/app/graph_actions.py': 3, 'machine/app/one_turn.py': 1, 'machine/app/one_turn_change.py': 2,

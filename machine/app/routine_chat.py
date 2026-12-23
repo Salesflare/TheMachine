@@ -97,7 +97,7 @@ class RoutineChatApp:
             else:
                 routines.set_state(db, row['id'], {'pause': 'paused', 'resume': 'on', 'stop': 'stopped'}[do], now, stamp)
             saved = db.execute('SELECT * FROM routines WHERE id=?', (row['id'],)).fetchone()
-            routine_asks.note(db, did, saved['name'], stamp, sid, job, saved['id'])
+            routine_asks.note(db, did, stamp, sid, job, saved['id'])
         self.routines_wake().set()
         return self.routine_said(did, saved)
 
@@ -194,7 +194,7 @@ class RoutineChatApp:
                 row = routines.get(db, rid)
                 if until and routines.ended(row, now):
                     raise ValueError(f"No date of that rhythm is left before {until.isoformat()}: the next is {row['next_due'][:10]}")
-                routine_asks.note(db, 'added', row['name'], stamp, sid, job, rid)
+                routine_asks.note(db, 'added', stamp, sid, job, rid)
             else:
                 row = same
         self.routines_wake().set()
@@ -238,7 +238,7 @@ class RoutineChatApp:
             if until:
                 recurring.set_until(db, series['id'], until, stamp)
             card = db.execute('SELECT title FROM suggestions WHERE id=?', (made,)).fetchone()
-            routine_asks.note(db, 'added', card['title'], stamp, sid or made, job, series_id=series['id'])
+            routine_asks.note(db, 'added', stamp, sid or made, job, series_id=series['id'])
             series = recurring.series_of(db, made)
         return self.routine_repeat_said('added', card['title'], series)
 
@@ -265,7 +265,7 @@ class RoutineChatApp:
         with self.store.connect() as db:
             title = db.execute('SELECT title FROM suggestions WHERE id=?', (sid,)).fetchone()[0]
             series = db.execute('SELECT * FROM recurring_series WHERE id=?', (series['id'],)).fetchone()
-            routine_asks.note(db, did, title, stamp, sid, job, series_id=series['id'])
+            routine_asks.note(db, did, stamp, sid, job, series_id=series['id'])
         return self.routine_repeat_said(did, title, series)
 
     # --- what is saved, in words ---------------------------------------------------------------------------------------

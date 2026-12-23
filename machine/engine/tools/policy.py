@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 import run_record
 from machine import key_files
-from machine.engine.tools import openclaw_jobs
+from machine.routines import openclaw_jobs
 from machine.engine.tools import addresses, js, shell
 
 SIGNALS = 'assistant_signals'

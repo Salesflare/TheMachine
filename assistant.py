@@ -139,7 +139,6 @@ from missed_work_app import MissedWorkApp
 from machine.app.gbrain import GBrainApp
 from machine.app.meet import MeetApp
 from machine.app.recurring import RecurringApp
-from machine.app.routine_chat import RoutineChatApp
 from machine.app.routines import RoutinesApp
 from machine.app.mail_cleanup import CleanupTemplate  # noqa: F401  (listed in machine/main.py)
 from machine.app.reading_digest import DigestTemplate  # noqa: F401  (listed in machine/main.py)

@@ -331,7 +331,7 @@ class RoutinesApp:
             routines.accept(db, args.get('id'), self.routines_now(), self.routines_stamp())
             if own:
                 routines.answer_old_job(db, row['id'], 'off', self.routines_stamp())
-                routine_asks.note(db, 'added', row['name'], self.routines_stamp(), row['todo'], routine_id=row['id'])
+                routine_asks.note(db, 'added', self.routines_stamp(), row['todo'], routine_id=row['id'])
         self.routines_wake().set()  # the next job can be sorted now
         return self.routines_view(str(args.get('id')))
 

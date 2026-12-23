@@ -23,6 +23,8 @@ spec = importlib.util.spec_from_file_location('preparation_inline_run', HERE.par
 pi = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pi)
 rb = pi.rb
+sys.path.insert(0, str(HERE.parents[1]))
+import timeutil  # noqa: E402
 
 NOW = '2026-12-22T14:30:00+01:00'  # a Tuesday
 MACHINE = {'machine': 'rr', 'now': NOW, 'owner': {'name': 'Robin Vale', 'company': 'Acme', 'role': 'Office manager', 'language': 'en'},
@@ -149,7 +151,6 @@ def main():
     opts = p.parse_args()
     base, key = os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY']
     A, preparation = pi.load()
-    import timeutil
     from machine.app import routine_chat
     timeutil.pin(NOW)
     pi.PREP_TOOLS = (*pi.PREP_TOOLS, 'routines')

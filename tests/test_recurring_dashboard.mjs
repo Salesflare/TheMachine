@@ -85,12 +85,12 @@ try{
   assert.equal(sent('card_new').filter(p=>p.text==='Back up the laptop').length,1);
   // The chat of one that doesn't repeat: the words go to the chat, which decides whose work it is (machine/app/routine_chat.py)
   await page.locator('#task-'+P1+' .card-foot a.card-chat-link').click();const input=page.locator('#chat-input');await input.waitFor();
-  const kept=sent('card_repeat').length;await input.fill('repeat this every week');await input.press('Enter');
-  for(let n=0;n<100&&!posts.some(p=>p.action!=='card_repeat'&&JSON.stringify(p).includes('every week'));n++)await page.waitForTimeout(50);
+  const kept=sent('card_repeat').length;await input.fill('repeat this every week');
+  await Promise.all([page.waitForRequest(r=>r.method()==='POST'&&(r.postData()||'').includes('every week')),input.press('Enter')]);
   assert.ok(posts.some(p=>p.action!=='card_repeat'&&JSON.stringify(p).includes('every week')),'sent on to the chat');assert.equal(sent('card_repeat').length,kept);
   // One that repeats: "repeat this every month" changes it at once and is not sent on as a chat message
   cards[1].repeats={series:'s2',rule:{unit:'week',n:1},anchor:'2026-11-02',due:'2026-11-02',missed:0,next:'2026-11-09'};
-  await page.reload();await page.locator('#task-'+P1+' .chip.repeat').waitFor();await page.locator('#task-'+P1+' .card-foot a.card-chat-link').click();await input.waitFor();
+  await page.goto('about:blank');await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-'+P1+' .chip.repeat').waitFor();await page.locator('#task-'+P1+' .card-foot a.card-chat-link').click();await input.waitFor();
   const before=sent('card_repeat').length;await input.fill('repeat this every month');await input.press('Enter');
   await page.waitForFunction(n=>true,before);await page.getByText('Repeats monthly on day 2.').first().waitFor();
   assert.equal(sent('card_repeat').at(-1).words,'repeat this every month');assert.deepEqual(posts.filter(p=>p.action!=='card_repeat'&&JSON.stringify(p).includes('every month')),[],'not sent on as a chat message');await page.waitForFunction(()=>document.querySelector('#chat-input').value==='',null,{timeout:5000}).catch(()=>{});assert.equal(await input.inputValue(),'');

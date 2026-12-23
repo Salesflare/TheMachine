@@ -611,7 +611,7 @@ def load_routines(store, base):
             rid = routines.create(db, 'List the invoices that are overdue and draft a reply to each reminder', {'unit': 'week', 'n': 1}, monday, '10:00', now,
                                   stamp(50, base), name='Overdue invoices', origin='chat', todo=todo)
             decision_rows.write(db, 'ask' + todo, todo, 'other', 'Can you check this every Monday?', 'dashboard', stamp(51, base), who=decision_rows.AS_NAMED)
-            asked.note(db, 'added', 'Overdue invoices', stamp(50, base), suggestion_id=todo, routine_id=rid)
+            asked.note(db, 'added', stamp(50, base), suggestion_id=todo, routine_id=rid)
         # and one whose runs for today are used up: Paused for today, the messages left out counted, Raise the limit
         got = routine_triggers.read('Whenever an invoice comes in, add it to my expenses sheet')
         bills = routines.create(db, got['instructions'], None, today, None, now, stamp(9 * 24 * 60, base), name='Invoices',

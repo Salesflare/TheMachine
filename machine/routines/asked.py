@@ -12,7 +12,7 @@ Tables (this module owns them): routine_asks."""
 import json
 import re
 
-from machine.engine.tools import openclaw_jobs
+from machine.routines import openclaw_jobs
 
 DID = ('added', 'changed', 'paused', 'resumed', 'stopped', 'running')
 RESULT_CHARS = 1500  # of the to-do's result in a run
@@ -24,17 +24,27 @@ WENT = ('queued', 'sending', 'uncertain', 'sent')
 def ensure(db):
     db.executescript('''
       CREATE TABLE IF NOT EXISTS routine_asks(
-        id INTEGER PRIMARY KEY,suggestion_id TEXT,job_id TEXT,routine_id TEXT,series_id TEXT,did TEXT NOT NULL,name TEXT NOT NULL,at TEXT NOT NULL);
+        id INTEGER PRIMARY KEY,suggestion_id TEXT,job_id TEXT,routine_id TEXT,series_id TEXT,did TEXT NOT NULL,at TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS routine_asks_todo ON routine_asks(suggestion_id);
       CREATE INDEX IF NOT EXISTS routine_asks_job ON routine_asks(job_id);
     ''')
 
 
-def note(db, did, name, stamp, suggestion_id=None, job_id=None, routine_id=None, series_id=None):
+def note(db, did, stamp, suggestion_id=None, job_id=None, routine_id=None, series_id=None):
     if did not in DID:
         raise ValueError('Unknown change')
-    db.execute('INSERT INTO routine_asks(suggestion_id,job_id,routine_id,series_id,did,name,at) VALUES(?,?,?,?,?,?,?)',
-               (suggestion_id, job_id, routine_id, series_id, did, str(name)[:200], stamp))
+    db.execute('INSERT INTO routine_asks(suggestion_id,job_id,routine_id,series_id,did,at) VALUES(?,?,?,?,?,?)',
+               (suggestion_id, job_id, routine_id, series_id, did, stamp))
+
+
+def _named(db, rows):
+    """Each row with its routine's (or repeating to-do's) name as it is now: the table keeps ids only, no words."""
+    out = []
+    for x in map(dict, rows):
+        row = db.execute('SELECT name FROM routines WHERE id=?', (x['routine_id'],)).fetchone() if x['routine_id'] else \
+            db.execute('SELECT s.title name FROM recurring_series r JOIN suggestions s ON s.id=r.current_id WHERE r.id=?', (x['series_id'],)).fetchone()
+        out.append({**x, 'name': row['name'] if row else ''})
+    return out
 
 
 def by_chat(row):
@@ -58,12 +68,12 @@ def job_todo(db, job_id):
 
 def of_job(db, job_id):
     """What this run did, oldest first."""
-    return [dict(r) for r in db.execute('SELECT * FROM routine_asks WHERE job_id=? ORDER BY id', (str(job_id or ''),))]
+    return _named(db, db.execute('SELECT * FROM routine_asks WHERE job_id=? ORDER BY id', (str(job_id or ''),)).fetchall())
 
 
 def of_todo(db, suggestion_id):
     """What this to-do's chat did, oldest first."""
-    return [dict(r) for r in db.execute('SELECT * FROM routine_asks WHERE suggestion_id=? ORDER BY id', (str(suggestion_id),))]
+    return _named(db, db.execute('SELECT * FROM routine_asks WHERE suggestion_id=? ORDER BY id', (str(suggestion_id),)).fetchall())
 
 
 def view(row, name=None):

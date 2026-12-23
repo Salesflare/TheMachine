@@ -1,3 +1,4 @@
+/*@lazy*/
 /* What was done to a routine in a to-do's chat (todos-chat-routine.js): one small card on the Machine's side */
 .cr-card{display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 10px;width:fit-content;max-width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface,var(--bg))}
 .cr-ico{display:flex;align-items:center;height:1.5em;color:var(--muted);font-size:var(--fs-xs)}
