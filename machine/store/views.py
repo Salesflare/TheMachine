@@ -1163,7 +1163,7 @@ class ViewsStore(ConversationStore):
     def _learned(db, merged):
         """What was learned, newest first; a condensed one says how many notes it stands for (the owner can undo that)."""
         about = {}  # who each is about (fact_about), for About <name> with Not about them
-        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL ORDER BY a.created_at,a.node_id'):
+        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a CROSS JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL ORDER BY a.created_at,a.node_id'):  # CROSS: from the notes to their people, never through every person
             about.setdefault(r['fact_id'], []).append({'id': r['node_id'], 'name': r['name']})
         return [{**dict(r), 'merged': merged.get('fact:' + str(r['id']), 0), 'about': about.get(r['id'], [])} for r in
                 db.execute("SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,source,quote,kept_at,"
@@ -1256,9 +1256,13 @@ class ViewsStore(ConversationStore):
                 result['review_runs'].append(self.review_run_view(db, dict(row)))
             result['review_health']['worker'] = result['review_runs'][0] if result['review_runs'] else None
             listed = {review['id']: json.loads(review['items']) for review in result['analyses']}
-            # each listed signal's review state in one read, not one per signal (thousands over the last 100 reviews)
+            # The review state of each listed signal that still waits, in one read. Which wait is in an index; the rest (nearly
+            # all, thousands over the last 100 reviews) are done up to the version listed or a later one, and their rows,
+            # spread over the whole table, aren't read: an item's version is never above its message's.
+            waiting = {r[0] for r in db.execute('SELECT id FROM events INDEXED BY events_pending_account WHERE analyzed_version<version')}
+            waiting &= {i['id'] for items in listed.values() for i in items}
             analyzed = {r[0]: r[1] for r in db.execute('SELECT id,analyzed_version FROM events WHERE id IN (SELECT value FROM json_each(?))',
-                                                       (json.dumps(sorted({i['id'] for items in listed.values() for i in items})),))}
+                                                       (json.dumps(sorted(waiting)),))}
             for review in result['analyses']:
                 items = listed[review['id']]
                 review['checked_count'] = sum(not i.get('excluded') and not i.get('deferred') for i in items) if review['status']=='complete' else 0
