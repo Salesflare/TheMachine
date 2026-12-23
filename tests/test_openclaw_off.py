@@ -150,8 +150,8 @@ class Needs(Here):
                 mock.patch.object(owner_settings.Settings, 'keeps', lambda settings, names: [] if settings.openclaw else ['browser.ssrfPolicy.mode']):
             self.one('browser.ssrfPolicy.mode')
         with mock.patch.object(owner_settings, 'of', return_value=held), mock.patch.object(owner_settings.Settings, 'keeps', lambda settings, names: ['gateway.tls']):
-            self.assertEqual(openclaw_switch.needs(self.config), [])  # only how a Gateway is reached that is gone then
-            self.assertIn('gateway.tls', ' '.join(openclaw_switch.needs(self.config, lean=True)))
+            for lean in (False, True):  # only how a Gateway is reached that is gone then, or has no browser any more
+                self.assertEqual(openclaw_switch.needs(self.config, lean=lean), [])
 
     def test_their_own_jobs_but_not_the_ones_of_a_plugin_or_switched_off(self):
         self.jobs(('a', '[managed-by=memory]', 1), ('b', '', 0))

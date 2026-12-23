@@ -854,6 +854,18 @@ class Start(unittest.TestCase):
             self.assertRaises(browser_start.Unsure, browser_start.begin, ['/x/chrome'])
             popen.assert_not_called()
 
+    def test_a_lean_gateway_has_no_browser_to_ask_about(self):
+        file = self.home / 'openclaw.json'
+        config = {'openclaw_off': 'lean', 'openclaw_config': str(file)}
+        with mock.patch.object(browser_owner.shutil, 'which', return_value='/x/openclaw'):
+            for plugins, here in (({'allow': ['the-machine-route', 'openai']}, False), ({'allow': ['openai', 'browser']}, True), ({}, True)):
+                file.write_text(json.dumps({'gateway': {'tls': {'enabled': True}}, 'plugins': plugins}))
+                self.assertEqual(browser_owner.here(config), here, plugins)
+                self.assertEqual(browser_owner.never(config, json.loads(file.read_text())), 'gateway.tls' if here else '')
+            file.write_text(json.dumps({'plugins': {'allow': ['openai']}}))
+            self.assertIs(browser_owner.Owner(config)(), False)  # nobody has control, and nobody is asked
+            self.assertTrue(browser_owner.here({'openclaw_config': str(file)}))  # an OpenClaw the owner set up like that is not ours to judge
+
     def test_openclaw_gets_the_profile_only_once_it_is_free(self):
         with mock.patch.object(browser_start, 'answers', return_value=True), mock.patch.object(browser_start, 'stop') as stop:
             self.assertTrue(browser_start.let_go(self.place))
