@@ -74,7 +74,7 @@ from machine.people import person_summary
 import portable
 import preparation_state
 import recurring
-from machine.routines import asked
+from machine.routines import asked as routine_asks
 from machine.routines import core as routines
 import retention
 import talk_live
@@ -749,7 +749,7 @@ class StoreCore:
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
             recurring.ensure(db)  # recurring to-dos (recurring.py): new tables only
             routines.ensure(db)  # routines (machine/routines/core.py): new tables only
-            asked.ensure(db)  # routines asked for in a chat (machine/routines/asked.py): a new table, empty
+            routine_asks.ensure(db)  # routines asked for in a chat (machine/routines/asked.py): a new table, empty
             mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (machine/routines/mail_cleanup.py): new tables only
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (machine/routines/reading_digest.py): new tables only
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only

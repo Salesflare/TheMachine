@@ -49,7 +49,7 @@ from models import background_model, openclaw_model, small_model
 import recurring
 import routine_changes
 import routine_imports
-from machine.routines import asked
+from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
 from machine.routines import patterns as routine_patterns
 from machine.routines import templates as routine_templates
@@ -331,7 +331,7 @@ class RoutinesApp:
             routines.accept(db, args.get('id'), self.routines_now(), self.routines_stamp())
             if own:
                 routines.answer_old_job(db, row['id'], 'off', self.routines_stamp())
-                asked.note(db, 'added', row['name'], self.routines_stamp(), row['todo'], routine_id=row['id'])
+                routine_asks.note(db, 'added', row['name'], self.routines_stamp(), row['todo'], routine_id=row['id'])
         self.routines_wake().set()  # the next job can be sorted now
         return self.routines_view(str(args.get('id')))
 
@@ -445,7 +445,7 @@ class RoutinesApp:
                 # an edited Newsletter or Spam cleanup's picks: read before this run's report moves "since"
                 cleanup = self.template('spam').routine_cleanup_picked(db, mine, args.get('cleanup')) if mine and mine['trial'] is None and not key \
                     and not routines.is_test(mine) and args.get('cleanup') else None
-                draft = self.routine_drafts(given, args.get('title'), self.routine_run_accounts(mine) if mine else [], bool(mine and asked.by_chat(mine)))
+                draft = self.routine_drafts(given, args.get('title'), self.routine_run_accounts(mine) if mine else [], bool(mine and routine_asks.by_chat(mine)))
                 checked = mine and routines.steps_of({'steps': mine['run_steps']}).get('check')
                 (routines.hold if checked else routines.report)(
                     db, m.group(1), text=args.get('text'), nothing=args.get('nothing') is True, why=args.get('why'),
@@ -457,7 +457,7 @@ class RoutinesApp:
                     self.routine_spawn(self.routine_check, m.group(1))
                 if draft and mine and mine['trial'] is None and not routines.is_test(mine):  # a test run only shows it
                     self.routine_draft_todo(mine, m.group(1), draft)
-                elif mine and asked.by_chat(mine) and not checked and args.get('nothing') is not True and mine['trial'] is None and not routines.is_test(mine):
+                elif mine and routine_asks.by_chat(mine) and not checked and args.get('nothing') is not True and mine['trial'] is None and not routines.is_test(mine):
                     self.routine_tell(mine, args.get('text'))  # "let me know": they asked for it in a chat
                 if cleanup:  # the same cleanup to-do as the template's, after the transaction: no network inside it
                     self.template('spam').routine_cleanup_todos(mine, m.group(1), *cleanup)
@@ -722,9 +722,9 @@ class RoutinesApp:
         """For a routine asked for in a chat: several drafts at once, and what it carries over from its to-do. '' for any other."""
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM routines WHERE id=?', (run['routine_id'],)).fetchone()
-            if not row or not asked.by_chat(row):
+            if not row or not routine_asks.by_chat(row):
                 return ''
-            origin = asked.origin_lines(db, row['id'])
+            origin = routine_asks.origin_lines(db, row['id'])
         return '\n'.join(x for x in [
             f'It may leave up to {DRAFTS_MAX} messages: then pass drafts, a list of {{title, to: who it goes to with their address or the page to answer on, text, act: send, '
             'account}, and title: the to-do\'s name, like Write to 3 sellers about a desk. The owner gets one to-do with them ready to send.', origin] if x)
@@ -870,7 +870,7 @@ class RoutinesApp:
         done, made = routines.sorted_origins(db, skipped=False), 0
         for job in routine_imports.jobs(self.config, now.date(), self.routines_tz(), own=True):
             origin = 'openclaw:' + job['id']
-            todo = origin not in done and asked.job_todo(db, job['id'])
+            todo = origin not in done and routine_asks.job_todo(db, job['id'])
             if todo:
                 routines.unskip(db, origin)
                 card = db.execute('SELECT * FROM suggestions WHERE id=?', (todo,)).fetchone()

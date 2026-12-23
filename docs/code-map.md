@@ -160,6 +160,12 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     most one a day), into suggestions, and turns an old job off on the owner's tap (`helpers/openclaw-cron-off.mjs`). It adds
     a template's routine (`routine_template`), hands each template run to the template's own code, and runs each
     template's `step` in its worker and its `start` at service start (`routine_templates_start`).
+  - `machine/app/routine_chat.py` (`RoutineChatApp`): routines by asking, in a to-do's chat or Do it (`routines`, both engines'
+    `assistant_signals`), the owner's own chat (`routines_chat`, the bridge's `assistant_routines`) and Talk: list, add, change,
+    pause, resume, stop, run now. Who does the work each time decides between a routine and a recurring to-do. Its answers
+    and the chat's line come from what was saved (`machine/routines/asked.py`, table `routine_asks`), and a reply that claims a
+    schedule that isn't there goes back to the run (`routine_claim`). A to-do's run can't make an OpenClaw job
+    (`machine/engine/tools/openclaw_jobs.py`, `review-recovery.ts` `makesJob`); one made before is offered, linked to its to-do.
   - `machine/export/` (with `moving.py`): `inventory.py`, the one list of what an install keeps by part, and `walk()`,
     one iterator over it; `home.py`, OpenClaw's conversations and what else an export takes from outside the data
     folder; `hold.py`, what an import holds so nothing goes out by itself ([moving.md](moving.md)); `experience_inspector.py`, a read-only

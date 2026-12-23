@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'routines-by-asking', 'date': '2026-12-23', 'weight': 3, 'title': 'Ask me to repeat it',
+     'text': 'Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine. I remember who you already wrote to, and new drafts wait for your Send.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'repeat'},
     {'id': 'days-ahead', 'date': '2026-12-23', 'weight': 2, 'service': 'calendar', 'title': 'Drafts that know your calendar',
      'text': 'When a message asks about Friday at 11 or next week, I look at your calendar before I start writing. So I say yes to a taken time far less often.',
      'art': 'meeting'},

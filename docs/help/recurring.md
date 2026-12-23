@@ -17,7 +17,7 @@ Workdays count too: "send invoices every second workday of the month" or "close 
 
 When the words aren't clear, like "every 2nd business day" (the 2nd of the month, or every other day?), the to-do keeps all your words and doesn't repeat. Pick **Repeats** to set it.
 
-For a to-do you already have, **Repeat…** under **…**, or say "repeat this every week" in its chat.
+For a to-do you already have, **Repeat…** under **…**, or say "I have to do this every week" in its chat. When it's The Machine that does the work each time, asking makes a [routine](routines.md) instead.
 
 ## How it repeats
 
@@ -35,7 +35,7 @@ It also keeps how it's done: the steps it worked out and what you corrected, so 
 
 ## Change or stop it
 
-Tap the "Repeats" line on the to-do: pick another rhythm, **Skip this one** (it closes this one and brings the next on its date) or **Stop repeating**. "Stop repeating" in its chat works too. Stopping keeps the open to-do; only the next ones don't come.
+In its chat you can also give it a last day: "until the 15th". Tap the "Repeats" line on the to-do: pick another rhythm, **Skip this one** (it closes this one and brings the next on its date) or **Stop repeating**. "Stop repeating" in its chat works too. Stopping keeps the open to-do; only the next ones don't come.
 
 ## Suggestions
 

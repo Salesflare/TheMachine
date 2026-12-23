@@ -21,7 +21,7 @@ import locale_prefs
 import model_service
 from machine.app import passkey_notice
 from machine.owner_error import OwnerError
-from machine.routines import asked
+from machine.routines import asked as routine_asks
 from machine.routines import core as routines
 from machine.routines import triggers as routine_triggers
 from machine.text import clamp
@@ -97,7 +97,7 @@ class RoutineChatApp:
             else:
                 routines.set_state(db, row['id'], {'pause': 'paused', 'resume': 'on', 'stop': 'stopped'}[do], now, stamp)
             saved = db.execute('SELECT * FROM routines WHERE id=?', (row['id'],)).fetchone()
-            asked.note(db, did, saved['name'], stamp, sid, job, saved['id'])
+            routine_asks.note(db, did, saved['name'], stamp, sid, job, saved['id'])
         self.routines_wake().set()
         return self.routine_said(did, saved)
 
@@ -124,7 +124,7 @@ class RoutineChatApp:
     def routine_when_said(self, words, start=None):
         """{'trigger'} or {'rule', 'anchor', 'at'} from the run's rhythm words, or ValueError saying how to write one. Words left
         over ("every Monday and Thursday") are refused, never dropped."""
-        words = asked.plain(words)
+        words = routine_asks.plain(words)
         trigger = self.routine_trigger_read(words, alone=True)
         if trigger:
             return {'trigger': trigger['trigger']}
@@ -194,7 +194,7 @@ class RoutineChatApp:
                 row = routines.get(db, rid)
                 if until and routines.ended(row, now):
                     raise ValueError(f"No date of that rhythm is left before {until.isoformat()}: the next is {row['next_due'][:10]}")
-                asked.note(db, 'added', row['name'], stamp, sid, job, rid)
+                routine_asks.note(db, 'added', row['name'], stamp, sid, job, rid)
             else:
                 row = same
         self.routines_wake().set()
@@ -203,7 +203,7 @@ class RoutineChatApp:
     @staticmethod
     def routine_same(db, sid, job, got, what):
         """The routine this same request made already (the call asked twice), or None: this run's, on the same rhythm with the same words."""
-        for x in asked.of_job(db, job) if job else []:
+        for x in routine_asks.of_job(db, job) if job else []:
             row = x['did'] == 'added' and x['routine_id'] and db.execute("SELECT * FROM routines WHERE id=? AND state='on'", (x['routine_id'],)).fetchone()
             if not row or ' '.join(row['instructions'].split()) != what[:routines.INSTRUCTIONS_MAX]:
                 continue
@@ -238,7 +238,7 @@ class RoutineChatApp:
             if until:
                 recurring.set_until(db, series['id'], until, stamp)
             card = db.execute('SELECT title FROM suggestions WHERE id=?', (made,)).fetchone()
-            asked.note(db, 'added', card['title'], stamp, sid or made, job, series_id=series['id'])
+            routine_asks.note(db, 'added', card['title'], stamp, sid or made, job, series_id=series['id'])
             series = recurring.series_of(db, made)
         return self.routine_repeat_said('added', card['title'], series)
 
@@ -265,7 +265,7 @@ class RoutineChatApp:
         with self.store.connect() as db:
             title = db.execute('SELECT title FROM suggestions WHERE id=?', (sid,)).fetchone()[0]
             series = db.execute('SELECT * FROM recurring_series WHERE id=?', (series['id'],)).fetchone()
-            asked.note(db, did, title, stamp, sid, job, series_id=series['id'])
+            routine_asks.note(db, did, title, stamp, sid, job, series_id=series['id'])
         return self.routine_repeat_said(did, title, series)
 
     # --- what is saved, in words ---------------------------------------------------------------------------------------
@@ -300,13 +300,16 @@ class RoutineChatApp:
                        'reply. Its drafts come as a to-do to send; nothing goes out by itself.'}
 
     def routine_repeat_said(self, did, title, series):
-        rule, anchor = json.loads(series['rule']), dt.date.fromisoformat(series['anchor'])
-        after = max(dt.date.fromisoformat(series['due'] or series['anchor']), self.recurring_today())
-        nxt = None if series['stopped_at'] else dt.date.fromisoformat(series['next_due']) if series['next_due'] else recurring.next_after(rule, anchor, after)
-        return {'saved': True, 'did': PAST[did], 'repeating_todo': {
-            'title': title, 'when': recurring.describe(rule, anchor), **({'next': locale_prefs.day_text(nxt)} if nxt else {}),
-            **({'until': locale_prefs.day_text(dt.date.fromisoformat(series['until']))} if series['until'] else {})},
+        return {'saved': True, 'did': PAST[did], 'repeating_todo': self.routine_repeat_facts(title, series),
             'say': 'Tell the owner this in a line, exactly as saved. The to-do comes back on its date for them to do.'}
+
+    def routine_repeat_facts(self, title, series):
+        """A repeating to-do as saved, for the model: its rhythm and the next date."""
+        rule, anchor = json.loads(series['rule']), dt.date.fromisoformat(series['anchor'])
+        nxt = None if series['stopped_at'] else dt.date.fromisoformat(series['next_due']) if series['next_due'] else \
+            recurring.next_after(rule, anchor, max(dt.date.fromisoformat(series['due'] or series['anchor']), self.recurring_today()))
+        return {'title': title, 'when': recurring.describe(rule, anchor), **({'next': locale_prefs.day_text(nxt)} if nxt else {}),
+                **({'until': locale_prefs.day_text(dt.date.fromisoformat(series['until']))} if series['until'] else {})}
 
     def routine_list(self, sid=None):
         """Every routine and repeating to-do of the owner's, with its last result: "what do you do for me every week?"."""
@@ -320,8 +323,7 @@ class RoutineChatApp:
                                 + clamp(' '.join(str(last['result'] or last['why'] or last['state']).split()), 200)} if last else {}),
                             **({'this_todo': True} if sid and r['todo'] == sid else {})})
             for s in db.execute('SELECT s.*,(SELECT title FROM suggestions WHERE id=coalesce(s.current_id,s.last_id)) title FROM recurring_series s WHERE s.stopped_at IS NULL ORDER BY s.created_at'):
-                todos.append({'title': s['title'] or s['text'], 'when': recurring.describe(json.loads(s['rule']), dt.date.fromisoformat(s['anchor'])),
-                              **({'next': locale_prefs.day_text(dt.date.fromisoformat(s['next_due']))} if s['next_due'] else {})})
+                todos.append(self.routine_repeat_facts(s['title'] or s['text'], s))
         return {'routines': out, 'repeating_todos': todos}
 
     # --- in the to-do's chat -------------------------------------------------------------------------------------------
@@ -329,7 +331,7 @@ class RoutineChatApp:
     def routine_chat_items(self, db, suggestion_id):
         """The chat's own lines on what was done to a routine there, from the record: the newest of each shows the routine
         as it is now, with Open and Change; earlier ones only say what was done."""
-        rows, out = asked.of_todo(db, suggestion_id), []
+        rows, out = routine_asks.of_todo(db, suggestion_id), []
         newest = {x['routine_id'] or x['series_id']: x['id'] for x in rows}
         for x in rows:
             row = x['routine_id'] and db.execute("SELECT * FROM routines WHERE id=? AND state IN ('on','paused')", (x['routine_id'],)).fetchone()
@@ -337,7 +339,7 @@ class RoutineChatApp:
             item = {'kind': 'routine', 'did': x['did'], 'name': x['name'], 'at': x['at'], **({'todo': True} if x['series_id'] else {})}
             if newest[x['routine_id'] or x['series_id']] == x['id']:
                 if row:
-                    item['routine'] = asked.view(row)
+                    item['routine'] = routine_asks.view(row)
                 elif series:
                     item['repeats'] = {'rule': json.loads(series['rule']), 'anchor': series['anchor'], 'until': series['until'], 'id': series['current_id']}
             out.append(item)
@@ -354,10 +356,10 @@ class RoutineChatApp:
         if not reply or not job_id:
             return ''
         with self.store.connect() as db:
-            did = [f"{PAST[x['did']]}: {x['name']}" for x in asked.of_job(db, job_id)]
+            did = [f"{PAST[x['did']]}: {x['name']}" for x in routine_asks.of_job(db, job_id)]
         have = self.routine_list(suggestion_id)
         kept = [f"- {r['name']}: {r['when']}, {r['state']}" + (f", next {r['next']}" if r.get('next') else '') + (f", until {r['until']}" if r.get('until') else '') + f". {clamp(r['does'], 160)}"
-                for r in have['routines']] + [f"- to-do \"{r['title']}\" comes back {r['when']}" for r in have['repeating_todos']]
+                for r in have['routines']] + [f"- to-do \"{r['title']}\" comes back {r['when']}, next {r.get('next')}" + (f", until {r['until']}" if r.get('until') else '') for r in have['repeating_todos']]
         if comes_back:
             kept.append('- this to-do itself comes back once, at the time this reply gives')
         verdict = self.routine_claim_ask(
