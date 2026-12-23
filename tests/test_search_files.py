@@ -61,7 +61,7 @@ class Files(unittest.TestCase):
 
     def kept(self):
         folder = local.folder(self.config)
-        return sorted(f.name.split('-')[0] + f.suffix for f in folder.iterdir()) if folder.exists() else []
+        return sorted(f.stem.split('-')[0] + f.suffix for f in folder.iterdir()) if folder.exists() else []
 
     def test_off_or_nothing_named_does_nothing(self):
         self.assertIsNone(local.settings({**self.config, 'meaning_search': False}))
