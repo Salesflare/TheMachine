@@ -126,7 +126,7 @@ class Kept(unittest.TestCase):
                 return found
             with patch.object(projects, 'load_vectors', loaded), patch.object(projects, 'BATCH', size), self.store.connect() as db:
                 db.isolation_level = None
-                self.assertEqual(graph.build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, tg.NOW.isoformat(), history=True)['history'], 1)
+                self.assertEqual(graph.build(db, {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, tg.NOW.isoformat(), history=True)['history'], 1)
             self.assertEqual(read, {'label', 'alike', 'new1', 'new2', 'mine'})
             graphs.append(self.graph())
         self.assertEqual(max(most), 1)
