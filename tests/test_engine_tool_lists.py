@@ -23,6 +23,7 @@ INSTEAD = {
                          'create_goal', 'get_goal', 'update_goal', 'suggest_task', 'dismiss_task'), WINDOW)},
     'review': dict.fromkeys(('file_fetch', 'dir_list', 'dir_fetch'), DEVICE),
     'profile': dict.fromkeys(('file_fetch', 'dir_list', 'dir_fetch'), DEVICE),
+    'skills': dict.fromkeys(('file_fetch', 'dir_list', 'dir_fetch'), DEVICE),
     'routine': {**dict.fromkeys(('file_fetch', 'dir_list', 'dir_fetch'), DEVICE), **dict.fromkeys(('bash', 'exec_command', 'local_shell', 'shell', 'shell_command'), 'other names of exec')}}
 # Not ours yet, and nothing hands it over: such a kind goes on for nobody while its line is here. Take it out with the branch that brings the tool
 MISSING = {'routine': {'browser'}}

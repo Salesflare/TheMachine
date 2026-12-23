@@ -100,6 +100,12 @@ def accepts(number, timeout=1):
         return False
 
 
+def running(config, run=subprocess.run):
+    """Whether the Gateway runs here or is starting."""
+    props = show(run)
+    return props.get('ActiveState') in ('active', 'activating', 'reloading') or accepts(port(config, run, props))
+
+
 def _seconds(props, key):
     try:
         return int(props.get(key) or 0) / 1e6

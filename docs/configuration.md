@@ -14,6 +14,7 @@
 | `timezone` | `Europe/Amsterdam` (the installer sets this computer's) | IANA zone for your work hours, digests, snoozes and recaps (Settings, Notifications, Work hours on the dashboard, or `assistant hours --timezone`) |
 | `telegram_owner` | empty | Your Telegram chat ID; the only chat that gets to-dos and whose taps count. Empty: Telegram off, to-dos go to the dashboard app's notifications |
 | `telegram_account` | `default` | The OpenClaw Telegram account (bot) that sends to-dos, when you run several; the installer sets it |
+| `telegram_direct` | `false` | While OpenClaw is off on this Machine (or lean), talk to the same Telegram bot directly: to-dos, their buttons and your replies keep working there. Chatting with your assistant happens on the dashboard then. It does nothing while OpenClaw runs, since a bot has one reader at a time, and needs the bot's token as text or a file in `openclaw.json` |
 | `tailscale_owner` | none (required) | The Tailscale login allowed to open the dashboard |
 | `dashboard_host` | none (required) | Host name the dashboard answers on, with `:port` if not 443 (the installer uses `<machine>.ts.net:8443`) |
 | `dashboard_path` | `/` | Path the dashboard is served under on `dashboard_host` (`/assistant/` with Tailscale Serve `--set-path`) |
