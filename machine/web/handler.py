@@ -116,6 +116,15 @@ PAGE_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 's
 # What an open page posts by itself: no decision of the owner's, so the next status needn't wait for a build begun after it
 # (StatusApp.status_written). Its error and speed reports aren't in the status at all (views.STATUS_QUIET).
 PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed', 'talk_alive')
+# What only looks something up, with the answer on the page itself: the to-do list is no other after it than before
+LOOKS_UP = ('ai_connections', 'browser_logins', 'bug_offer_open', 'bug_preview', 'bug_queued', 'chat_file_remove', 'chat_upload', 'compose_from',
+            'fleet_contact_options', 'fleet_contact_preview', 'gbrain_status', 'graph_import_ai_status', 'help_article', 'help_ask',
+            'linkedin_sequence_get', 'linkedin_sequence_people', 'linkedin_sequences_view', 'linkedin_welcome_view', 'meeting_notes',
+            'memory_import_prompt', 'message_info', 'message_mentions', 'message_person', 'message_reply', 'message_reply_status', 'notify_preview',
+            'search_ask', 'search_ask_examples', 'skill_example', 'skill_get', 'talk_status', 'teammate_line', 'voice_prepare', 'voice_status', 'voice_transcribe')
+# What shows in the to-dos and nowhere else in the status, without a suggestion_id of its own: the next status makes the
+# ones it changed or added again, and doesn't wait for the whole list (StatusApp.status_after_press)
+TODOS_ONLY = ('card_new', 'inbox_change', 'message_react', 'message_reply_send')
 ACTION_FAILED = 'That didn’t go through. Reload the page and try again.'
 
 
@@ -1575,8 +1584,8 @@ def make_handler(app):
                         request['args']['automated'] = bool(AUTOMATED_AGENT.search(self.headers.get('User-Agent') or ''))
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
-                marks_status = dashboard and request['action'] not in PAGES_OWN
-                about = request['args'].get('suggestion_id') if marks_status else None
+                marks_status = dashboard and request['action'] not in PAGES_OWN + LOOKS_UP
+                about = ('' if request['action'] in TODOS_ONLY else request['args'].get('suggestion_id')) if marks_status else None
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written(about)
                 try:

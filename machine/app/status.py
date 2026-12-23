@@ -384,6 +384,7 @@ class StatusApp:
         result = last['result']
         touched = {card for card, at in list(self.__dict__.get('_status_cards', {}).items()) if at >= last['started']}
         with self.store.connect() as db:
+            touched |= {r[0] for r in db.execute('SELECT DISTINCT suggestion_id FROM decisions WHERE rowid>?', (last['decided'],))}
             cards, gone = self.store.cards_since(db, result['suggestions'], last['open'], touched, last['done'])
             counts = self.store.press_parts(db)
         self.status_cards(cards, more=True)
@@ -478,9 +479,12 @@ class StatusApp:
     def status_written(self, card=None):
         """The owner's dashboard or app posted an action (api/action, called as it starts and as it ends): a status asked
         after it waits for a build begun after it (status_kept), so what they just did shows. card: the to-do it was
-        about, which a poll can have made again by itself (status_after_press)."""
+        about, which a poll can have made again by itself (status_after_press); '' for an action that shows in the to-dos
+        only and names none (handler TODOS_ONLY): the ones it decided on or added are found by themselves."""
         at = time.monotonic()
-        if isinstance(card, str) and card:
+        if card == '':
+            pass
+        elif isinstance(card, str):
             cards = self.__dict__.setdefault('_status_cards', {})
             cards[card] = at
             for old in [c for c, was in list(cards.items()) if at - was > STATUS_RECENT]:  # no kept list is that old
@@ -539,14 +543,14 @@ class StatusApp:
             # only the connections' cards changed (a sync round): the rest as it was, the cards made again
             rest = last['result'] if last and mark is not None and last['mark'][0] == mark[0] else None
             with phase('status_build'):
-                was_open = last['open'] if rest else self.store.open_cards()  # before the build reads them (status_patched)
+                was_open, decided = (last['open'], last['decided']) if rest else self.store.open_cards()  # before the build reads them (status_patched)
                 result = {**rest, 'connectors': self.status_connectors()} if rest else self.status_built(done)
         finally:
             cpu = time.thread_time() - cpu
             with kept['lock']:
                 kept['busy'] = False
                 if result is not None and mark is not None:
-                    keep({'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result, 'open': was_open,
+                    keep({'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result, 'open': was_open, 'decided': decided,
                           'next': time.monotonic() + STATUS_REST * cpu if cpu >= STATUS_HEAVY else 0.0})
                 kept['lock'].notify_all()
         if not rest:

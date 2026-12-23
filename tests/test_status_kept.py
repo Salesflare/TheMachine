@@ -11,9 +11,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from machine import actions
 from machine.app import status
 from machine import timing
 import machine.main as machine_main
+from machine.web import handler
 
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 WORK = {'id': 'work', 'email': 'owner@acme.example', 'service': 'gmail', 'boundary': 'work:Acme'}
@@ -385,6 +387,24 @@ class StatusKept(unittest.TestCase):
         self.assertNotIn(max(cards[2:]), [c['id'] for c in at_once['suggestions']])
         self.assertEqual(at_once['suggestions'], whole['suggestions'])
 
+    def test_what_an_action_did_to_to_dos_it_does_not_name_shows_at_once(self):
+        """Done or Snooze on a conversation in the Inbox closes or snoozes its to-dos, one snoozed to another day keeps
+        its row, and New to-do adds one: none of those actions names a to-do."""
+        event, cards = self.four_cards()
+        until = [(NOW + dt.timedelta(days=n)).isoformat() for n in (3, 9)]
+        self.decide(cards[2], 'snooze', snoozed_until=until[0])
+        self.status(); self.builds.clear()
+
+        def inbox():
+            self.decide(cards[0], 'complete')
+            self.store.decide(cards[2], 'snooze', '', 'later', 'dashboard', snoozed_until=until[1])
+            self.store.suggest('todo-new', 'Call Sam', 'Body', [event])
+        at_once, whole = self.pressed_while_a_build_runs(('', inbox))
+        self.assertEqual(at_once['suggestions'], whole['suggestions'])
+        shown = {c['id']: c for c in at_once['suggestions']}
+        self.assertEqual((shown[cards[0]]['status'], shown[cards[2]]['snoozed_until']), ('completed', until[1]))
+        self.assertIn('Call Sam', [c['title'] for c in at_once['suggestions']])
+
     def test_a_to_do_that_is_gone_leaves_the_list_at_once(self):
         _, cards = self.four_cards()
 
@@ -485,8 +505,8 @@ class OwnerActionMarks(unittest.TestCase):
         self.app.graph_dirty, self.app.owner_token = threading.Event(), 'owner-key'
         self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com', 'dashboard_host': 'machine.example:8443',
                            'port': 0, 'http_timeout': 1, 'digest_at': '08:30'}
-        self.marks = []
-        marking = patch.object(a.App, 'status_written', lambda app, about=None: self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
+        self.marks, self.about = [], []
+        marking = patch.object(a.App, 'status_written', lambda app, about=None: self.about.append(about) or self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
         self.port = served.serve(self, a)
 
     def post(self, headers, action='whats_new_seen'):
@@ -508,6 +528,15 @@ class OwnerActionMarks(unittest.TestCase):
         for own in ('client_error', 'load_speed'):  # the page's own reports: the status says nothing of them
             self.post(headers, own)
             self.assertEqual(len(self.marks), 2, own)
+        with patch.object(self.app, 'action', return_value={}):
+            for look in handler.LOOKS_UP:  # a search, a person, a skill: the list is no other after it
+                self.assertEqual(self.post(headers, look), 200, look)
+            self.assertEqual(len(self.marks), 2)
+        self.assertLessEqual({*handler.LOOKS_UP, *handler.TODOS_ONLY}, actions.DASHBOARD_ACTIONS)
+        with patch.object(self.app, 'action', return_value={}):
+            self.post(headers, 'card_new')
+        self.assertEqual(self.about[-2:], ['', ''], 'its to-do is found by itself')
+        self.marks[2:] = []
         self.post({'Authorization': 'Bearer test-token'})
         self.assertEqual(len(self.marks), 2)
 
