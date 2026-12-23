@@ -57,10 +57,11 @@ class FirstViewNoLockWait(unittest.TestCase):
         return [patch.object(a.App, name) for name in dir(a.App) if name.endswith('_worker') and name not in served.BACKGROUND]
 
     def test_a_page_is_answered_while_the_first_list_is_made_and_the_workers_wait_for_it(self):
-        order, made = [], threading.Event()
+        order, late, made = [], [], threading.Event()
         self.addCleanup(made.set)
         port = served.serve(self, patches=[*self.workers(),
                                            patch.object(a.App, 'first_list', lambda app: made.wait(20) and order.append('list')),
+                                           patch.object(a.App, 'late_indexes', lambda app: late.append(list(order))),
                                            patch.object(a.App, 'collector', lambda app, account: order.append('account')),
                                            patch.object(a.App, 'review_worker', lambda app: order.append('worker'))])
         self.view(port, ('/healthz',))
@@ -70,6 +71,7 @@ class FirstViewNoLockWait(unittest.TestCase):
         while len(order) < 3 and time.monotonic() < end:
             time.sleep(0.02)
         self.assertEqual(order, ['list', 'account', 'worker'])
+        self.assertEqual(late[0][:1], ['list'], 'an index on a large table waits for the list too')
 
     def test_a_start_that_fails_stops_the_service_as_before(self):
         def fails(app):
