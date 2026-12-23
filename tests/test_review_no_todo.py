@@ -1,5 +1,5 @@
 """The one question before a review with tools ends (machine/store/review_second_look.py): messages it left without an answer are
-asked about once, together, and the next finish is taken as it is."""
+asked about once, together; the next finish is taken as it is, but for new lines that say the owner is next."""
 import datetime as dt
 import json
 import tempfile
@@ -64,7 +64,26 @@ class NoTodo(unittest.TestCase):
         self.assertIn('Reason 0', str(asked.exception))
         self.assertIn('Reason 1', str(asked.exception))
         self.assertNotIn('Reason 2', str(asked.exception))
+        again = self.asked(self.line(0, 'owner'), self.line(1, 'owner'), self.line(2, 'owner'))  # only the line that is new
+        self.assertIn('Reason 2', again)
+        self.assertNotIn('Reason 0', again)
         self.assertEqual(self.finish(self.line(0, 'owner'), self.line(1, 'owner'), self.line(2, 'owner'))['status'], 'complete')  # never a loop
+
+    def test_an_answer_that_says_the_owner_is_next_is_asked_about_once_more(self):
+        self.asked(self.line(0, 'nobody'))  # 1 and 2 have no line
+        again = self.asked(self.line(1, 'owner'), self.line(2, 'other'), reviewed_ids=self.ids[1:])
+        self.assertIn(f'{self.ids[1]} "Reason 1"', again)
+        self.assertNotIn('Reason 2', again)
+        self.card(1)
+        self.finish(reviewed_ids=self.ids[1:2])  # what it said before both questions stands
+        self.assertEqual(self.unread(), [])
+        self.assertEqual(self.whys(), {self.ids[0]: {'no_todo': 'Reason 0'}, self.ids[2]: {'no_todo': 'Reason 2'}})
+
+    def test_one_it_leaves_after_the_last_question_comes_back(self):
+        self.asked(self.line(0, 'nobody'), self.line(2, 'nobody'))
+        self.asked(self.line(1, 'owner'))
+        self.finish(reviewed_ids=[])
+        self.assertEqual(self.unread(), self.ids[1:2])
 
     def test_lines_that_stand(self):
         card = self.card(1)

@@ -1724,15 +1724,33 @@ class ReviewStore:
 
     def second_look(self, analysis_id, owner_session, owner_run, reviewed_ids, no_todo, replies):
         """Once per claim: the review is asked about the messages it leaves without an answer (review_second_look). That it asked,
-        and why, is saved first, so the next finish is taken as it is. Only with the flag review_who_next."""
+        and why, is saved first, so the next finish is taken as it is, but for one last question when its new lines say the
+        owner acts next where nothing was saved (still). Only with the flag review_who_next."""
         from machine.sources.coding_chats import private_evidence
         with self.connect() as db:
-            row = db.execute("SELECT items FROM analyses WHERE id=? AND status='running' AND owner_session IS ? AND owner_run IS ?",
+            row = db.execute("SELECT items,whys FROM analyses WHERE id=? AND status='running' AND owner_session IS ? AND owner_run IS ?",
                              (analysis_id, owner_session, owner_run)).fetchone()
             items = json.loads(row['items']) if row else []
-            if any(i.get('asked_next') for i in items):
+            if any(i.get('asked_still') for i in items):
                 return
             hidden = {r['id'] for r in private_evidence(db, [i['id'] for i in items])}
+            if any(i.get('asked_next') for i in items):
+                left = review_second_look.still(db, items, no_todo, hidden)
+                if not left:
+                    return
+                given = {i['id'] for i in items} if reviewed_ids is None else set(reviewed_ids)
+                for item in items:
+                    item['asked_still'] = True
+                    if item['id'] in left:
+                        item.pop('judged', None)
+                    elif item['id'] in given:
+                        item['judged'] = True
+                no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
+                lines = review_second_look.lines(no_todo, replies, {*left, *hidden})
+                db.execute('UPDATE analyses SET items=?,whys=? WHERE id=?', (json.dumps(items), review_whys.text(lines), analysis_id))
+                words = review_second_look.STILL.format(left='; '.join(f'{i} {line}' for i, line in left.items()))
+                db.commit()
+                raise NotFinished(words)
             left = review_second_look.left(db, items, reviewed_ids, no_todo, replies, review_second_look.since(), hidden)
             words, named = review_second_look.question(left)
             if not named:

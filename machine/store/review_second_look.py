@@ -1,6 +1,7 @@
 """One question before a review with tools ends (Store.second_look, flag review_who_next): the messages it was given and left
 without an answer, asked about once and all together. Every reason is read from what the review saved and wrote down, no words
-are judged and no model is called. It only asks: "nothing to do" is as good an answer, and the next finish is taken as it is."""
+are judged and no model is called. It only asks: "nothing to do" is as good an answer. The next finish is taken as it is, but for
+messages its own new lines contradict (still): those are asked about once more, and then it is done."""
 import datetime as dt
 import json
 
@@ -26,6 +27,10 @@ ASK = ('Not finished yet: one look back, asked once.\n{left}\nDecide each on wha
        'matter; for an open to-do, suggest with its card_id when the message changes what is asked, card_id and waiting_on when the owner did '
        'their part and someone else is next, or looks_handled when it is over. Then finish again, with every message you judged in reviewed_ids.')
 
+STILL = ('Not finished yet: your new lines say the owner acts next, and these messages have no to-do or promise:\n- {left}\nSave a to-do for each '
+         'one the owner really has to act on. When there is nothing for them to do, give its line the right next (other or nobody). Then finish '
+         'again; this is not asked again.')
+
 
 def _lines(no_todo):
     return [n for n in no_todo if isinstance(n, dict) and str(n.get('event_id') or '').isdigit()] if isinstance(no_todo, list) else []
@@ -43,6 +48,14 @@ def owner_next(db, batch, no_todo):
         if not (card and card['status'] in todo_states.OPEN) and not any(db.execute(q, (event_id,)).fetchone() for q in SAVED):
             found[event_id] = f"\"{' '.join(str(line.get('why') or '').split())[:200]}\" (next: {who[:60]})"
     return found
+
+
+def still(db, items, no_todo, hidden=()):
+    """{event_id: its line} for a finish after the question, whose new line says the owner acts next on a message with no to-do. Not
+    what was asked about for that reason: then it is the review's answer. Four of eight asks went lost this way in one
+    measured review, with the reason "Asked which day to measure the floor" (2026-12-23)."""
+    batch = {i['id'] for i in items if not i.get('excluded') and i.get('asked_next') != 'owner_next'} - set(hidden)
+    return dict(sorted(owner_next(db, batch, no_todo).items())[:SHOWN])
 
 
 def decided(db, event_ids, no_todo):

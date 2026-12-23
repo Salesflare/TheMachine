@@ -38,7 +38,7 @@ import task_sync
 import todo_areas
 from machine import names, todo_kinds, todo_states
 from machine.store import ahead_budget, ahead_hold, todo_moves
-from machine.store import proposals, row_sides
+from machine.store import proposals, row_sides, whose_matter
 from machine.owner_error import OwnerError
 
 
@@ -690,7 +690,7 @@ class CardsStore:
 
     def suggest(self, dedupe_key, title, body, event_ids, when='now', digest_at='08:30', work=False, urgent=False, due=None, ahead=False, awaiting=None, project=None,
                 card_id=None, separate=False, reopen=False, match=False, _db=None, suggestion_id=None, owner_step=None, expires_at=None, expires_what=None,
-                company=None, personal=False, waiting_on=None, org=None, quiet=False, hold=False, importance=None, shape=None, private_area=None):
+                company=None, personal=False, waiting_on=None, org=None, quiet=False, hold=False, importance=None, shape=None, private_area=None, same_matter=False):
         """A new card, or with match (the review) the existing card about the same matter brought up to date:
         card_id names the card the reviewer judged to be the same matter, separate says it is a different one.
         waiting_on: the review's word that the owner did their part of that open card and the next step is someone
@@ -708,6 +708,7 @@ class CardsStore:
         '' for none). Only the matter decides it, never who is on it; None leaves it as it was (not said).
         quiet: a new card is not sent by itself (delivery not_sent); a ping about it already went (the team brief's summary).
         hold: with ahead, its draft waits until reviews have caught up (ahead_hold.py); the card itself goes as any other.
+        same_matter: the review's second word that messages about someone else belong on this card (whose_matter.py).
         importance ('high', 'low') and shape ('rising', 'fading'): the review's words for its effective priority
         (priority.py); anything else is ordinary and steady. On an update, one left out keeps what the to-do had."""
         if _db is None:
@@ -716,7 +717,7 @@ class CardsStore:
                 return self.suggest(dedupe_key, title, body, event_ids, when, digest_at, work, urgent, due, ahead, awaiting, project,
                                     card_id, separate, reopen, match, _db=db, suggestion_id=suggestion_id, owner_step=owner_step,
                                     expires_at=expires_at, expires_what=expires_what, company=company, personal=personal, waiting_on=waiting_on,
-                                    org=org, quiet=quiet, hold=hold, importance=importance, shape=shape, private_area=private_area)
+                                    org=org, quiet=quiet, hold=hold, importance=importance, shape=shape, private_area=private_area, same_matter=same_matter)
         importance, shape = priority.clean(importance, shape)
         if not dedupe_key or not title or not body or not event_ids:
             raise ValueError('Evidence, title, body and stable dedupe_key are required')
@@ -818,6 +819,11 @@ class CardsStore:
             if waiting_on and not target:
                 raise ValueError('waiting_on is for an open to-do the owner did their part of: pass its card_id. With no to-do for the matter, '
                                  'what the other person owes the owner is a promise (direction theirs), not a to-do.')
+            if target and match and own is None and not same_matter and whose_matter.someone_else(db, target, event_ids, self.own_config()):
+                # A new customer's ask once took the place of another's: four of 16 asks in one measured run (2026-12-23)
+                raise ValueError(f"Not saved yet. These messages are about someone else than to-do {target['id']} \"{target['title']}\", which this would "
+                                 'rewrite. If they ask something of their own, call suggest again with a dedupe_key of their own, separate:true '
+                                 'and no card_id. If it really is the same matter, call it again as it was, with same_matter:true.')
             if target:
                 proposals.keep(db, target['id'])  # as it read before this signal
                 saved = self.update_card(db, target, dedupe_key, title, body, rows, event_ids, when, digest_at, work, urgent, due, ahead, project, reopen,

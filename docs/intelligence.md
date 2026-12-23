@@ -1328,8 +1328,13 @@ message a finished review read and left without a to-do or promise). A miss carr
 needed nothing (finish_analysis `no_todo`), so the pass can add a fact reviews read ("A question in a group chat that
 names you needs a to-do"). With the flag `review_who_next` (off) that line also says who acts next; when it says the owner
 does, the review is asked once to look at that thread again, together with every other message it left without an answer
-(`machine/store/review_second_look.py`). It costs no turn of its own. What it had answered before the question stays
-answered, with its reason, when it finishes with only the messages it was asked about.
+(`machine/store/review_second_look.py`). When its answer then says of a message that the owner acts next and still
+saves nothing, it is asked about that message one last time. It costs no turn of its own. What it had answered before
+the question stays answered, with its reason, when it finishes with only the messages it was asked about.
+
+A review that puts messages on an open to-do about someone else (no thread, person, organization, project or number in
+common, `machine/store/whose_matter.py`) is asked first, as that would rewrite the to-do and lose one of the two asks: it
+saves a to-do of its own (`separate:true`), or says it is the same matter after all (`same_matter:true`).
 
 - At most every 12 hours, with at least three signals waiting, one small background turn (kind `tune`, one page with
   the oldest 30 waiting signals plus the current voices, rules and facts) proposes at most three changes: a voice block
