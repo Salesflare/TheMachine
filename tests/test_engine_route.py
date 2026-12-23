@@ -14,9 +14,10 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
-from machine.engine import host, runner  # noqa: E402
+from machine.engine import host, kinds, runner  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
 from machine.engine.route import after, route  # noqa: E402
+from machine.engine.tools import policy  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 import test_engine_providers as speaks  # noqa: E402
 
@@ -136,6 +137,11 @@ class Checked(Settings):
         for other in (*others, routes.Route('https://x.openai.azure.com/openai/v1', 'k', 'm', 'azure'), routes.Route('https://mine.example/v1', 'k', 'm', 'mine'),
                       routes.Route('https://chatgpt.com/x', 'k', 'm', 'openai', api='chatgpt')):
             self.assertIs(other.for_work('review'), other)
+
+    def test_every_kind_of_run_has_its_word(self):
+        """From here, or of a to-do's run from the app: by the names of the table of what each kind may do (tools/policy.py)."""
+        self.assertEqual({*runner.WORK, 'preparation'}, set(policy.RULES))
+        self.assertLessEqual({name for name, kind in kinds.KINDS.items() if kind.session}, {*runner.WORK, 'preparation'})
 
     def test_who_looks_on_the_web(self):
         self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
