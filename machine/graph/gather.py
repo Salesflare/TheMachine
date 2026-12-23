@@ -2,13 +2,15 @@
 same names, keys and contact as read_identities and weigh_contact give, for everyone or for some people only."""
 import collections
 import datetime as dt
+import itertools
 import json
 import math
 import types
 
 from machine.graph import chat_proof, core as graph, join_keys, lists
-from machine.graph.identities import count_name
+from machine.graph.identities import Rules, count_name
 from machine.graph.lists import ALONE, CHECKED, COMING, COUNTS, FIRST, HEADLINE, HIDDEN, LIVE, MAIL, MEETING, ONCE, SENDER, WORK_LIKE, WROTE
+from machine.graph.strength import PAIR_UNIT
 from machine.graph.units import FIXED, UNIT, day_age, fade_day, faded_days, units
 from machine import mail_senders
 
@@ -72,13 +74,26 @@ class Keys(join_keys.Keys):
 
 
 class Gathered:
-    def __init__(self, it, config, only=None):
-        self.it, self.db, self.who, self.only, self.current = it, it.db, it.who, only, it.current
-        self.some = Some(it.db, only)
-        self.tz, self.owner, self.rules = it.tz, it.owner, it.rules
-        self._on, cap = {}, units(graph.DAY_CAP)
-        self.cap = cap
+    """One build's reader of the lists: core._build_in asks it what it asks of the messages otherwise."""
+
+    def __init__(self, db, only=None):
+        self.db, self.only, self._on = db, only, {}
+        self.read, self.past = db.execute(f'SELECT total(bits&{LIVE}!=0),total(bits&{LIVE}=0 AND event_id IN (SELECT event_id FROM graph_on WHERE bits&{COUNTS})) '
+                                          'FROM graph_message').fetchone()
+        self.read, self.past = int(self.read), int(self.past)
+
+    def evidence(self, db, config):
+        return lists.own_evidence(db, config, lists.Who(db))
+
+    def identities(self, db, owner, config, current):
+        """read_identities' answer."""
+        self.rules = Rules(db, owner)
+        self.it = it = lists.Lists(db, owner, self.rules, config, current)
+        self.who, self.current, self.tz, self.owner = it.who, current, it.tz, owner
+        self.some, self.cap = Some(db, self.only), units(graph.DAY_CAP)
         self._identities(config)
+        return (self.rules.kept, self.mailings, self.listed, self.rules.warmup, self.rules.gone, None, self.names, self.x_names, self.crm_names,
+                self.paying_names, self.said_orgs, self.appears, None, self.headlines, self.keys, self.senders, self.wrote, self.call_only)
 
     def id(self, n):
         return self.who.text(n)
@@ -327,8 +342,8 @@ class Gathered:
         self.node_of, faded = node_of, {}
         sets = lambda: collections.defaultdict(lambda: collections.defaultdict(set))
         out = types.SimpleNamespace(roles=sets(), live_roles=sets(), next_meeting={}, last_day={}, accounts=collections.defaultdict(set),
-                                    strength=collections.defaultdict(float), live=collections.defaultdict(float),
-                                    age=lambda day: day_age(today, day))
+                                    strength=collections.defaultdict(float), live=collections.defaultdict(float))
+        self.age = lambda day: day_age(today, day)
         several = {node for node, group in union.members.items() if len(group) > 1}
         weights = collections.defaultdict(lambda: [0, 0])  # (person, day) of people joined from several: capped together
         total, live_total = collections.defaultdict(int), collections.defaultdict(int)
@@ -388,8 +403,56 @@ class Gathered:
         for node in several & set(node_of.values()):  # two of their identities on one message: it counts once
             both = self._distinct(union.members[node])
             signals[node], history[node] = both
-        out.node_events, out.history_events = Counted(signals), Counted(history)
-        return out
+        return (out.roles, out.live_roles, self, Counted(signals), None, None, out.next_meeting, out.accounts, Counted(history),
+                out.last_day, self.age, out.strength, out.live, None)
+
+    def totals(self, age, half_life, kept):
+        """strength.PairDays.totals, from the pairs as the last build joined people, with what changed since."""
+        group, node_of = collections.defaultdict(list), self.node_of
+        for n, node in node_of.items():
+            group[node].append(n)
+        self.root = {n: ns[0] for ns in (sorted(v) for v in group.values()) for n in ns}
+        moved = [n for n, root in self.root.items() if self.it.root(n) != root]
+        self.moved_events = {r[0] for chunk in lists.chunks(moved) for r in self.db.execute(
+            f'SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&{COUNTS}', (json.dumps(chunk),))}
+        self.moved_pairs = change = collections.Counter()
+        self.it.pairs(self.moved_events, self.it.root, -1, change)
+        self.it.pairs(self.moved_events, lambda n: self.root.get(n, n), 1, change)
+        fades, last, total, cap = {}, {}, collections.defaultdict(int), PAIR_UNIT // 2
+        cursor = self.db.cursor()
+        cursor.row_factory = None
+        rows = ((a, b, day, steps + change.pop((a, b, day), 0)) for a, b, day, steps in cursor.execute('SELECT a,b,day,steps FROM graph_pairs'))
+        for a, b, day, steps in itertools.chain(rows, ((*k, v) for k, v in list(change.items()) if v)):
+            one, other = node_of.get(a), node_of.get(b)
+            if steps and one in kept and other in kept:
+                pair = (one, other) if one < other else (other, one)
+                f = fades.get(day)
+                if f is None:
+                    f = fades[day] = graph.fade(1.0, age(ORDINAL(day)), half_life)
+                total[pair] += round(min(cap, steps) / PAIR_UNIT * f * FIXED)
+                last[pair] = max(last.get(pair, 0), day)
+        for pair, found in total.items():
+            yield (*pair, found, last[pair])
+
+    def event_rows(self, kept):
+        return self._rows(kept, True)
+
+    def history_rows(self, kept):
+        return ((node, e, at, direct) for node, e, at, _, direct in self._rows(kept, False))
+
+    def _rows(self, kept, live):
+        """Everyone kept with their messages, two of their identities on one message once."""
+        last, on = None, {}
+        for event_id, n, role, at in self.db.execute(
+                f'SELECT o.event_id,o.n,o.role,e.occurred_at FROM graph_on o JOIN events e ON e.id=o.event_id '
+                f'WHERE o.bits&{COUNTS} AND (o.bits&{LIVE}!=0)=? ORDER BY o.event_id', (int(live),)):
+            if event_id != last:
+                yield from ((node, last, when, 0, direct) for node, direct in on.items())
+                last, on, when = event_id, {}, graph.parse_time(at).isoformat()
+            node = self.node_of[n]
+            if node in kept:
+                on[node] = max(on.get(node, 0), int(role != 3))
+        yield from ((node, last, when, 0, direct) for node, direct in on.items())
 
     def _distinct(self, group):
         ns = json.dumps(sorted(n for n in (self.number(i) for i in group) if n is not None))

@@ -39,7 +39,7 @@ COUNTS, ONCE, FIRST, LIVE, COMING, DATED = 1, 2, 4, 8, 16, 32
 WRITTEN, LISTED, LIST_ID, HEADLINE, CALL = 64, 128, 256, 512, 1024
 SENDER, WROTE, CHECKED, HIDDEN, GATE, CRM = 2048, 4096, 8192, 16384, 32768, 65536
 MAIL, MEETING, ALONE, WORK_LIKE = 1 << 17, 1 << 18, 1 << 19, 1 << 20  # the message's kind: ALONE a meeting in no series
-ROLES = ('owner', 'them', 'met', 'seen')
+ROLES = ('owner', 'them', 'met', 'seen', 'about')  # about: a customer someone else answered, in contact but on none of the days read
 TOLD = ('sent_by', 'sent', 'owner', 'names', 'called', 'received', 'calendar')  # graph_own.what
 SAID = {'list': 1, 'reply_to': 2, 'company': 3}  # why a mail is a mailing (graph_on.why)
 
@@ -343,10 +343,11 @@ class Lists:
         days, live = change['days'], bits & LIVE
         change['past'][(n, account or '', int(bool(bits & CRM)))] += sign
         days[(n, day, 'units')] += sign * unit
-        days[(n, day, ROLES[role])] += sign
+        if role != 4:
+            days[(n, day, ROLES[role])] += sign
         if live:
             days[(n, day, 'live')] += sign * unit
-            if role != 3:
+            if role < 3:
                 days[(n, day, 'live_' + ROLES[role])] += sign
         if bits & DATED:
             days[(n, day, 'dated')] += sign

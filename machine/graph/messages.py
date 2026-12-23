@@ -3,14 +3,15 @@
 import collections
 
 from machine.graph.core import thread_key
+from machine.people import lookalike
 
 
 class Messages:
     """signals: every signal read, also with nobody on it; per_event: the messages with someone on them, history too."""
 
-    def __init__(self, signals, per_event, past, event_people, direct_people, node_events, owner_events):
+    def __init__(self, signals, per_event, past, event_people, direct_people, node_events, history_events, owner_events):
         self.signals, self.per_event, self.past, self.owner_events = signals, per_event, past, owner_events
-        self.event_people, self.direct_people, self.node_events = event_people, direct_people, node_events
+        self.event_people, self.direct_people, self.node_events, self.history_events = event_people, direct_people, node_events, history_events
 
     def people(self, event_id):
         """The people on a message."""
@@ -62,6 +63,22 @@ class Messages:
             if thread in sides:
                 for node in self.direct_people.get(event_id, ()):
                     yield node, thread
+
+    def event_rows(self, kept):
+        """(person, signal, when, probable, direct) of everyone kept: graph_events' rows."""
+        for node, items in self.node_events.items():
+            if node in kept:
+                yield from ((node, e, at.isoformat(), 0, int(node in self.direct_people.get(e, ()))) for at, e in sorted(items))
+
+    def history_rows(self, kept):
+        """(person, history row, when, direct) of everyone kept: graph_history_events' rows."""
+        for node, items in self.history_events.items():
+            if node in kept:
+                yield from ((node, e, at.isoformat(), int(node in self.direct_people.get(e, ()))) for at, e in items)
+
+    def first_seen(self, nodes):
+        """{person: when they first showed up}."""
+        return lookalike.first_seen(nodes, self.node_events, self.history_events)
 
     def together(self, node):
         """Everyone on a signal with this person."""

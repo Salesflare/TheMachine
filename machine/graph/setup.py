@@ -34,15 +34,15 @@ def learn_sent(owner, sent_by):
             owner.names |= names - {None, ''}
 
 
-def prepare(db, config, signals, team, now, locked, fence=None, still=None):
+def prepare(db, config, signals, team, now, locked, fence=None, still=None, found=None):
     """The setup, in the build's transaction when locked. Returns (graph.Owner, how far its own writes moved graph_edits:
     the publish fence counts those as the build's own). Its writes are the owner's detected addresses and a cache's
     cleanup, both made again by any build; folding a person into About you, which the owner sees, waits for the publish
     (graph._build_in). fence: graph_edits before the signals were read (before_signals); still: config.json's owner as
     this try read it (setup.build): an edit, a removal or a change there since stops the setup before it writes
-    (Outdated: the build reads them again)."""
+    (Outdated: the build reads them again). found: what the lists have of own_addresses.evidence, without the signals."""
     ours = 0
-    found = own_addresses.evidence(config, signals)
+    found = own_addresses.evidence(config, signals) if found is None else found
     from machine.graph import organizations  # noqa: PLC0415 - a cycle at import time (it imports graph)
     if locked or unusable_profiles(db) or organizations.misfiled(db) or own_addresses.unsaved(  # the counters: before_signals
             db, own_addresses.detect(config, own_addresses.fetched(db, config), found, team)):
@@ -56,7 +56,7 @@ def prepare(db, config, signals, team, now, locked, fence=None, still=None):
         if not locked:
             db.execute('COMMIT')
     owner = graph.Owner(config, db)
-    if locked:  # reads the signals again, as every build once did (tests/test_graph_skip.py compares the two)
+    if locked and signals is not None:  # reads the signals again, as every build once did (tests/test_graph_skip.py compares the two)
         owner.learn(signals)
     else:
         learn_sent(owner, found['sent_by'])
