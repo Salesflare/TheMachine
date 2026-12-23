@@ -1,8 +1,13 @@
 {
   "repository": "Salesflare/TheMachine",
-  "tag": "",
-  "source": "",
-  "sha256": {},
+  "tag": "search-282f5a98cc48",
+  "source": "282f5a98cc4878edea71b1a6a8f3a75f4ac0c61bfcc4530188373082d83d366b",
+  "sha256": {
+    "darwin_amd64": "62f7adf65963ae17efbc0c63b9980489e20cf7d848beab3c1138bb3b4be80faa",
+    "darwin_arm64": "de8840fe036ffcb82153c3623c8d040ab04d337fefc6325fe2ebd2e9e576a471",
+    "linux_amd64": "0f0ac9492595fac62adb450f26be3abda0774fbf1f62277b0c82957d3ff8aa2d",
+    "linux_arm64": "7a8bbb5ec34bfc7a21712f33f58abdf79fef7dc76b49a5bb1ff68e81e013692e"
+  },
   "model": {
     "name": "embeddinggemma-300m-qat-q4_0",
     "url": "https://huggingface.co/ggml-org/embeddinggemma-300M-qat-q4_0-GGUF/resolve/8dd0ca2a66a8f14470acb0e2a71f801afbc5fb73/embeddinggemma-300M-qat-Q4_0.gguf",
