@@ -88,7 +88,6 @@ def _run_json(run, args, timeout):
 
 def without_openclaw(config, model):
     """turn() with OpenClaw off: the owner's ChatGPT plan by its own way, anything else through our own engine."""
-    import model_direct
     from machine import chatgpt_plan
     from machine.credentials import own_chatgpt
     if chatgpt_plan.takes(config, model):
@@ -97,7 +96,7 @@ def without_openclaw(config, model):
         except own_chatgpt.Refused as refused:
             if str(refused) == 'no_background':  # the owner kept work The Machine starts itself off their plan
                 raise ConnectionRefusedError from None  # so not checked, never "it doesn't answer" (model_check.NOT_REACHED)
-    if chatgpt_plan.takes(config, model) or model_direct.takes(config, model):
+    if chatgpt_plan.takes(config, model):
         import help_chat
         import model_service
         try:

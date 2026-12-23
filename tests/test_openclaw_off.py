@@ -48,6 +48,7 @@ class Here(unittest.TestCase):
         self.config = {'database': str(self.folder / 'assistant.sqlite'), 'openclaw_config': str(self.folder / 'openclaw.json'),
                        'openclaw_state': str(self.folder / 'state' / 'openclaw.sqlite'), 'own_loop': True, 'own_loop_kinds': KINDS, 'accounts': []}
         self.write_settings()
+        (self.folder / 'skills-catalog.json').write_text('{"skills": []}')
         with contextlib.closing(sqlite3.connect(self.config['database'])) as db, db:
             for table, column, _ in openclaw_switch.RUNNING:
                 db.execute(f'CREATE TABLE {table}({column} TEXT)')
