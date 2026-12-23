@@ -33,7 +33,7 @@ import unittest
 import dashboard_parts
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__'}
+SKIP_DIRS = {'node_modules', '.git', '.venv', '__pycache__', 'target'}  # target: the engine as another test built it
 
 
 def python_files(tests=True):
