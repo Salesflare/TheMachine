@@ -415,7 +415,7 @@ def slack_parked(db, job_id, ended=False):
 def waits_for_result(db, job_id):
     """Whether a run that ends now leaves its to-do without a result: neither saved nor blocked, snoozed, stopped or moved
     on, no save of it held (held), and not carrying on by itself after Slack's reads. The app gives such a run its retry
-    (run_ended_without_preparation); our own engine first tells it so once, in the same run (machine/engine/finish.py)."""
+    (preparation_step, which looks at the same three itself); our own engine first tells it so once, in the same run (machine/engine/finish.py)."""
     row = db.execute('SELECT status FROM preparations WHERE job_id=?', (str(job_id),)).fetchone()
     return row is not None and row[0] in ('starting', 'running') and not held(db, job_id) and not slack_parked(db, job_id)
 

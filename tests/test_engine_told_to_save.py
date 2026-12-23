@@ -47,6 +47,17 @@ class ToldToSave(test_engine_slack_wait.SlackWait):
         row = self.over(app)
         self.assertEqual((row['status'], row['retries_spent'], self.ran(app), self.told()), ('done', 0, [('ok',)], [0, 1]))
 
+    def test_its_own_words_are_no_evidence(self):
+        """The reminder brings the run's first answer back as part of its session: an address it made up there is still made up."""
+        app = self.todo([says('I would write to dana@guessed.example.')], self.saves)
+        given = []
+        real = runner.checks.given
+        with mock.patch.object(runner.checks, 'given', side_effect=lambda told: given.append(real(told)[0][1]) or real(told)):
+            self.over(app)
+        self.assertEqual(len(given), 2)
+        self.assertNotIn('guessed.example', given[1])
+        self.assertIn(kinds.UNSAVED, given[1])
+
     def test_told_once_and_then_as_before(self):
         app = self.todo([says('Saved.')], [says('Saved.')])
         row = self.over(app)
