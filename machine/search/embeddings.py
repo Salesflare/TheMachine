@@ -41,6 +41,7 @@ import urllib.request
 
 import message_seal
 from machine.search import compare_orders
+from machine.sources import browser_history
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS event_vectors(event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
   version INTEGER NOT NULL,model TEXT NOT NULL,dims INTEGER NOT NULL,vector BLOB NOT NULL)'''
@@ -971,7 +972,7 @@ def best_word_hits(db, accounts, query, n, pool=30):
     words, ids = {w.casefold() for w in search_words(query)}, fts_ids(db, accounts, query, pool)
     if len(words) >= 2 and len(ids) > 1:
         has = {r[0]: words & set(re.findall(r'\w+', f'{r[1]} {r[2]}'.casefold()))
-               for r in db.execute('SELECT id,title,body FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)}
+               for r in db.execute('SELECT id,title,body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
         ids = sorted(ids, key=lambda i: -len(has.get(i, ())))
     return (titled + [i for i in ids if i not in titled])[:n]
 
@@ -1042,6 +1043,17 @@ def visible_ids(db, ids, visible):
                                        (json.dumps(ids),)) if visible(r)} if ids else set()
 
 
+# What a keyword search may find (events e). A condition that is not asked is NULL. None of them picks an index: the words
+# do, or the ids of FOUND_AMONG, so each only looks at a row already read
+FITS = ('e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=0 AND (:signals=0 OR e.history=0) '
+        'AND (:kinds IS NULL OR e.kind IN (SELECT value FROM json_each(:kinds))) '
+        'AND (:ids IS NULL OR e.id IN (SELECT value FROM json_each(:ids))) '
+        'AND (:since IS NULL OR e.occurred_at>=:since AND e.occurred_at<:until) '
+        f"AND (:browsed_since IS NULL OR {browser_history.SHOWN.format(e='e')} AND e.occurred_at>=:browsed_since AND e.occurred_at<:browsed_until) "
+        'AND (:skip IS NULL OR e.id NOT IN (SELECT value FROM json_each(:skip)))')
+FOUND_RANKED = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY event_search.rank LIMIT :limit'
+FOUND_NEWEST = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY e.occurred_at DESC,e.id DESC LIMIT :limit'
+FOUND_AMONG = f'SELECT e.id FROM events e WHERE e.id IN (SELECT value FROM json_each(:batch)) AND {FITS}'
 RANKED = 20000  # matches a keyword search scores at most: a common word alone has more in a large history
 
 
@@ -1052,29 +1064,21 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
     words = search_words(query)
     if not words and not match:
         return []
-    scope, args = _candidate_scope(kinds, only_ids, days)
-    if browsing_days:
-        from machine.sources import browser_history
-        scope += ' AND ' + browser_history.SHOWN.format(e='e') + ' AND e.occurred_at>=? AND e.occurred_at<?'
-        args.extend(browsing_days)
-    if skip:
-        scope += ' AND e.id NOT IN (SELECT value FROM json_each(?))'
-        args.append(json.dumps(list(skip)))
-    fits = ('e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + scope)
-    args = (json.dumps(list(accounts)), *args)
+    asked = {'accounts': json.dumps(list(accounts)), 'signals': int(bool(signals_only)),
+             'kinds': None if kinds is None else json.dumps(list(kinds)), 'ids': None if only_ids is None else json.dumps(list(only_ids)),
+             'since': days[0] if days else None, 'until': days[1] if days else None,
+             'browsed_since': browsing_days[0] if browsing_days else None, 'browsed_until': browsing_days[1] if browsing_days else None,
+             'skip': json.dumps(list(skip)) if skip else None}
     if not match and not newest and only_ids is None:
         best = best_by_words(db, words)
         if best is not None:
-            best = _that_fit(db, best, fits, args)
+            best = _that_fit(db, best, asked)
             found = list(itertools.islice(iter_visible(db, best, visible) if visible else best, limit))
             if len(found) == limit:
                 return found  # fewer: what is asked for is rare among these, so every match is looked at after all
-    sql = ('SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? AND ' + fits
-           + (' ORDER BY e.occurred_at DESC,e.id DESC' if newest else ' ORDER BY event_search.rank'))
-    params = (match or message_seal.match(db, words, ' OR '), *args)
-    if visible is None:
-        return [r[0] for r in db.execute(sql + ' LIMIT ?', (*params, limit))]
-    return list(itertools.islice(iter_visible(db, (r[0] for r in db.execute(sql, params)), visible), limit))
+    asked |= {'words': match or message_seal.match(db, words, ' OR '), 'limit': limit if visible is None else -1}
+    rows = (r[0] for r in db.execute(FOUND_NEWEST if newest else FOUND_RANKED, asked))
+    return list(rows if visible is None else itertools.islice(iter_visible(db, rows, visible), limit))
 
 
 def best_by_words(db, words):
@@ -1106,10 +1110,10 @@ def best_by_words(db, words):
     return iter(sorted(both, key=lambda i: (round(both[i], 9), i)))
 
 
-def _that_fit(db, ids, fits, args):
-    """These ids in their order, without the messages that don't fit (fits: SQL on events e, with its args)."""
+def _that_fit(db, ids, asked):
+    """These ids in their order, without the messages that don't fit what is asked (FITS)."""
     while batch := list(itertools.islice(ids, 200)):
-        found = {r[0] for r in db.execute('SELECT e.id FROM events e WHERE e.id IN (SELECT value FROM json_each(?)) AND ' + fits, (json.dumps(batch), *args))}
+        found = {r[0] for r in db.execute(FOUND_AMONG, {**asked, 'batch': json.dumps(batch)})}
         yield from (i for i in batch if i in found)
 
 
