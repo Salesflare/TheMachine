@@ -187,9 +187,9 @@ def once(rows, opened, had):
         random.Random(seed).shuffle(out)
     return out
 
-def read(db, horizon):
+def read(db, horizon, *rest):
     read.had = set()
-    return once(signals(db, horizon), lambda r: r[4], read.had)
+    return once(signals(db, horizon, *rest), lambda r: r[4], read.had)
 
 def older(db, horizon, stored=False):
     return once(list(history(db, horizon, stored)), lambda r: Reader(db).opened(r[4]), read.had)
