@@ -238,13 +238,14 @@ real calls at its own address (`CHECKED` in `machine/engine/route.py`, each with
 - Included AI
 - Models on Azure (OpenAI's Responses format)
 - Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model and OpenClaw has no OpenAI sign-in or key
+- Your ChatGPT plan, when you signed in with ChatGPT in The Machine itself, also for ChatGPT's own web search
 - Anthropic with an API key
 - Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen` and `gemini-4-helium`
 - OpenRouter: `nvidia/nemotron-3-ultra`
 
 **Stays on OpenClaw**
 - OpenAI with an API key, also for web search and transcription: only Azure was checked, not OpenAI's own address
-- A ChatGPT or Claude sign-in
+- A ChatGPT sign-in in OpenClaw, and a Claude sign-in
 - Every other Gemini or OpenRouter model, Mistral, Ollama, and any other address of your own
 
 A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback.
