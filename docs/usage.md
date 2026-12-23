@@ -540,7 +540,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant sources` | Connection health per source |
 | `assistant reviews` | Review backlog and recent runs |
 | `assistant check` | Check now: every source reads now and a review of what came in starts, as **Check now** on To-dos does; `--wait` waits and says what it found |
-| `assistant busy` | What runs right now: agent jobs, sends, confirmed steps and preparations being worked on. Exits 3 while something runs, 0 when a restart or update cuts nothing off. A run that stopped (Stuck, Needs your help, snoozed) isn't running |
+| `assistant busy` | What runs right now: agent jobs, sends, confirmed steps and preparations being worked on, and the background runs: reviews of new messages, learning about you, routines and other runs of The Machine's own engine. A background run that was cut off stops counting within the hour, also with the service down. Exits 3 while something runs, 0 when a restart or update cuts nothing off. A run that stopped (Stuck, Needs your help, snoozed) isn't running |
 | `assistant feedback` | Recent decisions and written feedback |
 | `assistant prepare <id> --file brief.md` | Save a short preparation (at most 1,000 characters) on an accepted task; `--body` instead of `--file`, `--next-action` for an exact draft |
 | `assistant meeting-notes --event <id> --file notes.md` | Put notes (or with `--field transcript` a transcript) in Markdown on a calendar meeting, where the Calendar shows them and reviews use them. `--append` adds below what it has, `--remove` takes them off. `--day 2026-10-28 --query board` lists a day's meetings with their ids; `--event <id>` alone prints its notes |

@@ -131,7 +131,7 @@ Each pause of OpenClaw is a Gateway stop of a few seconds. It may happen at any 
 on OpenClaw: a to-do run, a review or a chat turn would be cut off. Right before every pause the service asks
 [quiet.py](../machine/credentials/quiet.py), and a busy answer means no stop at all:
 
-- the app's own work: `assistant busy` (agent jobs, sends, confirmed steps, preparations), the same check the update
+- the app's own work: `assistant busy` (agent jobs, sends, confirmed steps, preparations, background runs), the same check the update
   and port scripts use before a restart;
 - a review of new signals that runs (`review_runs`);
 - OpenClaw's own turns, read-only from its shared database: a session that changed in the last 5 minutes (the owner's

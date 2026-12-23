@@ -38,6 +38,7 @@ import support  # noqa: E402
 from machine import openclaw_cli, openclaw_off, todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
+from machine.runs import going
 from machine.web import local_sign_in, passkey
 import timeutil
 
@@ -1365,6 +1366,8 @@ def cmd_busy(config, args):
         db = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=15)
         db.execute('PRAGMA busy_timeout=15000')
         found = assistant.active_work(db)
+        found.update(going.background(db))
+        found['engine_runs'] = going.engine(db, [row['id'] for rows in found.values() for row in rows])
         db.close()
     except sqlite3.Error as error:
         raise CliError(f'Cannot read {path}: {error}') from None
@@ -1376,7 +1379,7 @@ def cmd_busy(config, args):
     else:
         for name, rows in found.items():
             for row in rows:
-                print(f"  {name:<13} {row['status']:<18} {row['id']} (task {row['suggestion_id']})")
+                print(f"  {name:<13} {row['status']:<18} {row['id']}" + (f" (task {row['suggestion_id']})" if row['suggestion_id'] else ''))
     if busy:
         sys.exit(3)
 
@@ -1515,7 +1518,7 @@ def parser():
     c.add_argument('--body', help='file (or -) with the new doc\'s text; "# " to "### " lines are headings (Google Docs: also '
                                   '"- " and "1. " lists, **bold**, *italic*, [text](https://link))')
     add('sources', 'Connection health per source', cmd_sources)
-    add('busy', 'What is running now (agent jobs, sends, preparations); exit status 3 while something runs, for scripts', cmd_busy)
+    add('busy', 'What is running now (agent jobs, sends, preparations, reviews, routines and other background runs); exit status 3 while something runs, for scripts', cmd_busy)
     c = add('experience', 'What is kept of the experience behind a to-do (seen, proposed, shown, decided, executed, outcome, learned) and what is not; read-only',
             cmd_experience)
     c.add_argument('id', help='to-do id or a unique start of it')

@@ -50,8 +50,8 @@ class Here(unittest.TestCase):
         self.write_settings()
         (self.folder / 'skills-catalog.json').write_text('{"skills": []}')
         with contextlib.closing(sqlite3.connect(self.config['database'])) as db, db:
-            for table, column, _ in openclaw_switch.RUNNING:
-                db.execute(f'CREATE TABLE {table}({column} TEXT)')
+            db.execute('CREATE TABLE preparations(status TEXT)')
+            db.execute('CREATE TABLE review_runs(run_id TEXT,status TEXT,updated_at TEXT)')
             db.execute('CREATE TABLE talk_lines(at INTEGER)')
         self.engine_starts = self.enterContext(mock.patch.object(release, 'starts', return_value=True))
 
@@ -259,7 +259,7 @@ class Needs(Here):
         self.sql('INSERT INTO talk_lines VALUES(9999999999)')
         self.one('Talk')
         self.sql('DELETE FROM talk_lines')
-        self.sql("INSERT INTO review_runs VALUES('recovering')")
+        self.sql("INSERT INTO review_runs VALUES('one','recovering','2999-01-01T00:00:00+00:00')")
         self.one('going on')
 
 
@@ -505,9 +505,12 @@ class Switch(Here):
 
     def test_lean_waits_for_a_run_before_it_ends(self):
         self.lean()
-        self.sql("INSERT INTO review_runs VALUES('running')")
+        self.sql("INSERT INTO review_runs VALUES('one','running','2999-01-01T00:00:00+00:00')")
         self.refused(self.back, 'Work is going on')
         self.assertEqual(self.flag(), 'lean')
+        self.sql("UPDATE review_runs SET updated_at='2020-01-01T00:00:00+00:00'")  # cut off long ago: it holds nothing back
+        self.back()
+        self.assertFalse(self.flag())
 
     def test_an_app_update_starts_a_lean_gateway_again_only_for_new_files_of_ours(self):
         self.lean()
