@@ -21,7 +21,7 @@ En una Machine alojada, pulsa **Iniciar sesión con ChatGPT** en la página de c
 
 ¿Sigues esperando después de un minuto? Vuelve a comprobar el interruptor en los [ajustes de seguridad de ChatGPT](https://chatgpt.com/settings/security). Si el código caduca, pulsa **Nuevo código**.
 
-Si la página ofrece **Usar la IA incluida**, púlsalo para empezar sin iniciar sesión. La IA incluida funciona en Microsoft Azure OpenAI,. Las solicitudes también pueden procesarse fuera de la UE. El código sigue disponible en **Conectar también ChatGPT**: apruébalo y ChatGPT tomará el relevo. Si caduca, la IA incluida seguirá funcionando y podrás obtener un código nuevo.
+Si la página ofrece **Usar la IA incluida**, púlsalo para empezar sin iniciar sesión. La IA incluida funciona en Microsoft Azure OpenAI. Las solicitudes también pueden procesarse fuera de la UE. El código sigue disponible en **Conectar también ChatGPT**: apruébalo y ChatGPT tomará el relevo. Si caduca, la IA incluida seguirá funcionando y podrás obtener un código nuevo.
 
 En tu propio ordenador, ejecuta `openclaw models auth login` en un terminal.
 
