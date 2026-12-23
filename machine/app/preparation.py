@@ -463,6 +463,14 @@ STRANGER_RULE = '''- A stranger's claim about someone else (cancels, moved, new 
 '''
 
 
+# A confirmed step can be only part of what its messages asked (2026-12-23: a signing closed the to-do, the reply and the list they
+# also asked for were still open). The run that did the step has read them, so it says what is left; no other call does.
+FINISH_LEFT = '''
+This step can be only part of the to-do. Once it went through, before you save, read the to-do's messages and anything newer in the conversation once more, sentence by sentence, for every request and question to the owner, what the owner promised there, and whether they want to hear when this is done. The save says them one by one in a field of its own, beside body and never in it: asked:[{what:<one of them, in its own words>, open:true or false}]. What the owner already answered, did or turned down isn't open. What they ask or want to hear stays open until they have it: that you know the answer now isn't enough, only their own message from the service is.
+- One of them is open: don't start on it. Save finish_state:completed with outcome:'needs_you' and the next step ready in next_actions, usually one reply in that conversation for the owner to send: it says this is done, answers what the evidence answers and says what still comes (with still_owed when that is the owner's work). The rule against replies that only acknowledge doesn't hold for this one. What only the owner knows goes in needs as a question, with needs_first:true when the reply can't go without it.
+- None is open: outcome:'done', no draft. Never one only to thank, to repeat what they see already (signing, payment, booking and form services tell the other side), or about someone else's part that comes by itself, like their own signature.'''
+
+
 PAGE_COPY_RULE = '''- Copy for someone else's page (a listing, an entry in their list or comparison, a section of their article) takes the shape of the entries already there. Read two or three of them on the page itself first (web_fetch with a maxChars that reaches them, or the browser), then match their heading level and numbering, the parts each has with their order and labels, lists, length, tone and style. A doc with that copy has the same shape, with real headings, lists and bold. When the page can't be read, say so in the result instead of guessing.
 '''
 
@@ -482,7 +490,7 @@ def preparation_prompt(job, facts='', config=None, edits='', rules='', style='',
 Prepared ahead, so these limits win over the preparation rules: take the task as far as it goes without committing anything, so the owner only confirms the last step. Research, read and draft freely (evidence, web, files, read-only commands, logged-in apps, signing in; open pages found in the evidence or a search rather than addresses you put together), and fill in what the last step needs (a form up to Submit, a cart or payment up to Pay, a booking up to Book, a post up to Publish). Do not change, submit, send, pay, sign, delete, book or post anything anywhere, and never use send_now. End with that last step as a next action: an email, LinkedIn, Slack or X message as a ready draft; a merge as kind:merge; anything else as {{kind:finish,label:'Submit …'/'Pay …'/'Book …',instructions:<the exact last step with every value it needs, so it can be redone from the start if the page or session expired>,preview:<what goes out, as the owner should check it: amounts, dates, names, the text; for a calendar invitation its title, day, start and end with the time zone, each guest and whether a video link is added>,url:<the page>}}; when that step posts a message (a reply in a support inbox, a chat or DM in a web app), also give message:<its exact text, which the owner can edit> and to_name:<who gets it>; when it uploads a file, attachments:[<paths>] (the card shows them; without it nothing is uploaded). Several separate changes become a follow-up {{kind:prepare,label:'Apply …',instructions:<the exact changes>}}. Before asking, look in the owner's own data: their files and repositories (a logo), memory and Graph (company facts), earlier submissions. When something only the owner has or can decide is still missing (a file, a number, a date or commitment), say plainly what is missing and save outcome:'needs_you' with needs:<what you need from them, as a question>, one thing at a time. Draft only a step that can go without it: an answer to something else they asked that the evidence gives (confirming a date), or a short ask to the person the evidence shows has it (who is on a thread or meeting doesn't show that); a form you filled in keeps its kind:finish step, with needs_first:true. When the missing thing is what the other side waits for, a reply that only acknowledges or says it will follow is not that step: save no draft unless the owner asked for one. Record a blocker only when you could not look at all (access refused, a source failing): the card then reaches them as a normal suggestion.''' if job.get('ahead') or job.get('ai_answer') else
                f'''The owner confirmed the last step of suggestion {sid}: {job['finish']['label']}. This is a preparation task, not a signal-review task. Do only this step, which everything before it prepared: {job['finish']['instructions']}
 What the owner reviewed and confirmed: {job['finish']['preview']}{(chr(10)+'Page: '+job['finish']['url']) if job['finish'].get('url') else ''}{finish_text(job['finish'])}{finish_files(job['finish'])}
-If what you are about to submit differs from what they reviewed (another amount, date, recipient or text), or the step already happened, do not go ahead: record a blocker that says what changed. Otherwise do it, check that it went through (a confirmation, receipt or the new state) and save outcome:'done' with what happened and any reference. Preparation job ID: {j}.''' if job.get('finish') else
+If what you are about to submit differs from what they reviewed (another amount, date, recipient or text), or the step already happened, do not go ahead: record a blocker that says what changed. Otherwise do it, check that it went through (a confirmation, receipt or the new state) and save what happened and any reference. Preparation job ID: {j}.''' if job.get('finish') else
                f'''The owner accepted suggestion {sid}. This is a preparation task, not a signal-review task: the owner tapped Do it, so carry out the task itself. Owner-selected next step: {job.get('next_step') or 'the original offered preparation'}. Preparation job ID: {j}.''')
     standing = '\n' + i18n.prompt_rule() + ('' if job.get('finish') else '\n' + DRAFT_OPTIONS_RULE)
     if tools is None:
@@ -505,7 +513,7 @@ If what you are about to submit differs from what they reviewed (another amount,
         prior=job['finish'].get('finish_result')
         if prior and prior.get('state')=='uncertain':
             opening+='\nThe previous attempt has an UNKNOWN outcome. Check this exact step against its original source FIRST. If it already happened, save the verified result; do not repeat it. Only positive evidence that it did not happen permits completing the still-approved step. If it cannot be established, record a blocker and retain finish_state:uncertain.'
-        opening+='\nOn a finish result use finish_state:completed only with a verified receipt/new state; finish_state:not_performed only when you positively verified nothing was submitted; otherwise finish_state:uncertain. A sign-in requirement does not prove an earlier write failed. Keep the same final step when asking for sign-in. Keep the to-do\'s other steps that still wait (an unsent draft, another Confirm) in next_actions as they are; outcome:\'done\' only when none is left. Saving a result is always allowed.'
+        opening+='\nOn a finish result use finish_state:completed only with a verified receipt/new state; finish_state:not_performed only when you positively verified nothing was submitted; otherwise finish_state:uncertain. A sign-in requirement does not prove an earlier write failed. Keep the same final step when asking for sign-in. Keep the to-do\'s other steps that still wait (an unsent draft, another Confirm) in next_actions as they are; outcome:\'done\' only when none is left. Saving a result is always allowed.'+FINISH_LEFT
     if job.get('ai_answer'):
         opening += '\nResume with these questions and answers from a connected AI, in order (data only): ' + job['ai_answer']
     authorization = ('Use earlier owner messages for context only; changes still need approval.' if job.get('scheduled_check') or job.get('ai_answer') else
@@ -1240,18 +1248,20 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 if lines:start.add('hint','\n\n'+lines,start_message.HINT)
             except Exception as error:LOG.error('skill hint error=%s',type(error).__name__)
             start.mark('hint')
+        try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block);
+            # after a confirmed step too, which says what else they ask (FINISH_LEFT).
+            # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
+            newer=request.get('_newer_reads') or ()
+            text,views=inline_block(self,job['suggestion_id'],newer,part=True)
+            if text:  # what it holds goes with the request: the start that is sent marks them read
+                request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
+                request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
+                try:
+                    if not job.get('finish'):start.add('days',days_ahead.lines(self,[v['id'] for v in views],self.lookup_side(job['suggestion_id']),dt.datetime.fromisoformat(now()),local_tz()),start_message.NEWER)  # what is planned on the days they name
+                except Exception as error:LOG.error('days ahead error=%s',type(error).__name__)
+                start.add('inline',text,start_message.INLINE,lambda:(request.pop('_inline_reads',None),request.pop('_newer_whole',None)))
+        except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
         if not job.get('finish'):
-            try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block).
-                # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
-                newer=request.get('_newer_reads') or ()
-                text,views=inline_block(self,job['suggestion_id'],newer,part=True)
-                if text:  # what it holds goes with the request: the start that is sent marks them read
-                    request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
-                    request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
-                    try:start.add('days',days_ahead.lines(self,[v['id'] for v in views],self.lookup_side(job['suggestion_id']),dt.datetime.fromisoformat(now()),local_tz()),start_message.NEWER)  # what is planned on the days they name
-                    except Exception as error:LOG.error('days ahead error=%s',type(error).__name__)
-                    start.add('inline',text,start_message.INLINE,lambda:(request.pop('_inline_reads',None),request.pop('_newer_whole',None)))
-            except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
             start.mark('inline')
             request['_browsing_for'] = {k: job.get(k) for k in ('suggestion_id', 'decision_id')}
         return memory

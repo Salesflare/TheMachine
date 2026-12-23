@@ -32,7 +32,7 @@ When such a skill's steps stop working on three to-dos in a row, your Machine tu
 - An email shows as it will look, with its bold, lists and links. A Slack or chat message is plain text.
 - **Ask for changes** in the same window: say what to change and your Machine redoes the draft.
 - A reply answers the newest email of its thread, and the to-do's source opens that email.
-- A step that commits something, like submit, pay or book, waits for your confirm, or for you to ask for it in the chat. Confirming one step leaves the others waiting: the to-do closes only when every step is done.
+- A step that commits something, like submit, pay or book, waits for your confirm, or for you to ask for it in the chat. Confirming one step leaves the others waiting: the to-do closes only when every step is done. When the message also asked for something else, or they wait to hear from you, it stays with that reply ready to send.
 - The to-do and its chat show what such a step sends before you tap it. A calendar invitation shows its title, time, guests and whether a meeting link is added.
 - **Already done** above a step links to another to-do that already did the same: paid the same invoice number, booked the same reservation, or added the same event, issue, comment or doc. **Tried …, outcome unknown** means an earlier try there wasn't confirmed: your Machine checks before it goes again. A matching amount, payee or wording alone never shows it, and a recurring to-do never does. You can still confirm.
 - Connected calendars count when it looks for a time: it reads your meetings for those days before it offers times. When a message names a day, like "Friday at 11" or "next week", it starts out knowing what is in your calendar then.

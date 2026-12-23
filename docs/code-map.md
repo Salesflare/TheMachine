@@ -66,7 +66,8 @@ The full list, computed from the code: `python3 tests/test_architecture.py --own
 
 Outlook thread snoozing lives in `machine/sending/outlook_snooze.py`, which confirms the sent reply through `ms_graph.py` before
 moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outlook and Gmail. The Store creates
-`thread_snoozes` on initialization; `settle_sent` can also finish sent jobs on a database without that table.
+`thread_snoozes` on initialization; `settle_sent` can also finish sent jobs on a database without that table. After a confirmed step it closes only
+what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-left`).
 
 ## Where new code goes
 

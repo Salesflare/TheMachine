@@ -8,6 +8,7 @@ import test_chat_do_now as dn
 import test_next_actions as tn
 import test_ux as ux
 import json
+import machine.app.preparation as preparation
 import machine.cards as machine_cards
 import machine.store.decisions as machine_store_decisions
 import next_actions
@@ -109,6 +110,58 @@ class StepKeepsTodoOpen(unittest.TestCase):
                                       'needs': 'check the draft and send it', 'finish_state': 'completed'})
         drafts = [s for s in self.row()['next_actions'] if s['kind'] == 'email']
         self.assertEqual([d['body'] for d in drafts], ['Cleaned up, here it is.'])
+
+    def finished(self, **extra):
+        """The doc cleanup, the to-do's only step, confirmed and gone through, saved with `extra`."""
+        run = self.confirm(self.ready([CLEANUP])['Confirm document cleanup'])
+        return self.app().action('prepare', {'suggestion_id': self.sid, 'job_id': run, 'body': 'Cleaned up the doc formatting.',
+                                             'next_actions': [OPEN], 'finish_state': 'completed', **extra})
+
+    def test_a_reply_the_finished_step_leaves_keeps_the_to_do_open(self):
+        # 2026-12-23: a confirmed signing closed the to-do while its mail also asked for more, and nobody had answered it
+        self.finished(next_actions=[OPEN, self.draft()], outcome='needs_you', needs='check the draft and send it')
+        self.assertEqual((self.row()['status'], self.closed()), ('prepared', 0))
+        self.assertIsNone(self.row()['done_report'])
+        self.assertIn('Send', self.steps())
+
+    def test_what_the_finished_step_says_is_left_keeps_the_to_do_open_without_a_draft(self):
+        for extra in ({'outcome': 'needs_you', 'needs': 'Which day suits you for the call they ask for?'}, {'outcome': 'waiting', 'waiting_on': 'Pat picks a date'}):
+            with self.subTest(**extra):
+                self.setUp()
+                self.__dict__.pop('_app', None)
+                self.assertEqual(self.finished(**extra)['status'], 'prepared')
+                self.assertEqual((self.row()['status'], self.closed()), ('prepared', 0))
+                self.assertEqual(json.loads(self.row()['outcome'])['state'], extra['outcome'])
+                with self.store.connect() as db:  # the step itself is on record as done, never offered again
+                    self.assertEqual(db.execute('SELECT status FROM action_jobs').fetchone()[0], 'done')
+
+    def test_with_nothing_left_the_finished_step_closes_the_to_do(self):
+        asked = [{'what': 'clean up the doc', 'open': False}]
+        self.assertEqual(self.finished(outcome='done', asked=asked)['status'], 'completed')
+        self.assertEqual((self.row()['status'], self.closed()), ('completed', 1))
+        with self.store.connect() as db:  # what its run said is kept with the step: closing clears the to-do's own
+            kept = json.loads(db.execute('SELECT payload FROM action_jobs').fetchone()[0])['finish_result']
+        self.assertEqual((kept['outcome'], kept['asked']), ({'state': 'done'}, asked))
+
+    def test_a_run_that_names_something_open_cannot_save_done(self):
+        with self.assertRaisesRegex(ValueError, 'still open: send the photos'):
+            self.finished(outcome='done', asked=[{'what': 'clean up the doc', 'open': False}, {'what': 'send the photos', 'open': True}])
+        with self.assertRaisesRegex(ValueError, 'read its messages once more'):  # nor without saying what was asked
+            self.app().action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Cleaned up the doc formatting.',
+                                          'next_actions': [OPEN], 'finish_state': 'completed', 'outcome': 'done'})
+        with self.assertRaisesRegex(ValueError, 'read its messages once more'):  # a done without finish_state counts as completed too
+            self.app().action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Cleaned up the doc formatting.',
+                                          'next_actions': [OPEN], 'outcome': 'done'})
+        self.assertEqual(self.closed(), 0)
+
+    def test_a_confirmed_step_is_told_to_look_for_what_is_left(self):
+        asked = []
+        step = self.ready([CLEANUP])['Confirm document cleanup']
+        self.app().action('confirm_action', {'suggestion_id': self.sid, 'revision': step['revision'], 'approval_id': 'c'}, owner_dashboard=True)
+        self.app().preparation_step(lambda r: asked.append(r) or {'status': 'admitted'})
+        message = next(r['message'] for r in asked if r.get('message'))
+        self.assertIn(preparation.FINISH_LEFT, message)
+        self.assertNotIn(preparation.FINISH_LEFT, preparation.preparation_prompt({'job_id': 'j', 'suggestion_id': 's'}))
 
     def test_a_step_run_on_the_owners_word_keeps_the_draft(self):
         before = self.ready([self.draft()])
