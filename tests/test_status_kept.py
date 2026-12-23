@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from machine import speed_days
 from machine import actions
 from machine.app import serve as serve_module
 from machine.app import status
@@ -71,13 +72,18 @@ class StatusKept(unittest.TestCase):
     def test_the_first_page_after_a_start_has_the_list_made_before_the_workers(self):
         waited, self.app.stop = [], threading.Event()
         self.app.__dict__.pop('_status_quality', None)
+        noted = patch.object(speed_days, 'note', lambda what, seconds: spans.append((what, seconds >= 0)))
+        spans = []
+        noted.start(); self.addCleanup(noted.stop)
         self.app.first_list()
+        self.assertEqual(spans, [('first_list', True)], 'a quick one counts too')
         self.assertEqual(self.builds, [DONE_FIRST])
         self.assertIn('_status_quality', self.app.__dict__, 'with its figures: no page counts them beside the workers')
         found = self.app.action('status', {'full': True, 'done': DONE_FIRST, 'recent': True}, owner_dashboard=True)
         self.assertEqual((len(self.builds), 'suggestions' in found), (1, True))  # that one, with nothing built again
         with patch.object(self.app, 'status_kept', side_effect=ValueError), self.assertLogs(level='ERROR'):
             self.app.first_list()  # the start goes on
+        self.assertEqual(len(spans), 1, 'one that failed has no time')
         going = threading.Event()
         self.addCleanup(going.set)
         with patch.object(self.app, 'status_kept', lambda done: going.wait(20)), patch.object(serve_module, 'FIRST_LIST', 0.05):

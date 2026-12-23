@@ -17,7 +17,7 @@ import error_feed
 import grant_history
 from machine.actions import DASHBOARD_ACTIONS
 from machine.app import telegram_taps
-from machine import browser_control, browser_exit, peak_work
+from machine import browser_control, browser_exit, peak_work, speed_days
 from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.delivery import telegram_bot
@@ -257,6 +257,7 @@ class ServeApp:
             try:
                 self.status_kept(DONE_FIRST)
                 self.status_quality()  # and the figures that go with the first answer
+                speed_days.note('first_list', time.monotonic() - began)  # each start's, for the hosted health report
             except Exception as error:  # noqa: BLE001 - the first page has it built then, as before
                 LOG.error('first to-do list error=%s', type(error).__name__)
             finally:

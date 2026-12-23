@@ -5,6 +5,7 @@ seconds only, never a path, a title, a name or content. A self-hosted Machine ke
 
 - size: a rough class by the messages kept (SIZES), never how many: a large Machine is compared with other large ones.
 - slow_list, slow_other: requests over SLOW_REQUEST_SECONDS, the to-do list and every other.
+- first_list: the first to-do list after each start, however quick.
 - graph: Graph builds. context, first_call: how long a to-do's run gathered what it starts with, and how long it then
   took until its first tool call.
 - review_20, review_60, review_120: reviews that finished their batch, by how many messages it held (up to 20, up to 60,
@@ -24,7 +25,7 @@ from timeutil import clock
 
 LAYER = 0
 DAYS, KEEP_DAYS = 7, 8
-WHAT = ('slow_list', 'slow_other', 'graph', 'context', 'first_call', 'cpu', 'review_20', 'review_60', 'review_120')
+WHAT = ('slow_list', 'slow_other', 'first_list', 'graph', 'context', 'first_call', 'cpu', 'review_20', 'review_60', 'review_120')
 SIZES = ((100_000, 'small'), (300_000, 'medium'))  # under this many messages; above: large
 _lock, _waiting = threading.Lock(), collections.defaultdict(list)
 
