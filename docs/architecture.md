@@ -299,7 +299,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   its first review starts as soon as its first import of the last 7 days is in, as one review. None starts halfway
   through the import, and never later than `max_wait_minutes`. Meanwhile the dashboard says "First review starts when
   your mail is in".
-- **The turn.** The plugin adds `USER.md` and `AGENTS.md`. The agent claims up to 120 signals, reads them through the
+- **The turn.** The plugin adds `USER.md` and `AGENTS.md`. The review's status stands at the end of its message (`status_for` in `machine/app/review.py`), when it fits
+  there, so the agent needs no call for it. The agent claims up to 120 signals, reads them through the
   `assistant_signals` tool, checks decisions, earlier to-dos and related evidence, saves to-dos with `when`/`due`
   timing, and finishes the analysis. Skills OpenClaw's skill workshop wrote about `assistant_signals` repeat these
   instructions, so reviews and Do it runs skip them. Your own chats still load them, and the files stay as they are.

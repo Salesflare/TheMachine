@@ -50,7 +50,7 @@ from machine.browser import AGENT_DB, STEP_NAMES, transcript_tool_calls
 from machine.config import LOG, RULE_FILES, WORKSPACE
 from machine.faults import loop_failed
 from machine.prompts.profile import VOICE_TEXT
-from machine.prompts.review import FACT_KIND_HINT, FACT_QUOTE_HINT, review_prompt, source_notes
+from machine.prompts.review import FACT_KIND_HINT, FACT_QUOTE_HINT, review_prompt, source_notes, status_given
 from machine.sources.connectors import companies_prompt
 from machine.store import ahead_budget, review_backoff, review_pause, review_split, review_wait
 from machine.store.cards import active_preview
@@ -865,6 +865,7 @@ class ReviewApp:
             if request['action'] == 'start':  # what this start offers; a retry resends the first start's, with its own list
                 request['_offered'] = offered_edits
                 request['_memory'] = memory.rows()
+                request['message'] += self.status_for(run['run_id'], PROMPT_LIMIT - len(request['message']))
             receipt = runner(request)
             offered_edits = request.get('_offered', offered_edits)
         result = receipt.get('status', 'unavailable')
@@ -881,6 +882,20 @@ class ReviewApp:
             except Exception as error:  # noqa: BLE001 (best effort: the run's end is saved already)
                 self.review_note_failed(error)
         return result
+
+    def status_for(self, run_id, room):
+        """The status a review starts with, for the end of its message, or '' when it doesn't fit: the review then asks for
+        it, as it does when this fails. Read here counts as read, so a later status gives what changed since."""
+        try:
+            status = review_status.light(self.agent_status())
+            block = status_given(encoded(self.store.slack_named_out(status)))
+            if len(block) > room:
+                return ''  # not noted as read
+            review_status.read_once(self.run_reads, REVIEW_SESSION_PREFIX + run_id, status, again=True)
+            return block
+        except Exception as error:  # noqa: BLE001 - a review never fails over it
+            LOG.error('review status error=%s', type(error).__name__)
+            return ''
 
     def review_note_failed(self, error):
         """A failure in what a run's end only notes or reads: its type and a fixed place, never its words."""

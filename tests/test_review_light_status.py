@@ -187,5 +187,27 @@ class OpenHere(Store):
             self.assertEqual(review_status.here(db, [], todo_states.OPEN), [])
 
 
+
+class StatusInTheMessage(Store):
+    def test_it_stands_in_the_message_and_a_later_status_gives_what_changed(self):
+        ids = self.events(message(1), message(2))
+        first = self.card(1, ids['m1'])
+        block = self.app.status_for('a' * 32, 60_000)
+        self.assertIn(first, block)
+        second = self.card(2, ids['m2'])
+        self.assertEqual([c['id'] for c in self.status(_review_session=SESSION)['suggestions']], [second])
+        self.assertEqual({c['id'] for c in self.status(_review_session=SESSION, again=True)['suggestions']}, {first, second})
+
+    def test_one_that_does_not_fit_is_left_out_and_the_review_reads_it_whole_itself(self):
+        ids = self.events(message(1))
+        first = self.card(1, ids['m1'])
+        self.assertEqual(self.app.status_for('a' * 32, 100), '')
+        self.assertEqual([c['id'] for c in self.status(_review_session=SESSION)['suggestions']], [first])
+
+    def test_a_review_starts_without_it_when_it_cannot_be_read(self):
+        with unittest.mock.patch.object(self.app, 'agent_status', side_effect=sqlite3.OperationalError('locked')):
+            self.assertEqual(self.app.status_for('a' * 32, 60_000), '')
+
+
 if __name__ == '__main__':
     unittest.main()
