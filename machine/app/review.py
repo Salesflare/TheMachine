@@ -344,11 +344,11 @@ def fit_events(rows, offset=0, budget=None, starts=None, owner_ids=()):
     return views
 
 
-def event_page(rows, offset=0, row_offset=0, starts=None, owner_ids=(), piece=0):
+def event_page(rows, offset=0, row_offset=0, starts=None, owner_ids=(), piece=0, most=REVIEW_PAGE_CHARS):
     """An explicit continuation, never a silently incomplete list of evidence. piece: how much of its text each message
     gets at least (or all that is left of it); what then doesn't fit is on the next page. Without it, 48 long messages asked
     for together came 9 characters at a time, and a review read on and on until its context was full, and started over (2026-12-23)."""
-    budget, inner = answer_size.room(REVIEW_PAGE_CHARS), answer_size.room(REVIEW_PAGE_CHARS - 4000)
+    budget, inner = min(most, answer_size.room(REVIEW_PAGE_CHARS)), min(most - 4000, answer_size.room(REVIEW_PAGE_CHARS - 4000))
     if offset < 0 or row_offset < 0 or row_offset > len(rows):
         raise ValueError('Use a valid body_offset and row_offset')
     remaining = rows[row_offset:]
@@ -1421,7 +1421,7 @@ class ReviewApp:
             if not ids:
                 result['note'] = 'Nothing in those mailboxes matches. Try other words (the person\'s address, part of the subject).'
             return result
-        starts = {}  # where a search matched in a long body
+        starts, most = {}, REVIEW_PAGE_CHARS  # where a search matched in a long body, and how much one answer may hold
         if name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None and embeddings.settings(self.config):
             # Meaning and keywords fused, best first; the plain keyword search stays the default.
             # The dashboard waits for it: a slow embedding server falls back to keywords in seconds, not minutes.
@@ -1451,7 +1451,7 @@ class ReviewApp:
                 there = {r['id']: r for r in self.store.events(selected, event_ids=order)} if order else {}
                 found = embeddings.word_passages([there[i] for i in order if i in there], query)[:limit]
                 starts = {event_id: at for event_id, at in found if at}
-                args, room = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
+                args, most = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
             else:
                 starts = {event_id: at for event_id, at in embeddings.word_passages(whole, query) if at}
                 args = {**args, 'query': query}
@@ -1474,7 +1474,7 @@ class ReviewApp:
                 return metadata_page(rows[0], int(args['metadata_offset']))
             shown, known = read_once(self.run_reads, args, rows, starts)  # a to-do's run: what it read whole already is a note
             result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=starts,
-                                owner_ids=self.store.owner_user_ids, piece=REVIEW_PREVIEW_CHARS if by_id else 0)
+                                owner_ids=self.store.owner_user_ids, piece=REVIEW_PREVIEW_CHARS if by_id else 0, most=most)
             if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})
             if by_id_only:
