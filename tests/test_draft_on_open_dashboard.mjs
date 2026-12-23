@@ -46,6 +46,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   const shot=async n=>{if(process.env.SHOT_DIR)await page.screenshot({path:`${process.env.SHOT_DIR}/${n}-${tag}-${scheme}.png`,animations:'disabled'})};
   const open=id=>page.evaluate(id=>chatGo(id),id),quiet=()=>page.clock.runFor(2200);  // the page's own clock: longer than the stay that counts
+  const arrived=async()=>{for(let n=0;n<180&&!asked.length;n++)await new Promise(r=>setTimeout(r,50))};  // the request itself takes real time
   const doIt=page.locator('.chat-main [data-choice="accept"]:visible'),say=page.locator('#chat-log .chat-live .chat-live-say');
   await page.goto(home);await page.locator('#task-'+ID).waitFor();
   await quiet();assert.deepEqual(asked,[],'the list asks for nothing');
@@ -78,10 +79,10 @@ try{
    await page.waitForFunction(()=>!document.querySelector('.chat-main [data-choice="accept"]'),null,{timeout:9000});
    assert.deepEqual(asked,[ID,'accept']);
    // A link to it opens it for them; a reload of that page doesn't
-   reset();on=false;await page.goto(home+'?b#chat='+ID);await doIt.waitFor();await quiet();assert.deepEqual(asked,[ID]);
+   reset();on=false;await page.goto(home+'?b#chat='+ID);await doIt.waitFor();await quiet();await arrived();assert.deepEqual(asked,[ID]);
    await open(TWO);await quiet();assert.deepEqual(asked,[ID],'off: said once');
    reset();on=false;await page.reload();await doIt.waitFor();await quiet();assert.deepEqual(asked,[],'a reload is no opening');
-   await page.evaluate(()=>{location.hash=''});await open(ID);await quiet();assert.deepEqual(asked,[ID]);
+   await page.evaluate(()=>{location.hash=''});await open(ID);await quiet();await arrived();assert.deepEqual(asked,[ID]);
   }
   await context.close();
  }
