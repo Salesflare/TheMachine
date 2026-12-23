@@ -9,6 +9,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import model_direct  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
 from machine.engine import thinking  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
@@ -78,6 +79,28 @@ class Thinking(settings.Settings, engine.Providers):
                 off = once.way(self.config, None, 'off')
                 self.assertEqual(level(self.sent(off, one['max_tokens']), one['model']), level(one['sent']['off'], one['model']))
                 self.assertEqual(once.way(self.config, None, None).effort, routes.way_to(self.config).effort)
+
+    def test_a_one_shot_that_asks_for_a_level_gets_it(self):
+        """Every provider and level: sent as OpenClaw sent it, left out where the provider takes none, and never refused."""
+        self.provider = self.server()
+        for one in RECORDED['models']:
+            self.set(one)
+            for name, theirs in one['sent'].items():
+                with self.subTest(model=f"{one['provider']}/{one['model']}", reasoning=one['reasoning'], level=name), mock.patch.object(routes.Route, 'checked', lambda way: True):
+                    way = once.way(self.config, None, name or None)
+                    self.assertEqual(level(self.sent(way, one['max_tokens']), one['model']), level(theirs, one['model']))
+
+    def test_a_one_shot_with_a_level_only_openclaw_can_place(self):
+        """OpenClaw's while it is there; without it the turn goes with no level said."""
+        for provider, model in (('anthropic', 'claude-opus-5-6'), ('google', 'gemini-3.8-flash')):
+            with self.subTest(provider=provider):
+                self.set({'provider': provider, 'model': model})
+                with self.assertRaisesRegex(model_direct.Down, '^route$'):
+                    once.way(self.config, None, 'ultra')
+                for off in (True, 'lean'):
+                    self.assertIsNone(once.way({**self.config, 'openclaw_off': off}, None, 'ultra').effort)
+                with mock.patch.object(routes.Route, 'checked', lambda way: False), self.assertRaisesRegex(model_direct.Down, '^route$'):
+                    once.way({**self.config, 'openclaw_off': True}, None, 'ultra')
 
     def test_the_included_ai_gets_what_it_got(self):
         """OpenClaw names no level there and the proxy sets its own on every call."""
