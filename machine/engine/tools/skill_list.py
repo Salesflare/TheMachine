@@ -112,7 +112,8 @@ def of(config, found, state):
         rows = json.loads((Path(database).expanduser().parent / 'skills-catalog.json').read_text(encoding='utf-8'))['skills']
         rows = {r['name']: r for r in rows}
     except (OSError, ValueError, KeyError, TypeError):
-        out.doubts['the list of skills is not there yet'] = ('read',)
+        if not config.get('openclaw_off'):  # off, or only there for a few things: the list may never come, and nothing waits for it
+            out.doubts['the list of skills is not there yet'] = ('read',)
         return out
     workspace = Path((config or {}).get('openclaw_workspace') or state / 'workspace').expanduser()
     groups, files = {}, []

@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import follow_ups  # noqa: E402
 import installer  # noqa: E402
 from machine.engine import kinds, runner, tools  # noqa: E402
 from machine.engine.tools import owner_settings, skill_list  # noqa: E402
@@ -164,6 +165,18 @@ class Skills(Case):
         self.assertIn('## Skills\n- trips', said)
         self.assertGreater(said.index('Today is'), said.index('## Skills'))  # what changes every day comes last
         self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(kind, tools=('assistant_signals',)), switched))
+
+    def test_nothing_waits_for_the_list_once_openclaw_is_off(self):
+        preparation = kinds.KINDS['preparation']
+        for off, kept in ((None, True), (False, True), ('', True), (True, False), ('lean', False)):
+            self.config['openclaw_off'] = off
+            found = self.of()
+            self.assertEqual((bool(found.keeps(preparation.tools)), found.skills), (kept, ''), off)
+        # The Machine's own don't come from that list: the app names them in the to-do's message, and `read` opens them
+        file = self.put(PLACES[0][1] + '/the-machine/short-intro', 'short-intro')
+        note = follow_ups.prep_skill_note([], [{'name': 'short-intro', 'slug': 'short-intro', 'description': 'How they introduce people', 'path': str(file)}])
+        self.assertIn(f'{file.parent.parent}/<its folder, in brackets>/SKILL.md', note)
+        self.assertIn('read', {t['name'] for t in tools.tools_for(preparation, found)})
 
     def test_a_skill_only_openclaw_can_open_is_named(self):
         switched = owner_settings.Settings()

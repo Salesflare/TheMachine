@@ -71,6 +71,7 @@ def whole_app(folder, engine, slow=0.3):
     app.store = machine_main.Store(Path(folder) / 'events.sqlite')
     app.config = {'accounts': [{'id': 'work', 'kind': 'gmail'}], 'database': str(Path(folder) / 'events.sqlite'), 'own_loop': True, 'engine': engine,
                   'openclaw_config': str(Path(folder) / 'openclaw.json'), 'openclaw_workspace': str(folder)}
+    (Path(folder) / 'skills-catalog.json').write_text('{"skills": []}')
     real = app.action
 
     def action(name, args, *more, **named):
