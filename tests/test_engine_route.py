@@ -79,7 +79,7 @@ class Checked(Settings):
         for name in routes.CHECKED:
             provider, _, family = name.partition(' ')
             with self.subTest(name=name):
-                self.assertIn(f'`{family}' if '-' in family else {'included': 'Included AI', 'azure': 'Azure', 'anthropic': 'Anthropic', 'chatgpt': 'Your ChatGPT plan'}[provider], told)
+                self.assertIn(f'`{family}' if '-' in family else {'included': 'Included AI', 'azure': 'Azure', 'anthropic': 'Anthropic'}[provider], told)
 
     def test_only_those_run_here(self):
         self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
@@ -111,12 +111,11 @@ class Checked(Settings):
                 self.assertTrue(routes.way_to(self.config))
                 self.assertEqual(bool(route(self.config)), runs)
 
-    def test_a_chatgpt_plan_only_over_their_own_sign_in_here(self):
-        self.openclaw('openai/gpt-6.1-sol')
-        self.assertIsNone(route(self.config))  # a sign-in in OpenClaw is no way for us
+    def test_a_chatgpt_plan_stays_with_openclaw(self):
         self.openclaw('openai/gpt-6.1-sol')
         self.plan(background=True, fresh=True)
-        self.assertEqual(route(self.config).api, 'chatgpt')
+        self.assertEqual(routes.way_to(self.config).api, 'chatgpt')
+        self.assertIsNone(route(self.config))
 
     def test_a_run_never_goes_on_with_another(self):
         self.openclaw('anthropic/claude-haiku-5-5', ['openai/gpt-6-luna', 'google/gemini-3.8-flash'], profiles={p: (p, 'api_key') for p in self.ALL})
