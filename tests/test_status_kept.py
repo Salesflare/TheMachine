@@ -79,10 +79,10 @@ class StatusKept(unittest.TestCase):
 
         answer = self.as_a_request
         with patch.object(self.store, 'quality_report', slow):
-            self.decide(cards[0], 'reject', '', 'r0', 'dashboard')
+            self.store.decide(cards[0], 'reject', '', 'r0', 'dashboard')
             self.assertEqual(answer()['quality'], before)  # answered while the figures wait
             self.assertTrue(going.wait(10))
-            self.decide(cards[1], 'reject', '', 'r1', 'dashboard')
+            self.store.decide(cards[1], 'reject', '', 'r1', 'dashboard')
             self.assertEqual(answer()['quality'], before)
             go.set()
             self.assertTrue(timing.aside_settled())
