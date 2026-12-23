@@ -41,6 +41,8 @@ ALLOWED = [
     ('evals/own-loop/cases2.json', 'grey'), ('evals/own-loop/make_cases.py', 'colour'), ('evals/own-loop/make_cases2.py', 'grey'),  # what makes them
     # French, in a made-up French mail
     ('evals/finish-left/cases.json', 'pour le programme'), ('evals/finish-left/make_cases.py', 'pour le programme'),
+    ('evals/one-turn/cases-words-reasons.json', 'licence'), ('evals/one-turn/make_words.py', 'licence'),  # as British senders write it; frozen (evals/one-turn/FROZEN-words)
+    ('evals/regeneration/words_only_cases.py', 'programme'),  # the French word
     ('q3.json', 'Earl Grey'),  # a tea's name, in evals/todo-quality's frozen held-out set
 ]
 
