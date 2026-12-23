@@ -40,6 +40,12 @@ class Apart(unittest.TestCase):
             store.commit_page(e['account_id'], {}, [e])
         return store
 
+    def app(self, **more):
+        """What App.graph_build reads of the app."""
+        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict, **more)
+        app._graph_build = lambda *args: machine_main.App._graph_build(app, *args)
+        return app
+
     def built(self, store):
         with store.connect() as db:
             return [[tuple(r) for r in db.execute(q)] for q in GRAPH]
@@ -136,7 +142,7 @@ class Apart(unittest.TestCase):
             with self.assertRaises(apart.Stopped):
                 apart.run(self.stores[0], CONFIG, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True)
         self.assertIn('reason=child_stopped code=-9', logs.output[0])
-        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict)
+        app = self.app()
         with mock.patch.object(apart, 'run', side_effect=apart.Stopped()), mock.patch.object(graph, 'build') as here:
             with self.assertRaises(apart.Stopped):
                 machine_main.App.graph_build(app, apart=True)
@@ -199,8 +205,7 @@ class Apart(unittest.TestCase):
     def test_a_busy_worker_waits_then_retries_without_building_here_or_logging_an_error(self):
         stop = mock.Mock()
         stop.is_set.side_effect = [False, False, True]  # one round
-        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict, stop=stop,
-                        graph_freshness=lambda: None, gbrain_after_build=True)
+        app = self.app(stop=stop, graph_freshness=lambda: None, gbrain_after_build=True)
         app.graph_dirty.wait.return_value = True
         app.graph_build = lambda **kwargs: machine_main.App.graph_build(app, **kwargs)
         with (mock.patch.object(openclaw_cli, '_free', threading.BoundedSemaphore(1)), openclaw_cli.slot(),
@@ -215,7 +220,7 @@ class Apart(unittest.TestCase):
         app.gbrain_start.assert_not_called()
 
     def test_the_worker_builds_apart_and_here_when_no_child_can(self):
-        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict)
+        app = self.app()
         with mock.patch.object(apart, 'run', return_value=None) as run:
             summary = machine_main.App.graph_build(app, apart=True)
         run.assert_called_once()
@@ -227,7 +232,7 @@ class Apart(unittest.TestCase):
     def test_each_try_apart_is_a_child_of_its_own_and_the_mark_is_the_published_tries(self):
         """The worker's tries are graph.build's (graph_setup.build), each one in a child of its own that reads
         config.json's owner itself; the last holds the lock. The keep mark is the owner the published try built from."""
-        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict, config_path='/no/config.json')
+        app = self.app(config_path='/no/config.json')
         calls = []
 
         def run(store, config, *args, lock_last, tries=None, saved=None, **kwargs):
