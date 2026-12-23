@@ -1,6 +1,6 @@
 """install.sh / installer.py against a temporary HOME with stub openclaw and systemctl.
 Nothing here touches the real user's systemd, OpenClaw or data directory."""
-import builtins, json, os, plistlib, re, shutil, socket, sqlite3, stat, subprocess, sys, tempfile, unittest
+import builtins, itertools, json, os, plistlib, re, shutil, socket, sqlite3, stat, subprocess, sys, tempfile, unittest
 from pathlib import Path
 from unittest import mock
 
@@ -1126,7 +1126,7 @@ class InstallerTest(unittest.TestCase):
         ok, _, said, _ = self.gateway(health=[], restart_code=1)
         self.assertFalse(ok)
         self.assertIn('Could not start the OpenClaw Gateway', said)
-        with mock.patch.object(installer.time, 'time', side_effect=[0, 0, 100, 100]):
+        with mock.patch.object(installer.time, 'monotonic', side_effect=itertools.count(0, 50).__next__):
             ok, _, said, _ = self.gateway(health=[])
         self.assertFalse(ok)
         self.assertIn('did not come up', said)
