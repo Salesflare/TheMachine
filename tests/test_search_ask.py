@@ -409,6 +409,32 @@ class PersonAndDays(unittest.TestCase):
         self.assertEqual([s['title'] for s in found['sources']], ['Rollout'])
         self.assertEqual(found['messages'], [])  # nothing else it read
 
+    def test_only_what_is_about_the_question_is_listed(self):
+        self.plan = {**self.plan, 'about': 'pilot'}
+        self.add(work_mail(3, 'Ada Flint <ada@initech.example>', 'Pilot budget', 'The pilot budget is 40,000.'))
+        titles = lambda found, key: [m['title'] for m in found[key]]
+        numbered = lambda title: next(re.search(r'\[(\d+)\]', line)[1] for line in self.prompts[-1].splitlines() if line.endswith(': ' + title))
+        self.ask('what is up with the pilot?')
+        timing, budget = numbered('Pilot timing'), numbered('Pilot budget')
+        self.reply = f'The pilot moves to March [{timing}].\nABOUT {timing}, {budget}'
+        found = self.ask('what is up with the pilot?')
+        self.assertEqual((found['answer'], titles(found, 'sources'), titles(found, 'messages')), ('The pilot moves to March.', ['Pilot timing'], ['Pilot budget']))
+        self.assertNotIn('about', found)
+        self.reply = 'I found nothing about it. [0]\nABOUT 0'  # nothing is about it: nothing is listed, a plane's pilot least of all
+        found = self.ask('what is up with the pilot?')
+        self.assertEqual((found['answer'], found['sources'], found['messages']), ('I found nothing about it.', [], []))
+        self.reply = 'The pilot moves to March [1].'  # it didn't say: the page's own search stays
+        self.assertNotIn('messages', self.ask('what is up with the pilot?'))
+
+    def test_the_last_line_is_never_part_of_the_answer(self):
+        found = [{'id': n, 'kind': 'gmail.message', 'title': '', 'from': '', 'at': ''} for n in (11, 12, 13)]
+        for reply, about in (('Yes [2].\nABOUT 2, 3', [12, 13]), ('Yes [2].\n**ABOUT: [1] [9]**', [12, 11]), ('Yes [2]. [0]\n\nABOUT 0', [12]), ('Yes [2].\nABOUT', [12]),
+                             ('Yes [2]. ABOUT 1', [12, 11]), ('Yes [2].\nABOUT 3, S1', [12, 13])):
+            got = search_ask.parse(reply, found)
+            self.assertEqual((got['answer'], got['about']), ('Yes.', about), reply)
+        self.assertNotIn('about', search_ask.parse('It is about 3 days [1].', found))
+        self.assertIsNone(search_ask.parse('NONE\nABOUT 0', found))
+
     def test_the_days_are_the_owners_own(self):
         tz = tg.dt.timezone(tg.dt.timedelta(hours=2))
         start, until = search_ask.bounds(tg.dt.date(2026, 10, 5), tg.dt.date(2026, 10, 11), tz)
@@ -1061,7 +1087,7 @@ class OwnConnections(unittest.TestCase):
         many = [{'name': 'Gmail ' + 'x' * 54, 'side': 'personal', 'mail': True}] * ask_connections.LISTED
         day = search_ask.dt.date(2026, 10, 16)
         small, large = len(search_ask.plan_prompt('a question', day)), len(search_ask.plan_prompt('a question', day, 'en', many))
-        self.assertLess(small, 2850)  # with how someone is called: by name, or by what they are to the owner
+        self.assertLess(small, 3150)  # with how someone is called, and the words that show who someone nobody is known as may be
         self.assertLess(large - small, ask_connections.LISTED * (ask_connections.NAME_CHARS + 20))
 
     def test_its_newest_messages_only_newest_first(self):

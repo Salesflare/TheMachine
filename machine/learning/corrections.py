@@ -128,7 +128,7 @@ def sources(db, suggestion_id, words='', node_ids=None):
     node_ids given) with their role, organization, title and place and where each came from, the to-do's project and
     its stage, the facts and rules that mention words or are about them, The Machine's GBrain pages for them, and skills
     that mention words. Each item that can be fixed says how (fix: kind and target)."""
-    card = db.execute('SELECT id,title,event_ids,project,project_by FROM suggestions WHERE id=?', (str(suggestion_id or ''),)).fetchone()
+    card = db.execute('SELECT id,title,body,awaiting,event_ids,project,project_by FROM suggestions WHERE id=?', (str(suggestion_id or ''),)).fetchone()
     if not card:
         raise ValueError('Unknown to-do')
     words = [w for w in (_clip(words, 200).casefold().split()) if len(w) > 2][:8]
@@ -137,7 +137,7 @@ def sources(db, suggestion_id, words='', node_ids=None):
         rows = [r for r in (db.execute('SELECT * FROM graph_nodes WHERE id=?', (i,)).fetchone() for i in ids) if r]
     else:
         try:
-            rows = list(graph.for_events(db, json.loads(card['event_ids'] or '[]')))[:8]
+            rows = list(graph.for_events(db, json.loads(card['event_ids'] or '[]'), dict(card)))[:8]
         except (ValueError, TypeError):
             rows = []
     people, projects = [], [i for i in (ids if node_ids else []) if i.startswith('project:')]

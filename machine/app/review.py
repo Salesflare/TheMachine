@@ -1426,6 +1426,7 @@ class ReviewApp:
                 result['note'] = 'Nothing in those mailboxes matches. Try other words (the person\'s address, part of the subject).'
             return result
         starts, most = {}, REVIEW_PAGE_CHARS  # where a search matched in a long body, and how much one answer may hold
+        asked, close = str(args.get('query') or ''), {}  # what was searched, and how close in meaning each message is to it
         if name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None and embeddings.settings(self.config):
             # Meaning and keywords fused, best first; the plain keyword search stays the default.
             # The dashboard waits for it: a slow embedding server falls back to keywords in seconds, not minutes.
@@ -1437,7 +1438,7 @@ class ReviewApp:
                     found, semantic = [(i, None) for i in found], False
             else:
                 found, semantic = self.related(selected, (), str(args['query']), min(int(args.get('limit') or 40), 40), timeout=8 if args.get('full') else 30)
-            order, starts = [i for i, _ in found], embeddings.starts(found)
+            order, starts, close = [i for i, _ in found], embeddings.starts(found), dict(found)
             if semantic:  # the best match by words stays in the first three: a name or place asked is never buried
                 with self.store.connect() as db:
                     order = embeddings.words_lead(order, embeddings.best_word_hits(db, selected, str(args['query']), 1), 3)
@@ -1471,6 +1472,10 @@ class ReviewApp:
                 rows = fold_previews(rows)  # a phone's preview of a message found in full shows once, as the message
             # The CLI reads whole rows; agent tool results must stay under OpenClaw's size cut.
             if args.get('full'):
+                if args.get('weigh') and asked.strip():  # the owner's own search: which of them hardly have to do with it
+                    with self.store.connect() as db:
+                        far = embeddings.weak(db, asked, rows, close)
+                    rows = [{**r, 'weak': True} if r['id'] in far else r for r in rows if not (r['id'] in far and embeddings.few_words(asked))]
                 return marked(rows, whole=True, owner=owner_dashboard)
             if args.get('metadata_offset') is not None:
                 if len(args.get('event_ids') or []) != 1 or len(rows) != 1:
