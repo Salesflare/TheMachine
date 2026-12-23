@@ -170,12 +170,17 @@ class Live(unittest.TestCase):
         self.assertEqual(len(self.jobs()), 1)
 
     def test_words_that_began_before_the_question_ended_never_count_as_a_yes(self):
-        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes, send it.', 11800, 12600)), 'unclear')
+        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes, send it.', 11800, 12600)), 'ask_again')
         self.assertEqual(self.jobs(), [])
-        # Asked again, in its own words and without the draft: the yes after that counts
-        self.say('assistant', 'Say yes to send it to Dana.', 13000, 14200)
+        # The voice's own words don't open the question again; the app's question does, and without reading the draft again
+        self.say('assistant', 'Say yes to send it to Dana?', 13000, 14200)
         self.say('user', 'Yes.', 14600, 15000)
-        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 10000})['status'], 'queued')
+        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 10000})['status'], 'not_asked')
+        again = self.act('talk_ask_send', {'id': self.talk, 'revision': 'r1'})
+        self.assertNotIn('Thursday works', json.dumps(again))
+        self.say('assistant', QUESTION, 16000, 17500)
+        self.say('user', 'Yes.', 18000, 18300)
+        self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 15900})['status'], 'queued')
 
     def test_a_yes_during_the_draft_or_before_the_question_counts_for_nothing(self):
         self.assertEqual(self.asked(('user', 'Yes.', 9000, 9400), clock=None), 'not_asked')        # talked over: the question never came
@@ -188,7 +193,11 @@ class Live(unittest.TestCase):
     def test_a_yes_to_something_else_does_not_send(self):
         # The owner asked something first, the voice answered and asked again in its own way: all their words are judged together
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'What time was it?', 12300, 13000),
-                                    ('assistant', 'Half past two. Shall I read it again?', 13200, 15000), ('user', 'Yes.', 15300, 15700)), 'unclear')
+                                    ('assistant', 'Half past two. Shall I read it again?', 13200, 15000), ('user', 'Yes.', 15300, 15700)), 'ask_again')
+        self.act('talk_end', {'id': self.talk})
+        self.assertEqual(self.asked(('assistant', QUESTION + ' Shall I read it again?', 10200, 13000), ('user', 'Yes.', 13300, 13700)), 'ask_again')
+        self.act('talk_end', {'id': self.talk})
+        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('assistant', 'You also have a meeting with Kim at four.', 12100, 14000), ('user', 'Yes.', 14300, 14700)), 'ask_again')
         self.assertEqual(self.jobs(), [])
 
     def test_a_no_over_the_question_is_a_no(self):
@@ -196,10 +205,10 @@ class Live(unittest.TestCase):
         self.assertEqual(self.jobs(), [])
 
     def test_a_no_over_the_question_and_a_yes_after_it_is_asked_again(self):
-        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'No', 11000, 11300), ('user', 'yes', 12300, 12700)), 'unclear')
+        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'No', 11000, 11300), ('user', 'yes', 12300, 12700)), 'ask_again')
 
     def test_a_small_sound_of_the_voice_does_not_cut_an_answer(self):
-        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes,', 12400, 12700), ('assistant', 'Mm-hm.', 12700, 12900), ('user', 'but change the day', 13000, 13900)), 'unclear')
+        self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', 'Yes,', 12400, 12700), ('assistant', 'Mm-hm.', 12700, 12900), ('user', 'but change the day', 13000, 13900)), 'ask_again')
 
     def test_a_draft_left_unread_is_not_sent(self):
         self.asked(send=False)

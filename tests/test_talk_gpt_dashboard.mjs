@@ -166,8 +166,13 @@ try{
   const read=(...steps)=>page.evaluate(async steps=>{const v=talk;__mic('');window.__at||=Date.now();for(const [ms,mic,out] of steps){while(v.hearing)await new Promise(ok=>setTimeout(ok,5));window.__at+=ms;window.__levels=[mic,out];await gptHear(v)}},steps);
   const quiet=n=>Array.from({length:n},()=>[60,0,0]),asks=()=>page.evaluate(()=>{talk.askClock=talk.clock;talk.askText=talk.askSound=0;talk.overAt=talk.blind=0});
   const yes=async text=>{await speak('user',text,clock+500);await read([1000,0,0]);await until(()=>kept().text===text);return kept().from};
-  await page.evaluate(()=>clearInterval(talk.ear));await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);let over=clock;await read(...Array.from({length:20},()=>[60,0,.2]),...quiet(10));
+  await page.evaluate(()=>clearInterval(talk.ear));await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);let over=clock;await read(...Array.from({length:20},()=>[60,0,.2]),...quiet(20));
   assert.ok(await page.evaluate(()=>!gptUnheard(talk)));assert.ok(await yes('Yes, go.')>over);
+  // Its words take over a second to come: there sooner after the last sound, the yes began over the question, though no level showed it
+  await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);over=clock;await read(...Array.from({length:20},()=>[60,0,.2]),...quiet(10));assert.ok(await yes('Yes, soon.')<over);
+  // A yes so short that one reading catches it, over the question's last words: asked again. A soft tick isn't one
+  for(const [mic,counts] of [[.19,false],[.08,true]]){await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);over=clock;
+   await read(...Array.from({length:15},()=>[60,0,.2]),[60,mic,.2],...Array.from({length:4},()=>[60,0,.2]),...quiet(20));const said='Yes'+(counts?', do.':', go.');assert.equal(await yes(said)>over,counts,said)}
   // A page too slow to notice a short yes over the question doesn't take it for an answer: it asks again. Once the voice
   // has been quiet for long enough, a yes counts there too
   for(const [rest,counts] of [[300,false],[3000,true]]){await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);over=clock;

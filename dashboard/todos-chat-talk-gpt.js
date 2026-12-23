@@ -46,13 +46,16 @@ const GPT_MIC=.06,gptSounds=v=>Date.now()-(v.soundAt||0)<150;
 const gptUnheard=v=>v.askClock!=null&&!!v.soundAt&&(!v.askText||v.askSound<v.askText/2);
 // Said over the voice, as far as this page can tell. A slow page reads the levels too rarely to know (v.blind): then
 // anything said within 2.5 seconds of the voice's last sound counts as over it, so the question is asked again.
-const gptOver=v=>{const now=Date.now();return now-(v.overAt||0)<2500||gptUnheard(v)||!!v.soundAt&&now-v.soundAt<2500&&(now-(v.blind||0)<2500||now-v.readAt>300)};
+// The owner's words come more than a second after they start to say them (1.1 to 1.35 s, measured): sooner than that after
+// the voice's last sound, they began over it, however softly. The session's own clock can't tell: it runs on the voice's
+// text, which is seconds ahead of its sound.
+const GPT_LAG=1050,gptOver=v=>{const now=Date.now();return now-(v.overAt||0)<2500||now-(v.soundAt||0)<GPT_LAG||gptUnheard(v)||!!v.soundAt&&now-v.soundAt<2500&&(now-(v.blind||0)<2500||now-v.readAt>300)};
 async function gptHear(v){if(talk!==v){clearInterval(v.ear);return}if(v.hearing)return;v.hearing=true;let mic=0,out=0;
  try{for(const s of (await v.pc.getStats()).values()){if(s.type==='media-source')mic=s.audioLevel||0;else if(s.type==='inbound-rtp')out=s.audioLevel||0}}catch{}
  v.hearing=false;if(talk!==v)return;const now=Date.now(),gap=now-(v.readAt||now),before=v.sounds;v.readAt=now;v.sounds=out>.01;if(gap>300)v.blind=now;
  if(v.sounds){if(before&&v.askText)v.askSound+=gap;v.soundAt=now}
- if(mic>GPT_MIC&&!v.muted){v.micOn=(v.micOn||0)+1;
-  if(v.micOn>1){if(now-(v.micAt||0)>500&&(gptSounds(v)||gptUnheard(v)))v.overAt=now;v.micAt=now}}
+ if(mic>GPT_MIC&&!v.muted){v.micOn=(v.micOn||0)+1;  // two readings, or one loud one: a short yes lasts a tenth of a second
+  if(v.micOn>1||mic>GPT_MIC*2){if(now-(v.micAt||0)>500&&(gptSounds(v)||gptUnheard(v)))v.overAt=now;v.micAt=now}}
  else v.micOn=0}
 // On screen a turn is one block per speaker. It grows while the other one talks too, and turns stand in the order they
 // began. A pause doesn't end one; the other's whole answer in between does, and for the voice

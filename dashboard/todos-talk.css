@@ -15,6 +15,7 @@
 .talk-about .chat-clamp.fade-more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent)}
 .talk-about-what{margin:4px 0 0;color:var(--muted);font-size:.92rem;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;flex:none}
 .talk-about-what:has(~.chat-draft){-webkit-line-clamp:1}  /* the draft gets the room */
+.talk-about-rest{margin:0 0 4px;font-size:var(--chat-meta,.8rem);line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
 .talk-about-steps{margin:8px 0 0;padding:0;list-style:none;font-size:.95rem;line-height:1.45;overflow-wrap:anywhere;overflow-y:auto;flex:0 1 auto;min-height:0}
 .talk-about-steps li+li{margin-top:4px}
 .talk-about-step{flex:none;margin-top:12px}.talk-about-step button{width:auto;margin:0}

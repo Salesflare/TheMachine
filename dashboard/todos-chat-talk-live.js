@@ -156,7 +156,7 @@ async function talkDoIt(v,args={}){const id=String(args.id||v.sid||''),s=state.s
  // Prepared, and its next step is more work to start: that step's own button (nothing goes to anyone with it)
  const more=s.status==='prepared'&&(s.next_actions||[]).find(a=>a.kind==='prepare'&&a.revision&&!sendBusy(a.state)&&a.state?.status!=='done');
  if(more&&!talkDraftHtml(s))try{await micPost('confirm_action',{suggestion_id:id,revision:more.revision,approval_id:crypto.randomUUID()});refresh().catch(()=>{});talkDid(v,id,'do_it',s);
-   return {ok:true,started:true,note:'The Machine started on it. Say so in a few words, and that they can follow it on the to-do.'}}catch(err){return {error:err.message}}
+   return {ok:true,started:true,what:more.label,note:'The Machine started on it. Say what it does (what) in a few words, and that they can follow it on the to-do.'}}catch(err){return {error:err.message}}
  if(s.status==='prepared'&&!talkAnswered(s)&&s.preparation_status!=='blocked')return {error:'It has something ready. A yes does that through ask_to_send; changes go through ask_chat.'};
  if(s.status!=='pending'&&!talkAnswered(s)&&s.preparation_status!=='blocked')return {error:'There is nothing to start on it.'};
  try{await talkGo(id,s.preparation_status==='blocked'&&s.status!=='pending'?'retry':'accept');s.preparation_status='queued';refresh().catch(()=>{});talkDid(v,id,'do_it',s);  // started: a second "do it" before the refresh lets it run
@@ -357,7 +357,7 @@ async function talkAnswer(v){let r={status:'not_asked'};
  for(let i=0,tries=!v.asked?1:!v.gpt?14:v.askClock==null?1:4;i<tries&&talk===v;i++){  // the owner's words can still be on their way from OpenAI (up to ~10 s)
   await v.posting;try{r=await micPost('talk_send',{id:v.id,...(v.gpt?{clock:v.askClock}:{})})}catch(err){return {error:err.message}}
   if(!['no_answer','not_asked'].includes(r.status))break;await new Promise(ok=>setTimeout(ok,700));if(v.gpt)gptFlush(v)}
- if(['queued','started'].includes(r.status)){v.asked=null;v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000)};talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
+ if(r.status==='queued'){v.asked=null;v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000)};talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
  else if(!['no_answer','not_asked','unclear'].includes(r.status)){v.asked=null;if(r.status==='saved')refresh()}
  if(!v.asked)talkEager(v,false);
  return r}
