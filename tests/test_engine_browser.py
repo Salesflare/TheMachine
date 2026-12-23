@@ -524,6 +524,7 @@ class Pages(unittest.TestCase):
         with mock.patch.object(self.b.chrome.socket, 'send', send):
             self.assertIn('This run is over', act())
         self.ended = False
+        time.sleep(0.5)  # the browser passes a click on to the page by a way of its own
         return sent[sent.index(kind) + 1:], self.act('evaluate', fn='() => heard.join()')
 
     def test_what_was_pressed_is_let_go_after_a_stop(self):
@@ -545,7 +546,7 @@ class Pages(unittest.TestCase):
             real = self.b.chrome.socket.send
             with mock.patch.object(self.b.chrome.socket, 'send', lambda text: (sent.append(json.loads(text)['params'].get('type')), real(text))):
                 self.assertIn('The owner has taken control', self.act('drag', startRef=knob, endRef=goal))
-        self.assertEqual(sent[-1], 'mouseReleased')
+        self.assertEqual([t for t in sent if t and t.startswith('mouse')][-2:], ['mousePressed', 'mouseReleased'])
 
     def taken_after_press(self, real):
         def mouse(tab, kind, *args, **more):
