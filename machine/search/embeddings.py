@@ -941,6 +941,20 @@ QUESTION_WORDS = frozenset((
     'il lo gli le uno di che chi dove quando perché come qual quale è sono mio nostro per '
     'o os as um uma é são quem onde porque como meu nosso com da do'
 ).split())
+RELATED_WORDS = 16  # words of a to-do's own title and its evidence's titles a words-based "Possibly related" asks for
+RELATED_SKIP_WORDS = frozenset({'re', 'fw', 'fwd', 'aw', 'wg', 'tr', 'antw'})  # reply and forward prefixes
+
+
+def related_query(title, titles=()):
+    """The words a words-based "Possibly related" searches for: the to-do's title first, then its evidence's titles,
+    each word once, without a question's filler words (QUESTION_WORDS) and reply or forward prefixes."""
+    words, seen = [], set()
+    for word in re.findall(r'\w+', ' '.join([title or '', *titles])):
+        key = word.casefold()
+        if len(key) > 2 and not key.isdigit() and key not in seen and key not in QUESTION_WORDS and key not in RELATED_SKIP_WORDS:
+            seen.add(key)
+            words.append(word)
+    return ' '.join(words[:RELATED_WORDS])
 
 
 def search_words(query):

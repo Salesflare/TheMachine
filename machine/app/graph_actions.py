@@ -18,6 +18,7 @@ import crm_fixes
 from machine.people import crm_import
 import doc_links
 from machine.search import embeddings
+from machine.search.embeddings import related_query
 from machine.kinds import KINDS
 import enrichment
 from machine.fleet import core as fleet
@@ -73,21 +74,7 @@ GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a 
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
 GRAPH_SLOW_MS = 10_000    # a build that takes this long logs its passes' times (slow_build_line)
 GRAPH_KEEP_SECONDS = 3600  # the graph worker skips a build with nothing changed (graph_setup.unchanged) for this long at most
-RELATED_WORDS = 16         # words of a to-do's own title and its evidence's titles a words-based "Possibly related" asks for
 RELATED_TITLES = 3         # evidence titles (newest first) those words come from
-RELATED_SKIP_WORDS = frozenset({'re', 'fw', 'fwd', 'aw', 'wg', 'tr', 'antw'})  # reply and forward prefixes
-
-
-def related_query(title, titles=()):
-    """The words a words-based "Possibly related" searches for: the to-do's title first, then its evidence's titles,
-    each word once, without a question's filler words (embeddings.QUESTION_WORDS) and reply or forward prefixes."""
-    words, seen = [], set()
-    for word in re.findall(r'\w+', ' '.join([title or '', *titles])):
-        key = word.casefold()
-        if len(key) > 2 and not key.isdigit() and key not in seen and key not in embeddings.QUESTION_WORDS and key not in RELATED_SKIP_WORDS:
-            seen.add(key)
-            words.append(word)
-    return ' '.join(words[:RELATED_WORDS])
 
 
 def related_noise(row):

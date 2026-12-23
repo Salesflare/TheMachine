@@ -111,9 +111,9 @@ class Results(unittest.TestCase):
 
     def test_the_room_is_what_the_notes_left_so_the_two_never_grow_the_prompt(self):
         from machine.app.obsidian import PREP_NOTES_CHARS
-        self.assertEqual(result_search.prep_room(''), result_search.PREP_CHARS)
-        self.assertEqual(result_search.prep_room('x' * PREP_NOTES_CHARS), 0)
-        self.assertLessEqual(len('x' * 1500) + result_search.prep_room('x' * 1500), PREP_NOTES_CHARS)
+        self.assertEqual(result_search.prep_room('', PREP_NOTES_CHARS), result_search.PREP_CHARS)
+        self.assertEqual(result_search.prep_room('x' * PREP_NOTES_CHARS, PREP_NOTES_CHARS), 0)
+        self.assertLessEqual(len('x' * 1500) + result_search.prep_room('x' * 1500, PREP_NOTES_CHARS), PREP_NOTES_CHARS)
         self.result('old', 'crm-research.md', REPORT)
         self.assertLessEqual(len(self.prep('new', 700)), 700)  # its intro and lines fit the room
 
