@@ -653,6 +653,14 @@ class HandledElsewhere(unittest.TestCase):
         with self.store.connect() as db:
             return [(v['how'], v['job_id'], v['path']) for v in result_files.versions(db, sid)]
 
+    def test_a_save_that_links_a_file_nobody_wrote_is_refused(self):
+        self.workspace()
+        app = self.team_app()
+        sid, job = self.running(app)
+        with self.assertRaisesRegex(ValueError, 'memory/assistant/gone.md does not exist: write it first'):
+            self.save(app, sid, job, body='Your schedule is ready. [Schedule](memory/assistant/gone.md)')
+        self.assertEqual(self.save(app, sid, job, body='Your schedule is ready. [Schedule](memory/assistant/x.md)')['status'], 'held')
+
     def test_the_files_a_held_save_links_are_kept_once_it_lands(self):
         self.workspace()
         app = self.team_app()

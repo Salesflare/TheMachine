@@ -57,6 +57,21 @@ class ResultFiles(unittest.TestCase):
         with self.store.connect() as db:
             return result_files.versions(db, sid or self.sid)
 
+    def test_a_file_a_save_links_but_nobody_wrote_goes_back_to_the_run(self):
+        self.write('plan.md', 'Here\n'); self.write('my plan.md', 'Here\n')
+
+        def wrong(text, space=self.space):
+            with self.store.connect() as db:
+                return result_files.unwritten(db, space, self.sid, (text, None))
+        for fine in ('No file.', '[Plan](memory/assistant/plan.md)', '`memory/assistant/plan.md`, see **memory/assistant/plan.md**.',
+                     '[Part](memory/assistant/plan.md#part-2)', '[Mine](memory/assistant/my%20plan.md)', 'All in memory/assistant/'):
+            self.assertEqual(wrong(fine), [], fine)
+        self.assertEqual(len(wrong('[Plan](memory/assistant/gone.md) and again memory/assistant/gone.md')), 1)
+        self.assertIn('memory/assistant/gone.md does not exist', wrong('[Plan](memory/assistant/gone.md)')[0])
+        self.assertEqual(wrong('[Plan](memory/assistant/gone.md)', self.dir / 'elsewhere'), [])  # the workspace can't be seen from here
+        self.link('plan.md'); self.keep(); (self.space / 'memory/assistant/plan.md').unlink()
+        self.assertEqual(wrong('[Plan](memory/assistant/plan.md)'), [])  # it was there: its kept version is served
+
     def test_a_version_is_kept_only_when_it_changed_and_a_b_a_keeps_three(self):
         self.write('plan.md', 'Version A\n')
         self.link('plan.md')
