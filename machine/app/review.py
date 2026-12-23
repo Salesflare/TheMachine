@@ -1340,6 +1340,8 @@ class ReviewApp:
         if name in ('events', 'related'):
             args = read_args(args)
         by_id = args.get('event_ids') is not None
+        if name == 'events' and args.get('event_ids') and args.get('query') and not args.get('mailbox'):
+            args = {**args, 'query': ''}  # ids are read as they are: words on top hid messages that are there and called them unavailable
         accounts = browser_history.readable(self.config['accounts'])
         if not any(args.get(k) for k in ('_prep_run', '_routine_session')):
             accounts += coding_chats.account_ids(self.config, getattr(self, 'store', None))
