@@ -360,6 +360,11 @@ requests and answers the same way. So only our engine, 24 reviews: one of each o
   address on this sign-in, but was not measured on it here.
 - **More input with lookups** (70 calls against 58.5 a pass): one pass over eight mailboxes, so chance is not excluded.
 
+**Timing beside OpenClaw on the plan, fixed on 2026-12-23 before its first run.** The question is only whether 29 seconds is slower than OpenClaw on the same address. One one-shot review of each of r02, r04 to r16
+a side, 16 in all, ours and OpenClaw's started together, so the hour is the same for both. OpenClaw's request goes through the same relay, which gives it the shape the plan takes: its own way of talking to
+ChatGPT is not in this. Reported: seconds a review, seconds a call and answer tokens a second, a side, and the difference by mailbox. No mark on quality. Slower means: on average more than 10% and in at least six of eight mailboxes.
+Stops: 300,000 input tokens (so 2 million with step 2), 75% of the week, 90% of any other limit, the first 429.
+
 ## The third blind round: 32 new mailboxes with a history and a filled Graph, fixed on 2026-12-23 before its first run
 
 One-shot reviews, which most reviews are, were compared only on mailboxes that had been read before, and in every round until now the Graph was almost empty.
