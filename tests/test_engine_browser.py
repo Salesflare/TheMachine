@@ -1,5 +1,6 @@
 """The engine's browser tool (machine/engine/tools/browser*.py) on pages that do what real sites do, in a headless Chromium of
 its own behind the tests' fence."""
+import base64
 import contextlib
 import json
 import os
@@ -24,8 +25,7 @@ import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
 from machine.engine import gateway_ask, tools  # noqa: E402
-from machine.engine.tools import browser, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
-from machine.engine.tools.browser_chrome import Late  # noqa: E402
+from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -260,7 +260,7 @@ class Pages(unittest.TestCase):
         def late(method, params=None, *args, **more):
             said = call(method, params, *args, **more)
             if (params or {}).get('type') == 'mouseReleased':
-                raise Late('The page did not answer in time.')
+                raise browser_chrome.Late('The page did not answer in time.')
             return said
         press = {'kind': 'click', 'ref': self.ref('Press')}
         with mock.patch.object(self.b.chrome, 'call', late):
@@ -359,25 +359,25 @@ class Pages(unittest.TestCase):
         self.open('/plain')
         self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
 
-    def test_a_picture_that_does_not_come_is_asked_for_again(self):
+    def test_a_picture_that_does_not_come_is_asked_for_until_it_does(self):
         """Chrome waits with it for the page to be drawn, which a tab behind another isn't always."""
         self.open('/plain')
-        call, waits = self.b.chrome.call, []
+        send, held = self.b.chrome.send, []
 
-        def undrawn(method, params=None, session=None, timeout=20):
-            if method != 'Page.captureScreenshot':
-                return call(method, params, session, timeout)
-            waits.append(timeout)
-            if draw.call_count < 2:
-                raise Late('The page did not answer in time.')
-            return call(method, params, session, timeout)
-        with mock.patch.object(self.b.chrome, 'call', undrawn), mock.patch.object(self.b.chrome, 'draw', wraps=self.b.chrome.draw) as draw:
+        def undrawn(method, *rest, **more):  # the first three hang for good
+            if method == 'Page.captureScreenshot' and len(held) < 3:
+                return held.append(draw.call_count)
+            send(method, *rest, **more)
+        with mock.patch.object(browser_chrome, 'AGAIN', 0.2), mock.patch.object(self.b.chrome, 'send', undrawn), \
+                mock.patch.object(self.b.chrome, 'draw', wraps=self.b.chrome.draw) as draw:
             self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
-            self.assertEqual((draw.call_count, sum(waits)), (2, 20))  # and never longer than before
+            self.assertEqual(held, [0, 1, 2])  # drawn again before each new one
+            self.assertFalse(self.b.chrome.asked)
+            held.clear()
             draw.reset_mock()
-            waits[:], self.ended = [], True
+            self.ended = True
             self.assertIsNone(self.do('screenshot').image)
-            self.assertLess(len(waits), 2)  # Stop ends it
+            self.assertFalse(draw.called)  # Stop ends it
 
     def test_a_long_page_in_one_picture(self):
         self.open('/broken')

@@ -20,6 +20,7 @@ LAYER = 3
 PAGE = (Path(__file__).parent / 'browser_page.js').read_text(encoding='utf-8')
 WORLD = 'the-machine'
 ANSWER = 15       # seconds one DevTools call may take
+AGAIN = 2         # seconds before a picture is asked for again
 FIND = 1.5        # to find an element that is moving, covered or being drawn again
 SETTLE = 2.5      # for a page to come to rest after an action; one that never does is read as it is
 LOAD = 10         # for a new page to be there
@@ -193,37 +194,47 @@ class Chrome:
         """A mouse button let go beside the page: as a person does who thinks better of it, so the press before it makes no click or drop."""
         return {**params, 'x': -1, 'y': -1} if params['type'] == 'mouseReleased' else params
 
-    def call(self, method, params=None, session=None, timeout=ANSWER):
-        ident, until, tab = next(self.ids), time.monotonic() + timeout, self.sessions.get(session)
+    def call(self, method, params=None, session=None, timeout=ANSWER, again=None):
+        """again: for what Chrome can leave hanging: every AGAIN seconds without an answer this is done and the same is
+        asked once more. The first answer counts, whichever it is for."""
+        idents, started, tab = [], time.monotonic(), self.sessions.get(session)
         kind = (params or {}).get('type') if method.startswith('Input.') else None
         lets_go = kind in LET_GO.values()  # what was pressed is let go, whatever happened since
         if method.startswith('Input.') and not lets_go:
             self.free()
-        self.asked.add(ident)
         sent = False
+
+        def ask():
+            idents.append(next(self.ids))
+            self.asked.add(idents[-1])
+            self.send(method, self._beside(params) if lets_go and self.stopped() else params, session, idents[-1], asks=not lets_go)
         try:
-            self.send(method, self._beside(params) if lets_go and self.stopped() else params, session, ident, asks=not lets_go)
+            ask()
             sent = True
             with self.heard:
-                while ident not in self.answers:
+                while not (come := [i for i in idents if i in self.answers]):
                     if self.over:
                         raise Gone('The connection to the browser was lost.')
                     if tab and tab.dialog and method != 'Page.handleJavaScriptDialog':
                         raise DialogOpen('A dialog is open on the page.')
                     if self.stopped():
                         raise Trouble('This run is over.')
-                    if time.monotonic() > until:
+                    if time.monotonic() > started + timeout:
                         raise Late('The page did not answer in time.')
+                    if again and time.monotonic() > started + AGAIN * len(idents):
+                        again()
+                        ask()
                     self.heard.wait(0.1)
-                said = self.answers.pop(ident)
+                said = self.answers.pop(come[0])
         except Trouble as problem:
             if sent and kind in LET_GO and not isinstance(problem, DialogOpen):
                 self.send(method, self._beside({k: v for k, v in params.items() if k not in ('text', 'commands')} | {'type': LET_GO[kind]}), session)
             raise
         finally:
             with self.heard:  # one that comes later is not kept
-                self.asked.discard(ident)
-                self.answers.pop(ident, None)
+                for ident in idents:
+                    self.asked.discard(ident)
+                    self.answers.pop(ident, None)
         if 'error' in said:
             words = str(said['error'].get('message'))
             raise (Gone if re.search(r'context|session|node with given|frame|navigat|target', words, re.I) else Trouble)(words[:200])
@@ -704,13 +715,8 @@ class Chrome:
             size = self.call('Page.getLayoutMetrics', session=tab.session)['cssContentSize']
             cut = size['height'] > TALL
             asked.update(captureBeyondViewport=True, clip={'x': 0, 'y': 0, 'width': size['width'], 'height': min(size['height'], TALL), 'scale': 1})
-        for most in (2, 4, 14):
-            try:
-                return base64.b64decode(self.call('Page.captureScreenshot', asked, tab.session, timeout=most)['data']), cut
-            except Late:  # a tab behind another isn't always drawn again by itself, and the picture waits for that
-                if self.stopped() or most == 14:
-                    raise
-                self.draw(tab)
+        # a tab behind another isn't always drawn again by itself; the picture waits for that, and one that hangs stays hanging
+        return base64.b64decode(self.call('Page.captureScreenshot', asked, tab.session, timeout=20, again=lambda: self.draw(tab))['data']), cut
 
     def draw(self, tab):
         """Has the page drawn again, without anything on it changed."""

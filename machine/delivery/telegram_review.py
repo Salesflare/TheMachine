@@ -3,9 +3,10 @@ same tap (sendReview in openclaw-plugin/index.ts), for the bot The Machine talks
 import re
 
 from i18n import t
+from machine import kinds
 
 LAYER = 3
-KINDS = ('email', 'email_demo', 'linkedin', 'slack', 'x', 'whatsapp', 'merge', 'finish')
+KINDS = (*kinds.IN_TELEGRAM, 'email_demo', 'merge', 'finish')
 LONGEST = 3200  # as Telegram counts; a longer one is read on the dashboard
 
 

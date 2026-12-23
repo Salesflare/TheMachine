@@ -63,19 +63,19 @@ class ModelSignIn(unittest.TestCase):
             found = self.check(EXPIRED)
             with patch.object(status, 'main_model', return_value=MODEL), patch.object(status, 'model_ready', return_value=True):
                 items = status.needs_you(self.app.config, found)
-            self.assertIn({'id': 'chatgpt-signed-out', 'text': TEXT, 'url': MANAGE + '#model',
+            self.assertIn({'id': 'chatgpt-signed-out', 'text': TEXT, 'url': MANAGE + '?step=model#model',
                            'action': 'Sign in again', 'stay': True}, items)
             self.assertEqual(self.step(pin.at.replace(hour=3)), [])
             self.assertEqual(self.step(), ['push', 'telegram', 'email'])
             payload = self.push.call_args.args[3]
             self.assertEqual((payload['title'], payload['body'], payload['_body'], payload['url']),
-                             ('ChatGPT is signed out', BODY, BODY, MANAGE + '#model'))
+                             ('ChatGPT is signed out', BODY, BODY, MANAGE + '?step=model#model'))
             self.assertEqual(self.push.call_args.kwargs['kind'], 'result')
             self.assertEqual(self.telegram.call_args.args[1]['text'], TEXT)
-            self.assertEqual(self.telegram.call_args.args[1]['buttons'], [[{'text': 'Sign in again', 'url': MANAGE + '#model'}]])
+            self.assertEqual(self.telegram.call_args.args[1]['buttons'], [[{'text': 'Sign in again', 'url': MANAGE + '?step=model#model'}]])
             self.assertEqual(self.mail.call_args.args[2], 'ChatGPT is signed out')
             self.assertEqual(self.mail.call_args.args[3].split('\n\n'),
-                             ['ChatGPT is signed out', BODY, 'Sign in again: ' + MANAGE + '#model', OFF])
+                             ['ChatGPT is signed out', BODY, 'Sign in again: ' + MANAGE + '?step=model#model', OFF])
             first_delivery = self.mail.call_args.kwargs['delivery']
 
             pin.move(minutes=5)
@@ -131,7 +131,7 @@ class ModelSignIn(unittest.TestCase):
         self.assertEqual((payload['title'], payload['body'], payload['_body']), ('Your AI is signed out', BODY, BODY))
         self.assertEqual(self.mail.call_args.args[2], 'Your AI is signed out')
         self.assertEqual(self.mail.call_args.args[3].split('\n\n'),
-                         ['Your AI is signed out', BODY, 'Sign in again: ' + MANAGE + '#model', OFF])
+                         ['Your AI is signed out', BODY, 'Sign in again: ' + MANAGE + '?step=model#model', OFF])
 
     def test_an_api_key_error_and_an_old_models_lapse_do_not_notify(self):
         with pinned(AT), patch.object(self.app.store, 'record_error') as faults:
