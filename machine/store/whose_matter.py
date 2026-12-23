@@ -14,7 +14,6 @@ import enrichment
 from machine import folding, own_addresses
 from machine.graph import core as graph
 from machine.people_names import FREEMAIL, person_name
-from machine.store.cards import thread_keys
 
 AMOUNT = re.compile(r'\d(?:[\d.,]*\d)?')
 YEAR = re.compile(r'(?:19|20)\d\d')
@@ -37,6 +36,7 @@ def name_words(name):
 class Side:
     """Who a set of messages is from, to and about: outsiders by every id and name known, and colleagues apart."""
     def __init__(self, db, rows, owner):
+        from machine.store.cards import thread_keys  # cards.py may ask here too
         self.ids, self.orgs, self.names, self.colleagues, self.threads, self.numbers = set(), set(), [], set(), set(), set()
         self.threads |= thread_keys(rows)
         self.text = ''
