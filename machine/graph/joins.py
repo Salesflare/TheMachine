@@ -7,12 +7,12 @@ import json
 
 from machine.people import leaddelta as leaddelta_people
 from machine.people import lookalike
-from machine.graph.core import Union, linkedin_key, person_name, plain_name, signature_pairs
+from machine.graph.core import Union, linkedin_key, most_seen, person_name, plain_name, signature_pairs
 from machine.graph import chat_proof
 
 
 def join_identities(db, per_event, gone, names, keys, senders, booking_links=()):
-    merges = db.execute("SELECT a,b,same,source FROM graph_merges WHERE a NOT LIKE 'project:%' ORDER BY created_at").fetchall()
+    merges = db.execute("SELECT a,b,same,source FROM graph_merges WHERE a NOT LIKE 'project:%' ORDER BY created_at,a,b").fetchall()
     # Not the same, and an undone merge; and never an address with one at a domain imitating it, by any join but the
     # owner's own merge (machine/people/lookalike.py): the imitation would read as the real contact
     union = Union((frozenset((r['a'], r['b'])) for r in merges if not r['same']), refuse=lookalike.apart_people)
@@ -22,7 +22,7 @@ def join_identities(db, per_event, gone, names, keys, senders, booking_links=())
     for r in merges:
         if r['same'] and not gone(r['a']) and not gone(r['b']):
             union.join(r['a'], r['b'], 'owner' if r['source'] == 'owner' else 'agent')
-    for r in db.execute('SELECT identifier,name,email FROM identity_names'):
+    for r in db.execute('SELECT identifier,name,email FROM identity_names ORDER BY identifier'):
         if gone(r['identifier']) or (r['email'] and gone('email:' + r['email'].lower())):
             continue
         if r['name']:
@@ -40,8 +40,7 @@ def join_identities(db, per_event, gone, names, keys, senders, booking_links=())
             names[r['identifier']][person_name(r['name']) or r['name']] += 5
 
     def best(identifier):
-        top = names[identifier].most_common(1)
-        return top[0][0] if top else None
+        return next(iter(most_seen(names[identifier])), None)
     # Strong evidence, never a name alone: the same full name on two identities in one message (someone writing from
     # work with their own address in CC) or one conversation (never through a shared address: machine/graph/join_keys.py), ...
     for one, other, where in keys.together():

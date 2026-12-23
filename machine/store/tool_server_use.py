@@ -16,8 +16,11 @@ def ensure(db):
 def used(db, names, since):
     """(the names a to-do's run called since, how many runs made calls since, when the first run on record that made any
     started)."""
-    calls = db.execute('SELECT DISTINCT r.job_id,lower(c.tool) FROM preparation_runs r JOIN preparation_calls c ON c.job_id=r.job_id WHERE r.started_at>=?', (since,)).fetchall()
-    first = db.execute('SELECT min(started_at) FROM preparation_runs r WHERE EXISTS(SELECT 1 FROM preparation_calls c WHERE c.job_id=r.job_id)').fetchone()[0]
+    # CROSS JOIN: run by run, each one's names from the index (preparation_calls_tool), never the calls' own rows: with
+    # what they carried those are hundreds of MB, read whole before every start
+    calls = db.execute('SELECT DISTINCT r.job_id,lower(c.tool) FROM preparation_runs r CROSS JOIN preparation_calls c ON c.job_id=r.job_id WHERE r.started_at>=?', (since,)).fetchall()
+    first = db.execute('SELECT started_at FROM preparation_runs r WHERE EXISTS(SELECT 1 FROM preparation_calls c WHERE c.job_id=r.job_id) '
+                       'ORDER BY started_at LIMIT 1').fetchone()
     tools = {tool for _, tool in calls if '__' in tool}
     found = set()
     for name in names:
@@ -27,7 +30,7 @@ def used(db, names, since):
         safe = (safe if safe[0].isalpha() else 'mcp-' + safe)[:30].lower()
         if any(t.startswith(safe + '__') or re.match(re.escape(safe[:27]) + r'-\d+__', t) for t in tools):
             found.add(name)
-    return found, len({job for job, _ in calls}), first
+    return found, len({job for job, _ in calls}), first and first[0]
 
 
 def first_seen(db, names):

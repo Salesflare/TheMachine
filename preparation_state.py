@@ -76,6 +76,22 @@ def run_basis(db, job):
     return json.dumps(basis, ensure_ascii=False)
 
 
+# Which tools a run called (tool_server_use.used), read without the calls' own rows and all they carried
+CALLS_INDEX = 'CREATE INDEX IF NOT EXISTS preparation_calls_tool ON preparation_calls(job_id,tool)'
+
+
+def calls_index(connect):
+    """The index on the calls there are already, once: beside the running service (serve.py), as with hundreds of MB of
+    them reading the disk takes 10 s. That is read first, holding up nobody; then making it holds up other writes for a
+    moment only. Until it is there the same question takes longer, with the same answer."""
+    with connect() as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='preparation_calls_tool'").fetchone():
+            return
+        db.execute('SELECT count(tool) FROM preparation_calls NOT INDEXED').fetchone()
+    with connect() as db:
+        db.execute(CALLS_INDEX)
+
+
 def initialize(db):
     db.executescript('''
       CREATE TABLE IF NOT EXISTS preparation_runs(
@@ -84,9 +100,12 @@ def initialize(db):
       CREATE TABLE IF NOT EXISTS preparation_calls(
         job_id TEXT NOT NULL,call_id TEXT NOT NULL,tool TEXT NOT NULL,params TEXT NOT NULL,
         result TEXT,error TEXT,started_at TEXT NOT NULL,finished_at TEXT,PRIMARY KEY(job_id,call_id));
+      CREATE INDEX IF NOT EXISTS preparation_runs_todo ON preparation_runs(suggestion_id);
       CREATE TABLE IF NOT EXISTS gateway_starts(
         job_id TEXT PRIMARY KEY,request TEXT NOT NULL,created_at TEXT NOT NULL);
     ''')
+    if not db.execute('SELECT 1 FROM preparation_calls LIMIT 1').fetchone():
+        db.execute(CALLS_INDEX)  # nothing to read; else calls_index makes it, once the service answers pages
     columns = {r['name'] for r in db.execute('PRAGMA table_info(preparations)')}
     if 'session_job_id' not in columns:
         db.execute('ALTER TABLE preparations ADD COLUMN session_job_id TEXT')
@@ -410,6 +429,14 @@ def slack_parked(db, job_id, ended=False):
     turn is over."""
     return db.execute('SELECT 1 FROM preparation_runs WHERE job_id=? AND slack_resume_at IS NOT NULL'
                       + (' AND finished_at IS NOT NULL' if ended else ''), (str(job_id),)).fetchone() is not None
+
+
+def waits_for_result(db, job_id):
+    """Whether a run that ends now leaves its to-do without a result: neither saved nor blocked, snoozed, stopped or moved
+    on, no save of it held (held), and not carrying on by itself after Slack's reads. The app gives such a run its retry
+    (preparation_step, which looks at the same three itself); our own engine first tells it so once, in the same run (machine/engine/finish.py)."""
+    row = db.execute('SELECT status FROM preparations WHERE job_id=?', (str(job_id),)).fetchone()
+    return row is not None and row[0] in ('starting', 'running') and not held(db, job_id) and not slack_parked(db, job_id)
 
 
 # A preparation still 'running' whose run has ended its turn and only waits for Slack (its save is held, or it carries on by

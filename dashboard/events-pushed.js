@@ -17,4 +17,4 @@ function pushed(d,once){
   d.classList.add('push-screen');label();m.observe(d,{childList:true});PHONE.addEventListener('change',label);
   d.unpush=()=>{d.classList.remove('push-screen');m.disconnect();PHONE.removeEventListener('change',label);const x=b();x.ariaLabel=x.was;d.unpush=null}}
  if(once)d.addEventListener('close',()=>setTimeout(()=>d.open||d.unpush?.(),300),{once:true})}  // after it slid out
-for(const id of ['email-dialog','cal-view','result-dialog','skill-look','skill-read','peek-dialog'])pushed($('#'+id));
+for(const id of ['email-dialog','cal-view','result-dialog','skill-look','peek-dialog','skill-update'])pushed($('#'+id));

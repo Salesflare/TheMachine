@@ -18,6 +18,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import chat_files  # noqa: E402
 import machine.main as machine_main  # noqa: E402
 import run_record  # noqa: E402
 import timeutil  # noqa: E402
@@ -70,6 +71,7 @@ def whole_app(folder, engine, slow=0.3):
     app.store = machine_main.Store(Path(folder) / 'events.sqlite')
     app.config = {'accounts': [{'id': 'work', 'kind': 'gmail'}], 'database': str(Path(folder) / 'events.sqlite'), 'own_loop': True, 'engine': engine,
                   'openclaw_config': str(Path(folder) / 'openclaw.json'), 'openclaw_workspace': str(folder)}
+    (Path(folder) / 'skills-catalog.json').write_text('{"skills": []}')
     real = app.action
 
     def action(name, args, *more, **named):
@@ -454,6 +456,16 @@ class BetweenRuntimes(test_own_loop.Base):
         with self.connect() as db:
             for run in runs:
                 runtime_items.open_run(db, run, 'run_1', 'preparation', None, None, '')
+
+    def test_pictures_of_before_are_told_as_not_shown(self):
+        with self.connect() as db:
+            chat_files.initialize(db)
+            add = lambda decision, mime: db.execute("INSERT INTO chat_files VALUES(?,'todo',?,'a',?,1,'')", (uuid.uuid4().hex, decision, mime))  # noqa: E731
+            for decision, mime in ((None, 'image/png'), ('card:todo', 'image/png'), ('d1', 'application/pdf')):
+                add(decision, mime)
+            self.assertNotIn(sessions.PICTURES, sessions.elsewhere(db, 'run_1', 'new', True))  # not sent, the to-do's own, or no picture
+            add('d1', 'image/png')
+            self.assertIn(sessions.PICTURES, sessions.elsewhere(db, 'run_1', 'new', True))
 
     def test_what_the_other_one_said(self):
         with self.connect() as db:

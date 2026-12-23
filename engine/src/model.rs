@@ -80,6 +80,7 @@ impl Item {
     /// Back from the app. None: not an item this version knows.
     pub fn read(value: &Value) -> Option<Item> {
         let text = |key: &str| value[key].as_str().map(str::to_string);
+        let gone = if value["images"].is_u64() { GONE } else { "" };
         let what = match value["type"].as_str()? {
             "message" => {
                 let role = match value["role"].as_str()? {
@@ -88,11 +89,10 @@ impl Item {
                     "host" => Role::Host,
                     _ => return None,
                 };
-                What::Message { role, text: text("text")?, phase: text("phase"), images: vec![] }
+                What::Message { role, text: text("text")? + gone, phase: text("phase"), images: vec![] }
             }
             "call" => What::Call { id: text("id")?, name: text("name")?, arguments: text("arguments")? },
             "result" => {
-                let gone = if value["images"].is_u64() { GONE } else { "" };
                 What::Result { call: text("call")?, output: text("output")? + gone, images: vec![] }
             }
             _ => return None,
@@ -101,7 +101,7 @@ impl Item {
     }
 }
 
-/// What is said in the place of a tool's picture that isn't kept.
+/// What is said in the place of a picture that isn't kept.
 pub const GONE: &str = "\n[The picture is no longer here. Ask for it again if you need it.]";
 
 #[derive(Clone)]

@@ -1,5 +1,8 @@
 /* The page keeps its place itself (see placeKeep), the same in every browser: the browser's own anchoring would move it a second time */
 html,body{overflow-anchor:none}
+/* How often a pulse that says "still at work" repeats: none while the page is at rest (shell-tabs.js). Its
+   steps(8), about ten changes a second, look the same and spare the desktop app most of its redraws (WebKitGTK) */
+:root{--endless:infinite}:root[data-rest]{--endless:0}
 /* design-tokens:start. One design system for the dashboard, the control plane and the website: this block is
    identical in the-machine dashboard.html and themachine-cloud static/app.css (a test keeps them equal); the
    reasoning is in docs/design.md. Warm paper and ink, mint used sparingly, hairlines instead of shadows, a serif

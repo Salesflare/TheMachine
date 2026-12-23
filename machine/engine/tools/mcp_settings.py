@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 from machine import openclaw_cli
+from machine.credentials import openclaw_side
 from machine.engine.tools.mcp_client import SignIn, Trouble
 
 LAYER = 3
@@ -45,8 +46,7 @@ def numbered(first, taken, most):
 def settings(config, part, key):
     """One part of OpenClaw's config, or None."""
     try:
-        path = Path((config or {}).get('openclaw_config') or state() / 'openclaw.json').expanduser()
-        return json.loads(path.read_text(encoding='utf-8'))[part][key]
+        return json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))[part][key]
     except (OSError, ValueError, KeyError, TypeError):
         return None
 

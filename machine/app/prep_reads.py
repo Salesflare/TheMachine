@@ -79,6 +79,8 @@ READ_BUDGET_LONG = ('Start from this and from the blocks below: look up only wha
                     'shows the part of each message that matches; read one further only when that part isn\'t enough. A later message can '
                     'correct an earlier one: use the latest. No status check before saving: a save that newer feedback replaced is '
                     'refused. A message read again in this run comes back as "already read above".')
+QUERY_NOT_APPLIED = ('These are the messages with the ids you gave, whether or not they hold the words of your query: it was not used. '
+                     'To search, give the query without event_ids.')
 ALREADY_READ = ('Already read above in this run, so left out here: work from the text you have. Only when it is no longer '
                 'in front of you, read those ids again with again:true.')
 

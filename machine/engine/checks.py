@@ -45,8 +45,10 @@ def _plain(text):
 
 
 def given(told):
-    """What a run starts with, as `read` keeps it: the rules and the owner's file, the session so far, the start message."""
-    return [('told', _text(told.get('instructions')) + '\n' + _text(told.get('items')) + '\n' + _text(told.get('message')))]
+    """What a run starts with, as `read` keeps it: the rules and the owner's file, the session so far, the start message. Not
+    what the model itself said there: its own guess is no evidence for what it saves next."""
+    items = [item for item in told.get('items') or () if item.get('type') != 'message' or item.get('role') != 'assistant']
+    return [('told', _text(told.get('instructions')) + '\n' + _text(items) + '\n' + _text(told.get('message')))]
 
 
 def _args(arguments):

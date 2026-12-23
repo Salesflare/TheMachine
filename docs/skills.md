@@ -101,6 +101,10 @@ When your agent notices the same kind of work coming back, it can propose a skil
 (`assistant skills-propose --name ... --description ... --file -`). A proposal stays off and waits in Learning > Skills
 with **Approve** and **Dismiss**; at most three wait at a time. Only your tap on the dashboard turns it on.
 
+What waits, shared ones too, has a **Needs you** line that names the first one and says how many there are. Its **Read** (or
+**Review**, for an update) opens that skill over the page you're on: what it's for, who made it and why, the to-do it came
+from (`todo` in the skills view), and its instructions or the before and after. The line goes with your decision.
+
 When you ask for a skill in a to-do, its run proposes it with `--job <job id>`. The to-do then shows the skill under
 **Read the skill** (or **Read the change** for an update) and leads with **Create skill** (or **Update skill**, which opens
 the before and after first). That tap is the same Approve as in Learning > Skills, and it marks the to-do done. A corrected
@@ -224,8 +228,8 @@ the skill shows "Changed since you shared it", and **Share again** sends the new
 The person you share with sees the skill under Learning > Skills, with who sent it and their note, and a **Needs you**
 item. **Read** shows the instructions as text, quoted as the sender's words. Nothing is installed until they tap
 **Install**; **Decline** removes it. Your Machine hears "installed" or "declined", and the skill shows who installed
-it. A new version from the same person arrives as an update to read and install again; the skill they have stays as it
-is until then.
+it. A new version from the same person arrives as an update: **Read** shows it before and after, and **Update skill**
+installs it; the skill they have stays as it is until then.
 
 What arrives is checked: it must be in its fixed form, with a hash that matches its content, from someone in that Fleet
 or a friend. Anything else is declined. One person can have at most five skills waiting for you at a time, and the

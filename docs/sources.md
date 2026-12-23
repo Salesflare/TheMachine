@@ -322,7 +322,7 @@ Notifications on threads you take part in (review requests, mentions, assignment
 
 ### Stripe
 
-Only events worth a look are stored: failed payments, disputes, ended subscriptions, scheduled cancellations, past due or unpaid, and new subscriptions of at least `large_subscription_monthly` a month. GET on the account, events and customers only; it never refunds, retries or changes anything. Each run checks the key belongs to `stripe_account`. Signed in with Stripe, the refresh token stays on the Machine (like Zoom's) and a Work Fleet admin can share the account with the team. For a direct key, create a restricted key with read access to Events, Customers and Account.
+Only events worth a look are stored: failed payments, disputes, ended subscriptions, scheduled cancellations, past due or unpaid, and new subscriptions of at least `large_subscription_monthly` a month. A dispute is named by the customer of its charge. GET on the account, events, customers and charges only; it never refunds, retries or changes anything. Each run checks the key belongs to `stripe_account`. Signed in with Stripe, the refresh token stays on the Machine (like Zoom's) and a Work Fleet admin can share the account with the team. For a direct key, create a restricted key with read access to Events, Customers and Account, and to Charges to see who a dispute is from. Each signal tells the review whose account it is (`shared_connectors.payment_accounts`): the owner's own trouble to act on once a person has to, or a teammate's, context only (measured in `evals/payment-alerts`).
 
 ### Intercom
 
