@@ -294,6 +294,8 @@ class Runner:
                 while lookups:
                     lookups.pop().join()
                 if run.broke:
+                    if self.app_stops():
+                        return  # left as it is: the next start takes it up, as after a restart of the app
                     said = self.went_on(run) or said
                     if said['type'] != 'done':
                         continue
@@ -308,6 +310,12 @@ class Runner:
             way = None
         run.ways += [way] if way else []
         self.engine.send({'type': 'route', 'run': run.job, 'route': way and way.told()})
+
+    def app_stops(self):
+        """Whether the app itself is being stopped: systemd ends all of a service's programs at the same moment, so an engine that
+        ended may only be the first of them. Its run would be taken up here, for a second, and that is allowed once."""
+        stop = getattr(self.app, 'stop', None)
+        return stop is not None and stop.wait(1)
 
     def went_on(self, run):
         """The engine ended, not the app: what became of each call is known here, so the run can always go on. Returns
