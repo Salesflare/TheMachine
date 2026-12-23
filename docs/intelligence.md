@@ -1327,8 +1327,7 @@ review left without a to-do that needed one (`miss`: a [Real miss](#missed-work-
 message a finished review read and left without a to-do or promise). A miss carries the review's own line on why it
 needed nothing (finish_analysis `no_todo`), so the pass can add a fact reviews read ("A question in a group chat that
 names you needs a to-do"). With the flag `review_who_next` (off) that line also says who acts next; when it says the owner
-does, the review is asked once to look at that thread again, together with every other message it left without an answer
-(`machine/store/review_second_look.py`). It costs no turn of its own.
+does, the review is asked once to look at that thread again (`Store.ask_no_todo`). It costs no turn of its own.
 
 - At most every 12 hours, with at least three signals waiting, one small background turn (kind `tune`, one page with
   the oldest 30 waiting signals plus the current voices, rules and facts) proposes at most three changes: a voice block
@@ -1604,7 +1603,7 @@ read looks once more at the runs it marked `unmatched`.
 A Do it run writes its longer results (a draft with its sources, a plan, a report) as files in the AI's workspace
 under `memory/assistant/`, and its saved result links them. The workspace is edited in place and can be replaced with
 the runtime, so The Machine keeps each version of a linked file in its own database (`result_files.py`).
-A save that links a file nobody wrote, there or elsewhere, goes back to the run, which writes it or leaves the link out.
+A save that links a file nobody wrote goes back to the run, which writes it or leaves the link out.
 
 | Table | One row per | Holds |
 | --- | --- | --- |

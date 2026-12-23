@@ -68,12 +68,6 @@ class ResultFiles(unittest.TestCase):
             self.assertEqual(wrong(fine), [], fine)
         self.assertEqual(len(wrong('[Plan](memory/assistant/gone.md) and again memory/assistant/gone.md')), 1)
         self.assertIn('memory/assistant/gone.md does not exist', wrong('[Plan](memory/assistant/gone.md)')[0])
-        (self.space / 'prices.html').write_text('Prices')
-        for fine in ('[Prices](prices.html)', f"[Prices]({self.space / 'prices.html'})", '[Site](example.com)', '[Terms](example.com/terms.html)', '[Terms](https://example.com/terms.pdf)', 'See prices.pdf.',
-                     f"[Plan]({self.space / 'memory/assistant/plan.md'})"):
-            self.assertEqual(wrong(fine), [], fine)  # a file outside memory/assistant/ that is there, and web addresses
-        for gone in ('Preisliste.html', '~nobody/prices.pdf', 'out/prices.csv'):
-            self.assertIn(f'{gone} does not exist', wrong(f'[Prices]({gone})')[0])
         self.assertEqual(wrong('[Plan](memory/assistant/gone.md)', self.dir / 'elsewhere'), [])  # the workspace can't be seen from here
         self.link('plan.md'); self.keep(); (self.space / 'memory/assistant/plan.md').unlink()
         self.assertEqual(wrong('[Plan](memory/assistant/plan.md)'), [])  # it was there: its kept version is served

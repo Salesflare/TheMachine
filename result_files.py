@@ -109,24 +109,14 @@ def links(texts):
     return found[:FILES_PER_TODO]
 
 
-_NAMED = re.compile(r'\]\(<?([^()<>\s]+\.(?:html?|md|txt|pdf|csv|docx?|xlsx?|pptx?|odt|ods|png|jpe?g|svg|ics|zip))>?\)', re.I)  # [Prices](prices.html)
-
-
-def _elsewhere(texts):
-    """The files these texts link outside memory/assistant/, by a bare name or a path; not a web address, with or without https."""
-    found = [unquote(name) for text in texts for name in _NAMED.findall(str(text or ''))]
-    return [name for name in found if ':' not in name and ROOT + '/' not in name and not ('/' in name and '.' in name.split('/')[0].strip('.~'))]
-
-
 def unwritten(db, workspace, suggestion_id, texts):
-    """What is wrong with a save that links files nobody wrote, a line each: the to-do would offer a file that isn't there.
-    Not for a file that was there before (its kept version is served), nor when the workspace can't be seen from here."""
+    """What is wrong with a save that links result files nobody wrote, a line each: the to-do would offer a file that isn't
+    there. Not for a file that was there before (its kept version is served), nor when the workspace can't be seen from here."""
     if not Path(workspace).is_dir():
         return []
-    paths = dict.fromkeys(unquote(re.split('[#?`*]', path)[0]) for path in links(texts))  # without what a link or Markdown adds
-    gone = [p for p in paths if missing(workspace, p) and not has(db, suggestion_id, p)]
-    gone += [p for p in dict.fromkeys(_elsewhere(texts)) if not (Path(workspace) / os.path.expanduser(p)).is_file()]
-    return [f"{path} does not exist: write it first, or leave it out and don't say you made it" for path in gone]
+    named = dict.fromkeys(unquote(re.split('[#?`*]', path)[0]) for path in links(texts))  # without what a link or Markdown adds
+    return [f"{path} does not exist: write it first, or leave it out and don't say you made it"
+            for path in named if missing(workspace, path) and not has(db, suggestion_id, path)]
 
 
 def _file(workspace, path):
