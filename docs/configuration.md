@@ -14,6 +14,7 @@
 | `timezone` | `Europe/Amsterdam` (the installer sets this computer's) | IANA zone for your work hours, digests, snoozes and recaps (Settings, Notifications, Work hours on the dashboard, or `assistant hours --timezone`) |
 | `telegram_owner` | empty | Your Telegram chat ID; the only chat that gets to-dos and whose taps count. Empty: Telegram off, to-dos go to the dashboard app's notifications |
 | `telegram_account` | `default` | The OpenClaw Telegram account (bot) that sends to-dos, when you run several; the installer sets it |
+| `telegram_direct` | `false` | While OpenClaw is off on this Machine, talk to the same Telegram bot directly: to-dos, their buttons and your replies keep working there. Chatting with your assistant happens on the dashboard then. It does nothing while OpenClaw runs, since a bot has one reader at a time, and needs the bot's token as text or a file in `openclaw.json` |
 | `tailscale_owner` | none (required) | The Tailscale login allowed to open the dashboard |
 | `dashboard_host` | none (required) | Host name the dashboard answers on, with `:port` if not 443 (the installer uses `<machine>.ts.net:8443`) |
 | `dashboard_path` | `/` | Path the dashboard is served under on `dashboard_host` (`/assistant/` with Tailscale Serve `--set-path`) |
@@ -48,6 +49,7 @@
 | `status_service` | `true` | Status checks on a running review or preparation, and Do it starts, go through one long-lived Node helper, not a new process each. `false`: a new process each, as before ([Operations](operations.md#operations)) |
 | `openclaw_package_dir` | `<node prefix>/lib/node_modules/openclaw` | Installed OpenClaw package (Gateway SDK) |
 | `own_loop` | `false` | `true`: The Machine's own engine does the work instead of OpenClaw, for the kinds of runs that were moved over and only with [the providers that were checked](models.md#which-providers-run-in-our-own-engine) |
+| `openclaw_off` | `false` | `true`: this Machine works without OpenClaw: its Gateway is stopped and the app starts no `openclaw` command. Don't set it by hand: `assistant openclaw off` checks first what still needs OpenClaw, and `assistant openclaw back` undoes it ([Operations](operations.md#without-openclaw)) |
 | `engine` | the one installed with this release, else `engine/target/release/the-machine-engine` | The Machine's own engine program (used only for the kinds of runs switched over to it) |
 | `openclaw_state`, `agent_db` | OpenClaw defaults | OpenClaw state and agent transcript databases (read-only: Telegram receipts, progress steps) |
 | `gog`, `wacli` | `gog`, `wacli` | Binaries for Google and WhatsApp |
