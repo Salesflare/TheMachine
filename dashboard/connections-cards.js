@@ -553,7 +553,7 @@ const docsWritesLine=c=>{if(c.actions===false)return '';const w=c.docs_writes||[
  const line=w.includes('edit')?'Creates private docs. Edits docs only after you OK each change.':w.includes('create')?'Creates private docs only you can see until you share them.':go?'Can’t create or edit docs yet.':'';
  return line||read||ask?html`${line&&t(line)} ${go} ${read&&t(read)} ${ask}`:''};
 const reconnectLabel=c=>connectLabel(c)||(/:not_set_up$/.test(c.error)?'Connect':!/docs_not_connected/.test(c.error)?'Reconnect':c.docs_provider==='microsoft'?'Connect Microsoft documents':'Connect Google Docs');
-function reconnectButton(c,label=reconnectLabel(c),cls='browser-link'){return c.hosted_signin&&state.manage_url?hostedReconnect(c,label,cls):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name?html`<button type="button" class="${cls}" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
+function reconnectButton(c,label=reconnectLabel(c),cls='browser-link'){return c.code_note?'':c.hosted_signin&&state.manage_url?hostedReconnect(c,label,cls):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name?html`<button type="button" class="${cls}" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
 // Work (with its company) or Personal: the owner marks each sign-in. Leaving a Work Fleet removes that company's work
 // accounts from this Machine (work_removal.py); personal ones stay.
 // A company by how the Machine names it (work_or_personal.work_labels): plain Work when its name was only made from a domain; any personal boundary is Personal
@@ -609,7 +609,7 @@ const chatStop=c=>({telegram_app_blocked:t('Telegram stopped accepting this Mach
  telegram_logged_out:t('Telegram logged this Machine out. Reconnect to keep reading.'),signal_unlinked:t('Signal unlinked this Machine. Link it again to keep reading.'),
  whatsapp_unlinked:t('WhatsApp unlinked this Machine. Link it again to keep reading.'),
  signal_outdated:t('Signal no longer accepts this Machine’s Signal client. Update The Machine.'),
- microsoft_signin_blocked:t('Your organization’s Microsoft rules don’t let The Machine in. Ask your admin to allow The Machine. It starts again by itself.')}[c.error]);
+ microsoft_signin_blocked:t('Your organization’s Microsoft rules don’t let The Machine in. Ask your admin to allow The Machine. It starts again by itself.')}[c.error]||c.code_note);
 function chatNote(c){const stop=chatStop(c);return stop?html`<p class="alert">${stop} ${c.error==='microsoft_signin_blocked'?html`<a class="learn" href="${HELP}microsoft#if-your-organization-blocks-it" target="_blank" rel="noopener">${t('Learn more')}</a>`:reconnectButton(c)}</p>`:c.service==='signal'?html`<p class="note">${t('Signal gives a new linked device no older messages, so this reads from when you linked it.')}</p>`:''}
 // Under Connected, on every card: what it brings in (c.what, the line + Add shows for it) and what it can do, each only
 // after the owner's OK (c.acts, assistant.py connector_says). Docs says its own, with Allow edits; who Intercom replies

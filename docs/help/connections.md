@@ -12,7 +12,7 @@ The **Connections** tab lists your sources by kind, with **Sign-ins** and **Chec
 
 A failed sync that a later one made up for is shown in gray; only a failure that is still the latest one is shown as a problem, with when it tries again.
 
-A connector your Machine built waits at least a minute between ordinary reads. It can read faster when it has more to bring in, then returns to its usual pace if several reads bring in nothing new.
+A connector your Machine built waits at least a minute between ordinary reads. It can read faster when it has more to bring in, then returns to its usual pace if several reads bring in nothing new. If its code stops working, for example after an update, only that connector stops. Its card says **Its code needs an update**: ask The Machine in chat to fix it, and it reads again by itself.
 
 Its counts show everything it brought in, its [history](history.md) too, what came in the last 24 hours and what isn't checked yet. A calendar counts its events.
 
