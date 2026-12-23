@@ -365,6 +365,8 @@ a side, 16 in all, ours and OpenClaw's started together, so the hour is the same
 ChatGPT is not in this. Reported: seconds a review, seconds a call and answer tokens a second, a side, and the difference by mailbox. No mark on quality. Slower means: on average more than 10% and in at least six of eight mailboxes.
 Stops: 300,000 input tokens (so 2 million with step 2), 75% of the week, 90% of any other limit, the first 429.
 
+**Result of the timing (2026-12-23, 119,153 input tokens): not slower.** Ours 28.4 seconds a review, OpenClaw 30.8; the call alone 26.4 seconds on both sides, 46 and 47 answer tokens a second. All 16 ended ok.
+
 ## The third blind round: 32 new mailboxes with a history and a filled Graph, fixed on 2026-12-23 before its first run
 
 One-shot reviews, which most reviews are, were compared only on mailboxes that had been read before, and in every round until now the Graph was almost empty.
@@ -393,12 +395,14 @@ around a review, not how good it is: the rounds on this page do that. Rehearsed 
   and the app restarted halfway; one while the model's address refuses the key (401), one while nothing answers there. In the last two only our engine is refused: OpenClaw keeps the real address.
 - **Passed** when all of this holds:
   - every message is read and closed by exactly one finished review, in our engine or in OpenClaw. A receipt or newsletter may also be put aside by the app's own first sorting;
-  - no message has two to-dos, and none of the 13 that need nothing has one;
+  - no message has two to-dos, and none of the 13 that need nothing has one. A small friendly "Reply to X" is neither right nor wrong, as in the rounds (added after the rehearsals, before the real run);
   - of those that ask something, our engine's reviews leave at most 2 without a to-do. Misses in a review OpenClaw made are named too, without a mark: the model is the same, and OpenClaw's quality is
     measured by the rounds on this page;
   - at least three reviews with lookups ended ok in our engine (`runtime_runs`), and at least three one-shot calls went through it (the app's log);
   - after a refusal the messages are reviewed within ten minutes, without anybody doing anything;
   - afterwards the database, settings and notes are as they were, and no message of the test is left.
+- **Found in the rehearsal:** OpenClaw 2026.11.33 drops the middle of a tool answer over 32,000 characters when a model's context is under 200,000 tokens or not written in its config, as for Included AI.
+  The app gives up to 48,000, so an ask in the middle of a long mail was not seen (3 of 3). Our engine cuts nothing. None of the calls recorded in the rounds blind1, blind2, sollow1 and asis-q was cut.
 - **Stop:** 5 million input tokens in all (about 0.50 dollar at list price without cached ones), or 18:45.
 
 ## The owner's notes next to the messages (flag `review_notes`), fixed on 2026-12-23 before its first run
