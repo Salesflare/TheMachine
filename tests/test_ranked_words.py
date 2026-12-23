@@ -58,6 +58,15 @@ class RankedWords(unittest.TestCase):
             self.assertEqual(embeddings.fts_ids(db, ['a'], f'{COMMON} {RARE}', 30, visible=lambda r: r['id'] in slack), wanted[:30])
             self.assertEqual(embeddings.fts_ids(db, ['a'], f'{COMMON} {RARE}', 30, only_ids=wanted[:3]), wanted[:3])
 
+    def test_what_is_not_asked_costs_no_index(self):
+        """The conditions stand in one fixed text, NULL when not asked: still the words choose the messages, each read by its id."""
+        with self.store(300).connect() as db:
+            for sql in (embeddings.FOUND_RANKED, embeddings.FOUND_NEWEST, embeddings.FOUND_AMONG):
+                plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, dict.fromkeys(
+                    ('words', 'accounts', 'signals', 'kinds', 'ids', 'since', 'until', 'browsed_since', 'browsed_until', 'skip', 'limit', 'batch')))]
+                self.assertIn('SEARCH e USING INTEGER PRIMARY KEY (rowid=?)', plan)
+                self.assertFalse([step for step in plan if step.startswith('SCAN e ')], plan)
+
     def test_a_sign_alone_is_no_word(self):
         with self.store(300).connect() as db, mock.patch.object(embeddings, 'RANKED', 100):
             self.assertEqual(len(embeddings.fts_ids(db, ['a'], f'{RARE} __ {COMMON}', 30)), 30)
