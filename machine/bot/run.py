@@ -331,6 +331,8 @@ def follow(app, entry):
     if not own:
         return silent(app, entry)  # they went on with it elsewhere, which is not for here
     if run['status'] == 'done':
+        if app.routine_claim_waiting(run['job_id']):
+            return None  # what is posted can't be put right later: the next look, once its check is done (a second or two)
         body = entry['body']
         private = body.get('alone') or (body.get('place') or {}).get('type') == 'dm'
         text, shown = result_text(app, sid, run['job_id'], card, private=private)

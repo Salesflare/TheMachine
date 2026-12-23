@@ -124,4 +124,4 @@ Een beheerder zet **De Graph delen in deze Fleet** uit bij **Wat gedeeld wordt**
 
 Zet je koppelingen uit bij **Je koppelingen**, tenzij de Fleet ze verplicht stelt. Wat ermee is gedeeld, wordt teruggenomen.
 
-Zie ook [Fleets](fleet.md) en [Veiligheid en privacy](security-and-privacy.md).
+Zie ook [Fleets](fleet.md) en [Beveiliging en privacy](security-and-privacy.md).

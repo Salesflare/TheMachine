@@ -179,7 +179,7 @@ const chatUndoVoice=(s,i)=>{if(i.undo_until){clearTimeout(chatUndoTimer);chatUnd
 const chatEventText=i=>String(i.mine&&CHAT_TAPS[i.text]||i.text||'').replace(/^You\s+(\S)/,(m,c)=>c.toUpperCase());
 const chatVia=v=>CHAT_VIA[v]||SOURCE_KINDS.sends[v]?.name||SERVICE_NAMES[v]||(v&&v!=='signal'?v[0].toUpperCase()+v.slice(1):'');
 // Whose side an item is on: the owner's messages and taps on the right, the Machine and the people it is about on the left.
-const chatSide=i=>i.kind==='you'||i.kind==='event'&&i.mine||i.kind==='source'&&i.mine?'you':i.kind==='event'||i.kind==='learned'||i.kind==='fixed'||i.kind==='recipe'||i.kind==='rc'?'mid':'them';
+const chatSide=i=>i.kind==='you'||i.kind==='event'&&i.mine||i.kind==='source'&&i.mine?'you':i.kind==='event'||i.kind==='learned'||i.kind==='fixed'||i.kind==='recipe'||i.kind==='rc'||i.kind==='routine'&&!i.routine&&!i.repeats?'mid':'them';
 // What a note on this card taught (from what was stored, never from what a reply says): a quiet line that opens it on
 // What I've learned, with Edit and Undo while it is there (a channel's voice has its own 'Saved to How you write' line).
 // A fact about a person, organization or project says so and opens that page, where it lives.
@@ -269,6 +269,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
   else if(i.kind==='learned')push(i,chatLearned(i));
   else if(i.kind==='fixed')lazyIn('ask')?push(i,chatFixed(i)):lazyRun('ask',paintChat);
   else if(i.kind==='recipe')push(i,lazyIn('recipe')?chatRecipe(i):(lazyRun('recipe',paintChat),''));
+  else if(i.kind==='routine')lazyIn('routines')?lazyIn('routinetodos')?push(i,chatRoutine(i)):lazyRun('routinetodos',paintChat):lazyRun('routines',paintChat);
   else if(i.kind==='rc')push(i,i.html);
   else if(i.kind==='you'){const to=i.to||'',via=i.private_context,label=via||(to&&to!==lastTo?'to '+to:'');lastTo=to;
    push(i,html`<div class="chat-msg you">${label?html`<div class="chat-to">${label}</div>`:''}${chatAttHTML(i.files)}${via&&i.files?.length?html`<button type="button" class="link" data-private-remove="${i.files[0].id}">Remove file</button>`:''}${i.text?html`<div class="bubble${via?' chat-context':''}" translate="no">${via?i.text:chatMarkdown(i.text)}</div>`:''}${tm(i.at)}</div>`)}

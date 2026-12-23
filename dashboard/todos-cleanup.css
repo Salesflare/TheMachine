@@ -20,3 +20,14 @@
 .chat-routine-change:has(.change-editor){width:min(100%,560px)}
 .chat-routine-change .change-editor{margin:0;padding:12px 14px;border:1px solid var(--c-line);border-radius:12px;text-align:start;color:var(--text);font-size:.92rem}
 .chat-routine-change .actions{display:flex;gap:8px;margin:10px 0 0}.chat-routine-change .actions button{flex:none;min-height:34px;margin:0;padding:6px 14px;border-radius:var(--r-sm);font-size:.87rem}
+/* What was done to a routine in a to-do's chat (todos-routine-change.js chatRoutine): one small card on the Machine's side */
+.crt-card{display:grid;grid-template-columns:16px minmax(0,1fr);gap:0 10px;width:fit-content;max-width:100%;padding:12px 14px 6px;border:1px solid var(--border);border-radius:12px;background:var(--surface,var(--bg))}
+.crt-ico{display:flex;align-items:center;height:1.5em;color:var(--muted);font-size:var(--fs-xs)}
+.crt-ico svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.crt-text{display:grid;gap:2px;min-width:0}
+.crt-text small{font-size:var(--fs-xs);line-height:1.5;color:var(--muted)}
+.crt-text b{font-weight:var(--fw-medium);overflow-wrap:anywhere}
+.crt-text>span{font-size:var(--fs-sm);line-height:1.5;color:var(--muted)}
+.crt-acts{grid-column:2;display:flex;gap:16px;margin-top:4px}
+#chat-log .crt-acts .link{display:inline-flex;align-items:center;min-height:32px;margin:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;font-size:var(--fs-sm);color:var(--c-accent);font-weight:var(--fw-medium);text-decoration:none}
+#chat-log .crt-acts .link:hover{text-decoration:underline}

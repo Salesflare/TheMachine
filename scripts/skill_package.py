@@ -63,12 +63,24 @@ LISTED = {
 }
 OPENAI = {  # the plugin's listing in ChatGPT (developers.openai.com/plugins/deploy/submission, Listing metadata)
     'displayName': 'The Machine',
-    'shortDescription': 'Your to-dos, promises, people',
-    'longDescription': ('Connects ChatGPT to your own Machine, the assistant that follows your mail, chats and calendar. Ask what '
-        'needs you today, what you promised and who still owes you something, or who someone is and what is open '
-        'between you. ChatGPT can draft a reply in your voice; it waits in The Machine until you send it yourself. '
-        'Nothing is ever sent, paid or booked from the chat. You choose what ChatGPT may see: Work, Personal or '
-        'both, read only or read and edit, and whether it may read messages. You need a Machine to use it.'),
+    'shortDescription': 'To-dos from your email & chats',
+    'longDescription': """The Machine finds what needs doing in your email, chats and calendar, and gets the next step ready. You decide what goes out.
+
+Use it in ChatGPT to:
+- Go through your to-dos, with the reply ready and where each one came from
+- See what you promised, what others promised you and who still waits for an answer
+- Get a short brief on someone before you meet, call or write to them
+- Turn meeting notes into decisions, to-dos and a follow-up message
+- Catch up after a day away
+- Write in your voice and follow your rules, from what The Machine learned about you
+- Add to-dos and email drafts, and keep someone's page up to date
+- Make something you keep asking for run by itself
+
+Nothing goes out without your OK. Press Send on a to-do's email in ChatGPT, or send it from The Machine. If you turn on "Send when I say so", ChatGPT can also send an email for you, after you've read the whole draft and told it to.
+
+You choose what ChatGPT may see and do: Work, Personal or both, read or read and edit, and for how long. Reading your messages is off until you turn it on. Changes ChatGPT makes are marked as coming from ChatGPT. Change or remove the connection any time in The Machine's Settings, under Apps.
+
+The Machine is open source. Run it on your own computer, or have it hosted for you on a private server. Requires an account at The Machine.""",
     'developerName': 'Salesflare',
     'category': 'Productivity',
     'capabilities': ['Read to-dos and promises', 'Look up people and organizations', 'Add to-dos and drafts for you to approve'],

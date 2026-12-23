@@ -570,6 +570,7 @@ ROUTINE_ACTIONS = {
     'routine_template',
     'routine_try',
     'routine_when',
+    'routines_chat',
     'secondhand_open',
     'secondhand_search',
     'subs_pick',

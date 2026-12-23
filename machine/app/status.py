@@ -613,6 +613,7 @@ class StatusApp:
         except Exception as error:  # noqa: BLE001 - the dashboard shows without it
             LOG.error('model pause error=%s', type(error).__name__); result['model_pause'] = None
         result['review_pause'] = self.review_pause()
+        result['included_over'] = self.included_over()  # Included AI used up, their own AI does the work: the banner's line
         try:  # To-dos' line offering a usage limit reset while work is held back
             result['reset_nudge'] = self.reset_nudge()
         except Exception as error:  # noqa: BLE001 - the dashboard shows without it

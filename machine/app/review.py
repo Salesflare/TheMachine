@@ -58,13 +58,14 @@ from machine.store.cards import active_preview
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
 from machine.store.first_look import FIRST_ACTIONS, first_action, first_look_phase, first_useful, first_value
-from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS, REVIEW_SESSION_PREFIX, REVIEW_TERMINAL, review_view,
+from machine.store.review import (BOARDS_CHARS, PREVIEW_DAYS, REVIEW_PAGE_CHARS, REVIEW_PREVIEW_CHARS, REVIEW_SESSION_PREFIX, REVIEW_TERMINAL, review_view,
                                   service_review_ended, service_run)
 from machine.text import clamp, encoded, fold_previews
 from models import has_model
 import next_actions
 import notify
 from machine.shared_graph import core as shared_graph
+from machine import answer_size
 from machine import chatgpt_plan
 from machine import feature_flags
 from machine import night_pause
@@ -332,40 +333,47 @@ def ai_connecting(config, current=None):
 WORDS_MOST, WORDS_CHARS = 12, 24_000  # messages a search by words alone brings when none has every word, and how much of them
 
 
-def fit_events(rows, offset=0, budget=REVIEW_PAGE_CHARS, starts=None, owner_ids=()):
+def fit_events(rows, offset=0, budget=None, starts=None, owner_ids=()):
     """Full text where it fits; otherwise shorten bodies evenly and say how to read the rest. starts: {event_id: where
     a search matched in its body} (embeddings.starts): a body that is shortened shows that part. owner_ids: the
     owner's Slack user ids (review_view's owner_wrote)."""
+    budget = answer_size.room(REVIEW_PAGE_CHARS) if budget is None else budget
     preview, starts = 40000, starts or {}
     views = [review_view(r, preview, offset, passage=starts.get(r['id']), owner_ids=owner_ids) for r in rows]
-    while len(encoded(views)) > budget and preview > 0:
+    while answer_size.size(views) > budget and preview > 0:
         preview = int(preview * 0.7)
         views = [review_view(r, preview, offset, passage=starts.get(r['id']), owner_ids=owner_ids) for r in rows]
-    if len(encoded(views)) > budget:
+    if answer_size.size(views) > budget:
         raise ValueError('Read fewer event_ids; metadata needs another page')
     return views
 
 
-def event_page(rows, offset=0, row_offset=0, budget=REVIEW_PAGE_CHARS, starts=None, owner_ids=()):
-    """An explicit continuation, never a silently incomplete list of evidence."""
+def event_page(rows, offset=0, row_offset=0, starts=None, owner_ids=(), piece=0, most=REVIEW_PAGE_CHARS):
+    """An explicit continuation, never a silently incomplete list of evidence. piece: how much of its text each message
+    gets at least (or all that is left of it); what then doesn't fit is on the next page. Without it, 48 long messages asked
+    for together came 9 characters at a time, and a review read on and on until its context was full, and started over (2026-12-23)."""
+    budget, inner = min(most, answer_size.room(REVIEW_PAGE_CHARS)), min(most - 4000, answer_size.room(REVIEW_PAGE_CHARS - 4000))
     if offset < 0 or row_offset < 0 or row_offset > len(rows):
         raise ValueError('Use a valid body_offset and row_offset')
     remaining = rows[row_offset:]
     # Metadata needs space too. Select a row page first, then give its bodies all
     # the remaining room. Continuation IDs freeze selection across new syncs.
     count = 0
-    for count in range(1, len(remaining) + 1):
-        skeleton = [review_view(r, 0, offset) for r in remaining[:count]]
-        if len(encoded(skeleton)) > budget - 4000:
-            count -= 1
+    for least in dict.fromkeys((piece, 0)):  # 0: not even one message with its piece fits
+        for count in range(1, len(remaining) + 1):
+            skeleton = [review_view(r, least, offset) for r in remaining[:count]]
+            if answer_size.size(skeleton) > inner:
+                count -= 1
+                break
+        if count:
             break
     selected = remaining[:count]
-    result = {'events': fit_events(selected, offset, budget - 4000, starts, owner_ids),
+    result = {'events': fit_events(selected, offset, inner, starts, owner_ids),
               'total': len(rows), 'row_offset': row_offset,
               'remaining_event_ids': [r['id'] for r in remaining[count:]],
               'next_row_offset': row_offset + count if count < len(remaining) else None}
     # All returned payloads, including JSON escaping and continuation, are bounded.
-    if len(encoded(result)) > budget:
+    if answer_size.size(result) > budget:
         raise ValueError('Request a smaller list of event_ids')
     return result
 
@@ -389,7 +397,7 @@ def metadata_page(row, offset):
         result = {'id': row['id'], 'version': row['version'], 'metadata_text': text[offset:offset + length],
                   'metadata_chars': len(text), 'metadata_offset': offset,
                   'metadata_next_offset': offset + length if offset + length < len(text) else None}
-        if len(encoded(result)) <= REVIEW_PAGE_CHARS:
+        if answer_size.size(result) <= answer_size.room(REVIEW_PAGE_CHARS):
             return result
         length = int(length * 0.7)
 
@@ -506,7 +514,7 @@ def first_cards_report(db, accounts=(), current=None):
 class ReviewApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {**dict.fromkeys(('events', 'related', 'begin_analysis'), 'events_action'), 'preview_review': 'preview_review_action', 'review_now': 'review_now_action',
-               'review_context': 'review_context_action', 'review_failed': 'review_failed_action',
+               'review_context': 'review_context_action', 'review_failed': 'review_failed_action', 'answers_cut': 'answers_cut_action',
                'analysis_page': 'analysis_page_action', 'finish_analysis': 'finish_analysis_action',
                'enrich': 'enrich_action', 'looks_handled': 'looks_handled_action',
                'handoff_on_it': 'handoff_on_it_action'}
@@ -1277,8 +1285,13 @@ class ReviewApp:
     def review_failed_action(self, name, args, owner_dashboard=False):
         return self.store.review_failed(args['owner_session'], args['owner_run'], args['reason'], args.get('terminal', False))
 
+    def answers_cut_action(self, name, args, owner_dashboard=False):
+        return self.store.answers_cut(args['owner_session'], args['owner_run'], args['kept'])
+
     def analysis_page_action(self, name, args, owner_dashboard=False):
-        return self.store.analysis_page(args['analysis_id'], args.get('page', 1), args.get('row_offset', 0))
+        result = self.store.analysis_page(args['analysis_id'], args.get('page', 1), args.get('row_offset', 0))
+        self.store.review_given(args['analysis_id'], result)
+        return result
 
     def finish_analysis_action(self, name, args, owner_dashboard=False):
         if args.get('_review_session'):  # a turn restart recovery resumed answers for its session's run (service_run)
@@ -1422,7 +1435,7 @@ class ReviewApp:
             if not ids:
                 result['note'] = 'Nothing in those mailboxes matches. Try other words (the person\'s address, part of the subject).'
             return result
-        starts, room = {}, REVIEW_PAGE_CHARS  # where a search matched in a long body, and how much one answer may hold
+        starts, most = {}, REVIEW_PAGE_CHARS  # where a search matched in a long body, and how much one answer may hold
         asked, close = str(args.get('query') or ''), {}  # what was searched, and how close in meaning each message is to it
         if name == 'events' and args.get('semantic') and str(args.get('query') or '').strip() and args.get('event_ids') is None and embeddings.settings(self.config):
             # Meaning and keywords fused, best first; the plain keyword search stays the default.
@@ -1453,7 +1466,7 @@ class ReviewApp:
                 there = {r['id']: r for r in self.store.events(selected, event_ids=order)} if order else {}
                 found = embeddings.word_passages([there[i] for i in order if i in there], query)[:limit]
                 starts = {event_id: at for event_id, at in found if at}
-                args, room = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
+                args, most = {**args, 'event_ids': [event_id for event_id, _ in found], 'query': ''}, WORDS_CHARS
             else:
                 starts = {event_id: at for event_id, at in embeddings.word_passages(whole, query) if at}
                 args = {**args, 'query': query}
@@ -1479,17 +1492,19 @@ class ReviewApp:
                     raise ValueError('Read metadata with one explicit, available event_id')
                 return metadata_page(rows[0], int(args['metadata_offset']))
             shown, known = read_once(self.run_reads, args, rows, starts)  # a to-do's run: what it read whole already is a note
-            result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), budget=room, starts=starts,
-                                owner_ids=self.store.owner_user_ids)
+            result = event_page(shown, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=starts,
+                                owner_ids=self.store.owner_user_ids, piece=REVIEW_PREVIEW_CHARS if by_id else 0, most=most)
             if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})
             if by_id_only:
                 result['query_not_applied'] = QUERY_NOT_APPLIED
-            if len(encoded(result)) > REVIEW_PAGE_CHARS:
+            if answer_size.size(result) > answer_size.room(REVIEW_PAGE_CHARS):
                 raise ValueError('Request a smaller list of event_ids')
+            if args.get('_review_read'):
+                self.store.review_given(None, result)
             return self.read_marked(args, result, known)
         if name == 'begin_analysis':
-            result = self.store.begin_analysis(selected, args.get('limit', 40), args.get('_review_session'), args.get('_review_run'))
+            result = self.store.begin_analysis(selected, answer_size.batch(int(args.get('limit', 40))), args.get('_review_session'), args.get('_review_run'))
             if isinstance(result, dict) and result.get('analysis_id'):
                 with self.store.connect() as db:
                     result['projects'] = graph.active_projects(db)  # reuse these names in finish_analysis and suggest
@@ -1516,16 +1531,17 @@ class ReviewApp:
                 try:  # the open to-dos on this batch's threads, chats and senders, whole: the review's status has them in short
                     with self.store.connect() as db:
                         here = review_status.here(db, claim_reply.claim_ids(db, result['analysis_id']), todo_states.OPEN)
-                    if here and len(encoded(result)) + len(encoded(here)) <= REPLY_CUT - REPLY_RESERVE:
+                    if here and answer_size.size(result) + answer_size.size(here) <= answer_size.room(REPLY_CUT) - REPLY_RESERVE:
                         result['open_todos_here'] = here
                 except (sqlite3.Error, ValueError) as error:  # a review never fails over this context
                     LOG.error('review open to-dos error=%s', type(error).__name__)
                 try:  # who wrote the batch, as far as the Graph knows them: only while the reply has room for it
-                    memory = recall(self, 'review', {'run': args.get('_review_run'), 'analysis': result['analysis_id']}, REPLY_CUT)
-                    senders = memory.fit('sender', len(encoded(result)), REPLY_RESERVE)
+                    memory = recall(self, 'review', {'run': args.get('_review_run'), 'analysis': result['analysis_id']}, answer_size.room(REPLY_CUT))
+                    senders = memory.fit('sender', answer_size.size(result), REPLY_RESERVE)
                     if senders:
                         result['senders'] = senders
                         memory_use.record(self.store, 'review', memory.rows(), args.get('_review_run') or '')
                 except Exception as error:  # a review never fails over this context
                     LOG.error('review senders error=%s', type(error).__name__)
+                self.store.review_given(result['analysis_id'], result)
             return result

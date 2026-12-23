@@ -18,6 +18,7 @@ import re
 import message_seal
 from machine.store.conversation import CONTEXT_KEYS, one_to_one
 from machine.store.review import REVIEW_PAGE_CHARS, REVIEW_SESSION_PREFIX
+from machine import answer_size
 from machine.text import clamp, encoded
 
 BODY_START = 120   # characters of an open to-do's body in the light status
@@ -61,12 +62,13 @@ def light(compact):
                 'note': NOTE})
 
 
-def fit(result, limit=REVIEW_PAGE_CHARS):
+def fit(result, limit=None):
     """Under the cut of a review's replies: the oldest done lines go first, then the oldest open to-dos' body_start.
     Every open to-do stays listed by its id and title, and what was left out is said."""
+    limit = answer_size.room(REVIEW_PAGE_CHARS) if limit is None else limit
     done = short = 0
     cards = iter(reversed(result['suggestions']))
-    while len(encoded(result)) > limit:
+    while answer_size.size(result) > limit:
         if result['done']:
             result['done'].pop()
             done += 1

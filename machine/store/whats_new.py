@@ -41,6 +41,9 @@ from models import INCLUDED, openclaw_model
 from timeutil import local_day, local_tz, now
 
 ENTRIES = [
+    {'id': 'routines-by-asking', 'date': '2026-12-23', 'weight': 3, 'title': 'Ask me to repeat it',
+     'text': 'Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine. New drafts wait for your Send.',
+     'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'repeat'},
     {'id': 'ask-by-role', 'date': '2026-12-23', 'weight': 2, 'title': 'Ask about “my accountant”',
      'text': 'Ask Search “what did my accountant ask for?”. It knows who that is from What they are to you on their page, in any language.',
      'action': {'label': 'Open Search', 'run': 'search'}, 'art': 'askrole'},

@@ -26,6 +26,7 @@ from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
 from machine.app import reconnect_asks
+from machine.browser import AGENT_DB
 from machine.cards import deadline_end, deadline_of
 from machine.config import LOG
 from machine.credentials import own_chatgpt
@@ -36,7 +37,8 @@ from machine.sources import browser_history, phone_app
 from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
-from machine.store import plain_keys
+from machine.model_usage import node_bin
+from machine.store import plain_keys, review_missed
 from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
@@ -401,6 +403,21 @@ class WorkersApp:
         None when it can't be read (then nothing tied to a model is picked)."""
         return openclaw_model(getattr(self, 'config', None) or {})
 
+    def review_missed_step(self, now=None):
+        """The count, once, in a quiet hour and never beside a review; the numbers go to the log. With the flag
+        reread_cut_answers, then, a day's share of what still needs a look goes back to the review."""
+        reread, now = feature_flags.on(self.config, 'reread_cut_answers'), now or timeutil.clock()
+        local = now.astimezone(local_tz())
+        with self.store.connect() as db:
+            due = review_missed.due(db, now, local, retention.QUIET_HOURS)
+            going = db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone()
+        if going:
+            return
+        if due:
+            LOG.info('missed messages %s', json.dumps(review_missed.count(self.store, AGENT_DB, node_bin(self.config))))
+        elif reread and retention.QUIET_HOURS[0] <= local.hour < retention.QUIET_HOURS[1] and (back := review_missed.unread(self.store, now)):
+            LOG.info('missed messages sent back to the review: %d', back)
+
     def retention_worker(self):
         """Once a day at a quiet hour: old sync history and preparation logs go, the space goes back to the disk and
         local copies of the database rotate (retention.py). Also the morning's What's new pick and the dashboard's Serve
@@ -442,6 +459,10 @@ class WorkersApp:
                     LOG.info('retention compaction %s', json.dumps(compacted, sort_keys=True))
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.error('retention compaction error=%s', type(error).__name__)
+            try:  # once: how many messages reviews missed while OpenClaw cut long answers (review_missed.py)
+                self.review_missed_step()
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('missed messages count error=%s', type(error).__name__)
             try:  # documents and notes kept before passages (machine/search/passages.py): a batch split each ten minutes until all are
                 from machine.search import passages
                 passages.backfill(self.store)

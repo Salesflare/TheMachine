@@ -64,9 +64,9 @@ _BY_PART = {
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox signal_receipts photo_asks group_asks chat_groups email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
-    'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures first_pass first_look_ahead ahead_holds feedback_prompts
+    'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_given review_cut review_missed review_missed_counts first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls tool_servers
-        recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown try_log try_state routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
+        recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
         runs run_attempts run_inputs run_turns runtime_items runtime_runs runtime_calls model_use run_imports prompt_parts result_files
@@ -339,7 +339,11 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     result_files todo:suggestion_id job:job_id
     review_misses message:event_id todo:suggestion_id
     review_save_failures message:event_id
+    review_given message:event_id
+    review_cut message:event_id
+    review_missed message:event_id
     role_corrections person:identifier
+    routine_asks todo:suggestion_id job:job_id
     routine_changes todo:suggestion_id decision:decision_id
     run_inputs message:event_id todo:suggestion_id
     run_turns todo:suggestion_id decision:decision_id
@@ -534,6 +538,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     openclaw_import_state: when OpenClaw's skills and jobs were last read (openclaw_records.py)
     offers: what the owner said to a suggestion: its key, a count and which AI
     offers_shown: which suggestion an AI was given when, by its key, a count and a hash of the conversation
+    review_missed_counts: how many messages reviews missed while long answers were cut: whole numbers and two times
     search_order_counts: how often a cited message stood where in two orders of search: a day, a kind of place and a number
     try_log: which feature Try next suggested on which day, the row it showed (the code's own line with a count) and the answer
     try_state: whether Try next is off, and this Machine's holdout group
