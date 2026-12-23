@@ -159,6 +159,17 @@ class KeptBefore(Browsing):
         self.assertGreaterEqual(len(reads), len(counts))
         self.assertEqual([p for p in reads if 'events_browsing' not in p and 'PRIMARY KEY' not in p], [])
 
+    def test_without_browsing_history_a_start_reads_no_table_for_the_count(self):
+        texts = []
+        with self.db() as db:
+            db.execute('DELETE FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([self.search, self.page, *self.browsing]),))
+            self.assertEqual(db.execute(browsing_refs._B).fetchall(), [])
+            db.set_trace_callback(texts.append)
+            self.assertEqual(browsing_refs.legacy(db), 0)
+            db.set_trace_callback(None)
+            self.assertEqual([sql for sql in texts if 'count(*)' in sql], [])
+            self.assertEqual(sum(db.execute(sql).fetchone()[0] for sql in browsing_refs.LEGACY.values()), 0)  # and that is what counting gives
+
     def test_a_later_update_drops_it_and_still_refuses_a_new_one(self):
         self.store.suggest('w:again', 'Send the contract', 'Sam asked again.', [self.mail], when='now', work=True, match=True, card_id=self.work_card)
         with self.db() as db:

@@ -22,7 +22,7 @@ CODE_NAME = re.compile(
 # graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
 # count of edits (machine/graph/resume.py).
 CODES = '''
-model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
+graph_says.what model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
 recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
 activity_accounts.service activity_seen.ref search_order_counts.what outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
@@ -42,7 +42,7 @@ deliveries.shown_drafts
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload
 calendar_writes.result card_moves.area card_moves.accounts_before card_moves.area_before chat_files.mime chat_models.thinking
 chat_stops.via checkpoints.last_success crm_fields.type data_stamps.name decisions.actor decisions.surface draft_seen.digest
-email_bounce_events.via email_bounce_cc_scan.flagged event_vector_skips.reason
+event_counts_saved.message event_counts_saved.counts email_bounce_events.via email_bounce_cc_scan.flagged event_vector_skips.reason
 facts.merged_into facts.side facts.written_side events.side proposal_revisions.side fact_search_config.k fact_search_config.v family_invite_log.what fault_versions.fingerprint
 faults.fingerprint faults.origin first_pass.verdict first_pass.what fleet_briefs.every fleet_claims.offer
 fleet_learn_removed.fp fleet_learn_seen.fp fleet_learn_used.fp fleet_learn_vectors.fp fleet_learnings.fp fleet_log.scope fleet_notices.reason

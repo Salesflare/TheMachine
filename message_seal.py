@@ -85,6 +85,7 @@ PLAIN_METADATA = frozenset({'thread_id', 'from', 'to', 'labels', 'notification_k
 # feedback, skills, profile, voices, roles), which support may read (docs/configuration.md). The words around a
 # learning are here: a Fleet's team learnings, what a learned change replaced and why, and the Fleet's log lines.
 DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the owner asked the bot and what it said (machine/bot/jobs.py)
+           'graph_who': ('who',),  # who is on the messages, by number (machine/graph/lists.py)
            'todo_private_notes': ('text',),  # a connected AI's private notes on a to-do, for its next visit (machine/store/todo_context.py)
            'ai_asks': ('asked_for',),  # what a connected AI asked its owner for: a routine's own words can be in it (machine/store/ai_asks.py)
            'suggestions': ('title', 'body', 'handled_hint', 'owner_words', 'title_suggested', 'expires_what', 'chat_asks', 'done_when', 'done_check', 'result_check', 'bill',
@@ -629,6 +630,10 @@ class Sealer:
     def key_hash(self, text):
         """A short keyed hash of a text, to match it again without keeping it (an email file's key, machine/search/attachment_passages.py)."""
         return self._word(str(text))
+
+    def mark_key(self):
+        """The key of the Graph's own marks (machine/graph/lists.py): a person or conversation found again by it, never read from it."""
+        return hashlib.blake2b(key=self._index, person=b'mc1-graph', digest_size=32).digest()
 
     def _word(self, word):
         return base64.b32encode(hashlib.blake2b(word.encode(), key=self._index, digest_size=8).digest()).decode().rstrip('=').lower()

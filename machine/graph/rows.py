@@ -6,7 +6,7 @@ import json
 import re
 
 
-def event_and_unnamed_rows(db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed):
+def event_and_unnamed_rows(db, nodes, links, kept, messages, project_events, unnamed):
     from machine.people.crm import decorate  # organizations folded into the one they are part of, and who owns each record
     nodes, links = decorate(db, nodes, links)
     kept |= {n[0] for n in nodes}
@@ -15,31 +15,18 @@ def event_and_unnamed_rows(db, nodes, links, kept, node_events, project_events, 
     for group, people, last in unnamed:
         unnamed_rows.append((min(group), json.dumps(sorted(group)), json.dumps([names_of[p] for p in people if p in names_of][:4]),
                              json.dumps(unnamed_titles(db, group)), len(group), last.isoformat()))
-    return (nodes, links, kept, _event_rows(kept, node_events, project_events, direct_people),
-            _history_rows(kept, history_events, direct_people), unnamed_rows)
+    return (nodes, links, kept, _event_rows(kept, messages, project_events), messages.history_rows(kept), unnamed_rows)
 
 
-def _event_rows(kept, node_events, project_events, direct_people):
+def _event_rows(kept, messages, project_events):
     # Complete membership for old task evidence; only readers cap display lists.
     # direct: the person was in contact with the owner on it, not merely on it.
-    for node in list(node_events):
-        items = node_events.pop(node)
-        if node in kept:
-            for at, e in sorted(items):
-                yield node, e, at.isoformat(), 0, int(node in direct_people.get(e, ()))
+    yield from messages.event_rows(kept)
     for project, items in project_events.items():
         node = 'project:' + str(project)
         if node in kept:
             for at, e, guess in sorted(items):
-                yield node, e, at.isoformat(), guess, int(node in direct_people.get(e, ()))
-
-
-def _history_rows(kept, history_events, direct_people):
-    for node in list(history_events):
-        items = history_events.pop(node)
-        if node in kept:
-            for at, e in items:
-                yield node, e, at.isoformat(), int(node in direct_people.get(e, ()))
+                yield node, e, at.isoformat(), guess, 0
 
 
 def unnamed_titles(db, group):

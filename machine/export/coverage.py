@@ -72,7 +72,7 @@ LEFT_OUT = {
         'ai_event_subs', 'ai_event_seen', 'ai_event_outbox', 'ai_event_verified',  # an AI's webhook keys and what it was sent
     },
     'message contents and their search index (only references go in)': {
-        'chat_files', 'chats', 'kinds_held', 'mail_met', 'mail_met_left', 'doc_passages', 'doc_passage_state', 'passage_search', 'attachment_files', 'attachment_scan', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
+        'chat_files', 'chats', 'kinds_held', 'event_counts_saved', 'mail_met', 'mail_met_left', 'doc_passages', 'doc_passage_state', 'passage_search', 'attachment_files', 'attachment_scan', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
         'talk_lines', 'team_mail', 'android_inbox', 'browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_retired', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead', 'obsidian_notes', 'imessage_receipts', 'signal_chats', 'signal_messages', 'signal_outbox',
         'whatsapp_voice_notes',  # what a voice note said: in its message's text too
     },
@@ -99,6 +99,10 @@ LEFT_OUT = {
         'whatsapp_media_left_out',  # which messages' photos or voice notes the owner's rules left out: ids only
     },
     'derived from the Graph and rebuilt from it on import': {'graph_identifiers'},
+    'who is on each message, for the Graph\'s builds (machine/graph/lists.py): made again from the messages': {
+        'graph_who', 'graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts',
+        'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root',
+        'graph_due', 'graph_touched', 'graph_kept', 'graph_left', 'graph_lists'},
     'the ids of a JSON list as rows, an index rebuilt from the list (machine/store/list_refs.py)': {
         'ref_suggestion_events', 'ref_suggestion_accounts', 'ref_analysis_events', 'ref_card_use_events',
         'ref_board_backfill_ask_events', 'ref_graph_unnamed_events'},

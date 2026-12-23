@@ -138,7 +138,7 @@ STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts',
                 'android_inbox', 'android_receipts', 'browser_inbox', 'chat_fast_sessions', 'digest_spend', 'draft_seen', 'email_bounce_cc_scan',
                 'email_bounce_scan', 'error_feed', 'event_passages', 'event_vector_changes', 'event_vector_skips', 'event_vectors',
                 'fact_vectors', 'forgotten_vectors', 'fleet_learn_vectors',
-                'gateway_starts', 'load_speed', 'speed_days', 'kinds_held', 'mail_met', 'mail_met_left', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
+                'gateway_starts', 'load_speed', 'speed_days', 'kinds_held', 'event_counts_saved', 'mail_met', 'mail_met_left', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
                 'network_sealed', 'network_taken', 'network_twins', 'person_summary_runs', 'plain_key_pass', 'proposal_evidence', 'record_changes',
                 'action_states', 'outcomes', 'outcome_links', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns', 'action_effects',
                 'recall_files', 'recall_passages', 'recall_vectors', 'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'talk_lines',
@@ -575,6 +575,11 @@ def card_reads(db, cards):
     except sqlite3.OperationalError:
         pass
     return pre
+
+
+# The latest 100 reviews, from an index of their start: every list read each review there ever was, with all it held, to
+# sort them. `+started_at>''` names that index (analyses_newest), as no other query does: theirs keep their plan.
+NEWEST_REVIEWS = "SELECT * FROM analyses WHERE +started_at>'' ORDER BY started_at DESC,rowid LIMIT 100"
 
 
 def signal_counts(db, everything, connected):
@@ -1163,7 +1168,7 @@ class ViewsStore(ConversationStore):
     def _learned(db, merged):
         """What was learned, newest first; a condensed one says how many notes it stands for (the owner can undo that)."""
         about = {}  # who each is about (fact_about), for About <name> with Not about them
-        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL ORDER BY a.created_at,a.node_id'):
+        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a CROSS JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL ORDER BY a.created_at,a.node_id'):  # CROSS: from the notes to their people, never through every person
             about.setdefault(r['fact_id'], []).append({'id': r['node_id'], 'name': r['name']})
         return [{**dict(r), 'merged': merged.get('fact:' + str(r['id']), 0), 'about': about.get(r['id'], [])} for r in
                 db.execute("SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,source,quote,kept_at,"
@@ -1197,9 +1202,9 @@ class ViewsStore(ConversationStore):
         newest: press_parts'."""
         promises = [] if lean else self.promises()
         with self.connect() as db:
-            result = {table: [dict(r) for r in db.execute('SELECT ' + what + ' FROM ' + table + ' ORDER BY ' + column + ' DESC LIMIT 100')]
-                      for table, column, what in [('suggestions', 'created_at', '*'), ('decisions', 'created_at', 'id,suggestion_id,choice,feedback,source,created_at'),
-                                                  ('analyses', 'started_at', '*')]}
+            result = {'suggestions': [],  # filled below, in its place
+                      'decisions': [dict(r) for r in db.execute('SELECT id,suggestion_id,choice,feedback,source,created_at FROM decisions ORDER BY created_at DESC LIMIT 100')],
+                      'analyses': [dict(r) for r in db.execute(NEWEST_REVIEWS)]}
             result['promises'] = promises
             annotations={r['decision_id']:r for r in db.execute('SELECT decision_id,status,reason,superseded_by FROM decision_annotations WHERE decision_id IN (SELECT value FROM json_each(?))',
                                                                  (json.dumps([d['id'] for d in result['decisions']]),))}  # one read, not one per decision
@@ -1256,9 +1261,13 @@ class ViewsStore(ConversationStore):
                 result['review_runs'].append(self.review_run_view(db, dict(row)))
             result['review_health']['worker'] = result['review_runs'][0] if result['review_runs'] else None
             listed = {review['id']: json.loads(review['items']) for review in result['analyses']}
-            # each listed signal's review state in one read, not one per signal (thousands over the last 100 reviews)
+            # The review state of each listed signal that still waits, in one read. Which wait is in an index; the rest (nearly
+            # all, thousands over the last 100 reviews) are done up to the version listed or a later one, and their rows,
+            # spread over the whole table, aren't read: an item's version is never above its message's.
+            waiting = {r[0] for r in db.execute('SELECT id FROM events INDEXED BY events_pending_account WHERE analyzed_version<version')}
+            waiting &= {i['id'] for items in listed.values() for i in items}
             analyzed = {r[0]: r[1] for r in db.execute('SELECT id,analyzed_version FROM events WHERE id IN (SELECT value FROM json_each(?))',
-                                                       (json.dumps(sorted({i['id'] for items in listed.values() for i in items})),))}
+                                                       (json.dumps(sorted(waiting)),))}
             for review in result['analyses']:
                 items = listed[review['id']]
                 review['checked_count'] = sum(not i.get('excluded') and not i.get('deferred') for i in items) if review['status']=='complete' else 0

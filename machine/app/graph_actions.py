@@ -6,6 +6,7 @@ import binascii
 import contextlib
 import hashlib
 import json
+import logging
 import re
 import sqlite3
 import time
@@ -26,7 +27,7 @@ from machine.people import forgotten_people
 import gap_note
 import gbrain
 from machine.graph import card_lead, core as graph
-from machine.graph import apart as graph_apart, labels
+from machine.graph import apart as graph_apart, fill as graph_fill, labels
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
@@ -34,7 +35,7 @@ from machine.graph import show as graph_show
 from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
-from machine import mail_senders, speed_days
+from machine import apart, mail_senders, openclaw_cli, speed_days
 from machine.runs import note_history
 from machine.people import person_summary
 import signal_store
@@ -42,6 +43,7 @@ import telegram_store
 from machine.actions import CRM_ACTIONS
 from machine.app import ask_memory
 from machine.app import claim_reply
+from machine.app.history import free_disk
 from machine.app.recall import recall
 from machine.config import LOG, WORKSPACE
 from machine.sources.calendar import calendar_room, calendar_rooms
@@ -70,6 +72,9 @@ from machine.owner_error import OwnerError
 
 GRAPH_CHECK_SECONDS = 60  # how often the graph worker looks for a change to the owner's Fleets or a first import's signals
 GRAPH_EVERY_SECONDS = 1800  # the timed rebuild; new profiles and messages wait for it, edits never do (graph_dirty)
+GRAPH_CHECK_MESSAGE = 2400  # bytes a build from the messages may need for each, at most (measured: 1,900 to 2,300)
+GRAPH_CHECK_SHARE = 8    # a daily check may take an eighth of the memory; more: it goes in parts
+GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (machine/graph/fill.py)
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
 GRAPH_SLOW_MS = 10_000    # a build that takes this long logs its passes' times (slow_build_line)
@@ -776,6 +781,7 @@ class GraphActionsApp:
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""
         args = (self.config, now(), self.fleet_addresses(), self.fleet_circles())
         saved = getattr(self, 'config_path', None)  # each try builds from the owner config.json has (graph_setup.build)
+        lists = graph_fill.mode(self.config, saved) == 'on'
         inputs = _inputs(args, graph_setup.owner_config(args[0], saved)[1])
         kept = self.__dict__.get('graph_mark')
         if keep and kept and kept[0] == inputs and time.monotonic() - kept[2] < GRAPH_KEEP_SECONDS:
@@ -787,16 +793,67 @@ class GraphActionsApp:
             graph_resume.clear(db)  # stopped from here on: the next start builds
         # each try in a child of its own, which reads config.json's owner itself: the same tries as here
         built = graph_setup.build(None, *args, True, lock_last, run=lambda locked: graph_apart.run(
-            self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved)) if apart else None
+            self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved, lists=lists)) if apart else None
         if built is None:
             with self.store.connect() as db:
                 db.isolation_level = None  # graph.build runs its own transaction
-                built = graph.build(db, *args, history=True, lock_last=lock_last, saved=saved)
+                built = graph.build(db, *args, history=True, lock_last=lock_last, saved=saved, lists=lists)
         # the owner the published try built from: never the one from before its retries
-        self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
+        self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic(), args[1]) if isinstance(built, dict) else None
         # for the next start (machine/graph/resume.py), saved by the worker; only a child says which code it ran
         self.graph_kept = (args[1], self.graph_mark[0], self.graph_mark[1], built.pop('code', None)) if self.graph_mark else None
         return built
+
+    def graph_check(self, mark, built, at):
+        """After a timed build: the lists builds read, held against the messages. Once a day, and not in the busy hours of the
+        night; after each one with graph_lists on compare. mark, built, at: that build's, and its now: a meeting begun since is no
+        difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose."""
+        saved, day = getattr(self, 'config_path', None), None
+        try:
+            mode, gives_way = graph_fill.mode(self.config, saved), openclaw_cli.SLOTS == 1
+            local = graph.parse_time(now()).astimezone(local_tz())
+            with self.store.connect() as db:
+                due, messages = graph_fill.check_due(db, day := local.date().isoformat())
+                if mode == 'off' or local.hour < 5 or messages is None or gives_way and apart.running(db, self.config):
+                    return
+            if mode == 'compare':
+                how = 'compare'
+            elif not due:
+                return
+            else:
+                fits = messages * GRAPH_CHECK_MESSAGE <= (openclaw_cli.memory_bytes() or 0) / GRAPH_CHECK_SHARE
+                how = 'full' if fits else 'part'
+                if fits and not built.get('from_lists'):
+                    return  # the next one
+            differs = graph_apart.check(self.store, self.config, at, self.fleet_addresses(), self.fleet_circles(), mark, day, how, saved=saved, yields=gives_way)
+            if differs is not None:
+                LOG.log(logging.ERROR if differs else logging.INFO, 'graph lists checked how=%s %s', how,
+                        ' '.join(f'{table}={n}' for table, n in sorted(differs.items())) or 'equal')
+        except (graph_apart.Busy, graph_apart.Stopped):
+            pass  # after the next one
+        except Exception as error:  # noqa: BLE001 - the build before it stands
+            LOG.error('graph check error=%s', type(error).__name__)
+
+    def graph_fill(self):
+        """Between two builds: some seconds of filling what builds read who is on each message from, while any is left. Only
+        with room on the disk for a database twice as large (free_disk): the lists are about half of it. Never beside a Do it or a review."""
+        saved = getattr(self, 'config_path', None)
+        try:
+            if graph_fill.mode(self.config, saved) == 'off':
+                return
+            with self.store.connect() as db:
+                if not graph_fill.wanted(db) or apart.running(db, self.config):
+                    return
+            room = free_disk(self.store.path)
+            if room != self.__dict__.get('graph_fill_room', True):
+                LOG.warning('graph fill %s', 'goes on' if room else 'waits reason=disk')
+            self.graph_fill_room = room
+            if room:
+                graph_apart.fill(self.store, self.config, now(), GRAPH_FILL_SECONDS, saved=saved, yields=True)
+        except (graph_apart.Busy, graph_apart.Stopped):
+            pass  # the next round
+        except Exception as error:  # noqa: BLE001 - builds read the messages until it is done
+            LOG.error('graph fill error=%s', type(error).__name__)
 
     def graph_resumed(self):
         """Seconds a start may wait for its first build (graph_resume.left), 0 to build now."""
@@ -1006,6 +1063,7 @@ class GraphActionsApp:
                     built, seen, wait = time.monotonic() - (GRAPH_EVERY_SECONDS - left), fresh, GRAPH_EVERY_SECONDS
                     continue
             if not dirty and time.monotonic() - built < wait and fresh == seen:
+                self.graph_fill()
                 continue
             # for the log: the first one here, a try after edits met on the way, a change that asked for it (graph_dirty), the
             # Fleets or a new install's signals, a slice of history taken in, or the half hour
@@ -1023,7 +1081,8 @@ class GraphActionsApp:
                 # A build that keeps meeting edits tries again in a few seconds instead of holding the write lock for a
                 # whole build (every request that writes waited); only after half an hour without one does it hold it.
                 # A timed rebuild with nothing changed since the last one is skipped (keep); an edit's (dirty) never is
-                summary = self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True, keep=not dirty and not gbrain)
+                summary = self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True, keep=not dirty and not gbrain,
+)
                 if build_ms(summary):
                     speed_days.note('graph', build_ms(summary) / 1000)
                 line = slow_build_line(summary, why=why)
@@ -1033,6 +1092,8 @@ class GraphActionsApp:
                     gbrain = False
                     with contextlib.suppress(Exception):  # GBrain is optional; the fix stands without it
                         self.gbrain_start()
+                if why == 'timed' and not summary.get('skipped') and (mark := self.__dict__.get('graph_mark')):
+                    self.graph_check(mark[1], summary, mark[3])
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60

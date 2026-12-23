@@ -119,10 +119,16 @@ def stage(db, history_rows):
     db.executemany('INSERT OR IGNORE INTO temp.staged_history_events(node_id,event_id,at,direct) VALUES(?,?,?,?)', history_rows)
 
 
-def compare(db):
-    """What publish would write for the staged links, in temporary tables: found before the write lock (machine.graph.publish.compare)."""
-    db.execute('CREATE TEMP TABLE gone_history_events AS SELECT node_id,event_id FROM graph_history_events g WHERE NOT EXISTS '
-               '(SELECT 1 FROM temp.staged_history_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)')
+def compare(db, some=False):
+    """What publish would write for the staged links, in temporary tables: found before the write lock (machine.graph.publish.compare).
+    some: only the messages in temp.changed_events were made again."""
+    if some:
+        db.execute('CREATE TEMP TABLE gone_history_events AS SELECT node_id,event_id FROM graph_history_events g '
+                   'WHERE event_id IN (SELECT event_id FROM temp.changed_events) AND NOT EXISTS '
+                   '(SELECT 1 FROM temp.staged_history_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)')
+    else:
+        db.execute('CREATE TEMP TABLE gone_history_events AS SELECT node_id,event_id FROM graph_history_events g WHERE NOT EXISTS '
+                   '(SELECT 1 FROM temp.staged_history_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)')
     db.execute('CREATE TEMP TABLE new_history_events AS SELECT node_id,event_id,at,direct FROM temp.staged_history_events s WHERE NOT EXISTS '
                '(SELECT 1 FROM graph_history_events g WHERE g.node_id=s.node_id AND g.event_id=s.event_id AND g.at IS s.at AND g.direct IS s.direct)')
 

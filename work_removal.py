@@ -57,6 +57,7 @@ import task_sync
 import timeutil
 from machine import stamps
 from machine.bot import jobs as bot_jobs
+from machine.graph import fill as graph_fill
 from machine.store import entities, review_whys
 from work_or_personal import ADDRESS_SCOPE, company_of
 
@@ -407,6 +408,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
     with store.connect() as db:
         db.execute('PRAGMA secure_delete=ON')  # nothing deleted stays readable in a free page
         db.execute('BEGIN IMMEDIATE')
+        graph_fill.empty(db)  # what the Graph's builds read is made again without them; before the sweep by column below takes some of its rows
         tables, events, cards, decisions = _leaving(db, account_ids)
         held = _file_rows(db, tables)  # rows with a file of their own: what goes below is found by its row
         for name in ('action_jobs', 'draft_edits'):
@@ -457,6 +459,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
                     db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items, separators=(',', ':')), review['id']))
                     review_whys.drop(db, review['id'], events)
             _chunks(db, 'DELETE FROM events WHERE id IN ({})', events)
+            graph_fill.empty(db)  # again: the deletion just noted their ids as changed
         # Every other row the registry ties to what goes (inventory.LINKS), by a column the loop above doesn't know
         for kind, values in (('message', events), ('decision', decisions), ('todo', cards), ('job', jobs), ('account', gone_accounts)):
             deletion_reach.gone(db, kind, values)
