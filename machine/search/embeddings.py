@@ -1060,26 +1060,28 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
     if skip:
         scope += ' AND e.id NOT IN (SELECT value FROM json_each(?))'
         args.append(json.dumps(list(skip)))
-    where = ('FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? '
-             'AND e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + scope)
+    fits = ('e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0' + (' AND e.history=0' if signals_only else '') + scope)
     args = (json.dumps(list(accounts)), *args)
     if not match and not newest and only_ids is None:
-        best = best_by_words(db, words, where, args)
+        best = best_by_words(db, words)
         if best is not None:
+            best = _that_fit(db, best, fits, args)
             found = list(itertools.islice(iter_visible(db, best, visible) if visible else best, limit))
             if len(found) == limit:
                 return found  # fewer: what is asked for is rare among these, so every match is looked at after all
-    sql = 'SELECT e.id ' + where + (' ORDER BY e.occurred_at DESC,e.id DESC' if newest else ' ORDER BY event_search.rank')
+    sql = ('SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH ? AND ' + fits
+           + (' ORDER BY e.occurred_at DESC,e.id DESC' if newest else ' ORDER BY event_search.rank'))
     params = (match or message_seal.match(db, words, ' OR '), *args)
     if visible is None:
         return [r[0] for r in db.execute(sql + ' LIMIT ?', (*params, limit))]
     return list(itertools.islice(iter_visible(db, (r[0] for r in db.execute(sql, params)), visible), limit))
 
 
-def best_by_words(db, words, where, args):
+def best_by_words(db, words):
     """The messages with any of the rarest words asked, best first by all the words (bm25), or None when the words are few
     enough to rank every match. A word many messages have says little: it helps to order these, it doesn't bring in its own
-    (nearly every message, each to be scored). Only common words: the last RANKED messages that came in with one."""
+    (nearly every message, each to be scored). Only common words: the last RANKED messages that came in with one. From the
+    word index alone: whether a message may be found is the caller's to look up, from the best on."""
     seen = {}
     for w in dict.fromkeys(words):
         if alone := message_seal.match(db, [w], ' OR '):  # none: nothing in it to search a sealed store by
@@ -1093,15 +1095,22 @@ def best_by_words(db, words, where, args):
             break
         rare.add(w)
     asked = message_seal.match(db, words, ' OR ')
-    ranked = 'SELECT e.id,event_search.rank ' + where
+    ranked = 'SELECT rowid,rank FROM event_search WHERE event_search MATCH ?'
     if not any(seen[w] for w in rare):
         since = db.execute('SELECT min(rowid) FROM (SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT ?)', (asked, RANKED)).fetchone()[0]
-        return [r[0] for r in db.execute(ranked + ' AND event_search.rowid>=? ORDER BY event_search.rank', (asked, *args, since))]
+        return (r[0] for r in db.execute(ranked + ' AND rowid>=? ORDER BY rank', (asked, since)))
     few = message_seal.match(db, [w for w in words if w in rare], ' OR ')
-    once = {r[0]: r[1] for r in db.execute(ranked, (few, *args))}
+    once = {r[0]: r[1] for r in db.execute(ranked, (few,))}
     # The rare words stand in this expression twice, once to choose and once to score, so their score is taken off once
-    both = {r[0]: r[1] - once[r[0]] for r in db.execute(ranked, (f'({few}) AND ({asked})', *args))}
-    return sorted(both, key=lambda i: (round(both[i], 9), i))
+    both = {r[0]: r[1] - once[r[0]] for r in db.execute(ranked, (f'({few}) AND ({asked})',))}
+    return iter(sorted(both, key=lambda i: (round(both[i], 9), i)))
+
+
+def _that_fit(db, ids, fits, args):
+    """These ids in their order, without the messages that don't fit (fits: SQL on events e, with its args)."""
+    while batch := list(itertools.islice(ids, 200)):
+        found = {r[0] for r in db.execute('SELECT e.id FROM events e WHERE e.id IN (SELECT value FROM json_each(?)) AND ' + fits, (json.dumps(batch), *args))}
+        yield from (i for i in batch if i in found)
 
 
 def iter_visible(db, ids, visible):
