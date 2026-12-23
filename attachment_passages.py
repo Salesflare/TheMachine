@@ -572,7 +572,7 @@ def prep_lines(app, suggestion_id):
     from machine.knowledge import core as knowledge  # noqa: PLC0415
     import memory_use  # noqa: PLC0415
     import todo_areas  # noqa: PLC0415
-    from machine.app.graph_actions import related_query  # noqa: PLC0415
+    from machine.app.graph_actions import RELATED_ASKED, related_query  # noqa: PLC0415
     with app.store.connect() as db:
         row = db.execute('SELECT title,account_ids,event_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         if not row:
@@ -585,9 +585,14 @@ def prep_lines(app, suggestion_id):
         areas = {a['id']: todo_areas.area_of_account(a) for a in configured if a.get('id')}
         accounts = sorted({str(a) for a in json.loads(row['account_ids'] or '[]')})
         own = [int(i) for i in json.loads(row['event_ids'] or '[]')]
-        titles = [r[0] for r in db.execute('SELECT title FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
-                                           'ORDER BY occurred_at DESC LIMIT 5', (json.dumps(own),))] if own else []
-        query = related_query(row['title'], titles)
+        newest = db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
+                            'ORDER BY occurred_at DESC LIMIT 5', (json.dumps(own),)).fetchall() if own else []
+        titles = [r['title'] for r in newest]
+        if app.config.get('related_area'):  # every mailbox of the area, and the words of the newest message (related_lines)
+            accounts = sorted({*accounts, *(i for i, a in areas.items() if a == area)})
+            query = related_query(row['title'], [*titles, *(r['body'] for r in newest[:1])], RELATED_ASKED)
+        else:
+            query = related_query(row['title'], titles)
         found = search(db, accounts, query, PREP_FILES * 2) if accounts and query else []
     if not found:
         return ''

@@ -1,3 +1,4 @@
+import json
 import math
 import re
 import tempfile
@@ -611,6 +612,38 @@ class Embeddings(unittest.TestCase):
         self.assertEqual(words('Ready. The van did 61,480 km.', 'lease'), 'Ready. The van did 61,480 km.')  # a short one runs on
         self.assertEqual(words('', 'invoice'), '')
         self.assertEqual(words('invoice: a line of a private log', 'invoice', 'gateway.alert'), '')  # as events shows it: not at all
+
+    def test_the_wider_list_never_names_a_private_conversation_of_another_mailbox(self):
+        from machine.shared_graph import core as shared_graph
+        config = self.app.config
+        config['accounts'] = [{'id': i, 'service': 'gmail', 'boundary': 'work:Acme'} for i in ('work', 'second')]
+        config.pop('embeddings', None)
+        config['related_area'] = True
+        self.store.commit_page('work', {}, [event('a1', 'Party', 'How many guests come, and which menu?')])
+        self.store.commit_page('second', {}, [event(f'b{n}', 'Numbers', f'We are {n} guests and menu B won', 'second', metadata={'thread_id': f't{n}'}) for n in range(4)])
+        sid = self.store.suggest('party', 'Answer the caterer', 'Numbers.', [self.ids('work', 'a1')])['id']
+        rows = [self.ids('second', f'b{n}') for n in range(4)]
+        listed = lambda: set(map(int, re.findall(r'^- (\d+) ', self.app.related_lines(sid), re.M)))  # noqa: E731
+        self.assertEqual(listed(), set(rows))
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            for n, verdict in ((1, 'personal'), (2, 'sensitive'), (3, 'client')):
+                row = db.execute('SELECT id,kind,metadata FROM events WHERE id=?', (rows[n],)).fetchone()
+                db.execute('INSERT INTO share_threads(thread,verdict,at) VALUES(?,?,?)', (shared_graph.thread_of(row['kind'], json.loads(row['metadata']), row['id']), verdict, 'x'))
+        self.assertEqual(listed(), {rows[0], rows[3]})
+        config['accounts'][1]['exclude'] = [{'text': ['0 guests']}]  # a rule of today counts for what came before it
+        self.assertEqual(listed(), {rows[3]})
+
+    def test_the_rarest_words_choose_and_no_common_one_is_scored(self):
+        self.store.commit_page('work', {}, [event(f'c{n}', 'Hello', 'please send the update') for n in range(30)] + [event('r1', 'Hello', 'please send the harpsichord update'), event('r2', 'Harpsichord', 'old')])
+        rare, title = self.ids('work', 'r1'), self.ids('work', 'r2')
+        with self.store.connect() as db:
+            find = lambda query, most, **k: emb.rare_first(db, ['work'], query, 8, '2026-10-01T00:00:00+00:00', most=most, **k)  # noqa: E731
+            self.assertEqual(set(find('please send the harpsichord update', 10)), {rare, title})
+            self.assertEqual(find('please send the update', 10), [])  # only common words: nothing says what it is about
+            self.assertEqual(len(find('please send the harpsichord update', 100)), 8)
+            self.assertEqual(find('harpsichord', 10, fits=lambda i: i != rare), [title])
+            self.assertEqual(emb.rare_first(db, ['chat'], 'harpsichord', 8, '2026-10-01T00:00:00+00:00'), [])
 
     def test_a_related_lines_failure_logs_where_it_happened(self):
         def broken(*_):

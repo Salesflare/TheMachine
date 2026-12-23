@@ -82,14 +82,14 @@ class Base(unittest.TestCase):
             for account in ('mail', 'home'):
                 db.execute('INSERT INTO milestones(name,at) VALUES(?,?)', ('first_import:' + account, timeutil.now()))
 
-    def email(self, source_id, subject, *files, account='mail', listed=True, deleted=False, at=None):
+    def email(self, source_id, subject, *files, account='mail', listed=True, deleted=False, at=None, body='See attached.'):
         """A collected email, its files in the made-up mailbox; its kept list names them unless listed is False."""
         self.box.add(source_id, *files)
         meta = {'from': 'Sam <sam@client.example>', 'thread_id': source_id}
         if listed:
             meta['attachments'] = [{'name': n, 'type': m} for n, m, _ in files]
         self.store.commit_page(account, {}, [{'account_id': account, 'source_id': source_id, 'kind': 'gmail.message', 'occurred_at': at or timeutil.now(),
-                                              'title': subject, 'body': 'See attached.', 'metadata': meta, 'deleted': deleted, 'reviewed': True}])
+                                              'title': subject, 'body': body, 'metadata': meta, 'deleted': deleted, 'reviewed': True}])
         with self.store.connect() as db:
             return db.execute('SELECT id FROM events WHERE source_id=?', (source_id,)).fetchone()[0]
 
@@ -360,6 +360,21 @@ class Readers_of_parts(Base):
         self.assertIn('Trip.pdf', text)
         self.assertNotIn('Invoice.pdf', text)  # the Work mailbox's own mail stays out of a Personal to-do
         self.assertIn(f'- email {school} (mail)', text)
+
+    def test_related_area_asks_every_mailbox_of_the_area_with_the_newest_message_and_never_past_it(self):
+        self.app.config['accounts'].append({'id': 'second', 'service': 'gmail', 'transport': 'gog', 'email': 'sales@acme.example', 'boundary': 'work:acme'})
+        asks = self.email('m1', 'A question', body='What was due on invoice 4471?')
+        bill = self.email('s1', 'Attached', ('Invoice.pdf', 'application/pdf', PDF), account='second')
+        self.email('h1', 'Attached', ('Copy.pdf', 'application/pdf', PDF), account='home')
+        self.run_steps()
+        card = self.todo('Answer Sam', asks)
+        self.assertEqual(ap.prep_lines(self.app, card['id']), '')
+        self.app.config['related_area'] = True
+        text = ap.prep_lines(self.app, card['id'])
+        self.assertIn(f'- email {bill} (second)', text)
+        self.assertNotIn('Copy.pdf', text)
+        self.judge('s1', 'personal')
+        self.assertEqual(ap.prep_lines(self.app, card['id']), '')
 
     def test_a_client_thread_on_a_personal_mailbox_stays_out_of_personal_ask_and_a_work_to_do_pinned_there(self):
         client = self.email('h1', 'Client invoice', ('Invoice.pdf', 'application/pdf', PDF), account='home')

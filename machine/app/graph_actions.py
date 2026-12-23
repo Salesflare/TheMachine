@@ -44,6 +44,8 @@ from machine.app import ask_memory
 from machine.app import claim_reply
 from machine.app.recall import recall
 from machine.config import LOG, WORKSPACE
+from machine.knowledge import core as knowledge
+from machine.store import events as event_store
 from machine.store.review import review_view
 from machine.sources.calendar import calendar_room, calendar_rooms
 from machine.store.cards import source_line, source_text
@@ -1137,7 +1139,7 @@ class GraphActionsApp:
         found,semantic=self.related(accounts,ids,'',limit,signals_only=True)  # a preparation: never history
         if not semantic:
             side=self.lookup_side(suggestion_id) if self.config.get('related_area') else None  # never past the to-do's own area
-            found=self.related_by_words(side[1] if side else accounts,ids,row['title'],limit,bool(side))  # meaning off, down or slow
+            found=self.related_by_words(side[1] if side else accounts,ids,row['title'],limit,side[2] if side else '')  # meaning off, down or slow
             accounts=side[1] if side else accounts
         rows={r['id']:r for r in self.meetings_for_todo(self.store.events(accounts,event_ids=[i for i,_ in found]),suggestion_id) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
         # source_line skips the owner's own to-dos (owner.card: the card says "Added by you"); here each one names what it is
@@ -1157,25 +1159,29 @@ class GraphActionsApp:
                     +ai_access.untrusted('\n'+'\n'.join(lines)+'\n','messages'))
         return (f'\n\nPossibly related (found {how} in this task\'s accounts; read any that matter with events, its account and event_ids):\n'+'\n'.join(lines)) if lines else ''
 
-    def related_by_words(self, accounts, event_ids, title, limit=8, asked=False):
+    def related_by_words(self, accounts, event_ids, title, limit=8, area=''):
         """[(event_id, None)] for a preparation's "Possibly related" when search by meaning is off, down or slow: keyword
         matches (embeddings.fts_ids, bm25) on the to-do's title and its evidence's titles, in its own accounts, signals
         only, never its evidence, and without bulk mail, mail a program sent or The Machine's own notices (related_noise).
-        asked: also on the words of its newest message, which holds the questions, newer messages first."""
+        area ('work' or 'personal', the to-do's; the accounts are that whole area's): also on the words of its newest
+        message, which holds the questions, by the rarest of them all and newer first, through every gate of a lookup."""
         skip={int(i) for i in event_ids}
         with self.store.connect() as db:
             newest=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(skip))+') AND deleted=0 '
                               'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES)).fetchall() if skip else []
             titles=[r['title'] for r in newest]
-            query=related_query(title,[*titles,newest[0]['body']],RELATED_ASKED) if asked and newest else related_query(title,titles)
+            if area and newest:
+                check=event_store.message_check(db,self.config);held=knowledge.held_check(db,area)
+                def fits(i):
+                    row=db.execute('SELECT * FROM events WHERE id=?',(i,)).fetchone()
+                    return i not in skip and not related_noise(row) and not check(row) and not held(row)
+                query=related_query(title,[*titles,newest[0]['body']],RELATED_ASKED)
+                return [(i,None) for i in embeddings.rare_first(db,accounts,query,limit,now(),RELATED_AGE,RELATED_OLDER,fits=fits)]
+            query=related_query(title,titles)
             if not query:return []
-            def hits(age=None):
-                ids=[i for i in embeddings.fts_ids(db,accounts,query,limit*3+len(skip),signals_only=True,age=age) if i not in skip]
-                rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN ('+','.join('?'*len(ids))+')',ids)} if ids else {}
-                return [i for i in ids if i in rows and not related_noise(rows[i])]
-            found=hits((now(),RELATED_AGE))[:limit-RELATED_OLDER] if asked else []
-            found+=[i for i in hits() if i not in found]
-        return [(i,None) for i in found][:limit]
+            hits=[i for i in embeddings.fts_ids(db,accounts,query,limit*3+len(skip),signals_only=True) if i not in skip]
+            rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN ('+','.join('?'*len(hits))+')',hits)} if hits else {}
+        return [(i,None) for i in hits if i in rows and not related_noise(rows[i])][:limit]
 
     def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False):
         """([(event_id, similarity)], semantic) within the given accounts. With the embedding server

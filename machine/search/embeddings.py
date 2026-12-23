@@ -1075,6 +1075,37 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
     return list(rows if visible is None else itertools.islice(iter_visible(db, rows, visible), limit))
 
 
+RARE = (600, 100, 20000)  # rare_first ranks at least this many messages, or one in this many, and never more than this
+
+
+def rare_first(db, accounts, query, limit, now, age=30, older=2, most=None, fits=None):
+    """Keyword matches for a list nobody typed the words of (a to-do and its newest message, so dozens): only the rarest
+    words choose and rank, as many as have `most` messages together (RARE). The others say little and push the right one
+    down, and scoring what has one is most of a large history. One pass gives both orders: newer first (`age` days old
+    counts for half), and `older` places at the end for the best whatever their age. fits(id): whether it may be listed."""
+    most = most or min(max(RARE[0], (db.execute('SELECT max(id) FROM events').fetchone()[0] or 0) // RARE[1]), RARE[2])
+    seen = {}
+    for word in dict.fromkeys(w.casefold() for w in search_words(query)):
+        if alone := message_seal.match(db, [word], ' OR '):
+            seen[alone] = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (alone, most + 1)).fetchone()[0]
+    words, room = [], most
+    for word in sorted((w for w in seen if seen[w]), key=seen.get):
+        room -= seen[word]
+        if room < 0:
+            break
+        words.append(word)
+    if not words:
+        return []  # nothing in it is rare enough to say what it is about
+    rows = db.execute('SELECT e.id,event_search.rank AS score,max(0,julianday(?)-julianday(e.occurred_at)) AS days FROM event_search JOIN events e ON e.id=event_search.rowid '
+                      'WHERE event_search MATCH ? AND e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0 AND e.history=0',
+                      (now, ' OR '.join(words), json.dumps(list(accounts)))).fetchall()
+    found = []
+    for order, places in ((lambda r: r['score'] / (1 + r['days'] / age), limit - older), (lambda r: r['score'], limit)):
+        ids = (r['id'] for r in sorted(rows, key=order) if r['id'] not in found)
+        found += itertools.islice(ids if fits is None else (i for i in ids if fits(i)), places - len(found))
+    return found
+
+
 def iter_visible(db, ids, visible):
     """Read ranked rows in order. Callers may stop as soon as their page fills."""
     ids = iter(ids)
