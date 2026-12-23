@@ -149,11 +149,13 @@ class Skills(Case):
         switched = owner_settings.Settings()
         switched.skills = '- trips: Plan a trip (/skills/trips/SKILL.md)'
         kind, now = kinds.KINDS['preparation'], dt.datetime(2026, 12, 10, 9, tzinfo=dt.timezone.utc)
-        reads = dataclasses.replace(kind, tools=(*kind.tools, 'read'))
+        self.assertNotIn('## Skills', runner.instructions(self.config, now, kind, switched))  # not yet: the list led to the right one too seldom
+        self.assertIn('read', kind.tools)  # but the owner's own skills are named in its start with their files (follow_ups.prep_skill_note)
+        reads = dataclasses.replace(kind, offers=True)
         said = runner.instructions(self.config, now, reads, switched)
         self.assertIn('## Skills\n- trips', said)
         self.assertGreater(said.index('Today is'), said.index('## Skills'))  # what changes every day comes last
-        self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(kind, tools=tuple(n for n in kind.tools if n != 'read')), switched))
+        self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(reads, tools=('assistant_signals',)), switched))
 
     def test_a_run_is_told_only_what_is_true_of_its_tools(self):
         kind, now = kinds.KINDS['preparation'], dt.datetime(2026, 12, 10, 9, tzinfo=dt.timezone.utc)
