@@ -24,7 +24,7 @@ import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
 from machine.engine import gateway_ask, tools  # noqa: E402
-from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings  # noqa: E402
+from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -452,6 +452,30 @@ class Pages(unittest.TestCase):
             self.assertIn('Another to-do has the browser.', self.gated(run, action='open', url=self.origin + '/plain'))
             self.assertIsNone(getattr(run, 'browser', None))
             self.assertIsNone(browser.over(run))
+
+    def test_a_routine_looks_only(self):
+        here = mock.patch.object(self.place, 'policy', {'allowedHostnames': ['127.0.0.1']})  # it runs no commands, so this computer itself stays closed to it
+        with here, mock.patch.object(tools, 'MODULES', [browser]), mock.patch.object(browser_start, 'place', lambda config: self.place):
+            run = self.run_of('routine')
+            tool, = tools.tools_for(run.kind)
+            has = tool['parameters']['properties']
+            for action in has['action']['enum']:
+                self.assertTrue(policy.browser_looks({'action': action, 'kind': 'wait'}), action)
+            for kind in has['kind']['enum']:
+                self.assertTrue(policy.browser_looks({'action': 'act', 'kind': kind, 'key': 'End'}), kind)
+            for name in has:  # it hears of nothing that is refused
+                self.assertTrue(policy.browser_looks({'action': 'act', 'kind': 'wait', name: {'action': 'act', 'kind': 'wait', 'url': 'https://example.com'}.get(name, 1)}), name)
+            self.assertIn('# Plain page', self.gated(run, action='open', url=self.origin + '/plain'))
+            self.assertNotIn('error', self.gated(run, action='act', kind='press', key='PageDown'))
+            self.assertIn('# The next page', self.gated(run, action='open', ref=self.ref_in(run, 'next page')))
+            for args in ({'kind': 'click', 'ref': self.ref_in(run, 'Back to plain')}, {'kind': 'press', 'key': 'Enter'}, {'kind': 'type', 'ref': 'e1', 'text': 'x'}, {'kind': 'evaluate', 'fn': '() => 1'}):
+                self.assertIn('never posts, sends or changes', self.gated(run, action='act', **args))
+            browser.over(run).join(20)
+            left = [url for _, url in browser_start.browser_cdp.pages(self.place.base)]
+            self.assertFalse([url for url in left if self.origin in url], left)
+
+    def ref_in(self, run, name):
+        return re.search(r'\[(e\d+) [^\]]*' + re.escape(name), self.gated(run, action='snapshot'))[1]
 
     def test_following_links_and_scrolling_is_reading(self):
         self.open('/plain')

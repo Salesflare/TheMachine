@@ -118,7 +118,7 @@ class HandOver(test_engine_told_to_save.ToldToSave):
         self.assertIn('work in a browser', about())
         self.assertNotIn('browser', [t['name'] for t in tools_for(KINDS['preparation'], there)])
         self.assertEqual(there.keeps(KINDS['preparation'].tools), [])
-        self.assertEqual(there.keeps((*KINDS['routine'].tools, 'browser')), ['gateway.tls'])  # it can't hand over
+        self.assertEqual(there.keeps(KINDS['routine'].tools), ['gateway.tls'])  # it can't hand over
         for setting, tools in (('tools.exec.mode', ('exec', 'process')), ('tools.web.fetch.newLimit', ('web_fetch',)), ('sandbox.mode', None)):
             with mock.patch.dict(there.unmapped, {setting: tools}):
                 self.assertEqual(there.keeps(KINDS['preparation'].tools), [setting])
