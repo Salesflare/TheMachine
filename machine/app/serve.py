@@ -21,7 +21,7 @@ from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.model_usage import node_bin
 import preparation_state
-from machine.store import review_requeue
+from machine.store import kinds_held, review_requeue
 from machine.store.views import DONE_FIRST
 from machine.faults import watch_faults
 from machine.web import loopback
@@ -208,8 +208,8 @@ class ServeApp:
         threading.Thread(target=self.retention_worker, daemon=True).start()
         threading.Thread(target=self.grant_sweep_worker, name='grant-sweep', daemon=True).start()  # sign-ins no connection uses
         threading.Thread(target=self.plain_keys_worker, name='plain-keys', daemon=True).start()  # once (machine/store/plain_keys.py)
-        threading.Thread(target=self.run_import_worker, name='run-import', daemon=True).start()  # once (run_import.py)
-        threading.Thread(target=self.result_files_worker, name='result-files', daemon=True).start()  # once (result_files.py)
+        threading.Thread(target=self.run_import_worker, name='run-import', daemon=True).start()  # once (machine/runs/run_import.py)
+        threading.Thread(target=self.result_files_worker, name='result-files', daemon=True).start()  # once (machine/runs/result_files.py)
         threading.Thread(target=self.history_worker, name='history', daemon=True).start()  # older messages, as history (machine/app/history.py)
         self.meeting_write_resume()  # The Machine's meeting notes that were going when the service stopped
         self.gbrain_start()  # GBrain (gbrain.py): only when the owner turned it on
@@ -229,9 +229,10 @@ class ServeApp:
             threading.Thread(target=self.protection_waiter, daemon=True).start()
 
     def late_indexes(self):
-        """An index an update brings on a table that can be large: made while pages are answered."""
+        """What an update brings that reads a table that can be large: made while pages are answered."""
         try:
             preparation_state.calls_index(self.store.connect)
+            kinds_held.fill(self.store.connect)
         except sqlite3.Error as error:  # a busy or full disk: the next start makes it
             LOG.warning('index not made error=%s', type(error).__name__)
 

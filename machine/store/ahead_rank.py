@@ -8,7 +8,7 @@ import meeting_prep
 import notify
 import priority
 from machine.routines import reading_digest
-import run_record
+from machine.runs import run_record
 import still_needed
 from machine import todo_states
 from machine.cards import looks_done, waits_on_others
@@ -32,7 +32,7 @@ def busy(db, concurrency):
 
 def ranked(rows, db, current, lift=None):
     """Ordinary For you to-dos, using the same effective priority and order as the open list. `lift(db, rows)` adds
-    the goals' points (goals_app.goals_lift), never their text."""
+    the goals' points (machine.app.goals.goals_lift), never their text."""
     tz = local_tz()
     stamp = current.isoformat()
     for row in rows:

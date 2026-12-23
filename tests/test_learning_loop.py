@@ -1,4 +1,4 @@
-"""The learning loop (learning_loop.py): about twice a day, with a few new signals (the owner's own draft edits,
+"""The learning loop (machine/learning/loop.py): about twice a day, with a few new signals (the owner's own draft edits,
 dismissed and snoozed to-dos, corrections in a to-do's chat), one small background turn brings voices, rules and facts
 up to date. Each change is applied, shown under Recent changes with why, and can be undone; a voice the owner wrote
 stays theirs, and an undo never overwrites what they changed since. All local; nothing is sent."""
@@ -13,7 +13,7 @@ import machine.prompts.review as machine_prompts_review
 import machine.store.profile as machine_store_profile
 import timeutil
 
-import learning_loop
+from machine.learning import loop as learning_loop
 
 EMAIL = 'English: Hi + first name\nShort paragraphs\nRegards, then the name'
 
@@ -85,7 +85,7 @@ class LearningLoop(unittest.TestCase):
 
         by = {c['kind']: c for c in changes}
         self.assertEqual(by['fact']['before'], 'Vendor newsletters can wait a week.')
-        with self.store.connect() as db:  # the learned fact names the pass that learned it (run_stamp.py)
+        with self.store.connect() as db:  # the learned fact names the pass that learned it (machine/runs/run_stamp.py)
             self.assertEqual(db.execute("SELECT run_id FROM facts WHERE text='Vendor newsletters never need a to-do.'").fetchone()[0],
                              db.execute("SELECT run_id FROM learning_changes WHERE kind='fact'").fetchone()[0])
         with self.assertRaisesRegex(ValueError, 'Only the owner'):

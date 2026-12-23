@@ -1,4 +1,4 @@
-"""One way to read memory (machine/app/recall.py) and the log of what was read (memory_use.py)."""
+"""One way to read memory (machine/app/recall.py) and the log of what was read (machine/learning/memory_use.py)."""
 import datetime as dt
 import functools
 import json
@@ -11,7 +11,7 @@ from unittest.mock import patch
 from seams import patch_everywhere
 
 ROOT = Path(__file__).parent.parent
-import memory_use  # noqa: E402
+from machine.learning import memory_use  # noqa: E402
 import retention  # noqa: E402
 import search_ask  # noqa: E402
 import work_removal  # noqa: E402
@@ -270,7 +270,7 @@ class MemoryUseTests(unittest.TestCase):
         for days in (61, 59):
             memory_use.record(self.store, 'ask', [['signal', str(days), 'search', None, 10, 0]], at=(NOW - dt.timedelta(days=days)).isoformat())
         report = retention.run(self.store.connect, str(self.dir / 'events.sqlite'), now=NOW, busy=0)
-        self.assertEqual('kept', report['memory_use'])  # keep_experience, on by default (experience.py)
+        self.assertEqual('kept', report['memory_use'])  # keep_experience, on by default (machine/runs/experience.py)
         self.assertEqual(['59', '61'], sorted(r[2] for r in self.log()))
         report = retention.run(self.store.connect, str(self.dir / 'events.sqlite'), now=NOW, busy=0, config={'keep_experience': False})
         self.assertEqual(1, report['memory_use'])
@@ -295,7 +295,7 @@ class MemoryUseTests(unittest.TestCase):
         self.prepare()
         memory_use.record(self.store, 'ask', [['signal', '1', 'search', None, 10, 0], ['skill', 'pilots', 'search', None, 10, 0]])
         work_removal.purge(self.app.config, ['work'], self.store)
-        # an ask is tied to no to-do: its read of the account's signal goes with the signal (experience.py), the rest stays
+        # an ask is tied to no to-do: its read of the account's signal goes with the signal (machine/runs/experience.py), the rest stays
         self.assertEqual([('ask', 'skill')], [r[:2] for r in self.log()])
 
     # What the owner then did

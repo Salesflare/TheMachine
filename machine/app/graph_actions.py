@@ -18,6 +18,7 @@ import crm_fixes
 from machine.people import crm_import
 import doc_links
 from machine.search import embeddings
+from machine.search.embeddings import related_query
 from machine.kinds import KINDS
 import enrichment
 from machine.fleet import core as fleet
@@ -34,7 +35,7 @@ from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
 from machine import mail_senders, speed_days
-import note_history
+from machine.runs import note_history
 from machine.people import person_summary
 import signal_store
 import telegram_store
@@ -53,12 +54,12 @@ from machine.store.views import address_names
 from machine.text import clamp
 from machine.web.handler import event_glance
 import meeting_notes
-import memory_use
+from machine.learning import memory_use
 from machine.store import browsing_refs, proposals
 from machine import own_addresses
 from machine.people import person_birthday
 from machine.projects import split as project_split
-import result_files
+from machine.runs import result_files
 from machine.projects import spread as project_spread
 from machine.projects import success as project_success
 from sources import gog_read, SourceError
@@ -73,21 +74,7 @@ GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a 
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
 GRAPH_SLOW_MS = 10_000    # a build that takes this long logs its passes' times (slow_build_line)
 GRAPH_KEEP_SECONDS = 3600  # the graph worker skips a build with nothing changed (graph_setup.unchanged) for this long at most
-RELATED_WORDS = 16         # words of a to-do's own title and its evidence's titles a words-based "Possibly related" asks for
 RELATED_TITLES = 3         # evidence titles (newest first) those words come from
-RELATED_SKIP_WORDS = frozenset({'re', 'fw', 'fwd', 'aw', 'wg', 'tr', 'antw'})  # reply and forward prefixes
-
-
-def related_query(title, titles=()):
-    """The words a words-based "Possibly related" searches for: the to-do's title first, then its evidence's titles,
-    each word once, without a question's filler words (embeddings.QUESTION_WORDS) and reply or forward prefixes."""
-    words, seen = [], set()
-    for word in re.findall(r'\w+', ' '.join([title or '', *titles])):
-        key = word.casefold()
-        if len(key) > 2 and not key.isdigit() and key not in seen and key not in embeddings.QUESTION_WORDS and key not in RELATED_SKIP_WORDS:
-            seen.add(key)
-            words.append(word)
-    return ' '.join(words[:RELATED_WORDS])
 
 
 def related_noise(row):
@@ -1095,7 +1082,7 @@ class GraphActionsApp:
             background = graph.background_line(db, ids, dict(row)) if ids else ''
             everything, ids = ids, card_lead.not_background(db, ids, dict(row)) if ids else ids
             brain = self.gbrain_lines(db, ids) if text else ''
-            if text and memory_use.collecting():  # which records its lines are, for the use log (memory_use.py)
+            if text and memory_use.collecting():  # which records its lines are, for the use log (machine/learning/memory_use.py)
                 nodes = [r['id'] for r in graph.for_events(db, everything, dict(row))[:8] if r['kind'] in ('person', 'project')]
                 lines = text.split('\n')
                 if len(lines) <= len(nodes) and all(line.startswith('- ') for line in lines):  # one line each, strongest first, cut at the end

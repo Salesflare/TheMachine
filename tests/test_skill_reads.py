@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import machine.main as machine_main
-import memory_use
+from machine.learning import memory_use
 from machine.skills import reads as sr
 from machine.skills import core as skills
 import timeutil

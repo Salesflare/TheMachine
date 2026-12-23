@@ -18,7 +18,7 @@ import time
 
 import help_chat
 import model_service
-import memory_import
+from machine.learning import memory_import
 from models import background_model
 from machine.owner_error import OwnerError
 

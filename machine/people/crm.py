@@ -21,7 +21,7 @@ import datetime as dt
 import json
 import re
 
-import change_log
+from machine.runs import change_log
 import enrichment
 from machine.graph import core as graph
 from machine import stamps
@@ -78,7 +78,7 @@ def set_owner(db, node_id, owner, owner_name, now):
     if was == owner:
         return {'node_id': row['id'], 'owner': owner, 'kept': True}
     group = group_of(row)
-    db.execute(f"DELETE FROM record_owners WHERE node_id IN ({','.join('?' * len(group))})", group)
+    db.execute("DELETE FROM record_owners WHERE node_id IN (SELECT value FROM json_each(?))", (json.dumps(group),))
     db.execute('INSERT INTO record_owners(node_id,owner,name,set_at) VALUES(?,?,?,?)', (row['id'], owner, owner_name if owner != ME else None, now))
     change(db, row['id'], 'owner', json.dumps({'id': was, 'name': was_name}), json.dumps({'id': owner, 'name': owner_name if owner != ME else None}), now)
     # The graph is rebuilt by the caller; until then the node says it already
@@ -98,8 +98,8 @@ def job_change(db, node_id, old, new, via, now):
     ensure(db)
     row = graph.resolve(db, node_id)
     group = group_of(row) if row else [node_id]
-    last = db.execute(f"SELECT new FROM record_changes WHERE field='job' AND node_id IN ({','.join('?' * len(group))}) ORDER BY at DESC,id DESC LIMIT 1",
-                      group).fetchone()
+    last = db.execute("SELECT new FROM record_changes WHERE field='job' AND node_id IN (SELECT value FROM json_each(?)) ORDER BY at DESC,id DESC LIMIT 1",
+                      (json.dumps(group),)).fetchone()
     try:
         said = json.loads(last[0]) if last and last[0] else {}
     except ValueError:
@@ -116,8 +116,8 @@ def changes(db, row, limit=CHANGES):
     if row['kind'] == 'org':
         group += [r[0] for r in db.execute('SELECT alias FROM org_aliases WHERE target=?', (row['id'],))]
     out = []
-    for r in db.execute(f"SELECT field,old,new,at FROM record_changes WHERE node_id IN ({','.join('?' * len(group))}) ORDER BY at DESC,id DESC LIMIT ?",
-                        (*group, limit)):
+    for r in db.execute("SELECT field,old,new,at FROM record_changes WHERE node_id IN (SELECT value FROM json_each(?)) ORDER BY at DESC,id DESC LIMIT ?",
+                        (json.dumps(group), limit)):
         item = {'field': r['field'], 'at': r['at']}
         for key in ('old', 'new'):
             try:
@@ -367,7 +367,7 @@ def merge_orgs(db, node_id, into=None, website=None, now=None):
         if notes:
             merged['notes'] = '\n\n'.join(dict.fromkeys(notes))[:4000]
         undo['after_edits'] = merged
-        change_log.replace(db, 'org_edits', (key(target),), json.dumps(merged), now, 'owner', 'merged')  # kept first (change_log.py)
+        change_log.replace(db, 'org_edits', (key(target),), json.dumps(merged), now, 'owner', 'merged')  # kept first (machine/runs/change_log.py)
         db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (key(target), json.dumps(merged), now))
     if name_kept:
         was = db.execute('SELECT name FROM graph_names WHERE node_id=?', (target,)).fetchone()
@@ -403,7 +403,7 @@ def split_org(db, alias, now=None):
     # Splitting remains available, but it must not restore an old snapshot over a later correction. Older merges
     # without an exact post-merge value keep their current fields too.
     if undo.get('edits') is not None and 'after_edits' in undo and current and json.loads(current['fields']) == undo['after_edits']:
-        change_log.replace(db, 'org_edits', (key,), undo['edits'] or None, now, 'owner', 'split')  # kept first (change_log.py)
+        change_log.replace(db, 'org_edits', (key,), undo['edits'] or None, now, 'owner', 'split')  # kept first (machine/runs/change_log.py)
         if undo['edits']:
             db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (key, undo['edits'], now))
         else:
@@ -615,27 +615,14 @@ def kind_of(name):
     return 'project' if name.startswith('projects') else 'org' if name == 'orgs' else 'person'
 
 
-def _project_where(filters, closed_too):
-    where, args = ([] if closed_too else ['p.closed_at IS NULL']), []
-    if 'board' in filters:
-        where.append('p.board_id=?')
-        args.append(filters['board'])
-    if 'stage' in filters:
-        where.append('p.stage=? COLLATE NOCASE')
-        args.append(filters['stage'])
-    if 'value_min' in filters:
-        where.append('p.value>=?')
-        args.append(filters['value_min'])
-    if 'value_max' in filters:
-        where.append('p.value<=?')
-        args.append(filters['value_max'])
-    if 'close_from' in filters:
-        where.append('p.close_date>=?')
-        args.append(filters['close_from'])
-    if 'close_to' in filters:
-        where.append('p.close_date<=?')
-        args.append(filters['close_to'])
-    return ' AND '.join(where) or '1', args
+# The projects a Graph list's filters pick: a filter that isn't asked is NULL and lets every project through
+PROJECT_WHERE = ("(:closed_too OR p.closed_at IS NULL) AND (:board IS NULL OR p.board_id=:board) AND (:stage IS NULL OR p.stage=:stage COLLATE NOCASE) "
+                 "AND (:value_min IS NULL OR p.value>=:value_min) AND (:value_max IS NULL OR p.value<=:value_max) "
+                 "AND (:close_from IS NULL OR p.close_date>=:close_from) AND (:close_to IS NULL OR p.close_date<=:close_to)")
+
+
+def _project_values(filters, closed_too):
+    return {'closed_too': closed_too, **{k: filters.get(k) for k in ('board', 'stage', 'value_min', 'value_max', 'close_from', 'close_to')}}
 
 
 def page_rows(db, name, filters, sort, limit, offset):
@@ -734,20 +721,20 @@ def list_query(db, name, filters, sort):
                          "AND json_extract(m.info,'$.org') IN (SELECT value FROM json_each(?))))")
             args += [json.dumps(keys), json.dumps(ids)]
     if facts or sort in ('value', 'close'):
-        pw, pargs = _project_where(filters, closed_too=kind == 'project')
+        asked = _project_values(filters, closed_too=kind == 'project')
         db.execute('CREATE TEMP TABLE IF NOT EXISTS crm_pick(id TEXT PRIMARY KEY,value REAL,close TEXT)')
         db.execute('DELETE FROM temp.crm_pick')
         if kind == 'project':
-            db.execute(f"INSERT OR REPLACE INTO temp.crm_pick SELECT 'project:'||p.id,p.value,p.close_date FROM projects p WHERE {pw}", pargs)
+            db.execute(f"INSERT OR REPLACE INTO temp.crm_pick SELECT 'project:'||p.id,p.value,p.close_date FROM projects p WHERE {PROJECT_WHERE}", asked)
         elif kind == 'person':
             db.execute("INSERT OR REPLACE INTO temp.crm_pick SELECT x.n,SUM(p.value),MIN(p.close_date) FROM ("
                        "SELECT l.a n,CAST(substr(l.b,9) AS INTEGER) pid FROM graph_links l WHERE l.kind='project' "
-                       f"UNION SELECT node_id,project_id FROM project_people) x JOIN projects p ON p.id=x.pid WHERE {pw} GROUP BY x.n", pargs)
+                       f"UNION SELECT node_id,project_id FROM project_people) x JOIN projects p ON p.id=x.pid WHERE {PROJECT_WHERE} GROUP BY x.n", asked)
         else:
             db.execute("INSERT OR REPLACE INTO temp.crm_pick SELECT y.o,SUM(p.value),MIN(p.close_date) FROM (SELECT DISTINCT o,pid FROM ("
                        "SELECT 'org:'||p.org o,p.id pid FROM projects p WHERE p.org IS NOT NULL "
                        "UNION SELECT json_extract(m.info,'$.org'),CAST(substr(l.b,9) AS INTEGER) FROM graph_links l JOIN graph_nodes m ON m.id=l.a "
-                       f"WHERE l.kind='project' AND json_extract(m.info,'$.org') IS NOT NULL)) y JOIN projects p ON p.id=y.pid WHERE {pw} GROUP BY y.o", pargs)
+                       f"WHERE l.kind='project' AND json_extract(m.info,'$.org') IS NOT NULL)) y JOIN projects p ON p.id=y.pid WHERE {PROJECT_WHERE} GROUP BY y.o", asked)
             for alias, target in aliases(db).items():  # a project still pointing at a website that is part of another organization
                 db.execute('INSERT OR IGNORE INTO temp.crm_pick SELECT ?,value,close FROM temp.crm_pick WHERE id=?', (target, alias))
         if facts:

@@ -77,8 +77,12 @@ def salt(db, create=False):
     return made
 
 
+def _plain(identifier):
+    return ' '.join(str(identifier).split()).casefold()
+
+
 def digest(key, identifier):
-    return hmac.new(bytes.fromhex(key), ' '.join(str(identifier).split()).casefold().encode(), hashlib.sha256).hexdigest()
+    return hmac.new(bytes.fromhex(key), _plain(identifier).encode(), hashlib.sha256).hexdigest()
 
 
 def anyone(db):
@@ -88,8 +92,12 @@ def anyone(db):
         return False
 
 
-def check(db):
-    """A check, identifier -> True when that person was deleted permanently. Cheap when nobody was."""
+def check(db, also=()):
+    """A check, identifier -> True when that person was deleted permanently. Cheap when nobody was. also: keys of someone
+    about to be, counted as deleted already (graph.delete_person looks for their messages before it writes)."""
+    if also:
+        keys, before = {_plain(k) for k in also}, check(db)
+        return lambda identifier: _plain(identifier) in keys or before(identifier)
     try:
         digests = set(all_digests(db))
         key = salt(db) if digests else None

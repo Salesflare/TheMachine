@@ -40,7 +40,7 @@ import sqlite3
 import uuid
 
 import next_actions
-import run_stamp
+from machine.runs import run_stamp
 import talk_live
 from machine.kinds import BROWSING
 from machine.store import row_sides

@@ -18,7 +18,7 @@ from machine import cards
 from machine.app.prep_reads import ALREADY_READ
 from machine.store.review import REVIEW_PAGE_CHARS
 from machine.text import encoded
-import memory_use
+from machine.learning import memory_use
 from models import background_model
 import team_learnings
 

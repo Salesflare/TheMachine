@@ -27,8 +27,8 @@ from machine import mail_senders
 import model_service
 import next_actions
 import preparation_state
-import run_record
-import run_stamp
+from machine.runs import run_record
+from machine.runs import run_stamp
 from machine import chatgpt_plan, model_reply, owner_name, reply_target
 from machine.app import days_ahead, one_turn_lookup, start_message
 from machine.app.start_status import OWNER_SOURCES

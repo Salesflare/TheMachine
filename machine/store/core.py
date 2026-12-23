@@ -15,18 +15,18 @@ import sys
 import threading
 import time
 
-import activity
-import activity_log
+from machine.runs import activity
+from machine.runs import activity_log
 import ai_access
 import bounces
 import chat_files
 import chat_model
-import corrections
+from machine.learning import corrections
 import deletion_reach
 from machine.search import embeddings
 import enrichment
 import error_feed
-import experience
+from machine.runs import experience
 import follow_ups
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
@@ -36,7 +36,7 @@ import help_topics
 from machine.skills import learned as learned_skills
 import linkedin_sequences
 import chat_groups
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine import action_basis
 from machine.config import LOG
 from machine.sources import browser_history, imessage, obsidian
@@ -45,7 +45,7 @@ from machine.sources.exclusions import calendar_title_excluded, email_subject_ex
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
-from machine.store import action_outcomes, browsing_refs, list_refs, mail_spacing, proposals, row_sides, schema_version
+from machine.store import action_outcomes, browsing_refs, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, schema_version
 from machine.search import recall_index
 from machine.store import runtime_items, todo_context, tool_server_use
 from machine.store.views import CARD_TABLES
@@ -57,11 +57,11 @@ from machine.routines import mail_cleanup
 from machine.routines import reading_digest
 from machine.routines import discoveries
 import meet_link
-import memory_use
-import run_record
-import run_stamp
-import note_history
-import result_files
+from machine.learning import memory_use
+from machine.runs import run_record
+from machine.runs import run_stamp
+from machine.runs import note_history
+from machine.runs import result_files
 import result_search
 import message_seal
 from machine.knowledge import note_pages
@@ -566,8 +566,8 @@ class StoreCore:
             handoff_mail.ensure(db)  # handoffs by email and their take links (handoff_mail.py)
             team_learnings.ensure(db)  # learnings for The Machine team (team_learnings.py), with their use cases
             error_feed.ensure(db)  # error reports for The Machine team: signatures only (error_feed.py)
-            activity.ensure(db)  # daily activity counts for the hosted health report (activity.py)
-            activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (activity_log.py)
+            activity.ensure(db)  # daily activity counts for the hosted health report (machine/runs/activity.py)
+            activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (machine/runs/activity_log.py)
             ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (ai_access.py)
             bot_jobs.ensure(db)  # messages to the bot, their replies and to-dos (machine/bot/jobs.py)
             ai_asks.ensure(db)  # what a connected AI asked its owner to do (machine/store/ai_asks.py)
@@ -575,7 +575,7 @@ class StoreCore:
             imessage.ensure(db)  # the owner's own iMessages' delivery, from Messages on the Mac (machine/sources/imessage.py)
             obsidian.ensure(db)  # what the Machine has of an Obsidian vault: each note's key, hash and time (machine/sources/obsidian.py)
             pacing.ensure(db)  # how often background work paced (pacing.py): made here, not inside someone's write
-            learning_loop.ensure(db)  # the learning loop's changes, each undoable (learning_loop.py)
+            learning_loop.ensure(db)  # the learning loop's changes, each undoable (machine/learning/loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
             leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)
             # The dashboard's first view reads it: made here, never by the view itself, which would wait for the
@@ -751,15 +751,15 @@ class StoreCore:
             mail_cleanup.ensure(db)  # a routine template's cleanup to-dos (machine/routines/mail_cleanup.py): new tables only
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (machine/routines/reading_digest.py): new tables only
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only
-            memory_use.ensure(db)  # what prompts read of what was learned (memory_use.py): a new table, empty
-            run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
+            memory_use.ensure(db)  # what prompts read of what was learned (machine/learning/memory_use.py): a new table, empty
+            run_record.ensure(db)  # The Machine's own record of runs and their conversation (machine/runs/run_record.py): new tables, empty
             runtime_items.ensure(db)  # a to-do session of our own engine (machine/store/runtime_items.py): a new table, empty while own_loop is off
             if runtime_items.came_back(db):
                 db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) SELECT ?,at,detail FROM milestones WHERE name='preparation_version'", (runtime_items.VERSION,))
             recall_index.ensure(db)  # notes and conversations as our own engine's memory_search finds them (machine/search/recall_index.py): new tables, empty while own_loop is off
-            run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty
-            note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (note_history.py): a new table, empty
-            result_files.ensure(db)  # Do it result files kept as records (result_files.py): a new table, empty
+            run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (machine/runs/run_stamp.py): a new table, empty
+            note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (machine/runs/note_history.py): a new table, empty
+            result_files.ensure(db)  # Do it result files kept as records (machine/runs/result_files.py): a new table, empty
             result_search.ensure(db)  # their parts, found by later work (result_search.py): new tables, filled a batch at a time
             linkedin_sequences.ensure(db)  # LinkedIn sequences (linkedin_sequences.py): their tables, sent texts sealed; the welcome's moved in
             chat_groups.ensure(db)  # a chat group's own picture and members from its source (chat_groups.py): a new table, empty
@@ -775,6 +775,7 @@ class StoreCore:
             # graph.slack_names, the to-dos' quality: profile.QUALITY_TABLES, and the Projects board's organizations: graph_boards)
             stamps.watch(db, ('graph_nodes', 'person_roles', 'identity_names', 'slack_members', *QUALITY_TABLES, *graph_boards.ORG_TABLES,
                               *CARD_TABLES))  # and the to-dos' views (views.CARDS)
+            stamps.watch_events_moved(db)  # each connection's messages, counted on (event_counts.py)
             if 'project' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
                 db.execute('ALTER TABLE suggestions ADD COLUMN project TEXT')
             # Who set a to-do's project: 'review' (or NULL, from before 2026-10-27), 'auto' (graph.link_cards: its thread or
@@ -808,6 +809,8 @@ class StoreCore:
                 LOG.info('Moved %d meeting transcript(s) out of Notes into Transcript: %s', len(moved), moved)
             list_refs.ensure(db)  # the ids of six JSON lists as rows, with their triggers (every list table is made by now)
             browsing_refs.ensure(db)  # the owner's browsing never stored as evidence or a link (every such table is made by now)
+            kinds_held.ensure(db)  # which kinds each account ever held; filled after the first list (serve.late_indexes)
+            mail_met.ensure(db)  # who the owner wrote to and who wrote to them, filled a little at a time (history_step)
             schema_version.ensure(db)  # last, with every table made: user_version and its schema_migrations row
         with self.connect() as db:  # a connection of its own: the guards of a column just made are there
             review_whys.move(db)

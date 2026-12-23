@@ -35,6 +35,7 @@ from machine.graph import core as graph
 import i18n
 import locale_prefs
 import model_service
+from machine import steps_apart
 from machine.app import passkey_notice, start_message
 from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
@@ -42,7 +43,7 @@ from machine.config import WORKSPACE
 from machine.faults import loop_failed
 from machine.prompts import bias
 from machine.text import encoded
-import memory_use
+from machine.learning import memory_use
 from machine.store import events as event_store
 import error_feed
 from models import background_model, openclaw_model, small_model
@@ -824,8 +825,16 @@ class RoutinesApp:
         if (last and _age(last) < PATTERN_GAP) or (offered and _age(offered) < OFFER_GAP) \
                 or time.time() - getattr(self, '_routines_patterns_at', 0) < PATTERNS_EVERY:
             return None
+        try:  # seconds of reading and counting on a large store: in a process of its own, so no page waits for it
+            found = steps_apart.routine_patterns(self.store, now.date(), self.routines_tz(), self.routines_owner_ids())
+        except steps_apart.Busy:
+            return None  # an `openclaw` command or a Graph build runs: at the next look
+        except steps_apart.Stopped:
+            found = []
         self._routines_patterns_at = time.time()
-        found = routine_patterns.candidates(db, now.date(), self.routines_tz(), self.routines_owner_ids(), skip=done)
+        if found is None:
+            found = routine_patterns.find(db, now.date(), self.routines_tz(), self.routines_owner_ids())
+        found = routine_patterns.available(db, found, done)
         return ('pattern', found[0]) if found else None
 
     def routines_sort_step(self, db, now, stamp, candidate):

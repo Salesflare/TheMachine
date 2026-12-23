@@ -10,7 +10,7 @@ import test_fleet as tf
 from test_family import FAM, FamilyRelay
 from test_fleet import CONFIG, NOW
 
-import activity_log
+from machine.runs import activity_log
 from machine.fleet import family_question_sources as fqs
 from machine.fleet import family_questions
 from machine.fleet import core as fleet
