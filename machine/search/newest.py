@@ -1,0 +1,94 @@
+"""A list of messages in the order the dashboard shows them (the next meetings, soonest first, then everything else, newest
+first), read only as far as it is looked at. What it costs goes by the messages shown, not by all there are: the messages
+are walked by their (account_id, occurred_at) index, and a full row is read only for one that can be shown.
+
+With words, two ways that find the same. Up to FEW matches: all of them, put in order. More (a common word): the newest
+messages first, a stretch at a time, asking the word index about that stretch only."""
+from __future__ import annotations
+
+import heapq
+import itertools
+import json
+
+from machine.sources import browser_history
+
+FEW = 5000  # matches put in order at once; a word that more messages have is common enough to walk from the newest
+READ = 50  # full rows per read
+STRETCH, STRETCH_MOST = 500, 8000  # messages the word index is asked about at a time, doubling
+WALKED = 15000  # with a kind asked that few of these messages are: from here one query finds the rest of that kind
+GAP = 256  # ids this far apart are asked about in one go: a stretch's ids lie together, as messages came in
+UPCOMING = "kind='calendar.event' AND occurred_at>=?"
+MATCHES = 'SELECT rowid FROM event_search WHERE event_search MATCH ?'
+
+
+def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
+    """The messages of these accounts, in order, one at a time: stop reading and the rest is never looked at. match: an
+    FTS expression (message_seal.match), None for no words. current: from when a meeting is still to come."""
+    accounts, bounds, args = list(dict.fromkeys(accounts)), '', []
+    if since:
+        bounds, args = bounds + ' AND occurred_at>=?', [*args, since]
+    if days:
+        bounds, args = bounds + ' AND occurred_at>=? AND occurred_at<?', [*args, *days]
+    narrow = [json.dumps(accounts), *([json.dumps(list(kinds))] if kinds else [])]
+    few = None
+    if match is not None:
+        few = [r[0] for r in db.execute(MATCHES + ' LIMIT ?', (match, FEW + 1))]
+        if len(few) > FEW:
+            few = None
+    if few is not None:
+        heads = db.execute('SELECT id,occurred_at,' + UPCOMING + ' AS upcoming FROM events WHERE id IN (SELECT value FROM json_each(?)) '
+                           'AND account_id IN (SELECT value FROM json_each(?))' + (' AND kind IN (SELECT value FROM json_each(?))' if kinds else '')
+                           + bounds, (current, json.dumps(few), *narrow, *args)).fetchall()
+        heads.sort(key=lambda r: r[0], reverse=True)
+        ids = [r[0] for r in sorted((r for r in heads if r[2]), key=lambda r: r[1])]
+        ids += [r[0] for r in sorted((r for r in heads if not r[2]), key=lambda r: r[1], reverse=True)]
+        yield from _read(db, ids, narrow, kinds)
+        return
+    if not kinds or 'calendar.event' in kinds:
+        # +account_id: by the meetings' own index, not each account's messages
+        asked = f' AND EXISTS({MATCHES} AND rowid=events.id)' if match is not None else ''
+        ids = (r[0] for r in db.execute(f'SELECT id FROM events WHERE {UPCOMING} AND +account_id IN (SELECT value FROM json_each(?)){bounds}{asked} '
+                                        'ORDER BY occurred_at,id DESC', (current, narrow[0], *args, *([match] if match is not None else []))))
+        yield from _read(db, ids, narrow, kinds)
+    walks = [db.execute(f'SELECT occurred_at,id FROM events WHERE account_id=?{bounds} ORDER BY occurred_at DESC,id DESC', (a, *args))
+             for a in accounts]
+    walk = heapq.merge(*(map(tuple, w) for w in walks), reverse=True)
+    size, walked = STRETCH, 0
+    while stretch := list(itertools.islice(walk, size)):
+        ahead = [i for at, i in stretch if at >= current]
+        meetings = {r[0] for r in db.execute("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND kind='calendar.event'",
+                                             (json.dumps(ahead),))} if ahead else set()  # shown above
+        ids = [i for _, i in stretch if i not in meetings]
+        if match is not None:
+            found = _matching(db, match, ids)
+            ids = [i for i in ids if i in found]
+        yield from _read(db, ids, narrow, kinds)
+        size, walked = min(size * 2, STRETCH_MOST), walked + len(stretch)
+        if kinds and walked >= WALKED:
+            walk = map(tuple, db.execute('SELECT occurred_at,id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) '
+                                         f'AND kind IN (SELECT value FROM json_each(?)){bounds} AND occurred_at<=? '
+                                         'AND (occurred_at,id)<(?,?) ORDER BY occurred_at DESC,id DESC', (*narrow, *args, stretch[-1][0], *stretch[-1])))
+            walked = float('-inf')
+
+
+def _matching(db, match, ids):
+    """Which of these messages match, by asking the word index about the stretches of ids they lie in."""
+    found, start, last = set(), None, None
+    for i in [*sorted(ids), None]:
+        if last is not None and (i is None or i - last > GAP):
+            found.update(r[0] for r in db.execute(MATCHES + ' AND rowid BETWEEN ? AND ?', (match, start, last)))
+            start = i
+        elif start is None:
+            start = i
+        last = i
+    return found
+
+
+def _read(db, ids, narrow, kinds):
+    """The full rows of these messages, in their order, leaving out deleted ones and hidden browser history."""
+    ids = iter(ids)
+    sql = ('SELECT e.* FROM events e WHERE e.id IN (SELECT value FROM json_each(?)) AND e.account_id IN (SELECT value FROM json_each(?))'
+           + (' AND e.kind IN (SELECT value FROM json_each(?))' if kinds else '') + ' AND e.deleted=0 AND ' + browser_history.SHOWN.format(e='e'))
+    while batch := list(itertools.islice(ids, READ)):
+        found = {r['id']: r for r in db.execute(sql, (json.dumps(batch), *narrow))}
+        yield from (found[i] for i in batch if i in found)

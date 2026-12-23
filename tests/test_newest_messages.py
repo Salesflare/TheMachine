@@ -1,0 +1,110 @@
+"""The message list and its words (machine/search/newest.py): the same rows in the same order as the one query that sorted
+every message, and work that goes by what is shown, not by what is stored."""
+import datetime as dt
+import itertools
+import json
+import random
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import message_seal
+import timeutil
+from machine.main import Store
+from machine.search import newest
+from machine.sources import browser_history
+
+NOW = dt.datetime(2026, 6, 1, 9, tzinfo=dt.timezone.utc)
+KINDS = ('gmail.message', 'slack.message', 'calendar.event', 'whatsapp.message')
+
+
+def sorted_all(db, accounts, current, *, match=None, kinds=None, since='', days=None):
+    """The query the list was before: every message that fits, sorted."""
+    sql, args = ('SELECT e.id FROM events e WHERE e.account_id IN (SELECT value FROM json_each(?)) AND e.deleted=0 AND '
+                 + browser_history.SHOWN.format(e='e')), [json.dumps(accounts)]
+    for part, values in ((' AND e.occurred_at>=?', [since] if since else []), (' AND e.occurred_at>=? AND e.occurred_at<?', days or []),
+                         (' AND e.kind IN (SELECT value FROM json_each(?))', [json.dumps(kinds)] if kinds else []),
+                         (' AND e.id IN (SELECT rowid FROM event_search WHERE event_search MATCH ?)', [match] if match is not None else [])):
+        if values:
+            sql, args = sql + part, args + list(values)
+    sql += (" ORDER BY CASE WHEN e.kind='calendar.event' AND e.occurred_at>=? THEN 0 ELSE 1 END,"
+            " CASE WHEN e.kind='calendar.event' AND e.occurred_at>=? THEN e.occurred_at END ASC, e.occurred_at DESC,e.id DESC")
+    return [r[0] for r in db.execute(sql, (*args, current, current))]
+
+
+class Newest(unittest.TestCase):
+    PROTECT = None
+
+    def setUp(self):
+        timeutil.pin(NOW)
+        self.addCleanup(timeutil.pin, None)
+
+    def store(self, count, seed=1, words=('budget', 'garden', 'zebra')):
+        """count messages over a year and two months ahead, in three accounts; their ids don't follow their times."""
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        store, rnd = Store(Path(temp.name) / 'events.sqlite', protect=self.PROTECT), random.Random(seed)
+        shares = (.8, .1, .002)
+        events = []
+        for n in range(count):
+            kind = rnd.choice(KINDS)
+            at = NOW + dt.timedelta(minutes=rnd.randrange(-525600, 86400 if kind == 'calendar.event' else 0) // 30 * 30)
+            events.append({'account_id': rnd.choice(('a', 'b', 'c')), 'source_id': f's{n}', 'kind': kind, 'occurred_at': at.isoformat(),
+                           'title': f'Message {n}', 'body': ' '.join(w for w, share in zip(words, shares) if rnd.random() < share) or 'other',
+                           'metadata': {}, 'deleted': False})
+        for account in ('a', 'b', 'c'):
+            store.commit_page(account, {}, [e for e in events if e['account_id'] == account])
+        with store.connect() as db:
+            db.execute('UPDATE events SET deleted=1 WHERE id%17=0')
+        return store
+
+    def test_the_same_as_sorting_them_all(self):
+        store = self.store(1500)
+        with store.connect() as db:
+            for few, stretch, walked in ((newest.FEW, newest.STRETCH, newest.WALKED), (5, 20, 10 ** 6), (5, 20, 60)):
+                with mock.patch.multiple(newest, FEW=few, STRETCH=stretch, STRETCH_MOST=stretch * 4, WALKED=walked):
+                    for words, accounts, kinds, more in itertools.product(
+                            (None, 'budget', 'garden', 'zebra', 'budget garden', 'nowhere'), (['a', 'b', 'c'], ['b']),
+                            (None, ['gmail.message', 'slack.message'], ['calendar.event']),
+                            ({}, {'since': (NOW - dt.timedelta(days=30)).isoformat()},
+                             {'days': ((NOW - dt.timedelta(days=90)).isoformat(), (NOW + dt.timedelta(days=9)).isoformat())})):
+                        asked = {'match': message_seal.match(db, words.split(), ' AND ') if words else None, 'kinds': kinds, **more}
+                        with self.subTest(few=few, walked=walked, words=words, accounts=accounts, kinds=kinds, **more):
+                            self.assertEqual([r['id'] for r in newest.rows(db, accounts, NOW.isoformat(), **asked)],
+                                             sorted_all(db, accounts, NOW.isoformat(), **asked))
+
+    def test_the_list_itself(self):
+        store = self.store(600)
+        with store.connect() as db:
+            wanted = sorted_all(db, ['a', 'c'], NOW.isoformat(), match=message_seal.match(db, ['budget'], ' AND '))
+        self.assertEqual([r['id'] for r in store.events(['a', 'c'], 'budget', 25)], wanted[:25])
+        self.assertEqual([r['id'] for r in store.events(['a', 'c'], 'budget', 25, visible=lambda db: lambda r: r['id'] % 2)],
+                         [i for i in wanted if i % 2][:25])
+
+    def test_four_times_the_messages_is_not_more_work(self):
+        def steps(store, *asked):
+            count = [0]
+
+            def tick():
+                count[0] += 1
+                return 0
+            with store.connect() as db:
+                db.set_progress_handler(tick, 10)
+                list(itertools.islice(newest.rows(db, ['a', 'b', 'c'], NOW.isoformat(), **{
+                    'match': message_seal.match(db, list(asked), ' AND ') if asked else None}), 40))
+                db.set_progress_handler(None, 0)
+            return count[0]
+        with mock.patch.multiple(newest, FEW=100, STRETCH=100):
+            small, big = self.store(1500), self.store(6000)
+            for words in ((), ('budget',)):
+                self.assertLess(steps(big, *words), 1.6 * steps(small, *words), words)
+
+
+class SealedNewest(Newest):
+    """The same on a protected store, where the word index holds hashes."""
+    PROTECT = True
+
+
+if __name__ == '__main__':
+    unittest.main()

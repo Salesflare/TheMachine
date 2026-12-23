@@ -7,6 +7,7 @@ import contextlib
 import datetime as dt
 import hashlib
 import html
+import itertools
 import json
 import os
 import re
@@ -44,7 +45,7 @@ from machine import kinds as event_kinds, reactions
 from machine.text import encoded, in_order, same_text, storable
 import meeting_notes
 import message_seal
-from machine.search import passages
+from machine.search import newest, passages
 from sources import NOT_SET_UP, OWNER_STOPS, transient
 from timeutil import local_tz, now
 from machine.sources import verified_sender
@@ -1118,6 +1119,8 @@ class EventsStore:
         if not account_ids:
             raise ValueError('Explicit account_ids are required')
         limit = max(len(set(event_ids)), 1) if event_ids is not None and not page else min(max(int(limit), 1), RUN_SIGNAL_BUDGET)
+        # A list or a search reads only as far as it shows (newest.py); those waiting for a review and named ones are few
+        listed = not pending and event_ids is None
         sql = 'SELECT e.* FROM events e WHERE e.account_id IN (SELECT value FROM json_each(?)) AND ' + browser_history.SHOWN.format(e='e')
         args = [json.dumps(list(account_ids))]
         if pending:
@@ -1150,7 +1153,12 @@ class EventsStore:
         sql += "CASE WHEN e.kind='calendar.event' AND e.occurred_at>=? THEN e.occurred_at END ASC, e.occurred_at DESC,e.id DESC"
         args.extend([now(), now()])
         with (contextlib.nullcontext(search_db) if search_db is not None else self.connect()) as db:
-            if visible is None:
+            if listed:
+                shown = visible(db) if visible else None
+                match = message_seal.match(self, query.split(), ' AND ') if query else None
+                found = newest.rows(db, account_ids, now(), match=match, kinds=kinds, since=since, days=days)
+                rows = [dict(r) for r in itertools.islice((r for r in found if shown is None or shown(r)), limit)]
+            elif visible is None:
                 rows = [dict(r) for r in db.execute(sql + ' LIMIT ?', (*args, limit))]
             else:
                 shown = visible(db)
