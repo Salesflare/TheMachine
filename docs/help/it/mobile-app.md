@@ -84,7 +84,7 @@ Se chiudi l’app durante la registrazione, la parte registrata fino a quel mome
 
 ## Orologio Wear OS
 
-L’app Android include un’app complementare per Wear OS 4 e versioni successive, senza bisogno di un accesso separato: [Parla dal vivo](talk-live.md#on-your-watch) dal polso, una complicazione, un riquadro e un elenco delle tue attività (**Parla**, **Segna come fatto** e **Posticipa**), oltre alla registrazione delle note delle riunioni. Vedi [App per Wear OS](wear-os.md).
+L’app Android include un’app complementare per Wear OS 4 e versioni successive, senza bisogno di un accesso separato: [Parla dal vivo](talk-live.md#on-your-watch) dal polso, una complicazione, un riquadro e un elenco delle tue attività (**Parla**, **Segna come fatto** e **Posticipa**), oltre alla registrazione delle note delle riunioni. Vedi [App Wear OS](wear-os.md).
 
 ## Condividi con The Machine
 

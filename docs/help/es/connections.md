@@ -1,65 +1,65 @@
 ---
 title: Conexiones
 area: connections
-summary: Todas tus fuentes en un mismo sitio: consulta su estado, añade una o desconéctala.
+summary: Tus fuentes, todas en un mismo lugar: consulta su estado, añade una o desconéctala.
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 7c198b338b3d385a
+translated: b647e26b49b1ff89
 ---
-## Cómo funcionan
+## Cómo están
 
-La pestaña **Conexiones** muestra tus fuentes por tipo, con **Inicios de sesión** y **Revisiones** debajo de una línea. En el móvil, toca un tipo para abrirlo y **Conexiones** para volver. Primero se abre el tipo que tenga una fuente que te necesite. Cada fuente aparece en una fila: su estado (Conectada, Esperando la primera sincronización, Reconectando automáticamente o Necesita tu ayuda) y lo que ha recibido últimamente. Tócala para ver su ficha y **Detalles**.
+La pestaña **Conexiones** muestra tus fuentes por tipo, con **Inicios de sesión** y **Revisiones** debajo de una línea. En el móvil, toca un tipo para abrirlo y **Conexiones** para volver. Si un tipo tiene una fuente que te necesita, se abre primero. Cada fuente aparece en una fila: indica su estado (Conectada, Esperando la primera sincronización, Reconectando automáticamente o Necesita tu ayuda) y qué ha recibido últimamente. Tócala para ver su tarjeta y **Detalles**.
 
-Si una sincronización falla, pero otra posterior lo soluciona, el fallo aparece en gris. Solo se muestra como problema el fallo más reciente, junto con la hora del próximo intento.
+Si una sincronización falla, pero otra posterior lo soluciona, se muestra en gris. Solo se señala como problema el último intento si ha fallado, junto con la hora del próximo intento.
 
-Un conector creado por tu Machine espera al menos un minuto entre las lecturas normales. Puede leer más rápido cuando tiene más información que recopilar. Si en varias lecturas no encuentra nada nuevo, vuelve a su ritmo habitual. Si su código deja de funcionar, por ejemplo, después de una actualización, solo deja de funcionar ese conector. En su ficha aparece **Hay que actualizar su código**. Pídele a The Machine por el chat que lo arregle y volverá a leer por sí solo.
+Un conector creado por tu Machine espera al menos un minuto entre lecturas normales. Puede leer más rápido si tiene más contenido que traer. Si varias lecturas no encuentran nada nuevo, vuelve a su ritmo habitual. Si su código deja de funcionar, por ejemplo, tras una actualización, solo se detiene ese conector. En su tarjeta aparece **Hay que actualizar su código**: pídele a The Machine en el chat que lo arregle y volverá a leer por su cuenta.
 
-El recuento incluye todo lo que ha recopilado, también su [historial](history.md), lo que ha recibido en las últimas 24 horas y lo que aún no se ha revisado. En el caso de los calendarios, se cuentan los eventos.
+Los recuentos muestran todo lo que ha traído, incluido su [historial](history.md), lo que ha llegado en las últimas 24 horas y lo que aún no se ha revisado. En un calendario se cuentan los eventos.
 
-Cada fuente lleva el nombre de su cuenta, tal como la identifica el servicio: tu dirección, un perfil de X, un espacio de trabajo de Slack o la persona a la que pertenece la cuenta de Signal o Telegram. Debajo del nombre aparece primero **Trabajo** o **Personal**, y luego la dirección o el nombre de usuario, si no se indica ya en el nombre. Si hay dos fuentes del mismo tipo con el mismo nombre, también se indica qué las diferencia, como Slack o X, o la dirección del espacio de trabajo.
+Cada fuente lleva el nombre de la cuenta, tal como la llama el servicio: tu dirección, un perfil de X, un espacio de trabajo de Slack o de quién es la cuenta de Signal o Telegram. Debajo del nombre aparece primero **Trabajo** o **Personal**, además de la dirección o el nombre de usuario si el propio nombre no lo indica ya. Si hay dos fuentes del mismo tipo con el mismo nombre, también se muestra el dato que las distingue, como Slack o X, o la dirección del espacio de trabajo.
 
-Cada fuente también indica en una línea qué datos recopila y, si puede realizar acciones, que solo las realiza después de que pulses **Enviar** o des tu visto bueno.
+Cada fuente también explica en una línea qué incorpora y, si puede hacer cosas, que solo actúa cuando pulsas **Enviar** o le das el visto bueno.
 
 ## Añadir una fuente
 
-Abre un tipo (**Correo**, **Calendario**, **Chat**, **Reuniones**, **Documentos y archivos**, **Clientes**, **Proyectos y tareas**, **Código**, **Otras**) y elige una fuente en **Añadir otro**, o debajo de la lista si aún no hay ninguna conectada. Al final aparecen las opciones genéricas: **Otro correo** en Correo, y **Enlace de calendario (ICS)** y **Otro calendario** en Calendario. Exchange Server se usa para leer reuniones, así que aparece en Calendario.
+Abre un tipo (**Correo**, **Calendario**, **Chat**, **Reuniones**, **Documentos y archivos**, **Clientes**, **Proyectos y tareas**, **Código**, **Otras**) y elige una fuente en **Añadir otro**, o debajo de la lista si aún no hay ninguna conectada. Al final aparece una opción para otros casos: **Otro correo** en Correo, y **Enlace de calendario (ICS)** y **Otro calendario** en Calendario. Exchange Server lee reuniones, así que está en Calendario.
 
-Cada tipo solo muestra sus propias fuentes. En una Machine alojada, **Correo** también incluye **Conectar Google**, **Conectar Microsoft** y **Conectar otro correo**. Al final de cada tipo aparece **¿Falta una fuente? Pídela.** Mientras el formulario de una fuente está abierto, solo se muestran el formulario y **Atrás**.
+Cada tipo muestra solo sus propias fuentes. En una Machine alojada, **Correo** también incluye **Conectar Google**, **Conectar Microsoft** y **Conectar otro correo**, y todos los tipos terminan con **¿Falta una fuente? Pídela.** Cuando el formulario de una fuente está abierto, solo se muestran el formulario y **Atrás**.
 
-**Sugerido para ti** aparece en la parte superior de **Conexiones** cuando tu Machine detecta un motivo para recomendarte una fuente. El motivo se indica en una línea: correos de Stripe, reuniones de Zoom en tu calendario, mensajes con enlaces a Google Docs o una configuración que no se completó. La fuente también aparece en su propio grupo, marcada como **Sugerido**. El recuento se hace en tu Machine; no se envía nada fuera de ella. Nunca se sugieren fuentes ya conectadas.
+**Sugerido para ti** aparece encima de **Conexiones** cuando tu Machine detecta un motivo para añadir una fuente. El motivo se explica en una línea: correos de Stripe, reuniones de Zoom en tu calendario, mensajes con enlaces a Google Docs o una configuración que no se completó. La fuente también aparece en su propio grupo, marcada como **Sugerido**. Este recuento se hace en tu Machine; no se envía nada fuera. Las fuentes conectadas nunca se sugieren.
 
-Microsoft Teams aparece dos veces: en **Chat**, para sus chats, y en **Reuniones**, como **Reuniones de Teams**, para las notas de sus reuniones. Ambas opciones usan el mismo inicio de sesión de Microsoft, así que al conectar una se conecta también la otra.
+Microsoft Teams aparece dos veces: en **Chat**, para sus chats, y en **Reuniones**, como **Reuniones de Teams**, para las notas de sus reuniones. Ambas usan el mismo inicio de sesión de Microsoft, así que al conectar una también se conecta la otra.
 
-Si ya has conectado una fuente, aparece en la lista junto con su cuenta. Selecciónala para añadir otra junto a ella: su formulario lo indica y enlaza con la que ya tienes.
+Si ya has conectado una fuente, se indica en la lista junto con su cuenta. Selecciónala para añadir otra al lado: el formulario lo indica y enlaza con la que ya tienes.
 
-Rellena los datos necesarios, como una clave o una dirección, elige **Trabajo** con el nombre de la empresa o **Personal** (en el caso del correo y los calendarios, solo se pregunta si la dirección no lo deja claro) y pulsa **Conectar**. En sitios como LinkedIn o X, se abre el inicio de sesión en el navegador de tu Machine. El proceso continúa por sí solo cuando hayas iniciado sesión. GitHub, WhatsApp y Codex muestran un código que debes introducir. Los chats de Telegram y Signal muestran un código QR que debes escanear.
+Completa los datos necesarios, como una clave o una dirección, elige **Trabajo** y la empresa correspondiente o **Personal** (en el caso del correo y los calendarios, solo se pregunta si la dirección no lo deja claro) y pulsa **Conectar**. Si es un sitio como LinkedIn o X, se abre su inicio de sesión en el navegador de tu Machine y el proceso continúa automáticamente cuando hayas iniciado sesión. GitHub, WhatsApp y Codex muestran un código que debes introducir, y Telegram y Signal muestran un código QR para escanear.
 
-Si se bloquea el inicio de sesión de LinkedIn, elige **Usa el navegador de tu Machine** para continuar donde lo dejaste.
+Si el inicio de sesión de LinkedIn se queda bloqueado, elige **Usa el navegador de tu Machine** para continuar desde donde lo dejaste.
 
-**Cancelar** detiene el proceso. ¿Te fuiste antes de terminar? Abre **Conexiones** de nuevo, desde cualquier dispositivo, y el proceso continuará donde lo dejaste. Una vez conectada la fuente, tu Machine empieza a leerla de inmediato y muestra cómo va la primera sincronización.
+**Cancelar** detiene el proceso. ¿Te fuiste antes de terminar? Vuelve a abrir **Conexiones** desde cualquier dispositivo y continuarás en el mismo paso. Una vez conectada, tu Machine empieza a leer la fuente de inmediato y muestra el estado de la primera sincronización.
 
-En una Machine alojada, las fuentes que tienen su propio inicio de sesión permiten iniciarlo aquí mismo: Google, Microsoft (Outlook, OneDrive y Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce y Trello.
+En una Machine alojada, las fuentes que tienen su propio inicio de sesión permiten iniciar sesión aquí mismo: Google, Microsoft (Outlook, OneDrive y Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce y Trello.
 
-Elige **Trabajo** o **Personal** y pulsa el botón de inicio de sesión, como **Iniciar sesión con Google**. Volverás a este formulario, donde verás cómo ha ido. GitHub, WhatsApp, Codex, los chats de Telegram y tu móvil Android también muestran aquí su código.
+Elige **Trabajo** o **Personal** y pulsa el botón de inicio de sesión, como **Iniciar sesión con Google**. Volverás a este formulario, donde se muestra el resultado. GitHub, WhatsApp, Codex, los chats de Telegram y tu móvil Android también muestran aquí su código.
 
-Si LinkedIn o X todavía espera a que inicies sesión, la otra conexión sigue mostrando su propio código o resultado. Pulsa **Atrás** en ese formulario para continuar con el inicio de sesión pendiente. Si intentas añadir otra fuente que también se configura en tu Machine, te pedirá que termines o detengas la que está pendiente.
+Si LinkedIn o X todavía espera a que inicies sesión, la otra conexión sigue mostrando su propio código o resultado. Pulsa **Atrás** en ese formulario para volver al inicio de sesión pendiente. Si intentas añadir otra fuente que también configura todo desde tu Machine, te pedirá que termines o canceles la que está pendiente.
 
-En tu ordenador, estas fuentes permiten iniciar sesión cuando tu Machine está vinculada a tu cuenta. La primera vez, pulsa **Vincular esta Machine**. Algunas también ofrecen otro método, como usar tu propia aplicación o una clave.
+En tu propio ordenador, esas mismas fuentes permiten iniciar sesión cuando tu Machine está vinculada a tu cuenta: la primera vez, pulsa **Vincular esta Machine**. Algunas también ofrecen otra opción, como usar tu propia aplicación o una clave.
 
-**Reconectar**, tanto en una fuente como en **Te necesita**, abre el mismo formulario. En tu ordenador, `assistant connect` hace lo mismo desde un terminal.
+**Reconectar** en una fuente y en **Te necesita** abre el mismo formulario. En tu propio ordenador, `assistant connect` hace lo mismo desde un terminal.
 
 ## Trabajo o personal
 
-Cada fuente se clasifica como de trabajo (para una empresa que indiques) o personal. Puedes cambiar esta clasificación en **Detalles**: el menú muestra cada una de tus empresas, **Personal** y **Trabajo, otra empresa…**. «Deducido» significa que tu Machine lo ha determinado a partir de la dirección. Las tareas de trabajo esperan a tus días laborables.
+Cada fuente se clasifica como de trabajo, para una empresa que indiques, o personal. Puedes cambiarlo en **Detalles**: el menú muestra cada una de tus empresas, **Personal** y **Trabajo, otra empresa…**. **Estimado** significa que tu Machine lo ha deducido a partir de la dirección. Las tareas de trabajo esperan a tus días laborables.
 
-En el correo y los calendarios de Google y Microsoft, la clasificación se determina a partir de la dirección cuando está claro: un proveedor de correo como Gmail o Outlook.com se considera personal; el dominio de tu equipo, de trabajo. Si la dirección incluye el nombre de una empresa que ya has conectado para el trabajo, como acme.io junto a acme.com, se asigna a esa empresa.
+El correo y los calendarios de Google y Microsoft se clasifican según la dirección cuando está claro: un proveedor de correo como Gmail u Outlook.com es Personal; el dominio de tu equipo es Trabajo. Si una dirección incluye el nombre de una empresa que ya has conectado para el trabajo, como acme.io junto a acme.com, se asigna a esa empresa.
 
-Si no está claro, se te pregunta una vez justo después de iniciar sesión. **Cambiar** te permite elegir la clasificación. Si más adelante los correos indican que debería ser la otra, la tarea **Saca más partido a The Machine** te preguntará una vez si quieres cambiarla.
+Si no está claro, se te pregunta una vez, justo después de iniciar sesión. **Cambiar** permite elegirlo. Si más adelante un correo indica lo contrario, la tarea **Saca más partido a The Machine** te preguntará una vez si quieres cambiarlo.
 
 ## Permisos
 
-Una fuente puede recibir información (que se convierte en tareas), realizar acciones para tus tareas (leer un documento, enviar una respuesta o modificar algo después de que des tu visto bueno), o ambas cosas. **Detalles** incluye un interruptor para cada permiso, con el texto propio de cada fuente:
+Una fuente puede incorporar contenido (que se convierte en tareas), realizar acciones para tus tareas (leer un documento, o enviar, responder o cambiar algo cuando le des el visto bueno), o ambas cosas. En **Detalles** hay un interruptor para cada permiso, con el texto propio de cada fuente:
 
 - Correo: **Leer correo** y **Enviar correos que apruebes**.
 - Google Calendar: **Leer eventos** y **Añadir y modificar eventos que apruebes**.
@@ -69,36 +69,36 @@ Una fuente puede recibir información (que se convierte en tareas), realizar acc
 - Todoist, TickTick, Microsoft To Do y Google Tasks: **Añadir y cerrar tareas**.
 - Obsidian: **Editar notas que apruebes**.
 
-Uno de los interruptores siempre está activado. Para detener ambos permisos, desconecta la fuente. Los chats, las aplicaciones de tareas y Obsidian solo tienen el segundo interruptor: siempre se recibe la información que recopilan.
+Uno de los permisos siempre está activado. Para detener ambos, desconecta la fuente. Los chats, las aplicaciones de tareas y Obsidian solo tienen el segundo interruptor: siempre se incorpora lo que reciben.
 
-Si desactivas el primer interruptor, la fuente deja de sincronizarse. Si desactivas el segundo, tu Machine no leerá, redactará ni modificará nada con esa fuente. En Obsidian, **Editar notas que apruebes** está desactivado hasta que lo actives.
+Si desactivas el primer interruptor, no se sincroniza. Si desactivas el segundo, tu Machine nunca lee, prepara borradores ni modifica nada en esa fuente. En Obsidian, **Editar notas que apruebes** está desactivado hasta que lo actives.
 
 ## Quitar una fuente
 
-Abre la fuente y selecciona **Detalles** y luego **Desconectar**. Dejará de leer. Lo que ya había recopilado se conserva. En una Machine alojada, las fuentes cuyo inicio de sesión se gestiona desde la página de configuración (Google, Microsoft, Google Meet, Slack, Zoom, Stripe y Salesforce) muestran **Desconectar ↗**, que abre esa página.
+Abre la fuente y selecciona **Detalles** y luego **Desconectar**. Dejará de leer. Lo que ya haya incorporado se queda. En una Machine alojada, Google Meet, Google Tasks, Slack, Zoom, Stripe y Salesforce tardan uno o dos minutos en desconectarse. Una cuenta de Google o Microsoft que compartan varias conexiones muestra **Desconectar ↗**. Al pulsarlo, se abre la página de configuración.
 
-**Desconectado hace poco** muestra las cuentas de Google, Microsoft, Zoom, Slack, Stripe y Salesforce que has quitado en los últimos 30 días, y cuándo las quitaste. Hasta que el servicio lo confirme, aparece el estado Pendiente y se sigue intentando. Las cuentas de Google solo aparecen una vez, aunque Google Meet o Docs tuvieran su propio inicio de sesión. Cada cuenta aparece en su tipo: las de Google o Microsoft en **Correo**, y las de Slack en **Chat**.
+**Desconectado hace poco** muestra las cuentas de Google, Microsoft, Zoom, Slack, Stripe y Salesforce que hayas quitado en los últimos 30 días, y cuándo las quitaste. Hasta que el servicio lo confirme, aparece como Pendiente y se sigue intentando. Una cuenta de Google aparece una sola vez, aunque Google Meet o Docs tuviera su propio inicio de sesión. Cada cuenta aparece en su tipo correspondiente: una cuenta de Google o Microsoft en **Correo**, Slack en **Chat**.
 
 ## Inicios de sesión guardados
 
-Para sitios como LinkedIn o X, marca **Guardar para la próxima vez** al iniciar sesión. Después, **Inicios de sesión** muestra las cuentas guardadas. Si un sitio cierra la sesión de tu Machine, esta volverá a iniciarla con un solo toque. Las contraseñas se guardan cifradas en tu Machine. **Olvidar** elimina una cuenta.
+En sitios como LinkedIn o X, marca **Guardar para la próxima vez** cuando inicies sesión. Después, **Inicios de sesión** los muestra y, cuando un sitio cierre la sesión de tu Machine, podrás volver a iniciarla con un toque. Las contraseñas se mantienen cifradas en tu Machine. **Olvidar** elimina un inicio de sesión.
 
-Un sitio puede tener varias cuentas, como **Trabajo** y **Personal**. **Guardar como** empieza con la clasificación de la propia tarea, y **Otro nombre…** te permite elegir un nombre. Las tareas inician sesión con la cuenta que les corresponde. Si no está claro cuál usar, el cuadro de diálogo te pregunta una vez y lo recuerda para esa tarea.
+Un sitio puede tener varias cuentas, como **Trabajo** y **Personal**. **Guardar como** empieza con la opción de trabajo o personal de la propia tarea, y **Otro nombre…** permite ponerle el nombre que quieras. La tarea inicia sesión con la cuenta que le corresponde. Si no está claro cuál es, un cuadro de diálogo te preguntará una vez y recordará tu elección para esa tarea.
 
-**Inicios de sesión** muestra cada sitio una sola vez, con sus cuentas debajo: el nombre de usuario y un menú con su clasificación. Puedes cambiarla ahí cuando quieras. Los inicios de sesión guardados antes de que existieran las cuentas muestran **¿Trabajo o personal?** hasta que elijas una opción. Si cambias la clasificación de una cuenta que usó una tarea, la tarea volverá a preguntarte cuál usar.
+**Inicios de sesión** muestra cada sitio una sola vez, con sus cuentas debajo: el nombre de usuario y un menú con su clasificación. Puedes cambiarla cuando quieras. Los inicios de sesión guardados antes de que existieran las cuentas muestran **¿Trabajo o personal?** hasta que elijas una opción. Si una tarea usaba ese inicio de sesión, volverá a elegirlo cuando cambies su clasificación.
 
-**Importar** añade inicios de sesión desde un gestor de contraseñas. Elige uno:
+**Importar** permite importar inicios de sesión desde un gestor de contraseñas. Elige uno:
 
-- **LastPass**, **Bitwarden** o **Google Password Manager**: se abre la página de exportación en el navegador de tu Machine, directamente en el cuadro de diálogo, igual que cuando una tarea ejecuta **Hazlo**. Inicia sesión allí y tu Machine continuará con la exportación. Una línea te indica qué te queda por hacer, como introducir tu contraseña maestra. LastPass envía por correo un enlace para confirmar la exportación: tu Machine la inicia una vez y abre el enlace automáticamente cuando el correo llega a un buzón conectado en un plazo de 10 minutos. Si no, te pedirá que confirmes y vuelvas a exportar. En el móvil, la vista se amplía hasta el campo donde tienes que escribir. Si la página no tiene el aspecto esperado, se muestran los pasos para terminar manualmente. Tu Machine recoge el archivo, lo lee una vez y lo elimina.
-- **1Password**: exporta un archivo CSV desde la aplicación de 1Password en un ordenador y luego selecciona ese archivo. Si `op` de 1Password tiene una sesión iniciada en tu Machine, lo lee desde allí (también con `lpass` de LastPass).
-- **Desde un archivo exportado**: importa un archivo CSV de 1Password, LastPass, Bitwarden o Chrome. Elimínalo cuando termines.
+- **LastPass**, **Bitwarden** o **Google Password Manager**: la página de exportación se abre en el navegador de tu Machine y aparece directamente en el cuadro de diálogo, como ocurre con **Hazlo** en una tarea. Inicia sesión y tu Machine avanzará hasta la exportación. Una línea indica qué te falta hacer, como escribir la contraseña maestra. LastPass envía un enlace por correo para confirmar la exportación: tu Machine la inicia una vez, abre el enlace automáticamente si el correo llega a un buzón conectado en menos de 10 minutos y, si no, te pide que confirmes y vuelvas a exportar. En el móvil, la vista se amplía hasta el campo donde tienes que escribir. Si la página no tiene el aspecto esperado, se muestran los pasos para terminar manualmente. Tu Machine obtiene el archivo, lo lee una vez y lo elimina.
+- **1Password**: exporta un CSV desde la aplicación de 1Password en un ordenador y luego selecciona ese archivo. Si `op` de 1Password tiene una sesión iniciada en tu Machine, lo leerá desde allí (también `lpass` de LastPass).
+- **Desde un archivo exportado**: un CSV de 1Password, LastPass, Bitwarden o Chrome. Elimínalo cuando termines.
 
-Después, marca cuáles quieres conservar. Tu Machine nunca inicia sesión en tu gestor de contraseñas, nunca escribe ni lee tu contraseña maestra y nunca muestra la página a la asistente. Introduce tú la contraseña en la página.
+Después, marca los inicios de sesión que quieras conservar. Tu Machine nunca inicia sesión en tu gestor de contraseñas, nunca escribe ni lee su contraseña maestra y nunca le muestra la página a la asistente: escribe tú misma la contraseña en la página.
 
-Un inicio de sesión guardado solo se usa en su propia dirección web: el mismo sitio, `https` y puerto. No se usa en una dirección parecida ni en otro subdominio.
+Un inicio de sesión guardado solo se usa en su propia dirección web: el mismo sitio, `https` y el mismo puerto. No se usa en una dirección parecida ni en otro subdominio.
 
 ## Revisiones
 
-**Revisiones** muestra cómo lee tu Machine lo que recibe: las revisiones recientes y lo que encontró cada una. Consulta [Sin tareas nuevas](reviews-paused.md).
+**Revisiones** muestra cómo lee tu Machine el contenido que llega: las revisiones recientes y lo que encontró cada una. Consulta [Sin tareas nuevas](reviews-paused.md).
 
-Cada conexión tiene su propio artículo en esta sección, donde se explica qué lee y qué puede enviar.
+Cada conexión tiene su propio artículo en esta sección, con información sobre lo que lee y lo que puede enviar.
