@@ -298,7 +298,7 @@ class Providers(unittest.TestCase):
                      'tools': [{'name': n, 'description': 'd', 'parameters': {'type': 'object', 'properties': {}}} for n in ('mail', 'events')], **start})
         return f'r{self.runs}'
 
-    def run_of(self, route, others=(), images_back=(), **start):
+    def run_of(self, route, others=(), images_back=(), output='fine', **start):
         """All lines of one run; its tool calls get 'fine', and a question for another route the next of `others`."""
         others, said = list(others), []
         run = self.engine_starts(route, routes=bool(others), **start)
@@ -310,7 +310,7 @@ class Providers(unittest.TestCase):
             if line['type'] == 'done':
                 return said
             if line['type'] == 'call':
-                self.tell(type='result', run=run, call=line['call'], output='fine', images=list(images_back))
+                self.tell(type='result', run=run, call=line['call'], output=output, images=list(images_back))
             if line['type'] == 'route':
                 self.tell(type='route', run=run, route=others.pop(0) if others else None)
 
@@ -376,6 +376,9 @@ class Providers(unittest.TestCase):
                     kept = [i for line in said if line['type'] == 'items' for i in line['items'] if i['type'] == 'result']
                     self.assertEqual([(i['output'], i['images']) for i in kept], [('fine', 1)])  # the app's record gets no picture
         first, claude = Responses(), Messages()
+        bare = self.server(claude.answer('', CALLS[:1]), claude.answer(SAID))
+        self.run_of(bare.route(claude, sees=True), images_back=[picture], output='')
+        self.assertEqual([part['type'] for part in bare.asked[1]['messages'][2]['content'][0]['content']], ['image'])  # Claude takes no empty text
         one, two = self.server(first.answer('', CALLS[:1]), (401, {}, 'no')), self.server(claude.answer(SAID))
         said = self.run_of(one.route(first, sees=True), [two.route(claude, sees=False)], images_back=[picture])
         self.assertEqual(said[-1]['status'], 'ok')

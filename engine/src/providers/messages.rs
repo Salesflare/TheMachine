@@ -133,7 +133,7 @@ impl Messages {
                 What::Call { id, name, arguments } => ("assistant", vec![Some(json!({"type": "tool_use", "id": super::id(id), "name": name, "input": super::object(arguments)}))]),
                 What::Result { call, output, images } => {
                     let (text, images) = super::given(output, images, self.route.sees);
-                    let content = if images.is_empty() { json!(text) } else { [json!({"type": "text", "text": text})].into_iter().chain(images.iter().filter_map(|image| shown(image))).collect() };
+                    let content = if images.is_empty() { json!(text) } else { words(&text).into_iter().chain(images.iter().filter_map(|image| shown(image))).collect() };
                     ("user", vec![Some(json!({"type": "tool_result", "tool_use_id": super::id(call), "content": content}))])
                 }
                 What::Thought => ("assistant", vec![item.own(&self.route.of).cloned()]),
