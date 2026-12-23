@@ -80,7 +80,7 @@ function palRows(){const q=pal.q.trim(),ctx=pal.ctx,recent=palRecent(),groups=[]
  if(pal.todos){if(!q){const open=(state.suggestions||[]).filter(s=>!closed(s)).slice(0,5);if(open.length)groups.unshift(['To-dos',open.map(s=>({a:{id:'card:'+s.id,run:()=>chatGo(s.id),entity:true},label:s.title,sub:palCardSub(s)}))])}
   else groups.sort((x,y)=>['To-dos','Done'].includes(y[0])-['To-dos','Done'].includes(x[0]))}
  // A question's answer on top, its messages under it (palAsk)
- const a=pal.ask;if(q&&a&&a.q===q&&(a.state==='done'||(a.mark||a.plan||a.mailboxes)&&a.state!=='none'))groups.unshift(['Answer',[...a.sources.map(m=>({a:{id:'ask:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.from||t('Message'),sub:[m.title?m.from:'',m.at?humanTime(m.at):''].filter(Boolean).join(' · ')})),...(a.memory||[]).map(palMemoryRow)],a],...(a.who?[[a.who.ask,a.who.people.map(p=>({a:{id:'who:'+p.id,who:p,entity:true},label:p.name,sub:t('Set as {}',p.role)}))]]:[]));
+ const a=pal.ask;if(q&&a&&a.q===q&&(a.state==='done'||(a.mark||a.plan||a.mailboxes)&&a.state!=='none'))groups.unshift(['Answer',[...a.sources.map(m=>({a:{id:'ask:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.from||t('Message'),sub:[m.title?m.from:'',m.at?humanTime(m.at):''].filter(Boolean).join(' · ')})),...(a.memory||[]).map(palMemoryRow)],a],...(a.who?[[a.who.ask,a.who.people.map(p=>({a:{id:'who:'+p.id,who:p,entity:true},label:p.name,sub:t('Set as {}',a.who.as)}))]]:[]));
  // Words shaped like a question (a question mark, or a sentence of a few words) and no answer yet: Ask on top, so Enter
  // asks and shows it working; whether it is a question stays the model's call (a 'none' takes the row away)
  else if(palAskable()&&(/[?？¿؟]\s*$/.test(q)||q.split(/\s+/).length>=PAL_SENTENCE)&&!(a?.q===q&&a.state==='none'))groups.unshift(['',[{a:{id:'ask',ask:true,entity:true},label:t('Ask: {}',q)}]]);
@@ -101,7 +101,7 @@ const palAnswer=a=>a.state==='done'?`<p class="pal-answer" id="pal-answer" trans
 function palRender(){const d=$('#palette');if(!d?.open)return;palAskShow();const groups=palRows(),list=d.querySelector('#pal-list'),was=pal.items[pal.sel]?.a.id;pal.items=[];let html='';
  for(const [g,xs,ask] of groups){html+=`${g?`<div class="pal-group" role="presentation">${esc(g)}</div>`:''}${ask?palAnswer(ask):''}`;
   for(const x of xs){const i=pal.items.push(x)-1;const keys=x.a.review?'':x.a.keys;
-   html+=`<div class="pal-item" role="option" id="pal-o-${i}" data-pal="${i}" aria-selected="false"><span class="pal-label">${esc(x.label)}</span>${x.sub?`<small>${esc(x.sub)}</small>`:''}${keys?`<span class="pal-keys" aria-label="${esc(kbText(keys))}">${kbKeys(keys)}</span>`:''}</div>`}}
+   html+=`<div class="pal-item${x.a.who?' pal-who':''}" role="option" id="pal-o-${i}" data-pal="${i}" aria-selected="false"><span class="pal-label">${esc(x.label)}</span>${x.sub?`<small>${esc(x.sub)}</small>`:''}${keys?`<span class="pal-keys" aria-label="${esc(kbText(keys))}">${kbKeys(keys)}</span>`:''}</div>`}}
  if(!pal.items.length&&!groups.some(g=>g[2]))html=`<p class="pal-empty">${pal.q.trim().length>=2&&pal.found===null?'Looking…':'Nothing matches.'}</p>`;
  // an answer that comes in keeps the row the keyboard was on (it never jumps to the answer's messages)
  const kept=pal.keep&&was?pal.items.findIndex(x=>x.a.id===was):-1;pal.keep=false;if(kept>=0)pal.sel=kept;

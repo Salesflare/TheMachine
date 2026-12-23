@@ -141,7 +141,7 @@ def one(case, world, folder, args):
         graded = {'right': False, 'plain': False, 'why': 'not graded'}
     if 'who' in case:  # someone who can't be known: asking is right
         graded['right'] = graded.get('verdict') == 'right' or graded.get('verdict') == 'asks' and case['who'] in ('', 'several')
-    return {'id': case['id'], 'who': case.get('who'), 'ordinary': bool(case.get('ordinary')), 'lang': case['lang'], 'q': case['q'], 'answer': answer, 'outside': outside, 'missing': missing, 'narrowed': narrowed, **graded,
+    return {'id': case['id'], 'who': case.get('who'), 'ordinary': bool(case.get('ordinary')), 'lang': case['lang'], 'q': case['q'], 'answer': answer, 'may': found.get('who'), 'outside': outside, 'missing': missing, 'narrowed': narrowed, **graded,
             'pass': bool(graded.get('right') and graded.get('plain') and not (outside or missing or narrowed)), 'used': used, 'plan': replies[0] if replies else '', 'turns': turns, 'seconds': round(took, 1), 'prompts': prompts}
 
 

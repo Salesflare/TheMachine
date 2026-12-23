@@ -461,8 +461,8 @@ def _maybe_lines(scope, found):
             'Someone who writes of their own (“my doctor”) means the writer\'s, so leave that out altogether: it isn\'t what they ask, and doesn\'t make the writer one.',
             f'When it is plain that one is: answer from that person\'s messages, and start with the word for Probably in the language of the question and their name, like “Probably Ann Lee: ”. Never '
             f'state it as sure. When it is not plain: name no one, tell nothing these people wrote or want, and say in one short sentence that you do not know yet who that is, never that nothing is from or with them. '
-            f'Then, on a line of its own, WHO, the numbers of these people it could really be, the likeliest first (0 when none), | the short question who that is | and the relation alone, both in the language of the question: '
-            f'WHO 2, 1 | Who is your doctor? | Doctor']
+            f'Then, on a line of its own, WHO, the numbers of these people it could really be, the likeliest first (0 when none), | the short question who that is | and the relation alone, written as inside a sentence, both in the language of the question: '
+            f'WHO 2, 1 | Who is your doctor? | doctor']
 
 
 def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=''):

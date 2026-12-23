@@ -50,7 +50,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    if(mode==='looking'){res.end(JSON.stringify({looking:true,more:'aa11'}));return}
    if(mode==='part'){res.end(JSON.stringify({answer:PART,sources:[{id:41,kind:'gmail.message',title:'Pilot timing',from:'Kim Vale',at:MSGS[0].occurred_at}],more:'bb22'}));return}
    if(mode==='who'){res.end(JSON.stringify(roles.length?{answer:'Otto comes on Thursday at 8.',sources:[{id:41,kind:'gmail.message',title:'Leak',from:'Otto Finn',at:MSGS[0].occurred_at}],messages:[]}
-    :{answer:'I don’t know yet who that is.',sources:[],messages:[],who:{ask:'Who is your plumber?',people:[{id:'p7',name:'Otto Finn',role:'Plumber'},{id:'p8',name:'Lee Park',role:'Friend, plumber'}]}}));return}
+    :{answer:'I don’t know yet who that is.',sources:[],messages:[],who:{ask:'Who is your plumber?',as:'plumber',people:[{id:'p7',name:'Otto Finn',role:'plumber'},{id:'p8',name:'Lee Park',role:'Friend, plumber'}]}}));return}
    if(release)await release;
    const q=r.args.query;
    res.end(JSON.stringify(mode==='off'?{off:true}:mode==='error'?{error:true}:/^(what|did|how|wat)\b/i.test(q)?{answer:ANSWER,sources:[
@@ -180,10 +180,11 @@ try{
   {mode='who';await palOpenNow(page,1440);await page.locator('#pal-q').fill('when does my plumber come?');
    await page.locator('.pal-group',{hasText:'Who is your plumber?'}).waitFor();
    assert.ok(!/^(Otto|Lee)/.test(await page.locator('#pal-list [aria-selected="true"]').textContent()),'nobody is preselected');
-   assert.equal(await page.locator('#pal-list .pal-item',{hasText:'Lee Park'}).locator('small').textContent(),'Set as Friend, plumber');
+   assert.equal(await page.locator('#pal-list .pal-item',{hasText:'Lee Park'}).locator('small').textContent(),'Set as plumber');
+   assert.equal(await page.locator('.pal-who .pal-label').first().evaluate(x=>getComputedStyle(x).color),await page.locator('#pal-answer').evaluate(x=>getComputedStyle(x).color),'the names read as clearly as the answer');
    await page.locator('#pal-list .pal-item',{hasText:'Otto Finn'}).click();
    await page.waitForFunction(()=>document.querySelector('#pal-answer')?.textContent==='Otto comes on Thursday at 8.');
-   assert.deepEqual(roles,[{node_id:'p7',role:'Plumber'}]);assert.ok(!(await groups(page)).includes('Who is your plumber?'));await page.keyboard.press('Escape')}
+   assert.deepEqual(roles,[{node_id:'p7',role:'plumber'}]);assert.ok(!(await groups(page)).includes('Who is your plumber?'));await page.keyboard.press('Escape')}
   // Part of it here: that stays as it is while the mailboxes are searched, and after, when they add nothing
   {let go;rest=new Promise(r=>go=r);mode='part';await palOpenNow(page,1440);await page.locator('#pal-q').fill('what did kim say on price');
    await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,PART);await page.locator('.pal-on').waitFor();

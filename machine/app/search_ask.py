@@ -138,7 +138,7 @@ def _with_label(label, role):
     role = role[:60].strip()
     if not label or role.casefold() in label.casefold():
         return label or role
-    return f'{label}, {role[:1].lower()}{role[1:]}' if len(label) + len(role) <= 58 else label
+    return f'{label}, {role}' if len(label) + len(role) <= 58 else label
 
 
 class Until(threading.Event):
@@ -872,8 +872,9 @@ class SearchAskApp:
         about, who, found = found.get('about'), found.get('who'), {k: v for k, v in found.items() if k not in ('about', 'who')}
         maybe = (scope or {}).get('maybe') or ()
         if maybe and who and (may := [maybe[n - 1] for n in who['may'] if n <= len(maybe)]):  # who it may be, to pick from (graph_role keeps it)
-            found['who'] = {'ask': who['ask'] or i18n.t('Who is “{}”?', scope['unknown']), 'people': [
-                {'id': p['id'], 'name': p['name'], 'role': _with_label(p['label'], who['role'] or scope['means'] or scope['unknown'])} for p in may]}
+            role = who['role'] or scope['means'] or scope['unknown']
+            found['who'] = {'as': role, 'ask': who['ask'] or i18n.t('Who is “{}”?', scope['unknown']), 'people': [
+                {'id': p['id'], 'name': p['name'], 'role': _with_label(p['label'], role)} for p in may]}
         searched = not scope or scope.get('unknown') is not None or bool(subject) and not (scope.get('name') or scope.get('node') or scope.get('each') or scope.get('web'))
         if searched and about is None:
             return found if not scope else {**found, 'messages': self.search_ask_rest(found, rows, scope, mine)}
