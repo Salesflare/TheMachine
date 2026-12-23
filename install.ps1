@@ -39,7 +39,7 @@ REPO='https://github.com/Salesflare/TheMachine.git'
 KEY='release@themachine.computer namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPA6jJ4Sqj3+xkMm/uLW+UFfIBo06Mf+ddgzTpUJ45HL'
 # No release before this one is installed, also when the newer ones are kept from this computer. The daily translation
 # job moves it on (scripts/release.py minimum).
-MINIMUM='release-20261223-1044'
+MINIMUM='release-20261223-1824'
 
 stop() {
   echo "$1" >&2
