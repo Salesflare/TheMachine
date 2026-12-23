@@ -139,6 +139,7 @@ class About(Base):
 
     def test_a_project_of_the_background_is_not_the_to_dos(self):
         ids, words = self.meet()
+        self.build()
         with self.store.connect() as db:
             db.execute("INSERT INTO projects(id,name,created_at) VALUES(7,'Rollout',?)", (tg.at(5),))
             db.execute('INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,7,?,?)', (ids[-1], 'owner', tg.at(5)))

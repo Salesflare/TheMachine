@@ -109,7 +109,7 @@ class Keys:
                 group = sorted((i for i in group if not self.shared(i)), key=email_first)
                 for other in group[1:]:  # a lookalike domain with the real one is refused by the join itself (lookalike.apart_people)
                     pairs.add((where[0] != 'message', email_first(group[0]), email_first(other)))
-        for thread, (_, one), (_, other) in sorted(pairs):
+        for thread, (*_, one), (*_, other) in sorted(pairs):
             yield one, other, 'thread' if thread else 'message'
 
     def side(self, members):

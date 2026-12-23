@@ -128,8 +128,8 @@ class Skip(unittest.TestCase):
         self.fixture()
         real = graph._signals
 
-        def signals(db, horizon):
-            found = real(db, horizon)
+        def signals(db, horizon, *rest):
+            found = real(db, horizon, *rest)
             self.add(mail(0, 'Kim Lee <kim@initech.example>', 'sam@acme.com'))  # after the read, before the build's snapshot
             return found
         for first in (True, False):  # the first build ever (its counters made only now) and a later one
