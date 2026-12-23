@@ -34,6 +34,7 @@ class Cut(unittest.TestCase):
         self.assertEqual(answer_size.cut_for(config(('x/a', big), models={'x/a': {}, 'y/c': {}})), 32_000)
         self.assertEqual(answer_size.cut_for(config(('x/a', big), contextTokens=120_000)), 32_000)
         self.assertEqual(answer_size.cut_for(config(main='claude-cli/claude-opus-5-5', fallbacks=['x/a'])), 32_000)
+        self.assertEqual(answer_size.cut_for(config(main='claude-cli/claude-opus-5-5', fallbacks=['claude-cli/claude-haiku-5'])), 64_000)
 
     def test_the_config_is_read_again_when_it_changes_and_a_missing_one_is_the_safe_size(self):
         with tempfile.TemporaryDirectory() as folder:
