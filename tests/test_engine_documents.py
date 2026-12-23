@@ -49,7 +49,7 @@ class Whole(test_own_loop.Base):
     def test_after_a_fold_it_is_out_of_view(self):
         """And one picture alone, however many bytes, is no reason to fold."""
         fake = FakeModel([reads('photo.png')], [calls('events', 2)], [says('A lamp, asked for by Dana.')], [says('Saved.')],
-                         tokens=lambda body: 30_000 if len(body['input']) == 5 and 'tool_choice' not in body else 300)
+                         tokens=lambda body: 30_000 if len(body['input']) == 3 and 'tool_choice' not in body else 300)
         result = self.go(fake)
         self.assertEqual((result.status, result.folds), ('ok', 1))
         after = json.dumps(fake.asked[-1])
