@@ -544,7 +544,7 @@ class StartMessage(unittest.TestCase):
             self.assertEqual(lines.count(part), 1, part)
         for begin in rules.LINES:
             self.assertEqual(sum(line.startswith(begin) for line in lines), 1, begin)
-        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), whole)
+        self.assertEqual(rules.fitting(whole, {'browser', 'exec'}), whole.replace(rules.NOT_HERE[0], ''))  # all but what is told to OpenClaw alone
         less = rules.fitting(whole, {'assistant_signals'})
         self.assertLess(len(less), len(whole) - 5000)
         left_out = [line for line in lines if line and line not in less.split('\n')]
