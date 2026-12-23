@@ -1118,18 +1118,19 @@ class GraphActionsApp:
         if not row:return ''
         accounts,ids=json.loads(row['account_ids'] or '[]'),json.loads(row['event_ids'] or '[]')
         if not accounts or not ids:return ''
-        side,visible=None,None
+        side,gate,visible=None,None,None
         if self.config.get('related_area'):  # never past the to-do's own area, and one gate for both ways of finding (start_check)
             side=self.lookup_side(suggestion_id)
             if not side:return ''
             accounts=[a for a in accounts if a in side[1]] or side[1]
+            gate=lambda db:event_store.start_check(db,self.config,side[2],suggestion_id)
             def visible(db):
-                check=event_store.start_check(db,self.config,side[2])
+                check=gate(db)
                 return lambda r:not check(r)
         found,semantic=self.related(accounts,ids,'',limit,signals_only=True,visible=visible)  # a preparation: never history
         if not semantic:
             if side:accounts=side[1]
-            found=self.related_by_words(accounts,ids,row['title'],limit,side[2] if side else '')  # meaning off, down or slow
+            found=self.related_by_words(accounts,ids,row['title'],limit,gate)  # meaning off, down or slow
         rows={r['id']:r for r in self.meetings_for_todo(self.store.events(accounts,event_ids=[i for i,_ in found]),suggestion_id) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
         # source_line skips the owner's own to-dos (owner.card: the card says "Added by you"); here each one names what it is
         where=lambda r:(source_line([r]) or 'Source: '+source_text(r))[8:]
@@ -1148,19 +1149,19 @@ class GraphActionsApp:
                     +ai_text.untrusted('\n'+'\n'.join(lines)+'\n','messages'))
         return (f'\n\nPossibly related (found {how} in this task\'s accounts; read any that matter with events, its account and event_ids):\n'+'\n'.join(lines)) if lines else ''
 
-    def related_by_words(self, accounts, event_ids, title, limit=8, area=''):
+    def related_by_words(self, accounts, event_ids, title, limit=8, gate=None):
         """[(event_id, None)] for a preparation's "Possibly related" when search by meaning is off, down or slow: keyword
         matches (embeddings.fts_ids, bm25) on the to-do's title and its evidence's titles, in its own accounts, signals
         only, never its evidence, and without bulk mail, mail a program sent or The Machine's own notices (related_noise).
-        area ('work' or 'personal', the to-do's; the accounts are that whole area's): also on the words of its newest
-        message, which holds the questions, by the rarest of them all and newer first, through every gate of a lookup."""
+        gate (db -> event_store.start_check; the accounts are then the to-do's whole area): also on the words of its newest
+        message, which holds the questions, by the rarest of them all and newer first, and only what the gate lets through."""
         skip={int(i) for i in event_ids}
         with self.store.connect() as db:
             newest=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(skip))+') AND deleted=0 '
                               'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES)).fetchall() if skip else []
             titles=[r['title'] for r in newest]
-            if area and newest:
-                check=event_store.start_check(db,self.config,area)
+            if gate and newest:
+                check=gate(db)
                 def fits(i):
                     row=db.execute('SELECT * FROM events WHERE id=?',(i,)).fetchone()
                     return i not in skip and not related_noise(row) and not check(row)

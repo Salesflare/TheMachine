@@ -635,36 +635,53 @@ class Embeddings(unittest.TestCase):
         config['accounts'][1]['exclude'] = [{'text': ['0 guests']}]  # a rule of today counts for what came before it
         self.assertEqual(listed(), {rows[3]})
 
-    def test_the_wider_list_has_one_gate_by_meaning_and_by_words(self):
+    def gated_to_do(self):
+        """A to-do that is the owner's alone, with four messages it may list or not: (its id, their ids, what is listed)."""
         from machine.shared_graph import core as shared_graph
         config = self.app.config
-        config['accounts'] = [{'id': 'work', 'service': 'gmail', 'boundary': 'work:Acme'}]
+        config['accounts'] = [{'id': 'work', 'service': 'gmail', 'boundary': 'work:Acme'}, {'id': 'code', 'service': 'claude_code', 'boundary': 'work:Acme'}]
         config['related_area'] = True
-        self.store.commit_page('work', {}, [event('7', 'Invoice again', 'The September invoice is unpaid, please pay', metadata={'from': 'Kim <kim@kept.example>'}),
-                                            event('8', 'Invoice copy', 'A copy of the unpaid September invoice', metadata={'from': 'Lou <lou@other.example>', 'thread_id': 'mine'})])
-        one, two, ruled, private = (self.ids('work', s) for s in '1278')
+        mail = lambda s, who, thread: event(s, 'Invoice again', 'The unpaid September invoice ' + thread, metadata={'from': f'{who} <{who}@{who}.example>', 'thread_id': thread})  # noqa: E731
+        self.store.commit_page('work', {}, [mail('7', 'kept', 'ruled'), mail('8', 'lou', 'private'), mail('9', 'max', 'sensitive'), mail('10', 'ann', 'personal')])
+        self.store.commit_page('code', {}, [{**event('11', 'Invoice script', 'The unpaid September invoice script', 'code', metadata={'session_id': 's'}), 'kind': 'claude_code.session'}])
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            for thread, verdict, hand in (('private', None, 'private'), ('sensitive', 'sensitive', None), ('personal', 'personal', None)):
+                db.execute("INSERT INTO share_threads(thread,verdict,hand,at) VALUES(?,?,?,'x')", (shared_graph.thread_of('gmail.message', {'thread_id': thread}, 0), verdict, hand))
+            db.execute("INSERT INTO share_rules(key,choice,name,at) VALUES('@kept.example','private','Kept','x')")
         while emb.embed_pending(self.store.connect, SETTINGS):
             pass
-        sid = self.store.suggest('pay', 'Pay the September invoice', 'Unpaid.', [one])['id']
+        sid = self.store.suggest('pay', 'Pay the September invoice', 'Unpaid.', [self.ids('work', '1')])['id']
 
         def listed():
             text = self.app.related_lines(sid)
             return 'found by meaning' in text, set(map(int, re.findall(r'^- (\d+) ', text, re.M)))
-        both = lambda: (listed(), self.by_words(listed))  # noqa: E731
-        for meaning, found in both():
-            self.assertEqual({two, ruled, private} - found, set(), meaning)
-        with self.store.connect() as db:
-            shared_graph.ensure(db)
-            db.execute("INSERT INTO share_threads(thread,hand,at) SELECT ?,'private','x'", (shared_graph.thread_of('gmail.message', {'thread_id': 'mine'}, private),))
-            db.execute("INSERT INTO share_rules(key,choice,name,at) VALUES('@kept.example','private','Kept','x')")
-        (meaning, found), (words, by_words) = both()
-        self.assertEqual((meaning, words), (True, False))
-        for ids in (found, by_words):
-            self.assertIn(two, ids)
-            self.assertFalse({ruled, private} & ids)
-        with self.store.connect() as db:  # a Work message's to-do moved to Personal, and no Personal account: no list, never Work's
+        names = {n: self.ids('code' if n == 'code' else 'work', s) for n, s in (('open', '2'), ('ruled', '7'), ('private', '8'), ('sensitive', '9'), ('personal', '10'), ('code', '11'))}
+
+        def both():
+            out = [listed(), self.by_words(listed)]
+            self.assertEqual([how for how, _ in out], [True, False])  # by meaning, by words
+            return [{n for n, i in names.items() if i in found} for _, found in out]
+        return sid, both
+
+    def test_a_to_do_nobody_else_sees_lists_what_is_kept_from_others_by_meaning_and_by_words(self):
+        sid, both = self.gated_to_do()
+        self.assertEqual(both(), [{'open', 'ruled', 'private', 'sensitive'}] * 2)  # never the other area's thread, nor a coding session of another account
+        with self.store.connect() as db:  # moved to Personal, and no Personal account: no list, never Work's
             db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (sid,))
         self.assertEqual([self.app.related_lines(sid), self.by_words(lambda: self.app.related_lines(sid))], ['', ''])
+
+    def test_a_to_do_given_to_or_by_someone_never_lists_what_is_kept_from_them(self):
+        sid, both = self.gated_to_do()
+        with self.store.connect() as db:
+            from machine.fleet import requests, reviews
+            db.executescript(requests.SCHEMA + reviews.SCHEMA)
+        for given in ("INSERT INTO fleet_requests(id,fleet,kind,card_id,stage,at,updated_at) VALUES('q','f','handoff',?,'waiting','x','x')",
+                      "INSERT INTO fleet_reviews(id,direction,fleet,card_id,scope,sent,stage,history,at,updated_at) VALUES('r','out','f',?,'work','{}','asked','[]','x','x')"):
+            with self.store.connect() as db:
+                db.execute('DELETE FROM fleet_requests')
+                db.execute(given, (sid,))
+            self.assertEqual(both(), [{'open'}] * 2)
 
     def by_words(self, ask):
         """ask() on a Machine without search by meaning."""

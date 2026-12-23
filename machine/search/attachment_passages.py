@@ -603,7 +603,7 @@ def prep_lines(app, suggestion_id):
         wide = app.config.get('related_area')  # then only this area's own mailboxes, and through the gate of related_lines
         rows = {i: r for i, r in rows.items() if areas.get(r['account_id']) == area or (not wide and side == 'personal' and verdict(r) == 'personal')}
         if wide:
-            check = event_store.start_check(db, app.config, side)
+            check = event_store.start_check(db, app.config, side, suggestion_id)
             rows = {i: r for i, r in rows.items() if not check(r)}
         found = allowed(db, app.config, rows, found, side)
     mark = lambda text: ai_text.untrusted(text, 'email')  # noqa: E731

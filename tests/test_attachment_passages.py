@@ -377,9 +377,15 @@ class Readers_of_parts(Base):
         with self.store.connect() as db:
             shared_graph.ensure(db)
             db.execute("INSERT INTO share_rules(key,choice,name,at) VALUES('sam@client.example','private','Sam','x')")
-        self.assertEqual(ap.prep_lines(self.app, card['id']), '')  # someone the owner always keeps private
+        self.assertIn(f'- email {bill} (second)', ap.prep_lines(self.app, card['id']))  # someone always kept private: the owner's own to-do shows it
+        from machine.fleet import requests
+        with self.store.connect() as db:
+            db.executescript(requests.SCHEMA)
+            db.execute("INSERT INTO fleet_requests(id,fleet,kind,card_id,stage,at,updated_at) VALUES('q','f','handoff',?,'waiting','x','x')", (card['id'],))
+        self.assertEqual(ap.prep_lines(self.app, card['id']), '')  # one given to someone doesn't
         with self.store.connect() as db:
             db.execute('DELETE FROM share_rules')
+            db.execute('DELETE FROM fleet_requests')
         self.judge('s1', 'personal')
         self.assertEqual(ap.prep_lines(self.app, card['id']), '')
         with self.store.connect() as db:

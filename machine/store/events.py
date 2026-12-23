@@ -65,7 +65,7 @@ def once_without(db, event_ids, label):
                                      (*ids, json.dumps(label)))}
 
 
-def message_check(db, config, area=None, *, owner=None, few=False):
+def message_check(db, config, area=None, *, owner=None, few=False, own=None):
     """Today's rules for a stored message, as a check: row (or a reading merged over it) -> why its words may not be
     shown, or None. An account that left this Machine, an exclusion rule of today (machine/sources/exclusions.py),
     someone deleted permanently (graph.from_forgotten), a thread kept private or judged sensitive or on an Only you
@@ -81,7 +81,7 @@ def message_check(db, config, area=None, *, owner=None, few=False):
             gone, owner = graph.forgotten(db), owner if owner is not None else graph.Owner(config, db)
     except sqlite3.Error:
         broken = True
-    is_held = knowledge.held_check(db, area, few)  # loads the private threads and Only you messages once for every row
+    is_held = knowledge.held_check(db, area, few, own)  # loads the private threads and Only you messages once for every row
     failed = []
 
     def check(row):
@@ -93,7 +93,7 @@ def message_check(db, config, area=None, *, owner=None, few=False):
         if broken or (gone and graph.from_forgotten(row['kind'], meta, owner, gone)):
             return 'It is from someone deleted permanently.'
         try:
-            private = failed or is_held({'id': row['id'], 'kind': row['kind'], 'metadata': meta})
+            private = failed or is_held({'id': row['id'], 'kind': row['kind'], 'account_id': row['account_id'], 'metadata': meta})
         except (sqlite3.Error, ValueError):
             failed.append(True)  # a load that cannot run hides, and is not tried again for each row
             private = True
@@ -103,10 +103,16 @@ def message_check(db, config, area=None, *, owner=None, few=False):
     return check
 
 
-def start_check(db, config, area):
+def start_check(db, config, area, suggestion_id):
     """message_check for the few messages (and files on them) a to-do's start may list by itself (related_area), however
-    they were found: also none with someone the owner always keeps private."""
+    they were found. A to-do of the owner alone lists what is kept from others too, as they can read it anyway. One a
+    teammate or the family gave, got or reviews (decisions.with_fleet) lists nothing kept private, sensitive or Only you,
+    and nothing with someone the owner always keeps private. Never the other area's, either way."""
     from machine.shared_graph import private as shared_graph_private  # noqa: PLC0415
+    from machine.store import decisions  # noqa: PLC0415
+    if not decisions.with_fleet(db, suggestion_id):
+        row = db.execute('SELECT account_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        return message_check(db, config, area, few=True, own=set(json.loads(row['account_ids'] or '[]')) if row else set())
     check, kept = message_check(db, config, area, few=True), shared_graph_private.kept_by_hand(db)
     return lambda row: check(row) or ('Someone on it is kept private.' if kept(row) else None)
 

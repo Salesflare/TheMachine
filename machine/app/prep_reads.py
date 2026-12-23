@@ -32,7 +32,7 @@ from machine.mail_senders import recipients, to_people
 from machine.app import message_reads
 from machine.sources import browser_history
 from machine.store import browsing_refs
-from machine.store.decisions import owner_area_open
+from machine.store.decisions import owner_area_open, with_fleet
 from machine.store.review import local_when
 from machine.text import clamp, encoded
 from timeutil import now
@@ -295,19 +295,6 @@ def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES,
             + ai_access.untrusted(encoded(result), 'messages')), result['events']
 
 
-def browsing_shared(db, sid):
-    """A shared to-do, coming in or going out. Fleet tables may not exist on a Machine that has never been paired."""
-    checks = (
-        ('fleet_out', 'SELECT 1 FROM fleet_out WHERE context IN (?, ?) LIMIT 1', ('handoff:' + sid, 'review:' + sid)),
-        ('fleet_requests', 'SELECT 1 FROM fleet_requests WHERE card_id=? LIMIT 1', (sid,)),
-        ('fleet_reviews', 'SELECT 1 FROM fleet_reviews WHERE card_id=? LIMIT 1', (sid,)),
-        ('handoff_mails', 'SELECT 1 FROM handoff_mails WHERE card_id=? AND state!=? LIMIT 1', (sid, 'drafted')),
-    )
-    tables = {r[0] for r in db.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('fleet_out','fleet_requests','fleet_reviews','handoff_mails')")}
-    return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
-
-
 def browsing_block(app, job):
     """Private context at the start of a preparation. No browsing IDs leave this function or become evidence."""
     if not browser_history.prepare_on(app.config) or str(job.get('decision_id') or '').startswith(('ai-', 'chat-')):
@@ -324,7 +311,7 @@ def browsing_block(app, job):
         if not row or todo_areas.machine_own(row['account_ids'], accounts, row['area']) or owner_area_open(db, sid):
             return ''
         area = todo_areas.current(row['account_ids'], accounts, row['area'])
-        if not area or todo_areas.area_of_account(account) != area or browsing_shared(db, str(sid)):
+        if not area or todo_areas.area_of_account(account) != area or with_fleet(db, sid):
             return ''
         people, _ = graph.card_people(db, source_ids(db, dict(row))[:SOURCES], card=dict(row))
         org = todo_org.card_org_view(db, row['org']) or {}
