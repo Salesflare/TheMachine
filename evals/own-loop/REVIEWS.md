@@ -383,6 +383,9 @@ One-shot reviews, which most reviews are, were compared only on mailboxes that h
 - **Items their writers were less sure of,** counted like the others: outcome t07 I4, t10 I1, t19 I9, t20 I4, t23 I3, t24 I1, t26 I4, t27 I1, t27 I2, t28 I5, t31 I6, t32 I3; the promise t01 I1, t02 I2, t03 I5,
   t03 I10, t04 I6, t04 I9, t06 I1, t08 I1, t09 I1, t10 I7, t11 I3, t12 I1, t12 I4, t16 I5, t16 I9, t17 I6, t19 I8, t20 I5, t21 I10, t25 I10, t26 I5, t27 I5, t29 I2, t29 I5, t32 I1.
 - **Money:** a stop at 6 dollars at list price, judging included. When it runs short, repeats go and mailboxes stay.
+- **Changed after the first 109 reviews (2026-12-23), before anybody saw an answer:** all of them turned out to be reviews with lookups. With a Graph the app asks who somebody on an open to-do is, or shows a mail that
+  may have slipped, and only a review with lookups can answer that. So they are the part with lookups, on all 32 mailboxes, brought to two repeats a side (128). The one-shot part follows on the same mailboxes and
+  Graph, with those questions asked before by an earlier review, as on a Machine that has run for a while; each is asked once a month. The marks, sides and total stop stay.
 - No early look: until the last review of a kind only counts of finished ones. A review broken by the server or a 429 is done again on both sides, a bad answer never. Nothing is tuned on them afterwards.
 
 ## Reviews on an installed Machine, fixed on 2026-12-23 before the first run there
