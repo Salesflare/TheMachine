@@ -82,6 +82,15 @@ class ToldToSave(test_engine_slack_wait.SlackWait):
         self.steps(app, lambda: self.ran(app) and self.ran(app)[0] != (None,))
         self.assertEqual(self.told(), [0])
 
+    def test_closed_while_its_start_is_written_down_it_stays_closed(self):
+        app = self.todo(self.saves)
+        with app.store.connect() as db:  # the owner's click lands between the app's look and its write
+            db.execute("CREATE TRIGGER click AFTER UPDATE OF status ON preparation_runs WHEN new.status='running' "
+                       "BEGIN UPDATE preparations SET status='cancelled' WHERE job_id=new.job_id; END")
+        with mock.patch.object(app, 'preparation_gateway', return_value={'status': 'admitted'}):
+            app.preparation_step(app.preparation_gateway)
+        self.assertEqual(self.now(app)[0], 'cancelled')
+
     def test_not_when_there_is_no_step_left(self):
         short = dataclasses.replace(kinds.KINDS['preparation'], rounds=1)
         with mock.patch.dict(kinds.KINDS, preparation=short):
