@@ -92,6 +92,7 @@ def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=Fal
     """The ids of the first `limit` messages of these kinds, newest first or oldest first, by time alone (after: from
     then on, before: until then). The same walk, from either end. A kind these accounts hardly have or don't have: past
     LOOKED messages (more on a large store) one query sorts all of that kind, which reads every message of the accounts."""
+    after, before = after or None, before or None
     asked = {'after': after, 'before': before, 'limit': limit, 'kinds': json.dumps(list(kinds)), 'accounts': json.dumps(list(accounts))}
     walks = [db.execute(WALK_OLDEST if oldest else WALK_NEWEST, {'account': a, 'after': after, 'before': before}) for a in dict.fromkeys(accounts)]
     walk = heapq.merge(*(map(tuple, w) for w in walks), reverse=not oldest)
