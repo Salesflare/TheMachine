@@ -36,7 +36,7 @@ def ranked(rows, db, current, lift=None):
     tz = local_tz()
     stamp = current.isoformat()
     for row in rows:
-        row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0)[1]
+        row['weight'] = graph.card_people(db, json.loads(row['event_ids'] or '[]'), limit=0, card=row)[1]
     reopened = priority.reopened(db, rows)
     for row in rows:
         row['reopened_at'] = reopened.get(row['id'])
@@ -52,7 +52,7 @@ def ranked(rows, db, current, lift=None):
 
 def candidates(db, current, lift=None):
     """One ordinary to-do per slot. Ready and preparing to-dos still occupy their ranks."""
-    rows = [dict(r) for r in db.execute(f"""SELECT s.id,s.status,s.event_ids,s.created_at,s.importance,s.shape,s.urgent,s.due,s.due_at,
+    rows = [dict(r) for r in db.execute(f"""SELECT s.id,s.title,s.body,s.awaiting,s.status,s.event_ids,s.created_at,s.importance,s.shape,s.urgent,s.due,s.due_at,
         s.expires_at,s.outcome,s.handled_hint,s.dedupe_key
         FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)}
         AND s.event_ids NOT IN ('[]','') AND s.owner_step=0 AND s.handled_hint IS NULL

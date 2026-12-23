@@ -65,6 +65,7 @@ from machine.people import person_summary
 from machine import services as service_registry, stamps, todo_states
 from machine.graph_lookups import not_resources, resources, slack_names, SOURCE_NAMES  # noqa: F401 (handed out as graph.<name> too)
 from machine.kinds import BROWSING, KINDS, of
+from machine.sources import phone_chats
 from machine.store import browsing_refs
 from machine.owner_error import OwnerError
 from machine.people_names import (  # noqa: F401 (handed out as graph.<name> too)
@@ -159,7 +160,7 @@ BULK_LABELS = {'CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_FORUMS', 'CAT
 WEIGHTS = {'owner': 0.6, 'them': 0.3, 'met': 0.5}
 UNDATED = frozenset({'owner.card'})  # a record the owner made about someone: when it was made is no contact with them
 # A person's identifiers, one per channel (touches) plus someone added by hand (manual_nodes): the ids Merge takes.
-PERSON_ID = re.compile(r'(?:email|wa|tg|sig|slack|li|x|gh|manual):\S+')
+PERSON_ID = re.compile(r'(?:email|wa|tg|sig|slack|li|x|gh|app|manual):\S+')
 DECISION_WEIGHT = {'accept': 1.0, 'send': 1.0, 'complete': 1.0, 'other': 0.5, 'reject': -0.5}
 DOC_KINDS, NOTION_KINDS, LINEAR_KINDS, TASK_APPS = tuple(k for k in of(service='docs') if not KINDS[k]['notes']), of(service='notion'), of(service='linear'), service_registry.of(flag='both')  # DOC_KINDS: a doc's messages, not its own text (docs.page)
 OPEN_CARD = todo_states.OPEN
@@ -426,6 +427,8 @@ def _touches(kind, m, owner, wrote_to):
         return [('wa:' + chat.split('@')[0], m.get('chat_name'), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
     if kind == 'android.call':  # the phone's call log: the person by their number (machine/sources/phone_calls.py)
         return __import__('machine.sources.phone_calls', fromlist=['touches']).touches(m, WEIGHTS)
+    if kind == phone_chats.KIND:  # a chat only the phone's notifications show, by the full name on it
+        return phone_chats.touches(m, WEIGHTS)
     if kind == 'telegram.message':
         # A private chat's ID is the other person's Telegram user ID; in a group, the sender's. Never the owner.
         chat, mine = str(m.get('chat_id') or ''), m.get('from_me') is True
@@ -724,7 +727,8 @@ class Union:
         if a == b or self.kept_apart(a, b) or why != 'owner' and self.refuse and self.refuse(self.members[a], self.members[b]):
             return False
         # An email address names the node when there is one: stable and recognizable.
-        if b.startswith('email:') and not a.startswith('email:'):
+        # A chat known only by a name (app:) never does while there is another.
+        if b.startswith('email:') and not a.startswith('email:') or a.startswith('app:') and not b.startswith('app:'):
             a, b = b, a
         self.parent[b] = a
         self.members[a] |= self.members.pop(b)
@@ -828,17 +832,28 @@ def link_people(db, event_id, person_ids, at):
         db.execute('UPDATE graph_edits SET n=n+1 WHERE id=1')
 
 
-def _signals(db, horizon):
+def _signals(db, horizon, config=None):
     # Signals only: history comes in apart (machine/store/graph_history.py), for people and organizations only
     from machine.graph.reading import Reader
     raw, reader, signals = db.cursor(), Reader(db), []
+    apps, chats = phone_chats.apps(config), []  # the chats only the phone's notifications show
     raw.row_factory = None  # as stored, a row at a time: the reader opens it and keeps what a build reads
-    for event_id, account_id, kind, at, text in raw.execute(
-            "SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND history=0 AND occurred_at>=? "
+    for event_id, account_id, kind, at, text, title, body in raw.execute(
+            f"SELECT id,account_id,kind,occurred_at,metadata,{','.join(f"CASE WHEN kind='{phone_chats.KIND}' THEN {c} END" for c in ('title', 'body'))} FROM events WHERE deleted=0 AND history=0 AND occurred_at>=? "
             f"AND kind NOT IN ({','.join('?' * len(BROWSING))}) ORDER BY occurred_at,id", (horizon, *BROWSING)):  # never browsing
         if (m := reader.opened(text)) is not None:
+            if title and m.get('package_name') in apps:
+                m = phone_chats.read(kind, m, *reader.text(title, body))
+                chats += [m[phone_chats.KEY]] if phone_chats.KEY in m else []
             signals.append((event_id, reader.same(account_id, account_id), reader.same(kind, kind), parse_time(at), reader.small(kind, m)))
+    phone_chats.settle(chats, lambda names: _known_names(db, names))
     return signals
+
+
+def _known_names(db, names):
+    """Which of these names a person of the Graph has, not counting those only the phone's notifications show."""
+    return [r[0] for r in db.execute("SELECT DISTINCT n.name FROM json_each(?) w JOIN graph_nodes n ON n.name=w.value COLLATE NOCASE "
+                                     "WHERE n.kind='person' AND n.id NOT LIKE 'app:%'", (json.dumps(names),))]
 
 
 def _drop_unusable_profiles(db):
@@ -885,7 +900,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
     tz = owner_tz(config)
     horizon = (current - dt.timedelta(days=HORIZON_DAYS)).isoformat()
     signals_at, fence = setup.before_signals(db, locked)  # the mark never counts, nor the publish misses, what came meanwhile
-    signals = None if gathered else _signals(db, horizon)  # one statement: its own snapshot, no lock
+    signals = None if gathered else _signals(db, horizon, config)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
     # projects and unnamed work stay from signals
     owner, ours = setup.prepare(db, config, signals, team, now, locked, fence, still, gathered and gathered.evidence(db, config))  # writes only what changed (machine/graph/setup.py)
@@ -1125,11 +1140,16 @@ def spread(db, seeds, limit=12, hops=2):
     return [{**node_view(rows[n]), 'activation': round(v, 3)} for v, n in ranked if n in rows]
 
 
-def for_events(db, event_ids):
-    """The people and projects on these signals, strongest first."""
+def for_events(db, event_ids, card=None):
+    """The people and projects on these signals, strongest first. card: the to-do (its title, body and awaiting) they are
+    read for: without who and what is only background to it (card_lead.about)."""
     ids = [int(i) for i in event_ids]
     if not ids:
         return []
+    if card:
+        people, events = _card_lead().apart(db, ids, card)
+        kept = [i for i in ids if i not in events]
+        return [r for r in for_events(db, kept) if r['id'] not in people]
     marks = ','.join('?' for _ in ids)
     return db.execute(f'SELECT DISTINCT n.* FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id WHERE g.event_id IN ({marks}) ORDER BY n.kind DESC,n.strength DESC', ids).fetchall()
 
@@ -1140,12 +1160,26 @@ def short_date(value):
     return locale_prefs.day_text(timeutil.local_day(value))  # a stored UTC time on the owner's own day
 
 
-def context_lines(db, event_ids, limit_chars=1500, skip_card=None, sides=None, skip_facts=(), account_sides=None):
+def not_theirs(db, ids, nodes):
+    """Of these to-dos, the ids of the ones these people are only background to (card_lead.about)."""
+    if not ids:
+        return set()
+    cards = db.execute('SELECT id,title,body,awaiting,event_ids FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()
+    return _card_lead().not_theirs(db, [dict(c) for c in cards], nodes)
+
+
+def _card_lead():
+    from machine.graph import card_lead  # it imports this module
+    return card_lead
+
+
+def context_lines(db, event_ids, limit_chars=1500, skip_card=None, sides=None, skip_facts=(), account_sides=None, card=None):
     """A few lines for a preparation: who these people are to the owner, and the projects around them. sides: the
     to-do's areas (work, personal), for the lines of a person's summary it may use (person_summary.prep_lines) and
-    what is open with them (open_in_sides; account_sides: account id -> side)."""
+    what is open with them (open_in_sides; account_sides: account id -> side). card: the to-do's words: only who and what
+    it is about (for_events; background_line names the others)."""
     lines = []
-    for row in for_events(db, event_ids)[:8]:
+    for row in for_events(db, event_ids, card)[:8]:
         view = node_view(row)
         if row['kind'] == 'person':
             projects = [n for n in neighbours(db, row['id'], 12) if n['kind'] == 'project'][:3]
@@ -1561,6 +1595,8 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
             for r in db.execute(f"SELECT DISTINCT s.id,s.title,s.status,s.created_at,s.due FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.ref IN ({marks}) "
                                 f"AND s.status IN ({','.join('?' * len(TIMELINE_CARDS))})", (*chunk, *TIMELINE_CARDS)):
                 cards[r['id']] = r
+            for one in not_theirs(db, list(cards), people) if kind in ('person', 'org') else ():
+                cards.pop(one)  # on it only as background (card_lead.about)
             promised += db.execute(f"SELECT id,direction,who,what,due,status,created_at FROM promises WHERE event_id IN ({marks})", chunk).fetchall()
         if kind == 'org':  # a card the owner made about this organization (New card, Who)
             for r in db.execute("SELECT metadata FROM events WHERE kind='owner.card' AND deleted=0"):
@@ -1870,7 +1906,10 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
         out['cards'] = [dict(r) for r in db.execute(
             f"SELECT s.id,s.title,s.status,s.due FROM suggestions s WHERE s.status IN ({marks}) AND s.id IS NOT ? AND (EXISTS ({on_node.format('s.event_ids')}) "
             "OR (? IS NOT NULL AND s.project=? COLLATE NOCASE)) ORDER BY coalesce(s.due,s.created_at) LIMIT ?",
-            (*OPEN_CARD, skip_card, node_id, project and project['name'], project and project['name'], limit))]
+            (*OPEN_CARD, skip_card, node_id, project and project['name'], project and project['name'], limit if project else limit * 3))]
+        if row and row['kind'] == 'person' and out['cards']:
+            away = not_theirs(db, [c['id'] for c in out['cards']], [node_id])  # on it only as background
+            out['cards'] = [c for c in out['cards'] if c['id'] not in away][:limit]
         if row and row['kind'] == 'org':  # a card the owner made about this organization (New card, Who)
             mine = [m.get('card_id') for m in (json.loads(r['metadata'] or '{}') for r in db.execute("SELECT metadata FROM events WHERE kind='owner.card' AND deleted=0"))
                     if any(isinstance(a, dict) and a.get('id') == node_id for a in m.get('about') or ())]
@@ -1937,21 +1976,46 @@ def open_line(items, skip=(), who=None):
     return '; '.join(bits)
 
 
-def card_people(db, event_ids, limit=3, first=None, unlinked=False):
+def background_line(db, event_ids, card):
+    """One line for a preparation on who only comes with a source that gives the time or the setting (card_lead.about):
+    so the call it mentions makes sense, and nobody takes them for who the to-do is about. '' with nobody."""
+    apart = _card_lead().apart(db, event_ids, card)[0]
+    names = [r['name'] for r in db.execute('SELECT name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?)) ORDER BY strength DESC LIMIT 4', (json.dumps(sorted(apart)),))]
+    return f"Only background, on a source that is not what this is about (never who it is for): {', '.join(names)}" if names else ''
+
+
+def card_people(db, event_ids, limit=3, first=None, unlinked=False, card=None, rows=None):
     """Who a card is directly about, with their role, who asked first (card_lead.ordered: first, unlinked); and a
-    weight to rank cards by: how close they are, more when their organization pays the owner (Stripe)."""
+    weight to rank cards by: how close they are, more when their organization pays the owner (Stripe). card: the to-do's
+    title, body and awaiting: only who it is about (card_lead.about), and with unlinked, a chat the Graph has nobody for
+    by its name alone ({'name'}, no id). rows: card_lead.evidence of its events, when the caller read them."""
     ids = [int(i) for i in event_ids or ()]
     if not ids:
         return [], 0.0
-    found = db.execute(f"SELECT n.id,n.name,n.strength,n.info,o.id org_id,o.name org_name,o.info org_info,g.event_id FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
-                       f"LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') WHERE g.direct=1 AND n.kind='person' AND g.event_id IN ({','.join('?' * len(ids))}) "
+    found = db.execute(f"SELECT n.id,n.name,n.strength,n.info,o.id org_id,o.name org_name,o.info org_info,g.event_id,g.direct FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
+                       f"LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') WHERE {'' if card else 'g.direct=1 AND '}n.kind='person' AND g.event_id IN ({','.join('?' * len(ids))}) "
                        "ORDER BY n.strength DESC", ids).fetchall()
-    rows = __import__('machine.graph.card_lead', fromlist=['ordered']).ordered(db, ids, found, first, unlinked)
+    lead, chat = _card_lead(), None
+    if card:
+        rows = lead.evidence(db, ids[:lead.EVIDENCE]) if rows is None else rows
+        apart, _, main = lead.about(db, ids, found, card, rows)
+        title = lead.words(card)[0]  # on copy only: when the title names them in full
+        found = [r for r in found if r['id'] not in apart and (r['direct'] or lead.in_full(r['name'], title))]
+        if main is not None:
+            ids, first = [main, *(i for i in ids if i != main)], rows[main]
+            known = any(r['event_id'] == main for r in found) or lead.card_lead(db, main, first)
+            chat = None if known or not unlinked else lead.chat_name(first)
+        else:
+            first = {}  # nobody's: no sender leads
+    rows = lead.ordered(db, ids, found, first, unlinked)
+    rows = lead.titled_first(rows, card) if card else rows
     people = [{'id': r['id'], 'name': (EMAIL_ONLY.fullmatch(r['name'] or '') and address_shown('email:' + r['name'].lower())) or handle_shown(r['name']), 'role': json.loads(r['info']).get('role'),
                **({'lookalike': like, **({'name': like['sender']} if like.get('sender') else {})} if (like := json.loads(r['info']).get('lookalike')) else {}), 'paying': bool(r['org_info'] and json.loads(r['org_info']).get('paying')),
                **({'photo': photo} if (photo := enrichment.node_picture(r['info'], 'photo')) else {}),
                **({'org': {'id': r['org_id'], 'name': r['org_name'], **({'logo': logo} if (logo := enrichment.node_picture(r['org_info'], 'logo')) else {})}}
                   if r['org_id'] and r['org_name'] else {})} for r in rows]
+    if chat:
+        people.insert(0, {'name': chat})
     # Also of those the chip leaves out (a meeting of the owner's own team: card_lead.ordered), so it ranks as before
     weight = max((r['strength'] + (2 if r['org_info'] and json.loads(r['org_info']).get('paying') else 0) for r in [*rows, *found]), default=0.0)
     return people[:limit], round(weight, 3)
@@ -3750,12 +3814,12 @@ def delete_person(db, node_id, config, now):
     # Messages they sent, or only between them and the owner.
     dropped, origins = [], {}
     if _table(db, 'events'):
-        for e in db.execute('SELECT id,kind,metadata,account_id FROM events').fetchall():
+        for e in db.execute('SELECT id,kind,metadata,account_id,title,CASE WHEN kind=? THEN body END body FROM events', (phone_chats.KIND,)).fetchall():
             try:
                 m = json.loads(e['metadata'])
             except (TypeError, ValueError):
                 continue
-            if isinstance(m, dict) and from_forgotten(e['kind'], m, owner, gone):
+            if isinstance(m, dict) and from_forgotten(e['kind'], phone_chats.read(e['kind'], m, e['title'], e['body']), owner, gone):
                 dropped.append(e['id'])
                 origins[e['id']] = e['account_id']
     found = experience.messages(db, dropped)  # what ties kept run detail to their messages, read before they go
@@ -3860,10 +3924,12 @@ def _has_column(db, table, column):
     return column in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
 
 
-def card_project_guess(db, event_ids):
+def card_project_guess(db, event_ids, card=None):
     """The single open project a to-do's signals are on: its thread's messages first, then the people it is directly
-    about. None when there is none, or more than one."""
+    about. None when there is none, or more than one. card: its words, so background says nothing (card_lead.about)."""
     ids = [int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()]
+    away, background = _card_lead().apart(db, ids, card)
+    ids = [i for i in ids if i not in background]
     if not ids:
         return None
     marks = ','.join('?' for _ in ids)
@@ -3874,7 +3940,7 @@ def card_project_guess(db, event_ids):
         return next(iter(on_thread)) if len(on_thread) == 1 else None
     marks = ','.join('?' for _ in ids)
     people = [r[0] for r in db.execute(f"SELECT DISTINCT g.node_id FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id "
-                                       f"WHERE g.direct=1 AND n.kind='person' AND g.event_id IN ({marks})", ids)][:10]
+                                       f"WHERE g.direct=1 AND n.kind='person' AND g.event_id IN ({marks})", ids) if r[0] not in away][:10]
     if not people:
         return None
     marks = ','.join('?' for _ in people)
@@ -3901,9 +3967,9 @@ def link_cards(db, ids=None, limit=100, days=30):
         where += " AND created_at>=?"
         args.append((timeutil.clock() - dt.timedelta(days=days)).isoformat())
     linked = 0
-    for r in db.execute(f'SELECT id,event_ids FROM suggestions WHERE {where} ORDER BY created_at DESC LIMIT ?', (*args, limit)).fetchall():
+    for r in db.execute(f'SELECT id,event_ids,title,body,awaiting FROM suggestions WHERE {where} ORDER BY created_at DESC LIMIT ?', (*args, limit)).fetchall():
         try:
-            name = card_project_guess(db, json.loads(r['event_ids'] or '[]'))
+            name = card_project_guess(db, json.loads(r['event_ids'] or '[]'), dict(r))
         except (ValueError, TypeError):
             continue
         if name:

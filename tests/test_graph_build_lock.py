@@ -160,8 +160,8 @@ class Lock(unittest.TestCase):
         import work_removal
         real, reads = graph._signals, []
 
-        def signals(db, horizon):
-            found = real(db, horizon)
+        def signals(db, horizon, *rest):
+            found = real(db, horizon, *rest)
             reads.append(len(found))
             if len(reads) == 1:  # before the build's snapshot opens: it must read them again
                 with patch.object(graph, 'build'):
@@ -181,8 +181,8 @@ class Lock(unittest.TestCase):
         real, reads, refreshed = graph._signals, [], []
         real_refresh = own_addresses.refresh
 
-        def signals(db, horizon):
-            found = real(db, horizon)
+        def signals(db, horizon, *rest):
+            found = real(db, horizon, *rest)
             reads.append(1)
             if len(reads) == 1:  # a message excluded right after the build read it
                 with self.store.connect() as other:
@@ -291,8 +291,8 @@ class Lock(unittest.TestCase):
                                ('email:' + alias, NOW.isoformat()))  # made before New person checked for the owner's own
                 read = []
 
-                def signals(db, horizon):
-                    got = real(db, horizon)
+                def signals(db, horizon, *rest):
+                    got = real(db, horizon, *rest)
                     if not read:  # the alias goes right after the first try read the signals
                         self.save_config(path, tg.CONFIG)
                     read.append(1)
@@ -357,8 +357,8 @@ class Lock(unittest.TestCase):
                     own_addresses.ensure(db)
                 real, reads = graph._signals, []
 
-                def signals(db, horizon):
-                    found = real(db, horizon)
+                def signals(db, horizon, *rest):
+                    found = real(db, horizon, *rest)
                     reads.append(1)
                     if len(reads) == 1:  # Not mine, or a company domain, in Settings right after the build read the signals
                         with sqlite3.connect(self.path) as other:

@@ -60,7 +60,7 @@ for step in range(steps + 1):
         if rnd.random() < 0.3 and '--projects' in sys.argv:
             label()
             what += ', on projects'
-    fresh = g.scratch(store, folder / 'scratch')
+    fresh = g.scratch(store, folder / 'scratch', emptied=kind != 'm')
     try:
         kept()
         g.build(fresh)

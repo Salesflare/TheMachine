@@ -79,7 +79,7 @@ class Rows:
         name, address = person(p)
         shown, mine = rnd.choice((name, name, name.split()[0], None)), rnd.random() < 0.4
         mailed, company = f'{name} <{address}>', address.rsplit('@', 1)[1]
-        what = rnd.randrange(20)
+        what = rnd.randrange(22)
         if what == 0:
             return self.said('whatsapp.message', at, 'phone', chat_id=f'32470{p:06}@s.whatsapp.net', chat_name=shown, from_me=mine)
         if what == 1:
@@ -118,6 +118,11 @@ class Rows:
             return self.mail(at, f'Sam <{OWNER}>', mailed, cc=fmt(p % 7), labels=('SENT',), thread=f'm{p % 20}')
         if what == 17:
             return self.mail(at, f'Sam <{OWNER}>', f'deals{p % 6}@shop{p % 6}.example', labels=('SENT',))
+        if what in (18, 19):  # a chat only the phone's notifications show: a person's, a group's, or a line that may be either
+            title, body = rnd.choice(((name, 'Hello'), (name, f'{name}: hello'), (f'Lunch {p % 3}: {name}', 'Hello'), (f'Lunch {p % 3}', f'{name}: hi'),
+                                      (name, f'{person(p + 1)[0]}: can we meet?'), (name, 'Quick question: can we meet?')))
+            row = self.said('android.notification', at, 'phone', package_name=rnd.choice(('com.facebook.orca', 'com.google.android.apps.messaging')), category='msg')
+            return {**row, 'title': title, 'body': body}
         return self.mail(at, mailed, OWNER, cc=fmt(rnd.randrange(12)) if rnd.random() < 0.3 else '', thread=f'm{p % 20}',
                          msgid=f'<both{rnd.randrange(40)}@x>' if rnd.random() < 0.1 else None)
 
@@ -207,9 +212,10 @@ def outputs(store):
     return out
 
 
-def scratch(store, folder):
+def scratch(store, folder, emptied=True):
     """A copy of the store as it is now, its outputs emptied: built at NOW, the Graph from scratch of the same rows.
-    Taken before the store's own build, so that build's writes never reach it."""
+    Taken before the store's own build, so that build's writes never reach it. emptied=False: with the last Graph still
+    there, for data where a build asks it who it knows (machine/sources/phone_chats.py)."""
     import machine.main as machine_main
     with store.connect() as db:
         db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
@@ -218,7 +224,7 @@ def scratch(store, folder):
     shutil.copytree(store.path.parent, copy)
     fresh = machine_main.Store(copy / store.path.name)
     with fresh.connect() as db:
-        for table in OUTPUTS:
+        for table in OUTPUTS if emptied else ():
             if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
                 db.execute(f'DELETE FROM {table}')
     return fresh

@@ -2,7 +2,7 @@
 contact added up in whole numbers, so a message that changes is taken off and put back exactly.
 
 graph_who     a person's or name's number, a keyed mark to find it by, and its text, sealed: the only place with text
-graph_message a message the Graph counts: when, its conversation and its Message-ID as marks
+graph_message a message the Graph counts: when, its conversation, its Message-ID and its phone chat as marks
 graph_on      who is on it: weight in whole units, role and what else that message says of them (the bits below)
 graph_days    per person and day, graph_names per person and name, graph_accounts per person and account, graph_talks
               per person and conversation, graph_pairs per two people and day: graph_on added up
@@ -28,6 +28,7 @@ from machine.graph.units import PAIR_UNIT, units
 from machine.kinds import BROWSING
 from machine import own_addresses
 from machine.mail_senders import list_unsubscribes
+from machine.sources import phone_chats
 from machine.store import graph_history
 
 VERSION = 1  # another reading of messages: the lists are made again
@@ -39,6 +40,7 @@ COUNTS, ONCE, FIRST, LIVE, COMING, DATED = 1, 2, 4, 8, 16, 32
 WRITTEN, LISTED, LIST_ID, HEADLINE, CALL = 64, 128, 256, 512, 1024
 SENDER, WROTE, CHECKED, HIDDEN, GATE, CRM = 2048, 4096, 8192, 16384, 32768, 65536
 MAIL, MEETING, ALONE, WORK_LIKE = 1 << 17, 1 << 18, 1 << 19, 1 << 20  # the message's kind: ALONE a meeting in no series
+ASKS = 1 << 21  # a phone chat's name before the words, once: a sender only when the Graph knows somebody by it
 ROLES = ('owner', 'them', 'met', 'seen', 'about')  # about: a customer someone else answered, in contact but on none of the days read
 TOLD = ('sent_by', 'sent', 'owner', 'names', 'called', 'received', 'calendar')  # graph_own.what
 SAID = {'list': 1, 'reply_to': 2, 'company': 3}  # why a mail is a mailing (graph_on.why)
@@ -46,11 +48,13 @@ SAID = {'list': 1, 'reply_to': 2, 'company': 3}  # why a mail is a mailing (grap
 TABLES = (
     'CREATE TABLE IF NOT EXISTS graph_who(n INTEGER PRIMARY KEY,mark INTEGER NOT NULL UNIQUE,who)',
     'CREATE TABLE IF NOT EXISTS graph_message(event_id INTEGER PRIMARY KEY,at INTEGER NOT NULL,day INTEGER NOT NULL,pair_day INTEGER NOT NULL,'
-    'bits INTEGER NOT NULL,account TEXT,talk INTEGER,exact INTEGER NOT NULL,copy INTEGER,own BLOB)',
+    'bits INTEGER NOT NULL,account TEXT,talk INTEGER,exact INTEGER NOT NULL,copy INTEGER,chat INTEGER,own BLOB)',
     'CREATE INDEX IF NOT EXISTS graph_message_copy ON graph_message(copy) WHERE copy IS NOT NULL',
+    'CREATE INDEX IF NOT EXISTS graph_message_chat ON graph_message(chat) WHERE chat IS NOT NULL',
     'CREATE INDEX IF NOT EXISTS graph_message_talk ON graph_message(talk)',
     'CREATE INDEX IF NOT EXISTS graph_message_at ON graph_message(at)',
     f'CREATE INDEX IF NOT EXISTS graph_message_coming ON graph_message(at) WHERE bits&{COMING}',
+    f'CREATE INDEX IF NOT EXISTS graph_message_asks ON graph_message(event_id) WHERE bits&{ASKS}',
     'CREATE TABLE IF NOT EXISTS graph_on(n INTEGER NOT NULL,at INTEGER NOT NULL,event_id INTEGER NOT NULL,seq INTEGER NOT NULL,units INTEGER NOT NULL,'
     'role INTEGER NOT NULL,name INTEGER,bits INTEGER NOT NULL,why INTEGER NOT NULL,PRIMARY KEY(n,at,event_id,seq)) WITHOUT ROWID',
     'CREATE INDEX IF NOT EXISTS graph_on_event ON graph_on(event_id)',
@@ -82,6 +86,8 @@ TRIGGERS = (
     f'CREATE TRIGGER IF NOT EXISTS graph_touched_update AFTER UPDATE OF {CHANGED} ON events BEGIN '
     'INSERT OR IGNORE INTO graph_touched VALUES(old.id); INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
     'CREATE TRIGGER IF NOT EXISTS graph_touched_delete AFTER DELETE ON events BEGIN INSERT OR IGNORE INTO graph_touched VALUES(old.id); END',
+    f"CREATE TRIGGER IF NOT EXISTS graph_touched_words AFTER UPDATE OF body ON events WHEN new.kind='{phone_chats.KIND}' BEGIN "
+    'INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
 )
 DAYS = ('units', 'live', 'owner', 'them', 'met', 'seen', 'live_owner', 'live_them', 'live_met', 'dated', 'signals', 'history')
 FLAGS = ('written', 'listed', 'list_id', 'headline', 'calls', 'signals', 'sender')
@@ -146,6 +152,7 @@ class Lists:
         self.now = micros(current)
         self.horizon = (current - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat()
         self.since = max(graph_history.since(db) or '9999', self.horizon)
+        self.apps = phone_chats.apps(config)
         self.evidence, self.roots = own_addresses.Evidence(config), dict(db.execute('SELECT n,root FROM graph_root').fetchall())
 
     def __contains__(self, address):
@@ -166,12 +173,38 @@ class Lists:
         for chunk in chunks(ids):
             cursor = self.db.cursor()
             cursor.row_factory = None
-            for event_id, account_id, kind, at, text, history in cursor.execute(
-                    'SELECT id,account_id,kind,occurred_at,metadata,history FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
+            for event_id, account_id, kind, at, text, history, title, body in cursor.execute(
+                    f"SELECT id,account_id,kind,occurred_at,metadata,history,CASE WHEN kind='{phone_chats.KIND}' THEN title END,"
+                    f"CASE WHEN kind='{phone_chats.KIND}' THEN body END FROM events "
+                    'WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
                     'AND occurred_at>=CASE WHEN history=1 THEN ? ELSE ? END', (json.dumps(chunk), self.since, self.horizon)):
                 if (history or kind not in BROWSING) and (m := self.reader.opened(text)) is not None:
+                    if title and not history and m.get('package_name') in self.apps:
+                        m = phone_chats.read(kind, m, *self.reader.text(title, body))
                     out.append((event_id, account_id, kind, graph.parse_time(at), self.reader.small(kind, m), not history))
         return out
+
+    def chat(self, m):
+        c = m.get(phone_chats.KEY)
+        return c and self.who.mark(f"chat:{c['app']}:{phone_chats.fold(c['chat'])}")
+
+    def chats(self, batch, messages):
+        """The rest of the phone chats a message in this batch is in or was in, added to both: who wrote one depends on the
+        whole chat (phone_chats.settle)."""
+        marks, seen = {mark for m in messages if (mark := self.chat(m[4]))}, set()
+        marks |= {r[0] for c in chunks(batch) for r in self.db.execute(
+            'SELECT chat FROM graph_message WHERE chat IS NOT NULL AND event_id IN (SELECT value FROM json_each(?))', (json.dumps(c),))}
+        while marks - seen:  # one of them may have moved on to another chat
+            more = {r[0] for c in chunks(marks - seen) for r in self.db.execute(
+                'SELECT event_id FROM graph_message WHERE chat IN (SELECT value FROM json_each(?))', (json.dumps(c),))} - batch
+            seen |= marks
+            batch |= more
+            messages += (found := self.read(more))
+            marks |= {mark for m in found if (mark := self.chat(m[4]))}
+        found = [(m[0], m[4][phone_chats.KEY]) for m in messages if phone_chats.KEY in m[4]]
+        times = collections.Counter((c['app'], phone_chats.fold(c['chat']), phone_chats.fold(c['maybe'])) for _, c in found if c.get('maybe'))
+        self.asks = {e for e, c in found if c.get('maybe') and times[c['app'], phone_chats.fold(c['chat']), phone_chats.fold(c['maybe'])] == 1}
+        phone_chats.settle([c for _, c in found], lambda names: graph._known_names(self.db, names))
 
     def rows(self, message, copy, unsubscribes):
         """A message's own row and its graph_on rows, before numbers: [(identifier, units, role, name, bits, why)], and what
@@ -180,11 +213,11 @@ class Lists:
         base = (LIVE if live else 0) | (COMING if at > self.current else DATED if kind not in graph.UNDATED else 0) \
             | (CRM if kind.startswith(graph.graph_joins.CRM_KINDS) else 0) | (MAIL if kind == 'gmail.message' else 0) \
             | (MEETING if kind == 'calendar.event' else 0) | (WORK_LIKE if kind in UNNAMED_KINDS else 0) \
-            | (ALONE if kind == 'calendar.event' and not m.get('recurring_event_id') else 0)
+            | (ALONE if kind == 'calendar.event' and not m.get('recurring_event_id') else 0) | (ASKS if event_id in self.asks else 0)
         key, exact = graph.thread_key(kind, m)
         own = (micros(at), at.astimezone(self.tz).date().toordinal(), at.date().toordinal(), base, account_id, self.who.mark(key or f'ev:{event_id}'),
                int(bool(key and exact)), self.who.mark(m['message-id']) if kind == 'gmail.message' and m.get('message-id') else None,
-               self.told(account_id, kind, m) if live else None)
+               self.chat(m), self.told(account_id, kind, m) if live else None)
         out = []
         if event_id not in unsubscribes:
             out += [('email:' + a, 0, 3, None, WRITTEN, 0) for a in dict.fromkeys(identities.sent_to(kind, m, self.owner) or ())]
@@ -230,8 +263,9 @@ class Lists:
         todo, done, people, pairs = set(ids), set(), set(), collections.Counter()
         while todo:
             batch, todo = todo, set()
-            done |= batch
             messages = self.read(batch)
+            self.chats(batch, messages)
+            done |= batch
             unsubscribes = list_unsubscribes(self.db, [m[:5] for m in messages], self.owner)
             copies, again = self.copies(batch, messages)
             todo |= again - done
@@ -315,7 +349,7 @@ class Lists:
             for i in range(0, len(numbers), 3):
                 change['own'][tuple(numbers[i:i + 3])] += sign
         db.executemany('DELETE FROM graph_message WHERE event_id=?', [(i,) for i in batch if i not in new])
-        db.executemany('INSERT OR REPLACE INTO graph_message(event_id,at,day,pair_day,bits,account,talk,exact,copy,own) VALUES(?,?,?,?,?,?,?,?,?,?)', own)
+        db.executemany('INSERT OR REPLACE INTO graph_message(event_id,at,day,pair_day,bits,account,talk,exact,copy,chat,own) VALUES(?,?,?,?,?,?,?,?,?,?,?)', own)
         gone = {r[0] for c in chunks(batch) for r in db.execute('SELECT event_id FROM graph_says WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(c),))}
         db.executemany('DELETE FROM graph_says WHERE event_id=?', [(i,) for i in gone])
         db.executemany('INSERT INTO graph_says(event_id,seq,what,key,value,at) VALUES(?,?,?,?,?,?)',

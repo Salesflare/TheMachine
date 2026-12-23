@@ -534,12 +534,12 @@ def owner_of(db, config, found):
     return owner
 
 
-def made_with(db, owner, rules):
+def made_with(db, owner, rules, apps):
     """What besides the messages decides the lists' rows, as one digest: who the owner is, who never counts (deleted for
-    good, rooms, warm-up traffic) and whom the owner's word keeps. Another one: the lists are made again."""
+    good, rooms, warm-up traffic), whom the owner's word keeps, and the apps whose chats come from the phone. Another one: the lists are made again."""
     gone = [list(r) for r in db.execute('SELECT * FROM forgotten_people').fetchall()] if graph._table(db, 'forgotten_people') else []
     said = [sorted((k, sorted(map(str, v)) if isinstance(v, (set, frozenset)) else str(v)) for k, v in vars(owner).items() if isinstance(v, (set, frozenset, str, tuple))),
-            sorted(map(str, rules.kept)), sorted(rules.warmup), sorted(rules.rooms), sorted(rules.people_kept), sorted(map(str, gone)), sorted(graph.self_records(db, owner))]
+            sorted(map(str, rules.kept)), sorted(rules.warmup), sorted(rules.rooms), sorted(rules.people_kept), sorted(map(str, gone)), sorted(graph.self_records(db, owner)), sorted(apps)]
     return hashlib.blake2b(json.dumps(said).encode(), digest_size=16).hexdigest()
 
 
@@ -551,7 +551,7 @@ def catch_up(db, config, now):
     for _ in range(4):  # the messages say whose addresses are the owner's, and that decides how messages count
         owner = owner_of(db, config, lists.own_evidence(db, config, lists.Who(db)))
         rules, state = Rules(db, owner), lists.state(db)
-        it, wanted = lists.Lists(db, owner, rules, config, current), made_with(db, owner, rules)
+        it, wanted = lists.Lists(db, owner, rules, config, current), made_with(db, owner, rules, it.apps)
         if state.get('with') != wanted:
             if state:
                 lists.empty(db)
@@ -560,6 +560,8 @@ def catch_up(db, config, now):
         else:
             ids = {r[0] for r in db.execute('SELECT event_id FROM graph_touched')}
             ids |= {r[0] for r in db.execute(f'SELECT event_id FROM graph_message WHERE bits&{COMING} AND at<=?', (it.now,))}  # a meeting that began
+            if not read:
+                ids |= {r[0] for r in db.execute(f'SELECT event_id FROM graph_message WHERE bits&{lists.ASKS}')}  # who the Graph knows may be others now
             ids |= {r[0] for r in db.execute(f'SELECT event_id FROM graph_message WHERE at<CASE WHEN bits&{LIVE} THEN ? ELSE ? END',
                                              (lists.micros(graph.parse_time(it.horizon)), _micros(it.since)))}  # too old now
             if it.since != state['since']:  # history reaches further back (or less far)
