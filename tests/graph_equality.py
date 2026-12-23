@@ -67,11 +67,67 @@ class Rows:
                 'metadata': {'created': (at - dt.timedelta(days=3)).isoformat(), 'updated': (at - dt.timedelta(days=2)).isoformat(),
                              'attendees': [{'email': OWNER, 'self': True}] + [{'email': person(g)[1]} for g in guests]}}
 
+    def said(self, kind, at, account='work', **metadata):
+        self.n += 1
+        return {'account_id': account, 'source_id': f'{kind}{self.n}', 'kind': kind, 'occurred_at': at.isoformat(), 'title': f'{kind} {self.n}',
+                'body': '', 'deleted': False, 'metadata': metadata}
+
+    def everywhere(self, at):
+        """One of a few people (so they meet again on other channels, under the same names), from any source."""
+        rnd = self.rnd
+        p = min(int(rnd.paretovariate(0.7)), 60)
+        name, address = person(p)
+        shown, mine = rnd.choice((name, name, name.split()[0], None)), rnd.random() < 0.4
+        mailed, company = f'{name} <{address}>', address.rsplit('@', 1)[1]
+        what = rnd.randrange(20)
+        if what == 0:
+            return self.said('whatsapp.message', at, 'phone', chat_id=f'32470{p:06}@s.whatsapp.net', chat_name=shown, from_me=mine)
+        if what == 1:
+            return self.said('whatsapp.message', at, 'phone', chat_id=f'g{p % 5}@g.us', sender_id=f'32470{p:06}@s.whatsapp.net', **{'from': shown})
+        if what == 2:
+            return self.said('telegram.message', at, 'phone', chat_id=str(7000 + p), from_me=mine, **{'from': shown})
+        if what == 3:
+            return self.said('slack.message', at, 'team', user_id='U0ME' if mine else f'U0P{p}', conversation_type='dm', channel_name=f'DM U0P{p}')
+        if what == 4:
+            return self.said('slack.message', at, 'team', user_id=f'U0P{p}', conversation_type='channel', channel_name='all', channel_id=f'C{p % 4}', thread_ts=str(p % 9))
+        if what == 5:
+            return self.said('linkedin.message', at, 'li', conversation_id=f'c{p}', chat_name=name, from_me=mine, headline=f'Director at {company.split(".")[0].title()}')
+        if what == 6:
+            return self.said('x.dm', at, 'x', conversation_id=f'1-{900 + p}', sender_id='1' if mine else str(900 + p), from_me=mine, screen_name=f'x{p}_{rnd.randrange(2)}', chat_name=shown)
+        if what == 7:
+            return self.said('x.mention', at, 'x', author_id=str(900 + p), screen_name=f'x{p}_{rnd.randrange(2)}', **{'from': shown})
+        if what == 8:
+            return self.said('github.notification', at, 'gh', **{'from': f'dev{p}'})
+        if what == 9:
+            return self.said('android.call', at, 'phone', number_e164=f'+32470{p:06}', contact_name=shown,
+                             answered=rnd.random() < 0.7, direction='outgoing' if mine else 'incoming')
+        if what == 10:
+            return self.said('stripe.event', at, 'pay', customer_name=f'{company.split(".")[0].title()} {rnd.randrange(2)}', **{'from': address})
+        if what == 11:
+            return self.said('intercom.conversation', at, 'help', contact_email=address, contact_name=shown, **{'from': f'operator+x@intercom.io'})
+        if what == 12:
+            return self.said('salesflare.meeting', at, 'crm', host=OWNER, contacts=[{'email': address, 'name': name}],
+                             crm_account={'domain': company, 'name': f'{company.split(".")[0].title()} Group {rnd.randrange(2)}'})
+        if what == 13:
+            return self.said('owner.card', at, 'owner', about=[{'kind': 'person', 'id': 'email:' + address, 'name': name}])
+        if what == 14:
+            return self.meeting(at, [p]) if rnd.random() < 0.6 else self.meeting(NOW + dt.timedelta(days=rnd.uniform(0.1, 20)), [p, p + 1])
+        if what == 15:
+            return self.mail(at, f'Shop {p % 6} <deals{p % 6}@shop{p % 6}.example>', OWNER, list_unsubscribe='<mailto:u@x>')
+        if what == 16:
+            return self.mail(at, f'Sam <{OWNER}>', mailed, cc=fmt(p % 7), labels=('SENT',), thread=f'm{p % 20}')
+        if what == 17:
+            return self.mail(at, f'Sam <{OWNER}>', f'deals{p % 6}@shop{p % 6}.example', labels=('SENT',))
+        return self.mail(at, mailed, OWNER, cc=fmt(rnd.randrange(12)) if rnd.random() < 0.3 else '', thread=f'm{p % 20}',
+                         msgid=f'<both{rnd.randrange(40)}@x>' if rnd.random() < 0.1 else None)
+
     def when(self, days_from, days_to):
         return NOW - dt.timedelta(days=self.rnd.uniform(days_from, days_to), seconds=self.rnd.randrange(86400))
 
     def row(self, at):
         rnd = self.rnd
+        if self.kind == 'm':
+            return self.everywhere(at)
         if self.kind == 'h':
             r, p = rnd.random(), int(rnd.paretovariate(1.1)) % 3000
             if r < 0.30:
@@ -110,6 +166,12 @@ class Rows:
         return self.mail(at, fmt(people[0]), OWNER, cc=', '.join(fmt(p) for p in people[1:]))
 
 
+def put(store, checkpoint, rows, **how):
+    """These rows into the store, a page per account."""
+    for account in dict.fromkeys(r['account_id'] for r in rows):
+        store.commit_page(account, checkpoint, [r for r in rows if r['account_id'] == account], record_sync=False, **how)
+
+
 def make(folder, kind, n, live=None, seed=7):
     """A sealed store in folder with `live` signals from the last 29 days (inside the live mail window) (half of n, 50 to 500, by default) and n
     history rows before them, all history taken in. Returns (Store, Rows)."""
@@ -117,9 +179,9 @@ def make(folder, kind, n, live=None, seed=7):
     from machine.store import graph_history
     rows, live = Rows(kind, seed), min(500, max(50, n // 2)) if live is None else live
     store = machine_main.Store(Path(folder) / 'events.sqlite', protect=True)
-    store.commit_page('work', {}, [rows.row(rows.when(0, 29)) for _ in range(live)], record_sync=False)
+    put(store, {}, [rows.row(rows.when(0, 29)) for _ in range(live)])
     for start in range(0, n, 2000):
-        store.commit_page('work', None, [rows.row(rows.when(31, 395)) for _ in range(min(2000, n - start))], record_sync=False, history=True)
+        put(store, None, [rows.row(rows.when(31, 395)) for _ in range(min(2000, n - start))], history=True)
     with store.connect() as db:
         graph_history.ensure(db)
         while graph_history.advance(db, (NOW - dt.timedelta(days=400)).isoformat(), NOW.isoformat(), step=10**7):
@@ -188,13 +250,13 @@ def history_ids(store, limit):
 # Cases: (name, change, undo). change(store, rows) returns what undo needs.
 def _new(store, rows):
     batch = [rows.row(rows.when(31, 395)) for _ in range(20)]
-    store.commit_page('work', None, batch, record_sync=False, history=True)
+    put(store, None, batch, history=True)
     return [r['source_id'] for r in batch]
 
 
 def _drop(store, source_ids):
     with store.connect() as db:
-        db.executemany("UPDATE events SET deleted=1 WHERE account_id='work' AND source_id=?", [(s,) for s in source_ids])
+        db.executemany("UPDATE events SET deleted=1 WHERE source_id=?", [(s,) for s in source_ids])
 
 
 def _delete(store, rows):
@@ -223,7 +285,7 @@ def _return(store, ids):
 
 def _signal(store, rows):
     batch = [rows.row(rows.when(0, 29)) for _ in range(20)]
-    store.commit_page('work', {}, batch, record_sync=False)
+    put(store, {}, batch)
     return [r['source_id'] for r in batch]
 
 
@@ -244,7 +306,7 @@ def _edit(store, rows):
         row = rows.row(rows.when(31, 395))
         if row['kind'] == 'gmail.message':
             again.append({**row, 'source_id': kept[len(again)][4]})
-    store.commit_page('work', {}, again, record_sync=False)
+    put(store, {}, again)
     return kept
 
 

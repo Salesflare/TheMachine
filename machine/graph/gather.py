@@ -2,12 +2,12 @@
 same names, keys and contact as read_identities and weigh_contact give, for everyone or for some people only."""
 import collections
 import datetime as dt
-import itertools
+import hashlib
 import json
 import math
 import types
 
-from machine.graph import chat_proof, core as graph, join_keys, lists
+from machine.graph import chat_proof, core as graph, join_keys, lists, setup
 from machine.graph.identities import Rules, count_name
 from machine.graph.lists import ALONE, CHECKED, COMING, COUNTS, FIRST, HEADLINE, HIDDEN, LIVE, MAIL, MEETING, ONCE, SENDER, WORK_LIKE, WROTE
 from machine.graph.strength import PAIR_UNIT
@@ -255,13 +255,13 @@ class Gathered:
     def direct(self, event_id):
         return self._nodes(event_id, seen=False)
 
-    def times(self, events):
-        """{message: when}, as the message itself has it."""
+    def times(self, events, live=True):
+        """{signal (or any message): when}, as the message itself has it."""
         out = {}
         for chunk in lists.chunks(sorted(events)):
             out.update((e, graph.parse_time(at)) for e, at in self.db.execute(
-                f'SELECT m.event_id,e.occurred_at FROM json_each(?) w JOIN graph_message m ON m.event_id=w.value AND m.bits&{LIVE} JOIN events e ON e.id=m.event_id',
-                (json.dumps(chunk),)))
+                f'SELECT m.event_id,e.occurred_at FROM json_each(?) w JOIN graph_message m ON m.event_id=w.value AND (m.bits&{LIVE} OR ?) JOIN events e ON e.id=m.event_id',
+                (json.dumps(chunk), not live)))
         return out
 
     def _message(self, columns, events, where='1'):
@@ -398,7 +398,7 @@ class Gathered:
                 (signals if bits & LIVE else history)[node] += 1
             if role == 2 and (node not in out.next_meeting or (at, event_id) < out.next_meeting[node]):
                 out.next_meeting[node] = (at, event_id)
-        when = self.times({event_id for _, event_id in out.next_meeting.values()})
+        when = self.times({event_id for _, event_id in out.next_meeting.values()}, live=False)
         out.next_meeting = {node: when[event_id] for node, (_, event_id) in out.next_meeting.items()}
         for node in several & set(node_of.values()):  # two of their identities on one message: it counts once
             both = self._distinct(union.members[node])
@@ -419,10 +419,14 @@ class Gathered:
         self.it.pairs(self.moved_events, self.it.root, -1, change)
         self.it.pairs(self.moved_events, lambda n: self.root.get(n, n), 1, change)
         fades, last, total, cap = {}, {}, collections.defaultdict(int), PAIR_UNIT // 2
-        cursor = self.db.cursor()
-        cursor.row_factory = None
-        rows = ((a, b, day, steps + change.pop((a, b, day), 0)) for a, b, day, steps in cursor.execute('SELECT a,b,day,steps FROM graph_pairs'))
-        for a, b, day, steps in itertools.chain(rows, ((*k, v) for k, v in list(change.items()) if v)):
+
+        def rows():
+            cursor = self.db.cursor()
+            cursor.row_factory = None
+            for a, b, day, steps in cursor.execute('SELECT a,b,day,steps FROM graph_pairs'):
+                yield a, b, day, steps + change.pop((a, b, day), 0)
+            yield from ((*k, v) for k, v in change.items())  # what is left: pairs no row has yet
+        for a, b, day, steps in rows():
             one, other = node_of.get(a), node_of.get(b)
             if steps and one in kept and other in kept:
                 pair = (one, other) if one < other else (other, one)
@@ -488,3 +492,57 @@ class Counted(dict):
 
     def __missing__(self, key):
         return self.Many(0)
+
+
+def owner_of(db, config, found):
+    """The owner as a build knows them (machine/graph/setup.py prepare), without writing. found: own_addresses.evidence."""
+    owner = graph.Owner(config, db)
+    setup.learn_sent(owner, found['sent_by'])
+    for identifier in graph.self_records(db, owner):
+        owner.phones.update(graph.self_record_numbers(db.execute('SELECT fields FROM person_edits WHERE identifier=?', (identifier,))))
+    return owner
+
+
+def made_with(db, owner, rules):
+    """What besides the messages decides the lists' rows, as one digest: who the owner is, who never counts (deleted for
+    good, rooms, warm-up traffic) and whom the owner's word keeps. Another one: the lists are made again."""
+    gone = [list(r) for r in db.execute('SELECT * FROM forgotten_people').fetchall()] if graph._table(db, 'forgotten_people') else []
+    said = [sorted((k, sorted(map(str, v)) if isinstance(v, (set, frozenset)) else str(v)) for k, v in vars(owner).items() if isinstance(v, (set, frozenset, str, tuple))),
+            sorted(map(str, rules.kept)), sorted(rules.warmup), sorted(rules.rooms), sorted(rules.people_kept), sorted(map(str, gone)), sorted(graph.self_records(db, owner))]
+    return hashlib.blake2b(json.dumps(said).encode(), digest_size=16).hexdigest()
+
+
+def catch_up(db, config, now):
+    """The lists as the messages are now: what changed since, or everything when they can't be trusted. Returns (how many
+    messages were read, whether that was all of them). In the caller's transaction."""
+    lists.ensure(db)
+    current, read, everything = graph.parse_time(now), 0, False
+    for _ in range(4):  # the messages say whose addresses are the owner's, and that decides how messages count
+        owner = owner_of(db, config, lists.own_evidence(db, config, lists.Who(db)))
+        rules, state = Rules(db, owner), lists.state(db)
+        it, wanted = lists.Lists(db, owner, rules, config, current), made_with(db, owner, rules)
+        if state.get('with') != wanted:
+            if state:
+                lists.empty(db)
+                it = lists.Lists(db, owner, rules, config, current)
+            ids, everything = [r[0] for r in db.execute('SELECT id FROM events')], True
+        else:
+            ids = {r[0] for r in db.execute('SELECT event_id FROM graph_touched')}
+            ids |= {r[0] for r in db.execute(f'SELECT event_id FROM graph_message WHERE bits&{COMING} AND at<=?', (it.now,))}  # a meeting that began
+            ids |= {r[0] for r in db.execute(f'SELECT event_id FROM graph_message WHERE at<CASE WHEN bits&{LIVE} THEN ? ELSE ? END',
+                                             (lists.micros(graph.parse_time(it.horizon)), _micros(it.since)))}  # too old now
+            if it.since != state['since']:  # history reaches further back (or less far)
+                ids |= {r[0] for r in db.execute('SELECT id FROM events WHERE history=1 AND occurred_at>=? AND occurred_at<?',
+                                                 (min(it.since, state['since']), max(it.since, state['since'])))}
+        if ids:
+            it.apply(ids)
+            db.execute('DELETE FROM graph_touched')
+            read += len(ids)
+        lists.set_state(db, {'with': wanted, 'since': it.since})
+        if not ids:
+            return read, everything
+    raise RuntimeError('who the owner is changes with every reading')
+
+
+def _micros(text):
+    return lists.micros(graph.parse_time(text)) if text[:4] != '9999' else 1 << 62
