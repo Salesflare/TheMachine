@@ -30,9 +30,9 @@ WEEKDAY = re.compile(r'(?<!\w)(' + '|'.join(d for d in checks.DAYS if len(d) > 4
 NUMBERED = re.compile(r',?\s+(?:the|de[nrm]?|le|el|il)?\s*(\d{1,2})(?!\d|[:.hu]\d)', re.I)  # "Friday the 18th"
 
 # "week 2" is the calendar week in most of Europe; "next week 3 people come" is no week 3
-WEEK = re.compile(r'(?<![\w-])(?:(?P<before>[^\W\d]+)\s+)?(?:week|wk|kw|kalenderwoche|semaine|semana|settimana|недел[яеюи])\.?\s*(?:nr|no|n°|number|nummer)?\.?\s*(?P<n>\d{1,2})'
+WEEK = re.compile(r'(?<![\w-])(?:(?P<before>[^\W\d]+)\s+)?(?:week|wk|kw|kalenderwoche|woche|semaine|semana|settimana|недел[яеюи])\.?\s*(?:nr|no|n°|number|nummer)?\.?\s*(?P<n>\d{1,2})'
                   r'(?!\w|[.:,/–-]\d|\s*(?:%|x\b|times|keer|mal\b|fois|veces|volte|vezes))|第\s*(?P<n2>\d{1,2})\s*[周週]', re.I)
-NOT_BEFORE = set('a an per each every this next last past coming one een elke iedere deze volgende vorige komende afgelopen pro jede jeder diese dieser nächste nächster letzte letzter kommende '
+NOT_BEFORE = set('a an per each every this next last past coming one een elke iedere deze volgende vorige komende afgelopen pro eine einer jede jeder diese dieser nächste nächster letzte letzter kommende '
                  'cette chaque par une cada esta por una questa ogni каждую эту эта этой'.split())
 NEXT_WEEK = re.compile(r'(?<!\w)(?:(?:next|volgende|nächste[rn]?|kommende[rn]?|prossima|próxima|proxima)\s+(?:week|woche|settimana|semana)|semaine\s+prochaine|settimana\s+prossima|'
                        r'semana\s+(?:que\s+(?:viene|vem)|próxima|proxima)|следующ(?:ая|ей|ую)\s+недел[яеюи])(?!\w)|下(?:个|個)?(?:周|週|星期|礼拜)|来週|다음\s?주', re.I)
