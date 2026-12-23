@@ -63,12 +63,20 @@ class OnceTest(test_own_loop.Base):
 
     def test_what_is_left_to_the_other_ways(self):
         fake = FakeModel([says('x')])
-        for more in ({'model': 'openai/gpt-6.2-sol'}, {'thinking': 'high'}):
+        for more in ({'model': 'openai/gpt-6.2-sol'}, {'model': 'nobody/knows'}):
             with self.assertRaises(Down):
                 self.ask(fake, **more)
         self.assertEqual(fake.asked, [])
         self.assertFalse(once.takes({**self.config, 'own_loop': False}))
         self.assertIsNone(kinds.of('once'))  # no request of the app's can start one as a run
+
+    def test_a_turn_nothing_takes_without_openclaw_shows_in_the_log(self):
+        config = {**self.app(FakeModel([])).config, 'openclaw_off': True}
+        with self.assertLogs('personal-assistant', 'WARNING') as log, self.assertRaises(help_chat.Unavailable):
+            model_service.run(config, 'A made-up secret', model='nobody/knows', thinking='low', purpose='first_pass')
+        self.assertIn('one-shot refused', log.output[0])
+        self.assertIn('purpose=first_pass thinking=low left=engine:', log.output[0])
+        self.assertNotIn('secret', log.output[0])
 
     def test_a_picture(self):
         """To a model that is known to see; else nothing is sent and today's way reads it."""

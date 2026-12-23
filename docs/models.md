@@ -216,7 +216,7 @@ Every one-shot turn leaves one line in the service log, whichever way it went: `
 way=gateway model=… input=… cached=… output=… seconds=…`. `purpose` is a fixed word per place in the code, `input` leaves
 out what came from the provider's prompt cache (`cached`). A dash is a count nobody said: Claude Code's turns and the
 `openclaw infer` fallback say none. With `own_loop` on and `once` in `own_loop_kinds`, a turn on a provider our own engine knows goes there first
-(`way=engine`, `machine/engine/kinds/once.py`); what the engine can't take goes on to the other ways. No text is ever in it. With `own_loop` on the same counts are kept per day in
+(`way=engine`, `machine/engine/kinds/once.py`); what the engine can't take goes on to the other ways. A turn no way takes on a Machine without OpenClaw also leaves a warning, `one-shot refused`, with why each way didn't (`left=engine:route`). No text is ever in it. With `own_loop` on the same counts are kept per day in
 `model_use` (`machine/store/model_use.py`), and each night the log says the day before by purpose. Runs with tools have
 their own record (`run_attempts`); a run in our own engine also has each model call and tool call with its time
 (`runtime_calls`, 90 days).
