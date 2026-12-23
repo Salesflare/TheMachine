@@ -21,6 +21,7 @@ through the history, project organizations to check, roles to find for people on
 roles run, App.roles_backlog_step), unnamed work, possibly slipped mail and drafts to learn from go to the agent turn
 as before. A claim only an agent turn can take, seen when it is read before any call (a body too long to read whole
 here, context that leaves too little room for messages: HandOver), goes to an agent turn in the same run, no failure.
+In a first look a body too long goes there only when nothing else is left: until then the rest is reviewed here.
 Once an agent turn ended ok without finishing it (review_loop.UNFINISHED), a body too long goes to no agent turn again:
 the claim is reviewed here and that message deferred (review_loop.py).
 Anything that fails here (no model, an answer that can't be read twice, a
@@ -470,12 +471,17 @@ class BatchReviewApp:
                 offset = got.get('next_row_offset')
         views += self.batch_left_out(claim, accounts, {v.get('id') for v in views})
         unread, never = self.batch_whole_bodies(views, accounts)
+        first_look = self._batch_first_look = bool(self.store.first_look_run(run_id))
         if never and claim.get('last_error') != review_loop.UNFINISHED:
-            raise HandOver('body_unread')  # a body too long to read whole here: only an agent turn reads it
+            if not first_look or not {v.get('id') for v in views} - unread:
+                raise HandOver('body_unread')  # a body too long to read whole here: only an agent turn reads it
+            # A first look never holds its whole batch up for it (2026-12-23: the agent turn took four minutes over 40
+            # signals and ended without finishing them): the rest is reviewed here, the long one goes to a later run
+            LOG.info('batch review leaves long bodies for later in a first look count=%s', len(never))
+            never = set()  # still in unread: released, with no deferral counted
         if never:  # an agent turn had this claim and ended without finishing it: those are deferred, the rest reviewed here
             LOG.info('batch review defers bodies an agent turn left unread count=%s', len(never))
         status = self.action('status', {'_review_session': session})
-        first_look = self._batch_first_look = bool(self.store.first_look_run(run_id))
         context = dict(preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())

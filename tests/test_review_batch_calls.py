@@ -723,6 +723,21 @@ class BatchedReview(unittest.TestCase):
         self.assertTrue(self.app.batch_review_on())  # nothing failed batched
         self.assertEqual(self.rows('SELECT count(*) n FROM events WHERE analyzed_version<version')[0]['n'], 1)
 
+    def test_a_first_look_reviews_the_rest_first_and_leaves_a_long_body_for_a_later_run(self):
+        # 2026-12-23, a new sign-up: one long message sent all 40 to an agent turn, which took four minutes and never finished
+        ids = self.commit(message('long', 'Long note', 'word ' * 8000), message('short', 'Hello', 'Just saying hi'))
+        with unittest.mock.patch.object(self.store, 'first_look_run', return_value=True):
+            model = Model(lambda prompt: {'no_todo': [{'event_id': ids['short'], 'why': 'Just a hello'}]})
+            with self.at(0):
+                result, runner = self.review(model)
+            self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
+            self.assertNotIn('word word word', model.prompts[0])  # never judged on part of it
+            self.assertEqual(self.rows('SELECT source_id,deferrals,analyzed_version<version waiting FROM events ORDER BY source_id'),
+                             [{'source_id': 'long', 'deferrals': 0, 'waiting': 1}, {'source_id': 'short', 'deferrals': 0, 'waiting': 0}])
+            with self.at(5):  # only the long one left: now an agent turn reads it
+                result, runner = self.review(Model(), Runner('admitted'))
+        self.assertEqual((result, [r['action'] for r in runner.requests]), ('admitted', ['start']))
+
     def at(self, minutes):
         """now() that many minutes from the first call's."""
         if not hasattr(self, 'start'):

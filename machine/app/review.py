@@ -236,6 +236,9 @@ KIND_WORDS = {'gmail.message': ('email', 'emails'), 'calendar.event': ('meeting'
               'android.notification': ('Android notification', 'Android notifications'), 'x.message': ('X message', 'X messages')}
 
 
+FIRST_LOOK_RESUME_SECONDS = 5  # a first look's batch that ended unfinished goes again this soon, once
+
+
 REVIEW_LOOK_SECONDS = 300  # how long App.review_look keeps an answer
 
 
@@ -613,6 +616,8 @@ class ReviewApp:
                 # (machine/app/review_loop.py): a minute apart, it was resumed about 35 times an hour
                 if recovery and not failed:
                     retry = review_loop.resume_gap(active['attempts'], settings)
+                    if active['attempts'] <= 1 and self.store.first_look_run(active['owner_run'], db):
+                        retry = FIRST_LOOK_RESUME_SECONDS  # a new owner is waiting; once, then it backs off
                 # The first review digs on (first_dig): its next batch right away, after a failure within the backoff above
                 dig = None if recovery else self.first_dig(db, stamp)
                 dig = dig if dig and 'left' in dig else None
