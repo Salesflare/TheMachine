@@ -43,9 +43,8 @@ from timeutil import now
 TURN_SECONDS = 60
 PROFILE_CHARS = 12000
 # The start's blocks the turn reads as they are; one it has no place for sends the to-do to the full run
-READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'files', 'results', 'inline', 'private_context')
+READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'files', 'results', 'days', 'inline', 'private_context')
 IGNORES = ('area', 'evidence', 'learn', 'hint', 'skill_reads', 'tool_servers', 'files_late',  # how to use tools it doesn't have
-           'days',  # the calendar on the days its messages name: a question about a time goes to the full run, as it did
            'status', 'no_history')  # its own card and no feedback, which it checks itself (one_turn_ask)
 TOLD = ('history', 'draft', 'skills', 'inline')  # told in its own way, with more room (one_turn_start.py; only with lookups)
 CONFIG = 'one_turn_replies'
@@ -129,7 +128,7 @@ class OneTurnApp:
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
             options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
-            lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '')
+            calendar='days' in names, lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '')
         if len(text) > start.limit:
             return 'too_long'  # never longer than a full run's first message
         request['_one_turn_reads'] = list(views)
