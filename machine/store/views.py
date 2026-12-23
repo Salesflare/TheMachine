@@ -87,6 +87,7 @@ import priority
 import recurring
 from machine.runs import result_files
 import routine_changes
+from machine.routines import asked as routine_asks
 from machine.routines import offers as routine_offers
 import shared_connectors
 from machine.skills import core as skills
@@ -1056,6 +1057,7 @@ class ViewsStore(ConversationStore):
             for sid, photos in whatsapp_images.of_cards(db, {'database': str(self.path)}, cards).items():
                 next(c for c in cards if c['id'] == sid)['photos'] = photos  # a WhatsApp photo it came from (whatsapp_images.py)
             recurring.annotate(db, cards, timeutil.clock(local_tz()).date())  # "Repeats monthly" (recurring.py)
+            routine_asks.annotate(db, cards)  # a routine asked for on it: "Repeats weekly", with a link to it (machine/routines/asked.py)
             calendar_clashes.annotate(db, cards)  # the other side of a calendar clash, for the owner only (machine/meetings/calendar_clashes.py)
             still_needed.annotate(db, cards, now(), local_tz())  # "Still needed?" on a to-do untouched for a week (still_needed.py)
             stamp = now()

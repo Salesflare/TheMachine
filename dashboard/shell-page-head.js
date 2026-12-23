@@ -2,9 +2,9 @@
 const routinesView=force=>lazyRun('routines',()=>routinesLoad(force));
 // A to-do a routine made says "From your routine X" (todos-cards.js routineSource), X a link to #routines/<id>: the
 // Routines page with that routine in view (routines-page.js rtReveal).
-let rtWant='';
-function openRoutineLink(){const m=/^#routines\/([a-f0-9]{32})$/.exec(location.hash);if(!m)return false;
- history.replaceState(null,'',location.pathname+location.search+'#routines');rtWant=m[1];if($('#routines').hidden)showTab('routines');else routinesView();return true}
+let rtWant='',rtWantWhen;  // rtWantWhen: with its Change when open (#routines/<id>/when)
+function openRoutineLink(){const m=/^#routines\/([a-f0-9]{32})(\/when)?$/.exec(location.hash);if(!m)return false;
+ history.replaceState(null,'',location.pathname+location.search+'#routines');rtWant=m[1];rtWantWhen=m[2];if($('#routines').hidden)showTab('routines');else routinesView();return true}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#routines/"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.defaultPrevented)return;
  e.preventDefault();history.replaceState(null,'',location.pathname+location.search+a.getAttribute('href'));openRoutineLink()});
 // Pages (the living_pages experiment, pages.js): the list, or the page in the address (#pages/<number>), drawn once its

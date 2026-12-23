@@ -691,6 +691,11 @@ class TalkApp(TalkSteps):
             if not sid:
                 return {'error': 'No to-do is open. Call open_todo first.'}
             return self.talk_send_status(sid, str(args.get('approval_id') or ''))
+        if name == 'routines' and ids:  # the owner's own voice asks (machine/app/routine_chat.py)
+            try:
+                return self.routine_ask(self.routine_do(args), args)
+            except ValueError as error:
+                return {'error': str(error)}
         if name in talk_live.MACHINE_TOOLS and ids:  # the main conversation's own: the rest of the Machine, read only
             return self.talk_machine_tool(name, args)
         raise ValueError('Unknown tool')
