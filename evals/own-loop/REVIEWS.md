@@ -132,3 +132,16 @@ of an open to-do. The count as it was before this rule is printed beside it ("mi
 - No early look: until the last review only counts of finished ones. A review broken by the server or a 429 is done again on both sides, a bad answer never.
 - Beside the marks: the tokens and seconds after the question, what was asked, and how misses were counted before the promise rule.
 - After it these mailboxes are open. Another round needs new ones.
+
+## After the blind round (2026-12-23): one sentence, checked on the same 32 mailboxes
+
+The blind round did not pass: ours left 4 messages unread, all of them read and answered before the question (fixed since). The 32 mailboxes are open now
+and serve only as a check. In the blind round a search of the mailbox itself failed on made-up accounts and the answer sent the model in circles (3 reviews by
+OpenClaw, 4 by ours); it finds nothing now.
+
+- **What is tried:** the sentence in DECIDE_EACH that a settled matter, or one where someone else does the next step, gets no to-do.
+- **Not tried:** notes from friends who catch up. The app's own rule asks for a small "Reply to <name>" there, so the answer key is wrong on them, not the review:
+  q18 I4, q25 I9, q27 I7, q28 I10, q29 I7, q31 I4, q32 I9 and q22 I10. They are counted apart, for both sides.
+- **Run:** our engine only, three reviews of each mailbox, against our 96 of the blind round.
+- **Kept when:** needless ones outside that list fall from 14 to 9 or fewer, missed is at most 30 (it was 26), wrong is at most 54 (it was 49) and nothing is left unread.
+  Otherwise the sentence goes out again. No second wording is tried on these mailboxes without saying so.

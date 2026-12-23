@@ -131,6 +131,7 @@ def seed(A, machine, folder, batch, owner_md=False):
     app = object.__new__(A.App)
     app.store = store
     app.quick_first_review = lambda db: 0  # a regular review, not a first look
+    app.mailbox_lookup = lambda account_ids, query, limit=5: ([], {})  # a mailbox of made-up mail holds nothing beyond what is collected
     boundary = {'work': 'work:' + owner['company'], 'home': 'personal', 'chat': 'personal'}
     app.config = {'accounts': [{'id': x['id'], 'service': x['service'], 'email': x.get('email', ''), 'boundary': boundary[x['id']], 'language': owner['language']}
                                for x in machine['accounts']],
