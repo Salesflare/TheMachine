@@ -198,6 +198,46 @@ class Releases(unittest.TestCase):
             release.main(['update', '--install'])  # installed: from now on only a waiting bridge
             self.assertEqual(self.installs(), ['', '--if-bridge-waits'])
 
+    def test_an_install_whose_version_never_started_goes_back_to_the_one_that_runs(self):
+        state = lambda: json.loads((self.app / '.git' / release.STATE).read_text())
+        head = lambda: run('git', 'rev-parse', 'HEAD', cwd=self.app)
+        before, new = head(), self.commit('two')
+        self.tag('release-20261021-1200')
+        with mock.patch.object(release, 'busy', return_value=False):
+            for code, part in ((20, 'deps'), (21, 'openclaw'), (22, 'config'), (23, 'bridge'), (24, 'service')):
+                self.installer(f'exit {code}')
+                with self.assertRaisesRegex(SystemExit, f'{part}.* the next run tries again'):
+                    release.main(['update', '--install'])
+                self.assertEqual(self.installs(), [''])  # each night in full
+                self.assertEqual((head(), (self.app / 'app.py').read_text()), (before, 'one'))
+                self.assertEqual((state()['step'], state()['part'], state()['install_pending']), ('install', part, False))
+            self.installer('exit 25')  # the new version runs, only slowly: it stays, and is installed again in full
+            with self.assertRaises(SystemExit):
+                release.main(['update', '--install'])
+            self.assertEqual((head(), state()['part'], state()['install_pending']), (new, 'health', True))
+            self.installer('exit 0')
+            release.main(['update', '--install'])
+        self.assertEqual((head(), state()['outcome'], state()['install_pending']), (new, 'current', False))
+        self.assertNotIn('part', state())
+
+    def test_going_back_keeps_the_owners_changes_and_never_undoes_what_was_set_aside(self):
+        (self.app / 'app.py').write_text('changed here')
+        before = run('git', 'rev-parse', 'HEAD', cwd=self.app)
+        (self.origin / 'other.py').write_text('new')
+        self.commit('one')  # the release adds a file, app.py stays as it was
+        self.tag('release-20261021-1200')
+        self.installer('exit 22')
+        with mock.patch.object(release, 'busy', return_value=False), self.assertRaises(SystemExit):
+            release.main(['update', '--install'])
+        self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.app), before)
+        self.assertEqual((self.app / 'app.py').read_text(), 'changed here')
+        new = self.commit('two')  # and now one that the change does not fit on
+        self.tag('release-20261021-1300')
+        with mock.patch.object(release, 'busy', return_value=False), self.assertRaises(SystemExit):
+            release.main(['update', '--install'])
+        self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.app), new)
+        self.assertTrue(json.loads((self.app / '.git' / release.STATE).read_text())['install_pending'])
+
     def test_a_first_install_starts_from_the_newest_signed_release_not_main(self):
         good = self.commit('two')
         self.tag('release-20261021-1200')
