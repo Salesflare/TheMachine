@@ -28,13 +28,14 @@ from machine.sources import mail_attachments
 import ms_graph
 import next_actions
 from machine import own_addresses
-from sources import credential, gog_read, MAIL_SERVICES, SourceError
+from sources import credential, gog_read, MAIL_SERVICES, rate_limited, SourceError
 import task_pages
 import todo_areas
 from machine.owner_error import OwnerError
 import timeutil
 
 COMPOSE_ADDRESS = re.compile(r'[^\s<>@,;"]+@[^\s<>@,;"]+\.[^\s<>@,;"]+')
+MAILBOX_REST = 60  # seconds a mailbox is not searched after its service asked to slow down
 SEARCHABLE = ('gmail', 'outlook')  # mailboxes mailbox_lookup can search with the provider's own search (an IMAP one can't yet)
 
 
@@ -111,13 +112,25 @@ class MailApp:
         is collected: a mail they sent weeks ago that a to-do follows up on. What it finds is kept as collected signals
         (Store.keep_found: reviewed, so it is context, not news, unless it came after the last sync) for the run to read and link. Only the mail accounts
         among account_ids, never one shared from a Fleet. Returns (event ids, {account id: error category})."""
+        found, failed = self.mailbox_find(account_ids, query, limit)
+        return self.mailbox_keep(found), failed
+
+    def mailbox_find(self, account_ids, query, limit=5, stop=None):
+        """The reading half of mailbox_lookup: ([(account, its events)], {account id: error category}), nothing kept
+        (mailbox_keep). stop: an Event that ends it before its next request. A mailbox whose service asked to slow down is
+        not asked again until MAILBOX_REST, or longer when it said so, is over ('rate_limit')."""
         query = ' '.join(str(query or '').split())[:200]
         if not query:
             raise ValueError('mailbox_search needs a query: Gmail search words, such as from:sam subject:pricing in:sent')
         limit = max(1, min(int(limit or 5), self.MAILBOX_LOOKUP_MAX))
-        found, failed = [], {}
+        found, failed, rests = [], {}, self.__dict__.setdefault('_mailbox_rests', {})
         for account in list(self.config.get('accounts', [])):
             if account['id'] not in account_ids or account.get('service', 'gmail') not in MAIL_SERVICES or account.get('shared'):
+                continue
+            if stop and stop.is_set():
+                break
+            if time.monotonic() < rests.get(account['id'], 0):
+                failed[account['id']] = 'rate_limit'
                 continue
             source = Gmail(self.config, account)
             try:
@@ -125,18 +138,27 @@ class MailApp:
                 refs = source.get('messages', {'q': query, 'maxResults': limit}).get('messages') or []
                 events = []
                 for ref in refs[:limit]:
-                    if not self.account_live(account):  # disconnected while it searched: read no more
+                    if stop and stop.is_set() or not self.account_live(account):  # not needed any more, or disconnected while it searched: read no more
                         break
                     events += [e for e in [message_event(account, source.get('messages/' + ref['id'], {'format': 'full'}), self.config)] if e]
             except SourceError as error:
                 failed[account['id']] = error.category
+                if rate_limited(error):
+                    rests[account['id']] = time.monotonic() + max(MAILBOX_REST, int(getattr(error, 'retry_after', None) or 0))
                 continue
+            found.append((account, events))
+        return found, failed
+
+    def mailbox_keep(self, found):
+        """Keeps what mailbox_find read, as collected signals (Store.keep_found). Returns their event ids, in the order found."""
+        ids = []
+        for account, events in found:
             # kept under the account's fence (account_fence): a Disconnect during the search (one search_ask gave up
             # on goes on in the background) leaves nothing for the removed account
             with self.account_fence(account) as live:
                 if live:
-                    found += self.store.keep_found(account['id'], events)
-        return found, failed
+                    ids += self.store.keep_found(account['id'], events)
+        return ids
 
     def newer_unchecked(self, event_ids, checked=None):
         """Before a new to-do: what happened after its evidence (activity_since) that the review hasn't said it read
