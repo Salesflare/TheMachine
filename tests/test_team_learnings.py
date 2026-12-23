@@ -81,7 +81,7 @@ class TeamLearnings(unittest.TestCase):
                 db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,?,?,?,?)",
                            (f'd{i}', f's{i}', 'other', note, 'dashboard', a.now()))
             db.execute("INSERT INTO faults(fingerprint,day,kind,frames,location,version,first_at,last_at,count,message) "
-                       "VALUES('fp1',?,'KeyError','x','graph.py:120 build','abc',?,?,7,'missing key \"…\"')", (a.now()[:10], a.now(), a.now()))
+                       "VALUES('fp1',?,'KeyError','x','machine/graph/core.py:120 build','abc',?,?,7,'missing key \"…\"')", (a.now()[:10], a.now(), a.now()))
             db.execute("INSERT INTO milestones(name,at) VALUES('first_card_shown',?)", (a.now(),))  # past the first look (background turns wait for it)
             tl.ensure(db)  # an owner who turned Send automatically off: asked each time (by_default: the default)
             tl.set_pref(db, 'auto', 'off')
@@ -177,7 +177,7 @@ class TeamLearnings(unittest.TestCase):
         self.assertEqual((second['taken'], third['area']), ('', 'other'))
         self.assertIsNone(first['log'])
         self.assertIn('KeyError', third['log'])
-        self.assertIn('graph.py:120', third['log'])
+        self.assertIn('machine/graph/core.py:120', third['log'])
         self.assertEqual(self.network.sent, [])  # asked, never sent by itself
         self.assertIn('**For The Machine team**', a.weekly_recap_message(self.store, {'accounts': []})['text'])
         self.assertIn('/#learning=shared)', a.weekly_recap_message(self.store, {'accounts': [], 'dashboard_host': 'm.example.test'})['text'])  # opens Learning, Shared

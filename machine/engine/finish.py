@@ -22,6 +22,21 @@ def action(arguments):
         return None
 
 
+def left_open(kind, db, job):
+    """What a run that stopped is told when its kind must end with a save and it hasn't: the claim and its signals still open.
+    Empty when nothing is, also when it never claimed any."""
+    if not kind.must_end:
+        return ''
+    row = db.execute("SELECT id,items FROM analyses WHERE owner_run=? AND status IN ('running','retryable') LIMIT 1", (job,)).fetchone()
+    return row and kind.must_end.format(id=row[0], ids=', '.join(str(i['id']) for i in json.loads(row[1] or '[]') if not i.get('excluded'))) or ''
+
+
+def told_open(kind, items):
+    """How often these items of a run have that already, so it is counted over a restart too."""
+    begins = kind.must_end.split('{', 1)[0]
+    return sum(bool(begins) and i.get('type') == 'message' and i.get('role') == 'user' and str(i.get('text')).startswith(begins) for i in items)
+
+
 def ends(kind, arguments, output):
     """True: the run is finished with this call. False: the model must read the answer first. None: a lookup, neither."""
     try:

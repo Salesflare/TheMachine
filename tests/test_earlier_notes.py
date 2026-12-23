@@ -6,7 +6,7 @@ import json
 import unittest
 
 import earlier_notes
-import graph
+from machine.graph import core as graph
 import meeting_prep
 from machine.store import graph_history
 from seams import patch_everywhere

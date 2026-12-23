@@ -1673,9 +1673,9 @@ class DecisionsStore:
                 decision_id = 'looks-done:' + hashlib.sha256(f"{row['id']}:{since}".encode()).hexdigest()[:32]
                 if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
                     continue
-                # The owner's own word since that sign stands: theirs to close
-                if db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND choice IN ('reopen','undo','not_done') AND created_at>=?",
-                              (row['id'], since)).fetchone():
+                # The owner's own word since that sign stands: theirs to close. A Do it or a Change says there is work left
+                if db.execute("SELECT 1 FROM decisions WHERE suggestion_id=? AND created_at>=? AND (choice IN ('reopen','undo','not_done') "
+                              "OR choice IN ('accept','other','retry') AND source IN ('dashboard','telegram'))", (row['id'], since)).fetchone():
                     continue
                 if db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')", (row['id'],)).fetchone():
                     continue  # a send on its way settles first

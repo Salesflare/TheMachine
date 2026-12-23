@@ -19,6 +19,7 @@ import urllib.parse
 import urllib.request
 
 import i18n
+from machine.text import without_tags
 
 KINDS = {'trello.action': 'Trello'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in
@@ -111,7 +112,7 @@ class Source:
 
 
 def plain(value):
-    text = html.unescape(re.sub(r'<[^>]*>', '', str(value)))
+    text = html.unescape(without_tags(str(value), ''))
     # Do not collect explicitly labeled passwords or one-time codes in comments.
     return re.sub(r'(?i)\b(password|passcode|one[- ]time code|verification code|otp)\s*[:=]\s*\S+',
                   r'\1: [omitted]', text)

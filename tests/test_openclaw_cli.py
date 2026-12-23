@@ -10,8 +10,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import graph_apart
-import shared_graph_apart
+from machine.graph import apart as graph_apart
+from machine.shared_graph import apart as shared_graph_apart
 from machine import child_oom, openclaw_cli
 from machine.store import graph_history
 

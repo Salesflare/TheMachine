@@ -40,13 +40,11 @@ _DATE = rf'(?:(?P<d1>\d{{1,2}})(?:st|nd|rd|th|er|e|º|\.)?\s+(?:of\s+|de\s+)?(?P
 DATE = re.compile(rf'(?<![\w-])(?:(?P<w>{_D})\b\.?,?\s+(?:the\s+|de[nr]\s+|le\s+|el\s+|il\s+)?)?{_DATE}(?:,?\s*\((?P<w2>{_D})\))?', re.I)
 CJK = re.compile(r'(?:(?P<y>20\d\d)\s*[年년]\s*)?(?P<m>\d{1,2})\s*[月월]\s*(?P<d>\d{1,2})\s*[日号일](?:\s*[(（]?\s*(?:周|星期|礼拜)?(?P<w>[月火水木金土日一二三四五六월화수목금토일])(?:曜日?|요일)?\s*[)）]|\s*(?:周|星期|礼拜)(?P<w2>[一二三四五六日]))?')
 ISO = re.compile(r'\b(20\d\d)-(\d\d)-(\d\d)\b')
-TIME = re.compile(r'(?<![\d:.,/-])(?P<h>[01]?\d|2[0-3])(?:(?::|[hu]|\.(?=[0-5]\d\s*(?:uur|uhr)\b))(?P<m>[0-5]\d)(?!\d)|(?=\s*[ap]\.?m\b)|(?=\s?(?:h|uur|uhr)\b))(?:\s*(?P<half>[ap])\.?m\b)?', re.I)
+TIME = re.compile(r'(?<![\d:.,/-])(?<!half )(?<!halb )(?P<h>[01]?\d|2[0-3])(?:(?::|[hu]|\s[hu]\s|\.(?=[0-5]\d\s*(?:uur|uhr)\b))(?P<m>[0-5]\d)(?!\d)|(?=\s*[ap]\.?m\b)|(?=\s?(?:h|uur|uhr)\b)|(?=u\b))(?:\s*(?P<half>[ap])\.?m\b)?', re.I)
 CODE = re.compile(r'(?<![\w/.@+-])(?=[\w./-]*\d)(?=[\w./-]*[A-Za-z])[A-Za-z0-9]+(?:[-/][A-Za-z0-9]+)+(?![\w/@-])|(?<![\w/.@-])[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b')
 MAIL = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
 MONEY = re.compile(r'(?:(?P<a>[€$£¥₩]|\b(?:EUR|USD|GBP|CHF)\b)\s?(?P<n>\d[\d.,  \' ]*\d|\d)|(?P<n2>\d[\d.,  \' ]*\d|\d)\s?(?:(?P<b>[€$£¥₩]|(?:EUR|USD|GBP|CHF|euros?|dollars?|pounds?)\b)|(?P<pc>%)))', re.I)
 NUMBER = re.compile(r'\d[\d.,  \' ]*\d|\d')
-WEEK = re.compile(r'^- [A-Z][a-z]{2} (\d{4}-\d\d-\d\d): (\d\d:\d\d-.*|all day .*)$', re.M)
-SLOT = re.compile(r'(\d\d:\d\d)-(\d\d:\d\d) ([^;]*)')
 SHOWN = re.compile(r'(?:[A-Z][a-z]{2} )?(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d)(?::\d\d(?:\.\d+)?)? ?([+-]\d\d:\d\d|Z)?')
 
 FEEDBACK = re.compile(r'^(?:latest_feedback, the owner\'s own words: )?(\{.*"feedback":.*\})\s*(?:\(|$)', re.M)
@@ -220,13 +218,10 @@ def _moment(value, zone):
 
 
 def meetings(read, zone):
-    """The timed meetings this run was given (machine/app/days_ahead.py) or read (meeting_notes of a day), as (start, end, title)."""
+    """The timed meetings this run read (meeting_notes of a day), as (start, end, title). Not those in its start (machine/app/days_ahead.py): that says
+    itself whether a time is taken, and a look here held almost only drafts that rightly decline it."""
     out = []
     for kind, text in read:
-        for line in WEEK.finditer(text) if kind == 'told' else ():
-            for m in SLOT.finditer(line[2]):
-                a, b = (dt.datetime.fromisoformat(line[1]).replace(tzinfo=zone) + dt.timedelta(hours=int(t[:2]), minutes=int(t[3:])) for t in m.group(1, 2))
-                out.append((a, b, m[3].strip()))
         if kind != 'meeting_notes':
             continue
         try:
@@ -248,13 +243,20 @@ def times(text, today):
         on = dates(part, today)
         if len({d for _, d, _, _ in on}) != 1:
             continue  # no date, or more than one: which time is whose can't be told
-        for m in TIME.finditer(part):
-            hour = int(m['h'])
-            if m['half']:
-                hour = hour % 12 + (12 if m['half'].lower() == 'p' else 0)
-            elif not m['m'] and hour < 7:
-                continue
-            out.append((dt.datetime.combine(on[0][1], dt.time(hour, int(m['m'] or 0))), m[0].strip()))
+        out += [(dt.datetime.combine(on[0][1], at), words) for at, words in clocks(part)]
+    return out
+
+
+def clocks(text):
+    """[(the time of day, its words)] in a text; one that may be something else ("6 h" can be how long) is left out."""
+    out = []
+    for m in TIME.finditer(text):
+        hour = int(m['h'])
+        if m['half']:
+            hour = hour % 12 + (12 if m['half'].lower() == 'p' else 0)
+        elif not m['m'] and hour < 7:
+            continue
+        out.append((dt.time(hour, int(m['m'] or 0)), m[0].strip()))
     return out
 
 
@@ -268,8 +270,9 @@ def clash(args, read, zone, today):
         about = f"{text} {note} {action.get('subject') or ''} {' '.join(map(str, action.get('to') or ()))} {action.get('to_name') or ''}".lower()
         for at, words in times(text, today):
             for a, b, title in taken:
-                if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None):
-                    continue
+                if not a.replace(tzinfo=None) <= at < b.replace(tzinfo=None) or at == a.replace(tzinfo=None) and re.search(
+                        r'(?i)\d\s*(?:[ap]\.?m\.?|uhr|uur|h)?\s*(?:[-–—]|to|till?|until|tot|bis|à|a|al|até)\s*' + re.escape(words), text):
+                    continue  # the end of a span ("from 1:00 to 3:00 pm"), as that meeting begins
                 own = [w for w in re.findall(r'\w{2,}', title.lower()) if not w.isdigit() and (len(w) > 3 or not w.isascii())]
                 if not own or any(w in about for w in own):
                     continue  # the draft or the note speaks of it

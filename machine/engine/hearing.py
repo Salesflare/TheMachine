@@ -10,6 +10,7 @@ import urllib.request
 import uuid
 
 import model_key
+from machine.credentials import openclaw_side
 from machine.engine import route as routes
 
 LOG = logging.getLogger('personal-assistant')
@@ -24,9 +25,23 @@ class Failed(Exception):
 
 def by(config):
     """The route of the first provider with the owner's key that can hear, or None: also while none was checked with a real clip
-    (`openai sound` in CHECKED). A ChatGPT plan has no address for sound."""
+    (`openai sound` in CHECKED). A ChatGPT plan has no address for sound. Azure counts when the owner listed such a model in their
+    entry for it (which ones they have there can't be known otherwise), and only without any OpenAI sign-in or key: with one,
+    OpenClaw sends the clip to OpenAI, so it never moves to Azure unasked."""
     ways = (routes.way_to(config, provider, model, False) for provider, model in HEARS.items() if provider + ' sound' in routes.CHECKED)
-    return next((way for way in ways if way and way.api != 'chatgpt'), None)
+    return next((way for way in ways if way and way.api != 'chatgpt'), None) or _azure(config)
+
+
+def _azure(config):
+    found = routes.settings(config)
+    named = ((found.get('auth') or {}).get('profiles') or {}).values()
+    if 'azure sound' not in routes.CHECKED or any(isinstance(p, dict) and p.get('provider') == 'openai' for p in named) \
+            or any(provider == 'openai' for provider, _, _ in openclaw_side.profile_routes(config)) or routes.way_to(config, 'openai', HEARS['openai'], False):
+        return None
+    entries = ((found.get('models') or {}).get('providers') or {}).items()
+    ways = (routes.way_to(config, provider, m['id'], False) for provider, entry in entries if isinstance(entry, dict)
+            for m in entry.get('models') or [] if isinstance(m, dict) and str(m.get('id')).startswith(HEARS['openai']))
+    return next((way for way in ways if way and way.kind() == 'azure'), None)
 
 
 def written(way, data, kind='wav', language=None, timeout=120, opener=None):
@@ -38,7 +53,7 @@ def written(way, data, kind='wav', language=None, timeout=120, opener=None):
     form = ''.join(f'--{edge}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n' for name, value in fields.items())
     form += f'--{edge}\r\nContent-Disposition: form-data; name="file"; filename="clip.{kind}"\r\nContent-Type: {TYPES[kind]}\r\n\r\n'
     call = urllib.request.Request(way.base_url + '/audio/transcriptions', data=form.encode() + data + f'\r\n--{edge}--\r\n'.encode(), headers={
-        'Authorization': 'Bearer ' + way.key, 'Content-Type': 'multipart/form-data; boundary=' + edge, 'User-Agent': 'the-machine'})
+        **({'Authorization': 'Bearer ' + way.key} if way.key else {}), **way.headers, 'Content-Type': 'multipart/form-data; boundary=' + edge, 'User-Agent': 'the-machine'})
     try:
         with (opener or model_key._open)(call, timeout=timeout) as response:
             text = json.loads(response.read(2_000_000))['text']

@@ -17,7 +17,7 @@ import datetime as dt
 import json
 import logging
 
-import graph
+from machine.graph import core as graph
 import help_chat
 import model_service
 import i18n

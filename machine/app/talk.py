@@ -13,7 +13,7 @@ import uuid
 import ai_access
 import doc_writes
 import enrichment
-import graph
+from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 import locale_prefs
 import meeting_rehearsal

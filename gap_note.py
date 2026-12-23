@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-import graph
+from machine.graph import core as graph
 import timeutil
 from machine import todo_states
 

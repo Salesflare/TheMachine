@@ -10,7 +10,7 @@ import unittest
 import change_log
 from machine.people import crm_fields
 import enrichment
-import graph
+from machine.graph import core as graph
 import learning_loop
 import machine.main as machine_main
 from machine.store import facts, outcomes

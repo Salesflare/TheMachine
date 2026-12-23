@@ -110,7 +110,7 @@ class Machine:
         for m in self.case['messages']:
             self.add(m, NOW)
         with self.store.connect() as db:
-            import graph
+            from machine.graph import core as graph
             graph.ensure(db)
             db.executemany('INSERT OR REPLACE INTO identity_names(identifier,name,checked_at) VALUES(?,?,?)',
                            [('slack:' + i, n, NOW.isoformat()) for i, n in self.case.get('slack_names', {}).items()])

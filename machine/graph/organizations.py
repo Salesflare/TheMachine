@@ -2,7 +2,7 @@
 the one with that name or domain, or standing on their own."""
 
 import enrichment
-from graph import folded_words, named_org
+from machine.graph.core import folded_words, named_org
 from machine import folding
 
 # Where an organization's id is kept besides what a build makes itself

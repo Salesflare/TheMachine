@@ -1,4 +1,4 @@
-"""What The Machine updated today (graph_updates.py): the people, organizations and projects it changed or learned
+"""What The Machine updated today (machine/graph/updates.py): the people, organizations and projects it changed or learned
 something about since the owner's midnight, for the quiet line on top of each Graph list and the mark on its rows. The
 owner's own edits and older changes stay out; each record counts once, with its newest change."""
 import datetime as dt
@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 import machine.main as machine_main
 
-import graph_updates  # noqa: E402
+from machine.graph import updates as graph_updates  # noqa: E402
 
 NOW = dt.datetime(2026, 11, 4, 15, 0, tzinfo=dt.timezone.utc)
 SAM, KIM, LEE = 'email:sam@client.example', 'email:kim@client.example', 'email:lee@client.example'

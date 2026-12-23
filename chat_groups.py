@@ -174,7 +174,7 @@ def members(db, account_id, chat_id, owner=None):
     slack = [i[6:] for i in ids if i.startswith('slack:')]
     named = {}
     if slack:
-        import graph  # noqa: PLC0415 (graph imports what imports this module)
+        from machine.graph import core as graph  # noqa: PLC0415 (graph imports what imports this module)
         named = {'slack:' + i: n for i, n in graph.slack_names(db, slack).items()}
     out = []
     for m in kept:
@@ -201,7 +201,7 @@ def mentionable(db, config, account_id, chat_id):
     nodes = sorted({m['node'] for m in listed if m.get('node')})
     shown = {}
     if nodes:
-        import graph  # noqa: PLC0415 (graph imports what imports this module)
+        from machine.graph import core as graph  # noqa: PLC0415 (graph imports what imports this module)
         shown = {i: graph.handle_shown(n) for i, n in db.execute(
             "SELECT id,name FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", (json.dumps(nodes),))}
     found = []
@@ -218,7 +218,7 @@ def mentionable(db, config, account_id, chat_id):
 
 def owner_check(config, db):
     """identifier -> whether it is the owner's own (graph.Owner: their numbers, their Slack user), for members()."""
-    import graph  # noqa: PLC0415 (graph imports what imports this module)
+    from machine.graph import core as graph  # noqa: PLC0415 (graph imports what imports this module)
     return graph.Owner(config or {}, db).has
 
 

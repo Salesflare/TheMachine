@@ -27,7 +27,7 @@ import json
 import re
 
 from machine.people import fact_links
-import graph
+from machine.graph import core as graph
 import learning_loop
 from machine.owner_error import OwnerError
 
@@ -36,7 +36,7 @@ MOVED = 'record:'          # facts.merged_into of a moved fact, then the record'
 ONCE = 'contacts_moved'    # learning_state: the one-time pass over the facts already saved ran
 REST_WORDS = 6             # the one-time pass: at most this many words besides the name and the detail
 PHONE_IN = re.compile(r'(?<![\w+])\+?\d[\d\s().-]{5,38}\d(?!\w)')
-EMAIL_IN = re.compile(r'[^@\s<>()"“”,;]+@[^@\s<>()"“”,;]+\.[A-Za-z]{2,}')
+EMAIL_IN = re.compile(r'(?:(?<![^@\s<>()"“”,;])[^@\s<>()"“”,;]+|[^@\s<>()"“”,;]{1,64})@[^@\s<>()"“”,;]+\.[A-Za-z]{2,}')
 DATE = re.compile(r'\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{2,4}')
 
 

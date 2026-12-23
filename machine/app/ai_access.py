@@ -38,8 +38,8 @@ from machine.people import crm_import
 from machine.search import embeddings
 from machine.fleet import core as fleet
 import follow_ups
-import graph
-import graph_show
+from machine.graph import core as graph
+from machine.graph import show as graph_show
 import i18n
 from machine.knowledge import core as knowledge
 import locale_prefs

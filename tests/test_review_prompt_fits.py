@@ -5,7 +5,7 @@ import datetime as dt, importlib.util, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import graph
+from machine.graph import core as graph
 from seams import patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('prompt_fits_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))

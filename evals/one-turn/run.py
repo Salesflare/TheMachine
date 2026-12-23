@@ -18,6 +18,7 @@ import os
 import random
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -48,10 +49,17 @@ itself is no advantage.
 Reply with JSON only: {"winner": "A"|"B"|"tie", "a": <0-5>, "b": <0-5>, "why": "<one sentence>"}\n\n'''
 
 
-def frozen():
-    """Both sets, each as it was frozen: the replies, and the ones with more behind them (make_fuller.py)."""
+JUDGE_CHANGE = JUDGE.replace('that was asked to do a to-do for its owner: what it left on the to-do for the\nowner', 'whose owner read its draft and wrote back what to change: what it left on the to-do for the\nowner').replace(
+    'Reply with JSON only', '''The change they asked for comes first: all of it done, and nothing else touched. "learned" is what each kept for later
+from their note: a lesson the page says it teaches that is missing or wrong counts, and so does one kept that the note
+doesn't say. How a lesson is worded doesn't.
+Reply with JSON only''')
+
+
+def frozen(changes=False):
+    """The sets, each as it was frozen: the replies, and the ones with more behind them (make_fuller.py); or the Changes (make_changes.py)."""
     cases = []
-    for line in (HERE / 'FROZEN').read_text().splitlines():
+    for line in (HERE / ('FROZEN-changes' if changes else 'FROZEN')).read_text().splitlines():
         digest, name = line.split()
         text = (HERE / name).read_bytes()
         if hashlib.sha256(text).hexdigest() != digest:
@@ -90,7 +98,7 @@ def event(channel, m, n, key, thread, cc=''):
 
 def seed(A, case, folder):
     """A throwaway Machine for one case: (app, its to-do's id)."""
-    import graph
+    from machine.graph import core as graph
     store = A.Store(Path(folder) / 'events.sqlite')
     app = object.__new__(A.App)
     app.store = store
@@ -156,7 +164,7 @@ def seed(A, case, folder):
         with store.connect() as db:
             return [r[0] for r in db.execute('SELECT id FROM events WHERE source_id LIKE ?', (case['key'] + '-old%',))], {}
     app.mailbox_lookup = mailbox
-    for n, run in enumerate(case.get('before') or ()):
+    for n, run in enumerate(case.get('before') or [case['first']] if case.get('first') else case.get('before') or ()):
         earlier(app, sid, run, ids[-1], n)
     return app, sid
 
@@ -180,7 +188,15 @@ def earlier(app, sid, run, answers, n):
         preparation_state.tool_result(db, {**call, 'result': {'status': 'prepared'}}, NOW)
         preparation_state.end_run(db, job, 'ok', NOW)
         preparation_state.no_session(db, job)
-        decision_rows.write(db, f'eval-said-{n}', sid, 'other', run['said'], 'dashboard', NOW, who=('owner', 'dashboard'))
+        if run.get('said'):
+            decision_rows.write(db, f'eval-said-{n}', sid, 'other', run['said'], 'dashboard', NOW, who=('owner', 'dashboard'))
+
+
+def learned(app):
+    """What was kept for later since the seeded facts and rules."""
+    with app.store.connect() as db:
+        rows = [f"{r['kind']}: {r['text']}" for r in db.execute("SELECT kind,text FROM facts WHERE decision_id LIKE 'eval-%'")]
+    return rows + [f"voice {v['channel']}: {v['text']}" for v in app.store.voices()]
 
 
 def left(app, sid):
@@ -202,7 +218,8 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
     from seams import patch_everywhere
     with tempfile.TemporaryDirectory(dir=os.environ.get('EVAL_TMP')) as folder, patch_everywhere(timeutil, 'now', return_value=NOW):
         app, sid = seed(A, case, folder)
-        app.config.update(one_turn_replies=arm != 'old', one_turn_lookups=arm == 'lookups')
+        app.config.update(one_turn_replies=arm != 'old', one_turn_lookups=arm == 'lookups', one_turn_changes=arm == 'change')
+        taught = [0.0]
         clock, one = [0.0], []
 
         def turn(text):
@@ -213,10 +230,20 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
             one.append(rb.text_of(reply))
             return one[-1]
         app.one_turn_model = turn
-        app.store.decide(sid, 'accept', '', 'eval-doit', 'dashboard')
+
+        def lesson(text):
+            begun, reply = time.time(), rb.post(base, key, {'model': model, 'input': text, 'reasoning': {'effort': effort}, 'store': False, 'max_output_tokens': 6000})
+            taught[0] += time.time() - begun
+            spend.add(f"lesson:{case['key']}", reply.get('usage') or {})
+            return rb.text_of(reply)
+        app.lesson_model = lesson
+        app.store.decide(sid, *(('other', case['change']) if case.get('change') else ('accept', '')), 'eval-doit', 'dashboard')
         sent = []
         app.preparation_step(lambda request: sent.append(dict(request)) or app.run_reads.mark(request['job_id'], request.get('_inline_reads') or ())
                              or app.handled_told(request['job_id'], request.get('_newer_whole') or ()) or {'status': 'admitted'})
+        for thread in threading.enumerate():
+            if thread.name == 'change-turn':
+                thread.join(120)  # what the note teaches comes after the draft
         request = next((r for r in sent if r.get('message')), None)
         turns, calls = len(one), []
         looked = one[0][:300] if one and one[0].startswith('LOOK UP') else ''
@@ -227,9 +254,9 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
             machine = {'owner': OWNER}
             more, calls, seconds, _ = pi.agent_run(app, request, machine, base, key, model, effort, spend, f"{arm}:{case['key']}")
             turns, clock[0] = turns + more, clock[0] + seconds
-        return {'key': case['key'], 'result': left(app, sid), 'turns': turns, 'calls': calls, 'looked': looked, 'seconds': round(clock[0], 1),
+        return {'key': case['key'], 'result': {**left(app, sid), **({'learned': learned(app)} if case.get('change') else {})}, 'lesson_seconds': round(taught[0], 1), 'turns': turns, 'calls': calls, 'looked': looked, 'seconds': round(clock[0], 1),
                 'path': 'full' if arm == 'old' else 'one turn' if one and not request else 'handed over' if one else 'not asked',
-                'said': one[0][:200] if one and request else '', 'usage': spend.by.get(f"{arm}:{case['key']}")}
+                'said': one[0][:200] if one and request else '', **({'told': one[0].rpartition('END')[2].strip()} if one and case.get('change') else {}), 'usage': spend.by.get(f"{arm}:{case['key']}")}
 
 
 def judged(case, old, new, base, key, model, spend):
@@ -237,8 +264,10 @@ def judged(case, old, new, base, key, model, spend):
     a, b = (new, old) if flip else (old, new)
     page = {'now': 'Thursday 2026-12-10, 10:00', 'owner': 'Robin Hale, Northfold (a studio of eight people in Ghent)', 'facts': case['facts'], 'rules': case['rules'],
             'to-do': {'title': case['title'], 'body': case['body']}, 'channel': case['channel'], 'cc': case['cc'], 'messages': case['m'], 'newer messages': case['newer'],
-            'a search would find': case['else'] + case.get('mailbox', []), 'an earlier result, and what the owner said to it': case.get('before'), 'the owner\'s skill': case.get('skill'), 'a right result': case['want'], 'A': a['result'], 'B': b['result']}
-    reply = rb.post(base, key, {'model': model, 'input': JUDGE + json.dumps(page, ensure_ascii=False), **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {}), 'max_output_tokens': 3000})
+            'a search would find': case['else'] + case.get('mailbox', []), 'an earlier result, and what the owner said to it': case.get('before'), 'the owner\'s skill': case.get('skill'),
+            **({'the draft before': case['first']['draft'], 'what the owner asked to change': case['change'], 'what that teaches for later': case['teach'] or 'nothing'} if case.get('change') else {}),
+            'a right result': case['want'], 'A': a['result'], 'B': b['result']}
+    reply = rb.post(base, key, {'model': model, 'input': (JUDGE_CHANGE if case.get('change') else JUDGE) + json.dumps(page, ensure_ascii=False), **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {}), 'max_output_tokens': 3000})
     spend.add('judge:' + model, reply.get('usage') or {})
     text = rb.text_of(reply)
     found = json.loads(text[text.find('{'):text.rfind('}') + 1])
@@ -249,7 +278,8 @@ def judged(case, old, new, base, key, model, spend):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('what', choices=('runs', 'judge'))
-    p.add_argument('--arm', choices=('old', 'new', 'lookups'))
+    p.add_argument('--arm', choices=('old', 'new', 'lookups', 'change'))
+    p.add_argument('--changes', action='store_true', help='the set of Changes (cases-changes.json)')
     p.add_argument('--model', default='gpt-6.2-sol')
     p.add_argument('--effort', default='low')
     p.add_argument('--turn-only', action='store_true', help='new: stop where the full run would take over (the same run as old)')
@@ -260,7 +290,7 @@ def main():
     p.add_argument('--cap', type=int, default=400_000, help='uncached input and output tokens of this command, at most')
     p.add_argument('--out', required=True)
     a = p.parse_args()
-    cases = [c for c in frozen() if not a.only or c['key'] in a.only.split(',')]
+    cases = [c for c in frozen(a.changes) if not a.only or c['key'] in a.only.split(',')]
     base, key = os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY']
     spend, out = rb.Spend(a.cap), Path(a.out)
     used = lambda: sum(r['input'] - r['cached'] + r['output'] for r in spend.by.values())

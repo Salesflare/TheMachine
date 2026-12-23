@@ -55,7 +55,7 @@ import urllib.parse
 import urllib.request
 
 import grant_history
-import graph
+from machine.graph import core as graph
 from machine.fleet import companies
 from machine.fleet.brief import BRIEF_SHOWN, QUIET_MIN_DAYS, assemble_brief, brief_items, brief_text, gmail_search, settled
 from machine import kinds as event_kinds

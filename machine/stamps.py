@@ -96,7 +96,7 @@ GRAPH_SCORES = (
 
 
 # links_shared: graph_links as that publish reads it, which links there are (a, b, kind), not their strength or last
-# contact, which a graph build rewrites on thousands of links an hour (graph_publish changes them in place, so the
+# contact, which a graph build rewrites on thousands of links an hour (machine.graph.publish changes them in place, so the
 # trigger can compare).
 LINKS_SHARED = (
     "CREATE TRIGGER IF NOT EXISTS stamp_links_shared_insert AFTER INSERT ON graph_links BEGIN "

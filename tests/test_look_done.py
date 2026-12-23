@@ -128,6 +128,18 @@ class LookDone(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT status FROM deliveries WHERE suggestion_id=?', (self.sid,)).fetchone()[0], 'cancelled')
 
+    def test_a_do_it_or_a_change_after_the_hint_keeps_it_open(self):
+        for choice, said in (('accept', ''), ('other', 'Ask for Friday instead')):
+            with self.subTest(choice):
+                self.setUp()
+                with self.store.connect() as db:
+                    db.execute("UPDATE suggestions SET deliver_after='2026-11-10T08:05:00+00:00' WHERE id=?", (self.sid,))
+                    db.execute("UPDATE deliveries SET status='queued',message_id=NULL,last_notified_at=NULL WHERE suggestion_id=?", (self.sid,))
+                self.hinted()
+                with patch_everywhere(timeutil, 'now', return_value='2026-11-09T10:01:00+00:00'):
+                    self.store.decide(self.sid, choice, said, 'pressed-' + choice, 'dashboard')
+                self.assertEqual(self.close_at('2026-11-09T10:02:00+00:00'), [])
+
     def test_a_hint_that_stood_a_day_closes_by_itself_once(self):
         with self.store.connect() as db:  # already delivered, even if it still has a scheduled date
             db.execute("UPDATE suggestions SET deliver_after='2026-11-10T08:05:00+00:00' WHERE id=?", (self.sid,))

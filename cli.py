@@ -1245,6 +1245,12 @@ def cmd_report_bug(config, args):
     print(found.get('url') or found['say'])
 
 
+def meeting_start(m):
+    """A listed meeting's start (calendar.shown_times: "Thu 2026-12-10 14:00 +01:00", an all-day one's date) as every time here is shown."""
+    day, _, rest = str(m['start'])[4:].partition(' ')
+    return local(f"{day}T{rest.replace(' ', '')}") if rest else assistant.locale_prefs.day_text(dt.date.fromisoformat(day)) + ', all day'
+
+
 def cmd_meeting_notes(config, args):
     """A calendar meeting's Notes and Transcript: list a day's meetings, read one's, or add one from a Markdown file."""
     if args.event is None:
@@ -1257,7 +1263,7 @@ def cmd_meeting_notes(config, args):
             print(f"No meetings on {found['day']}" + (f' with "{args.query}"' if args.query else '') + '.')
         for m in found['meetings']:
             has = [w for w, on in (('notes', m['has_notes']), ('transcript', m.get('has_transcript'))) if on]
-            print(f"  {m['event_id']:<8} {local(m['start'])}  {m['title']}" + (f"  (has {' and '.join(has)})" if has else ''))
+            print(f"  {m['event_id']:<8} {meeting_start(m)}  {m['title']}" + (f"  (has {' and '.join(has)})" if has else ''))
         return
     if args.file or args.remove:
         text = '' if args.remove else (sys.stdin.read() if args.file == '-' else Path(args.file).read_text())

@@ -18,6 +18,7 @@ TEXT = 'ChatGPT is signed out, so nothing new gets checked or prepared.'
 BODY = 'Nothing new gets checked or prepared until you sign in again.'
 AT = '2026-11-09T12:00:00+00:00'
 MANAGE = 'https://example.invalid/setup'
+OFF = '[Turn these emails off in Settings, Notifications](https://example.invalid/open#settings/resultmail)'
 
 
 class ModelSignIn(unittest.TestCase):
@@ -74,7 +75,7 @@ class ModelSignIn(unittest.TestCase):
             self.assertEqual(self.telegram.call_args.args[1]['buttons'], [[{'text': 'Sign in again', 'url': MANAGE + '#model'}]])
             self.assertEqual(self.mail.call_args.args[2], 'ChatGPT is signed out')
             self.assertEqual(self.mail.call_args.args[3].split('\n\n'),
-                             ['ChatGPT is signed out', BODY, 'Sign in again: ' + MANAGE + '#model'])
+                             ['ChatGPT is signed out', BODY, 'Sign in again: ' + MANAGE + '#model', OFF])
             first_delivery = self.mail.call_args.kwargs['delivery']
 
             pin.move(minutes=5)
@@ -130,7 +131,7 @@ class ModelSignIn(unittest.TestCase):
         self.assertEqual((payload['title'], payload['body'], payload['_body']), ('Your AI is signed out', BODY, BODY))
         self.assertEqual(self.mail.call_args.args[2], 'Your AI is signed out')
         self.assertEqual(self.mail.call_args.args[3].split('\n\n'),
-                         ['Your AI is signed out', BODY, 'Sign in again: ' + MANAGE + '#model'])
+                         ['Your AI is signed out', BODY, 'Sign in again: ' + MANAGE + '#model', OFF])
 
     def test_an_api_key_error_and_an_old_models_lapse_do_not_notify(self):
         with pinned(AT), patch.object(self.app.store, 'record_error') as faults:

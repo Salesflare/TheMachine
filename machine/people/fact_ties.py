@@ -72,7 +72,7 @@ def _parts(names, config):
     """{word: {record id}} of the capitalized words in the records' names, as written, for candidates. A word that
     says nothing about which record is left out: one more than CANDIDATES records share (a common first name, a word
     in many project names), a word of the owner's own name or company, and what the Machine's own tools are called."""
-    import graph
+    from machine.graph import core as graph
     owner = graph.Owner(config or {}, None)
     mine = {w.casefold() for w, _ in fact_links.words((config or {}).get('owner_name'))}
     mine |= {d.split('.')[0].casefold() for d in owner.domains} | set(fact_links.tools())

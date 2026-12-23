@@ -32,7 +32,7 @@ import json
 import re
 import uuid
 
-import graph
+from machine.graph import core as graph
 import person_summary
 from machine.projects import about as project_about
 from machine.projects import success as project_success

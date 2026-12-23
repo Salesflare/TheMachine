@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import machine.main as machine_main
 
-import graph
+from machine.graph import core as graph
 from machine.projects import split as project_split
 from machine.shared_graph import core as shared_graph
 

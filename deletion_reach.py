@@ -120,7 +120,7 @@ def gone(db, kind, values, words=False, origins=None):
 
 
 def _unnamed_titles(db, rowids):
-    import graph  # graph.py imports this module
+    from machine.graph import core as graph  # machine/graph/core.py imports this module
     graph.unnamed_lost_messages(db, rowids)
 
 

@@ -44,7 +44,7 @@ def one(A, run, a, machine, work, service, again):
     with tempfile.TemporaryDirectory(dir=work) as folder:
         app, ids, cards = rb.seed(A, machine, folder, batch=a.kind == 'batched', owner_md=True)
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
-        app.config.update(openclaw_workspace=str(work / 'workspace'), own_loop=a.arm == 'own', openclaw_config=str(work / '.openclaw/openclaw.json'), engine=a.engine,
+        app.config.update(openclaw_workspace=str(work / 'workspace'), own_loop=a.arm == 'own', own_loop_kinds=['review', 'batch_review'], openclaw_config=str(work / '.openclaw/openclaw.json'), engine=a.engine,
                           openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'api-token')}, app_dir=str(run.ROOT))
         app.status_helper = a.arm == 'openclaw'
         (work / 'config.json').write_text(json.dumps(app.config))

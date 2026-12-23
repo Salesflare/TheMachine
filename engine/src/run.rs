@@ -17,7 +17,7 @@ const SILENT: Duration = Duration::from_secs(120); // without any answer from th
 
 /// What the app says into a run that is going on.
 pub enum Told {
-    Result(String, String, Ends), // of a tool call: its id and output
+    Result(String, String, Vec<String>, Ends), // of a tool call: its id, output and pictures
     Words(String),
     Route(Option<Value>), // another way to a model after the last one failed, or none
 }
@@ -96,13 +96,25 @@ fn estimate(value: &str) -> u64 {
 }
 
 fn size(items: &[Item]) -> u64 {
-    let pictures = |item: &Item| if let What::Message { images, .. } = &item.what { images.len() as u64 } else { 0 };
+    let pictures = |item: &Item| if let What::Message { images, .. } | What::Result { images, .. } = &item.what { images.len() as u64 } else { 0 };
     items.iter().map(|item| estimate(&item.json().to_string()) + PICTURE * pictures(item)).sum()
 }
 
 fn said(items: &[Item]) -> String {
     let texts: Vec<&str> = items.iter().filter_map(|item| if let What::Message { role: Role::Assistant, text, .. } = &item.what { Some(text.as_str()) } else { None }).collect();
     texts.join("\n").trim().to_string()
+}
+
+/// Without the pictures of its tools, said so in their place.
+fn unseen(item: &Item) -> Item {
+    let mut item = item.clone();
+    if let What::Result { output, images, .. } = &mut item.what {
+        if !images.is_empty() {
+            images.clear();
+            output.push_str(crate::model::GONE);
+        }
+    }
+    item
 }
 
 /// A tool result by its two ends: how it went is often in the last lines.
@@ -250,9 +262,9 @@ impl Run {
         }
         while waits.iter().any(|(_, output)| output.is_none()) {
             match timeout(SILENT, self.heard.recv()).await {
-                Ok(Some(Told::Result(id, output, end))) => {
+                Ok(Some(Told::Result(id, output, images, end))) => {
                     if let Some(wait) = waits.iter_mut().find(|(call, output)| *call == id && output.is_none()) {
-                        wait.1 = Some(output);
+                        wait.1 = Some((output, images));
                         ends.push(end);
                     }
                 }
@@ -260,7 +272,13 @@ impl Run {
                 _ => return Err("app_silent".into()),
             }
         }
-        let results = waits.into_iter().map(|(call, output)| What::Result { call, output: output.unwrap_or_default() }.into()).collect();
+        let results = waits
+            .into_iter()
+            .map(|(call, answer)| {
+                let (output, images) = answer.unwrap_or_default();
+                What::Result { call, output, images }.into()
+            })
+            .collect();
         Ok((results, ends.contains(&Ends::Yes) && !ends.contains(&Ends::No)))
     }
 
@@ -346,7 +364,7 @@ impl Run {
         }
         self.folds += 1;
         let after = self.items.iter().rposition(|item| *item == self.start).map_or(0, |at| at + 1); // the start stands first anyway
-        let steps = recent(&self.items[after..], RECENT.min(self.window / 8)).to_vec();
+        let steps: Vec<Item> = recent(&self.items[after..], RECENT.min(self.window / 8)).iter().map(unseen).collect();
         self.items = vec![self.start.clone(), Item::message(Role::User, &format!("Your notes of the work so far:\n\n{notes}"))];
         self.items.extend(steps);
         self.keep("fold", &self.items);

@@ -20,6 +20,18 @@ fn version(model: &str) -> Option<(u32, u32)> {
     Some((major, parts.next().and_then(|minor| minor.parse().ok()).filter(|minor| *minor < 100).unwrap_or(0)))
 }
 
+/// The `thinking` that leaves it out, for a model that can (Anthropic's own model list, 2026-12-23). A later one, and
+/// Opus 5.5, Sonnet 5.6 and Fable, refuse every such word: there low effort is the least.
+fn without_thinking(model: &str) -> Option<&'static str> {
+    let new = version(model)?;
+    match () {
+        _ if model.contains("sonnet-5-5") => Some("between_tools"),
+        _ if new < (4, 0) || model.contains("fable") => None,
+        _ if new <= (5, 0) || model.contains("haiku-5-5") => Some("disabled"),
+        _ => None,
+    }
+}
+
 impl Format for Messages {
     fn url(&self) -> String {
         format!("{}{}/messages", self.route.base_url, if self.route.base_url.ends_with("/v1") { "" } else { "/v1" })
@@ -56,18 +68,31 @@ impl Format for Messages {
             }
         }
         let new = version(&self.route.model);
-        if new >= Some((4, 6)) {
-            // Thinking can't be switched off on the newest: low effort is the least
-            if let Some(effort) = request.effort {
-                body["output_config"]["effort"] = json!(match effort {
-                    "none" | "minimal" => "low",
-                    "xhigh" if new < Some((4, 7)) => "high",
-                    effort => effort,
-                });
-            }
-            if request.effort != Some("none") {
+        match (request.effort, without_thinking(&self.route.model)) {
+            (Some("none"), Some(off)) => body["thinking"] = json!({"type": off}),
+            (effort, _) if new >= Some((4, 6)) => {
+                if let Some(effort) = effort {
+                    body["output_config"]["effort"] = json!(match effort {
+                        "none" | "minimal" => "low",
+                        "xhigh" if new < Some((4, 7)) => "high",
+                        effort => effort,
+                    });
+                }
                 body["thinking"] = json!({"type": "adaptive"});
             }
+            (Some(effort), Some(_)) => {
+                let budget = match effort {
+                    "minimal" => 1_024,
+                    "low" => 2_048,
+                    "medium" => 8_192,
+                    _ => 16_384,
+                };
+                let room = request.max_output.saturating_sub(1_024); // for the answer itself
+                if room >= 1_024 {
+                    body["thinking"] = json!({"type": "enabled", "budget_tokens": room.min(budget)});
+                }
+            }
+            _ => {}
         }
         if let Some(shape) = request.shape {
             body["output_config"]["format"] = json!({"type": "json_schema", "schema": shape});
@@ -87,6 +112,12 @@ impl Format for Messages {
     }
 }
 
+/// A picture as a block of its own.
+fn shown(image: &str) -> Option<Value> {
+    let (kind, data) = picture(image)?;
+    Some(json!({"type": "image", "source": {"type": "base64", "media_type": kind, "data": data}}))
+}
+
 impl Messages {
     /// Turns: what one side says in a row is one message, and the results of a turn's tool calls come first in the next.
     fn messages(&self, items: &[Item], hosts: bool) -> Vec<Value> {
@@ -96,11 +127,15 @@ impl Messages {
                 What::Message { role: Role::Assistant, text, .. } => ("assistant", vec![words(text)]),
                 What::Message { role: Role::Host, text, .. } => (if hosts { "system" } else { "user" }, vec![words(text)]),
                 What::Message { text, images, .. } => {
-                    let pictures = images.iter().filter_map(|image| picture(image)).map(|(kind, data)| Some(json!({"type": "image", "source": {"type": "base64", "media_type": kind, "data": data}})));
+                    let pictures = images.iter().filter_map(|image| shown(image)).map(Some);
                     ("user", pictures.chain([words(text)]).collect())
                 }
                 What::Call { id, name, arguments } => ("assistant", vec![Some(json!({"type": "tool_use", "id": super::id(id), "name": name, "input": super::object(arguments)}))]),
-                What::Result { call, output } => ("user", vec![Some(json!({"type": "tool_result", "tool_use_id": super::id(call), "content": output}))]),
+                What::Result { call, output, images } => {
+                    let (text, images) = super::given(output, images, self.route.sees);
+                    let content = if images.is_empty() { json!(text) } else { words(&text).into_iter().chain(images.iter().filter_map(|image| shown(image))).collect() };
+                    ("user", vec![Some(json!({"type": "tool_result", "tool_use_id": super::id(call), "content": content}))])
+                }
                 What::Thought => ("assistant", vec![item.own(&self.route.of).cloned()]),
             };
             let blocks = blocks.into_iter().flatten();

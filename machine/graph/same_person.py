@@ -5,7 +5,7 @@ import json
 import re
 
 import lookalike
-from graph import FLOOR, FREEMAIL, name_match, name_words, shown_id
+from machine.graph.core import FLOOR, FREEMAIL, name_match, name_words, shown_id
 
 SAME_BUCKET = 60         # more people than this with one first name: too common to compare
 SMALL_PROJECT = 8        # people on a project before being on it together starts to say less
@@ -15,7 +15,7 @@ PROJECT_EVIDENCE = 0.3   # what a project's weight must reach before "on the sam
 def project_weight(people, orgs):
     """How much two people on one project says they may be one: 1 for a small project at one organization, falling with
     its people (8 / people) and divided by the organizations (company domains) on it. A catch-all project (testers from
-    many companies) says nothing. Both "Same person?" (project_weights) and a name join (graph_joins.Keys.agree) use it."""
+    many companies) says nothing. Both "Same person?" (project_weights) and a name join (machine.graph.join_keys.Keys.agree) use it."""
     return min(1.0, SMALL_PROJECT / max(1, people)) / max(1, orgs)
 
 

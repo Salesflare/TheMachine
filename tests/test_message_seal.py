@@ -266,7 +266,7 @@ class Protected(unittest.TestCase):
         titles = lambda: [r['title'] for r in store.events(['acct'], limit=100) if r['kind'] == 'slack.message']
         self.assertEqual(titles(), [f'#DM Sam Lee: hi {CANARY}'])
         store.commit_page('acct', {'c': 3}, [slack(f'#DM U02AB3CD4: hi {CANARY}')])
-        with unittest.mock.patch('graph.slack_names', return_value={'U02AB3CD4': f'Kim {CANARY}'}):
+        with unittest.mock.patch('machine.graph.core.slack_names', return_value={'U02AB3CD4': f'Kim {CANARY}'}):
             store.name_slack_titles('acct')
         self.assertEqual(len(titles()), 1)
         quoted = f'Yes, {CANARY}.\n\nOn Mon, Oct 5, 2026 at 9:00 AM Pat <pat@example.com> wrote:\n' + f'> an older {CANARY} line\n' * 400
@@ -624,7 +624,7 @@ class Protected(unittest.TestCase):
 
     def test_project_sort_note_is_sealed_and_legacy_notes_are_migrated(self):
         store = machine_main.Store(self.path, protect=True)
-        import graph
+        from machine.graph import core as graph
         with store.connect() as db:
             graph.ensure(db)
             db.execute("INSERT INTO projects(name,created_at,sort_note) VALUES('Sample project','2026-10-24',?)", (CANARY,))
@@ -642,7 +642,7 @@ class Protected(unittest.TestCase):
 
     def test_a_reviews_board_check_answer_is_sealed_also_when_written_before(self):
         store = machine_main.Store(self.path, protect=True)
-        import graph
+        from machine.graph import core as graph
         with store.connect() as db:
             graph.ensure(db)
             db.execute("INSERT OR REPLACE INTO board_offers(id,run_id,offered_at) VALUES(1,'r1','2026-10-24T00:00:00+00:00')")
@@ -891,6 +891,16 @@ class Protected(unittest.TestCase):
         key.rename(key.with_name('elsewhere'))
         self.assertEqual([p[0] for p in message_seal.problems(self.path)], ['message-key-missing'])
 
+    def test_a_status_poll_opens_the_database_for_it_only_without_a_key(self):
+        machine_main.Store(self.path, protect=True)
+        key = message_seal.key_path(self.path)
+        with unittest.mock.patch.object(message_seal.sqlite3, 'connect', wraps=sqlite3.connect) as opened:
+            self.assertEqual(message_seal.problems(self.path), [])
+            self.assertEqual(opened.call_count, 0)  # it read the whole schema and every trigger, every few seconds
+            key.rename(key.with_name('elsewhere'))
+            self.assertEqual([p[0] for p in message_seal.problems(self.path)], ['message-key-missing'])
+            self.assertEqual(opened.call_count, 1)
+
     def test_a_key_the_host_keeps_off_the_disk_is_waited_for_and_never_made_anew(self):
         self.fill(machine_main.Store(self.path, protect=True))
         key = message_seal.key_path(self.path)
@@ -971,7 +981,7 @@ ADDED = re.compile(r'ALTER TABLE (\w+) ADD COLUMN (\w+) (\w+)')
 # An ALTER TABLE put together at run time: its columns are made by the module's own ensure (or the Store's start)
 BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
-    'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'graph', 'meeting_prep', 'notify', 'machine.projects.about',
+    'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.graph.core', 'meeting_prep', 'notify', 'machine.projects.about',
     'machine.projects.success',
     'recurring', 'machine.routines.core', 'run_stamp', 'team_learnings')}
 

@@ -7,7 +7,7 @@ import threading
 import time
 
 import doc_links
-import graph
+from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine.search import passages
 

@@ -216,3 +216,10 @@ BROWSING = of(service='browser')
 CODING_SESSIONS = of(service='claude_code') + of(service='codex_chat')
 BROWSING_REFUSED = ("That is a page or search from the owner's browser history: it is never a to-do's evidence or a project's "
                     'message. Use the messages it is about.')
+
+# What a save takes of each kind of draft one turn may rewrite (machine/app/one_turn_change.py, next_actions.validate);
+# the rest of a saved draft the service fills in again
+DRAFT_TAKES = {'email': ('to', 'cc', 'bcc', 'subject', 'thread_id', 'in_reply_to', 'references', 'signature', 'snooze_days', 'by_email'),
+               'linkedin': ('conversation_id', 'profile', 'to_name'), 'x': ('conversation_id', 'reply_to'),
+               'slack': ('user_id', 'to_email', 'to_name'), 'telegram': ('chat_id', 'to_name'), 'whatsapp': ('chat_id', 'to_name'),
+               'intercom': ('conversation_id',)}

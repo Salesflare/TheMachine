@@ -16,8 +16,8 @@ from machine.search import embeddings
 import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
-import graph
-import graph_board_reviews
+from machine.graph import core as graph
+from machine.graph import board_reviews as graph_board_reviews
 from machine.projects import next as project_next
 from machine.projects import org_checks as project_org_checks
 import i18n
@@ -946,7 +946,7 @@ class ReviewApp:
                 # agent turn could read (batch_read), and an ERROR (review_loop.py)
                 unfinished = status == 'ok' and bool(self.review_read(lambda: review_loop.unfinished_claim(db, run['run_id']), None, notes))
                 db.execute("UPDATE analyses SET status='retryable',last_error=CASE WHEN ? THEN ? ELSE coalesce(last_error,'run_interrupted') END,error_at=?,failures=failures+? WHERE owner_session=? AND owner_run=? AND status IN ('running','retryable')",
-                           (int(unfinished), review_loop.UNFINISHED, now(), int(on_batch or unfinished), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
+                           (int(unfinished or error == review_loop.UNFINISHED), review_loop.UNFINISHED, now(), int(on_batch or unfinished), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
                 if unfinished:
                     notes.append(lambda: self.review_loop_noted('unfinished', 'review ended ok without finishing its batch, the batch goes again', 'review_end'))
                 if resumed:

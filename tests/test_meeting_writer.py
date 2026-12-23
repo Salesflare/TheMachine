@@ -300,7 +300,7 @@ class Context(unittest.TestCase):
                               {'email': 'lee@globex.example', 'displayName': 'lee'}, {'email': 'kim@acme.example', 'displayName': 'Kim', 'responseStatus': 'declined'}]}
         node = "INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,1,1,?)"
         with self.store.connect() as db:
-            import graph
+            from machine.graph import core as graph
             graph.ensure(db)
             db.execute(node, ('org:globex', 'org', 'Globex', '{}'))
             db.execute(node, ('email:lee@globex.example', 'person', 'Lee Park', json.dumps({'role': 'customer', 'org': 'org:globex'})))

@@ -53,7 +53,7 @@ import sqlite3
 import time
 
 import error_feed
-import graph
+from machine.graph import core as graph
 import help_chat
 import memory_use
 import model_service
@@ -121,6 +121,19 @@ HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed', 
 STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url', 'separate_reason')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund', 'owner_quote', 'work')
 FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
+
+ID_KEYS = ('suggestion_id', 'card_id', 'event_id', 'id', 'decision_id', 'edit_id', 'ask_id')  # one id each: text or a number
+
+
+def id_refusal(name, args):
+    """Why an entry can't be applied for want of a usable id, in words the model can act on, or None: an answer that
+    left the to-do out, or gave a list for an id, ended the whole run (2026-12-22)."""
+    for key in ID_KEYS:
+        if key in args and not isinstance(args[key], (str, int)):
+            return f'{key} is one id, as text or a number, not a list or an object'
+    if name == 'looks_handled' and not args.get('suggestion_id'):
+        return 'suggestion_id is missing: the id of the open to-do that is handled. With no open to-do for it, leave this entry out'
+    return None
 
 
 def batch_fits(parts, offered=(), owner=''):
@@ -591,6 +604,10 @@ class BatchReviewApp:
                 refused |= message_ids(item)
 
         def call(name, args, what):
+            refusal = id_refusal(name, args)
+            if refusal:
+                told.append(f'{what}: {refusal}')
+                return None
             try:
                 with run_stamp.bound(dict(stamp)):
                     return self.action(name, args)

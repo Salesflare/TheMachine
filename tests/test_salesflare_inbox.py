@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import graph
+from machine.graph import core as graph
 import machine.main
 from machine.sources.salesflare import salesflare_email_event
 from machine.store.whats_new import ENTRIES

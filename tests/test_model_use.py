@@ -32,7 +32,7 @@ class OneShots(unittest.TestCase):
     def test_a_day_of_one_purpose_is_one_row(self):
         used = {'provider': 'included', 'model': 'small', 'input': 10, 'cached': 90, 'output': 5}
 
-        def turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way):
+        def turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way, work):
             way.append('gateway')
             if text == 'no':
                 raise help_chat.Unavailable('x')

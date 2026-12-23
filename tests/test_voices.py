@@ -15,7 +15,7 @@ from seams import patch_everywhere  # noqa: E402
 from machine.store import outcomes  # noqa: E402
 import datetime as dt
 from machine.search import embeddings
-import graph
+from machine.graph import core as graph
 import i18n
 import locale_prefs
 import machine.app.preparation as machine_app_preparation

@@ -1,8 +1,13 @@
 package computer.themachine.app.wear
 
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.google.android.gms.tasks.Tasks
@@ -93,6 +98,48 @@ object PhoneBridge {
             val node = phoneNodeId(app) ?: return@execute
             sendJson(app, node, WatchProtocol.PATH_REFRESH, JSONObject())
         }
+    }
+
+    private val ASLEEP_RETRY_MIN = longArrayOf(1, 2, 5, 15)
+    private const val PREF_ASLEEP_TRIES = "asleep_tries"
+
+    /**
+     * The face just drew the robot [asleep], and nothing makes it ask again by itself: a phone that didn't answer then
+     * would leave it asleep until the app is opened. So it tries again after a minute, 2, 5, then every 15, until it's
+     * awake. Several faces' asks share one retry. Not a wakeup alarm: it waits for the watch to be awake anyway, such as
+     * for a look at the face.
+     */
+    fun retryWhileAsleep(context: Context, asleep: Boolean) {
+        val app = context.applicationContext
+        val alarms = app.getSystemService(AlarmManager::class.java) ?: return
+        // One-shot: gone once it fired, so one that exists is still to come
+        fun retry(flag: Int): PendingIntent? = PendingIntent.getBroadcast(
+            app, 205, Intent(app, AsleepRetryReceiver::class.java), flag or PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val waiting = retry(PendingIntent.FLAG_NO_CREATE)
+        val tries = prefs(app).getInt(PREF_ASLEEP_TRIES, 0)
+        if (!asleep) {
+            waiting?.let { alarms.cancel(it); it.cancel() }
+            if (tries > 0) prefs(app).edit().remove(PREF_ASLEEP_TRIES).apply()
+            return
+        }
+        if (waiting != null) return
+        val again = retry(0) ?: return
+        val wait = TimeUnit.MINUTES.toMillis(ASLEEP_RETRY_MIN[tries.coerceAtMost(ASLEEP_RETRY_MIN.size - 1)])
+        alarms.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + wait, again)
+        prefs(app).edit().putInt(PREF_ASLEEP_TRIES, tries + 1).apply()
+    }
+
+    private const val PREF_PHONE = "phone_node"
+
+    /**
+     * Whether a push from [node] counts: signed in always does, and names the owner's phone. Signed out counts only from
+     * that phone: another one with the app (an old phone, never signed in) doesn't put the watch to sleep.
+     */
+    internal fun fromOwnersPhone(context: Context, node: String, signedIn: Boolean): Boolean {
+        val known = prefs(context.applicationContext).getString(PREF_PHONE, "").orEmpty()
+        if (signedIn && node != known) prefs(context.applicationContext).edit().putString(PREF_PHONE, node).apply()
+        return signedIn || known.isEmpty() || node == known
     }
 
     /**
@@ -277,13 +324,19 @@ object PhoneBridge {
         }
     }
 
-    private fun readCachedDataItem(app: Context) {
+    /**
+     * The phone's last push as Wear OS keeps it on the watch: the face reads it before it says "asleep", so to-dos that
+     * came while this app couldn't take them (an update, a restart) show without opening the app.
+     */
+    internal fun readCachedDataItem(app: Context, timeoutSec: Long = TIMEOUT_SEC) {
         runCatching {
             val uri = Uri.Builder().scheme("wear").path(WatchProtocol.DATA_TODOS).build()
-            val buffer = Tasks.await(Wearable.getDataClient(app).getDataItems(uri), TIMEOUT_SEC, TimeUnit.SECONDS)
+            val buffer = Tasks.await(Wearable.getDataClient(app).getDataItems(uri), timeoutSec, TimeUnit.SECONDS)
             try {
-                for (item in buffer) {
-                    val map = DataMapItem.fromDataItem(item).dataMap
+                // one per phone that ever pushed: the latest that counts
+                buffer.map { it.uri.host.orEmpty() to DataMapItem.fromDataItem(it).dataMap }
+                    .sortedBy { (_, map) -> map.getLong("seq", 0L) }
+                    .lastOrNull { (node, map) -> fromOwnersPhone(app, node, map.getBoolean("signed_in", true)) }?.let { (_, map) ->
                     applyTodosDataMap(app, map.getBoolean("signed_in", true), map.getInt("count", 0), map.getString("todos_json", "[]"), map.getString("updated_at", ""), map.getString("pairing", ""), map.getBoolean("listen", false), map.getString("meetings_json"), preparing = map.getInt("preparing", 0))
                 }
             } finally {
@@ -296,6 +349,8 @@ object PhoneBridge {
         context: Context, signedIn: Boolean, count: Int, todosJson: String?, updatedAt: String?, pairing: String?,
         listen: Boolean = false, meetingsJson: String? = null, preparing: Int = 0,
     ) {
+        // Signed in without a time is no answer from the Machine: what the watch knows stays, never a false "asleep"
+        if (signedIn && updatedAt.isNullOrEmpty()) return
         val items = runCatching {
             val arr = JSONArray(todosJson ?: "[]")
             (0 until arr.length()).mapNotNull { i ->
@@ -345,4 +400,9 @@ object PhoneBridge {
         Tasks.await(Wearable.getMessageClient(app).sendMessage(nodeId, path, bytes), TIMEOUT_SEC, TimeUnit.SECONDS)
         true
     }.getOrDefault(false)
+}
+
+/** The robot on the face is still asleep (PhoneBridge.retryWhileAsleep): ask the phone again, and the face after it. */
+class AsleepRetryReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = PhoneBridge.checkConnectionAndSync(context)
 }

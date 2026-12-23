@@ -16,7 +16,7 @@ import help_chat
 import i18n
 import model_service
 from machine.routines import discoveries
-import graph
+from machine.graph import core as graph
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine import model_reply, openclaw_cli, signin_search

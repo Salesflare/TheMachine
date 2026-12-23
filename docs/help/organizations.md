@@ -2,7 +2,7 @@
 title: Organizations
 area: graph
 summary: The companies in your messages: their page, people and projects, and how to add, edit or combine them.
-code: graph.py, crm.py, enrichment.py, dashboard.html
+code: machine/graph/core.py, crm.py, enrichment.py, dashboard.html
 order: 3
 ---
 Companies, from the addresses and names in your messages. Their industry, size, place and logo are looked up: see [Organization details](organization-data.md).

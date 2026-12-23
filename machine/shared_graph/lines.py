@@ -8,7 +8,7 @@ viewer's language, then the one that says who did what (it names someone on the 
 fullest, and it says every teammate it came from: "via Sam, Kim and Lee"."""
 import re
 
-import graph
+from machine.graph import core as graph
 import locale_prefs
 from machine import kinds
 

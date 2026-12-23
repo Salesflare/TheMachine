@@ -95,7 +95,7 @@ class HandoffSources(unittest.TestCase):
         "Waiting on Pat: ..."; when the Graph has Pat themselves on that message, it is Pat's own task as before."""
         def waiting(source, node, name):
             card = self.card(source, title='Waiting on Pat: send the signed contract')
-            with self.store.connect() as db:  # as graph.py stores people and their links to messages
+            with self.store.connect() as db:  # as machine/graph/core.py stores people and their links to messages
                 event = db.execute('SELECT id FROM events WHERE source_id=?', (source['source_id'],)).fetchone()[0]
                 db.execute("INSERT OR IGNORE INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)",
                            (node, name, json.dumps({'identifiers': [node]})))
@@ -141,7 +141,7 @@ class HandoffSources(unittest.TestCase):
     def test_a_slack_message_goes_by_its_senders_name_never_as_an_unknown_sender(self):
         """A Slack message keeps only its sender's member id: the handoff names them (the teammate's card said "Message
         from Unknown sender, via Pat"), mentions too; one no name is known for is someone on Slack."""
-        import graph
+        from machine.graph import core as graph
         with self.store.connect() as db:
             graph.ensure(db)
             graph.remember_slack_member(db, 'U0OWNER001', False, '2026-10-31', 'Sam Owner')

@@ -7,7 +7,7 @@ import importlib.util, sys, tempfile, time, json, datetime as dt
 from pathlib import Path
 ROOT = Path(sys.argv[1]); sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / 'tests'))
 spec = importlib.util.spec_from_file_location('a', ROOT / 'assistant.py'); a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import graph
+from machine.graph import core as graph
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 50000
 BODY = int(sys.argv[3]) if len(sys.argv) > 3 else 800
 WORDS = 'numbers plans contract invoice meeting draft schedule offer delivery budget team review'.split()
