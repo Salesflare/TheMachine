@@ -46,6 +46,19 @@ class WeakMatches(unittest.TestCase):
             self.assertEqual(embeddings.weak(db, 'pilot kickoff', rows, {rows[0]['id']: .9}), set())
             self.assertEqual(embeddings.weak(db, 'pilot kickoff', rows, {rows[0]['id']: .41}), {rows[0]['id']})
 
+    def test_only_the_newest_are_counted_and_the_rest_follows(self):
+        with self.store.connect() as db:
+            whole = embeddings.words_weigh(db, 'march vale')
+            for newest in (3, 5):  # March is in nearly all, Vale in one
+                some = embeddings.words_weigh(db, 'march vale', newest)
+                self.assertAlmostEqual(some['march'], whole['march'], delta=.4)
+                self.assertEqual(some['vale'], whole['vale'])  # fewer than it counts: exact
+            asked = []
+            db.set_trace_callback(asked.append)
+            embeddings.words_weigh(db, 'march', 3)
+            db.set_trace_callback(None)
+        self.assertTrue(any('LIMIT 1 OFFSET 2' in q for q in asked) and not any('count(*)' in q for q in asked), asked)
+
     def test_a_few_words_or_a_sentence(self):
         for text, few in (('pilot march', True), ('Q4 plan', True), ('when is the pilot', False), ('invoice?', False), ('請求書', True), ('来週の会議は何時に始まりますか', False), ('', True)):
             self.assertEqual(embeddings.few_words(text), few, text)
