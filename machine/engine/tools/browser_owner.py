@@ -97,8 +97,11 @@ class Owner:
                     raise ValueError('refused')
                 return said['payload']
             heard(lambda m: m.get('event') == 'connect.challenge')
-            asked('1', 'connect', {'minProtocol': PROTOCOL, 'maxProtocol': PROTOCOL, 'role': 'operator', 'scopes': ['operator.admin'], 'caps': [], 'auth': opens,
-                                   'client': {'id': 'gateway-client', 'version': '1', 'platform': os.name, 'mode': 'backend'}})  # as model-run-service.mjs
+            hello = asked('1', 'connect', {'minProtocol': PROTOCOL, 'maxProtocol': PROTOCOL, 'role': 'operator', 'scopes': ['operator.admin'], 'caps': [], 'auth': opens,
+                                           'client': {'id': 'gateway-client', 'version': '1', 'platform': os.name, 'mode': 'backend'}})  # as model-run-service.mjs
+            has = (hello.get('features') or {}).get('methods')
+            if has and isinstance(has, list) and 'browser.request' not in has:
+                return False  # it runs without its browser plugin, so it has no panel; by what it says, not by its settings, which can be newer than it
             said = asked('2', 'browser.request', {'target': 'host', 'method': 'GET', 'path': '/control', 'query': {'profile': 'openclaw'}, 'timeoutMs': WAIT * 1000})
             return said['controlled'] if isinstance(said.get('controlled'), bool) else None
         finally:
