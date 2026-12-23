@@ -416,7 +416,7 @@ class CardChatApp:
                           'private_context': (i18n.t('Private note via {}', name) if name else
                                               i18n.t('Private note via a connected AI') if note['connection_id'] else i18n.t('Private file'))})
         loose = []  # notes saved before that: one a quick pick glued to its question comes apart below (chat_unglued)
-        for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ticktick','ms_todo','google_tasks','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'slack-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%') "
+        for r in db.execute("SELECT id,choice,feedback,source,created_at FROM decisions WHERE suggestion_id=? AND (source IN ('dashboard','telegram','fleet','expiry','placed','intercom','intercom_replies','notion','linear','todoist','ticktick','ms_todo','google_tasks','handled','plan','correction') OR source LIKE 'ai:%' OR id LIKE 'outcome-wait:%' OR id LIKE 'done-check:%' OR id LIKE 'slack-check:%' OR id LIKE 'result-check:%' OR id LIKE 'still-owed:%' OR id LIKE 'wrote-again:%' OR id LIKE 'skill-created:%') "
                             'ORDER BY rowid', (suggestion_id,)):
             at, via = chat_ms(r['created_at']), (' in Telegram' if r['source'] == 'telegram' else '')
             if r['source'] == 'expiry':  # its moment passed (Store.expire_passed); Undo takes this back like a tap
@@ -449,6 +449,9 @@ class CardChatApp:
                 continue
             if r['source'] == 'handled':  # newer messages show it done already (Store.close_handled); Undo takes it back
                 owner.append({'kind': 'event', 'text': i18n.t('Closed by itself: {}', clamp(r['feedback'], 200)), 'choice': 'complete', 'at': at})
+                continue
+            if r['id'].startswith(outcomes.SKILL_DONE_PREFIX):  # approving its skill closed it (skill_task_done), not a Mark done
+                owner.append({'kind': 'event', 'text': i18n.t('Done, now that the skill is saved'), 'choice': 'complete', 'at': at})
                 continue
             if r['id'].startswith('outcome-wait:'):  # its part went out, the result it is for hasn't come yet (outcomes.wait_for_result)
                 if card and card['done_when']:

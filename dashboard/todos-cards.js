@@ -379,12 +379,17 @@ const chatLink=s=>html`<a class="card-chat-link${chatHad(s)?html` had`:''}" href
 // A skill the to-do's run proposed (proposed_skill): what is in it on the card, and Create skill (or Update skill, its before
 // and after first) leads. It goes through the owner's own Approve (skill_decide); nothing is installed before that tap.
 const skillDecided=s=>!!(s.proposed_skill?.dismissed||s.proposed_skill?.created);
-const skillLead=s=>s.status==='prepared'&&!!s.proposed_skill&&!skillDecided(s);
+const skillLead=s=>s.status==='prepared'&&!!s.proposed_skill&&!skillDecided(s)&&!stepLeft(s);
+// Another step on it still waits for the owner (a message to send, a change to approve): that one leads, and the skill
+// has its own button under Read the skill. Creating it then leaves the to-do open (skill_task_waits, machine/app/skills.py).
+const stepLeft=s=>taskActions(s).some(a=>{const st=a.state||s.action_status;return [...DRAFT_KINDS,'merge'].includes(a.kind)&&!sendBusy(st)&&st?.status!=='done'});
+const skillAside=s=>s.status==='prepared'&&!!s.proposed_skill&&!skillDecided(s)&&stepLeft(s)?html`<div class="skill-do">${skillButton(s,()=>'link')}</div>`:'';
 // Created or dismissed (here or in Learning, Skills): the to-do says so and Mark done leads; closing it stays the owner's call.
-// The run's saved "Needs you: approve …" no longer holds then, so the status line leaves it out (the stored text stays).
+// The run's saved "Needs you: approve …" no longer holds then, so the status line leaves it out (the stored text stays),
+// unless it is a question, a step of the owner's or about a step still left.
 const proposedSkillBox=s=>{const p=s.proposed_skill;if(!p||closed(s))return '';if(p.dismissed)return html`<p class="note skill-dismissed">${t('Skill dismissed')}</p>`;if(p.created)return html`<p class="note skill-created">${t('Skill created. Your Machine uses it from now on.')}</p>`;
- if(p.update)return html`<details class="skill-notes"><summary>${t('Read the change')}</summary><div class="skill-ba">${skillBeforeAfter(p.update)}</div></details>`;
- return html`<details class="skill-notes"><summary>${t('Read the skill')}</summary><p><strong translate="no">${p.name}</strong></p><p class="note" translate="no">${t('When: {}',p.description)}</p><div translate="no">${p.body.replace(/^#{1,6}\s+(.+)$/gm,'**$1**').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>html`<p>${format(x,true)}</p>`)}</div></details>`};
+ if(p.update)return html`<details class="skill-notes"><summary>${t('Read the change')}</summary><div class="skill-ba">${skillBeforeAfter(p.update)}</div></details>${skillAside(s)}`;
+ return html`<details class="skill-notes"><summary>${t('Read the skill')}</summary><p><strong translate="no">${p.name}</strong></p><p class="note" translate="no">${t('When: {}',p.description)}</p><div translate="no">${p.body.replace(/^#{1,6}\s+(.+)$/gm,'**$1**').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>html`<p>${format(x,true)}</p>`)}</div></details>${skillAside(s)}`};
 const skillButton=(s,k=ID)=>{const p=s.proposed_skill;return 'update' in p?html`<button class="${k('primary','button')}" data-skill-update="${p.id}" data-settings>${t('Update skill')}</button>`
  :html`<button class="${k('primary','button')}" data-skill-create="${p.id}" data-card="${s.id}">${t('Create skill')}</button>`};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-skill-create]');if(!b)return;e.preventDefault();b.disabled=true;
@@ -713,7 +718,7 @@ const statusLine=(()=>{const line=(text,cls='')=>html`<p class="note status-line
  // Only a holding reply is ready, the work itself is still to do (holding_reply, machine/cards.py)
  if(s.needs_owner&&smart.some(a=>a.still_owed))return line(cap(s.needs_owner),' outcome');
  // What the run left for the owner: amber only on a Needs you one (its chip says so); beside a ready draft, plain
- if(o?.state==='needs_you'&&!skillDecided(s))return line(/\?$/.test(o.needs)&&!needsAsk(s)?t(messageDrafts(s).length||copyLead(s,smart)?'The draft is ready. One question: {}':'The result is ready. One question: {}',o.needs):cap(sentence(o.needs)),s.needs_owner?' outcome':'');
+ if(o?.state==='needs_you'&&(!skillDecided(s)||/\?$/.test(o.needs)||o.owner_step||stepLeft(s)))return line(/\?$/.test(o.needs)&&!needsAsk(s)?t(messageDrafts(s).length||copyLead(s,smart)?'The draft is ready. One question: {}':'The result is ready. One question: {}',o.needs):cap(sentence(o.needs)),s.needs_owner?' outcome':'');
  // Waiting on a step still open elsewhere (a review, a merge, their reply): an open to-do, never "Looks done"
  if(o?.state==='waiting')return line(t('Waiting on: {}',sentence(o.waiting_on||'')),' outcome');
  // For you's header says it once (sectionNote)
