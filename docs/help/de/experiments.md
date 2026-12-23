@@ -1,60 +1,60 @@
 ---
 title: Experimente
 area: cards
-summary: Teste, wodurch du in Antworten von KI-Assistentinnen häufiger genannt wirst. The Machine findet die Themen und schreibt die Seiten. Du startest jeden Test und erfährst ehrlich, was dabei herausgekommen ist.
+summary: Teste, wodurch du in KI-Antworten häufiger genannt wirst. The Machine findet die Themen und schreibt die Seiten. Du startest jeden Test und erfährst ehrlich, was dabei herauskommt.
 covers: experiments
-code: machine/experiments, goals_app.py, dashboard/todos-experiment.js
-translated: 93c57416947f94d6
+code: machine/experiments, machine/app/goals.py, dashboard/todos-experiment.js
+translated: 0f6c19342d037b84
 ---
-Mit einem Ziel lassen sich Experimente durchführen: kleine Tests, die zeigen, was das Ziel voranbringt. Aktuell gibt es das für eine Art von Ziel: in Antworten von KI-Assistentinnen wie ChatGPT häufiger genannt zu werden, wenn [Rankshift](rankshift.md) oder [Trakkr](trakkr.md) verbunden ist.
+Ein Ziel kann Experimente durchführen: kleine Tests, die zeigen, was es voranbringt. Bisher funktioniert das für eine Art von Ziel: häufiger in Antworten von KI-Assistentinnen wie ChatGPT genannt zu werden, wenn [Rankshift](rankshift.md) oder [Trakkr](trakkr.md) verbunden ist.
 
-Experimente werden zuerst auf einigen Machines erprobt. Es kann also sein, dass du sie noch nicht siehst.
+Experimente werden zunächst mit einigen Machines ausprobiert. Deshalb sind sie bei dir vielleicht noch nicht verfügbar.
 
 ## Aktivieren
 
-Öffne **Gelernt** und dann **Ziele**. Wähle bei einem Ziel **Bearbeiten**, aktiviere **Experimente starten** und speichere. Unter **KI, die sie nutzen kann** legst du fest, wie viel deines KI-Modells sie pro Woche nutzen darf: **Ein wenig**, **Normal** oder **Viel**.
+Drücke unter **Gelernt** bei **Ziele** auf **Bearbeiten**, aktiviere **Experimente starten** und speichere. Unter **KI, die sie nutzen kann** legst du fest, wie viel deines KI-Modells sie pro Woche nutzen darf: **Ein wenig**, **Normal** oder **Viel**.
 
-Etwa einmal pro Woche prüft sie deine Zahlen auf Themen, bei denen Mitbewerber genannt werden und du kaum. Wenn sich daraus etwas lernen lässt, bekommst du eine Aufgabe mit den Seiten, die sie geschrieben hat. Dabei stützt sie sich ausschließlich auf die Inhalte deiner eigenen Website.
+Etwa einmal pro Woche prüft The Machine deine Zahlen auf Themen, bei denen Konkurrenten genannt werden, du selbst aber kaum. Wenn ein Test sinnvoll ist, erscheint eine Aufgabe mit den Seiten, die sie geschrieben hat. Diese basieren ausschließlich auf den Inhalten deiner Website.
 
 ## Einen Test starten
 
-Die Aufgabe zeigt den ganzen Test: was sich ändern würde, was sie herausgefunden hat und wie das Ergebnis bewertet wird. Per Los wird entschieden, welche Themen eine neue Seite bekommen. Die anderen bleiben unverändert und dienen zum Vergleich.
+Die Aufgabe zeigt den gesamten Test: was geändert würde, was The Machine herausgefunden hat und wie der Erfolg bewertet wird. Welche Themen eine Seite bekommen, wird ausgelost. Die anderen bleiben unverändert und dienen zum Vergleich.
 
-1. Öffne jede Seite, wähle **Kopieren** und füge sie auf deiner Website ein. Überschriften und fett formatierter Text werden übernommen.
-2. Wähle **Live**. Damit beginnt nur die Messung. The Machine veröffentlicht die Seiten nicht für dich.
+1. Öffne jede Seite, drücke **Kopieren** und füge sie auf deiner Website ein. Überschriften und fett formatierter Text werden übernommen.
+2. Drücke **Live**. Damit beginnt nur die Messung. The Machine veröffentlicht die Seiten nicht für dich.
 
-## Wenn deine Website in GitHub liegt
+## Wenn deine Website auf GitHub liegt
 
-Wenn GitHub verbunden ist und Claude als KI auf deinem eigenen Linux-Computer läuft, fragt **Bearbeiten** beim Ziel auch nach dem **GitHub-Repository der Website**. Bei neuen Tests wird die Änderung dann in den Code deiner Website übernommen und ist bereit zum Zusammenführen.
+Wenn GitHub verbunden ist und Claude auf deinem eigenen Linux-Rechner als KI eingerichtet ist, fragt **Bearbeiten** beim Ziel auch nach dem **GitHub-Repository der Website**. Bei neuen Tests wird die Änderung dann für den Code deiner Website vorbereitet und kann zusammengeführt werden.
 
-Geändert werden können nur Seitendateien wie Texte, Formatvorlagen und Vorlagen, niemals Pakete, Skripte oder Einstellungen. Dateien mit Schlüsseln werden nicht gelesen.
+Geändert werden können nur Seitendateien wie Texte, Styles und Vorlagen, niemals Pakete, Skripte oder Einstellungen. Dateien mit Schlüsseln werden nicht gelesen.
 
-Unter **Code für** in der Aufgabe siehst du jede Zeile. Mit **Zusammenführen und starten** wird ein Pull Request mit genau diesem Code erstellt und zusammengeführt, sobald alle Prüfungen bestanden sind, sofern dein Repository das zulässt. Ist eine Überprüfung erforderlich, wartet der Pull Request darauf. Verwendet dein Repository eine Merge Queue, musst du den Pull Request selbst zusammenführen. Schlägt eine Prüfung fehl, wird nichts zusammengeführt und eine Aufgabe erklärt warum.
+Unter **Code für** in der Aufgabe wird jede Zeile angezeigt. **Zusammenführen und starten** erstellt einen Pull Request mit genau diesem Code und führt ihn zusammen, sobald alle Prüfungen bestanden sind, sofern dein Repository das zulässt. Ist eine Überprüfung nötig, wartet der Pull Request darauf. Verwendet dein Repository eine Merge-Warteschlange, musst du den Pull Request selbst zusammenführen. Schlägt eine Prüfung fehl, wird nichts zusammengeführt und eine Aufgabe erklärt warum.
 
-Der Code wird auf die neueste Version deiner Website aufgesetzt. Wurde seitdem eine der betroffenen Dateien geändert, umbenannt oder gelöscht, wird nichts zusammengeführt und es gibt einen neuen Vorschlag. Sollte das im seltenen Fall genau während des Zusammenführens passieren, informiert dich eine Aufgabe darüber. Es wird nichts gemessen.
+Der Code wird auf die neueste Version deiner Website aufgesetzt. Wurde eine der gleichen Dateien seitdem geändert, umbenannt oder gelöscht, wird nichts zusammengeführt und ein neuer Vorschlag erstellt. Im seltenen Fall, dass das genau während des Zusammenführens passiert, informiert dich eine Aufgabe darüber und es wird nichts gemessen.
 
-Durch das Zusammenführen wird die Änderung auch veröffentlicht, sofern dein Repository das so handhabt. Die Messung beginnt, sobald GitHub meldet, dass deine Website aktualisiert wurde, oder wenn du **Live** auswählst.
+Durch das Zusammenführen wird die Änderung auch veröffentlicht, wenn dein Repository das so handhabt. Die Messung beginnt, sobald GitHub meldet, dass deine Website aktualisiert wurde, oder wenn du **Live** drückst.
 
-## Beiseitelegen
+## Einen Test beiseitelegen
 
-Mit **Anderes vorschlagen** legst du den Test beiseite und bekommst einen anderen. Mit **Nicht nötig** legst du ihn endgültig beiseite: Derselbe Test kommt erst wieder, wenn sich das Ziel oder die Zahlen deutlich ändern. Ein Vorschlag, den du nicht bearbeitest, verschwindet nach zwei Wochen.
+**Anderes vorschlagen** legt den Test beiseite und schlägt einen anderen vor. **Nicht nötig** legt ihn endgültig beiseite: Derselbe Test kommt erst wieder, wenn sich das Ziel oder die Zahlen deutlich ändern. Vorschläge, die du nicht bearbeitest, verschwinden nach zwei Wochen.
 
-Jeder gestartete Test wird in [Aktivität](activity.md) angezeigt und löst eine Benachrichtigung aus. So würdest du sehen, wenn jemand einen Test startet, den du nicht gestartet hast.
+Jeder gestartete Test erscheint in [Aktivität](activity.md) und löst eine Benachrichtigung aus. So würdest du mitbekommen, wenn du einen Test nicht selbst gestartet hast.
 
 ## Ergebnisse
 
-Nach sechs Wochen erhältst du eine Aufgabe mit dem Ergebnis: Der Test hat funktioniert, nicht geholfen oder es lässt sich nicht feststellen. Die ersten zwei Wochen zählen nicht, weil eine Seite erst einmal gefunden werden muss. Der Test endet früher, wenn die Themen mit einer neuen Seite deutlich zurückgehen. **Was ich gelernt habe** beim Ziel enthält alle Ergebnisse. Der nächste Vorschlag baut darauf auf.
+Nach sechs Wochen erscheint eine Aufgabe mit dem Ergebnis: Der Test hat funktioniert, nichts gebracht oder das Ergebnis ist unklar. Die ersten zwei Wochen zählen nicht, denn die Seite muss erst gefunden werden. Der Test endet früher, wenn die Zahlen für Themen mit einer neuen Seite deutlich sinken. **Was ich gelernt habe** beim Ziel speichert alle Ergebnisse. Der nächste Vorschlag baut darauf auf.
 
-Bei wenigen Themen kann ein kleinerer Test vorgeschlagen werden. Dabei lässt sich feststellen, ob deine Themen stärker gestiegen sind als die anderen, aber nicht, ob die Seiten dafür verantwortlich waren.
+Bei wenigen Themen kann The Machine einen kleineren Test vorschlagen. Dabei lässt sich feststellen, ob deine Themen stärker gestiegen sind als die anderen, aber nicht, ob die Seiten dafür verantwortlich waren.
 
 ## Wenn es keinen Test gibt
 
-Das Ziel erklärt warum: Es ist nichts verbunden, das die Ergebnisse erfasst, es gibt zu wenig Daten aus der Vergangenheit, du erfasst zu wenige Fragen oder The Machine kennt die Website deiner Marke nicht. Füge dann die Website-Adresse beim Ziel hinzu. Bei zu wenigen Fragen zeigt **Fragen, die zuerst erfasst werden sollen**, welche du in Rankshift oder Trakkr hinzufügen kannst.
+Beim Ziel steht der Grund: Keine verbundene Quelle erfasst die Zahlen, es gibt zu wenig Verlauf, du erfasst zu wenige Fragen oder The Machine kennt die Website deiner Marke nicht. Füge dann die Adresse beim Ziel hinzu. Bei zu wenigen Fragen zeigt **Fragen, die zuerst erfasst werden sollen**, welche Fragen du in Rankshift oder Trakkr hinzufügen kannst.
 
 ## Pausieren oder stoppen
 
-Mit **Pausieren** beim Ziel starten keine neuen Tests, laufende werden aber weiterhin gemessen. **Stoppen** beendet einen einzelnen Test. Wird gerade eine Änderung zusammengeführt, wirst du darauf hingewiesen, denn dann lässt sich der Test nicht mehr stoppen. Deaktiviere **Experimente starten** unter **Bearbeiten**, um alle Tests zu beenden. So kannst du die Funktion auch bei einem Ziel ausschalten, bei dem noch nichts laufen kann. Dort gibt es nichts zu pausieren.
+Mit **Pausieren** beim Ziel starten keine neuen Tests, laufende Tests werden aber weiterhin gemessen. **Stoppen** beendet einen einzelnen Test. Wird genau in diesem Moment eine Änderung zusammengeführt, informiert The Machine dich darüber, denn der Test lässt sich dann nicht mehr stoppen. Deaktiviere **Experimente starten** unter **Bearbeiten**, um alle Tests zu beenden. So schaltest du Experimente auch bei einem Ziel aus, bei dem noch nichts laufen kann: Dort gibt es nichts zu pausieren.
 
 ## Was nicht möglich ist
 
-Ein Experiment kann nichts senden oder ausgeben. Es führt nur den Code zusammen, den du genehmigt hast. Kein anderer KI-Assistent und kein anderer Agent kann über The Machine einen Test starten. Auf deinem eigenen Computer gibt es eine Einschränkung: Eine normale [Ausführen](do-it.md)-Aufgabe oder eine Übergabe an einen Coding-Agenten läuft unter deinem Namen. Der Agent könnte also für dich auf die Schaltfläche klicken, genauso wie er bereits deine Dateien ändern könnte. Dafür gibt es die Benachrichtigung.
+Ein Experiment kann nichts versenden oder ausgeben. Es führt nur den Code zusammen, den du genehmigt hast. Keine andere KI und kein anderer Agent kann über The Machine einen Test starten. Auf deinem eigenen Computer gibt es eine Einschränkung: Eine normale [Ausführen](do-it.md)-Aufgabe oder eine Übergabe an einen Coding-Agenten wird in deinem Namen ausgeführt. Deshalb könnte sie den Test für dich starten, genauso wie sie bereits deine Dateien ändern könnte. Genau dafür gibt es die Benachrichtigung.

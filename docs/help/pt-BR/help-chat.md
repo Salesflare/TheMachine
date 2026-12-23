@@ -17,7 +17,7 @@ Ela funciona com o modelo da sua Machine, em um chat curto e separado. Abaixo da
 
 Ela responde no seu nível: com palavras simples para a maioria das pessoas e mais detalhes quando suas perguntas são técnicas. Ela estima seu nível com base na sua configuração, no seu papel e na forma como você pergunta. Só a estimativa é incluída.
 
-Ela primeiro indica o que a The Machine já faz e só sugere uma habilidade quando nada que já vem integrado resolve a questão. Consulte [Personalize sua Machine](personalize.md).
+Ela primeiro indica o que a The Machine já faz e só sugere uma habilidade quando nada que já vem integrado resolve a questão. Consulte [Deixe sua Machine com a sua cara](personalize.md).
 
 ## O que a equipe vê
 

@@ -46,7 +46,7 @@ O áudio usa o microfone e o alto-falante do relógio ou, se houver, fones Bluet
 
 Conversar pelo relógio não conta como visualizar um rascunho na tela. Para ler um rascunho, abra-o no celular ou computador.
 
-O envio segue exatamente as mesmas regras: os rascunhos são lidos na íntegra, incluindo todos os campos Cc e Bcc, o assunto, os arquivos e o texto. É preciso confirmar com um sim claro. A contagem regressiva de **Desfazer** aparece na tela do relógio e também pode ser acompanhada por voz. Rascunhos longos demais ficam aguardando na tela. O relógio mostra **Ao vivo**, a tarefa atual, **Silenciar**, **Encerrar** e a contagem regressiva do último minuto. A conversa continua com a tela apagada e termina quando você diz tchau. Consulte [App para Wear OS](wear-os.md).
+O envio segue exatamente as mesmas regras: os rascunhos são lidos na íntegra, incluindo todos os campos Cc e Bcc, o assunto, os arquivos e o texto. É preciso confirmar com um sim claro. A contagem regressiva de **Desfazer** aparece na tela do relógio e também pode ser acompanhada por voz. Rascunhos longos demais ficam aguardando na tela. O relógio mostra **Ao vivo**, a tarefa atual, **Silenciar**, **Encerrar** e a contagem regressiva do último minuto. A conversa continua com a tela apagada e termina quando você diz tchau. Consulte [App para relógios Wear OS](wear-os.md).
 
 ## Peça o que precisa e confirme antes de enviar
 

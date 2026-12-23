@@ -1,235 +1,237 @@
 ---
 title: Attività
 area: cards
-summary: Un’attività per ogni cosa che richiede il tuo intervento, pronta per il tuo via libera. Scopri cosa significano le varie parti di un’attività.
+summary: Un’attività per ogni cosa che richiede il tuo intervento, pronta per il tuo sì. Ecco cosa significano le varie parti di un’attività.
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 9ff1b2cbaebc8b11
+translated: 36b1e29d5b3c28a5
 ---
-La tua Machine legge tutto ciò che arriva e crea un’attività solo quando serve il tuo intervento. Una sola attività per ogni questione, anche se coinvolge più messaggi.
+La tua Machine legge tutto ciò che è nuovo e crea un’attività solo quando serve il tuo intervento. Una sola attività per ogni questione, anche se coinvolge più messaggi.
 
-Di solito non finiscono nell’elenco una chat a cui hai già risposto, una conversazione con l’assistenza di cui si occupa il tuo team o una proposta che nessuno ha chiesto.
+Una chat a cui hai già risposto, una conversazione con l’assistenza gestita dal tuo team o una proposta che nessuno ha chiesto di solito non compare nella lista.
 
 ## Dove trovi le attività
 
 La pagina **Attività** le raggruppa così:
 
-- **Appena fatto**: in cima trovi un ultimo passaggio che hai confermato, come l’invio di un modulo o la risoluzione di un problema, completato mentre non c’eri. Rimane qui finché non tocchi **Ho capito**, per un massimo di un giorno. Anche il tuo telefono ne riceve una notifica.
-- **Per te**: tutto ciò che aspetta il tuo intervento, prima le attività in scadenza entro domani. Ognuna mostra **Preparata** (la bozza o il risultato è pronto e **Fallo** o **Invia** lo mette in atto), **Serve il tuo intervento** (prima serve una tua decisione o una risposta; se il lavoro non può proseguire o essere usato senza qualcosa che solo tu puoi fornire, come un prezzo, un dato o una scelta, sotto il titolo trovi una riga che lo spiega), **In preparazione…** (la tua Machine ci sta lavorando) oppure, per un briefing di riunione o il riepilogo giornaliero, una riga che indica che devi solo leggere, senza fare nulla (**Fatto** la rimuove).
-- **Più vecchie**: attività senza novità da una settimana, raccolte in una sezione chiusa (qui sotto).
-- **In attesa di altri**: attività per cui il prossimo passo spetta a qualcun altro, raccolte in una sezione chiusa (qui sotto).
-- **Torna più tardi**: attività posticipate, messaggi [programmati per più tardi](send-later.md) e attività a cui non hai risposto alla domanda **Serve ancora?** (qui sotto).
-- **Promesse**: ciò che hai promesso e ciò che ti hanno promesso gli altri. Scopri di più in [Promesse](promises.md).
-- **Fatte / scartate**: tutte le attività concluse, dalla più recente, con l’ora in cui sono state completate, per esempio «Fatto 5 minuti fa». Le attività che sembrano già concluse sono contrassegnate come **Sembra fatto**.
+- **Appena fatto**: in cima, mostra un ultimo passaggio che hai confermato, come l’invio di un modulo o la risoluzione di un problema, completato mentre non c’eri. Resta lì finché non tocchi **Ho capito**, per un massimo di un giorno. Ti arriva anche una notifica sul telefono.
+- **Per te**: tutto ciò che aspetta una tua risposta, con prima le scadenze di oggi e domani. Ogni attività riporta **Preparata** (è pronta una bozza o un risultato; **Fallo** o **Invia** lo porta a termine), **Serve il tuo intervento** (prima serve una tua decisione o risposta; se il lavoro non può proseguire o essere usato senza qualcosa che solo tu puoi fornire, come un prezzo, un dato o una scelta, sotto il titolo trovi una nota che lo spiega), **In preparazione…** (la tua Machine ci sta lavorando) oppure, per un briefing di riunione o il riepilogo giornaliero, una nota che indica che è solo da leggere e non c’è nulla da fare (**Fatto** la rimuove).
+- **Più vecchie**: le attività senza novità da una settimana sono raccolte qui (più avanti).
+- **In attesa di altri**: le attività il cui prossimo passaggio spetta a qualcun altro sono raccolte qui (più avanti).
+- **Torna più tardi**: attività posticipate, messaggi che [arrivano più tardi](send-later.md) e attività senza risposta a **Serve ancora?** (più avanti).
+- **Promesse**: ciò che hai promesso e ciò che gli altri hanno promesso a te. Scopri di più in [Promesse](promises.md).
+- **Fatte / scartate**: tutte le attività completate, dalla più recente, con l’ora in cui sono state completate, per esempio «Fatto 5 minuti fa». Le attività che sembrano già completate sono contrassegnate con **Sembra fatto**.
 
-A volte un’attività preparata include una breve nota su una scelta della tua Machine, per esempio il motivo per cui ha scelto un orario diverso. Tocca la nota per leggere il messaggio precedente o scoprire cosa ha imparato la tua Machine. I normali passaggi non hanno note. Usa le fonti dell’area dell’attività e non include quelle mantenute private.
+A volte un’attività preparata include una breve nota su una scelta fatta dalla tua Machine, per esempio perché ha scelto un orario diverso. Tocca la nota per leggere il messaggio precedente o vedere cosa ha imparato la tua Machine. I passaggi più semplici non hanno una nota. Usa le fonti dell’area a cui appartiene l’attività ed esclude quelle private.
 
-Dopo l’invio, una breve nota indica dove è finita l’attività, per esempio «Inviata. Spostata in Fatte» oppure «Inviata. Spostata in Più tardi fino a lunedì». Se la tua risposta va verificata, l’attività mostra «Inviata. Verifico se è tutto fatto…» mentre la tua Machine la legge.
+Dopo l’invio, una breve nota indica dove è finita l’attività, per esempio «Inviato. Spostato in Fatto.» o «Inviato. Spostato in Più tardi fino a lunedì». Se la tua risposta va verificata, l’attività mostra «Inviato. Verifico se è fatto…» mentre la tua Machine legge la risposta.
 
-Una risposta che si limita a promettere di fare qualcosa, per esempio «Te lo mando entro martedì», lascia aperta l’attività. La notifica di invio spiega perché. **Apri** ti porta all’attività. Puoi trovarla con la ricerca per titolo o per destinatario, anche in Più tardi e Fatte.
+Una risposta che si limita a promettere di svolgere il lavoro, come «Lo invierò entro martedì», lascia aperta l’attività. La notifica d’invio spiega perché. **Apri** ti porta all’attività. Puoi cercarla per titolo o per destinatario, anche in Più tardi e Fatto.
 
-**Per te** mostra prima le attività scadute o in scadenza entro domani, poi le domande del tuo Fleet, i promemoria di una bacheca e infine il resto. All’interno di ogni gruppo, le più recenti vengono prima. Un’attività resta nello stesso punto mentre la tua Machine la prepara e quando viene completata: cambia solo il contrassegno. Negli altri gruppi aperti, le attività scadute o in scadenza entro domani vengono prima, poi le altre dalla più recente. La barra laterale mantiene lo stesso ordine.
+**Per te** mostra prima le attività scadute o in scadenza entro domani, poi le domande del tuo Fleet, quindi i promemoria di una bacheca e infine le altre attività. All’interno di ogni gruppo, le più recenti vengono prima. Un’attività resta al suo posto mentre la tua Machine la prepara e quando è completata: cambia solo il contrassegno. Negli altri gruppi aperti, prima compaiono le attività scadute o in scadenza entro domani, poi le altre dalla più recente. Anche la barra laterale mantiene lo stesso ordine.
 
-Subito dopo le attività in scadenza a breve trovi quelle più importanti, mentre quelle che stanno perdendo rilevanza sono in fondo. La tua Machine valuta la priorità in base a ciò che sa già: quanto conta, se hai fatto una promessa, se c’è una scadenza questa settimana, quanto sei in contatto con le persone e se aspettare peggiora le cose o le rende meno rilevanti. Non devi impostare nulla e non ci sono costi aggiuntivi per l’IA.
+Subito dopo le attività in scadenza a breve vengono quelle più importanti; in fondo ci sono quelle che stanno perdendo di rilevanza. La tua Machine lo valuta in base a ciò che sa già: quanto è importante, se hai fatto una promessa, se c’è una scadenza questa settimana, quanto sei in contatto con le persone e se aspettare peggiora le cose o le rende meno rilevanti. Non devi impostare nulla e non ci sono costi aggiuntivi per l’IA.
 
-Se hai attivato gli [obiettivi](dashboard.md), un’attività che contribuisce a uno dei tuoi obiettivi viene prima delle altre non urgenti. Sotto trovi **Aiuta:** e il nome dell’obiettivo.
+Con gli [obiettivi](dashboard.md) attivi, un’attività che contribuisce a uno dei tuoi obiettivi precede le altre che non sono in scadenza a breve. Sotto trovi **Aiuta a:** e il nome dell’obiettivo.
 
-**Sembra fatto** significa che la tua Machine ha trovato un indizio che il lavoro è finito. Finché l’attività è ancora aperta, **Riapri** la rimette nell’elenco e la tua Machine impara da questa scelta. Queste attività non risultano mai in ritardo. Quando un messaggio indica che è tutto fatto, l’attività si chiude da sola dopo un giorno e compare **Annulla**. Altrimenti aspetta che tu selezioni **Segna come fatto**.
+**Sembra fatto** significa che la tua Machine ha trovato un indizio che il lavoro è concluso. Finché è ancora aperta, **Riapri** la rimette nella lista e la tua Machine ne tiene conto. Queste attività non risultano mai in ritardo. Quando un messaggio mostra che il lavoro è stato completato, l’attività si chiude da sola dopo un giorno e puoi usare **Annulla**. Altrimenti, aspetta che tu la contrassegni con **Segna come fatto**.
 
-Se un messaggio mostra che il lavoro era già stato fatto prima della prima notifica programmata, l’attività si chiude con **Annulla** e la notifica viene annullata.
+Se un messaggio mostra che il lavoro era già stato completato prima della prima notifica programmata, l’attività si chiude con **Annulla** e la notifica viene annullata.
 
-Un’attività che richiede solo una risposta si chiude da sola quando la tua Machine legge la risposta che hai inviato, per esempio in Gmail o Slack. Un’emoji da sola o una risposta che dice che è allegato un file quando non lo è, non chiudono l’attività.
+Un’attività che richiede solo una risposta si chiude da sola quando la tua Machine legge la risposta che hai inviato, per esempio in Gmail o Slack. Un’emoji da sola o una risposta che dice che è allegato un file quando non lo è, non la chiudono.
 
-Se un messaggio arriva da un indirizzo che assomiglia a quello di una persona che conosci, per esempio sam@acme-corp.example invece di sam@acmecorp.example, l’attività lo segnala chiaramente: «Questo non è Sam Lee». Mostra la persona con il suo indirizzo, mai con il nome che ha usato. La tua Machine verifica il messaggio con la persona associata all’indirizzo che hai già, mai con chi l’ha scritto.
+Quando un messaggio proviene da un indirizzo che assomiglia a quello di una persona che conosci, per esempio sam@acme-corp.example invece di sam@acmecorp.example, l’attività lo dice chiaramente: «Questo non è Sam Lee». Mostra la persona con il suo indirizzo, mai con il nome che ha usato. La tua Machine verifica il messaggio con la persona all’indirizzo che hai già, mai con chi l’ha scritto.
 
-Un’attività ancora in attesa di qualcun altro, per esempio una revisione o una risposta, indica il passaggio con **In attesa di:**. Rimane in **In attesa di altri** finché un nuovo messaggio o l’ora del prossimo controllo non la riporta nell’elenco. Per aspettare solo la loro risposta, chiedi di non impostare promemoria nella chat dell’attività.
+Un’attività ancora in attesa di qualcun altro, per esempio una revisione o una risposta, indica il passaggio con **In attesa di:**. Resta in **In attesa di altri** finché un nuovo messaggio o l’orario del prossimo controllo non la riportano nella lista. Per aspettare solo una loro risposta, chiedi di non impostare promemoria nella chat dell’attività.
 
-Un’attività in attesa di una data finisce in **Torna più tardi** e mostra quando riapparirà. Se la tua Machine ha promesso di fare un controllo, lo farà in quel momento e ti mostrerà il risultato. Scopri di più in [Posticipare un’attività](snooze.md).
+Un’attività in attesa di una data compare in **Torna più tardi** e indica quando tornerà. Se la tua Machine ha promesso di fare una verifica, la esegue in quel momento e ti mostra il risultato. Scopri di più in [Posticipare un’attività](snooze.md).
 
-Lo stesso vale dopo che hai risposto con una domanda: l’attività ricompare la mattina prima della scadenza, alla scadenza se è più tardi nella giornata oppure la mattina dopo se la scadenza è già passata. Indica chi sta ancora aspettando e mostra il pulsante **Scrivi una Sollecita**, che prepara una breve bozza da controllare e inviare. Il riepilogo precedente si trova in **Dettagli**.
+Lo stesso vale dopo che hai fatto una domanda: l’attività torna la mattina prima della scadenza, alla scadenza se cade più tardi oggi oppure la mattina successiva se è già passata. Indica chi aspetta ancora e mostra il pulsante **Scrivi una Sollecita**, che prepara un breve messaggio da controllare e inviare. Il riepilogo precedente si trova in **Dettagli**.
 
-Apri la conversazione dalla riga della fonte dell’attività per scrivere tu una Sollecita. Dopo l’invio, l’attività torna in **In attesa di altri** fino al controllo successivo. Se la risposta spettava a te, l’attività può passare a **Fatto** quando la risposta risolve la questione. Una risposta che si limita a promettere di fare qualcosa lascia aperta l’attività.
+Apri la conversazione dalla riga della fonte dell’attività per scrivere una Sollecita tu. Quando il messaggio viene inviato, l’attività torna in **In attesa di altri** fino al controllo successivo. Se eri tu a dover rispondere, l’attività può passare a **Fatto** quando la risposta risolve la questione. Una risposta che si limita a promettere di svolgere il lavoro lascia aperta l’attività.
 
-Se l’attività riguarda un risultato che deve fornire qualcun altro, come un contratto firmato, in **Dettagli** trovi **Fatto quando**. L’invio della tua parte non chiude l’attività: resta in **In attesa di altri** finché un messaggio non conferma il risultato. A quel punto si chiude da sola, mostrando il risultato e **Annulla**. Se il risultato non arriva entro il momento in cui è il caso di sollecitare, l’attività ricompare con **Scrivi una Sollecita**. Per cambiare i criteri di completamento, scrivilo nella chat.
+Se l’attività riguarda un risultato che deve fornire qualcun altro, come un contratto firmato, **Dettagli** lo indica con **Fatto quando**. Inviare la tua parte non chiude l’attività: resta in **In attesa di altri** finché un messaggio non mostra il risultato, poi si chiude da sola con il risultato e **Annulla**. Se non arriva nulla entro il momento in cui è ora di sollecitare, torna con **Scrivi una Sollecita**. Per cambiare cosa si considera completato, dillo nella chat.
 
-Prima di chiudere l’attività, la tua Machine confronta il risultato con quanto concordato nella conversazione, come il prezzo, il testo o il link che hai inviato. La chiude solo se corrisponde e ti dice cosa ha controllato. Se qualcosa non corrisponde, hanno saltato la tua approvazione o la tua parte dello scambio è ancora aperta, l’attività ricompare e ti spiega perché.
+Prima di chiuderla, la tua Machine confronta il risultato con quanto concordato nella conversazione, per esempio il prezzo, il testo o il link che hai inviato. La chiude solo se corrispondono e indica cosa ha controllato. Se qualcosa è diverso, hanno saltato la tua approvazione o la tua parte di uno scambio è ancora in sospeso, l’attività torna nella lista e spiega perché.
 
-Se la loro risposta è già associata a un’altra attività, per esempio una risposta a un messaggio che hai inviato, si chiude l’attività in attesa e viene indicata l’altra, con **Annulla**. Così una risposta corrisponde a una sola attività.
+Se la loro risposta compare già in un’altra attività, per esempio una loro risposta a cui devi replicare, si chiude l’attività in attesa e rimanda all’altra, con **Annulla**, così una sola risposta corrisponde a una sola attività.
 
-Se il risultato comparirà su una pagina web pubblica indicata nei messaggi, come un articolo che farà il tuo nome, la tua Machine controllerà la pagina quando sarà il momento di sollecitare. Se il risultato è presente e non lo era quando l’attività è entrata in attesa, lo verificherà allo stesso modo prima di chiuderla. La tua Machine si limita a leggere la pagina, come farebbe chiunque, e non invia nulla.
+Se il risultato deve comparire su una pagina web pubblica indicata nei messaggi, per esempio un articolo in cui verrai menzionato, la tua Machine legge quella pagina quando è ora di sollecitare. Se il risultato compare sulla pagina e non c’era quando l’attività è entrata in attesa, lo verifica nello stesso modo prima di chiuderla. Si limita a leggere la pagina, come farebbe qualsiasi visitatore, e non invia mai nulla.
 
-Se il risultato non è presente e la scadenza non è ancora passata, la tua Machine controllerà di nuovo la pagina la mattina dopo la scadenza. Altrimenti l’attività ricompare come prima, con «Controllata» o «Impossibile aprire» e la pagina nella chat.
+Se il risultato non compare sulla pagina e la scadenza non è ancora passata, la tua Machine la legge di nuovo la mattina successiva alla scadenza. Altrimenti, l’attività torna come prima, con «Verificato» o «Impossibile aprire» e la pagina nella chat.
 
-Un’attività senza novità da una settimana passa da Per te a **Più vecchie**, così quelle recenti sono in cima dopo qualche giorno di assenza. Per novità si intende un nuovo messaggio o un’azione che hai fatto, come inviare un messaggio in chat, modificare o posticipare l’attività. La semplice visualizzazione non conta.
+Un’attività senza novità da una settimana passa da Per te a **Più vecchie**, così dopo qualche giorno di assenza trovi prima quelle recenti. Per «senza novità» si intende che non ci sono nuovi messaggi né azioni che hai fatto, come un messaggio in chat, una modifica o un rinvio. Il solo fatto di guardarla non conta.
 
-Le attività urgenti, quelle in scadenza a breve e quelle con un invio in corso restano in Per te. Lo stesso vale per quelle importanti, che peggiorano se si aspetta, che hai promesso o che aiutano un obiettivo, a meno che non stiano perdendo rilevanza. **Scarta tutto** contrassegna come non necessarie tutte le attività in Più vecchie dopo una sola conferma, come fa **Non serve** per una singola attività. Puoi annullare con **Annulla**. Una novità su un’attività la riporta in Per te.
+Le attività urgenti, in scadenza a breve o con un invio in corso restano in Per te. Lo stesso vale per quelle importanti, che peggiorano se si aspetta, che hai promesso o che aiutano un obiettivo, a meno che non stiano perdendo rilevanza. **Scarta tutto** contrassegna come non necessarie tutte le attività in Più vecchie dopo una sola conferma, proprio come fa **Non serve** una alla volta, con **Annulla**. Se arriva una novità, l’attività torna in Per te.
 
-Se nessuno tocca un’attività per una settimana, compare una volta la domanda **Serve ancora?**. **Non serve** la chiude, con **Annulla** per riaprirla. **Tieni** la mantiene e non te lo chiede più. Se non rispondi per un’altra settimana, l’attività finisce in Torna più tardi e non viene più conteggiata nel numero sull’icona dell’app o nel riepilogo del mattino. Aprirla, inviare un messaggio in chat, modificarla o posticiparla, oppure ricevere un nuovo messaggio, la riporta nell’elenco.
+Se nessuno interviene su un’attività per una settimana, compare una sola volta la domanda **Serve ancora?**. **Non serve** la chiude, con **Annulla**. **Tieni** la mantiene aperta e non ti verrà più chiesto. Se non rispondi per un’altra settimana, viene spostata in Torna più tardi e non viene più conteggiata sul badge dell’app né nel riepilogo del mattino. Aprirla, inviare un messaggio in chat, modificarla, posticiparla o ricevere un nuovo messaggio la riportano nella lista.
 
-Una volta alla settimana, un progetto che si è fermato e non ha attività aperte può ricevere un’attività con un unico passaggio successivo specifico, fino a un massimo di tre a settimana. Scopri di più in [Progetti](projects.md).
+Una volta a settimana, un progetto rimasto inattivo e senza attività aperte può ricevere un’attività con un prossimo passaggio specifico, fino a tre a settimana. Scopri di più in [Progetti](projects.md).
 
-Quando niente richiede il tuo intervento, la tua Machine riposa e l’elenco resta vuoto. Durante un controllo si riattiva e te lo segnala. Se un controllo non è riuscito o è in ritardo, la riga lo indica e mostra **Controlla ora**.
+Quando non c’è nulla che richiede il tuo intervento, la tua Machine riposa e la lista resta vuota. Durante un controllo, si riattiva e te lo segnala. Se un controllo non è riuscito o è in ritardo, la riga lo indica e mostra **Controlla ora**.
 
-Le opzioni **Tutti**, **Lavoro** e **Personale** in cima alla barra laterale mostrano tutte le attività o solo quelle di un tipo. La scelta è la stessa sul telefono e sul computer. Se è attivo Lavoro o Personale, **Mostra tutto** riporta alla vista completa. Un avviso sulla tua Machine, per esempio un componente che continua a riavviarsi, non è né di Lavoro né Personale e appare solo in Tutti.
+Le opzioni **Tutti**, **Lavoro** e **Personale** in cima alla barra laterale mostrano tutte le attività o solo quelle di un tipo. Sul telefono e sul computer trovi la stessa selezione. Quando è attivo Lavoro o Personale, **Mostra tutto** torna alla lista completa. Un avviso relativo alla tua Machine, come un componente che continua a riavviarsi, non è né Lavoro né Personale e compare solo in Tutti.
 
-Anche la riga in cima all’elenco permette di passare direttamente all’altra vista: in **Solo personale**, tocca **Lavoro** o **Mostra tutto**.
+La riga in cima alla lista permette anche di passare direttamente all’altra vista: se è attivo **Solo personale**, tocca **Lavoro** o **Mostra tutto**.
 
-La riga in cima all’elenco mostra il nome dell’ultimo riepilogo del mattino o della sera e cosa include, per esempio **Riepilogo di ieri sera** · 12 fatte, 3 aperte. Tocca la riga per rileggere il riepilogo e usare **Copia** per incollarlo dove vuoi. Dopo averlo aperto o aver toccato la **×**, scompare da tutti i tuoi dispositivi fino al riepilogo successivo.
+La riga in cima alla lista mostra il nome dell’ultimo riepilogo del mattino o della sera e cosa includeva, per esempio **Riepilogo di ieri sera** · 12 completate, 3 aperte. Tocca la riga per rileggere il riepilogo, con **Copia** per incollarlo dove vuoi. Dopo averlo aperto o aver toccato la sua **×**, resta su tutti i tuoi dispositivi fino al riepilogo successivo.
 
-Quando in cima all’elenco si accumulano più di tre elementi aggiuntivi, come il riepilogo, i passaggi di configurazione, un traguardo, un’offerta o Appena fatto, vengono raccolti in una riga con i loro nomi, mettendo prima ciò che richiede maggiormente il tuo intervento. Tocca un nome per aprire l’elemento oppure **Tutti** con il numero per aprirli tutti, anche quelli il cui nome non entra nella riga. Se sono tre o meno, restano visibili come sono. Un limite di utilizzo, **Serve il tuo intervento** e gli altri avvisi non vengono mai raccolti.
+Quando si accumulano più di tre elementi aggiuntivi, come il riepilogo, i passaggi di configurazione, un traguardo, un’offerta o Appena fatto, vengono raggruppati in una riga con i rispettivi nomi, dando la precedenza a ciò che richiede di più il tuo intervento. Tocca un nome per aprire l’elemento corrispondente oppure **Tutti** con il numero per aprirli tutti, anche quelli il cui nome non entra nella riga. Se gli elementi sono tre o meno, vengono mostrati singolarmente. Un limite di utilizzo, **Serve il tuo intervento** e gli altri avvisi non vengono mai raggruppati.
 
 Se non c’è un riepilogo recente, compare **Oggi finora**: cosa è stato fatto oggi e cosa è ancora aperto, per Lavoro e Personale oppure solo per la vista selezionata.
 
-Un’attività associata a un progetto mostra il nome del progetto sotto il titolo. Toccalo per aprire il progetto. **Progetto** in **Dettagli** permette di cambiarlo o rimuoverlo. Scopri di più nelle [attività di un progetto](projects.md#a-project-s-to-dos).
+Un’attività di un progetto mostra il nome del progetto sotto il titolo. Toccalo per aprirlo. **Progetto** in **Dettagli** permette di cambiarlo o rimuoverlo. Scopri di più sulle [attività di un progetto](projects.md#a-project-s-to-dos).
 
-**Area** in **Dettagli** sposta un’attività nell’altra area. Anche i contenuti che può leggere e da cui può inviare messaggi vengono spostati. **Annulla** nella nota la riporta dov’era.
+**Area** in **Dettagli** sposta un’attività nell’altra area. Anche le fonti che può leggere e da cui può inviare si spostano con lei. **Annulla** nella nota la riporta indietro.
 
-Se un’attività ha bisogno dell’altra area per proseguire e tutti i messaggi da cui proviene si trovano lì, si sposta e continua da sola. Altrimenti mostra **Sposta in Lavoro** e non sposta nulla finché non la tocchi. Un’attività che hai aggiunto senza scegliere Lavoro o Personale si sposta da sola quando trova l’area a cui appartiene. Fino ad allora non indica né Lavoro né Personale e rimane privata.
+Se un’attività ha bisogno dell’altra area per proseguire e tutti i messaggi da cui proviene si trovano lì, si sposta da sola e prosegue. Altrimenti compare **Sposta in Lavoro** e non viene spostato nulla finché non lo tocchi. Un’attività che hai aggiunto senza scegliere Lavoro o Personale viene spostata automaticamente quando trova l’area corretta. Fino ad allora non appartiene né a Lavoro né a Personale e resta privata.
 
-Un’attività può sempre leggere i messaggi da cui proviene. Se ha bisogno di altri messaggi dell’altra area, ti chiede il permesso con **Usa questa email per questa attività**. Una casella di lavoro che hai contrassegnato come Personale viene considerata Personale. Le email per un’altra delle tue aziende finiscono nelle attività di quell’azienda. Un’attività sulla tua vita privata, per esempio un messaggio di famiglia arrivato all’indirizzo di lavoro, è Personale fin dall’inizio.
+Un’attività può sempre leggere i messaggi da cui proviene. Se ha bisogno di altri messaggi dell’altra area, te lo chiede con **Usa questa email per questa attività**. Una casella di lavoro che hai etichettato come Personale viene considerata Personale. Le email delle altre tue aziende finiscono nelle attività di quelle aziende, mentre un’attività sulla tua vita privata, per esempio un familiare che scrive al tuo indirizzo di lavoro, è Personale fin dall’inizio.
 
-Il lavoro che ti arriva su un account personale, per esempio un cliente su WhatsApp, un ordine nella casella personale o una [promessa](promises.md) di lavoro, è Lavoro fin dall’inizio.
+Il lavoro che ti arriva su un account personale, come un cliente su WhatsApp, un ordine nella tua casella personale o una [promessa](promises.md) relativa al lavoro, è Lavoro fin dall’inizio.
 
-Un’attività che hai spostato o assegnato a un’area resta sempre lì. Lavoro o Personale determina dove appare l’attività e con chi viene condivisa, mai da dove invia la risposta: la risposta viene sempre inviata nella conversazione originale, anche dopo uno spostamento, a meno che tu non scelga un’altra modalità.
+Un’attività che hai spostato o assegnato tu resta sempre dove l’hai messa. Lavoro o Personale stabilisce dove compare l’attività e con chi viene condivisa, mai dove risponde: la risposta va sempre nella conversazione di origine, anche dopo uno spostamento, a meno che tu non scelga un altro modo.
 
 Un’attività Personale di questo tipo risponde comunque dall’indirizzo di lavoro a cui è arrivata l’email e non compare mai in un Fleet di lavoro o nel Graph del team.
 
-Se hai due o più attività in attesa, **Scorri** nell’intestazione di Per te le mostra una alla volta, nell’ordine dell’elenco e con la bozza completa. Per ognuna trovi **Invia** o **Fallo**, **Chiedi modifiche**, **Fatto**, **Posticipa**, **Non serve** e **Salta**. Sul telefono, Posticipa e Non serve si trovano sotto **⋯**.
+Se hai due o più attività in attesa, **Scorri** nell’intestazione di Per te le mostra una alla volta, nell’ordine della lista, con ogni bozza per intero e i pulsanti **Invia** o **Fallo**, **Chiedi modifiche**, **Fatto**, **Posticipa**, **Non serve** e **Salta**. Sul telefono, Posticipa e Non serve si trovano sotto **⋯**.
 
-Fatto e Non serve chiudono l’attività e passano alla successiva. Puoi annullare con Annulla. Sul computer, `O` avvia la sequenza, Invio invia ciò che è sullo schermo, `C` chiede modifiche, `D` segna l’attività come fatta, `S` la posticipa, `N` la contrassegna come non necessaria, `→` la salta, `←` torna a un’attività saltata, `Z` annulla e Esc interrompe. Ogni pulsante mostra il relativo tasto. Il pulsante indica quanto tempo ci vuole al tuo ritmo, per esempio «2 min». Non viene inviato nulla finché non lo approvi.
+Fatto e Non serve chiudono l’attività e passano alla successiva, con Annulla. Sul computer, `O` avvia la sequenza, Invio invia ciò che è sullo schermo, `C` chiede modifiche, `D` la contrassegna come completata, `S` la posticipa, `N` la contrassegna come non necessaria, `→` la salta, `←` torna a un’attività saltata, `Z` annulla e Esc interrompe. Ogni pulsante mostra il tasto corrispondente. Il pulsante indica quanto tempo richiedono le attività al tuo ritmo, per esempio «2 min». Non viene inviato nulla finché non lo approvi.
 
-**Chiedi modifiche** apre un riquadro al posto dei pulsanti. Ctrl+Invio (⌘Invio su Mac) invia ciò che hai scritto, mentre Esc torna all’attività. L’attività mostra **Riscrittura…** con le tue parole e Invio passa alla successiva mentre viene riscritta. Quando la nuova bozza è pronta, ricompare in fondo alla sequenza con l’etichetta **Nuova bozza**.
+**Chiedi modifiche** apre un campo al posto dei pulsanti. Ctrl+Invio (⌘Invio su Mac) invia il testo che hai scritto, mentre Esc torna all’attività. L’attività mostra **Riscrittura…** insieme alle tue parole e Invio passa alla successiva mentre viene riscritta. Quando la nuova bozza è pronta, torna in fondo alla sequenza, contrassegnata con **Nuova bozza**.
 
-Se sotto il riquadro viene suggerita una modifica, toccala per richiederla subito.
+Se sotto il campo viene suggerita una modifica, toccala per richiederla subito.
 
-Anche un’attività che ti fa una domanda entra nella sequenza: **Rispondi** ti permette di dare la risposta. Le attività ancora in preparazione si aggiungono quando sono pronte. Alla fine, la sequenza conta ciò che è stato inviato o chiuso e ciò che è ancora in preparazione.
+Anche le attività che ti fanno una domanda entrano nella sequenza: **Rispondi** ti permette di rispondere. Le attività ancora in preparazione si aggiungono quando sono pronte. Alla fine viene indicato quante sono state inviate o chiuse e quante sono ancora in preparazione.
 
 ## Controlla ora
 
-La tua Machine legge ogni fonte ogni pochi minuti, giorno e notte. I nuovi messaggi su WhatsApp, Telegram e Signal arrivano in circa 15 secondi. Controlla i nuovi messaggi quando ne sono in attesa 40 o quando il più vecchio messaggio di una persona è in attesa da 15 minuti. Newsletter, notifiche e ricevute vengono incluse nel controllo successivo, entro un’ora.
+La tua Machine legge ogni fonte ogni pochi minuti, giorno e notte. I nuovi messaggi di WhatsApp, Telegram e Signal arrivano entro circa 15 secondi. Li controlla quando ci sono 40 messaggi in attesa o quando il messaggio più vecchio di una persona è rimasto in attesa per 15 minuti. Newsletter, notifiche e ricevute vengono incluse nel controllo successivo, entro un’ora.
 
-Di notte, dalle 00:00 alle 06:30, i controlli si fermano: i nuovi messaggi vengono comunque letti e conservati, poi controllati tutti insieme alle 06:30, così le attività sono pronte prima del riepilogo del mattino. In Connessioni, la sezione Controlli mostra «In pausa per la notte, recupero alle 06:30». Di notte, fai clic, scrivi o scorri nell’app, scrivi in chat o tocca un’attività e i controlli riprenderanno normalmente, finché non resti inattivo per un’ora. **Controlla ora** avvia sempre un controllo immediato.
+Di notte, da 00:00 a 06:30, i controlli si fermano: i nuovi messaggi vengono comunque letti e conservati, poi controllati tutti insieme alle 06:30, così le attività sono pronte prima del riepilogo del mattino. In Connessioni, sotto Controlli, compare «In pausa per la notte, recupero alle 06:30». Se di notte fai clic, scrivi o scorri nell’app, scrivi in chat o tocchi un’attività, i controlli riprendono normalmente finché non ti allontani per un’ora. **Controlla ora** avvia sempre subito un controllo.
 
-**Controlla ora** legge subito tutte le fonti. Se non ci sono attività aperte, tocca la riga della tua Machine per visualizzarla, poi tocca **Dettagli** per aprire Controlli in Connessioni. Se ci sono attività aperte, tocca **Controllata alle 10:03** in cima: mostra cosa ha letto l’ultimo controllo e il risultato, con **Controlla ora**.
+**Controlla ora** legge subito tutte le fonti. Se non hai attività aperte, tocca la riga della tua Machine per vedere lo stato e **Dettagli**, che apre Controlli in Connessioni. Se hai attività aperte, tocca **Controllato alle 10:03** in cima: mostra cosa ha letto l’ultimo controllo e cosa ne è risultato, con **Controlla ora**.
 
-La stessa sezione indica anche quando è previsto un controllo, se non è riuscito o se è in ritardo. Toccala di nuovo per chiudere i dettagli, anche mentre è in corso un controllo. Puoi anche chiedere in chat.
+Nello stesso punto trovi anche l’orario del prossimo controllo e se uno è fallito o in ritardo. Toccalo di nuovo per chiudere i dettagli, anche mentre è in corso un controllo. Puoi anche chiedere in chat.
 
 LinkedIn, X e Salesflare seguono i propri tempi.
 
 ## Ultimo controllo
 
-Dopo un controllo che ha letto nuovi messaggi, sopra le attività appare una riga con ciò che ha trovato in tutte le fonti lette, per esempio «Controllati 13 messaggi alle 16:11 · niente attività nuove» oppure «· 2 nuove attività». La riga riguarda solo quel controllo: le attività già nell’elenco restano invariate. Se una nuova attività viene rimandata a un momento più opportuno, per esempio il riepilogo del mattino, la riga indica fino a quando: «1 attività rimandata a domani alle 08:30».
+Dopo un controllo che ha letto nuovi messaggi, una riga sopra le attività indica cosa ha trovato in tutte le fonti lette, per esempio «Controllati 13 messaggi alle 16:11 · niente attività nuove» oppure «· 2 nuove attività». Riguarda solo quel controllo: le attività già presenti nella lista restano invariate. Se una nuova attività viene tenuta da parte per un momento più adatto, come il riepilogo del mattino, viene indicato fino a quando: «1 attività in attesa fino a domani alle 08:30».
 
-Tocca la riga per vedere ogni conversazione email, chat e notifica, con l’icona della relativa fonte: chi ha scritto, l’oggetto o le prime parole, e la nuova attività oppure il motivo per cui non serviva farne una, per esempio «Solo in Cc, risponde un collega» o «Riunione già fissata per giovedì». Se il controllo ha dato un motivo vago, una conversazione non ne mostra nessuno. Toccane una per leggerla, insieme ai messaggi che la circondano.
+Tocca la riga per vedere ogni conversazione email, chat e notifica con l’icona della fonte: chi ha scritto, l’oggetto o le prime parole, e la nuova attività o il motivo per cui non serviva farne una, come «Solo in Cc, risponde un collega» o «Riunione già fissata per giovedì». Se il controllo ha dato solo un motivo generico, la conversazione non ne mostra uno specifico. Toccala per leggerla insieme ai messaggi precedenti e successivi.
 
-Vengono mostrati i primi 10 risultati. Tocca sotto per vedere gli altri. Un numero dopo un nome, per esempio (3), indica quanti nuovi messaggi ci sono in quella chat. Una notifica Android relativa a un messaggio già presente nell’elenco compare una sola volta. La riga resta visibile per 12 ore dopo il controllo.
+Vengono mostrati i primi 10 risultati; tocca sotto per vedere gli altri. Il numero dopo un nome, come (3), indica quanti nuovi messaggi ha quella chat. Una notifica Android relativa a un messaggio già presente nella lista viene mostrata una sola volta. La riga resta visibile per 12 ore dopo il controllo.
 
-Vengono conteggiate solo le email che hai ricevuto. Le tue risposte vengono lette per il contesto e le promesse, ma non sono nuove email. Le email inviate dalla tua Machine, come il riepilogo del mattino o una notifica di correzione, non vengono mai lette né elencate. Le email sulla fatturazione, la prova gratuita o un invito vengono lette normalmente.
+Vengono conteggiate solo le email ricevute. Le tue risposte vengono lette per avere contesto e tenere traccia delle promesse, ma non sono nuove email. Le email che la tua Machine invia a te, come il riepilogo del mattino o una notifica di correzione, non vengono mai lette né elencate. Le email relative alla fatturazione, alla prova o a un invito vengono lette normalmente.
 
 ## I pulsanti
 
-Un’attività mostra il passaggio successivo, per esempio **Fallo**, **Scrivi una risposta** o **Rivedi e invia**, con **Posticipa** accanto. Scopri di più in [Fallo](do-it.md) e [Posticipare un’attività](snooze.md).
+Un’attività mostra il prossimo passaggio, per esempio **Fallo**, **Scrivi una risposta** o **Rivedi e invia**, con **Posticipa** accanto. Scopri di più in [Fallo](do-it.md) e [Posticipare un’attività](snooze.md).
 
-In **Rivedi e invia**, la riga **A** mostra dove viene inviato un messaggio in chat. Se si tratta di un gruppo, prima mostra il nome e il numero di persone, per esempio «Gruppo WhatsApp · Team · 5 persone». Un thread Slack in un canale mostra il canale sotto **Dove**. Una chat privata mostra la persona.
+In **Rivedi e invia**, la riga **A** indica il destinatario di un messaggio in chat. Se si tratta di un gruppo, prima mostra il nome e il numero di persone, per esempio «Gruppo WhatsApp · Team · 5 persone». Una conversazione Slack in un canale mostra il canale sotto **Dove**. Una chat privata mostra la persona.
 
-Quando un’attività è collegata a una conversazione email nella [Posta in arrivo](inbox.md), contrassegnando come fatta l’ultima attività aperta la conversazione risulta fatta. Riaprendo l’attività, la conversazione ricompare. Una chat resta nella Posta in arrivo finché non la contrassegni come fatta. Posticipare un’attività non posticipa mai la conversazione.
+Quando un’attività è collegata a una conversazione email nella [Posta in arrivo](inbox.md), contrassegnare come completata l’ultima attività aperta contrassegna come completata anche la conversazione. Se riapri l’attività, torna nella Posta in arrivo. Una chat resta nella Posta in arrivo finché non contrassegni come completata la chat stessa. Posticipare un’attività non posticipa mai la conversazione.
 
-**Chiedi modifiche** ti permette di specificare cosa cambiare: come svolgere l’attività oppure, quando la bozza è pronta, cosa cambiare nella bozza. Se lasci il testo a metà, lo ritrovi quando torni. **Annulla** lo elimina.
+**Chiedi modifiche** indica cosa cambiare: come svolgere l’attività oppure, una volta pronta una bozza, cosa modificare al suo interno. Se lasci il testo a metà, lo ritroverai al tuo ritorno; **Annulla** lo elimina.
 
-Dopo **Salva modifiche**, l’attività resta dov’è e mantiene visibile la bozza attuale, attenuata e aperta come l’avevi lasciata. Il riquadro si chiude e la richiesta appare sotto **Applico la modifica…** (**Ci sto lavorando…** per un messaggio della chat, che potrebbe anche contenere una domanda). Quando la nuova bozza è pronta, ricompare **Invia** e sostituisce quella precedente. Se la modifica non riesce, la vecchia bozza resta con una breve spiegazione.
+Dopo **Salva modifiche**, l’attività resta dov’è e mostra la bozza attuale, attenuata ma aperta proprio come l’avevi lasciata. Il campo si chiude e la modifica richiesta compare sotto **Applico la modifica…** (**Ci sto lavorando…** per un messaggio della chat dell’attività, che può anche essere una domanda). **Invia** ricompare con la nuova bozza, che sostituisce la precedente. Se la modifica non riesce, la vecchia bozza resta visibile con una breve spiegazione.
 
-Una bozza preparata può mostrare **Altro approccio** sotto il testo. Aprilo per leggere una seconda bozza oppure tieni la prima. Scopri in [Fallo](do-it.md) come usare la seconda bozza o chiedere una modifica.
+Una bozza pronta può proporre **Altro approccio** sotto il testo. Aprilo per leggere la seconda bozza oppure mantieni la prima. Scopri in [Fallo](do-it.md) come usare la seconda bozza o chiedere una modifica.
 
-**Segna come fatto** indica che l’attività è stata completata. Sul computer appare accanto agli altri pulsanti, quando c’è spazio su una riga. Sul telefono è visibile per un’attività pronta senza bozza o che ti fa una domanda. Negli altri casi si trova in cima al menu **…**. L’attività scompare subito dall’elenco e nel messaggio appare **Annulla**. Scorri sul messaggio o trascinalo fuori con il mouse per chiuderlo prima. La modifica resta.
+**Segna come fatto** indica che l’attività è stata gestita. Sul computer compare insieme agli altri pulsanti, se c’è spazio su una riga. Sul telefono è visibile nelle attività pronte senza bozza o che ti fanno una domanda; altrimenti si trova in cima al menu **…**. L’attività lascia subito la lista e nel messaggio compare **Annulla**. Scorri via il messaggio o trascinalo fuori con il mouse per chiuderlo subito. La modifica resta.
 
-Hai svolto l’attività altrove, per esempio rispondendo in Gmail o Slack o partecipando a una riunione? Per un giorno dopo **Segna come fatto**, la tua Machine collega all’attività ciò che hai fatto altrove: un’email o un messaggio in chat che hai inviato alle persone coinvolte, oppure una riunione a cui hai partecipato con loro, sugli account Lavoro o Personale dell’attività. Non viene mostrato nell’attività. Fa parte dell’[esportazione dei dati](knowledge-export.md). **Annulla** o **Riapri** rimuove il collegamento.
+Hai fatto il lavoro altrove, per esempio hai risposto in Gmail o Slack o hai partecipato a una riunione? Per un giorno dopo **Segna come fatto**, la tua Machine collega all’attività ciò che hai fatto altrove: le tue email o i tuoi messaggi in chat alle persone coinvolte oppure una riunione a cui hai partecipato con loro, negli account dell’area Lavoro o Personale. Non lo mostra nell’attività. Fa parte della tua [esportazione delle conoscenze](knowledge-export.md). **Annulla** o **Riapri** lo rimuove.
 
-Per completarla in un altro modo, scrivilo nella **Chat** dell’attività. La risposta indica solo cosa è cambiato, per esempio che è stata posticipata e fino a quando. Se non è stato possibile modificare qualcosa, come una scadenza, te lo dice.
+Per completarla in un altro modo, dillo nella **Chat** dell’attività. La risposta indica solo cosa è cambiato, per esempio il rinvio e fino a quando. Se non è stato possibile modificare qualcosa, come una scadenza, te lo dice.
 
 Nel menu **…**:
 
-- **Passa…**: assegna l’attività a un collega, a [Claude Code o Codex](hand-to-agent.md), oppure [chiedi a qualcuno di rivederla](ask-to-review.md).
-- **Ripeti…**: l’attività [ricompare a intervalli regolari](recurring.md).
-- **Occupatene**: delega l’intero risultato, non solo questo passaggio. Si apre sopra l’attività. Descrivi come si presenta il risultato, quanto tempo ci vuole e quali sono i tuoi limiti. La tua Machine prepara un piano e le attività, poi fa i controlli finché l’obiettivo non viene raggiunto o finché non interrompi il lavoro. Continui ad approvare ogni invio. Scopri di più in [Obiettivi](dashboard.md).
-- **Non serve**: l’attività scompare. Puoi anche indicare il motivo: **Non pertinente**, **Fatti sbagliati** o **Già gestito**. La tua Machine impara dalla tua scelta.
+- **Passa…**: assegnala a un collega, a [Claude Code o Codex](hand-to-agent.md), oppure [chiedi a qualcuno di rivederla](ask-to-review.md).
+- **Ripeti…**: [torna con una certa frequenza](recurring.md).
+- **Occupatene**: affida l’intero risultato, non solo questo passaggio. Si apre sopra l’attività: descrivi come si presenta il successo, quanto tempo ci vorrà e quali sono i tuoi limiti. La tua Machine pianifica, prepara le attività e fa il punto finché l’obiettivo non è raggiunto o non la fermi. Ogni invio deve comunque essere approvato da te. Scopri di più in [Obiettivi](dashboard.md).
+- **Non serve**: l’attività scompare. Puoi anche indicare un motivo: **Non pertinente**, **Fatti sbagliati** o **Già gestito**. La tua Machine ne tiene conto.
 
-Tocca il titolo o **Nome** in **Dettagli** per rinominare l’attività. Puoi anche chiederlo nella chat, per esempio «Rinominala in…». Il titolo scelto resta invariato.
+Tocca il titolo o **Nome** in **Dettagli** per rinominarla, oppure chiedilo nella chat, per esempio «Rinominala in …». Il titolo scelto resta invariato.
 
-**Riapri** riporta nell’elenco un’attività chiusa. Ricompare anche da sola quando succede qualcosa di nuovo, come un nuovo messaggio da quella persona, ma non quando invii una tua risposta. L’attività indica quando è ricomparsa e torna in ordine di novità. La chat riprende da dove si era fermata, anche dopo settimane.
+**Riapri** riporta nella lista un’attività chiusa. Può anche tornare da sola quando succede qualcosa di nuovo, per esempio quando arriva un nuovo messaggio da quella persona, ma non dopo una tua risposta. In quel caso indica quando è tornata e viene ordinata come nuova. La chat riprende da dove si era interrotta, anche dopo settimane.
 
-Una fattura che devi pagare di persona, da qualsiasi paese, diventa un’attività con l’importo, la scadenza e i dati di pagamento indicati nella fattura. Le fatture pagate automaticamente, per esempio con addebito diretto o una carta già registrata, non diventano attività. Se un’email successiva conferma il pagamento, l’attività si chiude da sola. Puoi riaprirla con **Annulla** entro un giorno.
+Una fattura che devi ancora pagare tu, di qualsiasi paese, diventa un’attività con l’importo, la scadenza e i dati di pagamento indicati nella fattura. Le fatture pagate automaticamente, per esempio con un addebito diretto o una carta registrata, non diventano attività. Se un’email successiva conferma il pagamento, per esempio perché il mittente dice di averlo ricevuto, l’attività si chiude da sola. **Annulla** la riporta nella lista per un giorno.
 
-Un’attività che serve solo fino a un momento specifico, per esempio una conferma prima di una riunione, si chiude da sola dopo quel momento. Passa in **Fatte / scartate** con l’etichetta «Non serve più». Puoi riaprirla con **Annulla** entro un giorno.
+Un’attività che è rilevante solo fino a un certo momento, come una conferma da inviare prima di una riunione, si chiude da sola dopo quell’ora. Viene spostata in **Fatte / scartate** con la dicitura «Non serve più». **Annulla** la riporta nella lista per un giorno.
 
-Prima che un messaggio o un passaggio per qualcuno risulti pronto, la tua Machine controlla le chat recenti con le persone coinvolte, comprese quelle di gruppo, e legge i messaggi Slack. Se un messaggio successivo mostra che l’attività è già stata completata, per esempio perché la persona ha ricevuto la richiesta e ha accettato, l’attività si chiude da sola. Puoi riaprirla con **Annulla** entro un giorno.
+Prima di mostrare come pronta un’attività o un passaggio di consegne per qualcuno, la tua Machine controlla le chat recenti con le persone coinvolte, comprese quelle di gruppo, e chiede a Slack di leggerle. Se un messaggio successivo mostra che l’attività è già stata completata, per esempio perché qualcuno è stato interpellato e ha detto di sì, si chiude da sola. **Annulla** la riporta nella lista per un giorno.
 
-Dopo aver selezionato **Fallo**, la bozza appare subito con l’indicazione «Controllo Slack in corso» finché il controllo non è terminato. Puoi già inviarla. Se le informazioni in Slack la modificano, la bozza si aggiorna, a meno che tu non l’abbia modificata, aperta per inviarla o già inviata. Se l’attività risulta già completata, non viene chiusa: appare come **Sembra fatto**, con il motivo, e sei tu a decidere. Una bozza preparata in anticipo aspetta prima il controllo Slack.
+Dopo aver toccato **Fallo**, la bozza compare subito, con la dicitura «Controllo ancora Slack» finché il controllo non è terminato. Puoi già inviarla. Se qualcosa cambia in Slack, la bozza viene aggiornata, a meno che tu non l’abbia modificata, aperta per inviarla o già inviata. Se si scopre che l’attività è già stata completata, non viene chiusa: compare come **Sembra fatto**, con il motivo, e decidi tu. Una bozza preparata in anticipo aspetta prima il controllo di Slack.
 
-Se qualcun altro scrive nella stessa conversazione dopo che è stata preparata la bozza, **Invia** la blocca con il messaggio «Non inviata: c’è un nuovo messaggio nella conversazione». L’attività mostra il messaggio con **Leggila** e **Rifai per questo messaggio**. Una risposta inviata da **Leggila** viene associata alla stessa attività. Se vuoi inviare la bozza così com’è, seleziona di nuovo **Invia**.
+Se qualcun altro ha scritto nella stessa conversazione dopo la preparazione della bozza, **Invia** la mette in attesa e mostra «Non inviato: nuovo messaggio nella conversazione». L’attività mostra quel messaggio con **Leggila** e **Rifai per questo messaggio**. Una risposta inviata da **Leggila** viene associata alla stessa attività. Tocca di nuovo **Invia** per mandare la bozza così com’è.
 
-Quando un messaggio più recente cambia il piano, per esempio se una festa si sposta in un altro locale o una prenotazione viene annullata, The Machine aggiorna le attività da sola. Se è ancora utile, l’attività segue il nuovo piano. Se non c’è più niente da fare, passa in **Fatte / scartate** con l’etichetta «Non serve». La chat mostra «Aggiornamento:» con il motivo. Puoi riaprirla con **Annulla** entro un giorno.
+Quando un messaggio più recente cambia i piani, per esempio una festa spostata in un altro locale o una prenotazione annullata, The Machine aggiorna da sola le attività. Quelle ancora rilevanti seguono i nuovi piani. Quelle per cui non resta nulla da fare vengono spostate in **Fatte / scartate** con la dicitura «Non serve». Nella chat compare «Aggiornamento:» seguito dal motivo e **Annulla** le riporta nella lista per un giorno.
 
-La prima volta che usi le attività, appare un breve suggerimento con le azioni principali: **Chiedi modifiche** e **Non serve**, e ti ricorda che non viene inviato nulla finché non premi **Invia**. Il suggerimento scompare definitivamente dopo che usi il pulsante o premi ×.
+Quando hai le tue prime attività, compare un breve suggerimento con le azioni principali: **Chiedi modifiche** e **Non serve**, e ti ricorda che nulla viene inviato finché non premi **Invia**. Il suggerimento scompare definitivamente quando usi il relativo pulsante o premi ×.
 
-Il primo giorno, in cima alla pagina Attività trovi un saluto e il nome della persona che aspetta da più tempo una tua risposta. La risposta viene preparata per prima, così è pronta quando arrivi.
+Il primo giorno, in cima ad Attività trovi un saluto e il nome della persona che aspetta da più tempo una tua risposta. La risposta viene preparata per prima, così è pronta quando arrivi.
 
-Ogni attività inizia con il titolo. La riga sotto indica lo stato, la scadenza, la ricorrenza, le persone coinvolte, l’organizzazione se pertinente (non solo perché qualcuno ci lavora), il progetto, l’etichetta Personale quando visualizzi tutte le attività e quando è arrivata. Tocca un nome per aprire la pagina della persona nel Graph.
+Ogni attività inizia con un titolo. La riga sotto indica a che punto è, quando scade, se si ripete, di chi parla, l’organizzazione se riguarda una persona che ne fa parte (non solo perché ci lavora), il progetto, Personale quando visualizzi tutte le attività e quando è arrivata. Tocca un nome per aprire la relativa pagina nel Graph.
 
-In **Dettagli** trovi se l’attività è stata aggiunta da te, la sua area e la ricorrenza completa. Mentre The Machine ci sta ancora lavorando, per esempio «In preparazione…» o «Scrivo 3 promemoria…», accanto alle parole pulsa un piccolo punto. Se il dispositivo riduce le animazioni, il punto resta fermo.
+In **Dettagli** trovi anche che l’hai aggiunta tu, la sua area e la frequenza completa con cui si ripete. Mentre la tua Machine ci sta ancora lavorando, per esempio «In preparazione…» o «Scrittura di 3 messaggi di follow-up…», un piccolo punto accanto al testo pulsa delicatamente. Resta fermo se il dispositivo riduce le animazioni.
 
-Se un riepilogo o una bozza è lungo, ne vengono mostrate le prime righe, seguite da «…». **Mostra altro** apre il testo completo.
+I riepiloghi o le bozze più lunghi mostrano le prime righe e terminano con «…». **Mostra altro** apre il resto.
 
-Se il Graph ha una foto o un logo, il nome della persona o dell’organizzazione lo mostra; altrimenti compaiono le iniziali. Anche un logo difficile da leggere in piccolo, per esempio bianco su sfondo trasparente o con una scritta molto larga, viene sostituito dalle iniziali.
+Il nome di una persona e quello di un’organizzazione sono accompagnati dalla foto o dal logo, se il Graph ne ha uno; altrimenti mostrano le iniziali. Se un logo non è leggibile in piccolo, per esempio perché è bianco su sfondo trasparente o ha una scritta molto larga, viene mostrata anche l’iniziale.
 
-A volte una riga discreta indica cosa non si sa, per esempio «Ultimo contatto 12 giorni fa via email; nessun aggiornamento». Appare quando l’ultimo scambio con quella persona è vecchio o senza risposta e indica anche i canali non collegati, come WhatsApp. La tua Machine dichiara ciò che non sa, senza fare supposizioni.
+La persona associata a un’attività è quella a cui si riferisce: chi ha scritto il messaggio da cui proviene, l’ospite della riunione a cui è collegata o una persona citata nel titolo o nel testo. Una chiamata che indica solo un orario non associa l’ospite all’attività. Se la tua Machine non conosce la persona, mostra il nome della chat oppure nessun nome.
 
-Se viene indicato un canale non collegato, tocca **Connetti** accanto al suo nome per collegarlo.
+A volte una nota discreta indica cosa non è noto, per esempio «Ultimo contatto 12 giorni fa via email; nessun aggiornamento da allora». Compare quando l’ultimo contatto risale a tempo fa o non ha ricevuto risposta e indica i canali non collegati, come WhatsApp. La tua Machine dice cosa non sa invece di tirare a indovinare.
 
-Il titolo indica cosa c’è da fare e cambia solo se cambia l’attività. Un’attività completata mantiene il titolo; sotto trovi come si è conclusa, per esempio «Fatto: Sam l’ha firmato martedì».
+Se viene indicato un canale non collegato, tocca Collega accanto al suo nome per connetterlo.
 
-Sopra la bozza, una riga in grigio indica da quale messaggio proviene, con il logo del servizio. Tocca la riga per aprire la conversazione nella stessa finestra della Posta in arrivo: una chat a cui puoi rispondere direttamente, con il campo di testo, oppure un’email con la conversazione e **Rispondi** sotto. La bozza mostra il logo del servizio a cui verrà inviata, così vedi subito se si tratta di una risposta su Slack o di un’email.
+Il titolo descrive cosa c’è da fare e cambia solo se cambia l’attività. Un’attività completata conserva il titolo e indica sotto come si è conclusa, per esempio «Fatto: Sam l’ha firmato martedì».
 
-Se la bozza dipende da un contributo ricevuto altrove, per esempio un suggerimento di un collega su Slack, una riga lo indica, per esempio «Basata sul messaggio di Sam in #ops». Tocca la riga per leggere il messaggio. Scompare quando un aggiornamento sostituisce la bozza.
+Sopra la bozza, una riga sbiadita indica il messaggio da cui proviene, con il logo del servizio. Toccala per aprire la conversazione nella stessa finestra della Posta in arrivo: una chat, a cui puoi rispondere direttamente nella casella di testo, oppure un’email, mostrata come conversazione con **Rispondi** sotto. La bozza mostra il logo della destinazione, così vedi subito se è una risposta Slack o un’email.
 
-Una chat, per esempio su Slack, WhatsApp, Telegram o Intercom, appare come un’unica conversazione, dalla più vecchia alla più recente: prima i messaggi precedenti a quello a cui si riferisce l’attività, poi le risposte successive. In WhatsApp, Telegram o Signal i tuoi messaggi sono a destra, come nell’app.
+Se la bozza si basa sul contributo di qualcuno in un’altra app, per esempio un suggerimento di un collega in Slack, una riga lo indica, per esempio «Basata sul messaggio di Sam in #ops». Tocca la riga per leggere il messaggio. Scompare quando un aggiornamento sostituisce la bozza.
 
-I messaggi dell’attività sono contrassegnati da «Questa attività» e si aprono nella vista, sia in chat sia in una conversazione email. **Mostra messaggi precedenti**, oppure scorrere verso l’alto, aggiunge i messaggi più vecchi. In un’email, il resto della conversazione è raccolto in sezioni chiuse sopra e sotto. **Torna all’attività**, nel menu **⋮** e contrassegnato da una freccia indietro, chiude la conversazione e mostra l’attività.
+Una chat (Slack, WhatsApp, Telegram, Intercom…) mostra un’unica conversazione in ordine cronologico, dalla più vecchia: i messaggi precedenti a quello dell’attività e le risposte successive. In WhatsApp, Telegram o Signal i tuoi messaggi sono sulla destra, come nell’app.
 
-In un’email o in una conversazione WhatsApp, usa la graffetta, incolla uno screenshot nella risposta oppure trascina i file sulla conversazione. Scopri di più in [Posta in arrivo](inbox.md#open-and-reply).
+I messaggi dell’attività sono contrassegnati con «Questa attività» e si aprono in una finestra, nella chat o nella conversazione email. **Mostra messaggi precedenti**, oppure scorrere verso l’alto, aggiunge i messaggi più vecchi. Un’email mostra il resto della conversazione raccolto sopra e sotto. **Torna all’attività**, indicato da una freccia indietro nel menu **⋮**, chiude la finestra e mostra l’attività.
 
-Se la conversazione è nella Posta in arrivo, **Apri in Posta in arrivo** nel menu **⋮** la apre sullo stesso messaggio. Usa il pulsante Indietro del browser per tornare all’attività.
+In un’email o in una conversazione WhatsApp, usa la graffetta, incolla uno screenshot nella risposta oppure trascina i file nella conversazione. Scopri di più in [Posta in arrivo](inbox.md#open-and-reply).
 
-In un’email di testo semplice, i messaggi precedenti citati si raccolgono dietro **•••**, come in Gmail. Selezionalo per mostrarli. Link e indirizzi sono visualizzati come collegamenti, mai come testo grezzo `<mailto:…>`.
+Se la conversazione è nella Posta in arrivo, **Apri in Posta in arrivo** nel menu **⋮** la apre direttamente sullo stesso messaggio. Usa il pulsante Indietro del browser per tornare all’attività.
 
-Puoi leggere e scorrere un’email mentre le immagini sono ancora in caricamento.
+In un’email di testo semplice, i messaggi precedenti citati vengono raccolti sotto **•••**, come in Gmail. Toccalo per visualizzarli. I link e gli indirizzi vengono mostrati come link, mai come testo grezzo `<mailto:…>`.
 
-Scopri in [Posta in arrivo](inbox.md#open-and-reply) come vengono mostrati i titoli lunghi delle conversazioni, i nomi dei mittenti e le tabelle larghe.
+Puoi leggere e scorrere un’email mentre le immagini si stanno ancora caricando.
 
-Un messaggio si apre allo stesso modo dalla ricerca, dal Graph, dalle risposte di Ask o dall’ultimo controllo, con l’etichetta «Questo messaggio» o «Nuovi messaggi».
+Scopri di più in [Posta in arrivo](inbox.md#open-and-reply) sui titoli lunghi delle conversazioni, sui nomi dei mittenti e sulle tabelle larghe.
 
-**Apri in Gmail**, nel menu **⋮** in alto a destra, apre l’email nell’account Gmail a cui è arrivata. Su Android, se hai l’app Gmail, la apre direttamente.
+I messaggi si aprono nello stesso modo dalla ricerca, dal Graph, dalle risposte di Ask o dall’ultimo controllo e sono contrassegnati con «Questo messaggio» (o «Nuovi messaggi»).
 
-I **Dettagli** di un’email mostrano solo le informazioni che non si trovano nell’intestazione, come gli indirizzi completi in Cc, Bcc o un indirizzo diverso per le risposte. Se non c’è altro da mostrare, la sezione è vuota.
+**Apri in Gmail**, nel menu **⋮** in alto a destra, apre l’email nell’account Gmail a cui è arrivata. Su Android si apre nell’app Gmail, se l’hai installata.
 
-Una risposta in un thread Slack mostra anche i messaggi precedenti all’inizio del thread. **Apri in Slack** o nell’app del messaggio si trova nel menu **⋮**.
+**Dettagli** di un’email mostra solo le informazioni non presenti nell’intestazione, come gli indirizzi completi in Cc, i destinatari in Bcc o un indirizzo di risposta diverso. Se non ci sono altre informazioni da mostrare, la sezione non compare.
 
-**Dettagli** mostra il nome, il progetto e l’area (tocca uno di questi elementi per modificarlo), la ricorrenza, quando è arrivata l’attività, chi l’ha aggiunta, la tua ultima nota e il risultato di un agente di programmazione. Il titolo apre la chat. Un’attività completata resta compatta; il messaggio da cui proviene si trova in **Dettagli**.
+Una risposta in un thread Slack mostra anche i messaggi precedenti all’inizio del thread. **Apri in Slack** o l’app del messaggio si trovano nel menu **⋮**.
 
-I valori mostrati nelle caselle di codice hanno un pulsante **Copia**. Se l’attività è raccolta, tocca prima **Mostra altro**. Copia mette negli appunti solo il valore, comprese le interruzioni di riga.
+**Dettagli** mostra il nome, il progetto e l’area (tocca uno di questi per modificarlo), la frequenza con cui si ripete, quando è arrivata e chi l’ha aggiunta, la tua ultima nota e il risultato di un agente di programmazione. Il titolo apre la chat. Un’attività completata resta compatta; il messaggio da cui proviene si trova in **Dettagli**.
 
-Un’attività «In attesa di» contiene un link all’ultimo messaggio che hai inviato alla persona, quello a cui stai aspettando una risposta: «Email a Pat · mar».
+I valori mostrati in riquadri di codice hanno un pulsante **Copia**. Se l’attività è raccolta, tocca prima **Mostra altro**. Copia mette negli appunti solo il valore, comprese le interruzioni di riga.
+
+Un’attività «In attesa di» include il link all’ultimo messaggio che hai inviato alla persona e a cui stai aspettando risposta: «Email a Pat · mar».
 
 ## Crea un’attività
 
-**Nuova attività** (sotto **Cerca** sul computer, **+** sul telefono o `N`) aggiunge un’attività per qualsiasi cosa. La creazione non invia nulla. Se non selezioni **Lavoro** o **Personale**, l’attività viene assegnata all’area giusta in base alle persone e all’argomento. Trova anche l’email a cui si riferisce, comprese quelle più vecchie.
+**Nuova attività** (sotto **Cerca** sul computer, **+** sul telefono oppure `N`) aggiunge un’attività per qualsiasi cosa. Crearla non invia nulla. Se non selezioni **Lavoro** o **Personale**, l’attività viene assegnata all’area corretta in base alla persona e all’argomento. Trova anche l’email a cui fa seguito, comprese quelle più vecchie.
 
-Se chiudi il riquadro prima di aggiungere l’attività, il testo e le scelte restano disponibili la prossima volta. I file, invece, non vengono conservati. **Scarta** nel messaggio li rimuove.
+Se chiudi la finestra prima di aggiungerla, il testo e le opzioni vengono conservati per la volta successiva; i file no. **Scarta** nel messaggio li elimina.
 
-- **Scadenza**: inserisci un giorno o un orario, per esempio «domani», «venerdì prossimo», «3 nov», «14:00» o «tra 2 ore». Puoi scriverlo anche nella tua lingua. L’icona del calendario mostra le opzioni rapide e **Scegli una data**.
-- **Si ripete**: l’attività ricompare a intervalli regolari. Scopri di più in [Attività ricorrenti](recurring.md).
+- **Scadenza**: scrivi un giorno o un orario, per esempio «domani», «ven prossimo», «3 nov», «14» o «tra 2 ore», anche nella tua lingua. L’icona del calendario mostra le scelte rapide e **Scegli una data**.
+- **Si ripete**: l’attività torna con una certa frequenza. Scopri di più in [Attività ricorrenti](recurring.md).
 - **Persona**: collega le persone o le aziende a cui si riferisce, fino a un massimo di 5.
-- Icona del messaggio: allega il messaggio a cui si riferisce, che sia un’email, un messaggio su Slack, Teams, WhatsApp, Telegram o qualsiasi altro messaggio disponibile nella tua Machine. Cerca per testo o mittente. Ogni risultato indica la fonte, il mittente e quando è arrivato.
-- **File**: tocca la graffetta, incolla uno screenshot o trascina i file nel modulo. Sul telefono, tocca l’icona della fotocamera per scattare una foto. Puoi aggiungere fino a 5 file, come nella chat (scopri di più in [Aggiungere file](card-chat.md#add-files)). Tocca × per rimuovere un file.
+- Icona del messaggio: allega il messaggio a cui si riferisce, per esempio un’email, un messaggio Slack, Teams, WhatsApp, Telegram o qualsiasi altro messaggio presente nella tua Machine. Cerca per testo o mittente. Ogni risultato mostra la fonte, il mittente e la data.
+- **File**: tocca la graffetta, incolla uno screenshot o trascina i file nel modulo. Sul telefono, la fotocamera accanto scatta una foto. Puoi aggiungere fino a 5 file, come nella chat (vedi [Aggiungi file](card-chat.md#add-files)). Tocca × per rimuovere un file.
 
-I file restano associati all’attività e la tua Machine li legge quando ci lavora. Puoi aggiungere solo i file: la tua Machine crea l’attività a partire da un PDF o da un file di testo. Le foto vengono mostrate come immagini in miniatura: toccane una per vederla a grandezza naturale.
+I file restano allegati all’attività e la tua Machine li legge quando ci lavora. Puoi creare un’attività anche solo con dei file: la tua Machine la compila a partire da un PDF o da un file di testo. Una foto viene mostrata come un’immagine piccola: toccala per vederla a grandezza intera.
