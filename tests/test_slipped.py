@@ -124,6 +124,38 @@ class Slipped(unittest.TestCase):
         self.assertIn('emailed p1@client.example "Plan 1"', text)
         self.assertNotIn('x0@other.example', text)  # the owner never wrote to them
 
+    def test_a_next_review_reads_all_mail_only_for_somebody_new(self):
+        real, seen = self.store.connect, []
+
+        @contextlib.contextmanager
+        def traced():
+            with real() as db:
+                db.set_trace_callback(seen.append)
+                try:
+                    yield db
+                finally:
+                    db.set_trace_callback(None)
+
+        def review(run, at):
+            seen.clear()
+            with patch_everywhere(timeutil, 'now', return_value=at), patch.object(self.store, 'connect', traced):
+                text = self.store.slipped(run)
+            return text, sum("kind='gmail.message' AND id>0" in s for s in seen)
+        first, whole = review('run-1', NOW)
+        self.assertEqual((len(first.splitlines()), whole), (2, 1))
+        # Not saved, so the next one offers them again: the same people, and one more question of Sam's
+        self.store.commit_page('work', {}, [mail('q6', '2026-10-13T09:00:00+00:00', 'Sam <sam@client.example>', 'owner@example.com', 'Dates', 'Which week?', 't20')])
+        second, whole = review('run-2', '2026-10-16T18:00:00+00:00')
+        self.assertEqual((len(second.splitlines()), whole), (3, 0))
+        self.assertIn('asked "Dates"', second)
+        # Bob, new to it, whom the owner wrote to weeks ago; and the stranger, whom the owner has written to since
+        self.store.commit_page('work', {}, [mail('q7', '2026-10-13T10:00:00+00:00', 'Bob <bob@client.example>', 'owner@example.com', 'Venue', 'Is it booked?', 't21'),
+                                            sent('s8', '2026-10-16T20:00:00+00:00', 'pitch@stranger.example', 'Hello', 'Tell me more.', 't22')])
+        third, whole = review('run-3', '2026-10-17T01:00:00+00:00')
+        self.assertEqual((len(third.splitlines()), whole), (5, 1))
+        self.assertIn('asked "Venue"', third)
+        self.assertIn('asked "Quick question"', third)
+
     def test_review_prompt_section(self):
         self.assertNotIn('Possibly slipped', machine_prompts_review.review_prompt('r', ['work']))
         prompt = machine_prompts_review.review_prompt('r', ['work'], slipped='- No answer for 8 days: …')
