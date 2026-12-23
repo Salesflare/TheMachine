@@ -52,7 +52,7 @@ class Newest(unittest.TestCase):
             at = NOW + dt.timedelta(minutes=rnd.randrange(-525600, 86400 if kind == 'calendar.event' else 0) // 30 * 30)
             events.append({'account_id': rnd.choice(('a', 'b', 'c')), 'source_id': f's{n}', 'kind': kind, 'occurred_at': at.isoformat(),
                            'title': f'Message {n}', 'body': ' '.join(w for w, share in zip(words, shares) if rnd.random() < share) or 'other',
-                           'metadata': {}, 'deleted': False})
+                           'metadata': {'from': f'Person {n % 7} <p{n % 7}@a.example>', 'to': f'q{n % 5}@B.example'} if n % 11 else {}, 'deleted': False})
         for account in ('a', 'b', 'c'):
             store.commit_page(account, {}, [e for e in events if e['account_id'] == account])
         with store.connect() as db:
@@ -90,6 +90,26 @@ class Newest(unittest.TestCase):
                         wanted = [r[0] for r in db.execute(sql, (json.dumps(accounts), json.dumps(kinds), *(v for v in (after, before) if v), limit))]
                         with self.subTest(walked=walked, accounts=accounts, kinds=kinds, oldest=oldest, limit=limit, after=after, before=before):
                             self.assertEqual(newest.first_ids(db, accounts, kinds, limit, after=after, before=before, oldest=oldest), wanted)
+
+    def test_by_a_name_by_ids_and_by_words(self):
+        """What filter_messages narrows with, alone and together, against one query with all of it."""
+        store = self.store(900)
+        with store.connect() as db:
+            some = set(range(1, 900, 3))
+            for walked, who, among, words, oldest, before, accounts in itertools.product(
+                    (newest.LOOKED, 60), (None, 'p3@a', 'nobody', ''), (None, some, set()), (None, 'garden', 'nowhere'),
+                    (False, True), ('', (NOW - dt.timedelta(days=60)).isoformat()), (['a', 'b', 'c'], ['b'])):
+                match = message_seal.match(db, words.split(), ' AND ') if words else None
+                sql, args = 'SELECT id,occurred_at FROM events WHERE deleted=0 AND account_id IN (SELECT value FROM json_each(?)) AND kind<>?', [json.dumps(accounts), KINDS[1]]
+                if who is not None:
+                    sql, args = sql + " AND (instr(lower(json_extract(metadata,'$.from')),?) OR instr(lower(json_extract(metadata,'$.to')),?))", [*args, who, who]
+                if match is not None:
+                    sql, args = sql + ' AND id IN (SELECT rowid FROM event_search WHERE event_search MATCH ?)', [*args, match]
+                rows = [r for r in db.execute(sql, args) if (among is None or r['id'] in among) and (not before or r['occurred_at'] < before)]
+                wanted = [r['id'] for r in sorted(rows, key=lambda r: (r['occurred_at'], r['id']), reverse=not oldest)][:30]
+                with self.subTest(walked=walked, who=who, among=among and len(among), words=words, oldest=oldest, before=before, accounts=accounts), \
+                        mock.patch.multiple(newest, STRETCH=20, LOOKED=walked):
+                    self.assertEqual(newest.first_ids(db, accounts, [KINDS[0], *KINDS[2:]], 30, before=before, oldest=oldest, who=who, among=among, match=match), wanted)
 
     def test_the_walk_searches_the_time_index_between_its_bounds(self):
         with self.store(50).connect() as db:

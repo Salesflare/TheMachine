@@ -197,21 +197,12 @@ class MessageReadsApp:
         sent_by = args.get('sent_by') or None
         if sent_by not in (None, 'owner', 'others'):
             raise ValueError('sent_by is owner or others')
-        order = 'ASC' if args.get('order') == 'oldest' else 'DESC'
+        oldest = args.get('order') == 'oldest'
         if args.get('order') not in (None, '', 'newest', 'oldest'):
             raise ValueError('order is newest or oldest')
         limit = max(1, bounded(args.get('limit'), FILTER_DEFAULT, FILTER_MAX, 'limit'))
         after, before = day_start(args.get('after'), 'after'), day_start(args.get('before'), 'before')
-        sql = (f"SELECT id FROM events WHERE deleted=0 AND account_id IN ({','.join('?' * len(ids))}) "
-               f"AND kind IN ({','.join('?' * len(kinds))})")
-        values = [*ids, *kinds]
-        if after:
-            sql += ' AND occurred_at>=?'
-            values.append(after)
-        if before:
-            sql += ' AND occurred_at<?'
-            values.append(before)
-        plain = len(values)  # what follows narrows to some messages
+        among, unknown = None, None  # only these messages; a name the Graph doesn't know
         first, said = None, {}
         with self.store.connect() as db:
             if args.get('person'):
@@ -223,29 +214,21 @@ class MessageReadsApp:
                 if view and not self.ai_node_ok(view, area):
                     raise ValueError('Not in the Graph here')
                 if view:
-                    sql += ' AND id IN (SELECT value FROM json_each(?))'
-                    values.append(encoded(graph.message_ids(db, row['id'], PERSON_MESSAGES)))
+                    among = set(graph.message_ids(db, row['id'], PERSON_MESSAGES))
                 else:  # no one the Graph knows by it: the name or address as the messages' From or To has it
-                    sql += " AND (instr(lower(json_extract(metadata,'$.from')),?) OR instr(lower(json_extract(metadata,'$.to')),?))"
-                    values += [who.casefold()] * 2
+                    unknown = who.casefold()
                     said = labels.hint(db, who, (), lambda r: self.ai_node_ok(graph.node_view(graph.resolve(db, r['id'])), area)) or {}
         if args.get('same_conversation_as') not in (None, ''):
             first = self.read_one(ids, area, args['same_conversation_as'], scope)
             with self.store.connect() as db:
                 near = event_store.conversation_ids(db, first, '0000', '9999', PERSON_MESSAGES)
-            sql += ' AND id IN (SELECT value FROM json_each(?))'
-            values.append(encoded(near))
+            among = set(near) if among is None else among & set(near)
         words = ' '.join(str(args.get('words') or '').split())[:200]
-        if words:
-            sql += ' AND id IN (SELECT rowid FROM event_search WHERE event_search MATCH ?)'
-            values.append(message_seal.match(self.store, words.split(), ' AND '))
         if not ids or not kinds:
             return {'messages': [], 'note': UNTRUSTED}
         with self.store.connect() as db:
-            if len(values) == plain:  # by time, channel and account alone: read from that end, no further than needed
-                found = newest.first_ids(db, ids, kinds, FILTER_SCAN, after=after, before=before, oldest=order == 'ASC')
-            else:
-                found = [r[0] for r in db.execute(sql + f' ORDER BY occurred_at {order},id {order} LIMIT ?', (*values, FILTER_SCAN))]
+            found = newest.first_ids(db, ids, kinds, FILTER_SCAN, after=after, before=before, oldest=oldest, who=unknown, among=among,
+                                     match=message_seal.match(self.store, words.split(), ' AND ') if words else None)
         place = {i: n for n, i in enumerate(found)}
         rows = sorted(self.read_rows(ids, area, found, scope), key=lambda r: place[r['id']])
         if first:
