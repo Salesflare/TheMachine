@@ -34,8 +34,7 @@ import claude_print
 import help_chat
 import model_direct
 import model_key
-from machine import chatgpt_plan
-from machine.engine.kinds import once
+from machine import chatgpt_plan, feature_flags
 from machine.store import model_use
 from machine.model_usage import node_bin, node_env
 
@@ -404,15 +403,17 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:
                 raise late(timeout) from None
-    if once.takes(config, model, purpose):  # `own_loop`: our own engine (machine/engine)
-        way.append('engine')
-        start = time.monotonic()
-        try:
-            return once.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose, on_text=on_text, work=work)
-        except model_direct.Down:
-            timeout = float(timeout) - (time.monotonic() - start)
-            if timeout < CLI_MIN_SECONDS:
-                raise late(timeout) from None
+    if feature_flags.on(config, 'own_loop'):  # our own engine (machine/engine), loaded only with the flag
+        from machine.engine.kinds import once
+        if once.takes(config, model, purpose):
+            way.append('engine')
+            start = time.monotonic()
+            try:
+                return once.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose, on_text=on_text, work=work)
+            except model_direct.Down:
+                timeout = float(timeout) - (time.monotonic() - start)
+                if timeout < CLI_MIN_SECONDS:
+                    raise late(timeout) from None
     if model_key.takes(config, model):  # Included AI or an API key, straight to the provider
         way.append('key')
         start = time.monotonic()

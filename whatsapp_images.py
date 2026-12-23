@@ -56,7 +56,7 @@ import portable
 import run_stamp
 import timeutil
 from machine.owner_error import OwnerError
-from machine import openclaw_cli
+from machine import feature_flags, openclaw_cli
 
 IMAGE_BYTES = 5 * 1024 * 1024  # as an image added to a chat message (chat_files.IMAGE_BYTES)
 INLINE_BYTES = 48 * 1024  # a photo this small comes with the message itself, so the dashboard needs no second request
@@ -436,6 +436,8 @@ def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
     """What a model says about one picture, by The Machine's own engine (`own_loop`). None: not taken, or not reached, so
     the caller's other way may ask. '' when an answer had begun and broke off: it may have been paid for, so nobody asks
     again now. model None: the first image model the owner chose in OpenClaw, if any."""
+    if not feature_flags.on(config, 'own_loop'):
+        return None
     from machine.engine.kinds import once  # here: only with the flag
     import help_chat
     import model_direct

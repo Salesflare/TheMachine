@@ -144,5 +144,12 @@ class EngineRelease(unittest.TestCase):
                 cutting.require_engine('HEAD')
 
 
+class LeftOff(unittest.TestCase):
+    def test_an_app_with_the_engine_off_loads_none_of_its_half(self):
+        said = subprocess.run([sys.executable, '-W', 'ignore', '-c', "import sys, assistant; print(*(m for m in sys.modules if m.startswith('machine.engine')))"],
+                              cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual({'machine.engine.runner', 'machine.engine.tools', 'machine.engine.host', 'machine.engine.kinds'} & set(said), set())
+
+
 if __name__ == '__main__':
     unittest.main()

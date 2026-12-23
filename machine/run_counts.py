@@ -17,7 +17,6 @@ import statistics
 from machine.kinds import SEND
 
 LAYER = 2
-SENT = False  # the report goes without them until themachine.computer's privacy page names them: then True, which is all it takes
 DAYS = 7
 BACK = 30  # days: an owner's press on a to-do whose last run is older says nothing about the engine now
 COUNTS = ('runs', 'failed', 'empty', 'median_s', 'slowest_s', 'held', 'changed', 'edited', 'dismissed', 'undone', 'sent', 'sent_as_is')
