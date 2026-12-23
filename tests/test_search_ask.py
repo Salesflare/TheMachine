@@ -428,7 +428,8 @@ class PersonAndDays(unittest.TestCase):
 
     def test_the_last_line_is_never_part_of_the_answer(self):
         found = [{'id': n, 'kind': 'gmail.message', 'title': '', 'from': '', 'at': ''} for n in (11, 12, 13)]
-        for reply, about in (('Yes [2].\nABOUT 2, 3', [12, 13]), ('Yes [2].\n**ABOUT: [1] [9]**', [12, 11]), ('Yes [2]. [0]\n\nABOUT 0', [12]), ('Yes [2].\nABOUT', [12])):
+        for reply, about in (('Yes [2].\nABOUT 2, 3', [12, 13]), ('Yes [2].\n**ABOUT: [1] [9]**', [12, 11]), ('Yes [2]. [0]\n\nABOUT 0', [12]), ('Yes [2].\nABOUT', [12]),
+                             ('Yes [2]. ABOUT 1', [12, 11]), ('Yes [2].\nABOUT 3, S1', [12, 13])):
             got = search_ask.parse(reply, found)
             self.assertEqual((got['answer'], got['about']), ('Yes.', about), reply)
         self.assertNotIn('about', search_ask.parse('It is about 3 days [1].', found))

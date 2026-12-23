@@ -104,7 +104,7 @@ PICKS = 12                  # connections one question may be about
 SAID_BY = ('person', 'owner', 'both')
 NONE = re.compile(r'^\W*NONE\W*$')
 SHORT = '[0]'               # the answer's mark that what it read doesn't answer the question, or not all of it (parse)
-ABOUT = re.compile(r'\s*^[\W_]*ABOUT\b[\W_]*((?:\d{1,2}\D*)*)\Z', re.M)  # its last line: every message that is about the question, used or not
+ABOUT = re.compile(r'[\s*_#(\[]*\bABOUT\b[^\w\n]*((?:[PFSMDR]?\d{1,2}\b[^\w\n]*)*)$', re.M)  # its end, on a line of its own or not: every message that is about the question, used or not
 CITE = re.compile(r'\[([PFSMDR]?)(\d{1,2})\]')  # [2] a message; [P1] a promise, [F1] learned, [S1] a summary, [M1] meeting notes, [D1] a document's part, [R1] an earlier AI result
 DAY = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 _lock = threading.Lock()
@@ -518,7 +518,7 @@ def parse(answer, found, memory=None):
     what it is ({'type', 'id', 'title', 'from', 'at'}), never among the messages. None for NONE or an empty reply."""
     text = str(answer or '').strip()
     about = ABOUT.search(text)
-    text = text[:about.start()].strip() if about else text
+    text = (text[:about.start()] + text[about.end():]).strip() if about else text
     if not text or NONE.match(text):
         return None
     cited, kept = [], []
@@ -538,7 +538,7 @@ def parse(answer, found, memory=None):
     if SHORT in text:  # what it read doesn't answer it all (machine/app/search_ask.py may look once more)
         out['short'] = True
     if about:  # the ids of what is about the question: the only messages the page lists with it
-        out['about'] = [found[n - 1]['id'] for n in dict.fromkeys([*cited, *map(int, re.findall(r'\d+', about[1]))]) if 1 <= n <= len(found)]
+        out['about'] = [found[n - 1]['id'] for n in dict.fromkeys([*cited, *map(int, re.findall(r'\b\d+', about[1]))]) if 1 <= n <= len(found)]
     if kept:
         out['memory'] = [{k: v for k, v in memory[tag].items() if k != 'tag'} for tag in kept]
     return out
