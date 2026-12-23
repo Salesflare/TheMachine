@@ -88,6 +88,8 @@ class CheckNow(unittest.TestCase):
         self.assertFalse(check_now.fast(config, {'id': 'c', 'service': 'salesflare', 'poll_seconds': 60}))
         self.assertFalse(check_now.fast(config, {'id': 'r', 'service': 'rss', 'poll_seconds': 1800}))
         self.assertFalse(check_now.fast(config, {'id': 'd', 'service': 'google_docs', 'signals': False}))
+        self.assertTrue(check_now.fast(config, {'id': 'p', 'service': 'stripe', 'poll_seconds': 900}))  # one quick request
+        self.assertFalse(check_now.fast(config, {'id': 'p', 'service': 'stripe', 'poll_seconds': 900, 'signals': False}))
 
     def test_the_head_says_when_messages_were_reviewed_and_when_the_next_review_is_due(self):
         # The source reads every few minutes are not what the owner waits for; the review into to-dos is
