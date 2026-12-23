@@ -1561,6 +1561,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def preparation_blocked_action(self, name, args, owner_dashboard=False):
         if args.get('tool_server') is not None:  # no blocker: it carries on by itself with that server connected
             return self.tool_server_back(args)
+        with self.store.connect() as db:args={**args,'job_id':preparation_state.saving_run(db,args['suggestion_id'],args['job_id'],name)}
         reading = self.slack_blocker_check(args)  # Slack reads still coming are a wait: refused, or resumed once they are in
         result = self.store.preparation_blocked(args['suggestion_id'],args['job_id'],args['reason'],args.get('details'),args.get('note_kind'),args.get('questions'),
                                                 args.get('move_to'),args.get('use_event_ids'),args.get('connect'))

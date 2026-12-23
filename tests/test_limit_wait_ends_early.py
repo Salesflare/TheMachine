@@ -14,6 +14,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import machine.main as machine_main  # noqa: E402
 import model_budget  # noqa: E402
 import model_fallback  # noqa: E402
+import preparation_state  # noqa: E402
 import timeutil  # noqa: E402
 
 DAY = 86400
@@ -94,6 +95,49 @@ class Waits(unittest.TestCase):
         self.app._fallback_health.seen.clear()
         self.app.check_fallback()
         self.goes_on()
+
+    def limited_then_on(self):
+        """A to-do whose first run ended on the limit and whose next one is running: its id, and both runs'."""
+        self.stopped()
+        with self.app.store.connect() as db:
+            ended = db.execute('SELECT job_id FROM preparation_runs').fetchone()[0]
+        self.model('anthropic/claude-sonnet-5-5')
+        self.goes_on()
+        row = self.rows()[0]
+        self.assertNotEqual(row['job_id'], ended)
+        return row['suggestion_id'], ended, row['job_id']
+
+    def intent(self, run, carries, call='c1', action='prepare'):
+        with self.app.store.connect() as db:
+            return preparation_state.tool_intent(db, {'job_id': run, 'call_id': call, 'tool': 'assistant_signals', 'tool_action': action,
+                                                      'params': {'action': action, 'args': {'job_id': carries}}}, timeutil.now())
+
+    def save(self, sid, carries):
+        return self.app.action('prepare', {'suggestion_id': sid, 'job_id': carries, 'body': 'The draft is ready.', 'outcome': 'answered', 'reply': '144'})
+
+    def test_a_save_with_the_ended_runs_id_counts_for_the_run_that_makes_it(self):
+        sid, ended, running = self.limited_then_on()
+        self.assertTrue(self.intent(running, ended)['active'])
+        self.save(sid, ended)
+        self.assertEqual([(r['job_id'], r['status'], r['auto_retries']) for r in self.rows()], [(running, 'done', 0)])  # saved at once: no retry, no second answer
+
+    def test_a_blocker_with_the_ended_runs_id_too(self):
+        sid, ended, running = self.limited_then_on()
+        self.intent(running, ended, action='preparation_blocked')
+        self.app.action('preparation_blocked', {'suggestion_id': sid, 'job_id': ended, 'reason': 'Which price?', 'details': 'No price anywhere.'})
+        self.assertEqual([(r['job_id'], r['status']) for r in self.rows()], [(running, 'blocked')])
+
+    def test_an_ended_runs_own_late_save_stays_refused(self):
+        sid, ended, running = self.limited_then_on()
+        self.assertFalse(self.intent(ended, ended)['active'])
+        for prepare in (lambda: None, lambda: self.intent(running, running)):  # the running one makes no save, or one with its own id
+            prepare()
+            with self.assertRaisesRegex(ValueError, 'already-running turn'):
+                self.save(sid, ended)
+        self.intent(running, 'someone-else', 'c2')
+        with self.assertRaisesRegex(ValueError, 'already-running turn'):
+            self.save(sid, 'someone-else')
+        self.assertEqual(self.rows()[0]['status'], 'running')
 
     def test_included_ai_stands_in(self):
         self.stopped()
