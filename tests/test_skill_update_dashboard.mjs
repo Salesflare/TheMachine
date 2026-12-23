@@ -87,7 +87,7 @@ try{
   const box=await dialog.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width,'the dialog fits '+width);
   if(shots)await page.screenshot({path:`${shots}/${tag}-update-dialog.png`});
   await dialog.locator('#skill-update-cancel').click();
-  assert.equal(await dialog.isVisible(),false);
+  await dialog.waitFor({state:'hidden'});
   assert.equal(posts.filter(p=>p.action==='decide').length,0,'Cancel applies nothing');
   // A skill that changed meanwhile: the error stays in the dialog
   cards[2].skill_proposal.update.review='stale';
