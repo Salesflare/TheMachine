@@ -336,10 +336,10 @@ class Pages(unittest.TestCase):
         self.open('/plain')
         send, held = self.b.chrome.send, []
 
-        def undrawn(method, *rest):  # the first three hang for good
+        def undrawn(method, *rest, **more):  # the first three hang for good
             if method == 'Page.captureScreenshot' and len(held) < 3:
                 return held.append(draw.call_count)
-            send(method, *rest)
+            send(method, *rest, **more)
         with mock.patch.object(browser_chrome, 'AGAIN', 0.2), mock.patch.object(self.b.chrome, 'send', undrawn), \
                 mock.patch.object(self.b.chrome, 'draw', wraps=self.b.chrome.draw) as draw:
             self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
