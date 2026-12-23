@@ -1335,10 +1335,11 @@ class DecisionsStore:
         with self.connect() as db:
             rows = db.execute(f"SELECT s.* FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} "
                               "AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value WHERE e.kind LIKE 'linear.%')").fetchall()
-            newest = {}  # (account, issue id) -> its latest linear.issue event, of the accounts these to-dos came from
+            newest = {}  # (account, issue id) -> its latest linear.issue event, of the Linear accounts these to-dos came from
+            accounts = {e[0] for row in rows for e in db.execute("SELECT e.account_id FROM json_each(?) j CROSS JOIN events e ON e.id=j.value "
+                                                                 "WHERE e.kind LIKE 'linear.%'", (row['event_ids'],))}
             for e in db.execute("SELECT id,version,account_id,metadata FROM events WHERE kind='linear.issue' AND account_id IN "
-                                "(SELECT account_id FROM events WHERE id IN (SELECT j.value FROM json_each(?) r,json_each(r.value) j)) "
-                                'ORDER BY occurred_at,rowid', (json.dumps([row['event_ids'] for row in rows]),)) if rows else ():
+                                '(SELECT value FROM json_each(?)) ORDER BY occurred_at,rowid', (json.dumps(sorted(accounts)),)) if accounts else ():
                 newest[(e['account_id'], json.loads(e['metadata'] or '{}').get('issue_id'))] = e
             for row in rows:
                 events = db.execute('SELECT e.kind,e.account_id,e.metadata FROM events e JOIN json_each(?) j ON j.value=e.id', (row['event_ids'],)).fetchall()
