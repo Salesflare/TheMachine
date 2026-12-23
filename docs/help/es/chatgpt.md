@@ -5,7 +5,7 @@ summary: Inicia sesión con ChatGPT para usar tu Machine con tu plan de ChatGPT 
 covers: chatgpt
 code: docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Reconnect ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2bd53fab3adffa4c
+translated: 4fcf2949e0d3a5d2
 ---
 ## Para qué sirve
 
@@ -21,7 +21,7 @@ En una Machine alojada, pulsa **Iniciar sesión con ChatGPT** en la página de c
 
 ¿Sigues esperando después de un minuto? Vuelve a comprobar el interruptor en los [ajustes de seguridad de ChatGPT](https://chatgpt.com/settings/security). Si el código caduca, pulsa **Nuevo código**.
 
-Si la página ofrece **Usar la IA incluida**, púlsalo para empezar sin iniciar sesión. La IA incluida funciona en Microsoft Azure OpenAI, en la UE. El código sigue disponible en **Conectar también ChatGPT**: apruébalo y ChatGPT tomará el relevo. Si caduca, la IA incluida seguirá funcionando y podrás obtener un código nuevo.
+Si la página ofrece **Usar la IA incluida**, púlsalo para empezar sin iniciar sesión. La IA incluida funciona en Microsoft Azure OpenAI,. Las solicitudes también pueden procesarse fuera de la UE. El código sigue disponible en **Conectar también ChatGPT**: apruébalo y ChatGPT tomará el relevo. Si caduca, la IA incluida seguirá funcionando y podrás obtener un código nuevo.
 
 En tu propio ordenador, ejecuta `openclaw models auth login` en un terminal.
 

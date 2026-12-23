@@ -7,14 +7,14 @@ code: message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: e6a930cff78b7865
+translated: 62cc22a181888392
 ---
 ## 简要说明
 
 - 你的专属Machine：托管版运行在欧盟云端，只供你使用，不会与他人共享。你也可以在自己的电脑上运行。
 - 我们不会读取你的邮件：邮件会加密存储，我们的支持工具也无法打开。
 - 未经你确认，不会发送任何内容：它会读取邮件并起草内容，由你决定是否发送。请参阅[执行](do-it.md)。
-- 不会用于训练AI：我们不会训练AI模型。你的AI服务商会在你的账号下，按照其条款提供服务。如果你选择使用内置AI，服务会在欧盟的Microsoft Azure OpenAI上运行。
+- 不会用于训练AI：我们不会训练AI模型。你的AI服务商会在你的账号下，按照其条款提供服务。如果你选择使用内置AI，服务会在Microsoft Azure OpenAI上运行。请求也可能在欧盟以外处理。
 - 默认与团队分享心得，除非你关闭此功能：我们偶尔会分享一些通用建议，不含个人信息，并会在分享前审核。请参阅[分享心得](share-learnings.md)。
 - 默认发送错误报告，除非你关闭此功能：发生故障时，报告会包含错误类型和代码中的位置，不会包含你的邮件、姓名或地址。请参阅[错误报告](error-reports.md)。
 - 托管版Machine的使用统计：每天统计你执行的操作，例如打开的待办或发送的邮件，但不会包含内容；还会记录你上次使用The Machine和处理待办的时间，以及仪表板的打开速度（仅加载时间，按手机或电脑、应用或浏览器统计）。
