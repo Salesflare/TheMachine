@@ -137,6 +137,12 @@ class Needs(Here):
         self.write_settings()
         self.one('sandbox.mode')
 
+    def test_limits_on_addresses_that_our_browser_does_not_follow(self):
+        self.settings['browser']['ssrfPolicy'] = {'hostnameAllowlist': ['example.com']}
+        self.write_settings()
+        with mock.patch('shutil.which', return_value='/x/openclaw'):  # with an OpenClaw that could take a to-do over
+            self.one('browser.ssrfPolicy.hostnameAllowlist')
+
     def test_a_setting_that_only_goes_unnoticed_while_openclaw_can_take_over(self):
         held = owner_settings.Settings()
         held.openclaw = True
@@ -571,6 +577,21 @@ class WhileOff(Here):
         self.assertIn('OpenClaw is off', str(checks))
         self.assertEqual([a for a in asked if 'plugins' in a], [])
 
+
+    def test_a_browser_setting_added_while_off_ends_the_run_with_its_reason(self):
+        ours = runner.Runner(SimpleNamespace(config=self.config, store=self.store()), engine=object())
+        start = {'action': 'start', 'job_id': 'j1', 'provider': 'included', 'model': 'gpt-6-luna', 'kind': 'preparation'}
+        with mock.patch('shutil.which', return_value='/x/openclaw'), \
+                mock.patch.object(openclaw_switch.openclaw_gateway, 'running', return_value=False):
+            self.assertTrue(ours.takes(start))
+            self.settings['browser']['ssrfPolicy'] = {'hostnameAllowlist': ['example.com']}
+            self.write_settings()
+            self.assertFalse(ours.takes(start))
+            found = preparation.PreparationApp.without_openclaw(None, ours, start)
+        self.assertEqual((found['status'], found['error']), ('error', 'engine_cannot'))
+
+    def store(self):
+        return SimpleNamespace(connect=lambda: contextlib.closing(sqlite3.connect(self.config['database'])))
 
     def test_the_next_run_after_a_failed_one_is_ours_too(self):
         app = SimpleNamespace(config=self.config, store=None)
