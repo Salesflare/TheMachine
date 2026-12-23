@@ -39,6 +39,11 @@ try{
   const needs=(await page.locator('#needs-you').textContent());
   assert.match(needs,/Pixel is not connected\. Open OpenClaw on it\./);
   assert.doesNotMatch(needs,/sign in/i);
+  // The Machine app's phone is "Your phone", never its account's name or id; with several, the quiet one by its model
+  const line=over=>page.evaluate(over=>{const kept=state.connectors;state.connectors=[{id:'phone',service:'android',transport:'app-feed',app:'The Machine',error:'android_offline',...over}];renderNeedsYou();
+   const text=document.querySelector('#needs-you').textContent;state.connectors=kept;renderNeedsYou();return text},over);
+  assert.match(await line({display_name:'phone',phones:[{id:'ph_1',label:'Moto G'}]}),/Your phone is not connected\. Open The Machine on it\./);
+  assert.match(await line({display_name:'phone',phones:[{id:'ph_1',label:'Moto G'},{id:'ph_2',label:'Pixel 9'}],silent_phone:'Pixel 9'}),/Pixel 9 is not connected\. Open The Machine on it\./);
   await page.evaluate(()=>{const b=document.querySelector('nav [data-tab="health"]');if(typeof drawerOpen==='function'&&!b.checkVisibility())drawerOpen();b.click()});
   const card=name=>page.locator('#connectors article',{hasText:name});
   await page.locator('#health-tabs [data-health-pane="other"]').click();

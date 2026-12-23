@@ -226,7 +226,7 @@ class PhoneCalls(unittest.TestCase):
                 with self.store.connect() as db:
                     db.execute('UPDATE phone_devices SET created_at=? WHERE id=?', (made, self.device))
                     if phones == 2:
-                        db.execute("INSERT INTO phone_devices(id,token_hash,label,created_at) VALUES('ph_00000000000000ff','h','Moto E','2026-01-01')")
+                        db.execute("INSERT INTO phone_devices(id,token_hash,label,created_at) VALUES('ph_00000000000000ff','h','Moto E','2026-01-01T00:00:00+00:00')")
                     db.execute('ALTER TABLE phone_devices DROP COLUMN calls_state')
                 store = machine_main.Store(path, protect=True)
                 with store.connect() as db:

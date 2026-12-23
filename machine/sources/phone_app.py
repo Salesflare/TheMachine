@@ -55,6 +55,8 @@ HEARTBEAT_SECONDS = 3600
 # The phones push: each upload wakes the account's read (App.collector_wake), so the Machine reads the inbox on its own
 # only this often, for the quiet check (SILENT_HOURS), never at the account's 15-second poll
 READ_SECONDS = 600
+OPEN_SECONDS = 600  # a phone whose app was open this lately is not "not connected": its check-in is on its way
+_OPEN = {}  # phone id -> when its app last asked for the status (time.monotonic), in memory: a restart forgets it
 
 
 class Refused(Exception):
@@ -101,10 +103,12 @@ def phones(db, account_id=None):
     notifications are off (access_off), whether its owner never said yes to them (declined: calls only), and whether it
     sends its calls now (calls: what it said last, phone_calls.state, and not away by the same test as Needs you's
     "Phone disconnected", connectors.phone_out_of_rhythm on account_id's rhythm, a new phone's day without one: a phone that lost its token or its call log
-    permission before it could say "off", or an app from before that never says it, isn't Connected for days)."""
+    permission before it could say "off", or an app from before that never says it, isn't Connected for days). away: not
+    heard from by that same test, and not only because its notification access is off (that has its own line)."""
     from machine.sources.connectors import phone_out_of_rhythm
     stamp = dt.datetime.fromisoformat(now())
     return [{**dict(r), 'access_off': bool(r['access_off_at']), 'declined': bool(r['notes_declined']),
+             'away': bool(r['notes_declined'] or not r['access_off_at']) and phone_out_of_rhythm(db, account_id, r['last_seen'] or r['created_at'], stamp),
              'calls': r['calls_state'] == 'on' and bool(r['last_seen']) and not phone_out_of_rhythm(db, account_id, r['last_seen'], stamp)}
             for r in db.execute('SELECT id,label,created_at,last_seen,access_off_at,notes_declined,calls_state FROM phone_devices '
                                 'WHERE ended_at IS NULL ORDER BY created_at')]
@@ -128,6 +132,33 @@ def access_off_items(connectors):
     return [{'id': 'phone-access-' + p['id'], 'text': f"Notification access is off on {p['label']}. Turn it on in The Machine app.",
              'url': None, 'action': None}
             for c in connectors if c.get('transport') == 'app-feed' for p in c.get('phones') or [] if p.get('access_off') and not p.get('declined')]
+
+
+def app_on(phone, phones, agent):
+    """Whether a page's User-Agent is The Machine app on this phone: Android's names the model, which is also the label
+    the app registers with (Build.MODEL). One that hides the model ('K') is the only phone there is."""
+    if ' TheMachineApp/' not in agent or 'Android' not in agent:
+        return False
+    model = re.search(r'Android [^;)]*; ([^;)]+?)(?: Build/[^;)]*)?[;)]', agent)
+    return label_of(model[1]) == phone['label'] if model and model[1] != 'K' else len(phones) == 1
+
+
+def settle_open(connectors, agent='', clock=time.monotonic):
+    """The connections' cards as this page gets them (StatusApp.status_fresh). "Open The Machine on it" is never said on
+    the phone where it is open, nor anywhere until OPEN_SECONDS after: the card waits for that phone's check-in
+    instead. With several phones, silent_phone names the one it is about."""
+    at, out = clock(), []
+    for c in connectors:
+        phones = c.get('phones') or [] if c.get('transport') == TRANSPORT else []
+        _OPEN.update({p['id']: at for p in phones if app_on(p, phones, agent)})
+        if phones and c.get('error') == 'android_offline':
+            left = [p for p in phones if p.get('away') and not (p['id'] in _OPEN and at - _OPEN[p['id']] < OPEN_SECONDS)]
+            if not left:
+                c = {**c, 'error': None, 'silent_since': None, 'phone_waiting': True}
+            elif len(phones) > 1:
+                c = {**c, 'silent_phone': left[0]['label']}
+        out.append(c)
+    return out
 
 
 def gate_passed(config, client, headers):
