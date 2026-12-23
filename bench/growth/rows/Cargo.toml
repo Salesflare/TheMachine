@@ -13,6 +13,7 @@ pyo3 = { version = "0.23", features = ["extension-module", "abi3-py312"] }
 sha3 = "0.10"
 blake2 = "0.10"
 base64 = "0.22"
+rusqlite = { version = "0.32", features = ["bundled"] }
 serde_json = { version = "1", features = ["arbitrary_precision"] }
 
 [profile.release]

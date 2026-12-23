@@ -51,8 +51,51 @@ fn open_members(text: &str, member: &str, enc: &[u8], mac: &[u8], sizes: (usize,
     Ok(wanted.iter().map(|k| value.get(k).map(|v| v.to_string())).collect())
 }
 
+fn text(value: rusqlite::types::ValueRef, enc: &[u8], mac: &[u8], sizes: (usize, usize, usize), magic: &[u8]) -> Result<String, String> {
+    use rusqlite::types::ValueRef::*;
+    match value {
+        Blob(raw) if raw.starts_with(magic) => {
+            let data = open(enc, mac, raw, sizes.0, sizes.1, sizes.2).map_err(|_| "did not open".to_string())?;
+            String::from_utf8(data).map_err(|e| e.to_string())
+        }
+        Text(t) => Ok(String::from_utf8_lossy(t).into_owned()),
+        _ => Ok(String::new()),
+    }
+}
+
+/// One call for a whole search step: reads these messages, opens them, keeps those with every word, and gives back JSON
+/// text. Python's lock is let go from start to end.
+#[pyfunction]
+#[pyo3(signature = (path, ids, words, member, enc, mac, sizes, magic))]
+#[allow(clippy::too_many_arguments)]
+fn matching(py: Python<'_>, path: String, ids: Vec<i64>, words: Vec<String>, member: String, enc: Vec<u8>, mac: Vec<u8>, sizes: (usize, usize, usize), magic: Vec<u8>) -> PyResult<String> {
+    let found: Result<String, String> = py.allow_threads(|| {
+        let say = |e: rusqlite::Error| e.to_string();
+        let db = rusqlite::Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(say)?;
+        let mut read = db.prepare("SELECT title,body,metadata FROM events WHERE id=?").map_err(say)?;
+        let mut out: Vec<Value> = Vec::new();
+        for id in ids {
+            let mut rows = read.query([id]).map_err(say)?;
+            let Some(row) = rows.next().map_err(say)? else { continue };
+            let title = text(row.get_ref(0).map_err(say)?, &enc, &mac, sizes, &magic)?;
+            let body = text(row.get_ref(1).map_err(say)?, &enc, &mac, sizes, &magic)?;
+            let all = format!("{title}\n{body}").to_lowercase();
+            if !words.iter().all(|w| all.contains(w.as_str())) {
+                continue;
+            }
+            let meta = text(row.get_ref(2).map_err(say)?, &enc, &mac, sizes, &magic)?;
+            let meta = if meta.contains(&member) { joined(&meta, &member, &enc, &mac, sizes).map_err(|_| "details did not open".to_string())? } else { serde_json::from_str(&meta).unwrap_or_default() };
+            let start: String = body.chars().take(300).collect();
+            out.push(serde_json::json!([id, title, start, meta.get("from")]));
+        }
+        serde_json::to_string(&out).map_err(|e| e.to_string())
+    });
+    found.map_err(PyValueError::new_err)
+}
+
 #[pymodule]
 fn rows_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(open_json, m)?)?;
+    m.add_function(wrap_pyfunction!(matching, m)?)?;
     m.add_function(wrap_pyfunction!(open_members, m)?)
 }
