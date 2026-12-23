@@ -1,32 +1,33 @@
 {
  "2026-12-21": {
-  "stamp": "2b5847872ab6f8cc892bb64bf47db4237cc637f4face6fca1f7675ce50a0b0f6",
+  "stamp": "8d755b6631eed6bfbb9ae89423e48e97a2da0db6cf4b704f7aec7b0545d63f85",
   "days": [
+   "2026-12-22",
    "2026-12-21"
   ],
   "unreleased": [],
-  "summary": "Replies show what they answer; Desktop Zoom recording can capture meetings hosted by someone else.",
+  "summary": "Work chats under Work sorts Inbox conversations by topic, and Do it handles nudges in one turn.",
   "highlights": [
    {
-    "title": "Replies show what they answer",
-    "text": "A chat reply that quotes a message now shows it on top, as in WhatsApp.",
+    "title": "Work chats under Work",
+    "text": "The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work.",
     "refs": [
-     "o3434"
-    ],
-    "app": "conversations",
-    "help": "inbox"
+     "o3422",
+     "o3415"
+    ]
    },
    {
-    "title": "Desktop Zoom recording",
-    "text": "Record Zoom meetings hosted by someone else from the desktop app.",
+    "title": "Do it handles nudges",
+    "text": "Do it can handle a nudge in one turn.",
     "refs": [
-     "o3440"
+     "o3614"
     ],
-    "help": "zoom"
+    "app": "todos",
+    "help": "do-it"
    },
    {
-    "title": "Calendar meeting rows",
-    "text": "Open meeting details from a calendar meeting row, or open its to-do from the to-do pill.",
+    "title": "Calendar meeting details",
+    "text": "Open a calendar meeting row to see meeting details, or its to-do pill to open the to-do.",
     "refs": [
      "o3433"
     ],
@@ -34,15 +35,7 @@
     "help": "calendar"
    }
   ],
-  "pointers": {
-   "2": {
-    "help": "zoom"
-   },
-   "10": {
-    "app": "calendar",
-    "help": "calendar"
-   }
-  }
+  "pointers": {}
  },
  "2026-12-14": {
   "stamp": "b6207203c494c33e735c9acd9d6149b4f738f3befadf1b2ecf159ca76ebdaea0",

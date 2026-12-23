@@ -4,13 +4,54 @@ What changed in The Machine, by week: new features, improvements and fixes in th
 
 ## Week of December 21, 2026
 
-Replies show what they answer; Desktop Zoom recording can capture meetings hosted by someone else.
+Work chats under Work sorts Inbox conversations by topic, and Do it handles nudges in one turn.
 
 **Highlights**
 
-- **Replies show what they answer.** A chat reply that quotes a message now shows it on top, as in WhatsApp. ([#3434](https://github.com/Salesflare/TheMachine/pull/3434), [Help](help/inbox.md))
-- **Desktop Zoom recording.** Record Zoom meetings hosted by someone else from the desktop app. ([#3440](https://github.com/Salesflare/TheMachine/pull/3440), [Help](help/zoom.md))
-- **Calendar meeting rows.** Open meeting details from a calendar meeting row, or open its to-do from the to-do pill. ([#3433](https://github.com/Salesflare/TheMachine/pull/3433), [Help](help/calendar.md))
+- **Work chats under Work.** The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work. ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415))
+- **Do it handles nudges.** Do it can handle a nudge in one turn. ([#3614](https://github.com/Salesflare/TheMachine/pull/3614), [Help](help/do-it.md))
+- **Calendar meeting details.** Open a calendar meeting row to see meeting details, or its to-do pill to open the to-do. ([#3433](https://github.com/Salesflare/TheMachine/pull/3433), [Help](help/calendar.md))
+
+### December 22, 2026
+
+Released in [release-20261222-2251](https://github.com/Salesflare/TheMachine/releases/tag/release-20261222-2251).
+
+**Added**
+
+- To-do drafts can be prepared when opened (off by default) ([#3614](https://github.com/Salesflare/TheMachine/pull/3614), [#3574](https://github.com/Salesflare/TheMachine/pull/3574), [#3553](https://github.com/Salesflare/TheMachine/pull/3553))
+- Talk with GPT-Live is available as an optional feature (off by default) ([#3574](https://github.com/Salesflare/TheMachine/pull/3574))
+- ChatGPT sign-in is available on self-hosted Machines (off by default) ([#3574](https://github.com/Salesflare/TheMachine/pull/3574))
+- Pages can be shaped by voice or by hand, with live numbers ([#3542](https://github.com/Salesflare/TheMachine/pull/3542))
+- Optional goal experiments can suggest actions and show their results (off by default) ([#3514](https://github.com/Salesflare/TheMachine/pull/3514))
+- An optional Machine watch face is available in the Wear app ([#3341](https://github.com/Salesflare/TheMachine/pull/3341))
+
+**Improved**
+
+- Do it can search and read websites faster, and starts with the newest message in long threads ([#3614](https://github.com/Salesflare/TheMachine/pull/3614), [#3542](https://github.com/Salesflare/TheMachine/pull/3542))
+- Do it can handle a nudge in one turn, and email file searches no longer slow down a run ([#3614](https://github.com/Salesflare/TheMachine/pull/3614))
+- One-turn replies can handle to-dos with more steps behind them (off by default) ([#3542](https://github.com/Salesflare/TheMachine/pull/3542))
+- AI replies can go straight to your chosen AI for one-turn requests (off by default) ([#3553](https://github.com/Salesflare/TheMachine/pull/3553))
+- Finished drafts appear while Slack is still being checked ([#3574](https://github.com/Salesflare/TheMachine/pull/3574))
+- Hosted setup makes the next step clearer when AI or mail is missing ([#3464](https://github.com/Salesflare/TheMachine/pull/3464))
+- To-do navigation keeps your place, with larger, easier-to-tap buttons ([#3514](https://github.com/Salesflare/TheMachine/pull/3514))
+- Pages and settings use a more consistent layout ([#3514](https://github.com/Salesflare/TheMachine/pull/3514))
+- Mails with very long words or wide gaps are read faster ([#3602](https://github.com/Salesflare/TheMachine/pull/3602), [#3614](https://github.com/Salesflare/TheMachine/pull/3614))
+
+**Fixed**
+
+- A cut-off watch recording now becomes notes from the clips it saved ([#3487](https://github.com/Salesflare/TheMachine/pull/3487))
+- The desktop app no longer updates itself while recording a meeting ([#3486](https://github.com/Salesflare/TheMachine/pull/3486))
+- Sending a recording again no longer duplicates its transcript or notes ([#3485](https://github.com/Salesflare/TheMachine/pull/3485))
+- Unchanged calendar events no longer appear as new ([#3482](https://github.com/Salesflare/TheMachine/pull/3482))
+- Teams, IMAP, and Intercom no longer skip older messages when catching up ([#3481](https://github.com/Salesflare/TheMachine/pull/3481))
+- Intercom replies promising follow-up no longer close the to-do ([#3475](https://github.com/Salesflare/TheMachine/pull/3475))
+- Slack forwards, app posts, and shared files now include their message content ([#3474](https://github.com/Salesflare/TheMachine/pull/3474))
+- Organizations with names in different writing systems are recognized separately ([#3473](https://github.com/Salesflare/TheMachine/pull/3473))
+- Text you typed in one chat no longer turns up in another one ([#3472](https://github.com/Salesflare/TheMachine/pull/3472))
+- A person's page no longer closes the field you're editing, and an update never cuts off Talk or a recording ([#3467](https://github.com/Salesflare/TheMachine/pull/3467))
+- Digests are retried after delivery fails, without being sent twice ([#3465](https://github.com/Salesflare/TheMachine/pull/3465))
+- Leaving a Work Fleet no longer removes another company's accounts or messages ([#3460](https://github.com/Salesflare/TheMachine/pull/3460))
+- Work Fleets only share their own company's connections and information ([#3457](https://github.com/Salesflare/TheMachine/pull/3457))
 
 ### December 21, 2026
 
@@ -19,7 +60,7 @@ Released in [release-20261222-0545](https://github.com/Salesflare/TheMachine/rel
 **Added**
 
 - Chat replies show the message they quote above the reply ([#3434](https://github.com/Salesflare/TheMachine/pull/3434))
-- Desktop recording offers to record Zoom meetings hosted by someone else ([#3440](https://github.com/Salesflare/TheMachine/pull/3440), [Help](help/zoom.md))
+- Desktop recording offers to record Zoom meetings hosted by someone else ([#3440](https://github.com/Salesflare/TheMachine/pull/3440))
 - Sort and move Inbox conversations by Work or Personal, with the active filter shown ([#3422](https://github.com/Salesflare/TheMachine/pull/3422), [#3415](https://github.com/Salesflare/TheMachine/pull/3415))
 - Rankshift data can appear in Pages and chat; AI visibility is off by default ([#3404](https://github.com/Salesflare/TheMachine/pull/3404))
 - Trakkr visibility scores can appear in Pages and chat; AI visibility is off by default ([#3410](https://github.com/Salesflare/TheMachine/pull/3410))
@@ -30,7 +71,7 @@ Released in [release-20261222-0545](https://github.com/Salesflare/TheMachine/rel
 
 **Improved**
 
-- Calendar meeting rows open meeting details, while their to-do pills open the to-do ([#3433](https://github.com/Salesflare/TheMachine/pull/3433), [Help](help/calendar.md))
+- Calendar meeting rows open meeting details, while their to-do pills open the to-do ([#3433](https://github.com/Salesflare/TheMachine/pull/3433))
 - Chat sends recover from refusals, unblock other chats, and explain when the Mac was offline ([#3449](https://github.com/Salesflare/TheMachine/pull/3449))
 - Dashboard actions respond faster after updates on larger Machines ([#3441](https://github.com/Salesflare/TheMachine/pull/3441))
 - ChatGPT, Claude, and Le Chat use their official marks in settings ([#3446](https://github.com/Salesflare/TheMachine/pull/3446))
