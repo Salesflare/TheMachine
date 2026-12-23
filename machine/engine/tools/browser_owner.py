@@ -18,7 +18,8 @@ WAIT = 8      # for one: a Gateway that is busy can hold everyone up for seconds
 
 
 def here(config):
-    return bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
+    """Whether there is an OpenClaw here that can have the browser: not one that is off on purpose and stopped."""
+    return not openclaw_gateway.gone(config) and bool(shutil.which(str((config or {}).get('openclaw') or 'openclaw')))
 
 
 def never(config, found):

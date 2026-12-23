@@ -51,4 +51,7 @@
     <string name="record_waiting">Ждём подключения. Отправится само.</string>
     <string name="record_sign_in">Сначала войдите в свою Machine в приложении.</string>
     <string name="record_discard_failed">Не удалось удалить запись. Попробуйте еще раз.</string>
+    <string name="chatgpt_channel">Вход в ChatGPT</string>
+    <string name="chatgpt_waiting">Ожидание входа в ChatGPT</string>
+    <string name="chatgpt_back">Вернуться в The Machine</string>
 </resources>

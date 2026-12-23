@@ -1605,6 +1605,7 @@ read looks once more at the runs it marked `unmatched`.
 A Do it run writes its longer results (a draft with its sources, a plan, a report) as files in the AI's workspace
 under `memory/assistant/`, and its saved result links them. The workspace is edited in place and can be replaced with
 the runtime, so The Machine keeps each version of a linked file in its own database (`result_files.py`).
+A save that links a file nobody wrote goes back to the run, which writes it or leaves the link out.
 
 | Table | One row per | Holds |
 | --- | --- | --- |

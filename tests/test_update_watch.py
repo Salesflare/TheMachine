@@ -87,6 +87,22 @@ class UpdateWatch(unittest.TestCase):
                     self.assertEqual(error_feed.normalize(message), message)
                     self.assertTrue(error_feed.KIND.fullmatch(kind))
 
+    def test_a_failed_install_names_its_part_and_says_what_the_owner_can_do(self):
+        says = {'deps': 'Node.js or Python', 'openclaw': 'was not found', 'config': 'settings file', 'bridge': 'did not work',
+                'service': 'Restart the computer', 'health': 'tries again'}
+        self.assertEqual(set(says), set(update_watch.INSTALL_PARTS.values()))
+        for part, words in says.items():
+            with self.subTest(part=part):
+                self.state(tried=ago(0.3), outcome='failed', step='install', part=part, current_at=ago(8))
+                found = self.check()
+                sent = update_watch.signatures(found)
+                self.assertEqual(sent, [('UpdateFailed', f'update failed: install.{part}'), ('UpdateBehind', f'update behind: install.{part}')])
+                for _, message in sent:
+                    self.assertEqual(error_feed.normalize(message), message)
+                self.assertIn(words, update_watch.card(found)[1])
+        self.state(tried=ago(0.3), outcome='failed', step='install', part='/home/someone', current_at=ago(1))
+        self.assertEqual(update_watch.signatures(self.check()), [('UpdateFailed', 'update failed: install')])  # fixed words only
+
     def step(self):
         app = types.SimpleNamespace(config=self.config, store=self.store)
         with pinned(NOW):  # the step reads the clock: unpinned, the states made "days ago" from NOW grow older each day

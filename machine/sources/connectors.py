@@ -521,7 +521,7 @@ def reconnect_help(account, manage, docs_consent=False):
                                       i18n.t('Switch to read-only'), {'share-ro': account['id'], 'fleet': shared['fleet']}]}
                    if intercom_signin(account) and not shared.get('read_only') and shared.get('fleet') else {})}
     # A hosted Machine: Reconnect is the sign-in form under + Add (`hosted_signin`, the control plane's own sign-in, which
-    # comes back to it); Disconnect stays on the account page, which holds the grant
+    # comes back to it); Disconnect is the control plane's too, on the card (disconnect_here) or on the account page
     if manage and service == 'docs':  # its Connect Microsoft documents (or Connect Google Docs) consent, once the account page offers it
         signin = 'google_docs' if account.get('provider') == 'google' else 'microsoft_docs'
         return {'account_page': urllib.parse.urljoin(manage, '#docs'), 'hosted_signin': signin} if docs_consent else {}
@@ -531,8 +531,10 @@ def reconnect_help(account, manage, docs_consent=False):
         return {'account_page': urllib.parse.urljoin(manage, '#ms-todo'), 'hosted_signin': 'microsoft_todo'}
     if manage and account.get('transport') == 'broker':
         provider = 'microsoft' if service in MICROSOFT_SERVICES else service if service in ('zoom', 'stripe', 'slack', 'google_meet', 'google_tasks', 'salesforce') else 'google'
+        # disconnect_here: one connection per sign-in, so Disconnect ends it from the card (POST /_machine/disconnect);
+        # a Google or Microsoft sign-in, which several connections share, stays on the account page
         return {'account_page': urllib.parse.urljoin(manage, '#' + provider if provider in ('google', 'microsoft') else '#source-' + service),
-                'hosted_signin': provider}
+                'hosted_signin': provider, **({'disconnect_here': True} if provider == service else {})}
     if service in ('slack', 'zoom'):
         return {'connect_name': service, 'hosted_signin' if manage else 'signin': service,
                 **({'switch_signin': i18n.t('Sign in with Slack') if service == 'slack' else i18n.t('Sign in with Zoom')} if account.get('transport') == 'maton' else {})}

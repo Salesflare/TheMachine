@@ -316,6 +316,8 @@ class CardChatApp:
             text = chat_reply(chat_text(flight.get('text'), chars=8000))[0] if flight and not notes else ''
         stopped = self.store.stop_chat(suggestion_id, job['job_id'], text, via)
         if stopped:
+            if own_loop := self.__dict__.get('_own_loop'):
+                own_loop.halt(job['job_id'])  # before anything that takes time: a run in the middle of several clicks makes no next one
             with self.store.connect() as db:
                 run_record.stopped(db, self.config, job['job_id'], suggestion_id, text, via, now())
         if stopped and via == 'browser':

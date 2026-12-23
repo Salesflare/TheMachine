@@ -9,6 +9,7 @@ function practiceMeeting(id){
  const stop=()=>{if(reading)window.speechSynthesis?.cancel();reading=false};
  d.onclose=()=>{stop();liveEnd();if(mic?.input==='practice-input')micCancel();d.remove()};
  d.addEventListener('pointerdown',e=>{if(e.target.closest('[data-mic]')){stop();voice=true}},true);
+ addEventListener('pagehide',()=>liveEnd());
  function liveEnd(){const v=live;if(!v)return;live=null;clearTimeout(v.limit);try{v.dc?.close();v.pc?.close()}catch{}
   v.stream?.getTracks().forEach(x=>x.stop());v.audio?.remove();if(v.id)micPost('talk_end',{id:v.id}).catch(()=>{})}
  // Each question with what the owner said after it, the last eight
@@ -29,7 +30,7 @@ function practiceMeeting(id){
   const fail=msg=>{if(live!==v)return;liveEnd();v.state=msg;paintLive(v)};
   try{await lazyPart('voice');v.stream=await micStream(()=>live!==v)}catch(e){const m=self.micTrouble?await micTrouble(e):null;fail(m?.msg||t('Talk live couldn’t start. Try again.'));return}
   if(live!==v){v.stream.getTracks().forEach(x=>x.stop());return}
-  try{const r=await micPost('talk_start',{suggestion_id:id,practice:true,goal,languages:navigator.languages.slice(0,8)});v.id=r.id;if(live!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
+  try{const r=await micPost('talk_start',{suggestion_id:id,practice:true,goal,client:talkClient(),languages:navigator.languages.slice(0,8)});v.id=r.id;if(live!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
    v.limit=setTimeout(()=>{const b=d.querySelector('[data-next]');if(live===v)b&&!b.disabled?b.click():fail(t('Talk live ends after 10 minutes. Start it again to go on.'))},(r.limit||600)*1000);
    const pc=v.pc=new RTCPeerConnection();v.audio=document.createElement('audio');v.audio.autoplay=true;v.audio.hidden=true;d.append(v.audio);
    pc.ontrack=e=>{v.audio.srcObject=e.streams[0];v.audio.play?.().catch(()=>{})};pc.addTrack(v.stream.getAudioTracks()[0],v.stream);

@@ -24,7 +24,8 @@ import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
 from machine.engine import gateway_ask, tools  # noqa: E402
-from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
+from machine.engine.tools import browser, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
+from machine.engine.tools.browser_chrome import Late  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -252,6 +253,22 @@ class Pages(unittest.TestCase):
         self.assertIn('Order 7 is on its way', said)
         self.assertNotIn('+ Loading', said)
 
+    def test_a_click_without_an_answer_is_not_called_undone(self):
+        self.open('/plain')
+        call = self.b.chrome.call
+
+        def late(method, params=None, *args, **more):
+            said = call(method, params, *args, **more)
+            if (params or {}).get('type') == 'mouseReleased':
+                raise Late('The page did not answer in time.')
+            return said
+        press = {'kind': 'click', 'ref': self.ref('Press')}
+        with mock.patch.object(self.b.chrome, 'call', late):
+            said = self.act('batch', actions=[press, press])
+        self.assertIn('Step 1 of 2 may or may not be done: The page did not answer in time. Look at the page first', said)
+        self.assertNotIn('not done:', said)
+        self.assertIn('pressed;', said)
+
     def test_a_batch_stops_when_the_page_moves_on(self):
         self.open('/plain')
         said = self.act('batch', actions=[{'kind': 'click', 'ref': 'e1'}, {'kind': 'click', 'ref': 'e2'}])
@@ -329,7 +346,27 @@ class Pages(unittest.TestCase):
 
     def test_a_picture(self):
         self.open('/plain')
-        self.assertTrue(self.do('screenshot').image.startswith(b'\xff\xd8'))
+        self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
+
+    def test_a_picture_that_does_not_come_is_asked_for_again(self):
+        """Chrome waits with it for the page to be drawn, which a tab behind another isn't always."""
+        self.open('/plain')
+        call, waits = self.b.chrome.call, []
+
+        def undrawn(method, params=None, session=None, timeout=20):
+            if method != 'Page.captureScreenshot':
+                return call(method, params, session, timeout)
+            waits.append(timeout)
+            if draw.call_count < 2:
+                raise Late('The page did not answer in time.')
+            return call(method, params, session, timeout)
+        with mock.patch.object(self.b.chrome, 'call', undrawn), mock.patch.object(self.b.chrome, 'draw', wraps=self.b.chrome.draw) as draw:
+            self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
+            self.assertEqual((draw.call_count, sum(waits)), (2, 20))  # and never longer than before
+            draw.reset_mock()
+            waits[:], self.ended = [], True
+            self.assertIsNone(self.do('screenshot').image)
+            self.assertLess(len(waits), 2)  # Stop ends it
 
     def test_a_long_page_in_one_picture(self):
         self.open('/broken')
@@ -338,20 +375,6 @@ class Pages(unittest.TestCase):
         height = lambda image: int.from_bytes(image[image.index(b'\xff\xc0') + 5:][:2], 'big')  # noqa: E731
         self.assertGreater(height(whole.image), 2500)
         self.assertGreater(height(whole.image), height(part.image))
-
-    def test_a_picture_that_does_not_come_is_asked_again(self):
-        self.open('/plain')
-        real, times = self.b.chrome.call, []
-
-        def late(method, *args, **more):
-            if method == 'Page.captureScreenshot':
-                times.append(more['timeout'])
-                if len(times) < 3:
-                    raise browser_chrome.Trouble('The page did not answer in time.')
-            return real(method, *args, **more)
-        with mock.patch.object(self.b.chrome, 'call', late):
-            self.assertTrue(self.do('screenshot').image)
-        self.assertEqual(times, [2, 4, 14])
 
     def test_what_a_page_wrote_and_asked_for(self):
         self.open('/broken')
@@ -938,6 +961,7 @@ class Start(unittest.TestCase):
         self.folder = self.home / 'browser/openclaw/user-data'
         self.folder.mkdir(parents=True)
         self.place = browser_start.Place('http://127.0.0.1:9', self.folder, chrome='/bin/false')
+        self.service = self.enterContext(mock.patch.object(browser_start.agent_jobs, 'can_detach', return_value=False))
 
     def test_the_same_browser_as_openclaws(self):
         config, folder = {}, mock.patch.dict(os.environ, {'OPENCLAW_STATE_DIR': str(self.home)})
@@ -969,6 +993,70 @@ class Start(unittest.TestCase):
             self.assertRaises(browser_start.Unsure, browser_start.ready, self.place, 'openclaw')
         self.assertEqual(run.call_args[0][0][-1], 'start')
         popen.assert_not_called()
+
+    def test_while_openclaw_is_off_on_purpose_we_start_it(self):
+        off, place = {'openclaw_off': True}, browser_start.Place('http://127.0.0.1:9', self.folder, chrome='/bin/false')
+        with mock.patch.object(browser_start.openclaw_cli, 'run') as run, mock.patch.object(browser_start.subprocess, 'Popen') as popen, \
+                mock.patch.object(browser_start.shutil, 'which', return_value='/x/openclaw'), mock.patch.object(browser_start, 'wait', return_value=True), \
+                mock.patch.object(browser_start.openclaw_gateway, 'show', lambda run=None, name=None: {'ActiveState': self.gateway}), \
+                mock.patch.object(browser_start.openclaw_gateway, 'accepts', lambda number, timeout=1: self.listens):
+            for self.gateway, self.listens, config in (('active', True, off), ('activating', False, off), ('inactive', True, off), ('inactive', False, {'openclaw_off': 'lean'})):
+                with self.subTest(gateway=self.gateway, listens=self.listens, config=config):
+                    self.assertRaises(browser_start.Unsure, browser_start.ready, place, config=config)
+                    self.assertTrue(browser_owner.here(config))
+            self.gateway, self.listens = 'inactive', False
+            self.assertFalse(browser_owner.here(off))
+            self.assertTrue(browser_owner.here({}))  # a Gateway that only isn't there now
+            place.attached = True
+            self.assertRaises(browser_start.Unsure, browser_start.ready, place, config=off)
+            place.attached = False
+            popen.assert_not_called()
+            (self.folder / 'SingletonLock').symlink_to(f'{browser_start.socket.gethostname()}-{os.getpid()}')
+            self.assertRaises(browser_start.Unsure, browser_start.ready, place, config=off)  # somebody has the profile
+            popen.assert_not_called()
+            (self.folder / 'SingletonLock').unlink()
+            self.assertTrue(browser_start.ready(place, config=off))
+            popen.assert_called_once()
+            self.assertFalse(browser_start.ready(place, config={**off, 'browser_cdp_url': 'http://localhost:9'}))  # the dashboard shows this one: it stays open
+            for other in ('http://127.0.0.1:9222', 'http://127.0.0.1:99999'):  # another one, a mistyped one
+                self.assertTrue(browser_start.ready(place, config={**off, 'browser_cdp_url': other}))
+            run.assert_not_called()
+
+    def test_in_a_service_it_gets_a_unit_of_its_own(self):
+        self.service.return_value = True
+        with mock.patch.object(browser_start.subprocess, 'run', return_value=SimpleNamespace(returncode=0)) as run, mock.patch.object(browser_start.subprocess, 'Popen') as popen, \
+                mock.patch.dict(os.environ, {'DISPLAY': ':9', 'SOME_API_KEY': 'made-up'}):
+            browser_start.begin(['/x/chrome', '--a'])
+            line = run.call_args[0][0]
+            self.assertEqual((line[0], line[-3:]), ('systemd-run', ['--', '/x/chrome', '--a']))
+            self.assertIn('--setenv=DISPLAY=:9', line)  # a name alone: only from systemd 248
+            self.assertFalse([part for part in line if 'BindsTo' in part or 'PrivateTmp' in part or 'KEY' in part])  # it outlives the app, sees the real /tmp
+            run.return_value.returncode = 1
+            self.assertRaises(browser_start.Unsure, browser_start.begin, ['/x/chrome'])
+            popen.assert_not_called()
+
+    def test_openclaw_gets_the_profile_only_once_it_is_free(self):
+        with mock.patch.object(browser_start, 'answers', return_value=True), mock.patch.object(browser_start, 'stop') as stop:
+            self.assertTrue(browser_start.let_go(self.place))
+            stop.assert_called_once()
+            (self.folder / 'SingletonLock').symlink_to(f'{browser_start.socket.gethostname()}-{os.getpid()}')
+            self.assertFalse(browser_start.let_go(self.place, within=0))
+        self.assertTrue((self.folder / 'SingletonLock').is_symlink())
+
+    @unittest.skipUnless(any(map(shutil.which, browser_start.CHROMES[:4])), 'needs Chrome')
+    def test_a_real_chrome_starts_and_lets_go(self):
+        with socket.socket() as free:
+            free.bind(('127.0.0.1', 0))
+            port = free.getsockname()[1]
+        place = browser_start.Place(f'http://127.0.0.1:{port}', self.folder, headless=True)
+        with mock.patch.object(browser_start.openclaw_gateway, 'running', return_value=False):
+            self.assertTrue(browser_start.ready(place, config={'openclaw_off': True}))
+            self.addCleanup(browser_start.stop, place)
+            self.assertFalse(browser_start.ready(place, config={'openclaw_off': True}))  # the next one joins it
+        self.assertTrue(browser_start.held(self.folder))
+        self.assertFalse(browser_start.busy(place))
+        self.assertTrue(browser_start.let_go(place))
+        self.assertFalse(browser_start.answers(place.base))
 
     def test_a_hosted_machines_browser_is_never_started_by_us(self):
         with mock.patch.object(browser_start, 'answers', return_value=False), mock.patch.object(browser_start.subprocess, 'Popen') as popen:

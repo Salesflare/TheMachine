@@ -519,6 +519,11 @@ class Runner:
         failed = {'timed_out': 'runtime_timeout', 'aborted': 'runtime_aborted', 'lost': 'runtime_lost', 'error': run.done.get('error') or 'runtime_error'}.get(status)
         return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {})}
 
+    def halt(self, job):
+        """The owner's Stop, at once: its steps do nothing more from here on. stop() then ends it."""
+        if run := self.runs.get(job):
+            run.stopped = True
+
     def stop(self, request):
         run = self.runs.get(request['job_id'])
         with self.app.store.connect() as db:

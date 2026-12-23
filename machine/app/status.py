@@ -185,7 +185,7 @@ def claude_signin_item(config, manage, clock=time.time):
         return None
     # signed out, nothing works: it stays through a new owner's hello too (`stay`, renderNeedsYou), like a signed-out connection
     return {'id': 'claude-signed-out' if not found['signed_in'] else 'claude-signin-ends', 'text': text,
-            'url': manage + '#model' if manage else None, 'action': 'Sign in again' if manage else 'Run: claude auth login',
+            'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: claude auth login',
             **({'stay': True} if not found['signed_in'] else {})}
 
 
@@ -225,7 +225,7 @@ def chatgpt_signin_item(config, manage):
 
 def oauth_signin_item(provider, manage):
     return {'id': f'{provider}-signed-out', 'text': ai_signin.signout_text(provider)[1],
-            'url': manage + '#model' if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
+            'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
             'stay': True}
 
 
@@ -252,7 +252,7 @@ def needs_you(config, checked=None):
     signed_out = oauth_signin_item(provider, manage) if provider else chatgpt_signin_item(config, manage)
     if not signed_out and model and model_ready(config, wait=False) is False:  # never waits on `openclaw models status`
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
-                      'Nothing gets checked until it can.', 'url': manage + '#model' if manage else None,
+                      'Nothing gets checked until it can.', 'url': ai_signin.ai_step(manage) if manage else None,
                       'action': 'Fix it' if manage else 'Run: openclaw models auth login', 'stay': True})
     for item in (claude_signin_item(config, manage), signed_out):
         if item:

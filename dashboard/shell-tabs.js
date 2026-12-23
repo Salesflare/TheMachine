@@ -57,7 +57,7 @@ function updateSafe(){if(pageInUse())return false;if(document.hidden)return true
  if(!document.hasFocus()&&Date.now()-Math.max(lastTouch,pageAt)>=UPDATE_AWAY)return true;return Date.now()-Math.max(lastInput,pageAt)>=UPDATE_IDLE}
 function updateNow(){try{sessionStorage.setItem('tm-update-view',JSON.stringify({at:Date.now(),tab:document.querySelector('nav button[data-tab].active')?.dataset.tab||'',y:Math.round(scrollY)}))}catch{}
  // the place comes back through updateViewBack, never the browser's own: that one lands late, over a link's to-do
- try{history.scrollRestoration='manual'}catch{}shellDrop().finally(()=>location.reload())}
+ try{history.scrollRestoration='manual'}catch{}if(talk)talkEnd();shellDrop().finally(()=>location.reload())}
 // Never in a loop: when the page that came back is still not the server's (a copy kept somewhere on the way), only the pill
 function updateMaybe(){if(!updateWaiting||!updateSafe())return false;let last=0;try{last=+sessionStorage.getItem('tm-update-at')||0}catch{}if(Date.now()-last<6e4)return false;
  try{sessionStorage.setItem('tm-update-at',String(Date.now()))}catch{}updateWaiting=false;updateNow();return true}

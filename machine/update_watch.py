@@ -28,6 +28,10 @@ LAYER = 0  # how the last nightly update went, read from the checkout (a leaf)
 STATE = 'machine-update'  # the same as scripts/release.py's
 BEHIND = dt.timedelta(days=7)
 STEPS = ('fetch', 'verify', 'move', 'install', 'bridge')
+# Which part of a nightly ./install.sh failed, by its exit code (machine/setup/nightly.py). STATE keeps the word as `part`.
+# In all but the last the new version never started: scripts/release.py then goes back to the one before it.
+INSTALL_PARTS = {20: 'deps', 21: 'openclaw', 22: 'config', 23: 'bridge', 24: 'service', 25: 'health'}
+NOT_STARTED = ('deps', 'openclaw', 'config', 'bridge', 'service')
 WHERE = ('scripts/release.py', 'update')  # where a report says it happened
 
 
@@ -95,24 +99,35 @@ def check(config, app, now):
     if not (failed or behind):
         return {'status': 'current'} if state.get('outcome') == 'current' else None
     tried = _when(state.get('tried'))
+    part = state.get('part') if step == 'install' and state.get('part') in INSTALL_PARTS.values() else ''
     why = (step if state.get('outcome') == 'failed' else 'busy' if state.get('outcome') == 'busy' else 'missed') \
         if tried and now - tried <= dt.timedelta(days=2) else 'missed'
-    return {'status': 'needs', 'failed': failed, 'behind': behind, 'step': step, 'why': why,
+    return {'status': 'needs', 'failed': failed, 'behind': behind, 'step': step, 'why': why, 'part': part,
             'key': current.isoformat(timespec='seconds'), 'tried': state.get('tried') or ''}
 
 
 def signatures(found):
     """(kind, message) of the error reports for what check found: words error_words.py allows, nothing of this computer."""
     out = []
+    named = lambda step: f"install.{found['part']}" if step == 'install' and found.get('part') else step
     if found['failed']:
-        out.append(('UpdateFailed', f"update failed: {found['step']}"))
+        out.append(('UpdateFailed', f"update failed: {named(found['step'])}"))
     if found['behind']:
-        out.append(('UpdateBehind', f"update behind: {found['why']}"))
+        out.append(('UpdateBehind', f"update behind: {named(found['why'])}"))
     return out
 
 
 def card(found):
-    """(title, body, signal) of the owner's to-do: plain words, no commands. The to-do's chat can look into it."""
+    """(title, body, signal) of the owner's to-do: plain words, no commands, and what they can do where there is
+    something (parts). The to-do's chat can look into it."""
+    parts = {
+        'deps': i18n.t('Node.js or Python on this computer is missing or too old for the newest version. Update it, and the next '
+                       'nightly update goes in.'),
+        'openclaw': i18n.t('A program The Machine runs on was not found on this computer. Once it is back, the next nightly update goes in.'),
+        'config': i18n.t('The newest version could not use the settings file on this computer.'),
+        'service': i18n.t('The newest version could not be started. Restart the computer, and the next nightly update tries again.'),
+        'health': i18n.t('The newest version took too long to start. The next nightly update tries again.'),
+    }
     reasons = {
         'verify': i18n.t('The newest version did not pass its signature check, so it was not installed.'),
         'move': i18n.t('Changes made on this computer got in the way of the newest version.'),
@@ -125,7 +140,8 @@ def card(found):
     }
     lead = (i18n.t('The Machine has not been up to date for over a week.') if found['behind']
             else i18n.t('Last night’s update did not go in.'))
-    body = ' '.join((lead, reasons.get(found['why'] if found['behind'] else found['step'], reasons['other']),
+    step = found['why'] if found['behind'] else found['step']
+    body = ' '.join((lead, step == 'install' and parts.get(found.get('part')) or reasons.get(step, reasons['other']),
                      i18n.t('Everything keeps working on the version you have. Ask in this to-do’s chat and The Machine '
                             'looks into it. This closes by itself once the update is in.')))
     return i18n.t('The update needs a look'), body, i18n.t('The nightly update did not go in.')

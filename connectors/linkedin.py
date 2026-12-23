@@ -28,7 +28,7 @@ import subprocess
 import urllib.parse
 from pathlib import Path
 
-from machine import reactions
+from machine import reactions, reader_browser
 
 # Reads only from start to end hour, local time (an account's active_hours overrides it); the dashboard says when it reads again.
 READ_HOURS = (7, 22)
@@ -67,8 +67,10 @@ class Source:
         if command[:1] not in (['sync'], ['verify'], ['history'], ['connections']):
             raise SourceError('unsupported_linkedin_method')
         try:
-            result = subprocess.run([self.config.get('linkedin_inbox', str(READER)), *command], capture_output=True, text=True, timeout=timeout,
-                                    env=browser_env(self.account))
+            with reader_browser.env(self.config, self.account, 'LINKEDIN_INBOX', browser_env(self.account)) as env:
+                result = subprocess.run([self.config.get('linkedin_inbox', str(READER)), *command], capture_output=True, text=True, timeout=timeout, env=env)
+        except reader_browser.Away:
+            raise SourceError('linkedin_browser_unreachable', retry_after=300) from None
         except subprocess.TimeoutExpired:  # the reader never finished: the browser, not LinkedIn (its requests end by themselves)
             raise SourceError('linkedin_browser_stalled', retry_after=900) from None
         except OSError:

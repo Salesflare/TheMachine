@@ -18,7 +18,9 @@ import subprocess
 import time
 from pathlib import Path
 
-LAYER = 0  # the Gateway's port and start, read only (a leaf)
+from machine import openclaw_off
+
+LAYER = 0  # the Gateway's port and start, read only
 
 DEFAULT_PORT = 18789
 READY = 90  # seconds a started Gateway may take to accept connections; after that it counts as up (or broken), not starting
@@ -104,6 +106,12 @@ def running(config, run=subprocess.run):
     """Whether the Gateway runs here or is starting."""
     props = show(run)
     return props.get('ActiveState') in ('active', 'activating', 'reloading') or accepts(port(config, run, props))
+
+
+def gone(config, run=subprocess.run):
+    """Whether OpenClaw is off here on purpose and its Gateway really stopped: then nothing of it can start the assistant's browser,
+    or has it in its panel. A Gateway that only doesn't answer may come back, so that is no."""
+    return openclaw_off.on(config) and not openclaw_off.lean(config) and not running(config, run)
 
 
 def _seconds(props, key):

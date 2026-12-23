@@ -23,7 +23,7 @@ from machine import mail_senders
 from machine.browser import FINAL_STEPS
 from machine.cards import asked_snooze_time, owner_snooze_until, undated_card
 from machine.chat import CHAT_FILES_ONLY, unseen_draft
-from machine.config import LOG
+from machine.config import LOG, WORKSPACE
 from machine.delivery.deliver import refuse_unseen
 from machine.delivery.push import (NOTICE_DECISION, notice_decision_refused, nudge_wait, reminder_channels,
                                    reminder_line, report_done)
@@ -42,6 +42,7 @@ from machine.store import decision_rows, done_checks, message_view, outcomes, se
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
 import recurring
+import result_files
 import routine_changes
 from machine.skills import core as skills
 import task_invites
@@ -328,6 +329,8 @@ class CardActionsApp:
                                            json.loads(draft[0] or '{}').get('act'),next_actions.WAITING_KINDS)
         # The to-do names the place the doc goes, never the other one (Google Docs vs Word)
         problems+=doc_writes.wording(next_actions.actions(action),[args.get('body'),args.get('needs'),args.get('title')])
+        with self.store.connect() as db:  # a file it says it made, and didn't
+            problems+=result_files.unwritten(db,WORKSPACE,args['suggestion_id'],(args.get('body'),args.get('reply')))
         if problems and args.get('checked') is not True:
             # The run fixes these itself; checked:true saves anyway when one is deliberate.
             raise OwnerError('Check before saving: '+'; '.join(problems)+'. Fix and save again, or add checked:true if this is intended.')

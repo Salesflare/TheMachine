@@ -181,6 +181,10 @@ def ensure(db):
     db.execute(CHANGES_SCHEMA)
     for trigger in CHANGE_TRIGGERS:
         db.execute(trigger)
+    # Notes and transcripts taken off a meeting kept their vectors until December 2026. Few, by the index on each kind.
+    for (event_id,) in db.execute("SELECT id FROM events WHERE kind='meeting.notes' AND deleted=1 "
+                                  "UNION ALL SELECT id FROM events WHERE kind='meeting.transcript' AND deleted=1").fetchall():
+        forget(db, event_id)
     trim_changes(db)
 
 
