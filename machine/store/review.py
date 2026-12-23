@@ -1785,7 +1785,7 @@ class ReviewStore:
                 no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
                 reviewed |= review_second_look.judged(items, no_todo)
             # read is what an answer brought: asked about once, then left unreviewed, which is not the review's choice to wait
-            unread = review_delivery.missing(db, analysis_id, items, reviewed) if released_ids is None else {}
+            unread = review_delivery.missing(db, analysis_id, items, reviewed) if released_ids is None and not answer_size.as_before() else {}
             if unread and not any(i.get('asked_pages') for i in items):
                 for item in items:
                     item['asked_pages'] = True

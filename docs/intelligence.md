@@ -1436,12 +1436,12 @@ where a tool result is cut. Each line is logged as a `record` read of that revie
 **Whole answers** (`machine/answer_size.py`). OpenClaw drops the middle of a tool answer that is too long for its model:
 over 64,000 characters with a context of 200,000 tokens or more, over 32,000 from 100,000 or when the model's size isn't
 in `openclaw.json`, over 16,000 below, with a Chinese, Japanese or Korean character counted as four or more. The app
-sizes each page for the smallest model a run can get, so what doesn't fit comes as a next page, never as a gap. A review
+sizes each page for the smallest model a run can get, so what doesn't fit comes as a next page, never as a gap. Only from
+200,000 tokens: with less room, whole pages of 120 messages fill the model's context and the review starts over, so there
+nothing changes yet and long answers still come cut. A review
 closes only the messages an answer brought it (`machine/store/review_delivery.py`): one on a page it never read is asked
 about once and then stays unreviewed. Should an answer still come back cut, the messages in it are unreviewed again, once.
-Such a model also gets fewer messages in one review: 60 instead of 120 below 200,000 tokens, 30 below 100,000, so that
-they fit in its context together. The rest waits for the next review. Messages a review or a to-do's run asks for
-together come with at least 1,500 characters of text each (or all that is left), the others on the next page.
+Messages a review or a to-do's run asks for together come with at least 1,500 characters of text each (or all that is left), the others on the next page.
 The app's own one-shot reviews aren't cut and read full pages.
 
 For reviews from before this, the app counts once, at a quiet moment, how many messages they missed

@@ -38,6 +38,7 @@ HEAVY = (
 HEAVY = tuple((more, re.compile('[' + ''.join(f'{chr(a)}-{chr(b)}' for a, b in ranges) + ']')) for more, ranges in HEAVY)
 WIDE = re.compile('[\U00010000-\U0010ffff]')  # two characters each in OpenClaw's own count of a text
 _cut = contextvars.ContextVar('answer_cut', default=None)
+_as_before = contextvars.ContextVar('answer_as_before', default=False)  # the call is for a model whose answers are left as they were
 
 
 def counted(text):
@@ -122,11 +123,19 @@ def cut(config):
 @contextlib.contextmanager
 def passed_on(config):
     """Around a call of OpenClaw's plugin: its answer is made to be passed on whole."""
-    token = _cut.set(cut(config))
+    most = cut(config)
+    small = most < FULL  # whole pages fill such a model's context at 120 messages, and a smaller batch is the owner's choice (2026-12-23)
+    token, before = _cut.set(None if small else most), _as_before.set(small)
     try:
         yield
     finally:
         _cut.reset(token)
+        _as_before.reset(before)
+
+
+def as_before():
+    """Whether this call is for a model with less room than FULL: its answers may come back cut, and nothing is asked about that."""
+    return _as_before.get()
 
 
 def checked(action, result):

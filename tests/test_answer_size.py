@@ -203,6 +203,27 @@ class Reviews(unittest.TestCase):
         self.finish(claim)
         self.assertEqual(len(self.waiting()), 100)
 
+    def test_a_model_with_less_room_is_left_as_it_was(self):
+        self.store.commit_page('work', {}, [mail(n, 'Evidence ' * 300) for n in range(130)])
+        folder = Path(self.store.path).parent
+        own = {'openclaw_config': str(folder / 'openclaw.json')}
+        for size, batch, asked in (({'contextWindow': 128_000}, 120, False), ({}, 120, False), ({'contextWindow': 1_050_000, 'contextTokens': 200_000}, 120, True)):
+            (folder / 'openclaw.json').write_text(json.dumps(config(('x/a', size))))
+            answer_size._read.clear()
+            with self.subTest(size=size), answer_size.passed_on(own):
+                self.assertEqual(answer_size.as_before(), not asked)
+                self.assertEqual(answer_size.batch(120), batch)
+                self.assertEqual(answer_size.room(48_000) == 48_000, not asked)
+        with self.store.connect() as db:
+            db.execute("UPDATE analyses SET status='expired'")
+        self.run = 'b' * 32
+        (folder / 'openclaw.json').write_text(json.dumps(config(('x/a', {}))))
+        answer_size._read.clear()
+        with answer_size.passed_on(own):  # a page it never read is not asked about, as today
+            claim = self.app.action('begin_analysis', {'account_ids': ['work'], 'limit': 120, '_review_session': SESSION + self.run, '_review_run': self.run})
+            self.assertGreater(claim['pages'], 1)
+            self.assertEqual(self.finish(claim)['status'], 'complete')
+
     def test_a_row_offset_of_another_answer_says_where_it_belongs(self):
         self.store.commit_page('work', {}, [mail(1, 'Short')])
         claim = self.begin()
