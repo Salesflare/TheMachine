@@ -25,6 +25,9 @@ let restartUntil=0;const restartSoon=(ms=120000)=>{restartUntil=Date.now()+ms},r
 const callsWaiting=new Map();
 async function inTime(call){const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),45000);callsWaiting.set(stop,Date.now());
  try{return await call(stop.signal)}finally{clearTimeout(timer);callsWaiting.delete(stop)}}
+// An answer whose rest never comes: WebKitGTK (the Linux app) never settles r.json() when the Machine stops halfway through
+// it behind an HTTP/2 proxy (Tailscale's). It counts as cut off, for every call.
+const bodyIn=r=>new Promise((ok,no)=>{setTimeout(()=>no(Error()),45000);r.json().then(ok,no)});
 const callsAgain=()=>{for(const[stop,at]of callsWaiting)if(Date.now()-at>=NET_SLOW)stop.abort()};
 // A page opened from the app's on-device copy (sw.js) has no CSRF token of its own: a change waits for api/session,
 // which brings it (sessionCheck).
@@ -64,7 +67,7 @@ async function requestOnce(path,options){let r;if(options?.method&&options.metho
  // The sign-in gate in front of a hosted Machine answers with a redirect to its sign-in page (seen with redirect:'manual')
  if(r.type==='opaqueredirect')throw sessionGone();
  // Only a JSON answer is read; an empty or HTML 502 while the service restarts, a cut-off body or any 5xx is "offline"
- const json=/json/i.test(r.headers.get('content-type')||'');let d=null;if(json||r.status<500)netHeardAt=Date.now();if(json)try{d=await r.json()}catch(e){if(r.ok||r.status>=500){slowSet(false);throw offline(e)}}
+ const json=/json/i.test(r.headers.get('content-type')||'');let d=null;if(json||r.status<500)netHeardAt=Date.now();if(json)try{d=await bodyIn(r)}catch(e){if(r.ok||r.status>=500){slowSet(false);throw offline(e)}}
  // A 5xx the Machine answered itself (JSON) is a failed call for the error reports, and a gateway timeout (504) a timeout;
  // an HTML 502 or 503 is the Machine away or restarting, as is an answer that says so
  if(r.status>=500&&!d?.restarting&&(json||r.status===504))errApi(path,options,json?r.status:'timeout')
