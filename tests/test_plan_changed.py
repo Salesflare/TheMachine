@@ -54,7 +54,19 @@ class PlanChanged(unittest.TestCase):
 
     def changed(self, event_ids, when='2026-11-08T19:05:00+00:00', reason='The party moved to another venue'):
         with at(when):
-            return self.app.action('looks_handled', {'suggestion_id': self.sid, 'plan_changed': True, 'reason': reason, 'event_ids': event_ids})
+            return self.app.action('looks_handled', {'suggestion_id': self.sid, 'plan_changed': True, 'left': None, 'reason': reason, 'event_ids': event_ids})
+
+    def test_news_that_leaves_the_owner_a_step_never_closes_it(self):
+        newer = self.overturn()
+        for more in ({}, {'plan_changed': True}, {'paid': True}):
+            with self.assertRaisesRegex(ValueError, 'card_id ' + self.sid):  # told how to bring it back
+                self.app.action('looks_handled', {'suggestion_id': self.sid, 'left': 'Ask for another date', 'reason': 'The hall is closed',
+                                                  'event_ids': [newer], **more})
+        for closing in ('plan_changed', 'paid'):  # closes by itself: never without saying what is left
+            with self.assertRaisesRegex(ValueError, 'left is missing'):
+                self.app.action('looks_handled', {'suggestion_id': self.sid, closing: True, 'reason': 'The hall is closed', 'event_ids': [newer]})
+        self.assertEqual(self.card()['status'], 'pending')
+        self.assertIsNone(self.card()['handled_hint'])
 
     def test_a_to_do_on_a_dropped_plan_closes_by_itself_as_not_needed_with_one_line_and_undo_once(self):
         newer = self.overturn()

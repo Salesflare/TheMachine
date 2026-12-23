@@ -115,13 +115,23 @@ TODO_KEYS = ('event_ids', 'card_id', 'title', 'body', 'personal', 'due', 'when',
              'project', 'org', 'done_when', 'done_check', 'bill', 'asks', 'expires_at', 'expires_what', 'mail_asks', 'reopen', 'separate',
              'based_on', 'family_with', 'handoff_to', 'newer_checked', 'company', 'skill_hint', 'meet', 'awaiting_event_id', 'gateway_message_id')
 SLOW_PARTS = ('preferences', 'facts', 'promises', 'batch_facts', 'sources', 'notes', 'handoffs')  # batch_prompt's from the run's parts
-HANDLED_KEYS = ('suggestion_id', 'reason', 'event_ids', 'paid', 'plan_changed', 'owner_quote')
+HANDLED_KEYS = ('suggestion_id', 'left', 'reason', 'event_ids', 'paid', 'plan_changed', 'owner_quote')
 # A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
 STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url', 'separate_reason')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund', 'owner_quote', 'work')
 FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
 
 ID_KEYS = ('suggestion_id', 'card_id', 'event_id', 'id', 'decision_id', 'edit_id', 'ask_id')  # one id each: text or a number
+
+
+LEFT_MISSING = ('left is missing: the step the owner still has on that matter after this news, or null when there is none. With a step left '
+                'it is not handled: the to-do comes back with its card_id')
+
+
+def step_left(value):
+    """The step a closing says the owner still has, '' for none (null, or a word for it)."""
+    text = ' '.join(value.split()) if isinstance(value, str) else ''
+    return '' if text.lower().rstrip('.') in ('null', 'none', 'nothing') else text
 
 
 def id_refusal(name, args):
@@ -132,6 +142,8 @@ def id_refusal(name, args):
             return f'{key} is one id, as text or a number, not a list or an object'
     if name == 'looks_handled' and not args.get('suggestion_id'):
         return 'suggestion_id is missing: the id of the open to-do that is handled. With no open to-do for it, leave this entry out'
+    if name == 'looks_handled' and 'left' not in args:
+        return LEFT_MISSING
     return None
 
 
@@ -646,6 +658,8 @@ class BatchReviewApp:
                 newer += [x['id'] for x in self.newer_unchecked(args['event_ids'], args.get('newer_checked'))]
         for entry in entries(answer, 'handled'):
             args = picked(entry, HANDLED_KEYS)
+            if 'left' in entry:  # null says nothing is left, and picked drops it
+                args['left'] = entry['left']
             args['event_ids'] = ids_in(args.get('event_ids'))
             call('looks_handled', args, f"handled {args.get('suggestion_id')}")
         for entry in entries(answer, 'promises'):

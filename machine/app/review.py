@@ -27,7 +27,7 @@ import memory_use
 import model_check
 import run_stamp
 from machine.app import claim_reply
-from machine.app.batch_review import batch_fits, batched_run
+from machine.app.batch_review import LEFT_MISSING, batch_fits, batched_run, step_left
 from machine.app.first_look import (
     FIRST_DIG_HOURS,
     first_look_batch,
@@ -1278,6 +1278,12 @@ class ReviewApp:
             return {**enrichment.status(db, self.config), 'people': enrichment.people_status(db)}
 
     def looks_handled_action(self, name, args, owner_dashboard=False):
+        left = step_left(args.get('left'))
+        if left:
+            raise ValueError(f'Not handled: the owner still has a step ("{left[:120]}"). Call suggest with card_id {args["suggestion_id"]}, these '
+                             'event_ids, and a title and body with what happened and what to do now')
+        if 'left' not in args and (args.get('plan_changed') is True or args.get('paid') is True):  # these close it by themselves
+            raise ValueError(LEFT_MISSING)
         ids = args.get('event_ids') or []
         with self.store.connect() as db:
             private = coding_chats.private_evidence(db, ids)

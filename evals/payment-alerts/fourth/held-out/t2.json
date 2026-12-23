@@ -1,0 +1,244 @@
+{
+ "machine": "t2",
+ "now": "2026-12-08T17:00:00+00:00",
+ "owner": {
+  "name": "Remi Aubert",
+  "email": "remi@clairval.example",
+  "personal_email": "remi.aubert@mail.example",
+  "language": "fr",
+  "company": "Clairval",
+  "role": "Dirige Clairval, un atelier de meubles de quatre personnes",
+  "teammates": [
+   {
+    "name": "Lou Garnier",
+    "email": "lou@clairval.example",
+    "role": "Atelier"
+   }
+  ]
+ },
+ "stripe_shared_by_teammate": false,
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "remi@clairval.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "remi.aubert@mail.example"
+  },
+  {
+   "id": "billing",
+   "service": "stripe"
+  }
+ ],
+ "prior": [
+  {
+   "key": "P1",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-03T09:00:00+00:00",
+   "from": "Transports Mercier <suivi@mercier.example>",
+   "to": [
+    "remi@clairval.example"
+   ],
+   "subject": "Enlèvement",
+   "body": "Nous passons prendre la table le 8 décembre.",
+   "thread": "P1"
+  },
+  {
+   "key": "P2",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-02T10:00:00+00:00",
+   "from": "Agathe Morel <agathe@lesvignes.example>",
+   "to": [
+    "remi@clairval.example"
+   ],
+   "subject": "Chaises",
+   "body": "Pouvez-vous nous faire un devis pour douze chaises ?",
+   "thread": "P2"
+  },
+  {
+   "key": "P3",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-05T09:00:00+00:00",
+   "from": "Café Lumen",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Café Lumen",
+    "customer_email": "contact@cafelumen.example",
+    "currency": "eur",
+    "amount_due": 15000,
+    "attempt_count": 2,
+    "next_payment_attempt": 1796720400,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "P4",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-01T11:00:00+00:00",
+   "from": "Banque du Port <dossiers@banqueduport.example>",
+   "to": [
+    "remi@clairval.example"
+   ],
+   "subject": "Votre demande de prêt",
+   "body": "Vous aurez notre réponse le 8 décembre.",
+   "thread": "P4"
+  }
+ ],
+ "todos": [
+  {
+   "key": "T1",
+   "title": "Enlèvement de la table par Mercier le 8 décembre",
+   "body": "Le transporteur passe la prendre.",
+   "status": "pending",
+   "evidence": [
+    "P1"
+   ],
+   "area": "work"
+  },
+  {
+   "key": "T2",
+   "title": "Faire le devis de douze chaises pour Agathe",
+   "body": "Demandé le 2 décembre.",
+   "status": "pending",
+   "evidence": [
+    "P2"
+   ],
+   "area": "work"
+  },
+  {
+   "key": "T3",
+   "title": "Suivre le paiement de 150 EUR de Café Lumen",
+   "body": "Échoué deux fois. Stripe réessaie le 8 décembre.",
+   "status": "pending",
+   "evidence": [
+    "P3"
+   ],
+   "area": "work"
+  },
+  {
+   "key": "T4",
+   "title": "Attendre la réponse de la banque sur le prêt",
+   "body": "Réponse prévue le 8 décembre.",
+   "status": "pending",
+   "evidence": [
+    "P4"
+   ],
+   "area": "work"
+  }
+ ],
+ "signals": [
+  {
+   "key": "S1",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T09:00:00+00:00",
+   "from": "Transports Mercier <suivi@mercier.example>",
+   "to": [
+    "remi@clairval.example"
+   ],
+   "subject": "Enlèvement impossible",
+   "body": "Notre chauffeur est venu mais la table n'était pas emballée. Emballez-la et choisissez une nouvelle date.",
+   "thread": "P1"
+  },
+  {
+   "key": "S2",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T10:00:00+00:00",
+   "from": "Agathe Morel <agathe@lesvignes.example>",
+   "to": [
+    "remi@clairval.example"
+   ],
+   "subject": "Re: Chaises",
+   "body": "Nous avons finalement gardé nos anciennes chaises, le devis n'est plus nécessaire. Merci quand même.",
+   "thread": "P2"
+  },
+  {
+   "key": "S3",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T10:30:00+00:00",
+   "from": "Café Lumen <contact@cafelumen.example>",
+   "to": [
+    "remi@clairval.example"
+   ],
+   "subject": "Paiement",
+   "body": "Bonjour, les 150 euros sont passés ce matin avec la nouvelle carte.",
+   "thread": "S3"
+  },
+  {
+   "key": "S4",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T11:30:00+00:00",
+   "from": "Banque du Port <dossiers@banqueduport.example>",
+   "to": [
+    "remi@clairval.example"
+   ],
+   "subject": "Votre demande de prêt",
+   "body": "Nous ne pouvons pas décider sans le bilan 2025. Envoyez-le avant le 18 décembre, sinon la demande est classée.",
+   "thread": "P4"
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "S1"
+   ],
+   "language": "fr",
+   "outcome": "update",
+   "card": "T1",
+   "area": "work",
+   "promise": null,
+   "why": "The pickup failed: pack it and pick a new date.",
+   "useful": "Emballer la table et choisir une nouvelle date avec Mercier."
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "S2"
+   ],
+   "language": "fr",
+   "outcome": "handled",
+   "card": "T2",
+   "area": "work",
+   "promise": null,
+   "why": "They no longer need it.",
+   "useful": null
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "S3"
+   ],
+   "language": "fr",
+   "outcome": "handled",
+   "card": "T3",
+   "area": "work",
+   "promise": null,
+   "why": "Paid.",
+   "useful": null
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "S4"
+   ],
+   "language": "fr",
+   "outcome": "update",
+   "card": "T4",
+   "area": "work",
+   "promise": null,
+   "why": "The bank needs a document by December 18.",
+   "useful": "Envoyer le bilan 2025 à la Banque du Port avant le 18 décembre."
+  }
+ ]
+}

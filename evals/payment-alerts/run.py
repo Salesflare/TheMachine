@@ -2,7 +2,7 @@
 Machines with a Stripe account (held-out/, make_set.py), through the app's own step on our engine or OpenClaw
 (evals/own-loop/reviews.py), next to the look-alike mail of evals/todo-quality for the noise. README.md has the bar and results.
 
-    python3 evals/payment-alerts/run.py --set payments|second|third|noise  [the arguments of evals/own-loop/reviews.py]
+    python3 evals/payment-alerts/run.py --set payments|second|third|fourth|noise  [the arguments of evals/own-loop/reviews.py]
     python3 evals/payment-alerts/run.py --table OLD-DIR NEW-DIR   (each with <engine>-<set>-*.json)"""
 import importlib.util
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-SETS = {'payments': HERE, 'second': HERE / 'second', 'third': HERE / 'third', 'noise': HERE.parent / 'todo-quality'}
+SETS = {'payments': HERE, 'second': HERE / 'second', 'third': HERE / 'third', 'fourth': HERE / 'fourth', 'noise': HERE.parent / 'todo-quality'}
 
 
 def load(name, path):
@@ -33,7 +33,9 @@ def stripe_row(m, machine, quality_event):
     source_id = machine['machine'] + '-' + m['key']
     item = {'id': source_id, 'type': m['type'], 'created': int(dt.datetime.fromisoformat(m['at']).timestamp()), 'livemode': True,
             'data': {'object': {'id': 'obj_' + m['key'], **m['object']}, 'previous_attributes': m.get('before') or {}}}
-    return stripe.event({'id': m['account']}, item, None, Helpers)
+    class Source:
+        payer = staticmethod(lambda charge: {})  # a dispute here names its customer already
+    return stripe.event({'id': m['account']}, item, Source, Helpers)
 
 
 def patched(folder):
@@ -89,7 +91,7 @@ def table(old, new):
             for f in sorted(Path(folder).glob(f'*-{which}-*.json')):
                 for r in json.loads(f.read_text()):
                     for i in r['items']:
-                        if (i['want'] == 'none') == (i['got'] in ('todo', 'update', 'wait')):
+                        if (i['got'] != 'handled') if i['want'] == 'handled' else (i['want'] == 'none') == (i['got'] in ('todo', 'update', 'wait')):
                             key = f"{r['machine']}/{i['item']} want {i['want']} got {i['got']}"
                             off[key] = off.get(key, 0) + 1
             print(f'{which} {name}:', '; '.join(f'{k} x{n}' for k, n in sorted(off.items())) or 'nothing')

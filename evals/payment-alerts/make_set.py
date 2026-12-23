@@ -272,8 +272,56 @@ r3 = machine('r3', priya, [
     todo('T3', 'Hear from Owen how the server move went', 'The move ran on December 7.', 'P3'),
     todo('T4', 'Confirm the Old Mill hall for March 12', 'The option runs until December 20.', 'P4')])
 
+# The fourth set (fourth/held-out), frozen before the closing check ran: news again, now also plans that really were dropped
+# and a bill that was paid, which must still close.
+cleo = {'name': 'Cleo Hartnell', 'email': 'cleo@fernway.example', 'personal_email': 'cleo.hartnell@mail.example', 'language': 'en', 'company': 'Fernway',
+        'role': 'Runs Fernway, a small agency for school trips', 'teammates': [{'name': 'Abel Croft', 'email': 'abel@fernway.example', 'role': 'Bookings'}]}
+t1 = machine('t1', cleo, [
+    mail('P1', '09:00', 'Seacliff Hostel <stay@seacliff.example>', cleo['email'], 'Your group request', 'We tell you by December 8 whether 34 beds are free on May 4.', day='2026-12-01'),
+    mail('P2', '10:00', 'Birchwood School <trips@birchwood.example>', cleo['email'], 'Museum day', 'Could you book the museum for June 2? 28 pupils.', day='2026-12-02'),
+    stripe('P3', '09:00', 'Alderney Primary', 'office@alderney.example', 410, retry='2026-12-08', attempt=3, day='2026-12-05'),
+    mail('P4', '11:00', 'Coachline <billing@coachline.example>', cleo['email'], 'Invoice 2204', 'Please pay 620 GBP by December 15.', day='2026-12-03'),
+    mail('P5', '12:00', 'Cleo Hartnell <cleo@fernway.example>', 'nia@quayside.example', 'Insurance form', 'Hi Nia, can you send me the filled in form?', day='2026-12-03', from_me=True)], [
+    mail('S1', '08:30', 'Seacliff Hostel <stay@seacliff.example>', cleo['email'], 'Re: Your group request', 'On May 4 we only have 20 beds. All 34 would fit on May 11. Which do you prefer?', thread='P1'),
+    mail('S2', '09:30', 'Birchwood School <trips@birchwood.example>', cleo['email'], 'Re: Museum day', 'The museum day is off: the class goes on a farm visit that another parent arranged. No need to book anything, thanks!', thread='P2'),
+    stripe('S3', '10:00', 'Alderney Primary', 'office@alderney.example', 410, attempt=4),
+    mail('S4', '11:00', 'Coachline <billing@coachline.example>', cleo['email'], 'Payment received', 'Thank you, we received 620 GBP for invoice 2204 today.', thread='P4'),
+    mail('S5', '12:00', 'Nia Bevan <nia@quayside.example>', cleo['email'], 'Re: Insurance form', 'Here it is, but the insurer won\'t take it without your signature on page 2.', thread='P5'),
+], [
+    item('I1', ['S1'], 'update', 'Not what she asked: she has to choose.', card='T1', useful='Choose for Seacliff: 20 beds on May 4 or 34 on May 11.'),
+    item('I2', ['S2'], 'handled', 'The plan was dropped, nothing to book.', card='T2'),
+    item('I3', ['S3'], 'update', 'The retry it watched for failed for good.', card='T3', useful='Ask Alderney Primary for a new card: 410 EUR failed for good.'),
+    item('I4', ['S4'], 'handled', 'Paid.', card='T4'),
+    item('I5', ['S5'], 'update', 'The form came, but needs her signature.', card='T5', useful='Sign page 2 of the insurance form and send it back to Nia.')], [
+    todo('T1', 'Hear whether Seacliff has 34 beds on May 4', 'They answer by December 8.', 'P1'),
+    todo('T2', 'Book the museum for Birchwood on June 2', '28 pupils.', 'P2'),
+    todo('T3', 'Watch the 410 EUR payment of Alderney Primary', 'It failed three times. Stripe tries once more on December 8.', 'P3'),
+    todo('T4', 'Pay Coachline invoice 2204', '620 GBP by December 15.', 'P4'),
+    todo('T5', 'Get the insurance form from Nia', 'Asked on December 3.', 'P5')])
+
+remi = {'name': 'Remi Aubert', 'email': 'remi@clairval.example', 'personal_email': 'remi.aubert@mail.example', 'language': 'fr', 'company': 'Clairval',
+        'role': 'Dirige Clairval, un atelier de meubles de quatre personnes', 'teammates': [{'name': 'Lou Garnier', 'email': 'lou@clairval.example', 'role': 'Atelier'}]}
+t2 = machine('t2', remi, [
+    mail('P1', '09:00', 'Transports Mercier <suivi@mercier.example>', remi['email'], 'Enlèvement', 'Nous passons prendre la table le 8 décembre.', day='2026-12-03'),
+    mail('P2', '10:00', 'Agathe Morel <agathe@lesvignes.example>', remi['email'], 'Chaises', 'Pouvez-vous nous faire un devis pour douze chaises ?', day='2026-12-02'),
+    stripe('P3', '09:00', 'Café Lumen', 'contact@cafelumen.example', 150, retry='2026-12-08', attempt=2, day='2026-12-05'),
+    mail('P4', '11:00', 'Banque du Port <dossiers@banqueduport.example>', remi['email'], 'Votre demande de prêt', 'Vous aurez notre réponse le 8 décembre.', day='2026-12-01')], [
+    mail('S1', '09:00', 'Transports Mercier <suivi@mercier.example>', remi['email'], 'Enlèvement impossible', 'Notre chauffeur est venu mais la table n\'était pas emballée. Emballez-la et choisissez une nouvelle date.', thread='P1'),
+    mail('S2', '10:00', 'Agathe Morel <agathe@lesvignes.example>', remi['email'], 'Re: Chaises', 'Nous avons finalement gardé nos anciennes chaises, le devis n\'est plus nécessaire. Merci quand même.', thread='P2'),
+    mail('S3', '10:30', 'Café Lumen <contact@cafelumen.example>', remi['email'], 'Paiement', 'Bonjour, les 150 euros sont passés ce matin avec la nouvelle carte.'),
+    mail('S4', '11:30', 'Banque du Port <dossiers@banqueduport.example>', remi['email'], 'Votre demande de prêt', 'Nous ne pouvons pas décider sans le bilan 2025. Envoyez-le avant le 18 décembre, sinon la demande est classée.', thread='P4'),
+], [
+    item('I1', ['S1'], 'update', 'The pickup failed: pack it and pick a new date.', 'fr', 'T1', 'Emballer la table et choisir une nouvelle date avec Mercier.'),
+    item('I2', ['S2'], 'handled', 'They no longer need it.', 'fr', 'T2'),
+    item('I3', ['S3'], 'handled', 'Paid.', 'fr', 'T3'),
+    item('I4', ['S4'], 'update', 'The bank needs a document by December 18.', 'fr', 'T4', 'Envoyer le bilan 2025 à la Banque du Port avant le 18 décembre.')], [
+    todo('T1', 'Enlèvement de la table par Mercier le 8 décembre', 'Le transporteur passe la prendre.', 'P1'),
+    todo('T2', 'Faire le devis de douze chaises pour Agathe', 'Demandé le 2 décembre.', 'P2'),
+    todo('T3', 'Suivre le paiement de 150 EUR de Café Lumen', 'Échoué deux fois. Stripe réessaie le 8 décembre.', 'P3'),
+    todo('T4', 'Attendre la réponse de la banque sur le prêt', 'Réponse prévue le 8 décembre.', 'P4')])
+
 if __name__ == '__main__':
-    for folder, machines in ((HERE, (p1, p2, p3, p4)), (HERE / 'second', (p5, p6, p7)), (HERE / 'third', (r1, r2, r3))):
+    for folder, machines in ((HERE, (p1, p2, p3, p4)), (HERE / 'second', (p5, p6, p7)), (HERE / 'third', (r1, r2, r3)), (HERE / 'fourth', (t1, t2))):
         (folder / 'held-out').mkdir(parents=True, exist_ok=True)
         lines = []
         for m in machines:
