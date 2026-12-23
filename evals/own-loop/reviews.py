@@ -79,13 +79,15 @@ def put_notes(a, app, machine, work):
         (place / note['path']).write_text(note['text'])
     wanted = {n['path']: max(set(re.findall(r'[^\W\d_]{6,}', n['text'])), key=lambda w: (len(w), w)) for n in given if n['path'].startswith('memory/')}
     if a.arm == 'own':
+        from types import SimpleNamespace
+
+        from machine.engine.tools import memory
         from machine.search import recall_index
         while recall_index.step(app.store.connect, place, False):
             pass
 
         def found(word):
-            with app.store.connect() as db:
-                return json.dumps(recall_index.search(db, place, word, ('memory',), 6), default=str, ensure_ascii=False)
+            return memory.do(SimpleNamespace(config=app.config, connect=app.store.connect), 'memory_search', {'query': word})
     else:
         def cli(*args):
             return subprocess.run([a.node, str(Path(a.openclaw) / 'dist/index.js'), 'memory', *args], capture_output=True, text=True, timeout=240, cwd=work).stdout
