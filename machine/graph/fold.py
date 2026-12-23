@@ -4,8 +4,8 @@ pages show one person. Before, Merge only saved the decision and both records st
 record from all their signals, and every later one keeps them joined (graph_merges), whatever a sync brings in."""
 import json
 
-import graph
-import graph_show
+from machine.graph import core as graph
+from machine.graph import show as graph_show
 
 
 def fold(db, a, b, source='agent', prefer=None):

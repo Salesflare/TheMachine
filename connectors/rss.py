@@ -21,6 +21,7 @@ import zlib
 from xml.parsers import expat
 
 from connectors import web_page
+from machine.text import without_tags
 
 UA = 'TheMachine/1 (+feed reader)'
 MAX_BYTES = 5_000_000  # of a feed, also once unpacked
@@ -118,7 +119,7 @@ def item_event(account, node, helpers):
     stamp = when(text(node, 'pubDate', ATOM + 'updated', ATOM + 'published'))
     if stamp is None:
         raise helpers.SourceError('rss_invalid_timestamp')
-    body = re.sub(r'<[^>]+>', ' ', text(node, 'description', ATOM + 'summary', ATOM + 'content'))
+    body = without_tags(text(node, 'description', ATOM + 'summary', ATOM + 'content'))
     return {'account_id': account['id'],
             'source_id': hashlib.sha256(guid.encode()).hexdigest(),
             'kind': 'rss.item',

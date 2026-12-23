@@ -243,7 +243,7 @@ class FirefliesTests(unittest.TestCase):
                 self.assertNotIn('source_url', meta)
 
     def test_people_in_the_meeting_link_to_the_graph(self):
-        import graph
+        from machine.graph import core as graph
         owner = types.SimpleNamespace(mine=lambda a: a == 'owner@example.com', emails={'owner@example.com'})
         self.sync()
         meta = json.loads(self.rows()['fireflies.notes']['metadata'])

@@ -126,7 +126,7 @@ class MeetingWritesApp:
         earlier meetings with them and the open promises and to-dos (as a briefing reads them), and the files emailed
         around the meeting and the owner's documents that fit it, under the owner's rules, on the meeting's side only."""
         import attachment_passages
-        import graph
+        from machine.graph import core as graph
         import meeting_prep
         from machine.search import passages
         import person_summary

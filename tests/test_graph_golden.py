@@ -1,5 +1,5 @@
 """The Graph built from the sandbox is the stored snapshot, row for row (tests/graph_golden.py): a refactor of the build
-(graph.py) changes none of it, and a change meant to change the Graph shows each row it changes in the snapshot's diff."""
+(machine/graph/core.py) changes none of it, and a change meant to change the Graph shows each row it changes in the snapshot's diff."""
 import difflib
 import os
 import subprocess

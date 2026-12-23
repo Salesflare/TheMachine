@@ -38,7 +38,7 @@ def way(config, model, thinking, images=(), search=False):
     """The Route of this turn, or Down: a provider the engine doesn't know, or an agent that could answer elsewhere."""
     ref = str(model or models.openclaw_model(config) or '')
     model_key.same_route(settings(config), ref)
-    found = route(config, *ref.split('/', 1))
+    found = route(config, *ref.split('/', 1), asked=thinking)
     if found is None:
         raise model_direct.Down('route')
     if found.api == 'chatgpt':
@@ -52,8 +52,9 @@ def way(config, model, thinking, images=(), search=False):
     return found
 
 
-def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpose=None, on_text=None, engine=None, images=(), search=False):
+def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpose=None, on_text=None, engine=None, images=(), search=False, work=None):
     """One turn's reply text. images: (bytes, type) of each picture. search: the provider may look on the web for it.
+    work: what it is for, one word, said to Included AI only (Route.for_work).
     Raises Down (nothing answered) or help_chat.Unavailable (it had begun, or nobody knows)."""
     try:
         found = way(config, model, thinking, images, search)
@@ -62,7 +63,7 @@ def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpos
         if not model_key.FREE.acquire(blocking=False):
             raise model_direct.Down('busy')
         try:
-            return _asked(engine or host.of(config), found, text, timeout, usage, purpose, on_text, images, search)
+            return _asked(engine or host.of(config), found.for_work(work), text, timeout, usage, purpose, on_text, images, search)
         finally:
             model_key.FREE.release()
     except model_direct.Down as down:

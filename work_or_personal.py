@@ -90,7 +90,7 @@ def ask_scope(config, account, ui, organization=False):
 
 def known_company(config, account):
     """The company's real name for this address's domain, or '': a Work company the owner gave another account on that
-    domain, else the name the Graph has for the organization when it is more than its domain read out (graph.py)."""
+    domain, else the name the Graph has for the organization when it is more than its domain read out (machine/graph/core.py)."""
     email = str(account.get('email') or '').strip().lower()
     domain = email.rpartition('@')[2]
     if not domain or not company_of(email):

@@ -1,6 +1,8 @@
 """What read, ls, write and edit do with a file, without the app's own modules: files.py calls it, or starts it as a small
-program outside the app for a path only that sees as commands do (/tmp). `act` returns the text the model gets; a
-ValueError's words go to the model."""
+program outside the app for a path only that sees as commands do (/tmp). `act` returns the text the model gets, or, of a
+document or a picture, {'kind', 'data'} with its bytes in base64 (documents.py reads them, in the app); a ValueError's
+words go to the model."""
+import base64
 import contextlib
 import json
 import os
@@ -13,6 +15,8 @@ from pathlib import Path
 LAYER = 0
 LINES, BYTES, NAMES = 2000, 50_000, 500
 EDITED = 20 << 20  # bytes: a bigger file is not one to edit by its text
+WHOLE = 10_000_000  # bytes of a document or a picture that is taken whole
+OFFICE = {'.docx': 'word', '.docm': 'word', '.xlsx': 'sheet', '.xlsm': 'sheet', '.pptx': 'slides', '.pptm': 'slides'}
 IMAGES = {b'\x89PNG': 'png', b'\xff\xd8\xff': 'jpeg', b'GIF8': 'gif', b'RIFF': 'webp'}
 
 
@@ -24,11 +28,16 @@ def act(name, full, params):
             return _write(full, params.get('content'))
         if name == 'edit':
             return _edit(full, params)
-        return _read(full, _number(params, 'offset', 1), min(_number(params, 'limit', LINES), LINES), _number(params, 'cursor', 0))
+        return _read(full, *asked(params))
     except FileNotFoundError:
         raise ValueError(_missing(full)) from None
     except OSError as problem:
         raise ValueError(f'{full}: {problem.strerror or type(problem).__name__}.') from None
+
+
+def asked(params):
+    """Which part to read: (first line, how many, bytes to skip in the first)."""
+    return _number(params, 'offset', 1), min(_number(params, 'limit', LINES), LINES), _number(params, 'cursor', 0)
 
 
 def _number(params, key, usual):
@@ -55,31 +64,49 @@ def _read(full, first, count, cursor):
         raise ValueError(f'{full} is not an ordinary file, so it is not read.')
     with open(full, 'rb') as file:
         head = file.read(8192)
-        image = next((name for mark, name in IMAGES.items() if head.startswith(mark)), None)
-        if image or b'\0' in head:
-            raise ValueError(f'{full} is {f"an image ({image})" if image else "not text"}, {os.path.getsize(full)} bytes: read gives text only.')
         file.seek(0)
-        for skipped in range(1, first):
-            if not _skip_line(file):
-                raise ValueError(f'{full} has {skipped - 1} lines; offset {first} is past its end.')
-        file.seek(cursor, os.SEEK_CUR)
-        kept, left, line = [], BYTES, first
-        while line < first + count:
-            part = file.readline(left + 1)
-            if not part:
-                return _shown(kept)
-            if len(part) > left:  # more than fits on this page
-                if kept:
-                    break
-                while left and part[left] & 0xC0 == 0x80:  # never half a character
-                    left -= 1
-                at = cursor + left
-                return _shown([part[:left]]) + f'\n[Line {line} goes on: offset={line}, cursor={at}]'
-            kept.append(part)
-            left -= len(part)
-            line += 1
-            cursor = 0
-        return _shown(kept) + (f'\n[Lines {first} to {line - 1}; the rest: offset={line}]' if file.read(1) or line < first + count else '')
+        if kind := _kind(full, head):
+            if os.path.getsize(full) > WHOLE:
+                raise ValueError(f'{full} is over {WHOLE // 1_000_000} MB: too big for read.')
+            return {'kind': kind, 'data': base64.b64encode(file.read(WHOLE)).decode()}
+        if b'\0' in head:
+            raise ValueError(f'{full} is not text or a kind of file read can open, {os.path.getsize(full)} bytes.')
+        return page(file, full, first, count, cursor)
+
+
+def _kind(full, head):
+    """'pdf', 'word', 'sheet', 'slides' or a picture's type, by its first bytes; None for anything else."""
+    if head.startswith(b'%PDF-'):
+        return 'pdf'
+    if head.startswith(b'PK\x03\x04'):
+        return OFFICE.get(os.path.splitext(full)[1].lower())
+    kind = next((name for mark, name in IMAGES.items() if head.startswith(mark)), None)
+    return None if kind == 'webp' and head[8:12] != b'WEBP' else kind
+
+
+def page(file, full, first, count, cursor):
+    """The lines asked for, as many as fit, and how to go on."""
+    for skipped in range(1, first):
+        if not _skip_line(file):
+            raise ValueError(f'{full} has {skipped - 1} lines; offset {first} is past its end.')
+    file.seek(cursor, os.SEEK_CUR)
+    kept, left, line = [], BYTES, first
+    while line < first + count:
+        part = file.readline(left + 1)
+        if not part:
+            return _shown(kept)
+        if len(part) > left:  # more than fits on this page
+            if kept:
+                break
+            while left and part[left] & 0xC0 == 0x80:  # never half a character
+                left -= 1
+            at = cursor + left
+            return _shown([part[:left]]) + f'\n[Line {line} goes on: offset={line}, cursor={at}]'
+        kept.append(part)
+        left -= len(part)
+        line += 1
+        cursor = 0
+    return _shown(kept) + (f'\n[Lines {first} to {line - 1}; the rest: offset={line}]' if file.read(1) or line < first + count else '')
 
 
 def _skip_line(file):

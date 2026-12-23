@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import collections
 
-import graph
+from machine.graph import core as graph
 from work_or_personal import company_of
 
 

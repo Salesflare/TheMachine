@@ -106,9 +106,10 @@ def base(head, api=_default_api, ancestor=is_ancestor, pages=3):
 
 
 # What decides which tests run, how, and what a run says it tested. A merge group that changes any of it tests everything
-# it picked itself: the pull request's run used the changed version.
-MACHINERY = ('.github/', 'scripts/ci_runs.py', 'scripts/test.py', 'scripts/test_shards.py', 'scripts/test_select.py',
-             'scripts/test_impact.py', 'scripts/test_impact_js.mjs')
+# it picked itself: the pull request's run used the changed version. Starts of names, never a whole file name: the test
+# selection takes that for a use of the file, and with release.py and the installer above this one, a changed test then
+# picked 804 files instead of 29.
+MACHINERY = ('.github/', 'scripts/ci_', 'scripts/test')
 REUSE_FOR = 24 * 3600  # seconds: some tests depend on the day
 REQUIRED = 'tests (3.12, 24.22.1, 2026.11.2)'  # the gate job's name (ci.yml)
 SHARD = re.compile(r'tests \([\w., ]+, shard (\d+)\)')

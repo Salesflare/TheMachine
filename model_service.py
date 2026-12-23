@@ -349,12 +349,16 @@ def takes(config, model=None, thinking=None):
     return main_agent()
 
 
-def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usage=None, purpose=None, on_text=None, asked=False):
+# What a one-shot is for on Included AI's count, by its `purpose` (openclaw-plugin/purpose.ts has the words); any other that names itself: other
+WORK = {'batch_review': 'review', 'first_pass': 'review', 'draft_check': 'do_it', 'one_turn_change': 'change', 'routine_trigger': 'routine'}
+
+
+def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usage=None, purpose=None, on_text=None, asked=False, work=None):
     """One model turn (_turn), with one line in the service log of what it was for (`purpose`), which way it went and what
-    it used: counts and fixed words, never a text. A dash is a count nobody said (the CLI's and Claude Code's turns)."""
+    it used: counts and fixed words, never a text. work: its word on Included AI's count, when `purpose` can't say (WORK). A dash is a count nobody said (the CLI's and Claude Code's turns)."""
     start, used, way, status = time.monotonic(), [], [], 'error'
     try:
-        answer = _turn(config, text, model, thinking, timeout, used, purpose, on_text, asked, way)
+        answer = _turn(config, text, model, thinking, timeout, used, purpose, on_text, asked, way, work or (WORK.get(purpose, 'other') if purpose else None))
         status = 'ok'
         return answer
     finally:
@@ -366,7 +370,7 @@ def run(config, text, model=None, thinking=None, timeout=help_chat.TIMEOUT, usag
             usage.extend(used)
 
 
-def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way):
+def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked, way, work=None):
     """One model turn, as help_chat.openclaw_model_run (same arguments, same reply and errors), through the helper;
     through the CLI, once, when the helper can't take it. A Claude sign-in goes straight there: the helper's Gateway
     call never takes the Claude CLI route (claude_print.py). With the sign-in service on, a turn on the ChatGPT sign-in
@@ -404,7 +408,7 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
         way.append('engine')
         start = time.monotonic()
         try:
-            return once.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose, on_text=on_text)
+            return once.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose, on_text=on_text, work=work)
         except model_direct.Down:
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:
@@ -413,7 +417,7 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
         way.append('key')
         start = time.monotonic()
         try:
-            return model_key.run(config, text, model, thinking, timeout=timeout, usage=usage, on_text=on_text)
+            return model_key.run(config, text, model, thinking, timeout=timeout, usage=usage, on_text=on_text, work=work)
         except model_direct.Down:
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:

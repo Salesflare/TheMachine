@@ -42,7 +42,7 @@ email_first = lambda identifier: (not identifier.startswith('email:'), identifie
 
 class Keys:
     """One build's join keys. owner: graph.Owner (its names are never a person's); plain_name, account_side and
-    freemail come from graph.py, which imports this module."""
+    freemail come from machine/graph/core.py, which imports this module."""
     def __init__(self, config, owner, plain_name, account_side, freemail):
         self.owner, self.plain_name, self.freemail = owner, plain_name, freemail
         self.side_of_account = {a.get('id'): account_side(a) for a in config.get('accounts', []) if isinstance(a, dict) and a.get('id')}
@@ -116,7 +116,7 @@ class Keys:
         'events': signal -> its projects."""
         if self._known is None:
             import enrichment
-            from graph import folded_words
+            from machine.graph.core import folded_words
             self.fold = folded_words
             out = self._known = {k: collections.defaultdict(set) for k in ('phones', 'orgs', 'projects', 'events')}
             digits = lambda value: re.sub(r'\D', '', str(value or ''))[-9:]

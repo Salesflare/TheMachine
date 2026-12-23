@@ -29,7 +29,7 @@ import sqlite3
 
 from machine.fleet import family
 import grant_history
-import graph
+from machine.graph import core as graph
 import locale_prefs
 import meeting_prep
 from i18n import t

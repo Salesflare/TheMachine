@@ -218,7 +218,7 @@ def evidence(config, signals):
     calendars, the people's names each address wrote under (From, and invites), the names others give it (To and Cc
     lines, invites), who sent mail that landed under it in the owner's mailbox at its own domain, and the owner's own
     full names (from what they sent from their own accounts, and owner_name). signals: (id, account_id, kind, at, metadata)."""
-    import graph
+    from machine.graph import core as graph
     accounts = {a.get('id'): a for a in own_accounts(config)}
     mine = set(primaries(config))
     sent, selves, names, called, received, sent_by = set(), set(), {}, {}, {}, {}
@@ -418,7 +418,7 @@ def email_domain(value):
 
 def detected_domains(db, config):
     """The owner's company domains the Machine found by itself: those of their own email addresses, never a free mail one."""
-    import graph
+    from machine.graph import core as graph
     emails = {str(a.get('email') or '').lower() for a in own_accounts(config)} | (yours(db, config) if db is not None else configured(config)[0])
     return {email_domain(e) for e in emails} - {''} - graph.FREEMAIL
 
@@ -436,7 +436,7 @@ def domains(db):
 def set_domain(db, value, on, now, config=None):
     """Adds (on) or removes one of the owner's own company domains. A free mail domain is never a company's, and a
     domain found from their own addresses is theirs already."""
-    import graph
+    from machine.graph import core as graph
     domain = clean_domain(value)
     if not domain:
         raise OwnerError('Type a domain, like acme.com')

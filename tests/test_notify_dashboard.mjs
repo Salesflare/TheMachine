@@ -47,6 +47,17 @@ try{
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base);await page.locator('#updated',{hasText:/\d/}).waitFor({state:'attached'});
+  // An email's "Turn these emails off" link opens on that switch, on a fresh page too, and only the first time
+  const mail=page.locator('#notify-result-email .lookup-switch');
+  for(const fresh of [true,false]){
+   if(fresh)await page.goto(base+'/?mail#settings/resultmail');else{await page.evaluate(()=>{location.hash='#settings/account'});await page.evaluate(()=>{location.hash='#settings/resultmail'})}
+   await mail.waitFor();await page.waitForFunction(()=>document.activeElement?.closest('#notify-result-email'));
+   assert.equal(await mail.getAttribute('aria-label'),'Results and questions: Email');
+   assert.equal(await page.evaluate(()=>location.hash),'#settings/notify');
+   const box=await mail.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=900,'the switch is in view');
+   if(fresh&&process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/switch-${width}-${colorScheme}.png`});
+  }
+  await page.goto(base);await page.locator('#updated',{hasText:/\d/}).waitFor({state:'attached'});
   await navClick(page.locator('#open-settings'));
   await page.locator('#settings-tabs [data-settings-tab="notify"]').click();
   assert.equal(await page.evaluate(()=>location.hash),'#settings/notify');

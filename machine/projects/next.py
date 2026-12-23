@@ -4,7 +4,7 @@ import datetime as dt
 import json
 
 import change_log
-import graph
+from machine.graph import core as graph
 import i18n
 import locale_prefs
 import meeting_notes

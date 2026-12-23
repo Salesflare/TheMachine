@@ -5,7 +5,7 @@ import datetime as dt
 import json
 
 import enrichment
-from graph import FLOOR, HALF_LIFE, fade
+from machine.graph.core import FLOOR, HALF_LIFE, fade
 
 
 def org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day, edits,

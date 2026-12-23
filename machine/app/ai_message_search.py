@@ -8,7 +8,7 @@ from machine.ai import meetings as ai_meetings
 import attachment_passages
 from machine.search import embeddings
 import follow_ups
-import graph
+from machine.graph import core as graph
 import i18n
 import message_seal
 from machine.search import passages

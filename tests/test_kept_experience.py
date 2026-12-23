@@ -13,7 +13,7 @@ from pinned import pinned
 import test_graph as tg
 
 import experience
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 from machine.store import action_outcomes, core, first_pass
 import retention

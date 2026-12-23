@@ -12,7 +12,7 @@ import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar
 import timeutil
 
-import graph
+from machine.graph import core as graph
 import person_summary
 
 ROOT = Path(__file__).resolve().parent.parent

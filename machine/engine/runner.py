@@ -15,7 +15,7 @@ from machine import feature_flags
 from machine.engine import checks, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, route
-from machine.engine.tools import owner_settings, policy
+from machine.engine.tools import documents, owner_settings, policy
 from machine.store import model_use, runtime_items
 
 LOG = logging.getLogger('personal-assistant')
@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
+WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
 RECENT = dt.timedelta(minutes=30)  # a run cut off longer ago isn't taken up again: what it was looking at has changed
 
 
@@ -40,7 +41,7 @@ def instructions(config, now, kind=kinds.KINDS['preparation'], switched=None):
     parts = {'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
     has = {tool['name'] for tool in tools.tools_for(kind, switched)}
     offered = getattr(switched, 'skills', '') if 'read' in has else ''
-    return kind.who + ''.join(rules.fitting(part(*parts[name]), has) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + (f'\n\n## Skills\n{offered}' if offered else '') + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
+    return kind.who.replace('{tools}', rules.tools_told(has)) + ''.join(rules.fitting(part(*parts[name]), has) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + (f'\n\n## Skills\n{offered}' if offered else '') + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
 
 
 class Run:
@@ -51,7 +52,9 @@ class Run:
         self.config, self.config_path, self.told = config, config_path, told
         self.before = ()  # the session's items from before this run; after a restart, all there are
         self.ways, self.background = [], True  # its models so far, the last one its own now; and whether nobody asked for it
+        self.thinking = None  # the level its start asked for; None: the owner's (thinking.py)
         self.kept, self.message, self.connect = None, '', None
+        self.work = WORK.get(kind.name)
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
@@ -90,7 +93,7 @@ class Runner:
         kind = kinds.of(request.get('kind'))
         if not feature_flags.on(self.app.config, FLAG) or kind is None or request.get('attachments') or (way := self.route(request)) is None:
             return False
-        kept = owner_settings.of(self.app.config, way).keeps(kind.tools)
+        kept = owner_settings.of(self.app.config, way, kind.skills).keeps(kind.tools)
         if kept:
             LOG.info('run stays with OpenClaw settings=%s', ', '.join(kept))
         return not kept and not self.better_there(request)
@@ -105,14 +108,15 @@ class Runner:
             return runtime_items.last_error(db, session) in NO_ANSWER
 
     def tool_names(self, request):
-        return {tool['name'] for tool in tools.tools_for(kinds.of(request.get('kind')), owner_settings.of(self.app.config, self.route(request)))}
+        kind = kinds.of(request.get('kind'))
+        return {tool['name'] for tool in tools.tools_for(kind, owner_settings.of(self.app.config, self.route(request), kind.skills))}
 
     def ran(self, job):
         with self.app.store.connect() as db:
             return runtime_items.known(db, job)
 
     def route(self, request):
-        return route(self.app.config, request.get('provider'), request.get('model'), self.background(request))
+        return route(self.app.config, request.get('provider'), request.get('model'), self.background(request), request.get('thinking'))
 
     @staticmethod
     def background(request):
@@ -135,7 +139,8 @@ class Runner:
         if self.found(job) or self.run(job, session, kind).kept.left()[0]:  # the same start twice is one run, after a restart too, also a lost one
             return {'run_id': job, 'status': 'admitted'}
         run = self.run(job, session, kind, (request['message'], request.get('browsing_context') or ''))
-        run.background, way = self.background(request), self.route(request)
+        run.background, run.thinking, way = self.background(request), request.get('thinking'), self.route(request)
+        run.work = run.work or request.get('purpose')
         if way is None:  # its sign-in ended since takes()
             return None
         run.ways.append(way)
@@ -144,7 +149,7 @@ class Runner:
                 return {'run_id': job, 'status': 'admitted'}
         with self.app.store.connect() as db:
             said = sessions.elsewhere(db, session, job, True) if session != job else ''
-            runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background)
+            runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background, run.thinking)
         if session != job and not said and not run.before:
             said = sessions.LOST
         run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message']) if t)
@@ -163,8 +168,8 @@ class Runner:
     def ask(self, run, message):
         """The engine goes on with what is kept of this run's session, and this message."""
         way, kind, session = run.way, run.kind, run.session
-        run.switched = run.switched or owner_settings.of(self.app.config, run.way)
-        told = {'route': way.told(), 'session': session,
+        run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
+        told = {'route': self.told(run, way), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message,
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
@@ -172,6 +177,10 @@ class Runner:
         run.read = checks.given(told)
         self.engine.start(run.job, told, lambda said: self.hear(run, said))
         run.times.setdefault('handed', time.monotonic())
+
+    def told(self, run, way):
+        """A route as the engine gets it, with what this run is for and whether a tool may show its model a picture."""
+        return {**way.for_work(run.work).told(), 'sees': documents.sees(self.app.config, way)}
 
     def found(self, job):
         """The run going under this id, taken up again when the app ended in the middle of it; else None."""
@@ -196,7 +205,7 @@ class Runner:
         elif not waiting and self.answered(run, since):
             self.over(run, self.answered(run, since))
         else:
-            run.background, way = row['background'], self.route(row)
+            run.background, run.thinking, way = row['background'], row['thinking'], self.route(row)
             run.ways += [way] if way else []
             ended = {}
             with self.app.store.connect() as db:
@@ -214,6 +223,7 @@ class Runner:
             if row['resumed'] or not items or run.way is None or self.now() - dt.datetime.fromisoformat(at) > RECENT:
                 return None
             run.kept.add([{'type': 'result', 'call': call, 'output': output} for call, output in ended.items()])
+            run.work = run.work or self.work(job)
             try:
                 self.again(run)
             except (OSError, RuntimeError):
@@ -221,6 +231,13 @@ class Runner:
             threading.Thread(target=self.follow, args=(run,), name='engine-run', daemon=True).start()
         self.runs[job] = run
         return run
+
+    def work(self, job):
+        """What a run taken up again is for, as the app works it out again; None when it can't: never a guess."""
+        try:
+            return self.app.action('run_purpose', {'job_id': job}).get('purpose')
+        except Exception as error:  # noqa: BLE001 - only a count hangs on it, never the run
+            LOG.warning('run purpose unknown error=%s', type(error).__name__)
 
     @staticmethod
     def answered(run, items):
@@ -258,8 +275,8 @@ class Runner:
         except Exception as error:  # noqa: BLE001 - a full disk, a locked database
             LOG.error('engine run given up error=%s', type(error).__name__)
             run.stopped = True
+            run.end({'status': 'lost'})  # before the engine says it stopped, which would read as the owner's own stop
             self.engine.send({'type': 'stop', 'run': run.job})
-            run.end({'status': 'lost'})
         finally:
             run.let_go()
 
@@ -302,12 +319,12 @@ class Runner:
     def reroute(self, run, error):
         """Its model gave no answer: another one, or a fresh token for this one. The engine ends the run when there is none."""
         try:
-            way = after(self.app.config, run.ways, error, run.background)
+            way = after(self.app.config, run.ways, error, run.background, run.thinking)
         except Exception as failed:  # noqa: BLE001 - the run then ends with what went wrong, not here
             LOG.error('engine route failed error=%s', type(failed).__name__)
             way = None
         run.ways += [way] if way else []
-        self.engine.send({'type': 'route', 'run': run.job, 'route': way and way.told()})
+        self.engine.send({'type': 'route', 'run': run.job, 'route': way and self.told(run, way)})
 
     def went_on(self, run):
         """The engine ended, not the app: what became of each call is known here, so the run can always go on. Returns
@@ -351,7 +368,8 @@ class Runner:
         run.outputs[said['call']] = output
         end = finish.ends(run.kind, said['arguments'], output)
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
-        self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({} if end is None else {'end': end})})
+        image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
+        self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
 
     @staticmethod
     def save_held(run):

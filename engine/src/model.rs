@@ -17,7 +17,7 @@ pub enum What {
     /// phase: a provider's word for what a message is (commentary, final_answer). images: `data:image/png;base64,...`
     Message { role: Role, text: String, phase: Option<String>, images: Vec<String> },
     Call { id: String, name: String, arguments: String }, // the arguments as the model wrote them: JSON, or meant to be
-    Result { call: String, output: String },
+    Result { call: String, output: String, images: Vec<String> }, // images as in Message, where the provider takes them here
     Thought, // reasoning, whole in `own`: given back within the run, never kept
 }
 
@@ -66,7 +66,13 @@ impl Item {
                 value
             }
             What::Call { id, name, arguments } => json!({"type": "call", "id": id, "name": name, "arguments": arguments}),
-            What::Result { call, output } => json!({"type": "result", "call": call, "output": output}),
+            What::Result { call, output, images } => {
+                let mut value = json!({"type": "result", "call": call, "output": output});
+                if !images.is_empty() {
+                    value["images"] = json!(images.len());
+                }
+                value
+            }
             What::Thought => json!({"type": "thought"}),
         }
     }
@@ -85,12 +91,18 @@ impl Item {
                 What::Message { role, text: text("text")?, phase: text("phase"), images: vec![] }
             }
             "call" => What::Call { id: text("id")?, name: text("name")?, arguments: text("arguments")? },
-            "result" => What::Result { call: text("call")?, output: text("output")? },
+            "result" => {
+                let gone = if value["images"].is_u64() { GONE } else { "" };
+                What::Result { call: text("call")?, output: text("output")? + gone, images: vec![] }
+            }
             _ => return None,
         };
         Some(what.into())
     }
 }
+
+/// What is said in the place of a tool's picture that isn't kept.
+pub const GONE: &str = "\n[The picture is no longer here. Ask for it again if you need it.]";
 
 #[derive(Clone)]
 pub struct Tool {

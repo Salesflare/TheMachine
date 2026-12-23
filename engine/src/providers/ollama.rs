@@ -57,7 +57,7 @@ impl Format for Ollama {
                     called.insert(id, name);
                     answers("tool_calls", json!({"id": id, "function": {"name": name, "arguments": object(arguments)}}));
                 }
-                What::Result { call, output } => messages.push(json!({"role": "tool", "tool_name": called.get(call), "tool_call_id": call, "content": output})),
+                What::Result { call, output, images } => messages.push(json!({"role": "tool", "tool_name": called.get(call), "tool_call_id": call, "content": super::given(output, images, false).0})),
                 What::Message { role, text, images, .. } => {
                     let mut message = json!({"role": if *role == Role::Host { "system" } else { "user" }, "content": text});
                     if !images.is_empty() {

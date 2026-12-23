@@ -7,6 +7,7 @@ A run here is anything with job, session (the job its session began with), kind 
 - `policy.py`: one table of what each kind of run may do, and the decision on one call;
 - `shell.py`, `addresses.py`: what a command does, and which web addresses a run nobody watches may open;
 - `js.py`: JavaScript's reading of a pattern and an address, since the same rules run in the OpenClaw plugin;
+- `documents.py`: PDFs, Office files and pictures for `read`; an answer with `.image` (bytes) takes that picture along;
 - `owner_settings.py`: what the owner switched off in OpenClaw, which is off here too;
 - one module per tool, in MODULES. It never decides what is allowed (the gate did). It has:
   `has(name)`: whether this name is its;
@@ -38,7 +39,7 @@ def _module(run, name):
 def switched(run):
     """What the owner switched off in OpenClaw, as it was when this run first asked."""
     if getattr(run, 'switched', None) is None:
-        run.switched = owner_settings.of(run.config, getattr(run, 'way', None))
+        run.switched = owner_settings.of(run.config, getattr(run, 'way', None), getattr(getattr(run, 'kind', None), 'skills', True))
     return run.switched
 
 

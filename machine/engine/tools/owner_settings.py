@@ -61,8 +61,8 @@ class Settings:
         return sorted(kept)
 
 
-def of(config, way=None):
-    """This Machine's, for a run on that model (route.Route; only web_search depends on it). Without an openclaw.json nothing was switched off; one that can't be read keeps every run there."""
+def of(config, way=None, skills=True):
+    """This Machine's, for a run on that model (route.Route; only web_search depends on it). skills: whether the run is offered any; a list of them we can't follow keeps no other run there. Without an openclaw.json nothing was switched off; one that can't be read keeps every run there."""
     out = Settings()
     state = openclaw_gateway.state_dir(config)
     path = Path((config or {}).get('openclaw_config') or os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() or state / 'openclaw.json').expanduser()
@@ -75,9 +75,10 @@ def of(config, way=None):
     try:
         _read(out, found)
         out.search = search.by(config, found, {**os.environ, **route.environment(config, found)}, way) if isinstance(found, dict) else ''
-        offered = skill_list.of(config, found or {}, state)
-        out.skills = offered.text
-        out.unmapped.update(offered.doubts)
+        if skills:
+            offered = skill_list.of(config, found or {}, state)
+            out.skills = offered.text
+            out.unmapped.update(offered.doubts)
     except (AttributeError, TypeError, ValueError):  # not the shape OpenClaw itself accepts
         out.unmapped['openclaw.json'] = None
     if out.search == 'model' and not way.searches():

@@ -20,8 +20,8 @@ WORDS = (r'order|bestelling|bestelnummer|commande|bestellung|bestellnummer|pedid
 NUMBER = re.compile(rf'(?i)(?:\b(?:{WORDS})(?:\s*(?:number|nummer|nr|no|id|code|num[ée]ro|n°|#))?[.:\s#-]*|#\s?)([A-Z0-9][A-Z0-9-]{{2,}})')
 CODE = re.compile(r'(?<![\w-])[A-Z]{2,4}-\d{2,}(?![\w-])')
 TITLE_NUMBER = re.compile(r'(?i)(?<![\w-])(?:[A-Z]{1,5}-?)?\d{4,}(?![\w-])')
-QUOTE = re.compile(r'(?im)^\s*>|^\s*(?:on|op|le|am|el|il|em)\b.{4,120}\b(?:wrote|schreef|écrit|schrieb|escribió|scritto|escreveu)\s*:|^\s*-{3,}\s*(?:original|forwarded|'
-                   r'oorspronkelijk|doorgestuurd)|^\s*(?:from|van|de|von|da)\s*:\s')
+QUOTE = re.compile(r'(?im)^[^\S\n]*>|^[^\S\n]*(?:on|op|le|am|el|il|em)\b.{4,120}\b(?:wrote|schreef|écrit|schrieb|escribió|scritto|escreveu)\s*:|^[^\S\n]*-{3,}\s*(?:original|forwarded|'
+                   r'oorspronkelijk|doorgestuurd)|^[^\S\n]*(?:from|van|de|von|da)\s*:\s')
 STOP = frozenset('''about after again also back been before being both come coming could does doing done down each ever every from gone good have
 having hear heard here into just know known last later like look made make many mine more most much need never news next once only open order
 other ours over please really right said same seen send sent shall shipped should soon still such sure take tell than thank thanks that their them

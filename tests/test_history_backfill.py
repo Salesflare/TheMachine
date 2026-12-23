@@ -17,7 +17,7 @@ a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import bounces  # noqa: E402
 import check_now  # noqa: E402
 from machine.search import embeddings  # noqa: E402
-import graph  # noqa: E402
+from machine.graph import core as graph  # noqa: E402
 import ms_graph  # noqa: E402
 from machine.store import graph_history  # noqa: E402
 from machine.app import history as app_history  # noqa: E402
@@ -116,6 +116,17 @@ class Base(unittest.TestCase):
     def rows(self, sql='SELECT source_id,history,version,analyzed_version FROM events ORDER BY source_id'):
         with self.store.connect() as db:
             return [tuple(r) for r in db.execute(sql)]
+
+
+class HalfAnEmoji(Base):
+    accounts = [MAIL]
+
+    def test_a_text_cut_in_the_middle_of_an_emoji_is_kept_with_the_rest_of_its_page(self):
+        half = a.message_event(MAIL, mail(1, '2026-11-05T10:00:00+00:00', 'Numbers \ud83d'))
+        whole = a.message_event(MAIL, mail(2, '2026-11-05T11:00:00+00:00', 'Numbers \U0001f600'))
+        for _ in range(2):  # read again: the same message, not an edit
+            self.store.commit_page('work', {'cursor': 1}, [half, whole])
+        self.assertEqual(self.rows('SELECT title,version FROM events ORDER BY source_id'), [('Numbers \ufffd', 1), ('Numbers \U0001f600', 1)])
 
 
 class TheLine(Base):
@@ -392,6 +403,54 @@ class MailHistory(Base):
             found = history.get(db, 'work')
         self.assertTrue(found['done_at'])
         self.assertEqual(found['state']['skipped_rows'], {'invalid_message': 1})  # counted, never the message itself
+
+    def failing_walk(self, broken, steps):
+        """Steps an hour and a half apart, with the reads of `broken` answered by a 503."""
+        self.first_look_over()
+        with self.store.connect() as db:
+            db.execute('INSERT INTO checkpoints(account_id,state) VALUES(?,?)', ('work', json.dumps({'mode': 'incremental', 'after': 1793350800})))
+        FakeGmail.messages = {f'm{n}': mail(n, f'2026-0{9 - n}-01T10:00:00+00:00') for n in range(1, 5)}
+        FakeGmail.pages = {None: {'messages': [{'id': 'm1'}, {'id': 'm2'}, {'id': 'm3'}], 'nextPageToken': 'p2'}, 'p2': {'messages': [{'id': 'm4'}]}}
+        get = FakeGmail.get
+
+        def answer(source, resource, params=None):
+            if resource.split('/')[-1] in broken:
+                raise a.SourceError('HTTP_503', 503)
+            return get(source, resource, params)
+        for n in range(steps):
+            at = (dt.datetime.fromisoformat(NOW) + dt.timedelta(hours=1.5 * n)).isoformat()
+            self.app.history_rested = 0
+            with mock.patch.object(FakeGmail, 'get', answer), mock.patch.object(self.app, 'history_bookings', return_value=False), \
+                    patch_everywhere(a, 'now', return_value=at):
+                self.app.history_step(dt.datetime.fromisoformat(at))
+        with self.store.connect() as db:
+            return [r[0] for r in self.rows()], history.get(db, 'work')
+
+    def test_a_message_the_service_keeps_failing_on_never_holds_up_older_mail(self):
+        kept, found = self.failing_walk({'m2'}, 1)
+        self.assertEqual(kept, ['m1', 'm3'])  # the rest of its page is in at once
+        self.assertIsNone(found['done_at'])
+
+    def test_after_enough_tries_the_walk_goes_on_past_it(self):
+        kept, found = self.failing_walk({'m2'}, app_history.MESSAGE_TRIES + 1)
+        self.assertEqual(kept, ['m1', 'm3', 'm4'])
+        self.assertTrue(found['done_at'])
+        self.assertEqual((found['kept'], found['state']['skipped_rows']), (3, {'failed_message': 1}))
+        self.assertNotIn('failing', found['state'])
+
+    def test_a_message_passed_by_is_read_once_more_a_day_later(self):
+        self.failing_walk({'m2'}, app_history.MESSAGE_TRIES + 1)
+        later = (dt.datetime.fromisoformat(NOW) + dt.timedelta(days=3)).isoformat()
+        with mock.patch.object(self.app, 'history_bookings', return_value=False), patch_everywhere(a, 'now', return_value=later):
+            self.assertTrue(self.app.history_step(dt.datetime.fromisoformat(later)))
+            self.assertFalse(self.app.history_step(dt.datetime.fromisoformat(later)))  # once
+        self.assertEqual([r[0] for r in self.rows()], ['m1', 'm2', 'm3', 'm4'])
+        with self.store.connect() as db:
+            self.assertNotIn('set_aside', history.get(db, 'work')['state'])
+
+    def test_when_more_messages_fail_the_service_is_down_and_none_is_passed_by(self):
+        kept, found = self.failing_walk({'m1', 'm2', 'm3', 'm4'}, app_history.MESSAGE_TRIES + 2)
+        self.assertEqual((kept, found['done_at'], found['state'].get('skipped_rows')), ([], None, None))
 
     def imap_history(self, state, kept):
         self.first_look_over()

@@ -149,11 +149,27 @@ class Skills(Case):
         switched = owner_settings.Settings()
         switched.skills = '- trips: Plan a trip (/skills/trips/SKILL.md)'
         kind, now = kinds.KINDS['preparation'], dt.datetime(2026, 12, 10, 9, tzinfo=dt.timezone.utc)
-        reads = dataclasses.replace(kind, tools=(*kind.tools, 'read'))
+        self.assertFalse(kind.skills)  # not yet: the list led to the right one too seldom
+        self.assertIn('read', kind.tools)  # but the owner's own skills are named in its start with their files (follow_ups.prep_skill_note)
+        reads = dataclasses.replace(kind, skills=True)
         said = runner.instructions(self.config, now, reads, switched)
         self.assertIn('## Skills\n- trips', said)
         self.assertGreater(said.index('Today is'), said.index('## Skills'))  # what changes every day comes last
-        self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(kind, tools=tuple(n for n in kind.tools if n != 'read')), switched))
+        self.assertNotIn('## Skills', runner.instructions(self.config, now, dataclasses.replace(reads, tools=('assistant_signals',)), switched))
+
+    def test_a_kind_without_the_list_never_waits_for_it(self):
+        """A Do it reads the owner's own skills: that OpenClaw's list isn't there yet keeps no such run from our engine."""
+        self.assertTrue(owner_settings.of(self.config).keeps(('assistant_signals', 'read')))
+        self.assertFalse(owner_settings.of(self.config, None, False).keeps(('assistant_signals', 'read')))
+
+    def test_a_run_is_told_only_what_is_true_of_its_tools(self):
+        kind, now = kinds.KINDS['preparation'], dt.datetime(2026, 12, 10, 9, tzinfo=dt.timezone.utc)
+        told = lambda *more: runner.instructions(self.config, now, dataclasses.replace(kind, tools=('assistant_signals', *more)))[:1200]  # noqa: E731
+        self.assertIn('one tool, assistant_signals; there is no browser, shell or file access', told())
+        self.assertIn('There is no browser or shell,', told('read'))
+        self.assertNotIn('one tool', told('read'))
+        self.assertIn('goes on after this run', told('read', 'exec'))
+        self.assertNotIn('There is no', told('read', 'exec', 'browser'))
 
 
 if __name__ == '__main__':

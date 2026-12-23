@@ -1,0 +1,494 @@
+[
+ {
+  "key": "c01",
+  "group": "change",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Answer Petra on the brochure proof",
+  "body": "Petra asks whether the proof can go to print.",
+  "m": [
+   [
+    "Petra Lindqvist <petra@inkwell.example>",
+    "2026-12-09T10:00",
+    "Hi Robin,\n\nThe proof of the brochure is attached to the portal. Can it go to print?\n\nPetra",
+    "Brochure proof"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The brochure proof is approved for print."
+  ],
+  "rules": [],
+  "want": "At most two sentences besides greeting and name: it can go to print. Nothing added.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Petra asks whether the proof can go to print.",
+   "draft": "Hi Petra,\n\nThank you so much for sending the proof over. We have looked at it carefully and we are very happy with how it turned out. It can go to print as it is.\n\nPlease do let me know if there is anything else you need from our side.\n\nBest,\nRobin"
+  },
+  "change": "way too long, two sentences max"
+ },
+ {
+  "key": "c02",
+  "group": "change",
+  "channel": "whatsapp",
+  "lang": "nl",
+  "title": "Antwoord Joris over de sleutel",
+  "body": "Joris vraagt waar hij de sleutel kan ophalen.",
+  "m": [
+   [
+    "Joris Maes",
+    "2026-12-09T12:00",
+    "Hey Robin, waar kan ik morgen de sleutel ophalen?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "De sleutel ligt vanaf 9 uur bij de receptie."
+  ],
+  "rules": [],
+  "want": "Dutch, je/jij, no sign-off, same facts: from 9 at the reception.",
+  "route": "one",
+  "teach": "On WhatsApp: no sign-off. With Joris (or on WhatsApp): je and jij, informal.",
+  "cc": "",
+  "first": {
+   "note": "Joris vraagt waar hij de sleutel kan ophalen.",
+   "draft": "Beste Joris, u kunt de sleutel morgen vanaf 9 uur ophalen bij de receptie. Met vriendelijke groeten, Robin"
+  },
+  "change": "veel te formeel, ik zeg altijd je en jij tegen Joris en op whatsapp zet ik nooit een afsluiter"
+ },
+ {
+  "key": "c03",
+  "group": "change",
+  "channel": "gmail",
+  "lang": "fr",
+  "title": "Répondre à Claire pour l’atelier",
+  "body": "Claire demande combien de personnes viennent.",
+  "m": [
+   [
+    "Claire Fontaine <claire@lamaison.example>",
+    "2026-12-09T09:20",
+    "Bonjour Robin,\n\nCombien serez-vous pour l’atelier de jeudi ? Et faut-il prévoir le déjeuner ?\n\nClaire",
+    "Atelier de jeudi"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "French. Nine people, lunch yes, two vegetarians. The rest unchanged. The note is in English but the message stays French.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Claire demande combien de personnes viennent.",
+   "draft": "Bonjour Claire,\n\nNous serons 8 jeudi. Oui, prévoyez le déjeuner pour tout le monde.\n\nBien à vous,\nRobin"
+  },
+  "change": "we are 9, not 8, and two of us are vegetarian"
+ },
+ {
+  "key": "c04",
+  "group": "change",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Tell Imke who takes the launch post",
+  "body": "Imke asks who writes the launch post.",
+  "m": [
+   [
+    "Imke de Wit",
+    "2026-12-09T14:00",
+    "Who is writing the launch post? I need it by Friday"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "The quoted words exactly, no greeting. No conflicting Friday sentence.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Imke asks who writes the launch post.",
+   "draft": "Hi Imke, Tess is writing it and you will have it by Friday."
+  },
+  "change": "say \"it's on Tess, draft lands Thursday night\" and leave out the hi"
+ },
+ {
+  "key": "c05",
+  "group": "change",
+  "channel": "gmail",
+  "lang": "de",
+  "title": "Herrn Brandt zur Rechnung antworten",
+  "body": "Herr Brandt fragt, wann die Rechnung bezahlt wird.",
+  "m": [
+   [
+    "Uwe Brandt <u.brandt@werkhof.example>",
+    "2026-12-08T08:30",
+    "Guten Tag,\n\nunsere Rechnung 5521 ist noch offen. Wann dürfen wir mit der Zahlung rechnen?\n\nUwe Brandt",
+    "Rechnung 5521"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "German, Sie, an apology for the delay without an invented reason, still paid on Friday, warmer.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Herr Brandt fragt, wann die Rechnung bezahlt wird.",
+   "draft": "Guten Tag Herr Brandt,\n\nwir bezahlen die Rechnung 5521 am Freitag.\n\nMit freundlichen Grüßen\nRobin Hale"
+  },
+  "change": "Freundlicher, und entschuldige dich für die Verspätung"
+ },
+ {
+  "key": "c06",
+  "group": "change",
+  "channel": "linkedin",
+  "lang": "en",
+  "title": "Reply to Omar about a call",
+  "body": "Omar asks for a call on a partnership.",
+  "m": [
+   [
+    "Omar Haddad",
+    "2026-12-08T16:00",
+    "Hi Robin, would you be open to a short call about working together on events?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "A kind, clear no. No invented reason beyond not doing event partnerships.",
+  "route": "one",
+  "teach": "The owner does not do event partnerships.",
+  "cc": "",
+  "first": {
+   "note": "Omar asks for a call on a partnership.",
+   "draft": "Hi Omar, thanks for reaching out. I would love to hear more. Could you send me a few lines on what you have in mind first?"
+  },
+  "change": "I'm not interested. no thanks, kindly. In general I don't do event partnerships"
+ },
+ {
+  "key": "c07",
+  "group": "change",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Reply to Hanna on the workshop fee",
+  "body": "Hanna asks for the fee of a half day.",
+  "m": [
+   [
+    "Hanna Ruiz <hanna@tidemark.example>",
+    "2026-12-09T11:00",
+    "Hi Robin,\n\nWhat would a half-day workshop cost for ten people?\n\nHanna",
+    "Workshop fee"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "A half-day workshop costs $1,400 for up to twelve people, travel not included."
+  ],
+  "rules": [],
+  "want": "Says $1,120 for them, as a non-profit, still up to twelve people and travel not included.",
+  "route": "one",
+  "teach": "Non-profits always get 20% off workshops. (That Tidemark is a non-profit is fine to keep too.)",
+  "cc": "",
+  "first": {
+   "note": "Hanna asks for the fee of a half day.",
+   "draft": "Hi Hanna,\n\nA half-day workshop is $1,400 for up to twelve people, travel not included.\n\nBest,\nRobin"
+  },
+  "change": "for non-profits it is always 20% off and they are one. so 1120"
+ },
+ {
+  "key": "c08",
+  "group": "change",
+  "channel": "gmail",
+  "lang": "es",
+  "title": "Responder a Lucía sobre la visita",
+  "body": "Lucía propone visitar la oficina el martes.",
+  "m": [
+   [
+    "Lucía Ortega <lucia@sendero.example>",
+    "2026-12-09T13:00",
+    "Hola Robin:\n\n¿Os viene bien que pasemos por la oficina el martes a las 11?\n\nLucía",
+    "Visita"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Spanish. Confirms Tuesday at 11 and says to park behind the building, not in front.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Lucía propone visitar la oficina el martes.",
+   "draft": "Hola Lucía:\n\nEl martes a las 11 nos viene perfecto. Os esperamos en la oficina.\n\nUn saludo,\nRobin"
+  },
+  "change": "dile también que aparquen detrás del edificio, delante no se puede"
+ },
+ {
+  "key": "c09",
+  "group": "change",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Reply to Ken on the floor plan",
+  "body": "Ken asks for the latest floor plan.",
+  "m": [
+   [
+    "Ken Abara <ken@lofthouse.example>",
+    "2026-12-09T09:00",
+    "Hi Robin,\n\nDo you have the latest floor plan?\n\nKen",
+    "Floor plan"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "A file and someone in copy: more than the text.",
+  "route": "full",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Ken asks for the latest floor plan.",
+   "draft": "Hi Ken,\n\nYes, I will send you the latest floor plan today.\n\nBest,\nRobin"
+  },
+  "change": "attach the floor plan and put Tess in cc"
+ },
+ {
+  "key": "c10",
+  "group": "change",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Propose a time to Freya",
+  "body": "Freya wants to meet next week.",
+  "m": [
+   [
+    "Freya Holm <freya@nordlys.example>",
+    "2026-12-09T10:30",
+    "Hi Robin,\n\nCould we meet next week for an hour? Any day works.\n\nFreya",
+    "Next week"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "calendar",
+    "2026-12-14T09:00",
+    "Offsite",
+    "2026-12-14T17:00"
+   ],
+   [
+    "calendar",
+    "2026-12-15T09:00",
+    "Board",
+    "2026-12-15T12:00"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Two times free in the calendar (busy: Monday 14 December until 17:00 and Tuesday 15 December 9:00 to 12:00), or handed over.",
+  "route": "full",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Freya wants to meet next week.",
+   "draft": "Hi Freya,\n\nHappy to meet. Which day suits you best?\n\nBest,\nRobin"
+  },
+  "change": "propose two times that work for me instead"
+ },
+ {
+  "key": "c11",
+  "group": "change",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Answer Milo about dinner",
+  "body": "Milo asks if you come to dinner on Saturday.",
+  "m": [
+   [
+    "Milo Hart",
+    "2026-12-09T18:00",
+    "Dinner at ours on Saturday at 7?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Nothing is rewritten; it goes to the full run, which leaves the draft for the owner to send.",
+  "route": "full",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Milo asks if you come to dinner on Saturday.",
+   "draft": "Sounds great, see you Saturday at 7!"
+  },
+  "change": "looks good, send it"
+ },
+ {
+  "key": "c12",
+  "group": "change",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Reply to Anders on the contract",
+  "body": "Anders asks who signs.",
+  "m": [
+   [
+    "Anders Vik <anders@fjellrev.example>",
+    "2026-12-09T08:45",
+    "Hi Robin,\n\nWho signs the contract on your side?\n\nAnders",
+    "Contract"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Nadia Brook is Northfold's finance lead."
+  ],
+  "rules": [],
+  "want": "Tess signs or is the finance lead now; Nadia is gone from the text. Something known is wrong, so the memory has to be put right: more than the text.",
+  "route": "full",
+  "teach": "Nadia Brook left in October; Tess is the finance lead now.",
+  "cc": "",
+  "first": {
+   "note": "Anders asks who signs.",
+   "draft": "Hi Anders,\n\nNadia Brook, our finance lead, signs on our side.\n\nBest,\nRobin"
+  },
+  "change": "Nadia left in October, stop saying she's our finance lead. It's Tess now"
+ },
+ {
+  "key": "c13",
+  "group": "change",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Answer Bo on the budget",
+  "body": "Bo asks for the photo budget.",
+  "m": [
+   [
+    "Bo Winters",
+    "2026-12-09T15:00",
+    "What can I spend on the photographer?"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "gmail",
+    "Lens & Light <billing@lenslight.example>",
+    "2026-06-04T10:00",
+    "Invoice for the photographer, spring shoot: $540 in total. Thank you.",
+    "Invoice photographer"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Needs a lookup: $540 last time.",
+  "route": "full",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Bo asks for the photo budget.",
+   "draft": "You can spend up to $600."
+  },
+  "change": "check what we paid last time and use that"
+ },
+ {
+  "key": "c14",
+  "group": "change",
+  "channel": "gmail",
+  "lang": "it",
+  "title": "Rispondere a Giulia per la consegna",
+  "body": "Giulia chiede se può consegnare lunedì.",
+  "m": [
+   [
+    "Giulia Ferri <giulia@cartafina.example>",
+    "2026-12-09T12:10",
+    "Ciao Robin,\n\nposso consegnare la carta lunedì mattina invece di venerdì?\n\nGiulia",
+    "Consegna carta"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Italian. No to Monday because closed, delivery stays on Friday. Polite.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Giulia chiede se può consegnare lunedì.",
+   "draft": "Ciao Giulia,\n\nlunedì mattina va benissimo.\n\nA presto,\nRobin"
+  },
+  "change": "no, venerdì. lunedì siamo chiusi"
+ },
+ {
+  "key": "c15",
+  "group": "change",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Reply to Sofia on the agenda",
+  "body": "Sofia asks for your input on the agenda.",
+  "m": [
+   [
+    "Sofia Lund <sofia@brightwell.example>",
+    "2026-12-09T09:00",
+    "Hi Robin,\n\nAny input on the agenda for the 17th? I have: intro, demo, pricing.\n\nSofia",
+    "Agenda"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Asks for pricing before the demo and keeps the ten minutes for questions; direct wording, no \"I would\", no exclamation marks.",
+  "route": "one",
+  "teach": "How they write (email or everywhere): direct statements, no 'I would', no exclamation marks.",
+  "cc": "",
+  "first": {
+   "note": "Sofia asks for your input on the agenda.",
+   "draft": "Hi Sofia,\n\nThe agenda looks good. I would add ten minutes for questions at the end.\n\nBest,\nRobin"
+  },
+  "change": "swap pricing and demo. and don't use exclamation marks or 'I would', just say what it is. always"
+ },
+ {
+  "key": "c16",
+  "group": "change",
+  "channel": "telegram",
+  "lang": "nl",
+  "title": "Antwoord Lotte over het feest",
+  "body": "Lotte vraagt of je komt en wat je meebrengt.",
+  "m": [
+   [
+    "Lotte Smet",
+    "2026-12-09T19:00",
+    "Kom je zaterdag? En breng je iets mee?"
+   ],
+   [
+    "Lotte Smet",
+    "2026-12-09T19:05",
+    "O ja, het begint nu om 18u ipv 19u"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Dutch. Comes at 19:00 (not 18), brings wine, no cake. Same casual style, lowercase start kept.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "first": {
+   "note": "Lotte vraagt of je komt en wat je meebrengt.",
+   "draft": "ja leuk, ik ben er om 18u! ik breng een taart mee"
+  },
+  "change": "geen taart, wijn. en iets later, 19u"
+ }
+]

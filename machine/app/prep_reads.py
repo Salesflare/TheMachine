@@ -23,7 +23,7 @@ import threading
 import time
 
 import ai_access
-import graph
+from machine.graph import core as graph
 import preparation_state
 import todo_areas
 import todo_org

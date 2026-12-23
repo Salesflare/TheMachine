@@ -266,7 +266,7 @@ class Discovery:
     def _hint(self, email):
         """colleague: the same work email domain as one of the owner's work accounts (not a free mail domain); else
         personal, and the owner says whether friend or family. Nothing is read from what anyone wrote."""
-        import graph
+        from machine.graph import core as graph
         from machine.fleet.core import account_emails
         own = self.own_domains() if hasattr(self, 'own_domains') else set()
         domains = ({e.rsplit('@', 1)[1] for e in account_emails(self.config)} | own) - set(graph.FREEMAIL)
