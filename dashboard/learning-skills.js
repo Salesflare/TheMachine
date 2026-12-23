@@ -93,7 +93,7 @@ function skillShare(id){const v=state.skills,s=v.skills.find(x=>x.id===id);if(!s
  $('#skill-share-to').innerHTML=opts.map(([val,label])=>`<option value="${esc(val)}">${esc(label)}</option>`).join('');$('#skill-share-note').value='';$('#skill-share-error').textContent='';$('#skill-share').hidden=false;$('#skill-share').scrollIntoView({block:'center',behavior:'smooth'})}
 // What a waiting skill is for, who made it and why (as on its row), the to-do it came from, and what an OK does: on top of
 // the reader and of an update's before and after
-const skillAbout=s=>html`<p translate="no">${s.description}</p><p>${raw(skillMeta(s))}</p>${s.todo?html`<p><a href="#card=${s.todo.id}">${t('From your to-do “{}”',s.todo.title)}</a></p>`:''}<p>${s.update?'Only this skill changes, never what your Machine may do.':'Once it’s on, your Machine follows it whenever it fits. It never changes what your Machine may do.'}</p>`;
+const skillAbout=s=>html`<p translate="no">${s.description}</p><p>${raw(skillMeta(s))}</p>${s.todo?html`<p><a href="#card=${s.todo.id}">${t('From your to-do “{}”',s.todo.title)}</a></p>`:''}<p>${s.update?'Only this skill changes.':'Once on, your Machine follows it when it fits. What it may do doesn’t change.'}</p>`;
 // The owner's OK or no, from its row or its window; its line on top of the page goes in skillAct, its to-do follows
 async function skillDecide(id,choice,more){await skillAct('skill_decide',{id,choice,...more});for(const d of ['#skill-look','#skill-update'])$(d).close();
  notice({install:'Installed. Your Machine uses it from now on.',approve:'Approved. Your Machine uses it from now on.',decline:'Declined.',dismiss:'Dismissed.'}[choice]);refresh()}

@@ -72,7 +72,7 @@ try{
  const about=async d=>(await d.locator('.skill-about p').allInnerTexts());
  await open.click();await reader.waitFor();
  assert.equal(await reader.locator('h2').textContent(),'Answer pricing questions from the price list and earlier answers in sent mail');
- assert.deepEqual(await about(reader),['When a customer asks what something costs',`Shared by ${LONG} · version 2 · “Saves time”`,'Once it’s on, your Machine follows it whenever it fits. It never changes what your Machine may do.']);
+ assert.deepEqual(await about(reader),['When a customer asks what something costs',`Shared by ${LONG} · version 2 · “Saves time”`,'Once on, your Machine follows it when it fits. What it may do doesn’t change.']);
  assert.deepEqual(await reader.locator('#skill-look-actions button').allTextContents(),['Install','Decline']);
  await reader.getByRole('button',{name:/^(Close|Back)$/}).click();await reader.waitFor({state:'detached'});await onTodos();assert.equal(await line.count(),1);
  // One skill of each kind: what the line says, what its button opens, and gone at once after the decision
@@ -95,7 +95,7 @@ try{
  // Several: how many, the first one opens, and after its decision the next is there. A decision that fails says why in the window.
  await waits(WROTE,REWROTE);await said.filter({hasText:'2 skills wait for your OK. First: “Prepare the monthly partner report”'}).waitFor();
  await open.click();await reader.waitFor();
- assert.deepEqual(await about(reader),['When the month ends and a partner report is due.','Proposed by your Machine: came up 3 times','From your to-do “Send the partner report for November”','Once it’s on, your Machine follows it whenever it fits. It never changes what your Machine may do.']);
+ assert.deepEqual(await about(reader),['When the month ends and a partner report is due.','Proposed by your Machine: came up 3 times','From your to-do “Send the partner report for November”','Once on, your Machine follows it when it fits. What it may do doesn’t change.']);
  assert.equal(await reader.locator('.skill-about a').getAttribute('href'),'#card='+TODO);
  refuse=true;await reader.locator('[data-skill-decide="approve"]').click();await reader.locator('#skill-look-error',{hasText:'At most 100 skills'}).waitFor();refuse=false;
  await reader.locator('[data-skill-decide="dismiss"]').click();await reader.waitFor({state:'detached'});assert.equal(await said.textContent(),'Your Machine has an update for “Listing swaps”');
@@ -117,7 +117,7 @@ try{
  // Read: their words shown as text, with who sent it; Install from the dialog.
  await row.locator('[data-skill-read]').click();
  await reader.waitFor();
- assert.match(await page.locator('#skill-look-from').textContent(),/It never changes what your Machine may do/);
+ assert.match(await page.locator('#skill-look-from').textContent(),/What it may do doesn’t change/);
  assert.match(await page.locator('#skill-look-body').textContent(),/<b>email<\/b>/);  // shown, not rendered
  assert.equal(await page.locator('#skill-look-body b').count(),0);
  assert.ok(await fits(page));
