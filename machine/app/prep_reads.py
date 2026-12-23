@@ -326,7 +326,7 @@ def browsing_block(app, job):
         area = todo_areas.current(row['account_ids'], accounts, row['area'])
         if not area or todo_areas.area_of_account(account) != area or browsing_shared(db, str(sid)):
             return ''
-        people, _ = graph.card_people(db, source_ids(db, dict(row))[:SOURCES])
+        people, _ = graph.card_people(db, source_ids(db, dict(row))[:SOURCES], card=dict(row))
         org = todo_org.card_org_view(db, row['org']) or {}
     names = [p.get('name') for p in people] + [(p.get('org') or {}).get('name') for p in people]
     query = ' '.join(dict.fromkeys(clamp(x, 160) for x in [row['title'], org.get('name'), *names] if x))

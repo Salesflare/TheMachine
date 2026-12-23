@@ -10,8 +10,8 @@ megabytes and seconds a round on a big mailbox) to find that little or nothing h
   person's and link's strength). The digest also holds what the round hands the collect (accounts, keys, grants, what
   went before), the threads still in the hold, the Slack conversations shared with another company (from checkpoints)
   and the hour (what only time changes, such as this week's counts).
-- Only the records' scores moved (a person's strength fades with time, so some move on every graph build): the records
-  of the last round that read, with the new scores, are what reading again would give (rescored). Kept in memory only.
+- Only strength moved in the owner's own Graph (it fades with time, so some moves on every graph build): the records of
+  the last round that read are what reading again would give, as nothing in them comes from it. Kept in memory only.
 - Anything else, the daily snapshot, a round that could not send everything, a restart: it reads everything, as before.
 - And it runs every half hour (PUBLISH_EVERY), not every round: sooner only when the round is forced or the owner's
   choices or a take-back ask for it (publish, choices).
@@ -31,7 +31,7 @@ PUBLISH_EVERY = 1800  # seconds: the read-and-publish part of a round (publish),
 REMOVAL_EVERY = 900  # seconds: at most one snapshot for deletions at the source this often (removed_at_source)
 READ_AS = {'events': ('events_shared',), 'graph_nodes': ('graph_shared', 'graph_scores'), 'graph_links': ('links_shared',)}
 NOT_COUNTED = frozenset({'sqlite_master', 'sqlite_schema', 'sqlite_temp_master', 'data_stamps', 'json_each', 'json_tree', 'checkpoints'})
-SCORES = 'graph_scores'  # only the records' scores moved: rescored, not read again
+SCORES = 'graph_scores'  # only strength moved: the last records stand
 
 
 def counted(read):
@@ -51,7 +51,7 @@ class _Slack:
 def inputs(db, counters, parts):
     """Digests of all a collect works from: the counters of the tables it read, what the round hands it (parts), the
     threads still in the hold, the Slack conversations shared with another company, and the hour. (all of it, all but
-    the records' scores), or (None, None) when one of the tables has no counter here (then it reads every round)."""
+    strength), or (None, None) when one of the tables has no counter here (then it reads every round)."""
     from machine.shared_graph import core as sg
     at = stamps.stamp(db, counters) if counters else None
     if at is None:
@@ -63,24 +63,6 @@ def inputs(db, counters, parts):
     n = dict(zip(sorted(set(counters)), at[1]))
     digest = lambda names: hashlib.sha256(sg.canon([[[c, n[c]] for c in names], rest])).hexdigest()
     return digest(sorted(n)), digest([c for c in sorted(n) if c != SCORES])
-
-
-def rescored(db, found, top, secret):
-    """found (a collect's) with each record's score as the graph has it now, when nothing else it read changed: the same
-    as collecting again. None when who the records are could have changed: the people with the most strength
-    (MAX_RECORDS) are not the same ones (top: those that collect looked at), or a record's node is gone. secret: what
-    record ids are keyed with (a record's id is its node's, keyed)."""
-    from machine.shared_graph import core as sg
-    now = [r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT ?", (sg.MAX_RECORDS,))]
-    if sorted(now) != sorted(top):
-        return None
-    score = {sg.keyed(secret, 'record|' + r[0]): round(r[1], 3) for r in db.execute("SELECT id,strength FROM graph_nodes WHERE kind IN ('person','org','project')")}
-    out = []
-    for records, *rest in found:
-        if any(rid not in score for rid in records):
-            return None
-        out.append(({rid: {**record, 'score': score[rid]} for rid, record in records.items()}, *rest))
-    return out
 
 
 def watch_reads(db, counters):
@@ -114,9 +96,7 @@ def collect(box, fleet, request, round_, state, due):
     last = box.__dict__.setdefault('_graph_last', {}).pop(fleet, None)
     found = None
     if now and last and last['steady'] == steady and not due:
-        with box.connect() as db:
-            found = rescored(db, last['found'], last['top'], request['secret'])
-        top = last['top']
+        found = [(dict(r), *rest) for r, *rest in last['found']]
     if found is None:
         # The reads themselves in a process of their own (machine/shared_graph/apart.py): page requests don't wait on them
         try:
@@ -127,15 +107,14 @@ def collect(box, fleet, request, round_, state, due):
         if found is None:  # where a child can't run: here, as before, and then read every round (apart.reading)
             with box.connect() as db:
                 return apart.collect(db, request), None
-        found, read, looked = found
-        top = looked.get('top') or []
+        found, read = found
         if set(counted(read)) - set(reads):  # a table it hadn't read before: counted from now on, this round's not kept
             with box.connect() as db:
                 watch_reads(db, counted(read))
             box.set_meta('graph_reads:' + fleet, sorted(set(reads) | set(counted(read))))
             now = None
     # as read, before graph_publish adds the team learnings to the records
-    return found, ({'inputs': now, 'steady': steady, 'found': [(dict(r), *rest) for r, *rest in found], 'top': top} if now else None)
+    return found, ({'inputs': now, 'steady': steady, 'found': [(dict(r), *rest) for r, *rest in found]} if now else None)
 
 
 def choices(box, db, fleet):
@@ -235,4 +214,4 @@ def kept(box, fleet, state, keep, records, chains):
         if any(logos._h(r) in logos._OUT and (sent or {}).get(rid) != logos._h(r) for rid, r in recs.items()):
             return
     box.set_meta('graph_out:' + fleet, {**state, 'inputs': keep['inputs']})
-    box.__dict__.setdefault('_graph_last', {})[fleet] = {k: keep[k] for k in ('steady', 'found', 'top')}
+    box.__dict__.setdefault('_graph_last', {})[fleet] = {k: keep[k] for k in ('steady', 'found')}

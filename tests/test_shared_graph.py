@@ -402,6 +402,26 @@ class SharedGraph(unittest.TestCase):
         with self.own.connect() as db:
             self.assertEqual(self.own.rule(db, FLEET, 'adm2', 'brief')[0], 'never')
 
+    def test_brief_facts_and_answers_stop_once_an_admin_agreed_this_member_stops_sharing(self):
+        self.personal_and_client()
+        self.rounds()
+        self.own.graph_optout(FLEET, True)
+        self.rounds()
+        self.assertTrue(self.brief(self.own)['touched'])  # asked: on until an admin agrees, as the shared Graph
+        self.ok(self.adm, 'optout', 'Olive')
+        self.own.directory(refresh=True)  # the very next answer, before a round of its own
+        facts = self.brief(self.own)
+        self.assertEqual((facts['touched'], facts['unanswered'], facts['replied'], facts['meetings'], facts['quiet']), ([], [], [], [], []))
+        self.assertEqual(self.teammate_asks(self.own, 'client.example', 'q-off'), ('waiting', None))  # its owner is asked, nothing by itself
+        self.own.graph_optout(FLEET, False)
+        self.assertTrue(self.brief(self.own)['touched'])
+
+    def test_brief_facts_wait_for_the_hour_a_new_client_thread_is_held(self):
+        self.personal_and_client()
+        with patch.object(sg, 'HOLD', 3600):
+            self.assertEqual(self.brief(self.own)['touched'], [])
+        self.assertEqual([x['domain'] for x in self.brief(self.own)['touched']], ['client.example'])
+
     def test_sharing_is_off_until_an_admin_turns_it_on_and_brief_facts_hold_nothing_meanwhile(self):
         self.personal_and_client()
         facts = self.brief(self.own)

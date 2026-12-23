@@ -85,7 +85,7 @@ def machine(world, folder, lang):
     store.accounts = world['accounts']
     app = object.__new__(main.App)
     app.mailbox_find = app.mailbox_lookup = lambda ids, query, limit=5, stop=None: ([], {})  # no mailbox behind it: nothing older
-    app.store, app.config = store, {'accounts': world['accounts'], 'owner_emails': world['owner_emails'], 'language': lang, 'timezone': 'UTC'}
+    app.store, app.config = store, {'accounts': world['accounts'], 'owner_emails': world['owner_emails'], 'owner_name': world['owner'], 'language': lang, 'timezone': 'UTC'}
     if not (Path(folder) / f'{lang}.ready').exists():
         for n, row in enumerate(world['messages']):
             clock.pin(NOW - dt.timedelta(days=world['read'].get(row[0], 0)))  # when it was last read
@@ -141,7 +141,7 @@ def one(case, world, folder, args):
         graded = {'right': False, 'plain': False, 'why': 'not graded'}
     if 'who' in case:  # someone who can't be known: asking is right
         graded['right'] = graded.get('verdict') == 'right' or graded.get('verdict') == 'asks' and case['who'] in ('', 'several')
-    return {'id': case['id'], 'who': case.get('who'), 'ordinary': bool(case.get('ordinary')), 'lang': case['lang'], 'q': case['q'], 'answer': answer, 'outside': outside, 'missing': missing, 'narrowed': narrowed, **graded,
+    return {'id': case['id'], 'who': case.get('who'), 'ordinary': bool(case.get('ordinary')), 'lang': case['lang'], 'q': case['q'], 'answer': answer, 'may': found.get('who'), 'outside': outside, 'missing': missing, 'narrowed': narrowed, **graded,
             'pass': bool(graded.get('right') and graded.get('plain') and not (outside or missing or narrowed)), 'used': used, 'plan': replies[0] if replies else '', 'turns': turns, 'seconds': round(took, 1), 'prompts': prompts}
 
 
