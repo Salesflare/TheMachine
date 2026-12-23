@@ -191,7 +191,7 @@ try{
 
   // A to-do that comes in is a note at the next pause
   await page.evaluate(()=>{talk.known.delete(talkNeeds()[0].id);talkNew(talk)});
-  await page.waitForFunction(()=>window.__dc.sent.some(x=>x.type==='session.commentary.append'&&/^New: /.test(x.content)),null,{timeout:20000});await page.waitForTimeout(1000);
+  await page.waitForFunction(()=>window.__dc.sent.some(x=>x.type==='session.commentary.append'&&/^New: /.test(x.content)),null,{timeout:20000});
 
   // Goodbye: no turn of the backend after it, and the session is closed so nothing goes on being paid for
   const creates=(await sent('response.create')).length;await speak('user','Bye!',clock+800);await work('end_talk');await speak('assistant','Bye, talk soon.',clock+200);

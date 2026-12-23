@@ -28,7 +28,7 @@ article h3{font-weight:650}
 .chip::before{content:"";border-radius:50%;background:var(--c)}
 /* Still at work (chip.busy, busyDot): a small olive dot that pulses gently beside the word; still with reduced motion */
 .busy-dot{display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;vertical-align:.08em}
-.busy-dot,.chip.busy::before{background:var(--c-accent);animation:busy 1.6s ease-in-out infinite}@keyframes busy{50%{opacity:.3}}
+.busy-dot,.chip.busy::before{background:var(--c-accent);animation:busy 1.6s steps(8) var(--endless)}@keyframes busy{50%{opacity:.3}}
 @media(prefers-reduced-motion:reduce){.busy-dot,.chip.busy::before{animation:none}}
 .t-amber{--tone:var(--amber);--c:var(--amber)}.t-mint{--tone:var(--mint);--c:var(--mint)}.t-lavender{--tone:var(--lavender);--c:var(--lavender)}.t-orange{--tone:var(--orange);--c:var(--orange)}.t-muted{--tone:#5d6068;--c:var(--muted)}
 textarea{display:block;width:100%;min-height:44px;height:44px;margin-top:14px;background:var(--sunken);resize:vertical}
@@ -44,7 +44,7 @@ textarea:focus,textarea.filled{height:84px;border-color:var(--border-strong)}
 .fl-bar i{display:block;height:100%;background:var(--mint);border-radius:6px;transition:width .4s ease}
 .fl-count,:is(.first-look,.all-clear) small{font-size:var(--head-meta)}
 /* While a batch is being read: a light sweeps the track and the bar shows from its first second, so the line reads as at work before its number moves */
-.fl-bar.fl-on{background:linear-gradient(90deg,var(--tile) 40%,color-mix(in srgb,var(--mint) 45%,var(--tile)) 50%,var(--tile) 60%) 0 0/300% 100%;animation:fl-sweep 1.8s linear infinite}
+.fl-bar.fl-on{background:linear-gradient(90deg,var(--tile) 40%,color-mix(in srgb,var(--mint) 45%,var(--tile)) 50%,var(--tile) 60%) 0 0/300% 100%;animation:fl-sweep 1.8s linear var(--endless)}
 .fl-bar.fl-on i{min-width:6px}
 @keyframes fl-sweep{from{background-position:100% 0}to{background-position:0 0}}
 .fl-names{font-size:var(--head-meta);color:var(--cream);text-wrap:balance;animation:fl-in .4s ease}
