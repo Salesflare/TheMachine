@@ -1389,6 +1389,22 @@ answered, with its reason, when it finishes with only the messages it was asked 
   calibrated on (Claude Code's `haiku` held back different items), or a connected AI's facts (one id for all of them):
   only the same words stay out. Calibrated on made-up pairs (`evals/regeneration/same_item_pairs.py`).
 
+### A result that says something was made
+
+A run can end its work with "The packing list is ready" while there is no list. Such a save goes back to the run, once,
+to make it, write it out or say it couldn't (`machine/app/words_only.py`). Two steps, so a right answer in words is never held up:
+
+1. **Facts:** the save ends the work (`done`, or `needs_you` without a question) in words alone, with no step or link, and no
+   run of this to-do did anything but read and save. Everything else is saved with no question.
+2. **One question:** the sign-in's small model says yes or no to one short question (`machine/prompts/words_only.py`): does the
+   text speak of work it doesn't hold? Three ideas, a sum or a plan written out in the text is a no.
+
+At most one question and one send-back per run, kept with the run (`preparation_runs.words_asked`), so a restart asks
+nothing again. No small model, one the prompt isn't measured on (Claude Code's `haiku`), no answer within 3 seconds or an
+unclear one: the result is saved as it is. The log line `words only check` has counts only. Measured on made-up results in four
+languages (`evals/regeneration/words_only_calibrate.py`): no right one sent back. It misses results that name a file and
+sum up what is in it.
+
 ## What a prompt reads
 
 When a preparation makes a choice that isn't obvious from the request, the same `prepare` call can optionally give

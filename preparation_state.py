@@ -128,6 +128,8 @@ def initialize(db):
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_seq INTEGER')
     if 'held_note' not in run_columns:  # what a handed-back save's next run is told to read (sealed: names, ids)
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_note TEXT')
+    if 'words_asked' not in run_columns:  # when its result in words alone was asked about, once (machine/app/words_only.py)
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN words_asked TEXT')
     db.execute('UPDATE preparations SET session_job_id=job_id WHERE session_job_id IS NULL')
     # Preserve pre-upgrade runtime custody. Closed historical rows aren't proof of a live run.
     for job in db.execute('''SELECT * FROM preparations p WHERE status IN ('starting','running')
