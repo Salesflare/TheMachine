@@ -1277,7 +1277,7 @@ def make_handler(app):
                 return
             try:
                 with self.local.screen(self.headers, self.connection) if self.here() else contextlib.nullcontext():
-                    browser_viewer.bridge(self.rfile, self.connection, app.config['browser_vnc'], self.headers)
+                    browser_viewer.bridge(self.rfile, self.connection, app.config['browser_vnc'], self.headers, browser_person.TURNS.view())
             except (OSError, ValueError) as error:
                 print(f'browser view: {type(error).__name__}', file=sys.stderr, flush=True)
                 try:

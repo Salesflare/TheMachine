@@ -848,6 +848,7 @@ When the assistant's browser runs on a desktop you are not sitting at, the dashb
 
 - On Hyprland the view opens on the browser's own window (and focuses it there), fitted to a phone's width. Pinch to zoom, drag with one or two fingers to move around, tap to click, with buttons for the whole screen, zoom and the on-screen keyboard (for a password or a code).
 - Elsewhere it opens on the whole screen.
+- While you click or type there, a to-do that works in the browser waits: until 10 seconds after your last click or key, or until you close the view. Then it reads the page again before it goes on. After a to-do worked in the browser, click where you want to type first: keys typed before that go nowhere, and the view says so.
 
 **Security:** only the dashboard's owner gets that page, and the dashboard only connects its websocket for a page on the dashboard's own address, so another site can't use your tailnet identity to reach the screen. The VNC server needs no password of its own as long as only you can open its socket; never put it on a public or tailnet address without one.
 

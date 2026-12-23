@@ -453,6 +453,9 @@ def person_relay(listen, vnc, switch=SWITCH_URL):
     before = os.umask(0o177)
     try:
         server.bind(str(listen))
+    except OSError:
+        server.close()
+        raise
     finally:
         os.umask(before)
     server.listen(16)
@@ -494,20 +497,25 @@ def person_relay(listen, vnc, switch=SWITCH_URL):
 
 
 def view(listen, vnc, command, switch=SWITCH_URL):
-    """The viewer's service: the relay, and websockify (`command`) in front of it until it ends."""
-    server = person_relay(listen, vnc, switch)
+    """The viewer's service: the relay, and websockify (`command`) in front of it until it ends. No relay: straight to the screen."""
+    try:
+        server = person_relay(listen, vnc, switch)
+    except OSError as error:
+        print(f'browser view: no relay ({type(error).__name__}), straight to the screen', file=sys.stderr, flush=True)
+        server, command = None, [str(vnc) if part == str(listen) else part for part in command]
     child = subprocess.Popen(command)
     signal.signal(signal.SIGTERM, lambda *_: child.terminate())
     try:
         return child.wait()
     finally:
-        server.close()
-        Path(listen).unlink(missing_ok=True)
+        if server:
+            server.close()
+            Path(listen).unlink(missing_ok=True)
 
 
-def bridge(rfile, connection, target, headers):
+def bridge(rfile, connection, target, headers, asks):
     """A noVNC websocket (already accepted by the caller's checks) to the VNC server at `target`: binary frames
-    both ways until either side ends."""
+    both ways until either side ends. The person's clicks and keys ask first (PersonsInput's `asks`)."""
     family, address = vnc_target(target)
     upstream = socket.socket(family, socket.SOCK_STREAM)
     upstream.settimeout(10)
@@ -518,7 +526,7 @@ def bridge(rfile, connection, target, headers):
     connection.sendall(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                         f"Sec-WebSocket-Accept: {ws_accept(headers['Sec-WebSocket-Key'])}\r\n"
                         + ('Sec-WebSocket-Protocol: binary\r\n' if 'binary' in offered else '') + '\r\n').encode())
-    lock = threading.Lock()
+    lock, reads = threading.Lock(), PersonsInput(asks)
 
     def send(data, opcode=2):
         with lock:
@@ -550,11 +558,12 @@ def bridge(rfile, connection, target, headers):
                 break
             if opcode == 9:
                 send(data, 10)
-            elif opcode in (0, 1, 2):
-                upstream.sendall(data)
+            elif opcode in (0, 1, 2) and (goes := reads.feed(data)):
+                upstream.sendall(goes)
     except (OSError, ValueError, struct.error):
         pass
     finally:
+        asks('gone')
         try:
             upstream.shutdown(socket.SHUT_RDWR)
         except OSError:
@@ -567,6 +576,8 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ['web'] and len(argv) in (2, 3):
         build_web(*argv[1:])
+        return 0
+    if argv == ['view']:  # the viewer's unit asks whether the relay is here and starts; anything but 0 and it shows the screen without it
         return 0
     if argv[:1] == ['view'] and len(argv) > 3:
         return view(*argv[1:3], argv[3:])
