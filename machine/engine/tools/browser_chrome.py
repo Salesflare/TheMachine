@@ -670,4 +670,16 @@ class Chrome:
         """The part of the page in view as a JPEG, or the part around one element."""
         if ref is not None:
             self.scroll_to(tab, ref)
-        return base64.b64decode(self.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 60, 'optimizeForSpeed': True}, tab.session, timeout=20)['data'])
+        for most in (2, 4, 14):
+            try:
+                return base64.b64decode(self.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 60, 'optimizeForSpeed': True}, tab.session, timeout=most)['data'])
+            except (DialogOpen, Gone):
+                raise
+            except Trouble:  # a tab behind another isn't always drawn again by itself, and the picture waits for that
+                if self.stopped() or most == 14:
+                    raise
+                self.draw(tab)
+
+    def draw(self, tab):
+        """Has the page drawn again, without anything on it changed."""
+        self.send('Runtime.evaluate', {'expression': 'requestAnimationFrame(() => {})'}, tab.session, asks=True)
