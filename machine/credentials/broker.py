@@ -423,8 +423,9 @@ class Broker:
 
         def caught_up(doc):
             entry, generation = doc['credentials'].get(name), record.get('generation', 0)
-            if entry and generation >= (entry.get('handed_on') or 0):  # else a newer pair went there meanwhile
-                if entry.get('refresh_token') == record['refresh_token']:  # still the newest: a later refresh's mark stays
+            newest = (entry or {}).get('generation', 0)
+            if entry and (entry.get('handed_on') or 0) <= generation <= newest:  # else a newer pair went there, or this is from before a move
+                if generation == newest:  # a later refresh's mark stays
                     entry['openclaw_behind'] = None
                     entry.pop('waiting_since', None)
                 entry['handed_on'] = generation
