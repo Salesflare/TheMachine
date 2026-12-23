@@ -1287,6 +1287,9 @@ class ReviewApp:
 
     def looks_handled_action(self, name, args, owner_dashboard=False):
         ids = args.get('event_ids') or []
+        if self.store.only_trouble(ids):  # "handled: the final retry failed", said a review of the to-do that watched the payment
+            raise ValueError(f'Not handled: a failed payment or a new dispute settles nothing. Call suggest with card_id {args["suggestion_id"]}, '
+                             'these event_ids, and a title and body with what happened and what to do now, or leave the to-do as it is')
         with self.store.connect() as db:
             private = coding_chats.private_evidence(db, ids)
         if private:

@@ -74,6 +74,18 @@ class ToolServers(unittest.TestCase):
                 name = 'tidepool' if 'tide' in tool else 'depot-2'
                 self.assertEqual(name not in self.start()['servers_off'], kept)
 
+    def test_what_was_used_is_read_from_the_index_never_from_what_the_calls_carried(self):
+        with self.store.connect() as db:
+            asked = []
+            db.set_trace_callback(asked.append)
+            tool_server_use.used(db, list(SERVERS), '2026-01-01')
+            db.set_trace_callback(None)
+            plans = [r[3] for sql in asked if 'preparation_calls' in sql for r in db.execute('EXPLAIN QUERY PLAN ' + sql)]
+        self.assertTrue(plans)
+        for step in plans:
+            if ' c ' in step + ' ':
+                self.assertIn('COVERING INDEX', step)
+
     def test_too_little_history_leaves_nothing_out(self):
         for name, history in (('none', None), ('few runs', {'runs': 10}), ('only lately', {'first': 20})):
             with self.subTest(name):

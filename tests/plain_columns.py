@@ -52,7 +52,7 @@ follow_up_rules.settings follow_up_sends.batch follow_up_sends.grp forgotten_peo
 grant_history.grantor grant_history.setting grant_history.scope grant_history.change grant_history.was grant_history.now grant_history.basis
 discover_topics.area gbrain_pages.section graph_imports.counts graph_links.a graph_links.b graph_merges.a graph_merges.b graph_relations.a graph_relations.b
 graph_relations.relation graph_same.a graph_same.b history_backfill.oldest read_gaps.after read_gaps.before learned_drafts.claim
-learning_signals.ref learning_claims.ref learning_change_signals.ref learning_change_signals.basis learning_outdated.reason learning_outdated.effect load_speed.metric load_speed.bins mail_cleanup_items.how mail_hidden.why meet_links.pick_card meet_log.what
+learning_signals.ref learning_claims.ref learning_change_signals.ref learning_change_signals.basis learning_outdated.reason learning_outdated.effect load_speed.metric load_speed.bins speed_days.what speed_days.bins mail_cleanup_items.how mail_hidden.why meet_links.pick_card meet_log.what
 meet_log.outcome meet_pins.fingerprint meet_seen.msg meet_sessions.keys meet_sessions.start meet_sessions.slot
 meet_sessions.video meet_sessions.rejected meet_sessions.note meet_sessions.deadline meeting_preps.verdict
 memory_use.purpose memory_use.how merge_effects.operation milestones.name missed_audit_items.channel missed_audit_items.area

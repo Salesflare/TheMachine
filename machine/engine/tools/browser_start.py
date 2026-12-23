@@ -20,6 +20,7 @@ from pathlib import Path
 import portable
 from browser_login import browser_cdp
 from machine import openclaw_cli
+from machine.credentials import openclaw_side
 from machine.browser_control import private_host
 
 LAYER = 3
@@ -38,30 +39,30 @@ class Unsure(Exception):
 
 class Place:
     """base: its DevTools address. folder: its profile, or None where something else owns the browser (a hosted Machine's
-    service, the switch to the owner's Chrome)."""
+    service, the switch to the owner's Chrome). scripts: whether a run may run its own in a page. attached: the owner starts it."""
 
-    def __init__(self, base, folder=None, chrome=None, headless=False, policy=None):
-        self.base, self.folder, self.chrome, self.headless, self.policy = base, folder, chrome, headless, policy
+    def __init__(self, base, folder=None, chrome=None, headless=False, policy=None, scripts=True, attached=False):
+        self.base, self.folder, self.chrome, self.headless, self.policy, self.scripts, self.attached = base, folder, chrome, headless, policy, scripts, attached
 
 
 def place(config):
     """Where the assistant's browser is, by OpenClaw's config."""
     state = Path(os.environ.get('OPENCLAW_STATE_DIR', '').strip() or Path.home() / '.openclaw').expanduser()
     try:
-        said = json.loads(Path((config or {}).get('openclaw_config') or state / 'openclaw.json').expanduser().read_text(encoding='utf-8'))
+        said = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         said = {}
     browser = said.get('browser') if isinstance(said.get('browser'), dict) else {}
     profile = (browser.get('profiles') or {}).get(PROFILE) or {}
-    policy = browser.get('ssrfPolicy')
+    policy, scripts = browser.get('ssrfPolicy'), browser.get('evaluateEnabled') is not False
     outside = profile.get('cdpUrl') or browser.get('cdpUrl')
     if outside:
         if urllib.parse.urlsplit(str(outside)).hostname not in LOOPBACK:
             raise Unsure('The browser in OpenClaw’s settings is on another computer.')
-        return Place(str(outside).rstrip('/'), policy=policy)
+        return Place(str(outside).rstrip('/'), policy=policy, scripts=scripts)
     port = profile.get('cdpPort') or int((said.get('gateway') or {}).get('port') or 18789) + FIRST_PORT
     return Place(f'http://127.0.0.1:{port}', state / 'browser' / PROFILE / 'user-data', profile.get('executablePath') or browser.get('executablePath'),
-                 bool(profile.get('headless', browser.get('headless', False))), policy)
+                 bool(profile.get('headless', browser.get('headless', False))), policy, scripts, bool(profile.get('attachOnly', browser.get('attachOnly', False))))
 
 
 def answers(base, timeout=2):
@@ -140,9 +141,23 @@ def stop(where):
         session.call('Browser.close')
 
 
-def refused(where, url):
-    """Why this address isn't opened, or None. As OpenClaw's own check: web pages only, nothing on the owner's network; this
-    computer itself only in the browser on it, unless its settings name a policy."""
+POLICY = ('allowedHostnames', 'blockedHostnames', 'dangerouslyAllowPrivateNetwork')
+
+
+def unfollowed(policy):
+    """The settings for addresses (browser.ssrfPolicy) we don't follow: an older name (hostnameAllowlist), a range of its own, or the
+    stricter check that `dangerouslyAllowPrivateNetwork: false` asks for."""
+    if policy is None:
+        return []
+    if not isinstance(policy, dict):
+        return ['ssrfPolicy']
+    return sorted(k for k, v in policy.items() if v is not None and (k not in POLICY or k == POLICY[2] and v is not True or k != POLICY[2] and not isinstance(v, list)))
+
+
+def refused(where, url, commands=False):
+    """Why this address isn't opened, or None. As OpenClaw's own check: web pages only, nothing on the owner's network. This
+    computer itself only for a run that may start any command here (`commands`), in the assistant's own browser while it runs, and
+    not when the settings name a policy (docs/tools/browser/security.md there)."""
     if url == 'about:blank':
         return None
     try:
@@ -152,14 +167,25 @@ def refused(where, url):
         host = None
     if not host or parts.scheme not in ('http', 'https'):
         return 'Only web pages open here (http or https).'
-    policy = where.policy if isinstance(where.policy, dict) else {}
-    if policy.get('dangerouslyAllowPrivateNetwork') is True or host in (policy.get('allowedHostnames') or ()):
+    if unfollowed(where.policy):
+        return 'The owner’s settings limit which addresses open in a way this browser doesn’t follow.'
+    policy = where.policy or {}
+    if among(host, policy.get('blockedHostnames')):
+        return 'That address is blocked in the owner’s settings.'
+    if policy.get('dangerouslyAllowPrivateNetwork') is True or among(host, policy.get('allowedHostnames')):
         return None
-    if host in LOOPBACK and where.folder is not None and where.policy is None:
+    if host in LOOPBACK and commands and where.policy is None and where.folder is not None and not where.attached and held(where.folder):
         return None
     if private_host(host) or inside(host):
         return 'That address is on the private network, which the browser does not open.'
     return None
+
+
+def among(host, names):
+    """Whether a list of OpenClaw's names this host: '*.example.com' is every name under it, not example.com itself."""
+    names = [str(n).lower().rstrip('.') for n in names or ()]
+    host = host.lower().rstrip('.')
+    return host in names or any(n.startswith('*.') and host.endswith(n[1:]) for n in names)
 
 
 def inside(host):

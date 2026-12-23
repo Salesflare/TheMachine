@@ -40,6 +40,9 @@ const AI_SEND={id:'connected-ai-send',title:catalogText(en,'Send a draft from yo
 const MESSAGE_SEARCH={id:'connected-ai-message-search',title:catalogText(en,'Find messages in connected AIs'),
  text:catalogText(en,'Ask your connected AI to search messages by account, sender, recipient or date. Exact matches come first.'),
  action:{label:catalogText(en,'Open Apps'),run:'go-settings-apps'},art:'mail'};
+const ASK_ROLE={id:'ask-by-role',title:catalogText(en,'Ask about “my accountant”'),
+ text:catalogText(en,'Ask Search “what did my accountant ask for?”. It knows who that is from What they are to you on their page, in any language.'),
+ action:{label:catalogText(en,'Open Search'),run:'search'},art:'askrole'};
 const REACT={id:'linkedin-send-reactions',title:catalogText(en,'React to LinkedIn messages'),
  text:catalogText(en,'Hover over a LinkedIn message or press and hold it to send an emoji reaction right from The Machine.'),art:'rxpick'};
 const LINKEDIN={id:'linkedin-sequences',title:catalogText(en,'Set up LinkedIn follow-ups'),
@@ -89,7 +92,7 @@ const swipe=(page,dx)=>page.evaluate(dx=>{const d=document.querySelector('#whats
 const tab=page=>page.evaluate(()=>[...document.querySelectorAll('main>section')].find(s=>!s.hidden)?.id);
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
- for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark'])for(const entries of [[GOALS,SETUP,REACT,LINKEDIN,MODEL_PICKER],[MESSAGE_SEARCH,AI_SEND,AIWORK]]){  // the dialog shows five at most
+ for(const [width,height] of [[1440,900],[1440,700],[390,844]])for(const colorScheme of ['light','dark'])for(const entries of [[GOALS,SETUP,REACT,LINKEDIN,MODEL_PICKER],[MESSAGE_SEARCH,AI_SEND,AIWORK,ASK_ROLE]]){  // the dialog shows five at most
   news={entries};const {context,page}=await open(width,'',colorScheme,height);
   await dialog(page).waitFor();
   for(const entry of news.entries){

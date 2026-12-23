@@ -25,6 +25,7 @@ class SlackWait(test_own_loop.Base):
         store = main.Store(self.folder / 'events.sqlite')
         store.accounts = slack.Base.accounts
         store.config = {**given, 'accounts': store.accounts, 'prepare_ahead': False, 'database': str(self.folder / 'events.sqlite'), 'engine': self.program}
+        (self.folder / 'skills-catalog.json').write_text('{"skills": []}')  # OpenClaw's list: until it is there, a to-do goes to OpenClaw
         now = time.time()
         store.commit_page('work-slack', {'mode': 'incremental', 'phase': 'scan', 'index': 0, 'after': f'{now - 7 * slack.DAY:.6f}', 'next_discovery': now + slack.DAY, 'titles_named': True, 'channels': [
             {'id': GROUP, 'name': 'mpdm-team-1', 'type': 'group', 'threads': [], 'last_scan': f'{now - slack.DAY:.6f}', 'due': now + slack.DAY, 'next_full': now + slack.DAY}]}, [])

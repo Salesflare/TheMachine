@@ -54,14 +54,29 @@ def named_people(db, text, limit=2):
     """Graph people a to-do's or a promise's words name by first name ("inform Sam about covering chat"): for each
     capitalized word, the one person whose first name it is. A first name two people share names neither (Ana Ortiz or
     Ana Lee: the other one's messages would count as theirs). Plain lookups, no model."""
-    found = []
-    for word in dict.fromkeys(re.findall(r"\b[A-Z][a-zà-ÿ’'-]{1,}", str(text or ''))):
+    found, words = [], dict.fromkeys(re.findall(r"\b[A-Z][a-zà-ÿ’'-]{1,}", str(text or '')))
+    for word in first_names(db, words):
         person = only_person(db, word)
         if person and person not in found:
             found.append(person)
         if len(found) >= limit:
             break
     return found
+
+
+def first_names(db, words):
+    """Those of `words` some graph person's name begins with. Most capitalized words are no name, and for each one
+    only_person reads every person whole: here all names are read once, for all words together."""
+    firsts = {word: folded[0] for word in words if (folded := graph.name_words(word))}
+    looked, there = set(firsts.values()), set()
+    if looked:
+        for (name,) in db.execute("SELECT name FROM graph_nodes WHERE kind='person'"):
+            plain = str(name or '')
+            # the usual name, letters and spaces only: folding it changes its case and nothing else
+            if plain.isascii() and plain.replace(' ', '').isalpha() and not any(w in plain.lower() for w in looked):
+                continue
+            there.update(graph.name_words(name)[:1])
+    return [word for word, first in firsts.items() if first in there]
 
 
 def only_person(db, name):

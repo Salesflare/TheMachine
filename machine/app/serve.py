@@ -3,7 +3,9 @@ and runs until stopped; packed_page keeps the dashboard page compressed once per
 assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 from pathlib import Path
 import signal
+import sys
 import threading
+import time
 
 import abilities
 import agent_jobs
@@ -18,6 +20,7 @@ from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.model_usage import node_bin
 from machine.store import review_requeue
+from machine.store.views import DONE_FIRST
 from machine.faults import watch_faults
 from machine.web import loopback
 from machine.web.handler import make_handler
@@ -29,7 +32,13 @@ import work_removal
 # Compressed pages and scripts kept (packed_page): a page, its main script and each LAZY group's file, twice over (a
 # coding or two, a page or two), about 0.8 MB each time. Counted from LAZY: a fixed number fell one short when a group
 # was added, and since the least recently used goes first, a load then pushed out each file just before it was asked for.
+FIRST_LIST = 10  # seconds the workers wait at most for the first to-do list after a start (App.first_list)
 PACKED_KEEP = 2 * (len(dashboard_parts.LAZY) + 2)
+
+# How long a busy thread keeps Python's one lock while another waits for it. A request gives the lock back at each of its
+# hundreds of database reads and then waited out a whole turn of a busy background thread (Python's own: 5 ms), so a
+# to-do list of half a second took ten beside one. Shorter turns cost the background work nothing measurable.
+TURN_SECONDS = 0.001
 
 
 class ServeApp:
@@ -77,6 +86,7 @@ class ServeApp:
                     worker.join()
 
     def _serve(self, server, reply_workers):
+        sys.setswitchinterval(TURN_SECONDS)
         peak_work.start(self.config.get('database'))  # before the workers
         # the browser's way out through the owner's computer, while browser_exit is on (machine/browser_exit.py)
         if self.config.get('browser_exit'):
@@ -114,10 +124,44 @@ class ServeApp:
             shared_connectors.merge_covered(self.config['accounts'], self.store)
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again
             LOG.error('shared connector merge error=%s', type(error).__name__)
+        # The running service checks on its Machine turns through one long-running helper (run_status.py); an App
+        # made elsewhere (tests, tools) runs the program for each check, as before.
+        self.status_helper = True
+        self.prep_apart = True  # each start on its own thread, a press looked at right away (prep_starts.py)
+        self.ready_ahead = True  # what an opened to-do's Do it needs is read ahead (prep_context.py)
+        accounts, fleet = self.config['accounts'], getattr(self, 'fleet', None)  # one connected or paired from here on starts its own
+        if fleet:
+            self.fleet_stop = threading.Event()  # set by Unpair (fleet_drop) and when the service stops
+        # Pages are answered from here on: what works in the background starts beside that (start_workers)
+        failed = []
+
+        def start():
+            try:
+                self.start_workers(reply_workers, accounts, fleet)
+            except BaseException as error:  # noqa: BLE001 - raised below, as when a start failed before the first page
+                failed.append(error)
+                self.stop_all()
+        starting = threading.Thread(target=start, name='starting', daemon=True)
+        starting.start()
+        server.timeout = 1
+        LOG.info('service started; loopback only; accounts=%d', len(self.config['accounts']))
+        try:
+            while not self.stop.is_set():
+                server.handle_request()
+        finally:
+            self.stop_all()
+            starting.join()  # it starts no more by now, and serve() waits for the reply workers it started
+        if failed:
+            raise failed[0]
+
+    def start_workers(self, reply_workers, accounts, fleet):
+        """What works in the background, after the to-do list for the first page. On a thread of its own, so a page is
+        answered meanwhile: with many accounts the starts alone took 5 s, beside everything that had started already."""
         self.presses_resume()  # a press the last stop cut off (presses.py)
+        self.first_list()
         self.watch_first_look()
-        for account in self.config['accounts']:
-            if shared_connectors.covered_by(self.config['accounts'], account):
+        for account in accounts:
+            if shared_connectors.covered_by(accounts, account):
                 continue  # it rests while the owner's own connection reads that workspace (its card says so)
             # Brings in signals off (abilities.py): no sync; a Docs connection still checks what it may do, now and then
             threading.Thread(target=self.collector if abilities.signals_on(account) else self.ability_checker, args=(account,),
@@ -127,11 +171,6 @@ class ServeApp:
             threading.Thread(target=coding_chats.collect, args=(self,), name='coding-chats', daemon=True).start()
         threading.Thread(target=self.live_arrival_worker, name='live-arrival', daemon=True).start()  # chats within seconds
         threading.Thread(target=self.delivery_worker, daemon=True).start()
-        # The running service checks on its Machine turns through one long-running helper (run_status.py); an App
-        # made elsewhere (tests, tools) runs the program for each check, as before.
-        self.status_helper = True
-        self.prep_apart = True  # each start on its own thread, a press looked at right away (prep_starts.py)
-        self.ready_ahead = True  # what an opened to-do's Do it needs is read ahead (prep_context.py)
         threading.Thread(target=self.preparation_worker, daemon=True).start()
         threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
         threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
@@ -154,14 +193,14 @@ class ServeApp:
             LOG.error('failed saves requeue error=%s', type(error).__name__)
         threading.Thread(target=self.review_worker, daemon=True).start()
         threading.Thread(target=self.graph_worker, daemon=True).start()
-        if getattr(self, 'fleet', None):
-            self.fleet_stop = threading.Event()  # set by Unpair (fleet_drop) and when the service stops
-            threading.Thread(target=self.fleet.run, args=(self.fleet_stop,), daemon=True).start()
+        paired = fleet and getattr(self, 'fleet', None) is fleet  # else unpaired (and paired again) while this started
+        if paired:
+            threading.Thread(target=fleet.run, args=(self.fleet_stop,), daemon=True).start()
             self.ai_reach_start(self.fleet_stop)
         threading.Thread(target=self.ai_events_worker, name='ai-events', daemon=True).start()  # MCP Events (machine/ai/events.py)
         threading.Thread(target=self.bot_worker, name='bot', daemon=True).start()  # messages to the bot (machine/app/bot.py); idle while off
         threading.Thread(target=self.model_usage_worker, daemon=True).start()
-        if getattr(self, 'fleet', None):
+        if paired:
             threading.Thread(target=self.bug_queue_worker, name='bug-queue', daemon=True).start()
         threading.Thread(target=self.retention_worker, daemon=True).start()
         threading.Thread(target=self.grant_sweep_worker, name='grant-sweep', daemon=True).start()  # sign-ins no connection uses
@@ -185,10 +224,22 @@ class ServeApp:
         threading.Thread(target=self.routines_worker, name='routines', daemon=True).start()  # routines (machine/app/routines.py)
         if getattr(self, 'protection_waits', False):
             threading.Thread(target=self.protection_waiter, daemon=True).start()
-        server.timeout = 1
-        LOG.info('service started; loopback only; accounts=%d', len(self.config['accounts']))
-        while not self.stop.is_set():
-            server.handle_request()
+
+    def first_list(self):
+        """The to-do list for the first page, made before the workers start: right after a restart every open page asks for
+        it, and beside some fifty threads that all begin at once it took 10 to 30 s on a Machine with a lot of data,
+        where alone it takes one or two. The workers wait for it FIRST_LIST seconds at most."""
+        def make():
+            try:
+                self.status_kept(DONE_FIRST)
+            except Exception as error:  # noqa: BLE001 - the first page has it built then, as before
+                LOG.error('first to-do list error=%s', type(error).__name__)
+            finally:
+                made.set()
+        made, end = threading.Event(), time.monotonic() + FIRST_LIST
+        threading.Thread(target=make, name='first-list', daemon=True).start()
+        while not made.wait(0.2) and time.monotonic() < end and not self.stop.is_set():
+            pass
 
     def client_error_action(self, name, args, owner_dashboard=False):
         # the dashboard's own errors, as signatures for the error reports (error_feed.py)
