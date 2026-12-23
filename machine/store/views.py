@@ -1301,10 +1301,15 @@ class ViewsStore(ConversationStore):
         """DELIVERIES_SHOWN deliveries, the newest or those after a cursor, with their to-do's title; how many there are;
         and where the next ones start (None: these are the last). By time and row, not by count: one sent meanwhile
         moves none out of sight."""
-        at, _, row = str(cursor or '').rpartition('|')
-        after, args = (' WHERE (d.updated_at,d.rowid)<(?,?)', (at, int(row))) if cursor else ('', ())
-        rows = [dict(r) for r in db.execute('SELECT d.rowid row,d.suggestion_id,d.status,d.updated_at,d.error,d.needs_edit,s.title FROM deliveries d '
-                                            f'LEFT JOIN suggestions s ON s.id=d.suggestion_id{after} ORDER BY d.updated_at DESC,d.rowid DESC LIMIT ?', (*args, DELIVERIES_SHOWN + 1))]
+        if cursor:
+            at, _, row = str(cursor).rpartition('|')
+            found = db.execute('SELECT d.rowid row,d.suggestion_id,d.status,d.updated_at,d.error,d.needs_edit,s.title FROM deliveries d '
+                               'LEFT JOIN suggestions s ON s.id=d.suggestion_id WHERE (d.updated_at,d.rowid)<(?,?) '
+                               'ORDER BY d.updated_at DESC,d.rowid DESC LIMIT ?', (at, int(row), DELIVERIES_SHOWN + 1))
+        else:
+            found = db.execute('SELECT d.rowid row,d.suggestion_id,d.status,d.updated_at,d.error,d.needs_edit,s.title FROM deliveries d '
+                               'LEFT JOIN suggestions s ON s.id=d.suggestion_id ORDER BY d.updated_at DESC,d.rowid DESC LIMIT ?', (DELIVERIES_SHOWN + 1,))
+        rows = [dict(r) for r in found]
         more, rows = len(rows) > DELIVERIES_SHOWN, rows[:DELIVERIES_SHOWN]
         ends = [f"{r['updated_at']}|{r.pop('row')}" for r in rows]
         return {'deliveries': rows, 'deliveries_count': db.execute('SELECT count(*) FROM deliveries').fetchone()[0], 'deliveries_next': ends[-1] if more else None}
