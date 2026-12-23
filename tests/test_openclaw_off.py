@@ -114,6 +114,8 @@ class Needs(Here):
             self.sql('INSERT INTO preparation_runs VALUES(?,?)', to_do, 'job-' + to_do)
             self.sql('INSERT INTO runtime_runs VALUES(?,?)', 'job-' + to_do, error)
         self.one('1 open to-do needs something only OpenClaw has')
+        for now in (None, True, 'lean'):  # a lean Gateway runs no to-dos either, from whichever state it is asked
+            self.assertIn('1 open to-do needs', ' '.join(openclaw_switch.needs({**self.config, 'openclaw_off': now}, lean=True)))
         self.assertIn('In the last 30 days: 1.', ' '.join(openclaw_switch.less(self.config)))
         self.sql("UPDATE suggestions SET status='completed'")
         self.assertEqual(openclaw_switch.needs(self.config), [])
