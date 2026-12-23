@@ -145,6 +145,17 @@ class Gate(Case):
         self.assertEqual(self.call(run, {'action': 'prepare'}), {'error': gate.OVER})
         self.assertEqual(done, ['preparation_tool_intent'])
 
+    def test_a_run_out_of_time_while_it_was_decided(self):
+        done, run = [], None
+
+        def act(name, args):
+            done.append(name)
+            run.done = {'status': 'timed_out'}
+            return {'active': True}
+        run = run_of(act=act)
+        self.assertEqual(self.call(run, {'action': 'prepare'}), {'error': gate.OVER})
+        self.assertEqual(done, ['preparation_tool_intent'])
+
     def test_a_wrong_call_reads_what_to_do(self):
         self.assertIn('You have: assistant_signals', self.call(run_of(), {}, 'exec')['error'])
         self.assertIn('Send the call again', self.call(run_of(), '{"action": ')['error'])

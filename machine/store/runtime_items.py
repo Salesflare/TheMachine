@@ -153,6 +153,10 @@ def _there(db):
     return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='runtime_items'").fetchone() is not None
 
 
+def any_kept(db):
+    return _there(db) and db.execute('SELECT 1 FROM runtime_items LIMIT 1').fetchone() is not None
+
+
 def _go(db, picked):
     """The sessions in these rows go: how many rows of theirs."""
     sessions = (json.dumps([row[0] for row in picked]),)
