@@ -531,7 +531,7 @@ class Pages(unittest.TestCase):
 
     def run_of(self, kind='preparation', **more):
         self.asked = []
-        return SimpleNamespace(job='f' * 32, session='f' * 32, kind=SimpleNamespace(name=kind, session='s-', tools=('assistant_signals', 'browser')), config={'openclaw': '/nowhere/openclaw'}, config_path='', stopped=False,
+        return SimpleNamespace(job='f' * 32, session='f' * 32, kind=SimpleNamespace(name=kind, session='s-', tools=('assistant_signals', 'browser')), config={'openclaw': '/nowhere/openclaw', 'own_loop_browser': True}, config_path='', stopped=False,
                                told=(self.origin + '/plain',), act=lambda name, args: self.asked.append((name, args)) or {'active': True}, **more)
 
     def gated(self, run, **args):
