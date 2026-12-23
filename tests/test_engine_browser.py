@@ -474,11 +474,7 @@ class Pages(unittest.TestCase):
         self.open('/form')
         self.act('type', ref=self.ref('"Full name"'), text='Ada')
         self.b.over()
-        for _ in range(50):
-            left = [url for _, url in browser_start.browser_cdp.pages(self.place.base)]
-            if self.origin + '/plain' not in left:
-                break
-            time.sleep(0.1)
+        left = self.left(self.origin + '/plain')
         self.assertIn(self.origin + '/form', left)
         self.assertNotIn(self.origin + '/plain', left)
 
@@ -535,8 +531,22 @@ class Pages(unittest.TestCase):
             for args in ({'kind': 'click', 'ref': self.ref_in(run, 'Back to plain')}, {'kind': 'press', 'key': 'Enter'}, {'kind': 'type', 'ref': 'e1', 'text': 'x'}, {'kind': 'evaluate', 'fn': '() => 1'}):
                 self.assertIn('never posts, sends or changes', self.gated(run, action='act', **args))
             browser.over(run).join(20)
-            left = [url for _, url in browser_start.browser_cdp.pages(self.place.base)]
+            left = self.left(self.origin)
             self.assertFalse([url for url in left if self.origin in url], left)
+
+    def left(self, gone):
+        """The addresses still open, once those with `gone` are closed: Chrome lists a closed tab for a moment."""
+        for _ in range(100):
+            left = [url for _, url in browser_start.browser_cdp.pages(self.place.base)]
+            if not any(gone in url for url in left):
+                break
+            time.sleep(0.1)
+        return left
+
+    def test_a_tab_that_is_closing_keeps_no_browser_running(self):
+        with mock.patch.object(browser_start.browser_cdp, 'pages', return_value=[('ours', self.origin + '/plain'), ('blank', 'about:blank')]):
+            self.assertTrue(browser_start.busy(self.place))
+            self.assertFalse(browser_start.busy(self.place, {'ours'}))
 
     def ref_in(self, run, name):
         return re.search(r'\[(e\d+) [^\]]*' + re.escape(name), self.gated(run, action='snapshot'))[1]
