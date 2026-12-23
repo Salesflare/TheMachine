@@ -127,6 +127,9 @@ try{
    assert.match((await call('undo_last_action')).error,/Nothing/,'once');
 
    // Snooze takes any time the owner says: "in one hour" is an hour from now, said back in their local time
+   // The backend model fills in every field: the moment, then the minutes, then the preset
+   assert.deepEqual(await page.evaluate(()=>[{snooze_minutes:1,snooze_until:'',snooze:'tomorrow'},{snooze_minutes:1,snooze_until:'2026-12-24T09:00',snooze:'tomorrow'},{snooze_minutes:0,snooze_until:'',snooze:'1w'}].map(talkSnoozeWhen)),
+    [{snooze_option:'tomorrow'},{snoozed_until:'2026-12-24T09:00'},{snooze_option:'1w'}]);
    const t0=Date.now(),hour=await call('todo_action',{action:'snooze',id:S,snooze_minutes:60});assert.equal(hour.ok,true);
    const snoozed=actions.filter(x=>x.action==='decide'&&x.args.suggestion_id===S).at(-1).args;
    assert.ok(Math.abs(Date.parse(snoozed.snoozed_until)-(t0+3600000))<15000,'an hour from now');

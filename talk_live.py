@@ -84,11 +84,11 @@ TODO_ACTIONS = ('mark_done', 'dismiss', 'snooze', 'unsnooze', 'reopen', 'rename'
 # How long a snooze lasts: any time the owner says, read in their own time zone (the dashboard's snooze, with
 # snoozed_until resolved by the Machine: a time without an offset is the owner's local time, never UTC).
 SNOOZE_PARAMS = {
-    'snooze_minutes': {'type': 'integer', 'minimum': 1, 'maximum': 525600,
-                       'description': 'For snooze, from now: "in 20 minutes" is 20, "in an hour" 60, "in 3 hours" 180.'},
+    'snooze_minutes': {'type': 'integer', 'minimum': 0, 'maximum': 525600,
+                       'description': 'For snooze, from now: "in 20 minutes" is 20, "in an hour" 60, "in 3 hours" 180. 0 when they said a moment.'},
     'snooze_until': {'type': 'string', 'description': ('For snooze, at a moment: the owner’s local date and time, like '
-                                                       '2026-11-04T09:00, with no offset. "At 9" is the next 9:00 there.')},
-    'snooze': {'type': 'string', 'enum': ['2h', 'tomorrow', '3d', '1w'],
+                                                       '2026-11-04T09:00, with no offset. "At 9" is the next 9:00 there. Empty when they said how long.')},
+    'snooze': {'type': 'string', 'enum': ['', '2h', 'tomorrow', '3d', '1w'],
                'description': 'For snooze, a preset: "tomorrow" is tomorrow morning, "next week" is 1w.'},
 }
 NONE = {'type': 'object', 'properties': {}, 'additionalProperties': False}
