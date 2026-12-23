@@ -143,7 +143,7 @@ def _ids(db, *nodes):
 
 def _edits(db, ids):
     return {r['identifier']: [r['fields'], r['updated_at']] for r in db.execute(
-        f"SELECT identifier,fields,updated_at FROM person_edits WHERE identifier IN ({','.join('?' for _ in ids)})", ids)}
+        "SELECT identifier,fields,updated_at FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?))", (json.dumps(ids),))}
 
 
 def move(db, fact_id, text, kind, value, node, other, run_id, at):

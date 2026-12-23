@@ -120,8 +120,8 @@ def _row(db, node_id):
     if not _table(db, 'person_summaries'):
         return None
     ids = identifiers(db, node_id)
-    return db.execute(f"SELECT * FROM person_summaries WHERE node_id IN ({','.join('?' for _ in ids)}) "
-                      "ORDER BY by='owner' DESC,written_at DESC LIMIT 1", ids).fetchone()
+    return db.execute("SELECT * FROM person_summaries WHERE node_id IN (SELECT value FROM json_each(?)) "
+                      "ORDER BY by='owner' DESC,written_at DESC LIMIT 1", (json.dumps(ids),)).fetchone()
 
 
 # Who is due -----------------------------------------------------------------------------------------------------
@@ -145,10 +145,9 @@ def newest(db, node_id, info, last):
     """When the evidence on a person last changed: a signal, a fact about them, a promise on their signals."""
     stamps = [last or '']
     ids = list(dict.fromkeys([node_id, *(info.get('identifiers') or [])]))
-    marks = ','.join('?' for _ in ids)
     if _table(db, 'fact_about') and _table(db, 'facts'):
         stamps.append(db.execute(f"SELECT max(max(f.created_at),max(coalesce(a.removed_at,a.created_at))) FROM fact_about a JOIN facts f ON f.id=a.fact_id "
-                                 f"WHERE a.node_id IN ({marks})", ids).fetchone()[0] or '')
+                                 "WHERE a.node_id IN (SELECT value FROM json_each(?))", (json.dumps(ids),)).fetchone()[0] or '')
     if _table(db, 'promises'):
         stamps.append(db.execute('SELECT max(p.updated_at) FROM promises p WHERE p.event_id IN (SELECT event_id FROM graph_events WHERE node_id=?)',
                                  (node_id,)).fetchone()[0] or '')
@@ -175,11 +174,10 @@ def changes(db, since):
         if str(event_id).isdigit() and at and at > stamps.get(int(event_id), ''):
             stamps[int(event_id)] = at
     if _table(db, 'suggestions') and _table(db, 'decisions'):
-        marks = ','.join('?' for _ in TODO_CHANGES)
         moved = {r['id']: r['at'] for r in db.execute(
             'SELECT x.id,max(x.at) at FROM (SELECT id,created_at at FROM suggestions WHERE created_at>? '
-            f'UNION ALL SELECT suggestion_id,created_at FROM decisions WHERE created_at>? AND choice IN ({marks})) x GROUP BY x.id',
-            (since, since, *TODO_CHANGES))}
+            'UNION ALL SELECT suggestion_id,created_at FROM decisions WHERE created_at>? AND choice IN (SELECT value FROM json_each(?))) x GROUP BY x.id',
+            (since, since, json.dumps(TODO_CHANGES)))}
         # When it was flagged is inside the sealed flag, which SQL cannot read: the rows open as they are read
         if any(c[1] == 'handled_hint' for c in db.execute('PRAGMA table_info(suggestions)')):
             for r in db.execute('SELECT id,handled_hint FROM suggestions WHERE handled_hint IS NOT NULL'):
@@ -194,15 +192,16 @@ def changes(db, since):
             for event_id in ids if isinstance(ids, list) else ():
                 mark(event_id, moved[r['id']])
     if _table(db, 'promises'):
-        logged = ('UNION ALL SELECT p.event_id,l.at FROM promise_log l JOIN promises p ON p.id=l.promise_id '
-                  f"WHERE l.at>? AND l.kind IN ({','.join('?' for _ in PROMISE_CHANGES)})" if _table(db, 'promise_log') else '')
-        for r in db.execute(f'SELECT event_id,created_at at FROM promises WHERE created_at>? {logged}',
-                            (since, *((since, *PROMISE_CHANGES) if logged else ()))):
+        for r in db.execute('SELECT event_id,created_at at FROM promises WHERE created_at>?', (since,)):
+            mark(r['event_id'], r['at'])
+    if _table(db, 'promises') and _table(db, 'promise_log'):
+        for r in db.execute('SELECT p.event_id,l.at FROM promise_log l JOIN promises p ON p.id=l.promise_id '
+                            'WHERE l.at>? AND l.kind IN (SELECT value FROM json_each(?))', (since, json.dumps(PROMISE_CHANGES))):
             mark(r['event_id'], r['at'])
     out, ids = {}, list(stamps)
     for at in range(0, len(ids), 500):
         chunk = ids[at:at + 500]
-        for r in db.execute(f"SELECT node_id,event_id FROM graph_events WHERE direct=1 AND event_id IN ({','.join('?' for _ in chunk)})", chunk):
+        for r in db.execute("SELECT node_id,event_id FROM graph_events WHERE direct=1 AND event_id IN (SELECT value FROM json_each(?))", (json.dumps(chunk),)):
             if stamps[r['event_id']] > out.get(r['node_id'], ''):
                 out[r['node_id']] = stamps[r['event_id']]
     return out
@@ -269,7 +268,6 @@ def evidence(db, owner, person, signals):
     signals(db, node_id, owner, limit) gives the messages and meetings (graph.person_evidence)."""
     info = person['info']
     ids = list(dict.fromkeys([person['id'], *(info.get('identifiers') or [])]))
-    marks = ','.join('?' for _ in ids)
     org = db.execute('SELECT name FROM graph_nodes WHERE id=?', (info.get('org'),)).fetchone() if info.get('org') else None
     facts = []
     if _table(db, 'facts') and _table(db, 'fact_about'):
@@ -279,9 +277,9 @@ def evidence(db, owner, person, signals):
         has_source = any(c[1] == 'source' for c in db.execute('PRAGMA table_info(facts)'))
         facts = [{'id': f"F{r['id']}", 'text': r['text'], **({'saved_by': ai_name(r['source'])} if ai_name(r['source']) else {})} for r in db.execute(
             f"SELECT f.id,f.text,{'f.source' if has_source else 'NULL source'} FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' {current_only} "
-            f"AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id IN ({marks})) "
-            f"AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN ({marks})) "
-            "ORDER BY f.created_at DESC LIMIT 12", (*ids, *ids))]
+            f"AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id IN (SELECT value FROM json_each(?))) "
+            f"AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN (SELECT value FROM json_each(?))) "
+            "ORDER BY f.created_at DESC LIMIT 12", (json.dumps(ids), json.dumps(ids)))]
     promises = []
     if _table(db, 'promises'):
         elses = graph_promises.of_others(db, person['id'])
@@ -640,7 +638,7 @@ def state(db, node_id):
     ensure(db)
     ids = identifiers(db, node_id)
     return {'ids': ids, 'rows': [dict(r) for r in db.execute(
-        f"SELECT * FROM person_summaries WHERE node_id IN ({','.join('?' for _ in ids)}) ORDER BY node_id", ids)]}
+        "SELECT * FROM person_summaries WHERE node_id IN (SELECT value FROM json_each(?)) ORDER BY node_id", (json.dumps(ids),))]}
 
 
 def restore(db, kept):
@@ -649,8 +647,9 @@ def restore(db, kept):
     for i in kept['ids']:
         change_log.replace(db, 'person_summaries', (i,), back.get(str(i)), at, 'owner', 'undo')  # kept first (change_log.py)
     db.executemany('DELETE FROM person_summaries WHERE node_id=?', [(i,) for i in kept['ids']])
-    db.executemany(f"INSERT INTO person_summaries({','.join(COLUMNS)}) VALUES({','.join('?' * len(COLUMNS))})",
-                   [tuple(row.get(c) for c in COLUMNS) for row in kept['rows']])
+    db.executemany('INSERT INTO person_summaries(node_id,lines,by,written_at,evidence_at,proposal,proposed_at,edited_at,run_id,run_attempt) '
+                   'VALUES(:node_id,:lines,:by,:written_at,:evidence_at,:proposal,:proposed_at,:edited_at,:run_id,:run_attempt)',
+                   [{c: row.get(c) for c in COLUMNS} for row in kept['rows']])
 
 
 def use_proposal(db, node_id, current=None):
