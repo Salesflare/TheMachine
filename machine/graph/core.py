@@ -69,7 +69,7 @@ from machine.store import browsing_refs
 from machine.owner_error import OwnerError
 from machine.people_names import (  # noqa: F401 (handed out as graph.<name> too)
     address_shown, DOMAIN_NAME, folded_words, FREEMAIL, GENERIC_NAMES, HANDLE_NAME, handle_shown, incomplete_name,
-    name_words, named_org, person_name, plain_name, ROLE, room_like, shown_id, shown_name,
+    most_seen, name_words, named_org, person_name, plain_name, ROLE, room_like, shown_id, shown_name,
 )
 from machine.relation_words import personal_relation
 from machine.slack_names import (  # noqa: F401 (handed out as graph.<name> too)
@@ -834,7 +834,7 @@ def _signals(db, horizon):
     raw.row_factory = None  # as stored, a row at a time: the reader opens it and keeps what a build reads
     for event_id, account_id, kind, at, text in raw.execute(
             "SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND history=0 AND occurred_at>=? "
-            f"AND kind NOT IN ({','.join('?' * len(BROWSING))}) ORDER BY occurred_at", (horizon, *BROWSING)):  # never browsing
+            f"AND kind NOT IN ({','.join('?' * len(BROWSING))}) ORDER BY occurred_at,id", (horizon, *BROWSING)):  # never browsing
         if (m := reader.opened(text)) is not None:
             signals.append((event_id, reader.same(account_id, account_id), reader.same(kind, kind), parse_time(at), reader.small(kind, m)))
     return signals

@@ -2,7 +2,7 @@
 the one with that name or domain, or standing on their own."""
 
 import enrichment
-from machine.graph.core import folded_words, named_org
+from machine.graph.core import folded_words, most_seen, named_org
 from machine import folding
 
 # Where an organization's id is kept besides what a build makes itself
@@ -60,7 +60,7 @@ def place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names
         said = [n for n in (crm_names.get(domain), paying_names.get(domain)) if n and str(n).strip().lower().removeprefix('www.') != domain]
         return (named.get('org:' + domain) or (said[0] if said else None)
                 or ({**(profiles.get(domain) or {}), **edits.get(domain, {})}).get('name')
-                or (said_orgs[domain].most_common(1)[0][0] if said_orgs.get(domain) else None) or enrichment.readable_name(domain))
+                or (most_seen(said_orgs[domain])[0] if said_orgs.get(domain) else None) or enrichment.readable_name(domain))
     by_org_name = {}
     for domain in sorted(members):
         by_org_name.setdefault(folded_words(org_name(domain)), domain)

@@ -38,7 +38,7 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
     named = {r['node_id']: r['name'] for r in db.execute('SELECT node_id,name FROM graph_names')}
     role_rows = {r['identifier']: dict(r) for r in db.execute('SELECT * FROM person_roles')}
     said = {i: (r['role'] or None, 'owner' if r['source'] == 'owner' else 'review') for i, r in role_rows.items()}
-    related = db.execute("SELECT a,b,relation,source FROM graph_relations ORDER BY source='owner',created_at").fetchall()
+    related = db.execute("SELECT a,b,relation,source FROM graph_relations ORDER BY source='owner',created_at,a,b").fetchall()
     profiles = {}
     for r in db.execute("SELECT domain,profile,status FROM org_profiles WHERE profile IS NOT NULL AND status!='wrong'").fetchall():
         found = enrichment.usable(r['domain'], json.loads(r['profile']))  # one saved before the check: dropped before (_drop_unusable_profiles)
@@ -56,7 +56,7 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
     named_orgs = collections.defaultdict(list)
     surnames, firsts = {n.split()[-1] for n in owner.names if len(n.split()) >= 2}, {n.split()[0].casefold() for c in names.values() for n in c if n and len(n.split()) >= 2}
     alike = {}  # person node -> what "Same person?" compares: name words, company domains, role
-    for node, value in strength.items():
+    for node, value in sorted(strength.items()):  # in node order, those a decision or the owner added too
         if value < FLOOR:
             continue
         group = sorted(union.members.get(node, {node}))

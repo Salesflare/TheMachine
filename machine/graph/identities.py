@@ -1,6 +1,7 @@
 """Who: the identifiers on each signal, as a Graph build (graph.build) reads them. Mailings, warm-up
 traffic, meeting rooms and people the owner deleted drop out; names, organizations senders give and
-where each identifier shows up are counted."""
+where each identifier shows up are counted. Where one value of several is kept, the latest message's is, whatever order
+they are read in."""
 
 import collections
 import itertools
@@ -80,6 +81,10 @@ def read_identities(db, signals, old, owner, current, config, past):
     seen_message_ids = set()
     per_event, names, x_names = {}, collections.defaultdict(collections.Counter), {}
     crm_names, paying_names = {}, {}
+
+    def latest(store, key, value, when):
+        if key not in store or store[key][0] <= when:
+            store[key] = (when, value)
     said_orgs = collections.defaultdict(collections.Counter)  # domain -> names its senders give it ("Robin from Blue Harbor")
     appears = collections.defaultdict(set)  # identifier -> where they show up: a hint for a review, never a role
     owner_events = set()
@@ -96,7 +101,7 @@ def read_identities(db, signals, old, owner, current, config, past):
             seen_message_ids.add(m['message-id'])
         crm = m.get('crm_account') if isinstance(m.get('crm_account'), dict) else None
         if crm and crm.get('domain') and crm.get('name') and '@' not in str(crm['name']):  # an address is no organization's name
-            crm_names[str(crm['domain']).lower()] = str(crm['name'])
+            latest(crm_names, str(crm['domain']).lower(), str(crm['name']), (at, event_id))
         if kind in ('salesflare.email', 'salesflare.meeting', 'salesforce.opportunity', 'salesforce.task', 'salesforce.activity'):
             for c in m.get('contacts') or ():
                 if isinstance(c, dict) and '@' in str(c.get('email') or ''):
@@ -109,7 +114,7 @@ def read_identities(db, signals, old, owner, current, config, past):
                 appears['email:' + addr].add(('billed through Stripe' + (' as ' + billed if billed and '@' not in billed else ''))
                                              if kind == 'stripe.event' else 'wrote to support (Intercom)')
                 if billed and '@' not in billed and addr.rsplit('@', 1)[1] not in FREEMAIL:
-                    paying_names.setdefault(addr.rsplit('@', 1)[1], billed)
+                    latest(paying_names, addr.rsplit('@', 1)[1], billed, (at, event_id))
         if event_id in unsubscribes:
             continue
         if kind == 'gmail.message' and (m.get('list_unsubscribe') or m.get('list_id') or automated(m)):
@@ -142,7 +147,8 @@ def read_identities(db, signals, old, owner, current, config, past):
                 if identifier.startswith('email:') and (org := org_from_name(name, identifier.rsplit('@', 1)[1])):
                     said_orgs[identifier.rsplit('@', 1)[1]][org] += 1
             if identifier.startswith('x:') and m.get('screen_name') and not m.get('from_me'):
-                x_names[identifier] = m['screen_name']
+                latest(x_names, identifier, m['screen_name'], (at, event_id))
     mailings.settle()
+    x_names, crm_names, paying_names = ({k: v for k, (_, v) in store.items()} for store in (x_names, crm_names, paying_names))
     return (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs,
             appears, owner_events, headlines, keys, senders, wrote, called - elsewhere)

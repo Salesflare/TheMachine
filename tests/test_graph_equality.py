@@ -149,6 +149,68 @@ class Harness(unittest.TestCase):
                               capture_output=True, text=True, timeout=600, env={**os.environ, 'PYTHONHASHSEED': '0'})
         self.assertEqual(done.returncode, 0, done.stdout[-3000:] + done.stderr[-3000:])
 
+    def test_the_order_messages_are_read_in_decides_nothing(self):
+        """The same rows read in any order give the same Graph (which copy of one mail counts is a rule of its own:
+        the copies are left out here)."""
+        code = """import random, sys
+from pathlib import Path
+import graph_equality as g
+import timeutil
+timeutil.pin(g.NOW)
+kind, n = sys.argv[2], int(sys.argv[3])
+store, rows = g.make(Path(sys.argv[1]), kind, n)
+tied = []  # two names, companies and conversations seen equally often, and one person on three addresses in one of them
+for i in range(12):
+    word = 'abcdefghijkl'[i] * 3
+    for j, name in enumerate((f'Kit {word}', f'Kim {word}', f'Kit {word} from Blue {word}', f'Kit {word} from Red {word}')):
+        tied.append(rows.mail(rows.when(1, 20), f'{name} <kit@{word}.example>', g.OWNER, thread=f'tied{i}'))
+    for address in (f'one@{word}1.example', f'two@{word}2.example', f'three@{word}3.example'):
+        tied.append(rows.mail(rows.when(1, 20), f'Robin {word} <{address}>', g.OWNER, thread=f'tied{i}-{address[:3]}'))
+    tied.append(rows.mail(rows.when(1, 20), f'Robin {word} <three@{word}3.example>', g.OWNER, cc=f'Robin {word} <one@{word}1.example>'))
+    tied.append(rows.mail(rows.when(1, 20), f'Robin {word} <two@{word}2.example>', g.OWNER, cc=f'Robin {word} <three@{word}3.example>'))
+    tied.append(rows.mail(rows.when(1, 20), f'Robin {word} <one@{word}1.example>', g.OWNER, cc=f'Robin {word} <two@{word}2.example>'))
+store.commit_page('work', {}, tied, record_sync=False)
+from machine.graph import core as graph
+from machine.graph.reading import Reader
+from machine.store import graph_history
+signals, history = graph._signals, graph_history.rows
+seed, mixed = None, 0
+
+def once(rows, opened, had):
+    out = []
+    for r in rows:
+        mail = opened(r).get('message-id')
+        if not mail or mail not in had:
+            had.add(mail)
+            out.append(r)
+    if seed is not None:
+        random.Random(seed).shuffle(out)
+    return out
+
+def read(db, horizon):
+    read.had = set()
+    return once(signals(db, horizon), lambda r: r[4], read.had)
+
+def older(db, horizon, stored=False):
+    return once(list(history(db, horizon, stored)), lambda r: Reader(db).opened(r[4]), read.had)
+
+graph._signals, graph_history.rows = read, older
+g.build(store)
+first = g.outputs(store)
+assert first['graph_nodes'] and first['graph_links'] and first['graph_events'] and first['graph_history_events']
+for seed in range(4):
+    with store.connect() as db:
+        for table in ('graph_nodes', 'graph_links', 'graph_events', 'graph_history_events', 'graph_same', 'mail_hidden'):
+            db.execute(f'DELETE FROM {table}')
+    g.build(store)
+    assert not (found := g.differences(g.outputs(store), first)), (seed, str(found)[:2000])
+"""
+        for kind, n in (('h', 500), ('g', 300)):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as folder:
+                done = subprocess.run([sys.executable, '-c', code, folder, kind, str(n)], cwd=ROOT, capture_output=True, text=True, timeout=600,
+                                      env={**os.environ, 'HOME': folder, 'PYTHONPATH': f"{ROOT}{os.pathsep}{ROOT / 'tests'}"})
+                self.assertEqual(done.returncode, 0, done.stderr[-3000:])
+
     def test_a_day_goes_by_whole_days(self):
         """A score fades once a day, at FADE_HOUR in the owner's time: later that day the same rows give the same rows."""
         code = ("import datetime as dt, sys\nfrom pathlib import Path\nimport timeutil\nimport graph_equality as g\n"

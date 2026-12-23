@@ -2,9 +2,10 @@
 
 import collections
 import json
+import math
 
 import enrichment
-from machine.graph.core import FLOOR, HALF_LIFE, fade
+from machine.graph.core import FLOOR, HALF_LIFE, fade, most_seen
 
 TREND_DAYS = 14  # a project's trend: its heat now against this many days ago
 
@@ -19,19 +20,19 @@ def org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manu
     def heat(pid, ago):
         return sum(fade(w, days - ago, HALF_LIFE['project']) for days, w in heat_days[pid] if days >= ago)
     def org_live(people):  # an organization's closeness from signals alone, when history counts in it
-        return {'live': round(sum(live[p] for p in people), 4)} if any(history_events.get(p) for p in people) else {}
+        return {'live': round(math.fsum(live[p] for p in people), 4)} if any(history_events.get(p) for p in people) else {}
     for org_id, people in named_orgs.items():
         role, role_by = said.get(org_id, (None, None))
         made = next((r['name'] for r in manual if r['identifier'] == org_id), None)
-        nodes.append((org_id, 'org', (named.get(org_id) or (collections.Counter(p[2] for p in people).most_common(1)[0][0] if people else made) or org_id)[:200],
-                      round(sum(v for _, v, _ in people), 4), max((last_day[p].isoformat() for p, _, _ in people if p in last_day), default=None),
+        nodes.append((org_id, 'org', (named.get(org_id) or (most_seen(collections.Counter(p[2] for p in people))[0] if people else made) or org_id)[:200],
+                      round(math.fsum(v for _, v, _ in people), 4), max((last_day[p].isoformat() for p, _, _ in people if p in last_day), default=None),
                       len(people), None, 0, None, json.dumps({'domain': None, 'role': role, 'role_by': role_by, 'paying': False, 'profile': edits.get(org_id) or None,
                                                               'edited': sorted(edits.get(org_id, {})), 'wrong': False, 'stated': True,
                                                               'manual': made is not None, **org_live([p for p, _, _ in people])})))
         for node, value, _ in people:
             links.append((node, org_id, 'member', round(value, 4), None))
     for domain, people in members.items():
-        total = sum(v for _, v in people + inboxes.get(domain, []))
+        total = math.fsum(v for _, v in people + inboxes.get(domain, []))
         role, role_by = said.get('org:' + domain, (None, None))
         # What the owner wrote wins; the email domain is the website when nothing else says one.
         profile = {'website': enrichment.website(domain), **(profiles.get(domain) or {}), **edits.get(domain, {})}
