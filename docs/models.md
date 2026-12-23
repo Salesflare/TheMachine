@@ -360,6 +360,10 @@ when it resets.
   a failure: its signals go back to wait, the next review starts at the reset the provider named (its clock time when
   it gives one), and nothing goes to the error reports. A run that ended rate limited, or failed with no reason of its
   own, while the plan's usage reads full counts as that limit too: it waits for the reset and keeps its automatic retry.
+- A to-do that stopped at the limit goes on before the reset once new work may go again: a fallback or Included AI took
+  over, the main model is another one, or the limit was raised. After a start of the app the limit isn't known, so the
+  first ones find out. They go one per round, at most `preparation_concurrency` at once. One with a model picked for its
+  chat still waits when only a fallback works. A wait of 30 minutes or less, with no reset known, just runs out.
 
 **Pacing.** Background work paces itself on those windows (`model_budget.py`). With a fallback in
 `agents.defaults.model.fallbacks` on another provider (a custom provider, an API key, another plan), OpenClaw moves to
