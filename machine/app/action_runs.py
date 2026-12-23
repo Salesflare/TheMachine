@@ -156,12 +156,13 @@ def settle_doc_write(store, db, suggestion_id, job_id, action, url=None):
 
 def active_work(db):
     """Work a restart or an update would cut off: agent jobs that run, sends under way, confirmed steps being worked on
-    and preparations that started. Paused steps, blocked or queued preparations and finished work are not in it."""
+    and preparations that started. Paused steps, blocked or queued preparations and finished work are not in it, nor a
+    preparation that ended its turn and only waits for Slack: it carries on from the database."""
     found = {}
     for name, sql, args in (
             ('agent_jobs', 'SELECT id,suggestion_id,status FROM agent_jobs WHERE status IN (%s)', agent_jobs.ACTIVE),
             ('action_jobs', 'SELECT id,suggestion_id,status FROM action_jobs WHERE status IN (%s)', ACTION_WORKING),
-            ('preparations', 'SELECT job_id id,suggestion_id,status FROM preparations WHERE status IN (%s)', PREPARATION_WORKING)):
+            ('preparations', 'SELECT p.job_id id,p.suggestion_id,p.status FROM preparations p WHERE p.status IN (%s) AND NOT ' + preparation_state.RESTING, PREPARATION_WORKING)):
         try:
             rows = db.execute(sql % ','.join('?' for _ in args), args).fetchall()
         except sqlite3.OperationalError:  # a table this install doesn't have yet
