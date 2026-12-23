@@ -17,6 +17,7 @@ const cards=[
  {id:'b1',title:'Send the weekly numbers',body:'Collect them and send them.',status:'pending',scope:'work',created_at:ago(300),event_ids:[2],due:day(4),repeats:{rule:{unit:'week',n:1},anchor:day(4)}},
  {id:'c1',title:'Book a table for the team dinner',body:'Find a table for eight.',status:'accepted',scope:'personal',created_at:ago(5),event_ids:[3],preparation_status:'running',preparation_started_at:ago(1)},
  {id:'d1',title:'Book the venue',body:'Find a venue.',status:'accepted',scope:'personal',created_at:ago(5),event_ids:[4],preparation_status:'blocked',preparation_reason:'The site was down.',preparation_error:'site'},
+ {id:'e1',title:'Confirm where to meet',body:'They asked for a place.',status:'pending',scope:'personal',created_at:ago(5),event_ids:[5],people:[{name:'Alexandra Montgomery-Featherstonehaugh Example'}]},
  fu('f1','Lee'),fu('f2','Kim')];
 const state=()=>({suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]},
  locale:{locale:'en-US',region:'US',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{en:'English'},todo_scope:'all',saveable:true}});
@@ -38,6 +39,9 @@ try{
   for(const x of [a,b])assert.equal(await x.locator('.meta').evaluate(m=>m.querySelectorAll('.added-by,span.chip.scope').length),0);
   assert.match(await a.locator('.meta .meta-side>time').innerText(),/^2[67] minutes ago$/);assert.equal(await a.locator('.meta').evaluate(m=>m.querySelector('.card-badges').lastElementChild.className),'meta-side');
   assert.equal(await c.locator('.meta span.chip.scope').innerText(),'Personal');
+  // A chat the Graph has nobody for: its name, with no page to open, cut on one line when long
+  const e=page.locator('#task-e1 .meta .chip.who');assert.equal(await e.count(),1);
+  assert.deepEqual(await e.evaluate(n=>[n.tagName,n.querySelectorAll('a,img').length,n.textContent.trim(),n.scrollWidth<=n.clientWidth+1,n.offsetHeight<30]),['SPAN',0,'Alexandra Montgomery-Featherstonehaugh Example',true,true]);
   // ...all under Details, reachable by its button (aria-controls)
   const fields=async x=>{await x.locator('.details-toggle').click();const panel=await x.locator('.details-toggle').getAttribute('aria-controls');
    assert.equal(await page.locator('#'+panel).isVisible(),true);return x.locator('.card-fields>div').evaluateAll(d=>Object.fromEntries(d.map(r=>[r.querySelector('dt').textContent,r.querySelector('dd').textContent])))};
