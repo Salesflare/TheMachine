@@ -1082,10 +1082,10 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
 
 
 def best_by_words(db, words):
-    """The messages with any of the rarest words asked, best first by all the words (bm25), or None when the words are few
-    enough to rank every match. A word many messages have says little: it helps to order these, it doesn't bring in its own
-    (nearly every message, each to be scored). Only common words: the last RANKED messages that came in with one. From the
-    word index alone: whether a message may be found is the caller's to look up, from the best on."""
+    """The messages with any of the rarest words asked, best first by all the words (bm25), or None when every match is
+    to be ranked: they are few enough. A word many messages have says little: it helps to order these, it doesn't bring in its own
+    (nearly every message, each to be scored). None too when every word is common. From the word index alone: whether a
+    message may be found is the caller's to look up, from the best on."""
     seen = {}
     for w in dict.fromkeys(words):
         if alone := message_seal.match(db, [w], ' OR '):  # none: nothing in it to search a sealed store by
@@ -1101,8 +1101,7 @@ def best_by_words(db, words):
     asked = message_seal.match(db, words, ' OR ')
     ranked = 'SELECT rowid,rank FROM event_search WHERE event_search MATCH ?'
     if not any(seen[w] for w in rare):
-        since = db.execute('SELECT min(rowid) FROM (SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT ?)', (asked, RANKED)).fetchone()[0]
-        return (r[0] for r in db.execute(ranked + ' AND rowid>=? ORDER BY rank', (asked, since)))
+        return None  # only common words: an older message with all of them may be the best, so every match is ranked
     few = message_seal.match(db, [w for w in words if w in rare], ' OR ')
     once = {r[0]: r[1] for r in db.execute(ranked, (few,))}
     # The rare words stand in this expression twice, once to choose and once to score, so their score is taken off once

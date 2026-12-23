@@ -44,10 +44,19 @@ class RankedWords(unittest.TestCase):
             for query in (COMMON, f'{COMMON} {RARE} {OFTEN}'):
                 self.assertEqual(embeddings.fts_ids(db, ['a'], query, 30), self.every(db, query)[:30])
 
-    def test_only_a_common_word_ranks_the_last_that_came_in(self):
+    def test_only_common_words_still_rank_every_match(self):
         with self.store(1500).connect() as db, mock.patch.object(embeddings, 'RANKED', 100):
-            last = sorted(self.every(db, COMMON))[-100:]
-            self.assertEqual(embeddings.fts_ids(db, ['a'], COMMON, 30), self.every(db, COMMON, f' AND rowid>={last[0]}')[:30])
+            for query in (COMMON, f'{COMMON} {OFTEN}', f'{COMMON} {OFTEN} nowhere'):
+                with self.subTest(query):
+                    self.assertEqual(embeddings.fts_ids(db, ['a'], query, 30), self.every(db, query)[:30])
+
+    def test_an_old_message_with_both_common_words_is_found(self):
+        store = self.store(1500, rare=0)
+        store.commit_page('a', {}, [{'account_id': 'a', 'source_id': f'n{n}', 'kind': 'gmail.message', 'occurred_at': '2026-05-02T09:00:00+00:00', 'title': 'Later',
+                                     'body': f'{COMMON} ' + 'filler ' * 30, 'metadata': {}, 'deleted': False} for n in range(300)])
+        with store.connect() as db, mock.patch.object(embeddings, 'RANKED', 100):
+            old = db.execute("SELECT max(id) FROM events WHERE source_id LIKE 's%'").fetchone()[0]
+            self.assertTrue(all(i <= old for i in embeddings.fts_ids(db, ['a'], f'{COMMON} {OFTEN}', 10)))
 
     def test_a_narrow_search_still_finds_all_it_did(self):
         with self.store(1500).connect() as db, mock.patch.object(embeddings, 'RANKED', 100):
@@ -85,7 +94,7 @@ class RankedWords(unittest.TestCase):
             return count[0]
         with mock.patch.object(embeddings, 'RANKED', 100):
             small, big = self.store(1500), self.store(6000)
-            for query in (COMMON, f'{COMMON} {RARE}', f'{COMMON} {OFTEN} {RARE}'):
+            for query in (f'{COMMON} {RARE}', f'{COMMON} {OFTEN} {RARE}'):
                 self.assertLess(steps(big, query), 1.5 * steps(small, query), query)
 
 
