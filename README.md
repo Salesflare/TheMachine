@@ -10,7 +10,7 @@ Your proactive AI assistant. It reads your email, chats, calendar and phone, tur
 - **Talk:** a live spoken conversation about a to-do or anything else (with OpenAI), and dictation into any message box.
 - **People and projects:** the Graph keeps track of who you deal with and what's going on, with boards for deals, hiring and more.
 - **Fleets:** your teammates' Machines answer each other's questions, sharing only what the Team Graph allows. A Family Fleet shares free times, to-dos and plans, and answers one another's questions when you send the answer.
-- **Connected AIs:** Claude, ChatGPT, Cursor and other AIs can read your to-dos and Graph over MCP, and add to-dos or Graph changes you can undo. They never send anything.
+- **Connected AIs:** Claude, ChatGPT, Cursor and other AIs can read your to-dos and Graph over MCP, and add to-dos or Graph changes you can undo. They send nothing without your OK.
 
 ## Where it's going
 

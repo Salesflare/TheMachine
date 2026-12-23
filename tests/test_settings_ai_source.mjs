@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
  res.setHeader('Content-Type','application/json');
  const hosted=mode!=='selfhosted';
  if(url.pathname==='/_machine/account'){res.end(JSON.stringify(mode==='hosted-old'?summary:{...summary,ai}));return}
- if(url.pathname==='/_machine/ai'&&req.method==='POST'){const source=JSON.parse(body).source;calls.push(source);ai={...ai,want:source,error:null};res.end(JSON.stringify(ai));return}
+ if(url.pathname==='/_machine/ai'&&req.method==='POST'){const b=JSON.parse(body),source=b.source;calls.push(source==='over'?b:source);ai=source==='over'?{...ai,over:{...ai.over,state:b.on?'going':'back'}}:{...ai,want:source,error:null};res.end(JSON.stringify(ai));return}
  if(url.pathname==='/_machine/ai'){res.end(JSON.stringify(ai));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],hours,
   skills:{skills:[],waiting:0,targets:[],folder:'skills/the-machine'},model_usage:[],model_status:model[ai?.source==='own'?'own':'included'],chat_model:chats[ai?.source==='own'?'own':'included'],
@@ -86,6 +86,24 @@ try{
   assert.ok((await box.innerText()).includes('Included AI is used up for this month. Connect your own model to keep going.'));
   assert.equal(await box.locator('form button.primary').innerText(),'Connect your own model');
   assert.ok(await fits(page),tag);await shot(page,`model-included-used-up-${tag}`);
+  // Used up with an AI of their own: that one does the work until the reset, one press stops it or starts it
+  const over=(state,more={})=>view({used:9.96,own:true,used_up:state!=='on'&&state!=='back',over:{state,name:'ChatGPT',...more}});
+  const note=box.locator('.limit-note'),noted=async()=>(await note.innerText()).replace(/\s+/g,' '),day=await page.evaluate(m=>pauseWhen(m),month);
+  ai=over('on');await open('hosted');await box.locator('.usage.full').waitFor();
+  assert.equal(await noted(),`Included AI is used up until ${day}. Your ChatGPT is doing the work until then. Stop using ChatGPT`);
+  assert.equal(await box.locator('form').count(),0);assert.ok(await fits(page),tag);await shot(page,`model-over-on-${tag}`);
+  calls.length=0;await note.locator('button').click();await box.getByText('Switching to Included AI…').waitFor();assert.deepEqual(calls,[{source:'over',on:false}]);
+  ai=over('off');await open('hosted');await note.waitFor();
+  assert.equal(await noted(),`Included AI is used up until ${day}. Use your ChatGPT`);await shot(page,`model-over-off-${tag}`);
+  calls.length=0;await note.locator('button').click();await note.getByText('Switching to your ChatGPT…').waitFor();assert.deepEqual(calls,[{source:'over',on:true}]);
+  ai=over('failed',{why:'rate_limit'});await open('hosted');await note.waitFor();
+  assert.equal(await noted(),`Included AI is used up until ${day}. Your AI is at its usage limit. Try again`);await shot(page,`model-over-failed-${tag}`);
+  ai=over('on',{name:'your own AI'});await open('hosted');await note.waitFor();
+  assert.ok((await noted()).endsWith('Your own AI is doing the work until then. Stop using your own AI'));
+  // Beforehand: from 80% that it will, nothing sooner
+  ai=view({used:8.4,own:true,over:{state:'ready',name:'Claude'}});await open('hosted');await note.waitFor();
+  assert.equal(await noted(),`When Included AI is used up, your Claude takes over until ${day}.`);await shot(page,`model-over-soon-${tag}`);
+  ai=view({own:true,over:{state:'ready',name:'Claude'}});await open('hosted');await box.locator('.usage').waitFor();assert.equal(await note.count(),0);
   // Your own picked, but the switch didn't finish, so Included AI still runs: its month and a used-up month still show
   // with why it didn't finish (the account's `why`) and Try again, which asks for their own once more
   ai=view({want:'own',own:true,used:10.003,used_up:true,error:'did not answer',why:'rate_limit'});await open('hosted');await box.locator('.usage.full').waitFor();
