@@ -11,6 +11,7 @@ import threading
 import time
 from pathlib import Path
 
+from machine import openclaw_off
 from machine.config import ROOT
 from machine.engine import release
 from machine.engine.release import PROTOCOL
@@ -27,6 +28,8 @@ def program(config):
     found = (config or {}).get('engine')
     if not found and (config or {}).get('database'):
         found = release.named(release.folder(config))  # not there: nothing starts, and the work goes OpenClaw's way
+        if found and openclaw_off.on(config) and not found.exists():  # there is no other way: the one from before works on
+            found = release.newest(release.folder(config)) or found
     found = found or ROOT / 'engine' / 'target' / 'release' / ('the-machine-engine' + ('.exe' if os.name == 'nt' else ''))
     return Path(found).expanduser()
 
@@ -43,11 +46,18 @@ def of(config):
         return _hosts[command]
 
 
+
+def here():
+    """What is on this computer itself (OpenClaw's plugin, a model at home) is never asked through the owner's proxy."""
+    known = os.environ.get('no_proxy') or os.environ.get('NO_PROXY') or ''
+    return dict.fromkeys(('NO_PROXY', 'no_proxy'), ','.join(filter(None, [known, '127.0.0.1,localhost,::1'])))
+
+
 class Host:
     """Raises RuntimeError or OSError only while nothing was asked of it: then the work can go another way."""
 
     def __init__(self, command, env=None, log=subprocess.DEVNULL):
-        self.command, self.env, self.log = command, {**{k: os.environ[k] for k in PASSED if k in os.environ}, **(env or {})}, log
+        self.command, self.env, self.log = command, {**{k: os.environ[k] for k in PASSED if k in os.environ}, **here(), **(env or {})}, log
         self.lock, self.proc, self.ready, self.runs, self.deaths = threading.RLock(), None, threading.Event(), {}, []
 
     def running(self):

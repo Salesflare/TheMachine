@@ -79,7 +79,7 @@ class OneTurnStartApp:
                 continue
             args = params.get('args') if isinstance(params.get('args'), dict) else {}
             saved.pop(call['job_id'], None)  # a run's last save is its result
-            saved[call['job_id']] = {'at': call['started_at'], **{k: clamp(str(args[k]), 1200) for k in ('outcome', 'body', 'needs') if args.get(k)}}
+            saved[call['job_id']] = {'at': call['started_at'], **{k: clamp(str(args[k]), 1200) for k in ('outcome', 'body', 'needs', 'reply') if args.get(k)}}
         found = self.agent_status(sid)
         left = {'saved': list(saved.values())[-RUNS:], 'sends': found.get('sends') or [],
                 'asked': ((found.get('suggestion') or {}).get('latest_feedback') or {}).get('asked'),

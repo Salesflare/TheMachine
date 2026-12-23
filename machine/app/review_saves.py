@@ -14,7 +14,7 @@ from machine.store import review_saves
 from machine.store import proposals
 from machine.store.review import bulk_kind
 from machine.mail_senders import automated
-from machine.store import done_checks, outcomes
+from machine.store import done_checks, outcomes, whose_matter
 import todo_areas
 
 LOG = logging.getLogger('personal-assistant')
@@ -54,6 +54,25 @@ class ReviewSavesApp:
         with self.store.connect() as db:
             review_saves.saved(db, args['event_ids'])
         return saved
+
+    def own_todo(self, args):
+        """A suggest that would rewrite a to-do about someone else (another customer's dispute, order or question) makes a
+        to-do of its own instead, checked like any new one, unless its words are still about the first: (args, what the review is told, or None)."""
+        with self.store.connect() as db:
+            card = db.execute('SELECT * FROM suggestions WHERE id=?', (args['card_id'],)).fetchone() if args.get('card_id') else db.execute(
+                'SELECT * FROM suggestions WHERE dedupe_key=? OR id=(SELECT suggestion_id FROM suggestion_keys WHERE dedupe_key=?)',
+                (args['dedupe_key'],) * 2).fetchone()
+            added = whose_matter.apart(db, card, args['event_ids'], self.config, args.get('project')) if card else []
+            if not added:
+                return args, None
+            if args.get('waiting_on'):
+                raise ValueError(f"{review_saves.OTHERS_GUIDANCE} than to-do {card['id']}, so it doesn't wait on them. Leave it as it is.")
+            if whose_matter.words_of_old(db, card, added, self.config, f"{args['title']}\n{args['body']}"):
+                raise ValueError(f"{review_saves.OTHERS_GUIDANCE} than to-do {card['id']}, and the title and body are still about that one. It stays as it is: "
+                                 'leave it. Only when these messages need something from the owner themselves, suggest that without card_id, in words about them.')
+            own = {k: v for k, v in args.items() if k not in ('card_id', 'reopen')}
+            own.update(event_ids=added, dedupe_key=review_saves.derived_key(db, added, args['title']))
+        return own, f"These messages are about someone else than to-do {card['id']}: that one stays as it is, and they have a to-do of their own."
 
     def automated_only(self, event_ids):
         """Whether a new to-do's evidence is automated mail alone: at least one mail a program sent (a booking, receipt,
@@ -116,6 +135,7 @@ class ReviewSavesApp:
         # suggest, with its args checked first (machine/app/review_saves.py)
         # The agent's suggestions wait for the morning digest unless it says otherwise.
         args, company_note = todo_areas.company_meant(args, self.config['accounts'])
+        args, own_note = self.own_todo(args)
         ids = args['event_ids']
         with self.store.connect() as db:
             rows = db.execute('SELECT id,account_id,kind,metadata,deleted FROM events WHERE id IN ('
@@ -172,6 +192,8 @@ class ReviewSavesApp:
                                    org=str(args.get('org') or ''),
                                    # how much it matters and how time changes that: for its order only (priority.py), never urgency
                                    importance=args.get('importance'), shape=args.get('shape'))
+        if isinstance(saved, dict) and own_note:
+            saved['own_todo'] = own_note
         if isinstance(saved, dict) and company_note:
             saved['company'] = company_note
         if isinstance(saved, dict) and stale:

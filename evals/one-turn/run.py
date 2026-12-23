@@ -58,11 +58,11 @@ doesn't say. How a lesson is worded doesn't.
 Reply with JSON only''')
 
 
-def frozen(changes=False, ahead=False):
-    """The sets, each as it was frozen: the replies, and the ones with more behind them (make_fuller.py); the Changes (make_changes.py); or what a draft
-    made ahead meets often (make_ahead.py)."""
+def frozen(changes=False, ahead=False, words=False, chat=False):
+    """The sets, each as it was frozen: the replies, and the ones with more behind them (make_fuller.py); the Changes (make_changes.py); what a draft
+    made ahead meets often (make_ahead.py); what the owner typed on a to-do without a draft (make_words.py), or in its chat (make_chat.py)."""
     cases = []
-    for line in (HERE / ('FROZEN-changes' if changes else 'FROZEN-ahead' if ahead else 'FROZEN')).read_text().splitlines():
+    for line in (HERE / ('FROZEN-changes' if changes else 'FROZEN-ahead' if ahead else 'FROZEN-words' if words else 'FROZEN-chat' if chat else 'FROZEN')).read_text().splitlines():
         digest, name = line.split()
         text = (HERE / name).read_bytes()
         if hashlib.sha256(text).hexdigest() != digest:
@@ -97,6 +97,9 @@ def event(channel, m, n, key, thread, cc=''):
     meta = {place: f'{thread}-chat' + ('@s.whatsapp.net' if channel == 'whatsapp' else ''), 'chat_name': name if not mine else thread, 'sender_display': name, 'from': name,
             'from_me': who == 'me', 'chat_kind': 'oneOnOne' if channel == 'teams' else 'private', 'message_id': f'{key}{n}', **({'contact_name': name} if channel == 'intercom' else {})}
     return {**base, 'title': meta['chat_name'], 'metadata': meta}
+
+
+JUDGE_WORDS = JUDGE_CHANGE.replace('whose owner read its draft and wrote back what to change', 'whose owner wrote on it what they want').replace('The change they asked for comes first: all of it done, and nothing else touched.', 'What they wrote comes first: all of it done, and nothing they did not ask for.')
 
 
 def seed(A, case, folder):
@@ -171,21 +174,24 @@ def seed(A, case, folder):
             return [r[0] for r in db.execute('SELECT id FROM events WHERE source_id LIKE ?', (case['key'] + '-old%',))], {}
     app.mailbox_lookup = mailbox
     for n, run in enumerate(case.get('before') or [case['first']] if case.get('first') else case.get('before') or ()):
-        earlier(app, sid, run, ids[-1], n)
+        app.eval_session = earlier(app, sid, run, ids[-1], n, case.get('chat'))
     return app, sid
 
 
-def earlier(app, sid, run, answers, n):
-    """A Do it that ran before: its saved draft and what the owner said to it. The next press starts a session of its own."""
+def earlier(app, sid, run, answers, n, chat=False):
+    """A Do it that ran before: its saved draft and what the owner said to it. The next press starts a session of its own.
+    chat: it left no draft, and its session goes on in the to-do's chat. Returns what that session holds, as text."""
     import preparation_state
     app.config['one_turn_replies'] = False
     app.store.decide(sid, 'accept', '', f'eval-before-{n}', 'dashboard')
     sent = []
     app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
     job = sent[0]['job_id']
-    found = app.message_reply_target({'event': answers})[2]
+    found = None if chat else app.message_reply_target({'event': answers})[2]
     args = {'suggestion_id': sid, 'job_id': job, 'outcome': 'needs_you', 'needs': 'check the draft and send it', 'body': run['note'],
-            'next_actions': [{**reply_target.fields(found), 'label': 'Send reply', 'body': run['draft']}]}
+            **({'next_actions': [{**reply_target.fields(found), 'label': 'Send reply', 'body': run['draft']}]} if found else {})}
+    if chat:
+        args['needs'] = 'say what to answer'
     app.action('prepare', args)
     call = {'job_id': job, 'call_id': f'before-{n}', 'tool': 'assistant_signals'}
     with app.store.connect() as db:
@@ -193,15 +199,17 @@ def earlier(app, sid, run, answers, n):
     with app.store.connect() as db:
         preparation_state.tool_result(db, {**call, 'result': {'status': 'prepared'}}, NOW)
         preparation_state.end_run(db, job, 'ok', NOW)
-        preparation_state.no_session(db, job)
+        if not chat:
+            preparation_state.no_session(db, job)
         if run.get('said'):
             decision_rows.write(db, f'eval-said-{n}', sid, 'other', run['said'], 'dashboard', NOW, who=('owner', 'dashboard'))
+    return sent[0]['message'] + '\n\n(You worked on it and saved this with assistant_signals prepare: ' + json.dumps(args, ensure_ascii=False) + ')\n\n'
 
 
 def learned(app):
     """What was kept for later since the seeded facts and rules."""
     with app.store.connect() as db:
-        rows = [f"{r['kind']}: {r['text']}" for r in db.execute("SELECT kind,text FROM facts WHERE decision_id LIKE 'eval-%'")]
+        rows = [f"{r['kind']}: {r['text']}" for r in db.execute("SELECT kind,text FROM facts WHERE decision_id LIKE '%eval-%'")]
     return rows + [f"voice {v['channel']}: {v['text']}" for v in app.store.voices()]
 
 
@@ -231,7 +239,7 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
     from seams import patch_everywhere
     with tempfile.TemporaryDirectory(dir=os.environ.get('EVAL_TMP')) as folder, patch_everywhere(timeutil, 'now', return_value=NOW):
         app, sid = seed(A, case, folder)
-        app.config.update(one_turn_replies=arm != 'old', one_turn_lookups=arm == 'lookups', one_turn_changes=arm == 'change')
+        app.config.update(one_turn_replies=arm != 'old', one_turn_lookups=arm in ('lookups', 'words'), one_turn_changes=arm in ('change', 'words'))
         taught = [0.0]
         clock, one = [0.0], []
 
@@ -250,7 +258,7 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
             spend.add(f"lesson:{case['key']}", reply.get('usage') or {})
             return rb.text_of(reply)
         app.lesson_model = lesson
-        app.store.decide(sid, *(('other', case['change']) if case.get('change') else ('accept', '')), 'eval-doit', 'dashboard')
+        app.store.decide(sid, *(('other', case['change']) if case.get('change') else ('accept', '')), ('chat-' if case.get('chat') else '') + 'eval-doit', 'dashboard')
         sent = []
         app.preparation_step(lambda request: sent.append(dict(request)) or app.run_reads.mark(request['job_id'], request.get('_inline_reads') or ())
                              or app.handled_told(request['job_id'], request.get('_newer_whole') or ()) or {'status': 'admitted'})
@@ -263,6 +271,8 @@ def run_case(A, case, arm, base, key, model, effort, spend, turn_only=False):
         if request and turn_only:
             return {'key': case['key'], 'result': None, 'turns': turns, 'seconds': round(clock[0], 1), 'path': 'handed over' if one else 'not asked',
                     'said': one[0][:300] if one else '', 'usage': spend.by.get(f"{arm}:{case['key']}")}
+        if request and request['session_job_id'] != request['job_id']:  # its session has the earlier turns: here they come along as text
+            request['message'] = app.eval_session + request['message']
         if request:
             machine = {'owner': OWNER}
             more, calls, seconds, _ = pi.agent_run(app, request, machine, base, key, model, effort, spend, f"{arm}:{case['key']}")
@@ -278,9 +288,9 @@ def judged(case, old, new, base, key, model, spend):
     page = {'now': 'Thursday 2026-12-10, 10:00', 'owner': f"Robin Hale, Northfold (a studio of eight people in Ghent), {address(case)}", 'facts': case['facts'], 'rules': case['rules'],
             'to-do': {'title': case['title'], 'body': case['body']}, 'channel': case['channel'], 'cc': case['cc'], 'messages': case['m'], **({'came with the messages (by their place, from 0; neither assistant could be sure to open them)': case['files']} if case.get('files') else {}), 'newer messages': case['newer'],
             'a search would find': case['else'] + case.get('mailbox', []), 'an earlier result, and what the owner said to it': case.get('before'), 'the owner\'s skill': case.get('skill'),
-            **({'the draft before': case['first']['draft'], 'what the owner asked to change': case['change'], 'what that teaches for later': case['teach'] or 'nothing'} if case.get('change') else {}),
+            **({**({'the draft before': case['first']['draft'], 'what the owner asked to change': case['change']} if case.get('first') else {'what the owner wrote on the to-do': case['change']}), 'what that teaches for later': case['teach'] or 'nothing'} if case.get('change') else {}),
             'a right result': case['want'], 'A': a['result'], 'B': b['result']}
-    reply = rb.post(base, key, {'model': model, 'input': (JUDGE_CHANGE if case.get('change') else JUDGE) + json.dumps(page, ensure_ascii=False), **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {}), 'max_output_tokens': 3000})
+    reply = rb.post(base, key, {'model': model, 'input': (JUDGE if not case.get('change') else JUDGE_CHANGE if case.get('first') else JUDGE_WORDS) + json.dumps(page, ensure_ascii=False), **({'reasoning': {'effort': 'low'}} if model.startswith('gpt-') else {}), 'max_output_tokens': 3000})
     spend.add('judge:' + model, reply.get('usage') or {})
     text = rb.text_of(reply)
     found = json.loads(text[text.find('{'):text.rfind('}') + 1])
@@ -291,9 +301,11 @@ def judged(case, old, new, base, key, model, spend):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('what', choices=('runs', 'judge'))
-    p.add_argument('--arm', choices=('old', 'new', 'lookups', 'change'))
+    p.add_argument('--arm', choices=('old', 'new', 'lookups', 'change', 'words'))
     p.add_argument('--changes', action='store_true', help='the set of Changes (cases-changes.json)')
     p.add_argument('--ahead', action='store_true', help='the set of files and what came since (cases-ahead.json)')
+    p.add_argument('--words', action='store_true', help='the set of what the owner typed on a to-do without a draft (cases-words.json)')
+    p.add_argument('--chat', action='store_true', help="the set of messages in a to-do's chat (cases-chat.json)")
     p.add_argument('--model', default='gpt-6.2-sol')
     p.add_argument('--effort', default='low')
     p.add_argument('--turn-only', action='store_true', help='new: stop where the full run would take over (the same run as old)')
@@ -304,7 +316,7 @@ def main():
     p.add_argument('--cap', type=int, default=400_000, help='uncached input and output tokens of this command, at most')
     p.add_argument('--out', required=True)
     a = p.parse_args()
-    cases = [c for c in frozen(a.changes, a.ahead) if not a.only or c['key'] in a.only.split(',')]
+    cases = [c for c in frozen(a.changes, a.ahead, a.words, a.chat) if not a.only or c['key'] in a.only.split(',')]
     base, key = os.environ['OPENAI_BASE_URL'].rstrip('/'), os.environ['OPENAI_API_KEY']
     spend, out = rb.Spend(a.cap), Path(a.out)
     used = lambda: sum(r['input'] - r['cached'] + r['output'] for r in spend.by.values())

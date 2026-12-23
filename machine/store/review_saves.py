@@ -27,8 +27,11 @@ GATEWAY_GUIDANCE = (
     'revise the to-do only if the other messages support it, or make no to-do.'
 )
 
+# How suggest says that messages about someone else were put on a to-do (machine/app/review_saves.py, own_todo).
+OTHERS_GUIDANCE = 'Not saved: these messages are about someone else'
+
 # Every answer of suggest that is a step of the review, never a failed save.
-STEPS = (GUIDANCE, AUTOMATED_GUIDANCE, GATEWAY_GUIDANCE)
+STEPS = (GUIDANCE, AUTOMATED_GUIDANCE, GATEWAY_GUIDANCE, OTHERS_GUIDANCE)
 
 
 def ensure(db):

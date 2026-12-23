@@ -259,11 +259,12 @@ class BatchedReview(unittest.TestCase):
 
     def test_a_failed_payment_the_review_calls_handled_brings_the_to_do_back(self):
         """The last retry failed: filed as handled ("so the owner needs to follow up"), it could close the to-do that watched it."""
-        first = self.commit(message('one', 'Payment failed', 'We try the card again on Tuesday.'))['one']
+        stripe = {'kind': 'stripe.event', 'metadata': {'type': 'invoice.payment_failed', 'customer_id': 'cus_acme'}}  # one customer's payment, twice
+        first = self.commit({**message('one', 'Payment failed: Acme', 'We try the card again on Tuesday.'), **stripe})['one']
         sid = self.store.suggest('watch', 'Watch the payment', 'They try again on Tuesday.', [first])['id']
         with self.store.connect() as db:
             db.execute('UPDATE events SET analyzed_version=version')  # reviewed before
-        failed = {**message('two', 'Payment failed: Acme', 'No automatic retry scheduled.'), 'kind': 'stripe.event', 'metadata': {'type': 'invoice.payment_failed'}}
+        failed = {**message('two', 'Payment failed: Acme', 'No automatic retry scheduled.'), **stripe}
         ids = self.commit(failed)
         model = Model({'handled': [{'suggestion_id': sid, 'reason': 'Looks handled: the last try failed', 'event_ids': [ids['two']], 'plan_changed': True}]},
                       {'todos': [{'card_id': sid, 'event_ids': [ids['two']], 'title': 'Ask for a new card', 'body': 'The last try failed.'}]})

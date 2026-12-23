@@ -1,10 +1,12 @@
 import { registerAndroidFeed } from './android-feed.ts';
 import { registerPurpose } from './purpose.ts';
+import { registerBrowserTurn } from './browser-turn.ts';
 import { registerReviewRecovery, currentReviewRun, currentContext } from './review-recovery.ts';
 import { registerHeartbeatFailureGate } from './heartbeat-failure-gate.ts';
 import { registerGatewayReplyLink } from './gateway-reply-link.ts';
 import { registerSecretRedaction } from './secret-redaction.ts';
 import { registerWebSearch } from './web-search.ts';
+import { registerModelRoute } from './route/model-route.ts';
 import { registerFastBrowser } from './fast-browser.ts';
 import { savedReply } from './saved-reply.ts';
 import { readFile } from 'node:fs/promises';
@@ -222,10 +224,12 @@ export default definePluginEntry({
     registerAndroidFeed(api);
     registerReviewRecovery(api, call);
     registerPurpose(api, call);
+    registerBrowserTurn(api, call);
     registerHeartbeatFailureGate(api);
     registerGatewayReplyLink(api, settings);
     registerSecretRedaction(api);
     registerWebSearch(api, call);
+    registerModelRoute(api);
     registerFastBrowser(api, currentReviewRun);
     api.registerTool((context: any) => {
       const {key, privateMain, isolatedReview} = signalsReach(context);

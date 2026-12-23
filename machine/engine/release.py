@@ -156,14 +156,27 @@ def install(where, data=None, key=None, fetch=_fetch, runs=starts, what=ENGINE):
 
 
 def installed(data, say):
-    """The installer's step. Not fatal: without the engine the AI work goes through OpenClaw."""
+    """The installer's step. Not fatal: without the engine the AI work goes through OpenClaw, or while that is off through the engine from before."""
     try:
         if install(Path(data) / 'engine'):
             say('Engine: installed')
         return True
     except (OSError, RuntimeError, ValueError, http.client.HTTPException) as error:  # the last: a download cut off
-        say(f'  warn  could not install the engine ({type(error).__name__}: {error}); AI work goes through OpenClaw until the next install')
+        say(f'  warn  could not install the engine ({type(error).__name__}: {error}); until the next install AI work goes on without it')
         return False
+
+
+def newest(where):
+    """The newest program kept here, for a Machine without OpenClaw whose release's own could not be fetched; None without one."""
+    return max(Path(where).glob(ENGINE.name + '-*'), key=lambda f: f.stat().st_mtime, default=None)
+
+
+def still(program, say):
+    """Whether the engine this Machine will use starts. Without OpenClaw there is no AI otherwise, so the installer stops and the running app stays."""
+    if starts(program):
+        return True
+    say('FAIL  no engine that starts, and OpenClaw is off here. Run it again later.')
+    return False
 
 
 def _clear(current, what=ENGINE):

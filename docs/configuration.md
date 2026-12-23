@@ -14,6 +14,7 @@
 | `timezone` | `Europe/Amsterdam` (the installer sets this computer's) | IANA zone for your work hours, digests, snoozes and recaps (Settings, Notifications, Work hours on the dashboard, or `assistant hours --timezone`) |
 | `telegram_owner` | empty | Your Telegram chat ID; the only chat that gets to-dos and whose taps count. Empty: Telegram off, to-dos go to the dashboard app's notifications |
 | `telegram_account` | `default` | The OpenClaw Telegram account (bot) that sends to-dos, when you run several; the installer sets it |
+| `telegram_direct` | `false` | While OpenClaw is off on this Machine (or lean), talk to the same Telegram bot directly: to-dos, their buttons and your replies keep working there. Chatting with your assistant happens on the dashboard then. It does nothing while OpenClaw runs, since a bot has one reader at a time, and needs the bot's token as text or a file in `openclaw.json` |
 | `tailscale_owner` | none (required) | The Tailscale login allowed to open the dashboard |
 | `dashboard_host` | none (required) | Host name the dashboard answers on, with `:port` if not 443 (the installer uses `<machine>.ts.net:8443`) |
 | `dashboard_path` | `/` | Path the dashboard is served under on `dashboard_host` (`/assistant/` with Tailscale Serve `--set-path`) |
@@ -48,6 +49,7 @@
 | `status_service` | `true` | Status checks on a running review or preparation, and Do it starts, go through one long-lived Node helper, not a new process each. `false`: a new process each, as before ([Operations](operations.md#operations)) |
 | `openclaw_package_dir` | `<node prefix>/lib/node_modules/openclaw` | Installed OpenClaw package (Gateway SDK) |
 | `own_loop` | `false` | `true`: The Machine's own engine does the work instead of OpenClaw, for the kinds of runs that were moved over and only with [the providers that were checked](models.md#which-providers-run-in-our-own-engine) |
+| `openclaw_off` | `false` | `true`: this Machine works without OpenClaw: its Gateway is stopped and the app starts no `openclaw` command. Don't set it by hand: `assistant openclaw off` checks first what still needs OpenClaw, and `assistant openclaw back` undoes it ([Operations](operations.md#without-openclaw)). `"lean"`: the Gateway keeps running for the ChatGPT sign-in alone (`assistant openclaw lean`) |
 | `engine` | the one installed with this release, else `engine/target/release/the-machine-engine` | The Machine's own engine program (used only for the kinds of runs switched over to it) |
 | `openclaw_state`, `agent_db` | OpenClaw defaults | OpenClaw state and agent transcript databases (read-only: Telegram receipts, progress steps) |
 | `gog`, `wacli` | `gog`, `wacli` | Binaries for Google and WhatsApp |
@@ -68,7 +70,7 @@
 | `manage_url` | `""` | Optional https page where this install is set up (a hosted machine); the dashboard's Settings, **Account** tab reads the account there and opens its pages, and Add a connection links to it |
 | `needs_you_file` | unset | Optional JSON list of `{id, text, url, action}` notes from a hosting layer; the dashboard shows them under Needs you, with sources that are not fully set up and connections that need signing in again |
 | `browser_url` | unset | Optional page that shows the assistant's browser (a hosted machine's viewer, or `./install.sh --browser-viewer`'s); a to-do waiting on the browser links to it |
-| `browser_cdp_url` | `http://127.0.0.1:9222` | That browser's DevTools address on this machine. **Open the browser** brings a task's tab to the front through it, and a Preparing to-do uses it for a live look at its tab. [LinkedIn inbox replies](sources.md#linkedin) use the local managed OpenClaw profile's address by default. When this setting is present, it must match that profile for replies to use the direct route. |
+| `browser_cdp_url` | `http://127.0.0.1:9222` | That browser's DevTools address on this machine. **Open the browser** brings a task's tab to the front through it, and a Preparing to-do uses it for a live look at its tab. [LinkedIn inbox replies](sources.md#linkedin) use the local managed OpenClaw profile's address by default. When this setting is present, it must match that profile for replies to use the direct route. While OpenClaw is off and The Machine starts that browser itself, it stays open when this is its address, and closes after each use otherwise. |
 | `browser_control` | `true` | Lets The Machine for Chrome browse for the browser tool in the owner's own Chrome, in its own tabs (see [Browser history](help/browser.md)); `false` keeps the switch below off |
 | `browser_control_port` | `9230` | The switch's DevTools address on `127.0.0.1` the browser tool connects to: the owner's Chrome through the extension when it may, else the Machine's own browser |
 | `browser_control_cdp_port` | `9222` | The Machine's own browser's DevTools port the switch falls back to |
@@ -115,12 +117,13 @@
 | `one_turn_lookups` | `false` | `true`, besides `one_turn_replies`: that turn may ask once for a few fixed, read-only lookups (messages by words, someone's latest messages, a listed message whole, older mail in the Gmail or Outlook mailbox itself, one of your skills, what is taken in the calendar), on the to-do's own side only (Work or Personal), and answers in a second turn. It also takes to-dos with a newer message, a meeting with the same person since or its notes (on that side; a private one is only its time), files on its messages (the turn hands over when what is in one matters), longer messages, earlier runs, your own words on it, one that came back because nobody answered (its nudge) or a fitting skill that is only instructions (no files or commands), when all of it fits whole. The full run takes over, with what was found, when that isn't enough. |
 | `days_ahead` | on | A run's start lists what is on the owner's own calendars on the days the to-do's messages name (4 at most) and on Monday to Friday of a week they name ("week 2", "next week"; 2 at most), which dates that week has, and which day "tomorrow" was in a message from before today. A title shows only when the meeting is on the to-do's own side (Work or Personal), else it says "taken (private)", also when the run looks a day up itself; to a Work to-do also in what may be related, and when its run searches or opens someone in the Graph. A time in another time zone is counted over only when its zone or offset ("UTC+2") is clear. `false`: none of it, and the run looks them up itself |
 | `leave_out_tool_servers` | `true` | A Do it run starts without the tool servers (`mcp.servers` in OpenClaw's config) no Do it run used in the last 30 days, unless the to-do, your own words on it or a skill that fits it names one ([how](architecture.md#architecture)). `false`: every run connects to all of them |
-| `one_turn_changes` | `false` | `true`: a Change of a message that is drafted already is written in one model turn while the full run's start is put together. Only the text changes: who it goes to, its subject and its thread stay as they were. A Change that asks for more (a lookup, a file, someone else on it, sending it) or isn't clear goes to the full run, with no second press. What your note teaches is kept by a second, small turn after the draft is saved, tried again when it fails. |
+| `one_turn_changes` | `false` | `true`: a Change of a message that is drafted already is written in one model turn while the full run's start is put together. Only the text changes: who it goes to, its subject and its thread stay as they were. A Change that asks for more (a lookup, a file, someone else on it, sending it) or isn't clear goes to the full run, with no second press. With `one_turn_lookups` also on, what you type on a to-do that has no draft yet ("tell them Friday works") is written in one turn too, also in its chat, where it may answer what the last run asked. A chat message with a question mark goes to the chat's own run at once. What your note teaches is kept by a second, small turn after the draft is saved, tried again when it fails. |
 | `draft_on_open` | `false` | `true`, besides `one_turn_replies`: [opening a to-do that waits for a reply](usage.md#draft-on-open) writes its draft, in that one model turn (about 2,500 tokens). Only a to-do you open yourself, once until something new comes in (up to three tries when one fails), at most 8 a day within `prepare_ahead_per_day`; on Included AI, while its month has room for that turn. Not with Careful, while usage is held back or with `prepare_ahead` off. |
 | `draft_before_slack` | `true` | Do it shows its finished draft right away while Slack is [still being checked](usage.md#draft-before-slack). `false`: the draft waits for those reads, at most 15 minutes, as one made ahead does |
-| `own_loop_terra` | `false` | With `own_loop` on and Included AI as the model: Do it and your messages on a to-do run on the model of the drafts made ahead (GPT-6.1 Terra) while our own engine takes the run. Runs that go to OpenClaw, one-turn changes and a model you picked for a chat stay as they were |
-| `own_loop_kinds` | `["preparation"]` | With `own_loop` on: the kinds of runs our own engine takes (`preparation`: Do it and its chat; `once`: one-shot calls; `review`: reviews with tools; `profile`: the profile, roles and what else is learned about the owner in the background; `routine`: the owner's routines, still without a browser). One-shot calls can also be named by what they are for. `batch_review`, a review as one-shot calls, as most are, has to be: `["preparation", "once", "review", "batch_review", "profile", "routine"]` is everything. A name it doesn't know switches nothing on. Every other kind stays with OpenClaw ([models](models.md#what-each-kind-of-call-uses)) |
-| `openclaw_off` | `false` | Not in use yet; leave it out. For our own engine it means that OpenClaw is not there to hand a to-do to, or to wait for |
+| `own_loop_browser` | `false` | With `own_loop` on: our own engine also works in the assistant's browser. `false`: a to-do that turns out to need the browser is handed to OpenClaw with its notes and stays there, and routines run there whole |
+| `own_loop_terra` | `false` | With `own_loop` on and Included AI as the model: Do it and your messages on a to-do run on the model of the drafts made ahead (GPT-6.1 Terra) while our own engine takes the run, until 80% of Included AI's month is used; then on the main model (GPT-6 Luna) until the month resets. Runs that go to OpenClaw, one-turn changes and a model you picked for a chat stay as they were |
+| `own_loop_through_openclaw` | `false` | With `own_loop` on and a ChatGPT sign-in kept by OpenClaw: our own engine does the run and OpenClaw only makes the model calls, on the sign-in it keeps and renews as before ([Through OpenClaw](models.md#through-openclaw)). `false`: such runs stay with OpenClaw |
+| `own_loop_kinds` | `["preparation"]` | With `own_loop` on: the kinds of runs our own engine takes (`preparation`: Do it and its chat; `once`: one-shot calls; `review`: reviews with tools; `profile`: the profile, roles and what else is learned about the owner in the background; `skills`: Find my skills; `routine`: the owner's routines, with the browser only to look). One-shot calls can also be named by what they are for. `batch_review`, a review as one-shot calls, as most are, has to be: `["preparation", "once", "review", "batch_review", "profile", "routine"]` is everything. A name it doesn't know switches nothing on. Every other kind stays with OpenClaw ([models](models.md#what-each-kind-of-call-uses)) |
 | `prompt_receipts` | `<data>/prompt-receipts` | Telegram Change-prompt receipts |
 | `attachment_dir`, `attachment_sources` | `<data>/attachments`; workspace `data/assistant-attachments`, `memory/assistant` | Where email attachments are stored, and the only folders they may come from |
 | `excluded_email_subjects` | calendar "Accepted:" replies | Regexes; matching mail stays out, with delivery failures still recorded |
@@ -131,7 +134,7 @@
 | `weekly_recap` | on | `enabled`, `weekday` (1 to 7, default 5), `at` (`16:00`); `enabled` counts with `chosen: true` (the Settings switch sets both), so `enabled: false` alone, as older installs wrote it, stays on |
 | `recap_email` | `false` | `true` also sends the weekly recap by email, through the control plane's mailer on a hosted or paired Machine, when email is on for Morning digest and Text in notifications is on (not with Careful) |
 | `embeddings` | `enabled: false` | Optional [related signals](intelligence.md#related-signals-optional-local-embeddings): `url`, `model`, `dims` (256), `floor` (0.6), `query_floor` (0.4), `max_input_tokens` (2048), `max_batch_tokens` (4096), `max_batch_inputs` (16) (for api.openai.com: 8191, 300000, 2048), `bytes_per_token` (1), `closeness_ranking` (`false`; `true`: a search orders what it found by how close it is plus how many of the words asked it has, rare words counting more, instead of by its places in the two lists; `"compare"`: the present order stays, and it [counts which is better](intelligence.md#which-order-is-better)) |
-| `place_search` | on | The Calendar's **Where** also asks Photon (photon.komoot.io, OpenStreetMap data) for addresses, with only the typed text, at most once a second. `false` keeps it to your own places |
+| `place_search` | on | The Calendar's **Where** asks Photon for addresses when local matches are scarce. Use `false` for local places only or [choose a Photon server](#calendar-place-search) |
 | `enrichment` | off | Optional [organization data](intelligence.md#organization-data-optional-enrichment): `provider` or `url`, `headers`, `key_file`/`key_env`, `fields`, `per_day` (50; 1000 when paired with the Network); for [work contacts](intelligence.md#people-data) `people_url`, `people_fields`, `people_per_day` (50; 3000 when paired) |
 | `memory_rebuild_hours` | `[23, 7]` | A quiet window each night for an OpenClaw memory rebuild that keeps getting cut off; `false` turns it off ([Install](operations.md#install)) |
 | `meeting_prep` | on | A briefing to-do before a meeting with people from outside, or a team meeting whose earlier notes leave something for the owner, while reviews are on; `false` turns it off |
@@ -201,6 +204,28 @@
 | `accounts` | `[]` | Sources, below |
 
 For the welcome preset, if you set only one of `linkedin_welcome` or `linkedin_sequences`, that value decides whether it can run. If you set both, either can enable it. Leave both unset to use the default. The welcome always needs your approval before it sends.
+
+### Calendar place search
+
+By default, when you type at least three characters and there are fewer than three local matches, the Calendar
+asks `https://photon.komoot.io/api/` for addresses. Only the search text and result limit go out, at most once
+a second. Set `"place_search": false` to keep searches local.
+
+To use your own Photon server, set `"place_search": {"url": "http://localhost:2322/api"}` in `config.json`.
+Use the full search URL, including the path, without query parameters. If the server requires an API key,
+use HTTPS and set `key_env` to the name of the environment variable that holds the key.
+
+```json
+{
+  "place_search": {
+    "url": "https://photon.example.com/api",
+    "key_env": "PHOTON_API_KEY"
+  }
+}
+```
+
+The Machine sends the key in the `X-Api-Key` header. If the variable is missing or the server is down, you
+still get local suggestions. The Machine won't retry the search on the public server.
 
 ### Local Shop prototype
 

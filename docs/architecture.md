@@ -200,6 +200,16 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   still does. Chats are reviewed as fast as before; when the owner answers after the to-do came, it closes by itself
   (`answered_soon` right after the read that brings their reply, for a reply to-do; the next review's `looks_handled`
   for the rest), with Undo.
+- **Another customer's news closes nothing.** When a review says a to-do looks handled, dropped or paid, the messages it
+  names must have something in common with that to-do: a thread, person, organization, project or number (an invoice, an
+  amount), or one side's words name the other (`machine/store/whose_matter.py`). A colleague who names the customer or a
+  bank that names the invoice counts. When everyone who can be read from the messages is someone else, the review is told
+  so and the to-do stays open; when nobody can be read, as from a signing service, nothing is refused.
+- **Another customer's news rewrites nothing.** When a review puts messages on an existing to-do, open or closed, that is
+  about someone else, the save makes them a to-do of their own and leaves that one as it reads (`own_todo` in
+  `machine/app/review_saves.py`, `whose_matter.apart`). A Stripe event updates only a to-do that already rests on an event
+  of the same Stripe customer; when that customer isn't known, it gets its own. Mail, chats and support conversations are
+  judged by what they have in common, as above. Words that still name only the first customer are told back, not saved. The next payment or message of the same customer still updates theirs.
 - **A first pass sets the clear ones aside.** While they wait, those automated signals are sorted in batches of 40 by
   the sign-in's small model (`models.small_model`: GPT-6 Luna on a ChatGPT sign-in, Claude Code's `haiku` on the
   Claude CLI route; none on other providers), one call a minute at most, within the same usage pacing as reviews of
@@ -498,6 +508,12 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
   is kept whichever was sent last, and a due promise's to-do closed only by its own send (`sent:`) comes back with it
   (`promise_closed_at(owner=True)`). Until it is sent, a to-do with only such a reply
   ready reads Needs you with the work still to do (`cards.holding_reply`, in `needs_owner`), never Prepared.
+- **After a confirmed final step.** The step can be only part of what its messages asked. The run that did it has them in
+  its start (`prep_reads.inline_block`) and says in its save what they asked and what is still open (`asked`,
+  `preparation.FINISH_LEFT`), with no further model call. Something open is saved as the next step, such as the reply that it
+  is done. `outcomes.left_open` keeps the to-do then: a step that waits, or an outcome that leaves something. Else it closes
+  (`settle_sent`). The step's `finish_result` keeps the outcome and `asked`, which closing would clear. Measured in
+  `evals/finish-left`.
 - **Where you see them:** the To-dos page has a **Promises** list (You promised, Promised to you) with Done and Drop
   for open ones. Every promise link (that list, the Calendar, Open between you on a person, organization or project
   page) opens the promise's own page (`#promise/<id>`, read from `GET /api/promise?id=`): its state, the message it

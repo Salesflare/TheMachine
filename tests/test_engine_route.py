@@ -1,10 +1,12 @@
 """Which model our own engine uses (machine/engine/route.py): every provider the app offers, with its key where OpenClaw keeps
 it, and how a run goes on when its model gives no answer."""
 import datetime
+import http.server
 import json
 import sqlite3
 import sys
 import tempfile
+import threading
 import types
 import unittest
 import uuid
@@ -64,6 +66,71 @@ class Settings(unittest.TestCase):
         return own
 
 
+class ThroughOpenClaw(Settings):
+    """A ChatGPT sign-in OpenClaw keeps: it makes the call (openclaw-plugin/route/model-route.ts). Really through one: test_engine_through_openclaw.py."""
+
+    def setUp(self):
+        super().setUp()
+        self.config.update(database=str(self.folder / 'events.sqlite'), own_loop_through_openclaw=True)
+        routes._there.clear()
+        self.asked, self.can = [], True
+        test = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                test.asked.append((self.path, self.headers.get('Authorization')))
+                self.send_response(200 if test.can else 501)
+                self.end_headers()
+                self.wfile.write(b'{"ok": true}' if test.can else b'{}')
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.address = f'http://127.0.0.1:{server.server_port}/assistant/model'
+        self.port = self.enterContext(mock.patch.object(routes.openclaw_gateway, 'port', return_value=server.server_port))  # never this computer's own Gateway
+        self.enterContext(mock.patch.dict(routes.CHECKED, openclaw='a test'))
+        self.openclaw('openai/gpt-6.1-sol', profiles={'a': ('openai', 'oauth')})
+
+    def test_the_call_goes_through_it_and_no_token_does(self):
+        way = route(self.config)
+        self.assertEqual((way.base_url, way.kind(), way.api, way.provider, way.model), (self.address, 'openclaw', 'responses', 'openai', 'gpt-6.1-sol'))
+        key = self.folder / 'model-route.key'
+        self.assertEqual((way.key, key.stat().st_mode & 0o777), (key.read_text(), 0o600))
+        self.assertNotIn('NEVER', repr(way))
+        self.assertEqual(self.asked, [('/assistant/model/responses', 'Bearer ' + way.key)])
+        self.assertEqual((route(self.config).key, len(self.asked)), (way.key, 1))  # the same key, and not asked each time
+
+    def test_whose_runs_stay_openclaws(self):
+        for change in ({'own_loop_through_openclaw': False}, {'own_loop_through_openclaw': None}):
+            self.assertIsNone(route({**self.config, **change}))
+        self.assertEqual(self.asked, [])
+        self.can = False  # this OpenClaw can't do it, or no longer: then the next look decides, not the last one
+        for _ in range(2):
+            self.assertIsNone(route(self.config))
+        self.assertEqual(len(self.asked), 2)
+        self.can = True
+        self.assertIsNotNone(route(self.config))
+        self.assertIsNone(route(self.config, asked='max'))
+        for profiles in ({}, {'a': ('anthropic', 'oauth')}):  # no such sign-in
+            self.openclaw('openai/gpt-6.1-sol', profiles=profiles)
+            self.assertIsNone(route(self.config))
+        self.openclaw('openai/gpt-6.1-sol', profiles={'a': ('openai', 'oauth')})
+        self.openclaw('openai/gpt-6.1-sol@work', profiles={'a': ('openai', 'oauth'), 'work': ('openai', 'oauth')})  # which of them, only OpenClaw can
+        self.assertIsNone(route(self.config))
+        self.openclaw('openai/gpt-6.1-sol', profiles={'a': ('openai', 'oauth')})
+        self.port.return_value = 9  # it is down
+        self.assertIsNone(route(self.config))
+
+    def test_the_owners_own_sign_in_goes_first(self):
+        self.plan(background=True, fresh=True)
+        with mock.patch.dict(routes.CHECKED, chatgpt='a test'):
+            found = route(self.config)
+        self.assertEqual((found.kind(), self.asked), ('chatgpt', []))
+
+
 class Checked(Settings):
     ALL = {'openai': 'gpt-6-luna', 'anthropic': 'claude-opus-5-6', 'google': 'gemini-3-pro', 'mistral': 'mistral-large-latest', 'openrouter': 'x/y'}
 
@@ -79,7 +146,7 @@ class Checked(Settings):
         for name in routes.CHECKED:
             provider, _, family = name.partition(' ')
             with self.subTest(name=name):
-                self.assertIn(f'`{family}' if '-' in family else {'included': 'Included AI', 'azure': 'Azure', 'anthropic': 'Anthropic', 'chatgpt': 'Your ChatGPT plan'}[provider], told)
+                self.assertIn(f'`{family}' if '-' in family else {'included': 'Included AI', 'azure': 'Azure', 'anthropic': 'Anthropic', 'chatgpt': 'Your ChatGPT plan', 'openclaw': 'A ChatGPT sign-in OpenClaw keeps'}[provider], told)
 
     def test_only_those_run_here(self):
         self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
@@ -264,6 +331,19 @@ class Route(Open):
         self.openclaw('included/gpt-6-luna', ['openai/gpt-6.3-astra'], profiles=profiles)
         included = routes.Route('https://x.example', 'k', 'gpt-6-luna', 'included')  # GPT Astra never works in the background, its cheaper Sol does
         self.assertEqual([name(after(self.config, [included], 'usage_limited', background)) for background in (True, False)], ['openai/gpt-6.1-sol', 'openai/gpt-6.3-astra'])
+
+    def test_another_main_model_counts_from_the_next_start(self):
+        """Included AI used up until the 1st, and the owner's own AI takes over: no restart, and what runs keeps its route."""
+        providers = {'included': {'api': 'openai-responses', 'baseUrl': 'https://x.example/v1', 'apiKey': self.ref}}
+        profiles, name = {'a': ('anthropic', 'api_key')}, lambda way: way and f'{way.provider}/{way.model}'
+        self.openclaw('included/gpt-6-luna', providers=providers, profiles=profiles)
+        going = route(self.config)
+        self.openclaw('anthropic/claude-haiku-5-5', providers=providers, profiles=profiles)
+        self.assertEqual((name(route(self.config)), name(going), going.key), ('anthropic/claude-haiku-5-5', 'included/gpt-6-luna', 'file-key'))
+        self.openclaw('openai/gpt-6.1-sol', providers=providers, profiles={'b': ('openai', 'oauth')})
+        self.assertIsNone(route(self.config))  # a ChatGPT sign-in OpenClaw keeps: its runs are OpenClaw's
+        self.openclaw('included/gpt-6-luna', providers=providers, profiles=profiles)
+        self.assertEqual(name(route(self.config)), 'included/gpt-6-luna')
 
     def test_after_the_chatgpt_plan(self):
         self.openclaw('openai/gpt-6.1-sol', ['anthropic/claude-haiku-5-5'], profiles={'a': ('anthropic', 'api_key')})

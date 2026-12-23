@@ -7,7 +7,7 @@ import json
 import re
 
 LAYER = 3
-KINDS = ('click', 'type', 'fill', 'select', 'press', 'hover', 'scrollIntoView', 'drag', 'wait', 'evaluate', 'batch')
+KINDS = ('click', 'clickCoords', 'resize', 'type', 'fill', 'select', 'press', 'hover', 'scrollIntoView', 'drag', 'wait', 'evaluate', 'batch')
 GONE = '[not kept]'
 CODE = re.compile(r'\d(?:[ -]?\d){3,7}')  # also in a field that says nothing of a code
 LITERAL = re.compile(r"""(['"`])((?:(?!\1)[^\\\n]|\\.)*)\1""")

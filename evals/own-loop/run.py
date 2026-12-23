@@ -195,7 +195,7 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
         shutil.rmtree(work / 'workspace/skills', ignore_errors=True)
         if (Path(folder) / 'skills').is_dir():  # where the start message says they are
             shutil.copytree(Path(folder) / 'skills', work / 'workspace/skills')
-        app.config.update(openclaw_workspace=str(work / 'workspace'), one_turn_replies=False, own_loop=a.arm != 'openclaw', openclaw_config=str(work / '.openclaw/openclaw.json'),
+        app.config.update(openclaw_workspace=str(work / 'workspace'), one_turn_replies=False, own_loop=a.arm != 'openclaw', own_loop_browser=True, openclaw_config=str(work / '.openclaw/openclaw.json'),
                           openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'data/api-token')}, app_dir=str(ROOT), **json.loads(a.config))
         app.status_helper = a.arm == 'openclaw'  # the kept Node helper is for asking the Gateway
         if engine:

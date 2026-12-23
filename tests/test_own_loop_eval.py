@@ -1,6 +1,7 @@
 """The comparison of the own loop with OpenClaw (evals/own-loop/run.py), both sides whole against a scripted model: each
 does a made-up to-do through the app's own steps, saves a result and carries on in the to-do's chat. It prints what each
-side sent, how long it took and the memory it used. The OpenClaw side needs OPENCLAW_PACKAGE_DIR (CI has it)."""
+side sent, how long it took and the memory it used. The OpenClaw side is in test_own_loop_eval_openclaw.py, so neither runs into the
+time a test file has."""
 import http.server
 import json
 import os
@@ -22,6 +23,8 @@ import test_engine_tool_lists  # noqa: E402
 OPENCLAW = os.environ.get('OPENCLAW_PACKAGE_DIR')
 PI = os.environ.get('PI_PACKAGE_DIR')
 PI_VERSION = '1.11.0'
+SHORT = {'An assistant did a to-do. The result below': 'No.',  # what the app asks the small model as a run saves: machine/prompts/words_only.py
+         'An assistant is about to send its owner this reply': 'TRUE'}  # and machine/app/routine_chat.py
 
 
 def job_id(items):
@@ -35,10 +38,11 @@ def job_id(items):
 
 
 class ScriptedRelay:
-    """Stands where relay.py stands: status first, then prepare, then a last word."""
+    """Stands where relay.py stands: status first, then prepare, then a last word. A call without tools is one of the app's
+    short questions, not a run: a word back, as a model would, and kept in `short`. `wrong`: a run that didn't name its job."""
 
     def __init__(self):
-        self.calls, self.label, relay = [], '', self
+        self.calls, self.short, self.wrong, self.label, relay = [], [], [], '', self
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *a):
@@ -59,12 +63,27 @@ class ScriptedRelay:
                     self.end_headers()
                     return self.wfile.write(data)
                 items = body['input']
+                if not body.get('tools'):
+                    asked = next((known for known in SHORT if known in json.dumps(items)), json.dumps(items))
+                    relay.short.append(asked)
+                    return self.say(body, {'type': 'message', 'id': f'msg_short_{len(relay.short)}', 'status': 'completed', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': SHORT.get(asked, 'No.'), 'annotations': []}]})
                 start = max(n for n, i in enumerate(items) if i.get('role') == 'user')
                 done = sum(1 for i in items[start:] if i.get('type') == 'function_call_output')
                 relay.calls.append({'label': relay.label, 'at': time.monotonic(), 'chars': len(json.dumps(body)), 'instructions': len(body.get('instructions') or ''),
                                     'tools': len(json.dumps(body.get('tools') or [])), 'names': [t.get('name') or t.get('type') for t in body.get('tools') or []], 'offered': test_engine_tool_lists.offered(body), 'done': done})
                 text = json.dumps(items)
                 sid = re.search(r'suggestion_id\W{1,6}([a-f0-9]{8,})', text) or re.search(r'uggestion (?:id )?([a-f0-9]{8,})', text)
+                if done == 1:
+                    try:
+                        job_id(items)
+                    except AssertionError as error:  # said to the run, which a cut connection would only make try again
+                        relay.wrong.append(f"{relay.label}: {error}")
+                        data = b'{"error": {"message": "made up: no job id", "type": "invalid_request_error"}}'
+                        self.send_response(400)
+                        self.send_header('Content-Type', 'application/json')
+                        self.send_header('Content-Length', str(len(data)))
+                        self.end_headers()
+                        return self.wfile.write(data)
                 if done < 2:
                     args = {'suggestion_id': sid.group(1) if sid else '', **({} if done == 0 else {
                         'job_id': job_id(items), 'outcome': 'needs_you', 'needs': 'read this', 'note_kind': 'continue', 'body': 'Made up result ' + relay.label})}
@@ -74,7 +93,11 @@ class ScriptedRelay:
                         item.update(name='dispatch_action', arguments=json.dumps({'id': 'assistant_signals', 'args': json.loads(item['arguments'])}))
                 else:
                     item = {'type': 'message', 'id': f'msg_{len(relay.calls)}', 'status': 'completed', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': 'Saved.', 'annotations': []}]}
-                answer = {'id': f'resp_{len(relay.calls)}', 'object': 'response', 'created_at': 1, 'model': body['model'], 'output': [], 'status': 'in_progress'}
+                self.say(body, item)
+
+            def say(self, body, item):
+                text = json.dumps(body['input'])
+                answer = {'id': 'resp_' + item['id'], 'object': 'response', 'created_at': 1, 'model': body['model'], 'output': [], 'status': 'in_progress'}
                 events = [{'type': 'response.created', 'response': answer}, {'type': 'response.output_item.added', 'output_index': 0, 'item': {**item, **({'arguments': ''} if 'arguments' in item else {'content': []})}}]
                 if 'arguments' in item:
                     events.append({'type': 'response.function_call_arguments.done', 'item_id': item['id'], 'output_index': 0, 'arguments': item['arguments']})
@@ -181,13 +204,15 @@ def free_port():
         return s.getsockname()[1]
 
 
-class CompareTest(unittest.TestCase):
+class Arms(unittest.TestCase):
     def arm(self, name, *more):
         relay = ScriptedRelay()
         self.addCleanup(relay.server.server_close)
         self.addCleanup(relay.server.shutdown)
         with tempfile.TemporaryDirectory() as folder:
             env = {'PATH': os.environ['PATH'], 'LANG': 'C.UTF-8', 'HOME': folder, 'TMPDIR': folder, 'PYTHONWARNINGS': 'ignore', 'PYTHONFAULTHANDLER': '1', 'TZ': 'Europe/Brussels',
+                   # OpenClaw's Gateway starts some twenty threads with a heap each, over 2 GB together: with these about 30% less (a CI slot has 5 GB)
+                   'NODE_OPTIONS': '--max-semi-space-size=1', 'MALLOC_ARENA_MAX': '2',
                    **{k: os.environ[k] for k in ('LD_LIBRARY_PATH',) if k in os.environ}}  # where CI's Python finds its own library
             out = Path(folder) / 'out.json'
             ran = subprocess.run([sys.executable, str(ROOT / 'evals/own-loop/run.py'), '--arm', name, '--relay', f'http://127.0.0.1:{relay.server.server_port}', '--home', folder + '/home',
@@ -200,6 +225,11 @@ class CompareTest(unittest.TestCase):
         print(f'\nok {name} {more}: ' + ran.stdout.strip().replace('\n', '\nok   '))
         for call in relay.calls:
             print('ok   call', {k: v for k, v in call.items() if k not in ('at', 'names', 'offered')}, len(call['names']), 'tools')
+        print(f'ok   {len(relay.short)} short calls')
+        self.assertEqual(relay.wrong, [], told)
+        self.assertEqual([said for said in relay.short if said not in SHORT], [])
+        for known in SHORT:  # at most once a run, of the three; on a busy server one comes only after the next run began
+            self.assertLessEqual(relay.short.count(known), 3, relay.short)
         self.assertEqual(len(rows), 2, told)
         for row in rows:
             for result in row['results']:
@@ -208,6 +238,8 @@ class CompareTest(unittest.TestCase):
         self.assertEqual([len(r['runs']) for r in rows], [1, 2])
         return rows, relay.calls
 
+
+class CompareTest(Arms):
     def speed(self, *which):
         ran = subprocess.run([sys.executable, str(ROOT / 'evals/own-loop/speed.py'), *which], capture_output=True, text=True, timeout=300)
         self.assertEqual(ran.returncode, 0, ran.stderr[-2000:])
@@ -234,24 +266,6 @@ class CompareTest(unittest.TestCase):
         self.speed('--pi', package)
         rows, calls = self.arm('pi', '--pi', package)
         self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
-
-    @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
-    def test_openclaw_with_the_same_tool(self):
-        self.arm('openclaw')
-
-    @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
-    def test_openclaw_with_every_tool(self):
-        rows, calls = self.arm('openclaw', '--tools', 'full')
-        self.assertEqual({row['tools'] for row in rows}, {'full'})
-        self.assertNotIn('assistant_signals', calls[0]['names'])
-        there = calls[0]['offered']
-        self.assertGreater(len(there), 40, 'OpenClaw writes its list of tools another way now: read it again (test_engine_tool_lists.offered)')
-        self.assertEqual(test_engine_tool_lists.unaccounted('preparation', there), [], 'new tools in OpenClaw: say in test_engine_tool_lists.py what our own engine does instead')
-
-    @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
-    def test_openclaw_with_every_tool_and_ours_in_view(self):
-        _, calls = self.arm('openclaw', '--tools', 'direct')
-        self.assertIn('assistant_signals', calls[0]['names'])
 
 
 if __name__ == '__main__':

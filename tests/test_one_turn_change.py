@@ -1,5 +1,6 @@
 """A Change of a drafted message in one turn (machine/app/one_turn_change.py): the text only, else the full run; what it
 teaches is kept after. No model and no Gateway."""
+import preparation_state
 import json
 import threading
 import time
@@ -92,8 +93,8 @@ class Change(unittest.TestCase):
         self.setUp()
         with self.store.connect() as db:
             db.execute('UPDATE suggestions SET next_action=NULL WHERE id=?', (self.sid,))
-        self.assertEqual(len(self.change()), 1)
-        self.assertEqual(self.asked, [])
+        self.assertEqual(len(self.change('MORE: there is no draft to make shorter')), 1)
+        self.assertEqual(len(self.asked), 1)  # not a Change: their words for a first draft (one_turn_note), and the run's when they aren't
 
     def test_it_runs_while_the_start_is_put_together(self):
         building = threading.Event()
@@ -175,6 +176,88 @@ class Change(unittest.TestCase):
         self.store.commit_page('work-mail', {}, [mail('m2', 'th-41', 'And the delivery day too please.', at='2026-11-21T09:15:00+00:00')])
         self.change('MORE: the delivery day')
         self.assertIn('And the delivery day too please.', self.asked[0])
+
+    def test_what_came_since_elsewhere_is_read_as_a_lookup_would(self):
+        """A meeting or a chat with them on the to-do's own side is read too (inline_block, side), not a reason for the full run."""
+        from machine.app import one_turn_change
+        sides, real = [], one_turn_change.inline_block
+        with patch.object(one_turn_change, 'inline_block', side_effect=lambda *a, **k: sides.append(k.get('side')) or real(*a, **k)):
+            self.change('MORE: x')
+        self.assertEqual(sides, [self.app.lookup_side(self.sid)])
+        self.assertTrue(sides[0])
+
+
+SAID = {'reply': 'It says Friday works.', 'kind': 'fact'}
+
+
+class FirstWords(unittest.TestCase):
+    """What the owner types on a to-do that has no draft yet is written in one turn, as a Do it's plain reply is."""
+
+    def setUp(self):
+        lookup.Lookups.setUp(self)
+        self.app.config['one_turn_changes'] = True
+        self.lessons = []
+        self.app.lesson_model = lambda text: self.lessons.append(text) or '{"save": []}'
+
+    model, change, row, now, kind = lookup.Lookups.model, Change.change, Change.row, Change.now, Change.kind
+
+    def test_their_words_are_the_reply(self):
+        self.assertEqual(self.change(draft('Friday works.', **SAID), said='friday', id='typed-1'), [])
+        self.assertIn('friday', self.asked[0])
+        self.assertIn('comes before the title and body', self.asked[0])
+        self.assertNotIn('Short words make a short message', self.asked[0])
+        self.assertEqual(self.now()['body'], 'Friday works.')
+        self.assertEqual(self.kind('typed-1'), ('fact', 'assistant'))
+        self.assertEqual(len(self.lessons), 1)
+
+    def test_a_draft_that_doesnt_answer_them_is_the_full_runs(self):
+        self.assertEqual(len(self.change(draft('Friday works.'), said='friday', id='typed-1')), 1)
+        self.assertEqual(self.kind('typed-1'), ())
+        self.assertEqual(self.lessons, [])
+
+    def test_more_than_a_reply_is_the_full_runs(self):
+        self.assertEqual(len(self.change('MORE: a file to find', said='find the contract and attach it', id='typed-1')), 1)
+        self.assertEqual(self.kind('typed-1'), ())
+
+    def test_what_it_is_not_asked_for(self):
+        for config, said, id in (({'one_turn_changes': False}, 'friday', 'typed-1'), ({}, 'does friday work for them?', 'chat-1'), ({}, 'x' * 2001, 'typed-2')):
+            with self.subTest(config=config, id=id):
+                self.app.config['one_turn_changes'] = True
+                self.app.config.update(config)
+                self.change(draft('Friday works.', **SAID), said=said, id=id)
+                self.assertEqual(self.asked, [])
+
+    def in_a_chat(self, *replies, said):
+        """Their message in the chat of a to-do whose first run ended without a draft: (the runs that went, that first run)."""
+        first = []
+        self.app.config['one_turn_replies'] = False
+        self.store.decide(self.sid, 'accept', '', 'first', 'dashboard')
+        self.app.preparation_step(lambda request: first.append(dict(request)) or {'status': 'admitted'})
+        with self.store.connect() as db:
+            preparation_state.end_run(db, first[0]['job_id'], 'ok', '2026-12-10T09:00:00+00:00')
+        self.app.config['one_turn_replies'] = True
+        return self.change(*replies, said=said, id='chat-2'), first[0]['job_id']
+
+    def test_their_words_in_a_chat_that_goes_on(self):
+        sent, first = self.in_a_chat(draft('Friday works.', **SAID), said='friday')
+        self.assertEqual(sent, [])
+        self.assertIn('friday', self.asked[0])
+        self.assertIn('Short words make a short message', self.asked[0])
+        self.assertEqual(self.now()['body'], 'Friday works.')
+        self.assertEqual(self.kind('chat-2'), ('fact', 'assistant'))
+        with self.store.connect() as db:  # the session stays the to-do's: its next turn is told what this one left (one_turn_left)
+            self.assertEqual(db.execute('SELECT session_job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()[0], first)
+
+    def test_a_chat_message_handed_over_goes_to_its_session_as_always(self):
+        sent, first = self.in_a_chat('MORE: a file to find', said='find the contract and attach it')
+        self.assertEqual((len(sent), sent[0]['session_job_id'], len(self.asked)), (1, first, 1))
+        self.assertIn('The owner wrote to you in the chat of suggestion', sent[0]['message'])
+        self.assertNotIn('_inline_reads', sent[0])  # what only the turn was given is never marked as read by the run
+        self.assertEqual(self.kind('chat-2'), ())
+
+    def test_a_question_in_a_chat_waits_for_no_turn(self):
+        sent, _ = self.in_a_chat(said='does friday work for them?')
+        self.assertEqual((len(sent), self.asked), (1, []))
 
 
 class Words(unittest.TestCase):

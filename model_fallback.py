@@ -25,7 +25,7 @@ import model_budget
 import model_family
 from models import background_swap
 from machine import openclaw_gateway
-from machine import openclaw_cli
+from machine import openclaw_cli, openclaw_off
 
 OK_SECONDS = 3600       # a check that passed counts this long
 REFRESH_SECONDS = 2700  # checked again this old, while it matters, so it doesn't lapse
@@ -86,6 +86,29 @@ def _run_json(run, args, timeout):
     return result.returncode, data if isinstance(data, dict) else {}, getattr(result, 'stderr', '')
 
 
+def without_openclaw(config, model):
+    """turn() with OpenClaw off: the owner's ChatGPT plan by its own way, anything else through our own engine."""
+    from machine import chatgpt_plan
+    from machine.credentials import own_chatgpt
+    if chatgpt_plan.takes(config, model):
+        try:
+            own_chatgpt.access(config, True)
+        except own_chatgpt.Refused as refused:
+            if str(refused) == 'no_background':  # the owner kept work The Machine starts itself off their plan
+                raise ConnectionRefusedError from None  # so not checked, never "it doesn't answer" (model_check.NOT_REACHED)
+    if chatgpt_plan.takes(config, model):
+        import help_chat
+        import model_service
+        try:
+            text = model_service.run(config, PROMPT, model, timeout=TIMEOUT, purpose='model_check')
+            return bool(text), {'outputs': [{'text': text}]}, ''
+        except help_chat.Unavailable as error:
+            return False, {'error': {'message': str(error)}}, ''
+    from machine.engine import account  # only here: an app with OpenClaw loads none of it
+    ok, error = account.check(config, model)
+    return ok, {'error': {'message': error}} if error else {}, ''
+
+
 def turn(config, model=None, run=openclaw_cli.run):
     """(ok, data, stderr): one tiny fixed-prompt turn through the Gateway on `model` alone, else on the main model.
 
@@ -101,6 +124,8 @@ def turn(config, model=None, run=openclaw_cli.run):
             return True, {'outputs': [{'text': text}]}, ''
         except claude_print.Failed as error:
             return False, {'error': {'message': str(error)}}, ''
+    if openclaw_off.on(config):
+        return without_openclaw(config, model or configured(config)[0])
     if openclaw_gateway.wait(config) is None:  # a starting Gateway: the command's startup cleanup would end it
         raise ConnectionRefusedError  # still starting after openclaw_gateway.READY: not reached (model_check.NOT_REACHED)
     binary = str((config or {}).get('openclaw') or 'openclaw')

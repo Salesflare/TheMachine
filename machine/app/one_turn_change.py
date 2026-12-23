@@ -180,7 +180,8 @@ class OneTurnChangeApp:
             todo = db.execute('SELECT title,body,event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()
             own = json.loads(todo['event_ids'] or '[]')
             newer = [r['id'] for r in self.handled_since(db, own, self.handled_people(db, own, todo['title']))]
-        messages, views = inline_block(self, sid, newer, chars=MESSAGE_CHARS, most=MESSAGES, sources=True)
+        # what came since elsewhere on this side too: a chat with the same person, a meeting with them (one_turn_start.one_turn_messages)
+        messages, views = inline_block(self, sid, newer, chars=MESSAGE_CHARS, most=MESSAGES, sources=True, side=self.lookup_side(sid))
         if own and not (messages and set(newer) <= {v['id'] for v in views}):
             raise ChangeNotWhole('messages')
         earlier = self.one_turn_earlier(job)
@@ -206,6 +207,7 @@ class OneTurnChangeApp:
 
     def change_call(self, job, text, model, thinking, usage):
         """The turn, on whatever route the owner's model has. A stand-in in tests: self.one_turn_model."""
+        self.model_asked(job['job_id'])
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
             return stand_in(text)

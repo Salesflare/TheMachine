@@ -656,9 +656,12 @@ def build(profile):
     add('work-gmail', 'gmail.message', 2100, 'Re: School forms', 'Signed, they are on the kitchen table.',
         {'from': f"{OWNER['name']} <{OWNER['email']}>", 'to': robin_work, 'cc': robin_home, 'labels': ['SENT'], 'thread_id': 't-school',
          'message-id': '<t-school.1@lumenlabs.example>', 'source_url': 'https://mail.example/#inbox/t-school'}, 'story:same:1')
-    for n, (minutes, mine, text) in enumerate(((1400, False, 'Home by 7, shall I get pizza?'), (1390, True, 'Yes please'), (300, False, 'On my way'))):
-        add('home-whatsapp', 'whatsapp.message', minutes, 'Robin Morgan', text, {'chat_name': 'Robin Morgan', 'chat_id': 'robin-morgan@chat.example', 'from_me': mine,
-            'from': 'You' if mine else 'Robin Morgan', 'sender_id': None if mine else 'robin-morgan@chat.example', 'group': False, 'message_id': f'wa-same{n}'}, f'story:same:wa{n}')
+    for n, (minutes, mine, text, seconds) in enumerate(((1400, False, 'Home by 7, shall I get pizza?', 0), (1390, True, 'Yes please', 0), (300, False, 'On my way', 0),
+                                                        # a voice note, written down (whatsapp_voice.py; load.py load_voice)
+                                                        (298, False, 'Traffic is fine, so I should be there in twenty minutes. I got the bread and the candles, and they still had the blue ones.', 11))):
+        add('home-whatsapp', 'whatsapp.message', minutes, 'Robin Morgan', 'Sent audio' if seconds else text, {'chat_name': 'Robin Morgan', 'chat_id': 'robin-morgan@chat.example', 'from_me': mine,
+            'from': 'You' if mine else 'Robin Morgan', 'sender_id': None if mine else 'robin-morgan@chat.example', 'group': False, 'message_id': f'wa-same{n}',
+            **({'voice_fixture': {'seconds': seconds, 'text': text}} if seconds else {})}, f'story:same:wa{n}')
     for n, (who, minutes, subject) in enumerate((('Theo Marchetti <theo@vantagerail.example>', 3000, 'Timetable data for the pilot'),
                                                  ('Theo Marchetti <theo.marchetti@mail.example>', 2600, 'Running club on Saturday'),
                                                  ('Nina <nina.k@saltmarshmedia.example>', 2500, 'Podcast slot next week'),

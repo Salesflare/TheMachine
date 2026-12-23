@@ -16,9 +16,11 @@ from machine.search import embeddings
 import error_feed
 import grant_history
 from machine.actions import DASHBOARD_ACTIONS
+from machine.app import telegram_taps
 from machine import browser_control, browser_exit, peak_work
 from machine.browser import AGENT_DB
 from machine.config import LOG
+from machine.delivery import telegram_bot
 from machine.model_usage import node_bin
 import preparation_state
 from machine.store import kinds_held, review_requeue
@@ -168,6 +170,8 @@ class ServeApp:
         began = time.monotonic()
         made = self.first_list()
         threading.Thread(target=self.delivery_worker, daemon=True).start()
+        if telegram_bot.direct(self.config):  # without OpenClaw the bot is read here
+            threading.Thread(target=telegram_taps.listen, args=(self,), name='telegram', daemon=True).start()
         threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
         threading.Thread(target=self.action_worker, daemon=True).start()
         for lane in self.reply_wakes:
@@ -177,6 +181,7 @@ class ServeApp:
             reply_workers.append(worker)
         self.list_wait(made, began + WHOLE_LIST)
         threading.Thread(target=self.late_indexes, name='late-indexes', daemon=True).start()
+        threading.Thread(target=self.programs_ready, name='start-answers', daemon=True).start()  # so the first press doesn't wait for a program
         self.watch_first_look()
         for account in accounts:
             if shared_connectors.covered_by(accounts, account):
@@ -240,6 +245,8 @@ class ServeApp:
         try:
             preparation_state.calls_index(self.store.connect)
             kinds_held.fill(self.store.connect)
+            if embeddings.settings(self.config):
+                embeddings.left_indexes(self.store.connect)
         except sqlite3.Error as error:  # a busy or full disk: the next start makes it
             LOG.warning('index not made error=%s', type(error).__name__)
 

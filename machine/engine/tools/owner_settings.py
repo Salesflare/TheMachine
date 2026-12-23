@@ -14,12 +14,13 @@ import re
 import sqlite3
 from pathlib import Path
 
-from machine import openclaw_gateway
+from machine import feature_flags, openclaw_gateway
 from machine.credentials import openclaw_side
 from machine.engine import route
 from machine.engine.tools import browser_owner, browser_start, hand_over, memory, search, skill_list
 
 LAYER = 3
+BROWSER, NO_BROWSER = 'own_loop_browser', 'own_loop_browser is off'  # until our browser tool waits well for an owner who types in it: a to-do that needs one is handed over
 AGENT, PLUGIN = 'main', 'personal-assistant-bridge'
 FILES, RUNTIME, WEB, MEMORY = ('read', 'write', 'edit', 'apply_patch'), ('exec', 'process', 'code_execution'), ('web_search', 'x_search', 'web_fetch'), ('memory_search', 'memory_get')
 BUILT_IN = {*FILES, *RUNTIME, *WEB, *MEMORY, 'browser', 'view_image', 'pdf', 'message', 'tts', 'nodes', 'cron', 'gateway'}
@@ -56,10 +57,17 @@ class Settings:
         if name in OWN:
             return name == hand_over.NAME and not self.openclaw
         there = OURS.get(name, name)
-        return there in self.closed or any(not rule(there) for rule in self.rules) or any(tools is None or there in tools for tools in self.unmapped.values())
+        return self.off_there(name) or any(tools is None or there in tools for tools in self.unmapped.values())
+
+    def off_there(self, name):
+        """Switched off by the owner, so a run in OpenClaw has none either; not one that is only held back here for a setting we don't follow."""
+        there = OURS.get(name, name)
+        return there in self.closed or any(not rule(there) for rule in self.rules)
 
     def keeps(self, names):
         there = {OURS.get(n, n) for n in names if n not in OWN}
+        if self.openclaw and hand_over.NAME in names:  # held back here: a run that turns out to need it is handed over (tools/hand_over.py)
+            there.discard('browser')
         kept = {setting for setting, tools in self.unmapped.items() if tools is None or there & set(tools)}
         if not kept and 'assistant_signals' in there and self.off('assistant_signals'):
             kept = {'assistant_signals is off'}  # no run of ours works without it
@@ -79,6 +87,8 @@ def of(config, way=None, skills=True):
         found = None
     try:
         _read(out, found)
+        if not feature_flags.on(config, BROWSER):
+            out.unmapped[NO_BROWSER] = ('browser',)
         cant = '' if out.off('browser') else browser_owner.never(config, found)
         if cant:  # who has control of the browser
             out.unmapped[cant] = ('browser',)

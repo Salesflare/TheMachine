@@ -53,7 +53,7 @@ from machine.faults import loop_failed
 from machine.prompts.profile import VOICE_TEXT
 from machine.prompts.review import FACT_KIND_HINT, FACT_QUOTE_HINT, review_prompt, source_notes
 from machine.sources.connectors import companies_prompt
-from machine.store import ahead_budget, review_backoff, review_pause, review_split, review_wait
+from machine.store import ahead_budget, review_backoff, review_pause, review_split, review_wait, whose_matter
 from machine.store.cards import active_preview
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
@@ -69,6 +69,7 @@ from machine import answer_size
 from machine import chatgpt_plan
 from machine import feature_flags
 from machine import night_pause
+from machine import speed_days
 from machine import todo_states
 from machine.app import review_loop, review_status
 from timeutil import now
@@ -405,6 +406,7 @@ def metadata_page(row, offset):
 # Told back to the agent (model-facing, like READ_IDS), never shown on the dashboard
 READ_IDS = 'event_ids is a list of event ids, as numbers: [123, 456]'
 READ_QUERY = 'query is words to search for, as text'
+READ_OFFSET = 'body_offset and metadata_offset are one number, for one event id at a time: event_ids:[123], body_offset:1500'
 
 
 def read_args(args):
@@ -423,6 +425,12 @@ def read_args(args):
         args['query'] = ' '.join(query)
     elif query is not None and not isinstance(query, str):
         raise ValueError(READ_QUERY)
+    for name in ('body_offset', 'metadata_offset', 'row_offset'):
+        given = args.get(name)
+        if isinstance(given, dict) and len(given) == 1 and [str(i) for i in args.get('event_ids') or []] == [str(k) for k in given]:
+            given = args[name] = next(iter(given.values()))  # {"126": 1500} for the one message asked: a review sent it so
+        if given is not None and not (type(given) is int or isinstance(given, str) and given.strip().isdigit()):
+            raise ValueError(READ_OFFSET)
     return args
 
 
@@ -896,6 +904,13 @@ class ReviewApp:
                 self.review_note_failed(error)
         return result
 
+    def review_sized(self, run):
+        """How many messages this run's finished batches held, as a size class for the daily numbers (speed_days.py)."""
+        with self.store.connect() as db:
+            messages = db.execute("SELECT coalesce(sum(json_array_length(items)),0) FROM analyses WHERE owner_session=? AND status='complete'",
+                                  (REVIEW_SESSION_PREFIX + run['run_id'],)).fetchone()[0]
+        speed_days.review(messages, (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(run['started_at'])).total_seconds())
+
     def review_note_failed(self, error):
         """A failure in what a run's end only notes or reads: its type and a fixed place, never its words."""
         self.store.record_error('review', type(error).__name__, 'review end note failed', 'machine/app/review.py', 'review_step')
@@ -975,6 +990,7 @@ class ReviewApp:
                 # its run's record (machine/runs/run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
                 # failed; after the run's end is saved, like the reports below
                 notes.append(lambda: self.review_stamp(run['run_id'], error))
+                notes.append(lambda: self.review_sized(run))
                 # Terminal runtime proof makes its unfinished claim immediately
                 # transferable. No event is marked reviewed by this recovery. A failure that may be the batch's own
                 # counts on it: from review_split.SPLIT_AFTER on, the next run takes half of it (machine/store/review_split.py).
@@ -1331,11 +1347,20 @@ class ReviewApp:
                 raise ValueError('A coding session needs an exact quote in an Owner turn that confirms completion')
             # Never copy a private session quote or link into a to-do with other readers.
             return self.store.looks_handled(args['suggestion_id'], 'The owner reported finishing the work', ids, private_reason=True)
+        self.same_matter(args['suggestion_id'], ids)
         if args.get('plan_changed') is True:  # a newer message overturned its plan: it closes by itself (Store.plan_changed)
             return self.store.plan_changed(args['suggestion_id'], args.get('reason'), args.get('event_ids') or [])
         if args.get('paid') is True:  # a newer message shows a bill to-do paid: it closes by itself (Store.bill_paid)
             return self.store.bill_paid(args['suggestion_id'], args.get('reason'), args.get('event_ids') or [])
         return self.store.looks_handled(args['suggestion_id'], args.get('reason'), args.get('event_ids') or [])
+
+    def same_matter(self, suggestion_id, event_ids):
+        """Refuses messages about someone else as proof that a to-do is done (machine/store/whose_matter.py)."""
+        with self.store.connect() as db:
+            card = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+            if card and event_ids and whose_matter.someone_else(db, card, event_ids, self.config):
+                raise ValueError(f'Not handled: these messages are about someone else than to-do {suggestion_id}. Leave it as it is, or name '
+                                 'the message about its own person or organization that shows it done. What they settle for someone else needs no new to-do')
 
     def handoff_on_it_action(self, name, args, owner_dashboard=False):
         # the review: a message the owner sent or a call they joined shows they took a waiting handoff on

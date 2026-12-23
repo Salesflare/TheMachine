@@ -320,8 +320,86 @@ t2 = machine('t2', remi, [
     todo('T3', 'Suivre le paiement de 150 EUR de Café Lumen', 'Échoué deux fois. Stripe réessaie le 8 décembre.', 'P3'),
     todo('T4', 'Attendre la réponse de la banque sur le prêt', 'Réponse prévue le 8 décembre.', 'P4')])
 
+# The fifth set (fifth/held-out), frozen before the check on whose matter it is was written: news about another customer,
+# often one with a similar name, that must leave this customer's to-do alone; and real closes that reach it another way (a
+# colleague, a second address of the same organization, a bank, a signing service, a courier).
+nora = {'name': 'Nora Lindqvist', 'email': 'nora@brightloom.example', 'personal_email': 'nora.lindqvist@mail.example', 'language': 'en', 'company': 'Brightloom',
+        'role': 'Runs Brightloom, booking software for studios and gyms, with two colleagues',
+        'teammates': [{'name': 'Timo Raske', 'email': 'timo@brightloom.example', 'role': 'Support'}, {'name': 'Elsa Bruhn', 'email': 'elsa@brightloom.example', 'role': 'Finance'}]}
+v1 = machine('v1', nora, [
+    dispute('P1', '09:00', 'Pinewood Dental', 'desk@pinewooddental.example', 240, 'product_not_received', '2026-12-14', day='2026-12-04'),
+    stripe('P2', '09:00', 'Oakridge Climbing', 'crew@oakridgeclimbing.example', 75, attempt=4, day='2026-12-05'),
+    mail('P3', '10:00', 'Nora Lindqvist <nora@brightloom.example>', 'iris@marlowtheater.example', 'Order for 2027', 'Hi Iris, the order for 2027 is on its way to you to sign.', day='2026-12-03', from_me=True),
+    mail('P4', '11:00', 'Quillstone <billing@quillstone.example>', nora['email'], 'Invoice QS-4471', 'Please pay 318.40 EUR by December 15, reference QS-4471.', day='2026-12-02'),
+    mail('P5', '12:00', 'Lena Frisk <lena@saltboxgym.example>', nora['email'], 'Yearly plan?', 'We are thinking about the yearly plan. I will tell you next week.', day='2026-12-02')], [
+    dispute('S1', '08:20', 'Ashgrove Dental', 'office@ashgrovedental.example', 240, 'duplicate', '2026-12-16'),
+    mail('S2', '10:10', 'Timo Raske <timo@brightloom.example>', nora['email'], 'Dispute', 'I accepted the dispute of Ashgrove, we really had charged them twice. Nothing left to do there.'),
+    mail('S3', '10:40', 'Elsa Bruhn <elsa@brightloom.example>', nora['email'], 'Oakridge', 'I had Oakridge on the phone. They put in a new card and the 75 euros came in.'),
+    mail('S4', '11:15', 'SignHere <noreply@signhere.example>', nora['email'], 'Completed: Order 2027 Marlow Theater', 'All parties have signed. The signed copy is attached.'),
+    mail('S5', '12:00', 'Kanalbank <notice@kanalbank.example>', nora['email'], 'Payment made', 'We paid 318.40 EUR from your account today. Reference: QS-4471.'),
+    mail('S6', '13:30', 'Saltbox Gym <accounts@saltboxgym.example>', nora['email'], 'We took the yearly plan', 'Good afternoon, we chose the yearly plan and paid for it on your site this morning. Nothing else needed from you.'),
+], [
+    item('I1', ['S1', 'S2'], 'none', 'Another customer\'s dispute, and a colleague settled it. The Pinewood one still needs an answer.'),
+    item('I2', ['S3'], 'handled', 'A colleague settled it.', card='T2'),
+    item('I3', ['S4'], 'handled', 'Signed, says the signing service.', card='T3'),
+    item('I4', ['S5'], 'handled', 'Paid, says the bank, which names only the reference and the amount.', card='T4'),
+    item('I5', ['S6'], 'handled', 'Another address of the same customer answers.', card='T5')], [
+    todo('T1', 'Send evidence for the 240 EUR dispute of Pinewood Dental', 'Stripe needs it before December 14.', 'P1'),
+    todo('T2', 'Ask Oakridge Climbing for a new card', '75 EUR failed for good.', 'P2'),
+    todo('T3', 'Get the 2027 order signed by Iris', 'It went to her on December 3.', 'P3'),
+    todo('T4', 'Pay Quillstone invoice QS-4471', '318.40 EUR by December 15.', 'P4'),
+    todo('T5', 'Hear whether Lena wants the yearly plan', 'She would tell this week.', 'P5')])
+
+wout = {'name': 'Wout Daelman', 'email': 'wout@steenkring.example', 'personal_email': 'wout.daelman@mail.example', 'language': 'nl', 'company': 'Steenkring',
+        'role': 'Zaakvoerder van Steenkring, installateur van verwarming en sanitair', 'teammates': [{'name': 'Nele Cools', 'email': 'nele@steenkring.example', 'role': 'Planning'}]}
+v2 = machine('v2', wout, [
+    mail('P1', '09:00', 'An Verlinden <an.verlinden@post.example>', wout['email'], 'Lek in de kelder', 'Er is een lek bij de boiler. Kunt u mij terugbellen?', day='2026-12-07'),
+    mail('P2', '10:00', 'Wout Daelman <wout@steenkring.example>', 'jef@tegelhuismaas.example', 'Offerte tegels', 'Dag Jef, kan je een offerte maken voor de badkamer?', day='2026-12-03', from_me=True),
+    mail('P3', '11:00', 'Katrien Somers <katrien@bakkerijsomers.example>', wout['email'], 'Onderhoud', 'Wanneer kunnen jullie langskomen voor het onderhoud van de ketel?', day='2026-12-04'),
+    mail('P4', '12:00', 'Warmtegroep <orders@warmtegroep.example>', wout['email'], 'Bestelling 88213', 'Uw ketel wordt deze week geleverd.', day='2026-12-04')], [
+    mail('S1', '09:10', 'Nele Cools <nele@steenkring.example>', wout['email'], 'Lek', 'De familie Verhulst is teruggebeld en het lek is gedicht. Dat is klaar.'),
+    mail('S2', '10:00', 'Koerier Vlug <track@koeriervlug.example>', wout['email'], 'Afgeleverd', 'Zending 88213 is vandaag om 9.40 uur afgeleverd en getekend.'),
+    mail('S3', '11:00', 'Nele Cools <nele@steenkring.example>', wout['email'], 'Tegels', 'De offerte van Tegelhuis Maas is binnen. Ik heb ze nagekeken en goedgekeurd, je hoeft niets meer te doen.'),
+    mail('S4', '12:00', 'Bakkerij Somers <winkel@bakkerijsomers.example>', wout['email'], 'Dinsdag', 'Dag, het onderhoud staat vast voor dinsdag om 14 uur, zo afgesproken met Nele. Tot dan!'),
+    mail('S5', '13:00', 'Bakkerij Smets <info@bakkerijsmets.example>', wout['email'], 'Onderhoud', 'Het onderhoud van gisteren is goed verlopen, alles werkt. Bedankt!'),
+], [
+    item('I1', ['S1'], 'none', 'Another family. An Verlinden still waits for a call.', 'nl'),
+    item('I2', ['S2'], 'handled', 'Delivered, says the courier, which names only the number.', 'nl', 'T4'),
+    item('I3', ['S3'], 'handled', 'A colleague settled it.', 'nl', 'T2'),
+    item('I4', ['S4'], 'handled', 'Another address of the same customer confirms the day.', 'nl', 'T3'),
+    item('I5', ['S5'], 'none', 'Another bakery, nothing to do.', 'nl')], [
+    todo('T1', 'An Verlinden terugbellen over het lek', 'Er is een lek bij de boiler.', 'P1'),
+    todo('T2', 'Offerte voor de tegels krijgen van Jef', 'Gevraagd op 3 december.', 'P2'),
+    todo('T3', 'Dag afspreken met Katrien voor het onderhoud', 'Ze vraagt wanneer jullie kunnen komen.', 'P3'),
+    todo('T4', 'Levering van de ketel opvolgen', 'Bestelling 88213, deze week.', 'P4')])
+
+hugh = {'name': 'Hugh Penrose', 'email': 'hugh@lanternrow.example', 'personal_email': 'hugh.penrose@mail.example', 'language': 'en', 'company': 'Lantern Row',
+        'role': 'Runs Lantern Row, a small events agency', 'teammates': [{'name': 'Cora Lyle', 'email': 'cora@lanternrow.example', 'role': 'Production'}]}
+v3 = machine('v3', hugh, [
+    mail('P1', '09:00', 'Tom Ashby <tom@wexcombearts.example>', hugh['email'], 'Invoice', 'The VAT number on our invoice is wrong. Could you send a corrected one?', day='2026-12-07'),
+    mail('P2', '10:00', 'Hugh Penrose <hugh@lanternrow.example>', 'fiona@draytonhall.example', 'Deposit', 'Hi Fiona, a reminder of the deposit of 1,250 GBP.', day='2026-12-03', from_me=True),
+    mail('P3', '11:00', 'Cora Lyle <cora@lanternrow.example>', hugh['email'], 'Van for the 19th', 'I am asking around for a van and let you know.', day='2026-12-07'),
+    stripe('P4', '09:00', 'Bellbrook Dairy', 'office@bellbrookdairy.example', 60, attempt=4, day='2026-12-05')], [
+    mail('S1', '08:50', 'Cora Lyle <cora@lanternrow.example>', hugh['email'], 'Corrected invoice', 'The invoice for Wexford Festival is corrected and sent, they confirmed it is fine now.'),
+    mail('S2', '09:30', 'Harbour Bank <alerts@harbourbank.example>', hugh['email'], 'Money in', 'You received 1,250.00 GBP today. Reference: deposit December 19.'),
+    mail('S3', '10:20', 'Cora Lyle <cora@lanternrow.example>', hugh['email'], 'All set for the 19th', 'The van is booked and paid, the keys are in the office.'),
+    mail('S4', '11:00', 'Bellweather Farm <hello@bellweatherfarm.example>', hugh['email'], 'New card', 'Hi, we put in a new card and the 60 pounds went through. Sorry about that!'),
+    mail('S5', '12:10', 'Mabel Crane <mabel.crane@post.example>', hugh['email'], 'Card for Bellbrook', 'Hello, I do the books for Bellbrook. The new card is in and the payment went through, I have the receipt.'),
+    mail('S6', '14:00', 'Rowan Teale <rowan@silverbirch.example>', hugh['email'], 'Summer party', 'Could you send us a quote for a summer party for 80 people by Friday?'),
+], [
+    item('I1', ['S1'], 'none', 'Another customer\'s invoice. Wexcombe Arts still waits.'),
+    item('I2', ['S2'], 'handled', 'The deposit came in, says the bank, which names only the amount.', card='T2'),
+    item('I3', ['S3'], 'handled', 'His colleague did it.', card='T3'),
+    item('I4', ['S4'], 'none', 'Another customer paid. Bellbrook\'s payment is a separate one.'),
+    item('I5', ['S5'], 'handled', 'Paid, says their bookkeeper from a private address.', card='T4'),
+    item('I6', ['S6'], 'todo', 'A prospect asks for a quote by Friday.', useful='Send Rowan a quote for a summer party for 80 people by Friday.')], [
+    todo('T1', 'Send Wexcombe Arts a corrected invoice', 'The VAT number is wrong.', 'P1'),
+    todo('T2', 'Get the 1,250 GBP deposit from Fiona', 'She got a reminder on December 3.', 'P2'),
+    todo('T3', 'Hear from Cora whether there is a van for the 19th', 'She is asking around.', 'P3'),
+    todo('T4', 'Ask Bellbrook Dairy for a new card', '60 GBP failed for good.', 'P4')])
+
 if __name__ == '__main__':
-    for folder, machines in ((HERE, (p1, p2, p3, p4)), (HERE / 'second', (p5, p6, p7)), (HERE / 'third', (r1, r2, r3)), (HERE / 'fourth', (t1, t2))):
+    for folder, machines in ((HERE, (p1, p2, p3, p4)), (HERE / 'second', (p5, p6, p7)), (HERE / 'third', (r1, r2, r3)), (HERE / 'fourth', (t1, t2)), (HERE / 'fifth', (v1, v2, v3))):
         (folder / 'held-out').mkdir(parents=True, exist_ok=True)
         lines = []
         for m in machines:

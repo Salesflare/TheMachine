@@ -193,6 +193,8 @@ class ProfileApp:
         if run['status'] == 'starting' and run['attempts'] >= 5:
             with self.store.connect() as db:
                 db.execute("UPDATE profile_runs SET status='error',error='openclaw_unavailable',finished_at=?,updated_at=? WHERE run_id=?", (now(), now(), run['run_id']))
+            if run.get('kind') == 'skills':
+                self.skills_find_done(run, 'error')
             return 'error'
         # A turn's time runs from when it first went out (started_at, set then), never from when it was queued: The
         # Machine's own turns wait for the first look and for each other, and one that waited longer than a turn may take

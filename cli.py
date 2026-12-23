@@ -35,7 +35,7 @@ from machine.sources import office_files  # noqa: E402
 from machine.fleet import pairing  # noqa: E402
 import service  # noqa: E402
 import support  # noqa: E402
-from machine import todo_states
+from machine import openclaw_cli, openclaw_off, todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
 from machine.web import local_sign_in, passkey
@@ -87,6 +87,7 @@ def load_config(path):
         if config.get('timezone'):
             TZ = timeutil.zone(config['timezone'])
         assistant.locale_prefs.configure(config)
+        openclaw_cli.closed = openclaw_off.on(config)
         return config
     except OSError as error:
         raise CliError(f'Cannot read config {path}: {error.strerror}') from None
@@ -731,6 +732,35 @@ def cmd_telegram(config, args):
           ' Add it to your home screen and turn on notifications (Settings, the bell). Back on any time: assistant telegram on <your Telegram user ID>')
     for note in notes:
         print('  ' + note)
+
+
+def cmd_openclaw(config, args):
+    from machine import openclaw_switch
+    problem, setup = [], openclaw_switch.onboarding
+    try:
+        if args.state != 'status':
+            getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean') else {}))
+    except openclaw_switch.Refused as refused:
+        problem = refused.reasons
+    except setup.SetupError as error:
+        raise setup_failed(error) from None
+    found = openclaw_switch.state(args.config)
+    if args.json:
+        out_json({**found, 'refused': problem})
+    elif not problem:
+        if found['unfinished']:
+            print('The last switch was cut off halfway. Finish it with: assistant openclaw ' + found['unfinished'])
+        print('OpenClaw is off on this Machine. Its files are still here; back on: assistant openclaw back' if found['off'] else
+              'OpenClaw only signs in to ChatGPT on this Machine. All of it again: assistant openclaw back' if found['lean'] else
+              'OpenClaw is on. ' + ('It is still needed here:\n  ' + '\n  '.join(found['needs']) if found['needs'] else 'Nothing here needs it; turn it off with: assistant openclaw off'))
+        if found['can_lean']:
+            print('It can run with only its ChatGPT sign-in, which takes less memory: assistant openclaw lean')
+    if args.state == 'status' and not args.json:
+        print(f"Running now: The Machine {'yes' if found['app'] else 'no'}, OpenClaw’s Gateway {'yes' if found['gateway'] == 'active' else found['gateway'] or 'no'}")
+    if args.state == 'status' and not args.json and not found['needs']:
+        print('Without it, this does less:\n  ' + '\n  '.join(found['less']))
+    if problem:
+        raise CliError('nothing changed.\n  ' + '\n  '.join(problem))
 
 
 def hours_text(hours):
@@ -1545,6 +1575,9 @@ def parser():
     c.add_argument('state', choices=('status', 'on', 'off'))
     c.add_argument('owner', nargs='?', help='with on: your Telegram user ID')
     c.add_argument('--remove-bot', action='store_true', help='with off: also delete the Telegram bot and its token from OpenClaw')
+    c = add('openclaw', 'Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (lean), or bring it back', cmd_openclaw)
+    c.add_argument('state', choices=('status', 'off', 'lean', 'back'))
+    c.add_argument('--yes', action='store_true', help='with off or lean: you know what does less without OpenClaw (status lists it)')
     c = add('hours', 'Your work hours: work days, when The Machine may message you, when snoozes land, the digest and time zone', cmd_hours)
     c.add_argument('--days', help='work days, like mon-fri, sun-thu or mon,tue,thu')
     c.add_argument('--start', help='messages from this time, like 08:00')

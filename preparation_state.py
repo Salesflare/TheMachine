@@ -52,7 +52,7 @@ SIGNIN_REASONS = {'auth_failed','auth_missing'}
 AUTO_RETRIES = 2
 AUTO_RETRY_BACKOFF = (60, 900)
 FAILED_BEFORE = ('ai_run_failed', 'ai_run_timed_out', 'run_ended_without_preparation', 'completion_unconfirmed', 'ai_run_interrupted',
-                 'prompt_too_long', 'invalid_attachments', 'invalid_request')
+                 'prompt_too_long', 'invalid_attachments', 'invalid_request', 'engine_cannot')
 MAX_SOURCE_EVENTS = 500  # a run with more inputs can't establish shareable skill provenance
 
 
@@ -147,6 +147,8 @@ def initialize(db):
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_seq INTEGER')
     if 'held_note' not in run_columns:  # what a handed-back save's next run is told to read (sealed: names, ids)
         db.execute('ALTER TABLE preparation_runs ADD COLUMN held_note TEXT')
+    if 'words_asked' not in run_columns:  # when its result in words alone was asked about, once (machine/app/words_only.py)
+        db.execute('ALTER TABLE preparation_runs ADD COLUMN words_asked TEXT')
     db.execute('UPDATE preparations SET session_job_id=job_id WHERE session_job_id IS NULL')
     # Preserve pre-upgrade runtime custody. Closed historical rows aren't proof of a live run.
     for job in db.execute('''SELECT * FROM preparations p WHERE status IN ('starting','running')
@@ -357,6 +359,11 @@ def prepared_ahead(db, run):
     kind = basis.get('kind')
     # Work carried on after the owner's snooze is judged by the card's early flag alone, as before its basis was kept
     return (kind == 'ahead' and not basis.get('resumed')) or (bool(run['early']) and kind not in OWNER_ASKED)
+
+
+def claim_words(db, job_id, stamp):
+    """Take the run's one question about its result in words alone (machine/app/words_only.py); False when it was asked."""
+    return db.execute('UPDATE preparation_runs SET words_asked=? WHERE job_id=? AND words_asked IS NULL', (stamp, job_id)).rowcount == 1
 
 
 def note_saved(db, job_id, stamp):
@@ -720,6 +727,28 @@ def call_action(params):
         return None
     action = leading_action(params.get('preview', '')) if clipped(params) else params.get('action')
     return action if isinstance(action, str) else None
+
+
+def saving_run(db, suggestion_id, job_id, action='prepare'):
+    """The run a save (or `action`) counts for, given the id it carries. A run that goes on in a session (after a usage limit, a retry)
+    reads the ended run's message there too, and can take the id from that one: refused, its answer was lost and a retry
+    answered the owner a second time. Each call is recorded under the run that really makes it (tool_intent, in OpenClaw and in our own engine), so an
+    ended run's id counts for the to-do's present run only while that one has such a save open, in the same session.
+    Anything else keeps the id it came with, and is refused as before."""
+    now_on = db.execute("""SELECT p.job_id FROM preparations p JOIN preparation_runs r ON r.job_id=p.job_id
+        JOIN preparation_runs o ON o.job_id=? AND o.suggestion_id=p.suggestion_id AND o.session_job_id=r.session_job_id
+        WHERE p.suggestion_id=? AND p.job_id!=o.job_id AND p.status IN ('starting','running') AND r.finished_at IS NULL
+        AND o.finished_at IS NOT NULL""", (job_id, suggestion_id)).fetchone()
+    if not now_on:
+        return job_id
+    for call in db.execute("SELECT params FROM preparation_calls WHERE job_id=? AND tool='assistant_signals' AND finished_at IS NULL", (now_on['job_id'],)):
+        params = decoded(call['params'])
+        if call_action(params) != action:
+            continue
+        given = params.get('args') if isinstance(params.get('args'), dict) else params
+        if clipped(params) or given.get('job_id') == job_id:
+            return now_on['job_id']
+    return job_id
 
 
 def tool_result(db, args, stamp):

@@ -99,6 +99,8 @@ Your own Google calendar can be changed from here. Outlook and other calendars o
 
 **Where** suggests places as you type: ones you used before and your organizations first, then addresses from [OpenStreetMap](https://www.openstreetmap.org), a free map. Only the words you type are sent to look them up. Pick one or keep your own text.
 
+With a self-hosted Machine you can also pick your own Photon address lookup, or turn it off: `place_search` in `config.json`.
+
 **Invite** adds people from your Graph, or any email address. It's there on your own calendar only. Who gets an invite is listed above the button, and the button says how many: **Add and invite 2**. Google sends the invitations when you tap it, not before. Without guests nobody is invited or gets an update.
 
 A to-do can offer a change too, like a pick-up to add. It shows exactly what changes, and only your **Add**, **Save** or **Delete** makes it.

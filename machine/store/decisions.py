@@ -1899,7 +1899,7 @@ class DecisionsStore:
         if len(body) > 1000:
             raise OwnerError('Keep the preparation short: at most 1000 characters. Put longer drafts in a local document, not a wall of Telegram text.')
 
-    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None, guard=None):
+    def prepare(self, suggestion_id, body, job_id=None, next_action=None, outcome=None, note_kind=None, require_note=False, finish_state=None, was_asked=None, title=None, send_now=False, rename=False, held_seq=None, explanation=None, guard=None):
         """rename: the owner's own message in this turn asked for `title` (card_actions checks that): it becomes their
         own title, as the dashboard's Rename would, and stays over later generated ones. The result always says which
         title the to-do shows now (title_note when the given one didn't apply), so the reply never claims a rename that
@@ -1962,7 +1962,8 @@ class DecisionsStore:
             if chosen and json.loads(chosen['payload'])['kind']=='finish':
                 state=finish_state or ('completed' if (outcome or {}).get('state')=='done' else 'uncertain')
                 if state not in ('completed','not_performed','uncertain'):raise ValueError('finish_state is completed, not_performed or uncertain')
-                payload=json.loads(chosen['payload']);payload['finish_result']={'state':state,'body':body,'at':now()}
+                payload=json.loads(chosen['payload']);payload['finish_result']={'state':state,'body':body,'at':now(),**({'outcome':outcome} if outcome else {}),  # closing clears the to-do's own: kept here,
+                                         **({'asked':was_asked} if was_asked else {})}  # with what its messages asked, as the run read them
                 db.execute('UPDATE action_jobs SET status=?,payload=?,updated_at=? WHERE id=?',
                            ({'completed':'done','not_performed':'needs_input','uncertain':'finish_uncertain'}[state],encoded(payload),now(),chosen['id']))
                 if state=='completed':action_effects.executed(db,chosen['id'])  # its effect key (its ref), for a later note
@@ -2002,7 +2003,11 @@ class DecisionsStore:
             # A new result is worth a notification, not only an invisible edit.
             db.execute("UPDATE deliveries SET status='queued',reminder=1,error=NULL WHERE suggestion_id=? AND "+notify_again.AGAIN,(suggestion_id,))
             # The confirmed final step went through (a verified receipt): like a sent message, the card is done.
-            if chosen and json.loads(chosen['payload'])['kind']=='finish' and state=='completed' and settle_sent(self,db,suggestion_id,chosen['id'],json.loads(chosen['payload']).get('label','')):
+            # Not when its run says something is left (a second question in the same message, word they wait for): then it stays.
+            through = chosen and json.loads(chosen['payload'])['kind']=='finish' and state=='completed'
+            if through and outcomes.left_open(db,{'id':suggestion_id,'next_action':action_json},outcome,chosen['id']):
+                action_outcomes.settled(db,suggestion_id,chosen['id'])  # the step is on record, the to-do goes on
+            elif through and settle_sent(self,db,suggestion_id,chosen['id'],json.loads(chosen['payload']).get('label','')):
                 # The owner confirmed it and left it to run ("On it. I'll report back."): it never just leaves the list.
                 # Just done shows it with its result until they saw it, and the phone hears of it (App.report_done).
                 db.execute('UPDATE suggestions SET done_report=? WHERE id=?',(now(),suggestion_id))

@@ -134,6 +134,11 @@ const WN_ART={
  siri:()=>wnR('c',34,18,216,148,12)+wnC('f',142,70,30)+`<path class="l" d="M130 66v8M136 58v24M142 52v36M148 58v24M154 66v8"/>`
   +wnBar(82,118,120,'s',8)+wnBar(102,134,80)+wnGo(258,112,22)
   +wnTask(),
+ // A voice note (its play button and sound wave), and under it what was said, lit up
+ voicenote:()=>wnR('c',90,10,260,160,12)+wnC('m',112,32,9)+wnBar(128,29,90,'s')+'<path class="e" d="M90 52h260"/>'
+  +wnR('m',108,64,190,34,14)+'<polygon class="k" points="122,73 122,89 135,81"/>'
+  +`<path class="k" fill="none" d="${[4,9,14,7,11,16,9,5,12,15,8,4,10,6].map((h,i)=>`M${150+i*10} ${81-h/2}v${h}`).join('')}"/>`
+  +wnR('f',108,106,224,52,12)+wnBar(122,118,186)+wnBar(122,130,196)+wnBar(122,142,112),
  // The Machine in the middle, with chats, a mailbox and a calendar connected to it, and room for more
  connect:()=>`<path class="l" stroke-dasharray="2 7" d="M118 90h76M246 78l76-36M246 102l76 36"/>`+wnR('f',190,60,60,60,14)+wnStar(220,87.5,13.5)
   +[[62,62,'whatsapp'],[326,14,'gmail'],[326,110,'calendar']]

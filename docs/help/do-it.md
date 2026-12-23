@@ -18,6 +18,8 @@ Work in the browser goes quickly: a fast model searches, clicks, reads pages and
 
 While it works in its browser, the to-do and its chat show that page live, also between steps, until it’s done there. Click the picture to open the browser. In the to-do it opens larger, with **Stop**: one press ends that run at once.
 
+In that browser, you and your Machine take turns: while you click or type, it waits, and it goes on about 10 seconds after you stop, or when you close the view. If it asks you to click where you want to type, do that first.
+
 Before a follow-up or handoff, it checks for newer replies, also from a teammate. If it's already handled, the to-do says so. When it changed a document or page, the to-do links to it.
 
 When a hard task works out on a site or in a workflow, your Machine keeps the steps as a skill, without anyone's details. Later to-dos on that site get them as a guide, never as permission: sending or paying still waits for you. They show in **Learning > Skills** as **Learned from a task**.
@@ -32,7 +34,7 @@ When such a skill's steps stop working on three to-dos in a row, your Machine tu
 - An email shows as it will look, with its bold, lists and links. A Slack or chat message is plain text.
 - **Ask for changes** in the same window: say what to change and your Machine redoes the draft.
 - A reply answers the newest email of its thread, and the to-do's source opens that email.
-- A step that commits something, like submit, pay or book, waits for your confirm, or for you to ask for it in the chat. Confirming one step leaves the others waiting: the to-do closes only when every step is done.
+- A step that commits something, like submit, pay or book, waits for your confirm, or for you to ask for it in the chat. Confirming one step leaves the others waiting: the to-do closes only when every step is done. When the message also asked for something else, or they wait to hear from you, it stays with that reply ready to send.
 - The to-do and its chat show what such a step sends before you tap it. A calendar invitation shows its title, time, guests and whether a meeting link is added.
 - **Already done** above a step links to another to-do that already did the same: paid the same invoice number, booked the same reservation, or added the same event, issue, comment or doc. **Tried …, outcome unknown** means an earlier try there wasn't confirmed: your Machine checks before it goes again. A matching amount, payee or wording alone never shows it, and a recurring to-do never does. You can still confirm.
 - Connected calendars count when it looks for a time: it reads your meetings for those days before it offers times. When a message names a day, like "Friday at 11" or "next week", it starts out knowing what is in your calendar then.

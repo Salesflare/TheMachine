@@ -4,6 +4,7 @@ form). Synthetic data only: no Google call is made and no real event is created.
 import json
 from pathlib import Path
 import tempfile
+import threading
 import types
 import unittest
 from unittest.mock import patch
@@ -102,6 +103,49 @@ class WhichCalendars(unittest.TestCase):
         with patch.object(next_actions, 'granted_scopes', scopes):
             cw.GRANTS.clear()
             self.assertEqual([c['id'] for c in machine_sources_connectors.writable_calendars(CONFIG)], ['kid-cal'])
+
+    def test_a_start_is_told_a_yes_of_the_last_day_and_it_is_asked_again_beside_it(self):
+        cw.GRANTS.clear();self.addCleanup(cw.GRANTS.clear)
+        asks, later, t = [], [], [0]
+        def scopes(config, credential, account):
+            asks.append(account['id'])
+            return {'https://www.googleapis.com/auth/calendar'}
+        told = lambda: [c['id'] for c in cw.calendars(CONFIG, lambda account: cw.may_write(CONFIG, None, account, scopes, clock=lambda: t[0], told=True))]
+        with patch.object(cw, '_later', later.append):
+            self.assertEqual(told(), ['cal', 'kid-cal'])  # nothing known yet: it waits, so nothing is missing from what it is told
+            t[0] = 3000
+            self.assertEqual((told(), len(asks), len(later)), (['cal', 'kid-cal'], 2, 2))
+            for work in later:
+                work()
+            t[0] = 3100
+            self.assertEqual((told(), len(asks), len(later)), (['cal', 'kid-cal'], 4, 2))
+            t[0] = 3000 + cw.TOLD + 1
+            told()
+            self.assertEqual((len(asks), len(later)), (6, 2), 'older than a day: asked first')
+        cw.GRANTS.clear()
+        answers = [OSError('the program failed'), {'https://www.googleapis.com/auth/calendar'}]
+        def after_a_failure(config, credential, account):
+            if isinstance(answer := answers.pop(0), Exception):
+                raise answer
+            return answer
+        ask = lambda: cw.may_write(CONFIG, None, CONFIG['accounts'][0], after_a_failure, clock=lambda: t[0], told=True)
+        with patch.object(cw, '_later', later.append):
+            self.assertFalse(ask())
+            t[0] += 120
+            self.assertTrue(ask(), 'an old no is never passed on')
+        cw.GRANTS.clear()
+        go, under_way, got, asked = threading.Event(), threading.Event(), [], []
+        self.addCleanup(go.set)
+        def slow(config, credential, account):
+            asked.append(1);under_way.set();go.wait(10)
+            return {'https://www.googleapis.com/auth/calendar'}
+        both = [threading.Thread(target=lambda: got.append(cw.may_write(CONFIG, None, CONFIG['accounts'][0], slow, told=True))) for _ in range(2)]
+        both[0].start()
+        self.assertTrue(under_way.wait(10))
+        both[1].start();go.set()
+        for one in both:
+            one.join(10)
+        self.assertEqual((got, asked, cw.checking()), ([True, True], [1], False), 'one check answers both')
 
     def test_the_calendar_page_never_checks_inside_its_ask(self):
         # 2026-11-10 speed audit: each week's ask ran gog auth list (or the Graph check) inline, 43 asks at once, and
@@ -544,6 +588,38 @@ class Suggestions(unittest.TestCase):
             def down(url, timeout):
                 raise urllib.error.URLError('offline')
             self.assertEqual([f['source'] for f in places.suggest(db, {}, 'labath gent', down)], ['calendar'])
+
+    def test_photon_server_and_key_are_private_to_the_configured_lookup(self):
+        url = 'https://places.example.com/v1/photon/api'
+        config = {'place_search': {'url': url, 'key_env': 'TEST_PHOTON_KEY'}}
+        with self.store.connect() as db, patch.dict('os.environ', TEST_PHOTON_KEY='example-key'), \
+                patch('urllib.request.urlopen') as send, patch.object(places, 'GAP', 0):
+            send.return_value.__enter__.return_value.read.return_value = b'{"features":[{"properties":{"name":"Market"}}]}'
+            found = places.suggest(db, config, 'labath')
+            self.assertEqual([p['source'] for p in found], ['calendar', 'map'])
+            request = send.call_args.args[0]
+            self.assertEqual(request.full_url, url + '?q=labath&limit=6')
+            self.assertEqual(request.get_header('X-api-key'), 'example-key')
+            self.assertNotIn('X-api-key', request.headers, 'a redirect must not inherit the key')
+            places.suggest(db, config, 'Labath')
+            self.assertEqual(send.call_count, 1)
+            for setting, endpoint in [({'url': 'http://localhost:2322/api'}, 'http://localhost:2322/api'), (True, places.PHOTON)]:
+                places.suggest(db, {'place_search': setting}, 'labath')
+                request = send.call_args.args[0]
+                self.assertEqual(request.full_url, endpoint + '?q=labath&limit=6')
+                self.assertIsNone(request.get_header('X-api-key'))
+            self.assertEqual(send.call_count, 3, 'each server has its own cache')
+
+    def test_unusable_photon_settings_keep_local_matches_without_contacting_another_server(self):
+        with self.store.connect() as db, patch.dict('os.environ', TEST_PHOTON_KEY='example-key'), patch('urllib.request.urlopen') as send:
+            for setting in [{'key_env': 'TEST_PHOTON_KEY'}, {'url': 'file:///tmp/api'},
+                            {'url': 'https://places.example.com/api', 'key_env': 'MISSING_PHOTON_KEY'},
+                            {'url': 'http://places.example.com/api', 'key_env': 'TEST_PHOTON_KEY'},
+                            {'url': places.PHOTON, 'key_env': 'TEST_PHOTON_KEY'}]:
+                with self.subTest(setting=setting):
+                    found = places.suggest(db, {'place_search': setting}, 'labath')
+                    self.assertEqual([p['source'] for p in found], ['calendar'])
+            send.assert_not_called()
 
     def test_one_outside_request_a_second(self):
         t, slept = [10.0], []

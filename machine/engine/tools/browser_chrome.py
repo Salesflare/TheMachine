@@ -15,6 +15,7 @@ import urllib.parse
 from pathlib import Path
 
 from browser_login import browser_cdp
+from machine import browser_person
 
 LAYER = 3
 PAGE = (Path(__file__).parent / 'browser_page.js').read_text(encoding='utf-8')
@@ -26,6 +27,7 @@ SETTLE = 2.5      # for a page to come to rest after an action; one that never d
 LOAD = 10         # for a new page to be there
 STILL = 0.15      # nothing changed for this long: at rest
 FRAMES = 8        # iframes read in one page
+TALL = 6000  # pixels of a long page in one picture
 LET_GO = {'mousePressed': 'mouseReleased', 'keyDown': 'keyUp', 'rawKeyDown': 'keyUp'}
 INSIDE = {'autoAttach': True, 'waitForDebuggerOnStart': True, 'flatten': True, 'filter': [{'type': 'iframe'}]}  # a frame in a process of its own waits for us
 DOCUMENTS = {'patterns': [{'urlPattern': '*', 'resourceType': 'Document', 'requestStage': 'Request'}]}
@@ -58,9 +60,11 @@ class Tab:
     def __init__(self, target, session, name):
         self.target, self.session, self.name, self.main = target, session, name, target
         self.worlds, self.children, self.dialog, self.downloads = {}, {}, None, []
+        self.since = time.time()  # when the run's last step on it began
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
         self.keep = False   # to stay open for the owner
+        self.wrote = None   # a list while its console is read
         self.unseen = None  # a click whose arrival wasn't seen
         self.shown = -1     # the page (loads) that `lines` are of
         self.acted = False  # something was clicked or typed here
@@ -127,11 +131,19 @@ class Chrome:
                 tab.loads += 1
                 tab.asked.clear()
         elif method == 'Page.downloadWillBegin':
-            tab.downloads.append({'name': str(params.get('suggestedFilename') or 'a file')[:200], 'at': time.time(), 'guid': str(params.get('guid')), 'state': None, 'size': None})
+            tab.downloads.append({'name': str(params.get('suggestedFilename') or 'a file')[:200], 'since': tab.since, 'guid': str(params.get('guid')), 'state': None, 'size': None})
         elif method == 'Page.downloadProgress':
             for item in tab.downloads:
                 if item['guid'] == params.get('guid'):
                     item.update(state=params.get('state'), size=params.get('receivedBytes'))
+        elif method == 'Runtime.consoleAPICalled' and tab.wrote is not None:
+            tab.wrote.append(f"{params.get('type')}: " + ' '.join(str(a.get('value', a.get('description') or a.get('type'))) for a in params.get('args') or ()))
+        elif method == 'Runtime.exceptionThrown' and tab.wrote is not None:
+            gone = params.get('exceptionDetails') or {}
+            tab.wrote.append(f"exception: {(gone.get('exception') or {}).get('description') or gone.get('text')}")
+        elif method == 'Log.entryAdded' and tab.wrote is not None:
+            entry = params.get('entry') or {}
+            tab.wrote.append(f"{entry.get('level')}: {entry.get('text')} {entry.get('url') or ''}".rstrip())
         elif method == 'Fetch.requestPaused':  # not here: it can take a look at the network's names
             threading.Thread(target=self._asks, args=(tab, session, params), name='engine-browser-asks', daemon=True).start()
         elif method == 'Network.requestWillBeSent':
@@ -161,7 +173,7 @@ class Chrome:
     def _asks(self, tab, session, params):
         url = str((params.get('request') or {}).get('url') or '')
         try:
-            why = self.refused(url) if re.match('https?:', url, re.I) else None
+            why = 'This run is over.' if self.stopped() else self.refused(url) if re.match('https?:', url, re.I) else None
         except Exception:  # noqa: BLE001 - not known is no
             why = 'It could not be checked.'
         if why and params.get('frameId') == tab.main:
@@ -192,6 +204,8 @@ class Chrome:
         lets_go = kind in LET_GO.values()  # what was pressed is let go, whatever happened since
         if method.startswith('Input.') and not lets_go:
             self.free()
+            if kind not in ('mouseMoved', 'mouseWheel'):
+                browser_person.TURNS.acted()
         sent = False
 
         def ask():
@@ -227,6 +241,8 @@ class Chrome:
                     self.answers.pop(ident, None)
         if 'error' in said:
             words = str(said['error'].get('message'))
+            if words in (browser_person.WAITS, browser_person.AGAIN):  # whole: the tool knows them by their words
+                raise Trouble(words)
             raise (Gone if re.search(r'context|session|node with given|frame|navigat|target', words, re.I) else Trouble)(words[:200])
         return said.get('result') or {}
 
@@ -652,6 +668,18 @@ class Chrome:
         except Trouble:
             return False
 
+    def shows_file(self, tab):
+        """The kind of file a tab shows instead of a page, like application/pdf; '' for a page."""
+        try:
+            kind = str(self.run(tab, tab.main, tab.session, '() => document.contentType', timeout=3) or '')
+        except Trouble:
+            return ''
+        return '' if re.search(r'html|xml|^text/|json', kind) else kind[:60]
+
+    def keep_file(self, tab):
+        """The file this tab shows as a download, asked for as the page itself would, with its sign-in."""
+        self.run(tab, tab.main, tab.session, "() => { const a = document.createElement('a'); a.href = location.href; a.download = ''; a.click(); }")
+
     def evaluate(self, tab, function, ref=None, timeout=20):
         """The run's own script, in the page itself (not in our world)."""
         if ref is None:
@@ -684,14 +712,42 @@ class Chrome:
     def pdf(self, tab):
         return base64.b64decode(self.call('Page.printToPDF', {'printBackground': True}, tab.session, timeout=30)['data'])
 
-    def picture(self, tab, ref=None):
-        """The part of the page in view as a JPEG, or the part around one element."""
+    def picture(self, tab, ref=None, whole=False):
+        """The part of the page in view as a JPEG, or the part around one element, or the whole page. And whether it was cut."""
         if ref is not None:
             self.scroll_to(tab, ref)
+        asked, cut = {'format': 'jpeg', 'quality': 60, 'optimizeForSpeed': True}, False
+        if whole:
+            size = self.call('Page.getLayoutMetrics', session=tab.session)['cssContentSize']
+            cut = size['height'] > TALL
+            asked.update(captureBeyondViewport=True, clip={'x': 0, 'y': 0, 'width': size['width'], 'height': min(size['height'], TALL), 'scale': 1})
         # a tab behind another isn't always drawn again by itself; the picture waits for that, and one that hangs stays hanging
-        return base64.b64decode(self.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 60, 'optimizeForSpeed': True}, tab.session,
-                                          timeout=20, again=lambda: self.draw(tab))['data'])
+        return base64.b64decode(self.call('Page.captureScreenshot', asked, tab.session, timeout=20, again=lambda: self.draw(tab))['data']), cut
 
     def draw(self, tab):
         """Has the page drawn again, without anything on it changed."""
         self.send('Runtime.evaluate', {'expression': 'requestAnimationFrame(() => {})'}, tab.session, asks=True)
+
+    def console(self, tab):
+        """What the page wrote to its console, its errors and what the browser said of it. Chrome tells it all again each time it is asked,
+        and it is asked only here: a page can notice."""
+        tab.wrote = []
+        for method in ('Runtime.enable', 'Log.enable'):
+            self.call(method, session=tab.session)
+        self.pause(0.2)
+        for method in ('Runtime.disable', 'Log.disable'):
+            self.call(method, session=tab.session)
+        wrote, tab.wrote = tab.wrote, None
+        return wrote
+
+    def resize(self, tab, width, height):
+        self.call('Emulation.setDeviceMetricsOverride', {'width': int(width), 'height': int(height), 'deviceScaleFactor': 0, 'mobile': False}, tab.session)
+
+    def emulate(self, tab, scheme=None, zone=None, locale=None):
+        """How this tab shows a page, until the run ends."""
+        if scheme:
+            self.call('Emulation.setEmulatedMedia', {'features': [{'name': 'prefers-color-scheme', 'value': '' if scheme == 'none' else str(scheme)}]}, tab.session)
+        if zone:
+            self.call('Emulation.setTimezoneOverride', {'timezoneId': str(zone)}, tab.session)
+        if locale:
+            self.call('Emulation.setLocaleOverride', {'locale': str(locale)}, tab.session)

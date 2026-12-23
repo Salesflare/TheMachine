@@ -75,7 +75,7 @@ class Matter(unittest.TestCase):
             self.assertEqual(db.execute('SELECT status FROM preparations WHERE suggestion_id=?', (first['id'],)).fetchone()[0], 'queued')
 
     def test_a_card_the_reviewer_names_is_updated_across_threads(self):
-        first = self.suggest(dedupe_key='lunch', event_ids=[3])
+        first = self.suggest(dedupe_key='lunch', event_ids=[3], title='Talk to Kim about the bill Sam is looking into')  # its words name who writes next
         self.store.decide(first['id'], 'snooze', '', 'd1', 'dashboard', snooze_option='1w')
         same = self.suggest(dedupe_key='billing', event_ids=[1], card_id=first['id'])
         self.assertEqual(same['id'], first['id'])
@@ -136,7 +136,7 @@ class Matter(unittest.TestCase):
         self.assertEqual(self.suggest(dedupe_key='billing', event_ids=[1], project='billing', card_id=first['id'])['id'], first['id'])
 
     def test_same_key_with_new_evidence_updates_that_card(self):
-        first = self.suggest(dedupe_key='billing', event_ids=[3])
+        first = self.suggest(dedupe_key='billing', event_ids=[3], title='Talk to Kim about the bill Sam is looking into')
         same = self.suggest(dedupe_key='billing', event_ids=[1], separate=True)
         self.assertEqual(same['id'], first['id']); self.assertTrue(same['updated'])
 

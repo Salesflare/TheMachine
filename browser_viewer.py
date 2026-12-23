@@ -13,6 +13,8 @@ sign-in, in noVNC (`browser_novnc`, the viewer files). See the README, "See the 
 
     python3 browser_viewer.py install     units, viewer files, OpenClaw's `machine` browser profile
     python3 browser_viewer.py web DIR [NOVNC]  only the viewer files (noVNC plus the clipboard bridge) in DIR
+    python3 browser_viewer.py view SOCKET VNC COMMAND...  the viewer's service: COMMAND (websockify) shows VNC through SOCKET,
+                                          where the person's clicks and keys take turns with the runs
     python3 browser_viewer.py focus [URL] bring the tab showing URL (or the first one) to the front
 
 Needs: Xtigervnc, websockify, noVNC, matchbox-window-manager and Chrome or Chromium. On Debian or Ubuntu:
@@ -20,15 +22,19 @@ Needs: Xtigervnc, websockify, noVNC, matchbox-window-manager and Chrome or Chrom
 """
 import base64
 import hashlib
+import http.client
 import json
 import mimetypes
 import os
+import secrets
+import shutil
+import signal
 import socket
 import struct
-import shutil
 import subprocess
 import sys
 import threading
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -105,7 +111,7 @@ def install(say=print, openclaw='openclaw'):
     units = HOME / '.config/systemd/user'
     units.mkdir(parents=True, exist_ok=True)
     for unit in sorted(UNITS.glob('machine-browser-*')):
-        (units / unit.name).write_text(unit.read_text())
+        (units / unit.name).write_text(unit.read_text().replace('%h/.openclaw/workspace/tools/personal-assistant', str(ROOT)))
     settings = HOME / '.config/machine-browser/browser.env'
     if not settings.exists():
         chrome = next(b for b in ('google-chrome-stable', 'chromium', 'chromium-browser') if shutil.which(b))
@@ -331,9 +337,185 @@ def ws_read(read):
     return head[0] & 0x0f, bool(head[0] & 0x80), bytes(b ^ mask[i % 4] for i, b in enumerate(data))
 
 
-def bridge(rfile, connection, target, headers):
+class PersonsInput:
+    """What the live view sends its VNC server, read just enough to know a click or a key. Before one goes on, `asks`
+    (what: 'click' or 'key') says whether it may: machine/browser_person.py, one of the two has the browser at a time.
+    feed(bytes) gives what goes on. What it can't read (another sign-in, an unknown message) goes on as it is."""
+    BUTTONS = 0b111  # left, middle, right; the rest is the wheel
+    SIZES = {0: 20, 3: 10, 4: 8, 150: 10, 250: 4}
+
+    def __init__(self, asks):
+        self.asks, self.data, self.step, self.buttons, self.keys = asks, b'', 'version', 0, set()
+
+    def feed(self, data):
+        self.data += data
+        out = b''
+        while self.data:
+            if self.step == 'blind':
+                out, self.data = out + self.data, b''
+                break
+            n = self.size()
+            if n is None or len(self.data) < n:
+                break
+            message, self.data = self.data[:n], self.data[n:]
+            if self.goes(message):
+                out += message
+        return out
+
+    def size(self):
+        """How long the first message is; None while that can't be seen yet."""
+        d = self.data
+        if self.step != 'on':
+            return 12 if self.step == 'version' else 1
+        kind, have = d[0], len(d)
+        if kind in self.SIZES:
+            return self.SIZES[kind]
+        if kind == 2:  # encodings
+            return 4 + 4 * int.from_bytes(d[2:4], 'big') if have >= 4 else None
+        if kind == 5:  # the pointer; with more buttons one byte longer
+            return (7 if d[1] & 0x80 else 6) if have >= 2 else None
+        if kind == 6:  # the clipboard; a negative length is its longer form
+            return 8 + abs(int.from_bytes(d[4:8], 'big', signed=True)) if have >= 8 else None
+        if kind == 248:
+            return 9 + d[8] if have >= 9 else None
+        if kind == 251:  # the screen's size
+            return 8 + 16 * d[6] if have >= 7 else None
+        if kind == 255 and have >= 2 and d[1] == 0:  # a key with its place on the keyboard
+            return 12
+        if kind == 255 and have < 2:
+            return None
+        self.step = 'blind'
+        return 0
+
+    def goes(self, m):
+        if self.step == 'version':
+            self.step = 'sign-in' if m.startswith(b'RFB 003.') and m[8:11] >= b'007' else 'blind'
+        elif self.step == 'sign-in':
+            self.step = 'shared' if m == b'\x01' else 'blind'
+        elif self.step == 'shared':
+            self.step = 'on'
+        elif m and m[0] == 5:
+            pressed, self.buttons = m[1] & self.BUTTONS & ~self.buttons, m[1] & self.BUTTONS
+            if pressed:
+                self.asks('click')
+        elif m and m[0] in (4, 255):
+            down, key = (m[1], m[4:8]) if m[0] == 4 else (int.from_bytes(m[2:4], 'big'), m[4:8])
+            if not down:
+                gone = key in self.keys
+                self.keys.discard(key)
+                return gone
+            if not self.asks('key'):
+                return False
+            self.keys.add(key)
+        return True
+
+
+FRESH = 1  # seconds an answer to a key holds: runs wait far longer than that after it
+
+
+def asks_switch(view, switch=SWITCH_URL, timeout=3):
+    """PersonsInput's `asks`, at the app's switch. When the app doesn't answer the person's input goes on: runs have
+    no other way to this browser, so none acts then either."""
+    said = [None, 0]
+    # nosemgrep: this machine's own address, plain on purpose
+    where = urllib.parse.urlsplit(switch)
+
+    def asks(what):
+        if what == 'key' and said[0] and time.monotonic() - said[1] < FRESH:
+            return True
+        ok, connection = True, http.client.HTTPConnection(where.hostname, where.port, timeout=timeout)
+        try:
+            connection.request('POST', '/the-machine/person?' + urllib.parse.urlencode({'view': view, 'what': what}), headers={'Content-Length': '0'})
+            answer = connection.getresponse()
+            if answer.status == 200:
+                ok = json.loads(answer.read()).get('ok') is not False
+        except (OSError, ValueError, AttributeError, http.client.HTTPException):
+            pass
+        finally:
+            connection.close()
+        said[:] = ok, time.monotonic()
+        return ok
+    return asks
+
+
+def _stop(*socks):
+    for s in socks:
+        try:
+            s.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+
+
+def person_relay(listen, vnc, switch=SWITCH_URL):
+    """A unix socket for websockify in front of the VNC server's own: the person's input asks first (PersonsInput)."""
+    Path(listen).unlink(missing_ok=True)
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    before = os.umask(0o177)
+    try:
+        server.bind(str(listen))
+    except OSError:
+        server.close()
+        raise
+    finally:
+        os.umask(before)
+    server.listen(16)
+
+    def one(conn):
+        asks = asks_switch(secrets.token_hex(8), switch)
+        reads, screen = PersonsInput(asks), socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            screen.connect(str(vnc))
+
+            def down():
+                try:
+                    while data := screen.recv(65536):
+                        conn.sendall(data)
+                except OSError:
+                    pass
+                _stop(conn, screen)
+            threading.Thread(target=down, daemon=True).start()
+            while data := conn.recv(65536):
+                if goes := reads.feed(data):
+                    screen.sendall(goes)
+        except OSError:
+            pass
+        finally:
+            asks('gone')
+            _stop(conn, screen)
+            conn.close()
+            screen.close()
+
+    def serve():
+        while True:
+            try:
+                conn, _ = server.accept()
+            except OSError:
+                return
+            threading.Thread(target=one, args=(conn,), daemon=True).start()
+    threading.Thread(target=serve, daemon=True).start()
+    return server
+
+
+def view(listen, vnc, command, switch=SWITCH_URL):
+    """The viewer's service: the relay, and websockify (`command`) in front of it until it ends. No relay: straight to the screen."""
+    try:
+        server = person_relay(listen, vnc, switch)
+    except OSError as error:
+        print(f'browser view: no relay ({type(error).__name__}), straight to the screen', file=sys.stderr, flush=True)
+        server, command = None, [str(vnc) if part == str(listen) else part for part in command]
+    child = subprocess.Popen(command)
+    signal.signal(signal.SIGTERM, lambda *_: child.terminate())
+    try:
+        return child.wait()
+    finally:
+        if server:
+            server.close()
+            Path(listen).unlink(missing_ok=True)
+
+
+def bridge(rfile, connection, target, headers, asks):
     """A noVNC websocket (already accepted by the caller's checks) to the VNC server at `target`: binary frames
-    both ways until either side ends."""
+    both ways until either side ends. The person's clicks and keys ask first (PersonsInput's `asks`)."""
     family, address = vnc_target(target)
     upstream = socket.socket(family, socket.SOCK_STREAM)
     upstream.settimeout(10)
@@ -344,7 +526,7 @@ def bridge(rfile, connection, target, headers):
     connection.sendall(('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                         f"Sec-WebSocket-Accept: {ws_accept(headers['Sec-WebSocket-Key'])}\r\n"
                         + ('Sec-WebSocket-Protocol: binary\r\n' if 'binary' in offered else '') + '\r\n').encode())
-    lock = threading.Lock()
+    lock, reads = threading.Lock(), PersonsInput(asks)
 
     def send(data, opcode=2):
         with lock:
@@ -376,11 +558,12 @@ def bridge(rfile, connection, target, headers):
                 break
             if opcode == 9:
                 send(data, 10)
-            elif opcode in (0, 1, 2):
-                upstream.sendall(data)
+            elif opcode in (0, 1, 2) and (goes := reads.feed(data)):
+                upstream.sendall(goes)
     except (OSError, ValueError, struct.error):
         pass
     finally:
+        asks('gone')
         try:
             upstream.shutdown(socket.SHUT_RDWR)
         except OSError:
@@ -394,6 +577,10 @@ def main(argv=None):
     if argv[:1] == ['web'] and len(argv) in (2, 3):
         build_web(*argv[1:])
         return 0
+    if argv == ['view']:  # the viewer's unit asks whether the relay is here and starts; anything but 0 and it shows the screen without it
+        return 0
+    if argv[:1] == ['view'] and len(argv) > 3:
+        return view(*argv[1:3], argv[3:])
     if argv[:1] == ['install']:
         return 0 if install() else 1
     if argv[:1] == ['focus']:

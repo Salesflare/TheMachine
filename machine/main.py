@@ -29,6 +29,7 @@ from machine.app.meeting_prep import MeetingPrepApp
 from machine.app.trips import TripsApp
 from machine.app.card_actions import CardActionsApp
 from machine.app.shop_todos import ShopTodosApp
+from machine.app.words_only import WordsOnlyApp
 from machine.app.card_chat import CardChatApp, save_hours
 from machine.app.check_now import CheckNowApp
 from machine.app.connect import ConnectApp
@@ -126,7 +127,7 @@ from machine.store.views import ViewsStore
 from machine.store.voices import VoicesStore
 from machine.store.whats_new import WhatsNewStore
 from machine.store import row_sides, todo_moves
-from machine import todo_states
+from machine import openclaw_cli, openclaw_off, todo_states
 from machine.app.meet import MeetApp
 from machine.app.mail_cleanup import CleanupTemplate
 from machine.app.reading_digest import DigestTemplate
@@ -186,7 +187,7 @@ APP_MIXINS += (ActionRunsApp, SendLaterApp)
 APP_MIXINS += (WorkersApp,)
 APP_MIXINS += (StatusApp,)
 APP_MIXINS += (DocsApp,)
-APP_MIXINS += (CardActionsApp, ShopTodosApp)
+APP_MIXINS += (CardActionsApp, ShopTodosApp, WordsOnlyApp)
 APP_MIXINS += (FeedbackApp,)
 APP_MIXINS += (HandledCheckApp,)
 APP_MIXINS += (DoneElsewhereApp,)
@@ -293,6 +294,7 @@ class App(*APP_MIXINS):
                        'slack': (None, slack_event)}  # Slack's client is the collector's own (SyncApp.slack_source)
 
     def __init__(self, config, config_path=None):
+        openclaw_cli.closed = openclaw_off.on(config)
         heal_timezone(config, config_path)
         upgrade_accounts(config, config_path)
         set_timezone(config.get('timezone'))

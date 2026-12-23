@@ -1,13 +1,14 @@
 """Place suggestions for the Calendar form's Where field.
 
 Local first: places the owner already used on their calendar, and the organizations in their Graph with a known
-location. Then, when that isn't enough, addresses from Photon (photon.komoot.io), a free geocoder on OpenStreetMap
+location. Then, when that isn't enough, addresses from Photon (photon.komoot.io by default), using OpenStreetMap
 data. Only the typed text goes out, from this server (never the browser), at most one request a second, cached, with
 an honest User-Agent. Set "place_search": false in the config to keep every search local."""
 from __future__ import annotations
 
 import http.client
 import json
+import os
 import threading
 import time
 import urllib.error
@@ -22,7 +23,7 @@ GAP = 1.0  # seconds between two outside requests, for the whole Machine
 
 _lock = threading.Lock()
 _last = [0.0]
-_cache: dict[str, list] = {}
+_cache: dict[tuple[str, str], list] = {}
 
 
 def clean(text):
@@ -101,22 +102,46 @@ def address(properties):
     return {'value': ', '.join(parts)[:300], 'label': label[:120], 'detail': ', '.join(x for x in parts if x != label)[:160], 'source': 'map'}
 
 
-def photon(query, fetch=None, clock=time.monotonic, sleep=time.sleep, timeout=6):
+def photon_server(setting):
+    """A custom server replaces the public one. A configuration error leaves only local suggestions."""
+    if setting is True:
+        return PHOTON, ''
+    if not isinstance(setting, dict):
+        return None
+    url = str(setting.get('url') or '').strip()
+    parts = urllib.parse.urlsplit(url)
+    if (parts.scheme not in ('http', 'https') or not parts.hostname or parts.username is not None
+            or '?' in url or '#' in url):
+        return None
+    if 'key_env' not in setting:
+        return url, ''
+    if parts.scheme != 'https' or parts.hostname.rstrip('.') == 'photon.komoot.io':
+        return None
+    name = setting['key_env']
+    key = os.environ.get(name, '').strip() if isinstance(name, str) else ''
+    return (url, key) if key else None
+
+
+def photon(query, fetch=None, clock=time.monotonic, sleep=time.sleep, timeout=6, *, setting=True):
     """Addresses for the typed text from Photon, with names as they are on the spot (Grote Markt, not Great Market
     Square). Only the text goes out."""
     q = clean(query)[:MAX_QUERY]
     if len(q) < MIN_REMOTE:
         return []
-    key = q.casefold()
+    server = photon_server(setting)
+    if not server:
+        return []
+    endpoint, api_key = server
+    key = (endpoint, q.casefold())
     if key in _cache:
         return _cache[key]
-    url = PHOTON + '?' + urllib.parse.urlencode({'q': q, 'limit': LIMIT})
+    url = endpoint + '?' + urllib.parse.urlencode({'q': q, 'limit': LIMIT})
     with _lock:  # one at a time, a second apart
         wait = GAP - (clock() - _last[0])
         if wait > 0:
             sleep(wait)
         try:
-            raw = (fetch or _get)(url, timeout)
+            raw = fetch(url, timeout) if fetch else _get(url, timeout, api_key)
         finally:
             _last[0] = clock()
     try:
@@ -135,9 +160,11 @@ def photon(query, fetch=None, clock=time.monotonic, sleep=time.sleep, timeout=6)
     return _cache[key]
 
 
-def _get(url, timeout):
+def _get(url, timeout, api_key):
     request = urllib.request.Request(url, headers={'Accept': 'application/json', 'User-Agent': AGENT})
-    with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - a fixed https host
+    if api_key:
+        request.add_unredirected_header('X-Api-Key', api_key)
+    with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 - configured HTTP(S) endpoint
         return response.read(500_000)
 
 
@@ -151,10 +178,12 @@ def suggest(db, config, query, fetch=None):
     """Local places first, then addresses from the map when there are few, without the places the owner already has.
     A failing map search keeps the local ones."""
     found = local(db, query)
-    if len(found) < 3 and (config or {}).get('place_search', True) is not False:
+    setting = (config or {}).get('place_search', True)
+    if len(found) < 3 and setting is not False:
         try:
             seen = {f['value'].casefold() for f in found}
-            found += [p for p in photon(query, fetch) if p['value'].casefold() not in seen and not any(same(p, f) for f in found)]
+            remote = photon(query, fetch, setting=setting)
+            found += [p for p in remote if p['value'].casefold() not in seen and not any(same(p, f) for f in found)]
         except (urllib.error.URLError, TimeoutError, OSError, ValueError, http.client.HTTPException):
             pass
     return found[:LIMIT + 2]

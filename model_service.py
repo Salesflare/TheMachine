@@ -34,7 +34,7 @@ import claude_print
 import help_chat
 import model_direct
 import model_key
-from machine import chatgpt_plan, feature_flags
+from machine import chatgpt_plan, feature_flags, openclaw_off
 from machine.store import model_use
 from machine.model_usage import node_bin, node_env
 
@@ -383,12 +383,14 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
     OpenClaw's own, a new session each: the Gateway's `agent` call takes no cache key apart from its session, and a
     session used again could carry its earlier turns into the next. `on_text` gets the text so far while it is written, on
     the turns that go straight to the provider only: the other ways answer at once. `way` gets the name of each way tried."""
+    left = []  # why each way before the last one didn't take it, for the log
     if chatgpt_plan.takes(config, model):  # the owner's plan over The Machine's own sign-in
         way.append('plan')
         start = time.monotonic()
         try:
             return chatgpt_plan.run(config, text, model, thinking, timeout, usage, purpose, on_text, asked)
-        except model_direct.Down:
+        except model_direct.Down as down:
+            left.append(f'plan:{down}')
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:
                 raise late(timeout) from None
@@ -399,7 +401,8 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
             start = time.monotonic()
             try:
                 return once.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose, on_text=on_text, work=work)
-            except model_direct.Down:
+            except model_direct.Down as down:
+                left.append(f'engine:{down}')
                 timeout = float(timeout) - (time.monotonic() - start)
                 if timeout < CLI_MIN_SECONDS:
                     raise late(timeout) from None
@@ -408,12 +411,15 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
         start = time.monotonic()
         try:
             return model_key.run(config, text, model, thinking, timeout=timeout, usage=usage, on_text=on_text, work=work)
-        except model_direct.Down:
+        except model_direct.Down as down:
+            left.append(f'key:{down}')
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:
                 raise late(timeout) from None
-    if not takes(config, model, thinking):
+    if openclaw_off.on(config) or not takes(config, model, thinking):  # off: Claude Code's own mode, or nothing
         way.append('cli')
+        if openclaw_off.on(config) and not claude_print.ref(config, model):
+            LOG.warning('one-shot refused: OpenClaw is off and no other way takes it purpose=%s thinking=%s left=%s', purpose or 'unnamed', thinking or '-', ','.join(left) or '-')
         return help_chat.openclaw_model_run(config, text, model, thinking, timeout=timeout)
     way.append('gateway')
     start = time.monotonic()

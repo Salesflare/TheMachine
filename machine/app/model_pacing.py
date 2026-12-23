@@ -11,7 +11,8 @@ import time
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
-from machine import ai_training, claude_signin
+from machine import ai_training, claude_signin, openclaw_off
+from machine.engine import gateway_ask
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 from machine.upkeep import model_discovery
 import model_budget
@@ -81,7 +82,8 @@ class ModelPacingApp:
         if not known or known['until'] < until:
             LOG.warning('usage limit reached until=%s', dt.datetime.fromtimestamp(until, dt.timezone.utc).isoformat(timespec='minutes'))
         self.usage_limit = {'until': until, 'at': int(time.time()), 'provider': model_budget.provider_of(model), **({'month': True} if month else {})}
-        self.fallback_health().doubt()  # the fallback didn't carry this run: the usage rules hold until a check passes
+        if not receipt.get('fallback_left'):  # our own engine has none for it: OpenClaw's wasn't tried
+            self.fallback_health().doubt()  # the fallback didn't carry this run: the usage rules hold until a check passes
         getattr(self, 'model_usage_wake', threading.Event()).set()
         return until
 
@@ -413,7 +415,7 @@ class ModelPacingApp:
         while not self.stop.is_set():
             self.model_usage_wake.clear()
             try:
-                if model_discovery.step(self.config, self.store.path.parent):
+                if not openclaw_off.on(self.config) and model_discovery.step(self.config, self.store.path.parent):
                     catalog = getattr(self, 'chat_catalog', None)
                     if catalog:
                         catalog.read_at = 0.0
@@ -439,7 +441,7 @@ class ModelPacingApp:
 
     def read_model_usage(self):
         """The plan's usage, read now; its reply, or None (the last reading stays)."""
-        reply = usage_status(self.config)
+        reply = gateway_ask.usage(self.config) if openclaw_off.lean(self.config) else usage_status(self.config)
         if claude_plan_route(self.config):  # OpenClaw reads no usage for the Claude CLI route: Claude Code's own reading of the plan
             reply = with_claude_usage(self.config, reply)
         if reply is None:

@@ -11,6 +11,7 @@ from machine import main
 from machine.engine import kinds, runner
 from machine.engine.kinds import rules
 from machine.store import runtime_items
+from test_engine_fallback import FULL
 from test_own_loop import ROOT, FakeModel, calls, says
 
 
@@ -63,6 +64,24 @@ class ToldToSave(test_engine_slack_wait.SlackWait):
         row = self.over(app)
         self.assertEqual((row['status'], row['error'], row['auto_retries'], self.ran(app), self.told()),
                          ('queued', 'run_ended_without_preparation', 1, [('ok',)], [0, 1]))
+
+    def test_after_a_limit_a_save_with_the_ended_runs_id_is_saved(self):
+        """The message of the run that ended on the limit is in the session too, and the model may take its id from there."""
+        for action, more, end in (('prepare', {'body': 'We agreed on **900 euro**.', 'outcome': 'answered'}, 'done'),
+                                  ('preparation_blocked', {'reason': 'Which price?', 'details': 'No price anywhere.'}, 'blocked')):
+            with self.subTest(action):
+                self.tearDown()
+                self.setUp()
+                ids = []
+                app = self.todo(FULL, lambda handler, body: [calls(action, 3, suggestion_id=self.sid, job_id=ids[0], **more)])
+                self.steps(app, lambda: self.now(app)[:2] == ('queued', 'usage_limited'))
+                with app.store.connect() as db:
+                    ids.append(db.execute('SELECT job_id FROM preparation_runs').fetchone()[0])
+                    db.execute('UPDATE preparations SET retry_at=NULL')  # there is room again
+                app.usage_limit = None
+                self.assertEqual(self.over(app), {'status': end, 'error': None, 'auto_retries': 0, 'retries_spent': 0})
+                self.assertNotEqual(self.row(app, self.sid)['job_id'], ids[0])
+                self.assertEqual(len(self.fake.asked), 2)
 
     def test_not_when_it_saved_or_is_stuck(self):
         blocked = lambda handler, body: [calls('preparation_blocked', 3, suggestion_id=self.sid, job_id=self.row(self.on, self.sid)['job_id'], reason='Which price?', details='No price anywhere.')]  # noqa: E731
@@ -144,6 +163,8 @@ class ToldToSave(test_engine_slack_wait.SlackWait):
             self.assertEqual(text.count(words), 1)  # still there word for word, or it would no longer be left out
             self.assertNotIn(words, rules.fitting(text, {'assistant_signals', 'read', 'exec', 'browser'}))
         self.assertIn('- Save last: the run ends with its saved result or blocker.', rules.fitting(text, set()))
+        for there, here in rules.OTHERWISE:  # each is still in the file, so what we say instead is told
+            self.assertEqual((text.count(there), rules.fitting(text, {'browser'}).count(here)), (1, 1))
 
 
 if __name__ == '__main__':

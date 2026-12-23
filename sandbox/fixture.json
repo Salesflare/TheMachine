@@ -5798,6 +5798,27 @@
    }
   },
   {
+   "key": "story:same:wa3",
+   "account_id": "home-whatsapp",
+   "kind": "whatsapp.message",
+   "minutes_ago": 298,
+   "title": "Robin Morgan",
+   "body": "Sent audio",
+   "metadata": {
+    "chat_name": "Robin Morgan",
+    "chat_id": "robin-morgan@chat.example",
+    "from_me": false,
+    "from": "Robin Morgan",
+    "sender_id": "robin-morgan@chat.example",
+    "group": false,
+    "message_id": "wa-same3",
+    "voice_fixture": {
+     "seconds": 11,
+     "text": "Traffic is fine, so I should be there in twenty minutes. I got the bread and the candles, and they still had the blue ones."
+    }
+   }
+  },
+  {
    "key": "gmail.message:38",
    "account_id": "work-gmail",
    "kind": "gmail.message",

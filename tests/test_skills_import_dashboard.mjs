@@ -111,6 +111,10 @@ try{
   assert.deepEqual(await page.locator('#import-progress .import-src').allTextContents(),['✓This computer 129 found','✓claude.ai 1 found','ChatGPT not signed in']);
   assert.equal(await page.locator('#import-progress .spin').count(),0);
   assert.equal(await page.locator('#import-status').textContent(),'Found 130 skills, 2 picked for your work.');
+  // The picking failed: it says so, and what was found stays in the list.
+  const failed=await page.evaluate(()=>{const was=importView;importView={...was,finding:{status:'error'}};renderImport();
+   const said=[$('#import-status').textContent,document.querySelectorAll('#import-list [data-import]').length>0];importView=was;renderImport();return said});
+  assert.deepEqual(failed,['Found 130 skills, but couldn’t pick the ones for your work this time.',true]);
   if(shots){await page.locator('#import-body').evaluate(b=>b.scrollTop=0);await page.locator('#skill-import').screenshot({path:`${shots}/skills-import-done-${width}-${theme}.png`});}
   assert.ok(calls.some(c=>c.action==='skill_import_status'&&c.args.token==='tok1'));
   // Search finds one in a closed group.

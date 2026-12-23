@@ -1005,6 +1005,8 @@ differently, the same topic in another source, an answer that already came in.
 
 - **Vectors.** `event_vectors` holds one normalized float32 vector per event version (Matryoshka-truncated to `dims`),
   deleted with its event. Changing `model` or `dims` re-embeds.
+- **What still waits for one** is found from two small indexes (`events_to_embed`, `event_vectors_current`), made in the
+  background at the first start with search by meaning on: a look reads neither the messages nor the vectors.
 - **What is embedded.** The title plus the first 2,000 characters of the body, without quoted earlier messages and
   invisible format characters.
 - **Long signals.** Meeting notes, transcripts and summaries, Salesflare meetings and Intercom conversations longer
@@ -1392,6 +1394,22 @@ answered, with its reason, when it finishes with only the messages it was asked 
   agent is told to save any other part on its own. No small model, no answer, a small model the prompt is not
   calibrated on (Claude Code's `haiku` held back different items), or a connected AI's facts (one id for all of them):
   only the same words stay out. Calibrated on made-up pairs (`evals/regeneration/same_item_pairs.py`).
+
+### A result that says something was made
+
+A run can end its work with "The packing list is ready" while there is no list. Such a save goes back to the run, once,
+to make it, write it out or say it couldn't (`machine/app/words_only.py`). Two steps, so a right answer in words is never held up:
+
+1. **Facts:** the save ends the work (`done`, or `needs_you` without a question) in words alone, with no step or link, and no
+   run of this to-do did anything but read and save. Everything else is saved with no question.
+2. **One question:** the sign-in's small model says yes or no to one short question (`machine/prompts/words_only.py`): does the
+   text speak of work it doesn't hold? Three ideas, a sum or a plan written out in the text is a no.
+
+At most one question and one send-back per run, kept with the run (`preparation_runs.words_asked`), so a restart asks
+nothing again. No small model, one the prompt isn't measured on (Claude Code's `haiku`), no answer within 3 seconds or an
+unclear one: the result is saved as it is. The log line `words only check` has counts only. Measured on made-up results in four
+languages (`evals/regeneration/words_only_calibrate.py`): no right one sent back. It misses results that name a file and
+sum up what is in it.
 
 ## What a prompt reads
 

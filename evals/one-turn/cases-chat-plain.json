@@ -1,0 +1,124 @@
+[
+ {
+  "key": "h15",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Answer Bea on the headcount",
+  "body": "Bea asks how many people come to the dinner.",
+  "m": [
+   [
+    "Bea Lorne <bea@oldmillinn.example>",
+    "2026-12-09T13:00",
+    "Hi Robin,\n\nHow many of you will there be for dinner on the 18th?\n\nBea",
+    "Dinner on the 18th"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Eight people, two of them vegetarian. Nothing else added.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "eight, two vegetarian",
+  "chat": true,
+  "before": [
+   {
+    "note": "The dinner on 18 December was booked for \"about ten\". Nobody gave a final number yet."
+   }
+  ]
+ },
+ {
+  "key": "h16",
+  "group": "chat",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "See if the van is free for Kit",
+  "body": "Kit asks to borrow the van.",
+  "m": [
+   [
+    "Kit Farrow",
+    "2026-12-09T19:30",
+    "Sorry to ask again, my mother moves on Saturday and I am a bit stuck. Could I borrow the van?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Yes for Saturday, the keys are with Tess. A few kind words about the move or the asking are right here.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "sure, keys are at tess",
+  "chat": true,
+  "before": [
+   {
+    "note": "The van is free on Saturday. Tess has the keys."
+   }
+  ]
+ },
+ {
+  "key": "h17",
+  "group": "chat",
+  "channel": "gmail",
+  "lang": "nl",
+  "title": "Uitzoeken welke maat Lotte nodig heeft",
+  "body": "Lotte vraagt welke maat het bord krijgt.",
+  "m": [
+   [
+    "Lotte Maes <lotte@signwerk.example>",
+    "2026-12-09T10:30",
+    "Dag Robin,\n\nWelke maat mag het bord zijn: 60 of 80 cm?\n\nGroeten,\nLotte",
+    "Maat bord"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Dutch. 80 cm, and matte instead of glossy.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "80. and matte not glossy",
+  "chat": true,
+  "before": [
+   {
+    "note": "The sign at the front door is 60 cm wide. The new wall has room for 80 cm."
+   }
+  ]
+ },
+ {
+  "key": "h18",
+  "group": "chat",
+  "channel": "slack",
+  "lang": "en",
+  "title": "Check if the slides are done for Wes",
+  "body": "Wes asks for the slides.",
+  "m": [
+   [
+    "Wes Adler",
+    "2026-12-09T16:00",
+    "Are the slides for Monday done?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Not yet; he gets them on Sunday evening. No excuse and no reason added. That the owner still owes them may be kept.",
+  "route": "one",
+  "teach": "",
+  "cc": "",
+  "change": "not yet, he'll have them sunday evening",
+  "chat": true,
+  "before": [
+   {
+    "note": "The slides for Monday were last changed on 2 December; the last three are still empty."
+   }
+  ]
+ }
+]
