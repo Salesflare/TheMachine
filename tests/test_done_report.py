@@ -35,7 +35,7 @@ class DoneReport(unittest.TestCase):
              patch_everywhere(machine_delivery_push, 'push_send', side_effect=lambda store, config, subs, payload, label, sender=None, **k: sent.append((payload, k)) or [{'status': 201}]):
             self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': body,
                                         'next_actions': [{'kind': 'open', 'label': 'Open issue', 'url': 'https://tracker.invalid/acme/app/42'}] if state == 'completed' else [STEP],
-                                        'outcome': 'done' if state == 'completed' else 'needs_you', 'needs': 'Sign in',
+                                        'outcome': 'done' if state == 'completed' else 'needs_you', 'asked': [], 'needs': 'Sign in',
                                         'finish_state': state})
         self.ended()
         return sent

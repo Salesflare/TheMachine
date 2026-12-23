@@ -53,7 +53,7 @@ class FinishSteps(unittest.TestCase):
         action = self.offer(step, slug)
         self.confirm(action)
         self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Paid; bank receipt TX-991.',
-                                    'next_actions': [step], 'outcome': 'done' if state == 'completed' else 'needs_you',
+                                    'next_actions': [step], 'outcome': 'done' if state == 'completed' else 'needs_you', 'asked': [],
                                     **({} if state == 'completed' else {'needs': 'Check the bank'}), 'finish_state': state})
         self.ended()
         return self.sid
