@@ -1053,13 +1053,12 @@ FITS = ('e.account_id IN (SELECT value FROM json_each(:accounts)) AND e.deleted=
         'AND (:skip IS NULL OR e.id NOT IN (SELECT value FROM json_each(:skip)))')
 FOUND_RANKED = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY event_search.rank LIMIT :limit'
 FOUND_NEWEST = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY e.occurred_at DESC,e.id DESC LIMIT :limit'
-FOUND_AGED = FOUND_RANKED.replace('BY event_search.rank', 'BY event_search.rank/(1+max(0,julianday(:now)-julianday(e.occurred_at))/:age)')
 
 
 def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None,
-            days=None, match=None, newest=False, skip=(), age=None):
+            days=None, match=None, newest=False, skip=()):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
-    (search_words) are left out. `age` (now, days): a message that many days old counts for half of one from now."""
+    (search_words) are left out."""
     words = search_words(query)
     if not words and not match:
         return []
@@ -1069,13 +1068,11 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
              'browsed_since': browsing_days[0] if browsing_days else None, 'browsed_until': browsing_days[1] if browsing_days else None,
              'skip': json.dumps(list(skip)) if skip else None}
     asked |= {'words': match or message_seal.match(db, words, ' OR '), 'limit': limit if visible is None else -1}
-    if age and not newest:
-        asked |= {'now': age[0], 'age': age[1]}
-    rows = (r[0] for r in db.execute(FOUND_NEWEST if newest else FOUND_AGED if age else FOUND_RANKED, asked))
+    rows = (r[0] for r in db.execute(FOUND_NEWEST if newest else FOUND_RANKED, asked))
     return list(rows if visible is None else itertools.islice(iter_visible(db, rows, visible), limit))
 
 
-RARE = (600, 100, 20000)  # rare_first ranks at least this many messages, or one in this many, and never more than this
+RARE = (600, 100, 5000)  # rare_first ranks at least this many messages, or one in this many, and never more than this (a cold disk)
 
 
 def rare_first(db, accounts, query, limit, now, age=30, older=2, most=None, fits=None):
