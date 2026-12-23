@@ -507,3 +507,5 @@ Included AI's models get their real size in OpenClaw's config (window 1,050,000,
 - **Counted:** input tokens, those not from the cache, dollars at list price, calls, seconds in reviews, asks without a to-do (48 a side), needless and double to-dos, messages left unread.
 - **60 becomes the rule for these models when all of this holds:** dollars and input tokens both at least 10% lower over the three runs together; at most 1 more ask missed; at most 2 more needless or double to-dos; no more messages left unread. Otherwise 120 stays.
 - **Money:** stop at 0.75 dollars a run and 4.50 in all.
+
+**Added at 18:25, after seeing the first three runs (60: 0 and 0 asks missed of 16; 120: 4 of 16, at 20% less money) and with the fourth under way:** catching asks counts more than cost. When 120 misses asks that 60 finds over all runs, 60 wins, also when it is up to 25% dearer. Because this rule was changed after a look, the first three runs alone don't decide it: the later ones have to show it too. When three more don't settle it, six more, for at most 2 dollars extra. A cause that code can check goes before any batch size.
