@@ -719,6 +719,21 @@ class Api(unittest.TestCase):
         self.act('talk_end', {'id': here})
         self.assertEqual(self.act('talk_alive', {'id': here}), {'moved': False})     # ended by its own page: nothing to tell
 
+    def test_a_turn_is_one_line_in_the_chat_also_when_both_talk_at_once(self):
+        talk = self.act('talk_start', {'suggestion_id': SID})['id']
+        say = lambda role, text, turn: self.act('talk_line', {'id': talk, 'role': role, 'text': text, 'turn': turn})
+        say('assistant', 'I’ll look for', 3000)
+        say('user', 'Look for flats and call the', 1000)
+        say('user', 'people about it', 1000)
+        say('assistant', 'nearby flats.', 3000)
+        say('user', 'Good.', 9000)
+        with self.store.connect() as db:
+            got = t.lines(db, SID)
+        self.assertEqual([(i['kind'], i['text']) for i in got], [('event', 'Talked live'), ('you', 'Look for flats and call the people about it'),
+                                                                 ('reply', 'I’ll look for nearby flats.'), ('you', 'Good.')])
+        self.assertEqual([i['at'] for i in got], sorted(i['at'] for i in got))
+        self.assertEqual(t.joined('木曜日の', '二時です'), '木曜日の二時です')
+
     def test_two_open_elsewhere_can_be_ended_from_here(self):
         first = self.act('talk_start', {'main': True, 'client': 'a' * 32})['id']
         second = self.act('talk_start', {'suggestion_id': SID, 'client': 'b' * 32})['id']
@@ -1559,9 +1574,6 @@ class Api(unittest.TestCase):
         # A second end (the phone's, after the page's own) is fine; one without a summary logs nothing
         with self.assertNoLogs('personal-assistant', 'INFO'):
             self.assertEqual(self.act('talk_end', {'id': started['id']}), {'ok': True})
-        with self.assertLogs('personal-assistant', 'INFO') as logs:   # GPT-Live's page: how often it was talked over
-            self.act('talk_end', {'id': started['id'], 'quiet': {'dips': 3, 'dip_ms': 1400, 'stopped': 1, 'silences': 'Dana', 'said': 7, 'silent_ms': -1}})
-        self.assertEqual([m.split('talk live quiet ', 1)[1] for m in logs.output if 'talk live quiet' in m], ['dips=3 dip_ms=1400 stopped=1'])
         from machine.app.talk import talk_audio_summary
         self.assertEqual(len(talk_audio_summary({f'w_k{i}': i for i in range(500)})), 80)
 

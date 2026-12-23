@@ -13,14 +13,14 @@ function talkViewPaint(){const sec=$('#talk-view');if(!sec||sec.hidden)return;co
  sec.querySelector('h2').textContent=t('Talk');
  // Ended: where the bar was, "Talk ended." and Start again
  const again=live?'':html`<p class="talk-mark">${t('Talk ended.')}</p>${talkOk()?html`<button type="button" class="talk-again-btn" data-talk-main>${t('Start again')}</button>`:''}`,ag=sec.querySelector('.talk-again');if(ag.innerHTML!==String(again))setHTML(ag,again);ag.hidden=live;
- const s=live&&v.sid?state.suggestions?.find(x=>x.id===v.sid)||(v.done?.[v.sid]?{id:v.sid,title:v.done[v.sid].title}:null):null;
+ const s=live&&v.sid?state.suggestions?.find(x=>x.id===v.sid)||(v.done?.[v.sid]?{id:v.sid,title:v.done[v.sid].title}:v.title?.id===v.sid?v.title:null):null;
  const about=s?html`<div class="talk-about" data-about="${s.id}"><div class="talk-about-top"><span>${t('Talking about')}</span><a href="#chat=${s.id}">${t('Open the chat')}</a></div><h3 translate="no">${s.title}</h3>${talkSentHtml(v,s)||talkDraftHtml(s)}</div>`:'';
  // At the end of the transcript, it stays there when the card changes (a draft that became "Sent to…" is much shorter)
  const slot=sec.querySelector('.talk-about-slot'),log=sec.querySelector('.talk-log');
  // The newest line stays in view as lines come and the card changes, unless the owner scrolled up to read back
  if(slot.dataset.k!==String(about)){const end=talkAtEnd(log);slot.dataset.k=about;setHTML(slot,about);const c=slot.querySelector('.chat-clamp');if(c){c.scrollTop=0;c.addEventListener('scroll',()=>{c._end=c.scrollTop>0&&c.scrollHeight-c.scrollTop-c.clientHeight<=2;talkMore(c)},{passive:true});new ResizeObserver(()=>talkMore(c)).observe(c)}requestAnimationFrame(()=>talkMore(c));if(end)log.scrollTop=log.scrollHeight}
- const key=talkLog.length+'|'+live+(v?.state==='error');if(log.dataset.k===key)return;const end=!log.dataset.k||talkAtEnd(log);log.dataset.k=key;
- setHTML(log,html`${talkLog.map(x=>x.record?talkRecordHtml(x.record):x.made?html`<p class="talk-mark talk-made">${t('Added a to-do: {}',x.title)}</p>`:x.about?html`<p class="talk-mark" translate="no">${x.title}</p>`:html`<div class="chat-msg ${x.role==='user'?'you':'machine'}"><div class="bubble" translate="no">${x.text}</div></div>`)}${!talkLog.length&&live&&v.state!=='error'?html`<p class="talk-mark">${t('Say something to start.')}</p>`:''}`);
+ const key=talkLog.length+'|'+(v?.shown||0)+'|'+live+(v?.state==='error');if(log.dataset.k===key)return;const end=!log.dataset.k||talkAtEnd(log);log.dataset.k=key;
+ setHTML(log,html`${talkLog.map(x=>x.record?talkRecordHtml(x.record):x.made?html`<p class="talk-mark talk-made">${t('Added a to-do: {}',x.title)}</p>`:!x.text?'':html`<div class="chat-msg ${x.role==='user'?'you':'machine'}"><div class="bubble" translate="no">${x.text}</div></div>`)}${!talkLog.length&&live&&v.state!=='error'?html`<p class="talk-mark">${t('Say something to start.')}</p>`:''}`);
  if(end)log.scrollTop=log.scrollHeight}
 // The bar sits above the chat's message box; Talk's own floats at the bottom of the page when no chat is open
 // Who Talk's yes sends to, on its Undo bar: "Sending to Sam in 10 s", then "Sent to Sam"; several, "Sending 3 emails in 10 s"

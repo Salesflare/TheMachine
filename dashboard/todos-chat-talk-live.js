@@ -29,7 +29,7 @@ function talkAlive(v){if(v.wear||Date.now()-(v.aliveAt||0)<1e4)return;v.aliveAt=
  micPost('talk_alive',{id:v.id}).then(r=>{if(r.moved&&talk===v){talkEnd();toast(t('Talk went on somewhere else.'))}}).catch(()=>{})}
 // The voice's own setup: this page's instructions and tools (never the Gateway's agent), and what the owner says written down
 function talkReady(v){if(talk!==v)return;v.state='live';v.t0=Date.now();if(!v.wear){talkWake(v);talkMedia(v)}
- if(v.gpt){v.bye=()=>gptBye(v);v.tick=setInterval(()=>{gptTick(v);talkTick(v)},250);gptEar(v);v.ear=setInterval(()=>gptHear(v),60);talkPaint();return}
+ if(v.gpt){v.bye=()=>gptBye(v);v.tick=setInterval(()=>{gptTick(v);talkTick(v)},250);v.ear=setInterval(()=>gptHear(v),60);talkPaint();return}
  const s=m=>v.dc.send(JSON.stringify({type:'session.update',session:{type:'realtime',...m}}));
  s({instructions:v.instructions,tools:v.tools,tool_choice:'auto',audio:{input:{transcription:v.transcription||{model:'gpt-4o-mini-transcribe'},...(v.noise?{noise_reduction:v.noise}:{}),...(v.turn?{turn_detection:v.turn}:{})},output:{...(v.voice?{voice:v.voice}:{}),...(v.speed?{speed:v.speed}:{})}}});
  s({include:['item.input_audio_transcription.logprobs']});
@@ -76,7 +76,7 @@ document.addEventListener('visibilitychange',()=>{const v=talk;if(!v)return;
  if(!talkDue(v)){talkWake(v);talkPaint()}});
 // Talk works on the to-do on screen: the one the voice opens, or the one the owner opens. A send question about another is dropped.
 function talkFocus(v,id){if(talk!==v||v.sid===id)return v.focusing;v.sid=id;v.asked=null;v.askedAt=0;v.queue=[];v.relay=null;talkEager(v,false);
- if(v.main){talkLog.push({about:id,title:String(state.suggestions?.find(x=>x.id===id)?.title||'').slice(0,200)});talkViewPaint()}
+ if(v.main)talkViewPaint();
  v.wear?.sync?.(v);
  return v.focusing=micPost('talk_focus',{id:v.id,suggestion_id:id}).catch(()=>{})}
 // Every open to-do, in the order the dashboard shows them, each with its state in plain words (talk_live.STATES; one that
@@ -92,7 +92,7 @@ async function talkOpen(v,id){if(!/^[a-f0-9]{16}$/.test(id))return {error:'No to
  if(!known)try{await micPost('talk_focus',{id:v.id,suggestion_id:id})}catch{return {error:'No to-do with that id. Use list_todos or find_todos.'}}
  if(chatOpen()&&chatOpen().id!==id)talkGoView();await talkFocus(v,id);
  try{const out=(await micPost('talk_tool',{id:v.id,name:'todo_details',args:{}})).output;
-  const mark=talkLog.findLast(x=>x.about===id);if(mark&&!mark.title&&out?.title){mark.title=String(out.title).slice(0,200);const l=$('#talk-view .talk-log');if(l)l.dataset.k='';talkViewPaint()}  // one the page hasn't loaded
+  if(!known&&out?.title){v.title={id,title:String(out.title).slice(0,200)};talkViewPaint()}  // one the page hasn't loaded
   return out}catch(err){return {error:err.message}}}
 // A new to-do, by voice: the same as New to-do (card_new, Work or Personal as the list shows), never sent anywhere.
 // The voice stays on the to-do in focus; the transcript gets a mark, and it isn't announced as new.
@@ -293,10 +293,11 @@ function talkForeign(text,languages){const mine=new Set((languages||['en']).map(
 const talkNoDash=text=>String(text||'').replace(/\s*\u2014\s*|\s+\u2013\s+/g,', ').replace(/,\s*([.,!?])/g,'$1').replace(/^,\s*/,'');
 function talkLine(v,role,text,item,span){text=talkNoDash(String(text||'').trim());  // spoken style: no dashes, either side
  const key=role+':'+(item||text);if(!text||v.said.has(key))return;v.said.add(key);
- v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
+ v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to,turn:span.turn.from}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
  (v.recent||=[]).push((role==='user'?'Owner: ':'Talk: ')+text.slice(0,300));v.recent=v.recent.slice(-8);
- if(v.main){talkLog.push({role,text});talkViewPaint()}
- if(chat&&chatOpen()?.id===v.sid){chat={...chat,items:[...(chat.items||[]),{kind:role==='user'?'you':'reply',text,via:'live',at:Date.now()}]};paintChat();chatToEnd()}}
+ if(v.main&&!span){talkLog.push({role,text});talkViewPaint()}
+ if(chat&&chatOpen()?.id===v.sid){const items=chat.items||[],kind=role==='user'?'you':'reply',turn=span?.turn,same=turn&&items.find(i=>i.turn===turn);
+  chat={...chat,items:same?items.map(i=>i===same?{...i,text:turn.text}:i):[...items,{kind,text:turn?.text||text,via:'live',at:Date.now(),turn}]};paintChat();chatToEnd()}}
 // Before anything that changes something: the owner's latest words must be words. A noise dropped after their last line,
 // or one odd word ("azk" taken as "ask"), gets "Sorry, say that again?" and nothing is done.
 const TALK_CHANGES=['end_talk','create_todo','todo_action','do_it','undo_last_action','report_bug','ask_machine'];

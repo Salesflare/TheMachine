@@ -119,37 +119,26 @@ says a reply is over, so `talk_live.live_answer` goes by the session's own clock
 The page has the answer judged as soon as the owner has spoken (`gptJudge`) and tells the voice after a clear yes. The
 backend's `send_answer` then gets the same result.
 
-**Talked over.** The provider's model stops quickly, but up to 2 seconds of its sound is already on the way, and it has no
-event for "someone started to speak". So the page quiets the voice itself (`gptHear`, every 60 ms):
+**Taking turns is the model's.** GPT-Live hears the owner while it talks, and decides itself when to start, wait and stop.
+The page never lowers, mutes or holds back its sound. What we give it is OpenAI's own wording for interruptions and patience,
+and one line of our own: a sentence that breaks off isn't finished, so it stays silent until the rest has come. Azure refuses
+OpenAI's settings for this (`speech_eagerness`, `wake_policy` and `audio.input` are "unknown parameters", and there is no newer
+API version; checked 2026-12-23).
 
-- Speech over the voice fades it to 55%, once there has been about a quarter of a second of it (`gptVoiced`): clearly louder
-  than the room has been, and repeating itself 75 to 350 times a second, as speech does. Without words it is back half a
-  second later. Keys, a chair, a cough, a door, a cup or a passing car do nothing. The page listens to the microphone for
-  this, since the connection's own level is only the peak of the last 100 ms: one key looks like speech there.
-- Words silence it, until it has something new to say and the old sound has run out. "Okay" or "mhm" doesn't.
-- A browser that can't set the volume (iPhone and iPad) only does the second step.
-- The connection's level still decides what was said over the question (`v.overAt`): there a noise too many only means it is
-  asked again. A page too slow to read it often enough doesn't guess (`v.blind`): what is said within 2.5 seconds of the
-  voice's last sound counts as over it (`gptOver`).
-- When the conversation ends, one log line says how that went, in numbers only: `talk live quiet dips=4 dip_ms=2100 stopped=3
-  silences=3 silent_ms=1900`. `stopped` is how many dips ended in silence, because words came. Many more dips than that in a
-  conversation nobody talked over means noise still turns the voice down.
+The page still counts what sounded (`gptHear`, every 60 ms, from the connection's own levels), only to judge a yes: what the
+owner starts to say while the voice still sounds was said over it (`v.overAt`), and never counts as a yes. A noise too many only
+means it asks again. A page too slow to read the levels often enough doesn't guess (`v.blind`): what is said within 2.5 seconds
+of the voice's last sound counts as over it (`gptOver`).
 
-**Sound without words.** Now and then the voice makes speech-like sound that is no language and never shows up in its
-text. In 11 minutes of calls that kept their sound it happened once: 1.9 seconds, in Dutch with Marin, before the backend was
-asked anything and with nothing appended, so it is the model's own. Cedar didn't do it in 4 minutes, which is too little to
-say it can't. Text always comes before its sound (150 other stretches; the longest wait since a word was 2.1 seconds), so
-the page silences a stretch that starts more than 2.6 seconds after the last word, after a quarter of a second, until words
-have come. Such sound right after real words is not caught. It also makes the words after it sound up to 2 seconds later
-than their text.
-
-**Signs of life.** The voice says a few words of its own while it looks something up. After 2 seconds without a sound the
-page gives it one line to say in its own way (`NOTES['still']`), once per lookup.
+**The transcript.** Each side has one block per turn, which grows while the other talks too, in the order the turns began
+(`gptShow`, and `talk_live.lines` for the to-do's chat). A pause of up to 5 seconds doesn't end a turn, and neither do words
+over it; a whole answer of the other side does. The short lines behind it stay apart, with their own times: they decide what was
+a yes and whether a draft was read out in full.
 
 **Voices.** Four for each language (`voice_input.live_voices`): two that speak all of them (Cedar, the default, and Marin), and two made for that language
 where there are (English, German, French, Spanish, Portuguese, Japanese, one for Korean). Dutch, Italian and Russian have
 none, and Azure refuses the Chinese ones, so these four get general voices. In all, Azure refuses five of OpenAI's voices (`senda`, `lino`, `sandeul`, `bailin`,
-`tanyang`), so none of those is offered; it also refuses `speech_eagerness`, so the pace is set in the instructions only.
+`tanyang`), so none of those is offered; the pace is set in the instructions only.
 The choice is kept apart from the Realtime one (`talk_voice_live`).
 
 **Measured** on 2026-12-22 against Azure's `gpt-live-1.2` with generated speech and made-up to-dos, over a socket from a
@@ -166,29 +155,22 @@ In the call from the page: 1.6 s from the press until it listens, 1.7 to 2.5 s f
 0.4 s to hang up. Of the 2.4 s after "Yes, send it", about 1.1 s is the provider deciding that the owner is done, 0.9 s the
 last words coming in, our check and the note to the voice, and 0.4 s until it is heard.
 
-Talked over, in calls from the page: words silence the voice after 1.1 to 1.4 s, when their text comes in; without this the
-provider's sound went on for up to 2.7 s. The browser's own buffer held 25 to 80 ms: the rest waits at the provider, so no
-browser setting shortens it.
+Taking turns, on 2026-12-23, straight from the model with nothing of ours in between: generated English and Dutch speech, three
+sentences that break off ("and then contact the … real estate people"), then the rest after a pause.
 
-Noise, on 2026-12-23 with made-up sounds, through Chrome's own echo cancellation, noise suppression and automatic gain, with
-a headset and with a loudspeaker 60 ms away. Until then any sound turned the voice to 5%:
-
-| Sound over the voice | Before | Now |
+| | Our wording until then | OpenAI's, with our line |
 | --- | --- | --- |
-| Keyboard, chair, cough, door, cup | 5% for 1.9 to 4.4 s (a door once: nothing) | nothing |
-| Street noise | 5% for 6.4 to 6.7 s | nothing |
-| Someone talking in the background, a quiet "mhm" | 5% for 1.2 to 6.3 s | nothing, or 55% for 0.7 to 2.8 s |
-| "Wat wil Sam precies?" | 5% after 0.1 s, silent after 1.2 s | 55% after 0.3 to 0.6 s, silent after 1.2 s |
-| "Wait, stop. What about…" | 5% after 0.1 s, silent after 1.2 s | silent after 1.2 s |
+| Starts to talk in a pause of 2 to 3 s | 6 of 6 | 0 of 12 |
+| Talks through the rest of the sentence, after a pause of 1 to 3 s | 9 of 12 | 0 of 18 |
+| End of the whole sentence to the first sound | | 1.1 to 1.9 s |
 
-- The words came 1.2 s after the first sound here, as in the real calls; that step is unchanged.
-- "Wait, stop" has too little voice in its first second for the first step. Of 51 made-up lines in eleven languages, half
-  were noticed within 0.3 s and nine in ten within 0.7 s; of 82 recordings of noise, none.
-- Automatic gain is why a slight noise counted: a key at 0.09 reached the page at 0.73.
-- Chrome's echo cancellation left 0.01 of the voice in the microphone, 0.12 without it. Without it the voice would still turn
-  itself down.
-- Chrome didn't play the voice softer during a noise, and the provider's voice read on through all of them.
-- Not measured: a phone, a real room, real noises.
+OpenAI's wording alone, without our line, started to talk in 3 of 3 pauses of 2 s.
+After a pause of half a second, one of 3 sentences had a sound 0.13 s into it, too early to be an answer. Interrupted while it reads a long text aloud,
+the model stops 0.8 to 1.7 s after the first word (6 times). It read on through typing, coughs and a door. Not measured: a
+phone, a real room, a real voice.
+
+Until 2026-12-23 the page did this itself: it turned the voice down on speech and muted it on words, silenced sound that came
+without words, and gave the model a line to say after 2 seconds of silence. That hid the model's own turn taking, and it is gone.
 
 The backend runs without reasoning (`effort: none`): the same tools were picked as with `low`. `gpt-6-luna` and
 `gpt-6.2-sol` were slower.

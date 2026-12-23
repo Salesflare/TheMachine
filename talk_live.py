@@ -573,6 +573,8 @@ def initialize(db):
     db.execute('CREATE TABLE IF NOT EXISTS talk_lines(id INTEGER PRIMARY KEY, suggestion_id TEXT NOT NULL, talk_id TEXT NOT NULL, '
                'role TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL)')
     db.execute('CREATE INDEX IF NOT EXISTS talk_lines_card ON talk_lines(suggestion_id, at)')
+    if 'turn' not in {r[1] for r in db.execute('PRAGMA table_info(talk_lines)')}:   # GPT-Live: which turn a line is part of (when that turn began, ms)
+        db.execute('ALTER TABLE talk_lines ADD COLUMN turn INTEGER')
     # A draft the owner has seen in full on the dashboard (its to-do, its chat or Talk's card): this exact text
     # and under which revision of the to-do (machine/store/proposals.py; 0 for a row from before that, or not known), by
     # which signal: on screen, or read out by Talk. One row per draft text, revision and signal; seen_at is the first time.
@@ -589,13 +591,29 @@ def initialize(db):
 
 def lines(db, suggestion_id):
     """A to-do's conversations for its chat: a "Talked live" line at the start of each, then what each side said."""
-    out, seen = [], set()
-    for r in db.execute('SELECT talk_id,role,text,at FROM talk_lines WHERE suggestion_id=? ORDER BY at,id', (suggestion_id,)):
-        if r['talk_id'] not in seen:
-            seen.add(r['talk_id'])
-            out.append({'kind': 'event', 'text': 'Talked live', 'mine': True, 'at': max(0, r['at'] - 1)})
-        out.append({'kind': 'you' if r['role'] == 'user' else 'reply', 'text': r['text'], 'via': 'live', 'at': r['at']})
+    out, talks = [], {}
+    for r in db.execute('SELECT talk_id,role,text,at,turn FROM talk_lines WHERE suggestion_id=? ORDER BY at,id', (suggestion_id,)):
+        talks.setdefault(r['talk_id'], []).append(r)
+    for rows in talks.values():
+        out.append({'kind': 'event', 'text': 'Talked live', 'mine': True, 'at': max(0, rows[0]['at'] - 1)})
+        turns = {}
+        for n, r in enumerate(rows):   # GPT-Live's lines are pieces of turns, which can overlap: one block each, in the order they began
+            key = (r['role'], r['turn']) if r['turn'] is not None else n
+            if key in turns:
+                turns[key]['text'] = joined(turns[key]['text'], r['text'])
+            else:
+                turns[key] = {'kind': 'you' if r['role'] == 'user' else 'reply', 'text': r['text'], 'via': 'live', 'at': r['at']}
+        order = sorted(turns, key=lambda k: k[1]) if all(isinstance(k, tuple) for k in turns) else list(turns)
+        at = rows[0]['at']
+        for key in order:   # the chat sorts by time: never one before the turn it follows
+            at = turns[key]['at'] = max(at, turns[key]['at'])
+            out.append(turns[key])
     return out
+
+
+def joined(before, after):
+    """Two pieces of one turn; Japanese and Chinese have no space between words."""
+    return before + ('' if re.search(r'[\u3040-\u30ff\u4e00-\u9fff。、？！]$', before) else ' ') + after
 
 
 def hearing(languages):
@@ -1195,14 +1213,16 @@ class Talk:
             raise OwnerError('Talk live couldn’t connect. Try again.')
         return {'sdp': got['sdp']}
 
-    def line(self, db, talk_id, role, text, at, start=None, end=None):
+    def line(self, db, talk_id, role, text, at, start=None, end=None, turn=None):
         """What one side said, kept as the to-do's chat (in the main conversation: the to-do in focus; before one is
-        open, kept for the record only). start and end: when, on GPT-Live's clock (live_answer)."""
+        open, kept for the record only). start and end: when, on GPT-Live's clock (live_answer). turn: when the turn it is a
+        piece of began (lines)."""
         found = self.get(talk_id)
         text = ' '.join(str(text or '').split())[:LINE_CHARS]
         if role not in ROLES or not text:
             raise OwnerError('Nothing to keep')
-        db.execute('INSERT INTO talk_lines(suggestion_id,talk_id,role,text,at) VALUES(?,?,?,?,?)', (subject(found) or '', talk_id, role, text, at))
+        db.execute('INSERT INTO talk_lines(suggestion_id,talk_id,role,text,at,turn) VALUES(?,?,?,?,?,?)',
+                   (subject(found) or '', talk_id, role, text, at, turn if type(turn) is int else None))
         if 'spans' in found and all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in (start, end)):
             found['spans'].append({'role': role, 'text': text, 'from': start, 'to': end})
         return {'ok': True}
