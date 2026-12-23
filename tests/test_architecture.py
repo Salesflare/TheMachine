@@ -1114,6 +1114,7 @@ EVENT_CONTENT = re.compile(r'\b(kind|source_id|occurred_at|title|body|metadata|d
 # readings is added here on purpose, with its deletion and sharing rules.
 EVENT_VERSIONS_NAMED = {'machine/store/event_versions.py', 'machine/store/events.py', 'machine/store/core.py', 'message_seal.py',
                         'machine/export/inventory.py', 'machine/export/coverage.py', 'machine/graph/core.py',
+                        'machine/store/review.py',  # changed_lines: which lines of a long note's current reading are new, never what it said before
                         'machine/export/knowledge.py'}  # the portable copy: version numbers and times of non-private sources, never their words
 
 

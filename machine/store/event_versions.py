@@ -37,9 +37,11 @@ Machine's own log lines, which tick like counters. They keep the newest EPHEMERA
 leaves one marker row without content (`state` 'gap', `dropped` readings, from `seen_at` to `replaced_at`).
 
 Nothing reads these rows into a prompt, a draft, search, the similarity index or sharing: only `readings` here does,
-for the owner's own Machine. The portable copy for another AI (machine/export/knowledge.py) reads only the version
+for the owner's own Machine. `changed_lines` compares with one to pick lines of the current reading; what it said before
+stays here. The portable copy for another AI (machine/export/knowledge.py) reads only the version
 numbers and times of a non-private source's earlier readings, never what they said. `"keep_versions": false` in config.json stops new
 rows (`keeps`); clearing and deleting go on regardless."""
+import difflib
 import json
 
 # A phone notification's updates, and the Machine's own lines about itself (gateway.alert, machine.system_log,
@@ -155,6 +157,27 @@ def first_seen(row):
     """When The Machine first had this event (a row with first_seen_at, version and ingested_at), None when unknown:
     one updated before the column existed lost that time, and it is never guessed."""
     return row['first_seen_at'] or (row['ingested_at'] if row['version'] == 1 else None)
+
+
+def changed_lines(db, row):
+    """What a signal's current text (row: its events row) has that its last reviewed reading didn't: the new and changed
+    lines, each stretch with the line before and after it; '' when lines only went or spacing changed. None when that
+    reading isn't here. Only current lines are given, never what it said before."""
+    old = db.execute("SELECT body FROM event_versions WHERE event_id=? AND version=? AND state='kept' AND deleted=0",
+                     (row['id'], row['analyzed_version'])).fetchone() if row.get('analyzed_version') else None
+    if not old:
+        return None
+    before, now = ([line for line in text.splitlines() if line.strip()] for text in (old[0], row['body']))
+    plain = [[' '.join(line.split()) for line in lines] for lines in (before, now)]
+    spans = []
+    for tag, _, _, start, end in difflib.SequenceMatcher(None, *plain, autojunk=False).get_opcodes():
+        if tag in ('insert', 'replace'):
+            start, end = max(start - 1, 0), min(end + 1, len(now))
+            if spans and start <= spans[-1][1]:
+                spans[-1][1] = end
+            else:
+                spans.append([start, end])
+    return '\n[…]\n'.join('\n'.join(now[a:b]) for a, b in spans)
 
 
 def readings(db, event_id):
