@@ -250,7 +250,7 @@ class ObsidianApp:
         without meaning (App.related), up to PREP_NOTES, each a short line in PREP_NOTE_CHARS, the lot in PREP_NOTES_CHARS.
         Then when to search them itself (notes_rule): once, when the to-do turns on something they may hold. Note text is
         untrusted."""
-        import memory_use
+        from machine.learning import memory_use
         from machine.app.graph_actions import related_query
         with self.store.connect() as db:
             row = db.execute('SELECT title,account_ids,event_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()

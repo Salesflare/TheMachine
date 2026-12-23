@@ -176,6 +176,27 @@ def mail_moved(db):
     return (path, n) if n is not None and made and path else None
 
 
+# events_moved: what changes how many messages a connection has other than a new one at the end: one deleted, moved to
+# another connection or into the history, or put in under an earlier id. For machine/store/event_counts.py, which counts
+# new ones on. Not a count but another random number each time: a backup put back while the service runs could bring a
+# count to the same number over other messages.
+_MOVED = "BEGIN UPDATE data_stamps SET n=random() WHERE name='events_moved'; END"
+EVENTS_MOVED = (
+    f'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_insert AFTER INSERT ON events WHEN new.id<(SELECT max(id) FROM events) {_MOVED}',
+    'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_update AFTER UPDATE OF id,account_id,history ON events WHEN old.id IS NOT new.id '
+    f'OR old.account_id IS NOT new.account_id OR old.history IS NOT new.history {_MOVED}',
+    f'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_delete AFTER DELETE ON events {_MOVED}',
+)
+
+
+def watch_events_moved(db):
+    """events_moved's counter and triggers, once."""
+    db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
+    db.execute("INSERT OR IGNORE INTO data_stamps(name,n) VALUES('events_moved',random())")
+    for sql in EVENTS_MOVED:
+        db.execute(sql)
+
+
 # activity_opened: activity_seen as the status reads it, the owner's opens of a to-do (still_needed.last_touch). The
 # rest of activity_seen (a page visit, the to-dos shown, the active hour) is written by the page's own load and poll and
 # never read by the status, so each load made the next status build again in full.

@@ -2,7 +2,7 @@
 first run; cases-fresh.json, written apart and frozen too), each with the scopes a rule from it may rightly take. The
 turn is the app's own (learning_loop.prompt, with the page as profile_evidence gives it); each change it answers is
 placed the way apply places it (learning_loop.scope_of). --main FILE also places the same answers with another
-learning_loop.py (main's), so both are judged on one set of turns. Nothing is sent anywhere but the model.
+machine/learning/loop.py (main's), so both are judged on one set of turns. Nothing is sent anywhere but the model.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/learning-scope/run.py --model <model> --runs 3 [--main old.py]
 
@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
-import learning_loop  # noqa: E402
+from machine.learning import loop as learning_loop  # noqa: E402
 from machine.store.voices import voice_channel  # noqa: E402
 
 CHANNEL = lambda name: voice_channel(name.capitalize())  # a channel's name as voices and contexts keep it
@@ -118,7 +118,7 @@ def main():
     p.add_argument('--effort', default='low')
     p.add_argument('--runs', type=int, default=3)
     p.add_argument('--cases', default='cases.json')
-    p.add_argument('--main', help="another learning_loop.py whose scope_of places the same answers")
+    p.add_argument('--main', help="another machine/learning/loop.py whose scope_of places the same answers")
     p.add_argument('--out')
     a = p.parse_args()
     gates = {'change': learning_loop.scope_of}

@@ -369,10 +369,9 @@ def usual_channel(db, node_id, now, owner_slack=(), work=()):
     one to one. work: the owner's Work account ids, for a Personal to-do (Stay in touch): their messages are left out
     while the owner writes to them one to one on another account too, so its draft is never written in a work thread."""
     since = (now - dt.timedelta(days=CHANNEL_DAYS)).isoformat()
-    marks = ','.join('?' * len(CHANNELS))
-    rows = db.execute(f'SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id '
-                      f'WHERE g.node_id=? AND g.direct=1 AND e.deleted=0 AND e.occurred_at>=? AND e.kind IN ({marks}) ORDER BY e.occurred_at',
-                      (node_id, since, *CHANNELS)).fetchall()
+    rows = db.execute('SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id '
+                      'WHERE g.node_id=? AND g.direct=1 AND e.deleted=0 AND e.occurred_at>=? AND e.kind IN (SELECT value FROM json_each(?)) ORDER BY e.occurred_at',
+                      (node_id, since, json.dumps(CHANNELS))).fetchall()
     every, rest = ({}, {}), ({}, {})  # (the owner's messages, the latest) per kind: on any account, and off the Work ones
     for row in rows:
         try:

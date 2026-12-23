@@ -1,4 +1,4 @@
-"""Bring these in (bring_in.py): the lines of someone's OpenClaw notes (MEMORY.md, USER.md) worth keeping as facts are
+"""Bring these in (machine/learning/bring_in.py): the lines of someone's OpenClaw notes (MEMORY.md, USER.md) worth keeping as facts are
 offered on Learning, and only the ones the owner ticks are saved. The files are only read; empty and template files
 cost nothing and show nothing; keys and tokens never reach the model; one small pass, cached by each file's content
 hash; a dismissed candidate does not come back. All notes here are made up."""
@@ -16,7 +16,7 @@ import unittest.mock
 spec = importlib.util.spec_from_file_location('bring_in_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
-import bring_in
+from machine.learning import bring_in
 import message_seal
 import onboarding
 

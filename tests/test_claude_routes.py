@@ -15,7 +15,7 @@ from unittest import mock
 import datetime as dt
 
 import claude_print
-import missed_work
+from machine.learning import missed_work
 import model_check
 import models
 import timeutil

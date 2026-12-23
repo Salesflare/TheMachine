@@ -15,7 +15,7 @@ from pathlib import Path
 import browser_login
 import chat_files
 import chat_model
-import corrections
+from machine.learning import corrections
 from machine.search import embeddings
 import error_feed
 import follow_ups
@@ -23,6 +23,7 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
+from machine.app.obsidian import PREP_NOTES_CHARS
 from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief, thread_chars
 from machine.app.recall import recall
 from machine.app import days_ahead, prep_context, start_message, start_status
@@ -60,11 +61,11 @@ from machine.text import encoded
 from machine.timing import rounds
 from machine.skills import learned as learned_skills
 import meeting_prep
-import memory_use
-import note_history
+from machine.learning import memory_use
+from machine.runs import note_history
 import result_search
-import run_record
-import run_stamp
+from machine.runs import run_record
+from machine.runs import run_stamp
 import model_budget
 from models import INCLUDED, background_model, included, job_model, openclaw_model
 import next_actions
@@ -262,7 +263,7 @@ def note_failed(db, job, receipt, error, version=None, after=None):
     if receipt.get('status') == 'aborted' or 'runtime_aborted' in (receipt.get('error'), error):
         return
     code = receipt.get('error') if receipt.get('error') in preparation_state.REVIEW_FAILURES | start_message.REFUSED | {'session_archived'} else error
-    run_stamp.failed(db, job['job_id'], code)  # why it failed, on its run's last try (run_stamp.py)
+    run_stamp.failed(db, job['job_id'], code)  # why it failed, on its run's last try (machine/runs/run_stamp.py)
     phase = receipt.get('error_phase') if receipt.get('error_phase') in preparation_state.REVIEW_FAILURE_PHASES else 'runtime'
     reason = receipt.get('reason') if receipt.get('reason') in preparation_state.REVIEW_REASONS else None
     after = after or ('retry' if preparation_state.retry_left(job) and code not in start_message.REFUSED else 'stopped')
@@ -947,7 +948,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s parts=%s',job['job_id'],
                      'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.slowest())
             if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built)
-        if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (result_files.py)
+        if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (machine/runs/result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
                 holding=preparation_state.held(db,job['job_id'])
             if not holding:self.store.keep_result_files(job['suggestion_id'],job['job_id'],'finished',self.config)
@@ -1128,7 +1129,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         what was learned."""
         with self.store.connect() as db:start.side=self.lookup_area(db,job['suggestion_id'])  # all below is for this side (one_turn.py)
         self.store.note_rule_files(RULE_FILES)
-        self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (note_history.py)
+        self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (machine/runs/note_history.py)
         memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool)  # what was learned that this card needs, not all of it
         try:style=self.store.style_text(job['suggestion_id'])  # here, while the pool reads the others
         except Exception as error:  # a draft without the owner's voice beats no preparation
@@ -1219,7 +1220,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         except prep_context.FilesLate:start.add('files_late',prep_context.FILES_LATE,start_message.RELATED)  # the run looks itself when it needs one
         except Exception as error:LOG.error('files error=%s',type(error).__name__)
         try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (result_search.py)
-            start.add('results',memory.text('results',result_search.prep_room(notes)),start_message.RELATED,lambda:memory.drop('results'))
+            start.add('results',memory.text('results',result_search.prep_room(notes,PREP_NOTES_CHARS)),start_message.RELATED,lambda:memory.drop('results'))
         except Exception as error:LOG.error('results error=%s',type(error).__name__)
         if getattr(self,'skills',None) and not job.get('finish'):
             try:  # "There's a skill for this": an installed one that isn't ready, or one on ClawHub (the agent can search it)
@@ -1412,7 +1413,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 preparation_state.start_settled(db,request['job_id'])
                 run_record.capture(db,self.config,{**request,**{k:ours[k] for k in ('provider','model') if ours.get(k)}},receipt,self.store.code_version,now())  # the run, its start and its end, in The Machine's own record
-                run_stamp.started(db,request,receipt,now())  # the fixed prompt text it was given, once each (run_stamp.py)
+                run_stamp.started(db,request,receipt,now())  # the fixed prompt text it was given, once each (machine/runs/run_stamp.py)
                 if request.get('action')=='start' and (receipt or {}).get('status')=='admitted':
                     note_history.given(db,request.get('job_id'),request.get('kind') or 'preparation',now(),self.config)  # which USER.md it was given
         draft_model = None

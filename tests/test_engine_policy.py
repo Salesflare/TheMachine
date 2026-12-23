@@ -16,7 +16,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import run_record  # noqa: E402
+from machine.runs import run_record  # noqa: E402
 from machine import key_files  # noqa: E402
 from machine.engine.tools import addresses, js, policy  # noqa: E402
 

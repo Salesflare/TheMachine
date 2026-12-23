@@ -48,7 +48,7 @@ import math
 
 from machine.search import embeddings
 from machine.people import fact_links
-import memory_use
+from machine.learning import memory_use
 from machine.app.review_facts import waiting
 from machine.config import LOG
 from machine.store.facts import FACTS_ALL_UNDER, MATCH_WORDS, ai_fact_by, area_facts, fact_line, fact_words, key_words as words, suggestion_scope, word_match

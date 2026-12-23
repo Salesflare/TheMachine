@@ -159,7 +159,7 @@ def _evidence_rows(db, keys):
             row = None
         rows.append({'n': n, **(dict(row) if row else {'kind': kind or 'gone', 'ref': ref})})
     if any(r['kind'] == 'miss' for r in rows):
-        import missed_work
+        from machine.learning import missed_work
         for r in rows:
             if r['kind'] == 'miss':
                 r['channel'] = missed_work.channel_of(r.get('channel')) or 'message'
@@ -171,7 +171,7 @@ def infer_scopes(db, accounts):
     'tune:<run>'), where it would hold, from its pass's evidence page. The page's signals are placed as a scoped pass
     places them (learning_loop.contexts), the change that wrote the fact is found by its text, and scope_of decides,
     never global by default. The page is read, never changed. How many were placed."""
-    import learning_loop
+    from machine.learning import loop as learning_loop
     from machine.store import core
     if core.fix_done(db, SCOPES_FIX):
         return 0

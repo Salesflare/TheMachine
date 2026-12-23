@@ -380,6 +380,42 @@ class LiveRemoval(unittest.TestCase):
         with self.app.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='work'").fetchone()[0], 0)
 
+    def test_a_mailbox_search_keeps_nothing_by_itself_stops_and_rests(self):
+        import threading
+        import machine.app.mail as machine_app_mail
+        from sources import SourceError
+        stop, read, asked = threading.Event(), [], []
+
+        class Mailbox:
+            limited = False
+
+            def __init__(_, config, account): pass
+            def profile(_): asked.append(1)
+
+            def get(_, path, params=None):
+                if Mailbox.limited:
+                    raise SourceError('http', 429)
+                if path == 'messages':
+                    return {'messages': [{'id': 'm1'}, {'id': 'm2'}]}
+                read.append(path)
+                stop.set()  # not needed any more
+                return {}
+        event = {'account_id': 'work', 'source_id': 'm1', 'kind': 'gmail.message', 'occurred_at': '2026-01-01T00:00:00+00:00',
+                 'title': 'Hello', 'body': 'Text', 'metadata': {'thread_id': 'm1'}, 'deleted': False}
+        with patch.object(machine_app_mail, 'Gmail', Mailbox), patch.object(machine_app_mail, 'message_event', lambda *a, **_: dict(event)):
+            found, failed = self.app.mailbox_find(['work'], 'from:sam', stop=stop)
+            self.assertEqual((read, failed), (['messages/m1'], {}))  # no request after it
+            with self.app.store.connect() as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM events WHERE source_id='m1'").fetchone()[0], 0)
+            with patch.object(self.app.store, 'keep_found', return_value=[7]) as keep:
+                self.assertEqual(self.app.mailbox_keep(found), [7])
+            keep.assert_called_once()
+            Mailbox.limited = True
+            self.assertEqual(list(self.app.mailbox_find(['work'], 'from:sam')[1]), ['work'])
+            before = len(asked)
+            self.assertEqual(self.app.mailbox_find(['work'], 'from:sam'), ([], {'work': 'rate_limit'}))  # left alone for a while
+            self.assertEqual(len(asked), before)
+
     def test_cached_access_tokens_and_imap_login_trouble_go_with_the_account(self):
         import google_api
         from machine.sources import imap_mail

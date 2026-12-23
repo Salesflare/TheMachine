@@ -11,7 +11,7 @@ import unittest.mock
 
 import help_chat
 from machine import chatgpt_plan
-import run_stamp
+from machine.runs import run_stamp
 from seams import patch_everywhere
 from machine.app import batch_review
 from machine.prompts import batch_review as prompts
@@ -296,7 +296,7 @@ class BatchedReview(unittest.TestCase):
                            'no_todo': [{'event_id': ids['one'], 'why': 'Sam will send the deck'}]}))
         rows = self.rows('SELECT who,what,run_id FROM promises')
         self.assertEqual([(r['who'], r['what']) for r in rows], [('Sam', 'Send the deck')])
-        self.assertEqual(rows[0]['run_id'], self.run_id())  # stamped as an agent turn's call is (run_stamp.py)
+        self.assertEqual(rows[0]['run_id'], self.run_id())  # stamped as an agent turn's call is (machine/runs/run_stamp.py)
 
     def test_every_answer_goes_through_the_actions_under_the_runs_stamp(self):
         ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'))
