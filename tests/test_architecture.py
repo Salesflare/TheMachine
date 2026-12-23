@@ -1625,7 +1625,7 @@ class OpenclawCommands(unittest.TestCase):
         def launches(tree):
             return {n for n in tree if isinstance(n, ast.Call) and ast.unparse(n.func) == 'subprocess.Popen'}
 
-        for name in ('machine/graph/apart.py', 'machine/shared_graph/apart.py'):
+        for name in ('machine/apart.py',):  # the children of the Graph, the Shared Graph and the steps start there
             with self.subTest(name):
                 starts = launches(nodes(name))
                 gated = {call for n in nodes(name) if isinstance(n, ast.With)
