@@ -106,11 +106,10 @@ def message_check(db, config, area=None, *, owner=None, few=False, own=None):
 def start_check(db, config, area, suggestion_id):
     """message_check for the few messages (and files on them) a to-do's start may list by itself (related_area), however
     they were found. A to-do of the owner alone lists what is kept from others too, as they can read it anyway. One a
-    teammate or the family gave, got or reviews (decisions.with_fleet) lists nothing kept private, sensitive or Only you,
+    teammate or the family gave, got or reviews (shared_graph/private.py with_fleet) lists nothing kept private, sensitive or Only you,
     and nothing with someone the owner always keeps private. Never the other area's, either way."""
     from machine.shared_graph import private as shared_graph_private  # noqa: PLC0415
-    from machine.store import decisions  # noqa: PLC0415
-    if not decisions.with_fleet(db, suggestion_id):
+    if not shared_graph_private.with_fleet(db, suggestion_id):
         row = db.execute('SELECT account_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         return message_check(db, config, area, few=True, own=set(json.loads(row['account_ids'] or '[]')) if row else set())
     check, kept = message_check(db, config, area, few=True), shared_graph_private.kept_by_hand(db)

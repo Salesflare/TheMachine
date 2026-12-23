@@ -30,9 +30,10 @@ import todo_areas
 import todo_org
 from machine.mail_senders import recipients, to_people
 from machine.app import message_reads
+from machine.shared_graph.private import with_fleet
 from machine.sources import browser_history
 from machine.store import browsing_refs
-from machine.store.decisions import owner_area_open, with_fleet
+from machine.store.decisions import owner_area_open
 from machine.store.review import local_when
 from machine.text import clamp, encoded
 from timeutil import now

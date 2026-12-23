@@ -424,21 +424,6 @@ def close_by_itself(db, row, decision_id, feedback, source, stamp, undo_hours, l
     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (sid,))
 
 
-def with_fleet(db, suggestion_id):
-    """Whether a to-do was given to or by a teammate or the family, or is out for review or here for one (now or before).
-    Fleet tables may not exist on a Machine that has never been paired."""
-    sid = str(suggestion_id)
-    checks = (
-        ('fleet_out', 'SELECT 1 FROM fleet_out WHERE context IN (?, ?) LIMIT 1', ('handoff:' + sid, 'review:' + sid)),
-        ('fleet_requests', 'SELECT 1 FROM fleet_requests WHERE card_id=? LIMIT 1', (sid,)),
-        ('fleet_reviews', 'SELECT 1 FROM fleet_reviews WHERE card_id=? LIMIT 1', (sid,)),
-        ('handoff_mails', 'SELECT 1 FROM handoff_mails WHERE card_id=? AND state!=? LIMIT 1', (sid, 'drafted')),
-    )
-    tables = {r[0] for r in db.execute(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('fleet_out','fleet_requests','fleet_reviews','handoff_mails')")}
-    return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
-
-
 HANDOFFS = ("SELECT context,name,status,answer FROM fleet_out WHERE context IN (SELECT value FROM json_each(?)) AND kind='handoff' "
             "AND 'handoff_withdrawn:'||id NOT IN (SELECT key FROM fleet_meta WHERE key LIKE 'handoff_withdrawn:%') ORDER BY at DESC,rowid DESC")
 

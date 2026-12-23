@@ -125,6 +125,21 @@ def automated_message(metadata):
     return bool(sender) and (graph.bulk(sender[0].lower()) or graph.relay(sender[0].lower()))
 
 
+def with_fleet(db, suggestion_id):
+    """Whether a to-do was given to or by a teammate or the family, or is out for review or here for one (now or before).
+    Fleet tables may not exist on a Machine that has never been paired."""
+    sid = str(suggestion_id)
+    checks = (
+        ('fleet_out', 'SELECT 1 FROM fleet_out WHERE context IN (?, ?) LIMIT 1', ('handoff:' + sid, 'review:' + sid)),
+        ('fleet_requests', 'SELECT 1 FROM fleet_requests WHERE card_id=? LIMIT 1', (sid,)),
+        ('fleet_reviews', 'SELECT 1 FROM fleet_reviews WHERE card_id=? LIMIT 1', (sid,)),
+        ('handoff_mails', 'SELECT 1 FROM handoff_mails WHERE card_id=? AND state!=? LIMIT 1', (sid, 'drafted')),
+    )
+    tables = {r[0] for r in db.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('fleet_out','fleet_requests','fleet_reviews','handoff_mails')")}
+    return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
+
+
 def kept_by_hand(db):
     """row -> whether someone the owner always keeps private is on this message: a person or organization with Keep
     private (share_private), or an address or domain with that rule (share_rules). For a few rows: a Scope reads far more."""
