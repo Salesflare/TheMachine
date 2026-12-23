@@ -1,0 +1,111 @@
+"""Which work ran at the service's highest memory (machine/peak_work.py): one word and a number."""
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from machine import peak_work, timing
+
+MB = 1 << 20
+
+
+class PeakWork(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        (self.folder / 'app').mkdir()
+        self.peak, self.cgroup = self.folder / 'app/memory.peak', self.folder / 'cgroup'
+        self.cgroup.write_text('0::/app\n')
+        for name in ('_peak', '_file', '_told'):  # the module as it was, whatever a test did
+            self.enterContext(patch.object(peak_work, name, getattr(peak_work, name)))
+        self.to(100)
+        self.start()
+
+    def start(self):
+        peak_work.start(self.folder, self.cgroup, self.folder)
+
+    def to(self, mb):
+        self.peak.write_text(f'{mb * MB}\n')
+
+    def said(self):
+        path = self.folder / peak_work.NAME
+        return tuple(json.loads(path.read_text()).values()) if path.exists() else None
+
+    def test_the_work_that_ran_as_it_rose(self):
+        self.assertEqual(self.said(), ('start', 100))
+        with peak_work.mark('sync'):
+            self.to(200)
+        self.assertEqual(self.said(), ('sync', 200))
+        with peak_work.mark('history'):  # it used less: the answer stays
+            pass
+        self.assertEqual(self.said(), ('sync', 200))
+
+    def test_a_rise_between_marks_is_never_the_next_ones(self):
+        self.to(300)
+        with peak_work.mark('sync'):
+            self.assertEqual(self.said(), ('other', 300))
+
+    def test_a_program_of_its_own_before_a_step_that_started_later(self):
+        with peak_work.mark('graph'), peak_work.mark('sync'):
+            self.to(400)
+        self.assertEqual(self.said(), ('graph', 400))
+        with peak_work.mark('review'), peak_work.mark('sync'):
+            self.to(500)
+        self.assertEqual(self.said(), ('sync', 500))
+
+    def test_two_of_a_kind_end_in_any_order_and_a_failure_ends_too(self):
+        first, second = peak_work.mark('sync'), peak_work.mark('sync')
+        first.__enter__(), second.__enter__()
+        first.__exit__(None, None, None)
+        self.assertEqual(len(peak_work._open), 1)
+        second.__exit__(None, None, None)
+        with self.assertRaises(KeyError), peak_work.mark('sync'):
+            raise KeyError
+        self.assertEqual(peak_work._open, [])
+
+    def test_a_small_rise_is_not_written(self):
+        with peak_work.mark('sync'):
+            self.to(100 + peak_work.STEP - 1)
+        self.assertEqual(self.said(), ('start', 100))
+
+    def test_a_new_start_forgets_and_without_the_number_says_nothing(self):
+        with peak_work.mark('sync'):
+            self.to(900)
+        self.to(50)
+        self.start()
+        self.assertEqual(self.said(), ('start', 50))
+        self.peak.unlink()
+        self.start()
+        with peak_work.mark('sync'):
+            pass
+        self.assertIsNone(self.said())
+
+    def test_many_threads(self):
+        def work():
+            for _ in range(50):
+                with peak_work.mark('sync'):
+                    pass
+        threads = [threading.Thread(target=work) for _ in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(peak_work._open, [])
+
+    def test_a_workers_step_says_its_worker(self):
+        cpu = timing.StepCpu('review')
+        cpu.begin()
+        with cpu.step('profile'):
+            self.to(250)
+        self.assertEqual(self.said(), ('review', 250))
+
+    def test_only_a_word_and_a_number(self):
+        text = (self.folder / peak_work.NAME).read_text()
+        self.assertRegex(text, r'^\{"work": "[a-z_]+", "mb": \d+\}$')
+
+
+if __name__ == '__main__':
+    unittest.main()
