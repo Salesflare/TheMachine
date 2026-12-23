@@ -27,19 +27,45 @@ WALK_NEWEST = ("SELECT occurred_at,id FROM events WHERE account_id=:account AND 
                "AND occurred_at<coalesce(:before,'~') ORDER BY occurred_at DESC,id DESC")
 WALK_OLDEST = ("SELECT occurred_at,id FROM events WHERE account_id=:account AND occurred_at>=coalesce(:after,'') "
                "AND occurred_at<coalesce(:before,'~') ORDER BY occurred_at,id")
-OF_KINDS = ('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(:ids)) AND deleted=0 '
-            'AND kind IN (SELECT value FROM json_each(:kinds))')
+OF_KINDS = ("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(:ids)) AND deleted=0 "
+            "AND kind IN (SELECT value FROM json_each(:kinds)) "
+            "AND (:who IS NULL OR instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who))")
 # Past the walk: without days as one read of the table, which an index only makes a jump for every message
-SORT_NEWEST = ('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 '
-               'AND kind IN (SELECT value FROM json_each(:kinds)) ORDER BY occurred_at DESC,id DESC LIMIT :limit')
-SORT_OLDEST = ('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 '
-               'AND kind IN (SELECT value FROM json_each(:kinds)) ORDER BY occurred_at,id LIMIT :limit')
+SORT_NEWEST = ("SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
+               "AND kind IN (SELECT value FROM json_each(:kinds)) "
+               "AND (:who IS NULL OR instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
+               "ORDER BY occurred_at DESC,id DESC LIMIT :limit")
+SORT_OLDEST = ("SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
+               "AND kind IN (SELECT value FROM json_each(:kinds)) "
+               "AND (:who IS NULL OR instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
+               "ORDER BY occurred_at,id LIMIT :limit")
 SORT_DAYS_NEWEST = ("SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
-                    "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') "
-                    "AND occurred_at<coalesce(:before,'~') ORDER BY occurred_at DESC,id DESC LIMIT :limit")
+                    "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') AND occurred_at<coalesce(:before,'~') "
+                    "AND (:who IS NULL OR instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
+                    "ORDER BY occurred_at DESC,id DESC LIMIT :limit")
 SORT_DAYS_OLDEST = ("SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
-                    "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') "
-                    "AND occurred_at<coalesce(:before,'~') ORDER BY occurred_at,id LIMIT :limit")
+                    "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') AND occurred_at<coalesce(:before,'~') "
+                    "AND (:who IS NULL OR instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
+                    "ORDER BY occurred_at,id LIMIT :limit")
+# Some messages only, by their ids or by their words: + keeps SQLite from going through the accounts for them
+AMONG_NEWEST = ("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(:among)) AND +account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
+                "AND kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=coalesce(:after,'') AND +occurred_at<coalesce(:before,'~') "
+                "AND (:who IS NULL OR instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
+                "AND (:match IS NULL OR id IN (SELECT rowid FROM event_search WHERE event_search MATCH :match)) "
+                "ORDER BY occurred_at DESC,id DESC LIMIT :limit")
+AMONG_OLDEST = ("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(:among)) AND +account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
+                "AND kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=coalesce(:after,'') AND +occurred_at<coalesce(:before,'~') "
+                "AND (:who IS NULL OR instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
+                "AND (:match IS NULL OR id IN (SELECT rowid FROM event_search WHERE event_search MATCH :match)) "
+                "ORDER BY occurred_at,id LIMIT :limit")
+WORDS_NEWEST = ("SELECT id FROM events WHERE id IN (SELECT rowid FROM event_search WHERE event_search MATCH :match) AND +account_id IN (SELECT value FROM json_each(:accounts)) "
+                "AND deleted=0 AND kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=coalesce(:after,'') AND +occurred_at<coalesce(:before,'~') "
+                "AND (:who IS NULL OR instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
+                "ORDER BY occurred_at DESC,id DESC LIMIT :limit")
+WORDS_OLDEST = ("SELECT id FROM events WHERE id IN (SELECT rowid FROM event_search WHERE event_search MATCH :match) AND +account_id IN (SELECT value FROM json_each(:accounts)) "
+                "AND deleted=0 AND kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=coalesce(:after,'') AND +occurred_at<coalesce(:before,'~') "
+                "AND (:who IS NULL OR instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
+                "ORDER BY occurred_at,id LIMIT :limit")
 
 
 def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
@@ -96,21 +122,27 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
             walked = float('-inf')  # and these match already
 
 
-def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=False):
-    """The ids of the first `limit` messages of these kinds, newest first or oldest first, by time alone (after: from
-    then on, before: until then). The same walk, from either end. A kind these accounts hardly have among others: past
-    LOOKED messages (more on a large store) one query sorts all of that kind, which reads every message of the accounts."""
+def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=False, who=None, among=None, match=None):
+    """The ids of the first `limit` messages of these kinds, newest first or oldest first (after: from then on, before:
+    until then). who: small letters that are in From or To. among: only these ids. match: only with these words (an FTS
+    expression). Without ids or words the same walk, from either end. What these accounts hardly have: past
+    LOOKED messages (more on a large store) one query sorts all there is of it, which reads every message of the accounts."""
     accounts, after, before = kinds_held.accounts(db, dict.fromkeys(accounts), kinds), after or None, before or None
-    asked = {'after': after, 'before': before, 'limit': limit, 'kinds': json.dumps(list(kinds)), 'accounts': json.dumps(list(accounts))}
+    asked = {'after': after, 'before': before, 'limit': limit, 'who': who, 'match': match,
+             'kinds': json.dumps(list(kinds)), 'accounts': json.dumps(list(accounts)), 'among': json.dumps(list(among or ()))}
+    if among is not None:
+        return [r[0] for r in db.execute(AMONG_OLDEST if oldest else AMONG_NEWEST, asked)]
+    if match is not None:
+        return [r[0] for r in db.execute(WORDS_OLDEST if oldest else WORDS_NEWEST, asked)]
     walks = [db.execute(WALK_OLDEST if oldest else WALK_NEWEST, {'account': a, 'after': after, 'before': before}) for a in accounts]
     walk = heapq.merge(*(map(tuple, w) for w in walks), reverse=not oldest)
     most = max(LOOKED, (db.execute('SELECT max(id) FROM events').fetchone()[0] or 0) // LOOKED_SHARE)
     found, walked, size = [], 0, STRETCH
     while len(found) < limit and (stretch := [i for _, i in itertools.islice(walk, size)]):
         if walked >= most:
-            newest, first = (SORT_DAYS_NEWEST, SORT_DAYS_OLDEST) if after or before else (SORT_NEWEST, SORT_OLDEST)
-            return [r[0] for r in db.execute(first if oldest else newest, asked)]
-        keep = {r[0] for r in db.execute(OF_KINDS, {'ids': json.dumps(stretch), 'kinds': asked['kinds']})}
+            last, first = (SORT_DAYS_NEWEST, SORT_DAYS_OLDEST) if after or before else (SORT_NEWEST, SORT_OLDEST)
+            return [r[0] for r in db.execute(first if oldest else last, asked)]
+        keep = {r[0] for r in db.execute(OF_KINDS, {**asked, 'ids': json.dumps(stretch)})}
         found += [i for i in stretch if i in keep]
         size, walked = min(size * 2, STRETCH_MOST), walked + len(stretch)
     return found[:limit]
