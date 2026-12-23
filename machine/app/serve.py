@@ -232,6 +232,7 @@ class ServeApp:
         def make():
             try:
                 self.status_kept(DONE_FIRST)
+                self.status_quality()  # and the figures that go with the first answer
             except Exception as error:  # noqa: BLE001 - the first page has it built then, as before
                 LOG.error('first to-do list error=%s', type(error).__name__)
             finally:
