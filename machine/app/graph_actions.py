@@ -1096,8 +1096,8 @@ class GraphActionsApp:
                     gbrain = False
                     with contextlib.suppress(Exception):  # GBrain is optional; the fix stands without it
                         self.gbrain_start()
-                if why == 'timed' and self.graph_mark:
-                    self.graph_check(self.graph_mark[1], summary)
+                if why == 'timed' and (mark := self.__dict__.get('graph_mark')):
+                    self.graph_check(mark[1], summary)
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60

@@ -459,6 +459,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
                     db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items, separators=(',', ':')), review['id']))
                     review_whys.drop(db, review['id'], events)
             _chunks(db, 'DELETE FROM events WHERE id IN ({})', events)
+            graph_fill.empty(db)  # again: the deletion just noted their ids as changed
         # Every other row the registry ties to what goes (inventory.LINKS), by a column the loop above doesn't know
         for kind, values in (('message', events), ('decision', decisions), ('todo', cards), ('job', jobs), ('account', gone_accounts)):
             deletion_reach.gone(db, kind, values)
