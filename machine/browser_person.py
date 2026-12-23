@@ -98,6 +98,17 @@ class Turns:
             self.clients.add(client)
         return client
 
+    def wait(self, seconds, stopped=lambda: False):
+        """For a run in this process (our own engine): True once the person is done, or the run is over; False when they go on longer."""
+        with self.change:
+            end = self.clock() + seconds
+            while self.theirs() and not stopped():
+                self.waited = True
+                if (left := end - self.clock()) <= 0:
+                    return False
+                self.change.wait(min(left, self.until - self.clock() + .01, .5))
+            return True
+
     def left(self, client):
         with self.change:
             self.clients.discard(client)

@@ -14,6 +14,7 @@ import threading
 import time
 from pathlib import Path
 
+from machine import browser_person
 from machine.browser import task_tabs
 from machine.engine.tools import browser_chrome, browser_files, browser_owner, browser_record, browser_start, policy
 from machine.engine.tools.browser_chrome import DialogOpen, Gone, Late, Trouble
@@ -28,6 +29,7 @@ VALUE = 6000       # and of a script's answer
 STEPS = 25         # in one batch
 PLACED = 2         # seconds a whole download may take to get its name
 WAIT = 30          # seconds one wait may take
+THEIRS = 120       # seconds a step waits while the owner clicks or types in the live view
 NAMED = 2.5        # seconds for a control named by its words to come
 TURNS = ('PageDown', 'PageUp', 'Home', 'End')  # keys that only turn the page
 FIELDS = ('textbox', 'searchbox', 'combobox', 'spinbutton', 'slider', 'password', 'checkbox', 'radio', 'switch')
@@ -154,6 +156,7 @@ class Browser:
         self.config, self.known, self.stopped, self.place, self.owner, self.commands, self.ended = config or {}, known, stopped, where, owner, commands, False
         self.chrome, self.tab, self.started, self.lock = None, None, False, threading.RLock()
         self.unread = set()  # tabs, by target, not read since the owner had control
+        self.busy = False  # in the middle of an action
 
     def call(self, args):
         """One call of the tool: what the model reads. Raises nothing for what a page or a browser does."""
@@ -167,10 +170,10 @@ class Browser:
             if not does:
                 return Said(f'The browser has no action {action}.')
             try:
-                if action not in WATCHES:
-                    self.free()
+                self.turn() if action in WATCHES else self.free()
                 if self.unread and action not in (*WATCHES, 'open') and (tab := self.pick(args)).target in self.unread:
                     return self.reread(tab)
+                self.busy = True
                 said = does(args)
                 if args.get('keep') is True and self.tab and action != 'close':
                     self.tab.keep = True
@@ -178,12 +181,29 @@ class Browser:
             except DialogOpen:
                 return Said(self.dialog_words(self.tab))
             except (Trouble, browser_start.Unsure, browser_start.browser_cdp.CdpError) as problem:
+                if str(problem) in (browser_person.WAITS, browser_person.AGAIN):  # the switch's no, or free()'s
+                    self.touched()
                 return Said(str(problem))
             except OSError:
                 return Said('The browser can’t be reached now.')
+            finally:
+                self.busy = False
+
+    def turn(self):
+        """While the owner clicks or types in the live view everything waits (machine/browser_person.py), and then nothing is done
+        before the page is read."""
+        if browser_person.TURNS.theirs():
+            self.touched()
+            if not browser_person.TURNS.wait(THEIRS, self.stopped):
+                raise Trouble(browser_person.WAITS)
+            if self.stopped():
+                raise Trouble('This run is over.')
+            if self.busy:
+                raise Trouble(browser_person.AGAIN)
 
     def free(self):
         """Raises while the owner has control, as OpenClaw's own tool does for all but looking; also when that can't be seen."""
+        self.turn()
         has = self.owner()
         if has is not False:
             self.touched()
