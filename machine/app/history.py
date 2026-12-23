@@ -80,7 +80,7 @@ WARM_DAYS = 7  # the vectors are read in after a start where someone searched by
 EMBED_GAP_SECONDS = 30  # between two history embedding batches
 # With the program on this computer (`meaning_search`): fewer at a time, so it is out of the way in seconds when work starts,
 # and hardly a rest for history this recent (it takes a day or two for 100,000 messages); what is older keeps the usual rest.
-OWN_BATCH, OWN_GAP_SECONDS, OWN_RECENT_DAYS = 4, 1, 365
+OWN_BATCH, OWN_GAP_SECONDS, OWN_RECENT_DAYS = 4, 0.1, 365
 FILES_REFUSED_SECONDS = 86400  # a file that is not the one the release names is asked for again a day later
 # Passages of long meetings and conversations (embeddings.passage_pass, a few per pass): the next pass waits at least
 # PASSAGE_GAP_SECONDS and PASSAGE_REST times as long as this one took, so the local model works a tenth of the time
