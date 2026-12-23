@@ -15,7 +15,7 @@ from machine.sources import browser_history
 FEW = 5000  # matches put in order at once; a word that more messages have is common enough to walk from the newest
 READ = 50  # full rows per read
 STRETCH, STRETCH_MOST = 500, 8000  # messages the word index is asked about at a time, doubling
-WALKED = 15000  # with a kind asked that few of these messages are: from here one query finds the rest of that kind
+WALKED = 15000  # looked at without filling the page (a rare kind, a word of long ago): one query finds the rest
 GAP = 256  # ids this far apart are asked about in one go: a stretch's ids lie together, as messages came in
 UPCOMING = "kind='calendar.event' AND occurred_at>=?"
 MATCHES = 'SELECT rowid FROM event_search WHERE event_search MATCH ?'
@@ -59,16 +59,18 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
         meetings = {r[0] for r in db.execute("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND kind='calendar.event'",
                                              (json.dumps(ahead),))} if ahead else set()  # shown above
         ids = [i for _, i in stretch if i not in meetings]
-        if match is not None:
+        if match is not None and walked >= 0:
             found = _matching(db, match, ids)
             ids = [i for i in ids if i in found]
         yield from _read(db, ids, narrow, kinds)
         size, walked = min(size * 2, STRETCH_MOST), walked + len(stretch)
-        if kinds and walked >= WALKED:
-            walk = map(tuple, db.execute('SELECT occurred_at,id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) '
-                                         f'AND kind IN (SELECT value FROM json_each(?)){bounds} AND occurred_at<=? '
-                                         'AND (occurred_at,id)<(?,?) ORDER BY occurred_at DESC,id DESC', (*narrow, *args, stretch[-1][0], *stretch[-1])))
-            walked = float('-inf')
+        if (kinds or match is not None) and walked >= WALKED:
+            within, asked = (f'+account_id IN (SELECT value FROM json_each(?)) AND id IN ({MATCHES})', [match]) if match is not None else (
+                'account_id IN (SELECT value FROM json_each(?))', [])
+            walk = map(tuple, db.execute(f'SELECT occurred_at,id FROM events WHERE {within} {bounds} ' + ('AND kind IN (SELECT value FROM json_each(?)) ' if kinds else '')
+                                         + 'AND occurred_at<=? AND (occurred_at,id)<(?,?) ORDER BY occurred_at DESC,id DESC',
+                                         (narrow[0], *asked, *args, *narrow[1:], stretch[-1][0], *stretch[-1])))
+            walked = float('-inf')  # and these match already
 
 
 def _matching(db, match, ids):
