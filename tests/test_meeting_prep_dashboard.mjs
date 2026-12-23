@@ -102,7 +102,7 @@ try{
   await d.locator('textarea').fill('Get a launch date');
   if(shots)await page.screenshot({path:`${shots}/start-${width}x${height}-${scheme}.png`});
   await d.locator('[data-live]').click();await d.getByText('Listening…').waitFor();
-  assert.deepEqual(talks[0],['talk_start',{suggestion_id:ID,practice:true,goal:'Get a launch date',languages:['en-US']}]);
+  const {client,...began}=talks[0][1];assert.match(client,/^[a-f0-9]{32}$/);assert.deepEqual([talks[0][0],began],['talk_start',{suggestion_id:ID,practice:true,goal:'Get a launch date',languages:['en-US']}]);
   assert.deepEqual((await page.evaluate(()=>practiceDc.sent)).map(m=>m.type),['session.update','response.create']);
   assert.deepEqual(await page.evaluate(()=>practiceDc.sent[0].session.tools),[]);
   const say=(type,transcript)=>page.evaluate(m=>practiceDc.onmessage({data:JSON.stringify(m)}),{type,transcript});
