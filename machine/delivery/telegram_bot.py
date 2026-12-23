@@ -61,7 +61,7 @@ def token(config):
 def direct(config):
     """Whether The Machine talks to the bot itself."""
     config = config or {}
-    return config.get('telegram_direct') is True and config.get('openclaw_off') is True and telegram_on(config) and bool(token(config))
+    return config.get('telegram_direct') is True and config.get('openclaw_off') in (True, 'lean') and telegram_on(config) and bool(token(config))
 
 
 def resting():

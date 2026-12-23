@@ -68,11 +68,22 @@ class Direct(unittest.TestCase):
 
     def test_only_with_the_flag_and_openclaw_off_and_a_token_it_can_read(self):
         self.assertTrue(bot.direct(self.app.config))
+        self.assertTrue(bot.direct({**self.app.config, 'openclaw_off': 'lean'}))
         for change in ({'telegram_direct': False}, {'openclaw_off': False}, {'telegram_owner': ''}):
             self.assertFalse(bot.direct({**self.app.config, **change}), change)
         for channel in ({'botToken': {'source': 'env', 'id': 'BOT'}}, {}, {'botToken': TOKEN, 'proxy': 'socks5://127.0.0.1:1'}):
             self.settings.write_text(json.dumps({'channels': {'telegram': channel}}))
             self.assertFalse(bot.direct(self.app.config), channel)
+
+    def test_a_lean_gateway_does_not_keep_the_reader_waiting(self):
+        self.gateway.return_value = True
+        self.answers['getUpdates'] = [(200, {'ok': True, 'result': []})]
+        for off, reads in ((True, 0), ('lean', 1)):
+            self.calls.clear()
+            self.app.config['openclaw_off'] = off
+            self.app.stop = mock.Mock(wait=mock.Mock(side_effect=[False, True]))
+            taps.listen(self.app)
+            self.assertEqual(len(self.sent('getUpdates')), reads, off)
 
     def test_a_named_account_and_a_token_file(self):
         (self.root / 'token').write_text(TOKEN + '\n')

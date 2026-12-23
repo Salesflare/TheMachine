@@ -28,10 +28,10 @@ UNKNOWN = 'That button did nothing: it is not one this Machine knows. Please use
 
 def listen(app):
     """The bot's one reader, until the app stops. While OpenClaw's Gateway runs here (it is being turned off, or brought back) that is
-    the reader, and this one waits."""
+    the reader, and this one waits. A lean Gateway (`openclaw_off: "lean"`) runs too, with its Telegram off."""
     after, pause, owed = None, 0, []
     while not app.stop.wait(pause):
-        if openclaw_gateway.running(app.config):
+        if app.config.get('openclaw_off') != 'lean' and openclaw_gateway.running(app.config):
             pause = 15
             continue
         try:
