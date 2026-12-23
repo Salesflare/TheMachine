@@ -1,6 +1,7 @@
 """The dashboard's Calendar: meetings that overlap a window of at most 15 days, as slim read-only rows, soonest first.
 Declined and canceled meetings stay out, all-day ones count on every day they cover, and only https links go out.
 No live calls."""
+import contextlib
 import http.client
 import importlib.util
 import json
@@ -9,8 +10,10 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 import served  # noqa: E402
+import meeting_notes  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('calendar_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
@@ -99,6 +102,44 @@ class Calendar(unittest.TestCase):
         # on the meeting, then Sam's open one; a guess and a closed project stay out
         self.assertEqual(pilot['projects'], [{'node_id': 'project:1', 'name': 'Pilot'}, {'node_id': 'project:3', 'name': 'Rollout'}])
         self.assertNotIn('orgs', week[0])
+
+    def test_a_week_costs_the_same_with_thousands_of_projects_and_accounts_it_has_nothing_to_do_with(self):
+        """A guest's projects come from the guest's own links and a meeting's notes from its own account: SQLite's steps
+        for the week don't follow how many projects or accounts there are."""
+        with self.store.connect() as db:
+            pilot_id = db.execute("SELECT id FROM events WHERE title='Pilot review'").fetchone()[0]
+            db.executemany("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,0,?)",
+                           [(f'email:{who}@client.example', who.title(), json.dumps({'identifiers': [f'email:{who}@client.example']})) for who in ('sam', 'kim')])
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)',
+                           [(f'email:{who}@client.example', pilot_id, '2026-10-23') for who in ('sam', 'kim')])
+            db.execute("INSERT INTO projects(id,name,created_at) VALUES(1,'Rollout','2026-10-01')")
+            db.executemany("INSERT INTO graph_links(a,b,kind,strength) VALUES(?,'project:1','project',1)", [('email:sam@client.example',), ('email:kim@client.example',)])
+            self.store.save_meeting_notes(db, meeting_notes.plan(db, pilot_id, 'What we agreed', 'owner', '2026-10-23T20:00:00+00:00')[1])
+        real, steps = self.store.connect, []
+
+        @contextlib.contextmanager
+        def counted():
+            with real() as db:
+                db.set_progress_handler(lambda: steps.append(1), 10)
+                yield db
+
+        def week():
+            steps.clear()
+            with patch.object(self.store, 'connect', counted):
+                return self.store.calendar(['cal'], *self.week), len(steps) * 10
+        week()  # what is worked out once
+        before, few = week()
+        self.assertEqual(before[1]['projects'], [{'node_id': 'project:1', 'name': 'Rollout'}])
+        self.assertTrue(before[1]['notes'])
+        with self.store.connect() as db:
+            db.executemany("INSERT INTO projects(id,name,created_at) VALUES(?,?,'2026-10-01')", [(n, f'Other {n}') for n in range(2, 2002)])
+            db.executemany("INSERT INTO graph_links(a,b,kind,strength) VALUES('email:else@other.example',?,'project',1)", [(f'project:{n}',) for n in range(2, 2002)])
+            db.executemany("INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) "
+                           "VALUES(?,'x','gmail.message','2026-01-01T00:00:00+00:00','','','{}','x','2026-01-01T00:00:00+00:00')", [(f'other-{n}',) for n in range(500)])
+        week()
+        after, many = week()
+        self.assertEqual(after, before)
+        self.assertLess(many, few + 1000)
 
     def test_a_meeting_lists_people_once_never_rooms_and_only_projects_it_is_about(self):
         """The board meeting as it showed: a booked room as a guest, one person on two addresses (one declined), and a

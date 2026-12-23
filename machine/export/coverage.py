@@ -127,7 +127,7 @@ LEFT_OUT = {
         'board_suggestions', 'skill_clusters', 'skill_hints', 'team_learning_votes', 'team_learnings', 'board_fits', 'tool_approval_proposals',
     },
     'how The Machine runs: queues, runs, logs, caches and checks': {
-        'activity_accounts', 'browser_rules', 'browser_generation', 'activity_blocks', 'activity_seen', 'load_speed', 'agent_jobs', 'agent_relayed', 'agent_result_receipts',
+        'activity_accounts', 'browser_rules', 'browser_generation', 'activity_blocks', 'activity_seen', 'load_speed', 'speed_days', 'agent_jobs', 'agent_relayed', 'agent_result_receipts',
         'ai_activity', 'ai_draft_reads', 'ai_writes', 'analyses', 'android_feed_health', 'android_receipts', 'board_backfill_asks', 'board_backfills',
         'board_backfills_queued', 'board_fit_undo', 'board_offers', 'bring_in_items', 'bring_in_lines', 'bring_in_state', 'calendar_clashes', 'calendar_writes', 'card_moves', 'card_uses', 'todo_moves', 'decision_asks', 'data_stamps', 'chat_fast_sessions',
         'chat_stops', 'tool_servers', 'checkpoints', 'signal_state', 'signal_receipts', 'decision_annotations', 'deliveries', 'draft_saves', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns',

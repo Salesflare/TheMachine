@@ -14,6 +14,7 @@ from machine import timing
 from machine.store import review
 from seams import patch_everywhere  # noqa: E402
 import served  # noqa: E402
+from machine import speed_days  # noqa: E402
 
 
 class SlowRequests(unittest.TestCase):
@@ -194,6 +195,7 @@ class SlowRequests(unittest.TestCase):
             line = self.slow_line(logged, 'slow request')
         self.assertIsNotNone(line, logged.output)
         self.assertIn('method=POST path=/api/action action=notify_active', line)
+        self.assertEqual({what for _, what in speed_days._waiting}, {'slow_other'})  # for the health report: only which kind
         self.assertGreaterEqual(int(line.split('db_connections=')[1]), 1)
         held = float(line.split('db_held=')[1].split('s')[0])
         self.assertGreaterEqual(held, 0.1)

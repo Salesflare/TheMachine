@@ -791,6 +791,8 @@ class StoreCore:
             if 'project_by' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
                 db.execute('ALTER TABLE suggestions ADD COLUMN project_by TEXT')
                 db.execute("UPDATE suggestions SET project_by='review' WHERE project IS NOT NULL AND project<>''")
+            # A project's page asks for the to-dos named by it (graph.PROJECT_CARDS)
+            db.execute('CREATE INDEX IF NOT EXISTS suggestions_project ON suggestions(project COLLATE NOCASE) WHERE project IS NOT NULL')
             # A step only the owner can do themselves, in person or offline (a visit, a pickup, attending): the review's
             # judgment. The card offers Mark done and help around it (Plan it), never Do it.
             if 'owner_step' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:

@@ -182,8 +182,9 @@ def for_record(db, node, config, limit=DOCS_SHOWN):
     if not ids:
         return []
     out = []
-    for r in db.execute("SELECT id,account_id,occurred_at,title,metadata FROM events WHERE kind=? AND deleted=0 AND id IN (SELECT value FROM json_each(?)) "
-                        "ORDER BY occurred_at DESC", (KIND, json.dumps(ids))):
+    # the kind written out: from the documents' own small index (events_kind_docs_page), not each of the record's messages
+    for r in db.execute("SELECT id,account_id,occurred_at,title,metadata FROM events WHERE id IN (SELECT id FROM events WHERE kind='docs.page') AND deleted=0 "
+                        "AND +id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id", (json.dumps(ids),)):
         if side in ('work', 'personal') and account_sides.get(r['account_id']) != side:
             continue
         meta = json.loads(r['metadata'] or '{}') if isinstance(r['metadata'], str) else (r['metadata'] or {})
