@@ -11,6 +11,7 @@ import sqlite3
 import time
 from pathlib import Path
 
+import ai_access
 import chat_groups
 from machine.people import crm
 from machine.people import crm_fields
@@ -80,6 +81,7 @@ RELATED_SKIP_WORDS = frozenset({'re', 'fw', 'fwd', 'aw', 'wg', 'tr', 'antw'})  #
 
 RELATED_ASKED = 40         # the same with the words of the newest message itself (related_area)
 RELATED_AGE = 30           # and there a message this many days old counts for half: what settles a question is mostly recent
+RELATED_SAID = 90          # characters of a listed message's own words (related_words)
 RELATED_OLDER = 2          # places kept for the best matches whatever their age
 
 
@@ -93,6 +95,16 @@ def related_query(title, titles=(), most=RELATED_WORDS):
             seen.add(key)
             words.append(word)
     return ' '.join(words[:most])
+
+
+def related_words(row, query):
+    """The sentence of a listed message that shares most words with the to-do, else its first one that says something: what it is about, so a
+    run knows which to open. Short, and from the row at hand."""
+    wanted = {w.casefold() for w in re.findall(r'\w+', query)}
+    parts = [p for p in (' '.join(p.split()) for p in re.split(r'(?<=[.!?])\s+|\n+', str(row['body'] or '')[:4000])) if p]
+    shared = lambda p: len(wanted & {w.casefold() for w in re.findall(r'\w+', p)})  # noqa: E731
+    best = max(parts, key=lambda p: (shared(p), len(p) > 25), default='')
+    return clamp(best, RELATED_SAID)
 
 
 def related_noise(row):
@@ -1132,7 +1144,16 @@ class GraphActionsApp:
         part=embeddings.starts(found)  # a long one that matched further on: where to read it
         lines=[f"- {i} ({rows[i]['account_id']}) {where(rows[i])} · {clamp(' '.join(rows[i]['title'].split()),100)}"+(f' · matches at body_offset {part[i]}' if i in part else '') for i,_ in found if i in rows]
         for (i,score),line in zip([f for f in found if f[0] in rows],lines):memory_use.note('signal',i,line,'closeness',source='signal',at=rows[i]['occurred_at'],score=score)
+        said=bool(lines and self.config.get('related_area'))
+        if said:
+            with self.store.connect() as db:
+                asked=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(ids))+') AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',ids).fetchone()
+            query=related_query(row['title'],[asked['title'],asked['body']] if asked else [],RELATED_ASKED)
+            lines=[line+(f': "{words}"' if (words:=related_words(rows[i],query)) else '') for line,i in zip(lines,[i for i,_ in found if i in rows])]
         how='by meaning' if semantic else 'by words'
+        if said:  # with words other people wrote: marked as such
+            return (f'\n\nPossibly related, found {how}, with a few of their words. Read whole what may matter (events, its account and event_ids); what you need can be elsewhere too:\n'
+                    +ai_access.untrusted('\n'+'\n'.join(lines)+'\n','messages'))
         return (f'\n\nPossibly related (found {how} in this task\'s accounts; read any that matter with events, its account and event_ids):\n'+'\n'.join(lines)) if lines else ''
 
     def related_by_words(self, accounts, event_ids, title, limit=8, asked=False):
