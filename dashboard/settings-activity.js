@@ -9,7 +9,7 @@ const act={filter:'',items:[],next:null,kinds:[],busy:false,error:false,at:0,seq
 SETTINGS_OF['settings-activity']='activity';HELP_FOR.activity='activity';
 {const d=document.createElement('div');d.id='settings-activity';
  setHTML(d,html`<div class="section-head"><h2>Activity</h2><p>Everything The Machine did for you, newest first. <a class="learn" href="${HELP}activity" target="_blank" rel="noopener">Learn more</a></p></div><div class="act-bar"><select id="act-filter" aria-label="Show"></select></div><ol class="act-list" id="act-list" aria-live="polite"></ol><button type="button" class="ghost act-more" id="act-more" hidden>Show more</button>`);
- $('#settings-support').after(d)}
+ ($('#settings-support')||$('#settings-share')).after(d)}  // Support access comes in beside this part, before or after it
 // Support access's looks (hosted: the control plane; self-hosted: through the Fleet), as lines of this list
 const actLooks=()=>(saData?.accesses||[]).map(a=>({id:'access:'+a.at,kind:'access',at:a.at,what:t(a.what),outcome:a.refused?'refused':'done',status:a.refused?t('Refused'):'',where:null,by:null,todo:null}));
 function actShown(){if(Date.now()-act.at>30000&&!act.busy)actLoad()}

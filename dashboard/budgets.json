@@ -146,6 +146,7 @@
     "settings": 36000,
     "skills": 10800,
     "acctsec": 3200,
+    "support": 1600,
     "hostexport": 1760,
     "setupfirst": 1950,
     "setupqr": 900,
