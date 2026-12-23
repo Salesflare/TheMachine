@@ -122,6 +122,7 @@ HINTS = (
     ('telegram_app_blocked', 'Telegram stopped accepting this Machine’s app ID; add your own from my.telegram.org and connect Telegram again'),
     ('telegram_logged_out', 'Telegram logged this Machine out; connect Telegram again'),
     ('telegram_source_unavailable', 'the Telegram mirror has not written its store yet; is its service running?'), ('signal_unlinked', 'Signal unlinked this Machine; link it again from Connections'), ('signal_outdated', 'Signal no longer accepts this Machine’s Signal client; update The Machine'), ('signal_source_unavailable', 'the Signal mirror has not written its store yet; is its service running?'),
+    ('connector_code', 'this connector’s code needs an update; ask The Machine in chat to fix it'),
     ('android_offline', 'the phone is not connected to OpenClaw right now; open the OpenClaw app on it'),
     ('android_notifications_unavailable', 'allow notification access for the OpenClaw app on the phone'),
     ('android_identity_mismatch', 'that phone is not paired with OpenClaw any more; pick it again'),

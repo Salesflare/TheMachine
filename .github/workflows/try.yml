@@ -68,4 +68,4 @@ jobs:
           FILES: ${{ inputs.files }}
         run: |
           read -ra files <<< "$FILES"
-          python3 scripts/test.py "${files[@]}"
+          python3 scripts/ci_memory_tmp.py python3 scripts/test.py "${files[@]}"

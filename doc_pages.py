@@ -122,7 +122,7 @@ def microsoft_people(item):
 def graph_touches(m, owner):
     """graph.touches for a document's own text: who owns it and who edited it last, by the address the file gives,
     seen only (weight 0.1, like a Notion page); never the Machine's owner or a bulk address."""
-    from mail_senders import bulk  # noqa: PLC0415
+    from machine.mail_senders import bulk  # noqa: PLC0415
     emails = [str(p.get('email') or '').lower() for p in m.get('people') or () if isinstance(p, dict)]
     names = [p.get('name') or None for p in m.get('people') or () if isinstance(p, dict)]
     return [('email:' + e, n, 0.1, 'seen') for e, n in list(zip(emails, names))[:2] if '@' in e and not owner.mine(e) and not bulk(e)]

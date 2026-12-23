@@ -27,7 +27,7 @@ from machine.text import message_attachments, message_html, message_images, mime
 from machine.sources import mail_attachments
 import ms_graph
 import next_actions
-import own_addresses
+from machine import own_addresses
 from sources import credential, gog_read, MAIL_SERVICES, SourceError
 import task_pages
 import todo_areas
@@ -166,7 +166,7 @@ class MailApp:
 
     def owner_emails(self, *, aliases=None):
         """The owner's addresses: each account's (its owner_emails, else its own) and the ones found as theirs
-        (own_addresses.py: aliases, their calendar, their profiles; never a shared one or one they removed)."""
+        (machine/own_addresses.py: aliases, their calendar, their profiles; never a shared one or one they removed)."""
         found = {str(e).lower() for a in self.config.get('accounts', []) for e in a.get('owner_emails', [a.get('email')]) if e}
         if aliases is not None:
             return found | aliases

@@ -17,7 +17,7 @@ from machine.graph import core as graph
 import i18n
 import todo_org
 import locale_prefs
-import mail_senders
+from machine import mail_senders
 from machine.meetings import meeting_mail
 import meeting_prep
 import priority
@@ -30,13 +30,13 @@ from machine.store import phone_previews
 from machine.sources.calendar import calendar_owned, expiry_moment
 from machine.kinds import KINDS
 from machine.store import browsing_refs
-from machine.sources.connectors import connector_services, load_connector
+from machine.sources.connectors import connector_broken, connector_services, load_connector
 from machine.store.review import CARD_OPEN, own_message
 from machine.text import _address, body_after_title, clamp, encoded
 from timeutil import local_tz, now
 import task_sync
 import todo_areas
-from machine import todo_kinds, todo_states
+from machine import names, todo_kinds, todo_states
 from machine.store import ahead_budget, ahead_hold, todo_moves
 from machine.store import proposals, row_sides
 from machine.owner_error import OwnerError
@@ -87,7 +87,10 @@ def source_label(kind):
     """What a kind of event is called ("email", "Slack"), or None for one nothing names."""
     if kind in SOURCE_KIND:
         return SOURCE_KIND[kind]
-    plugin = load_connector(str(kind).split('.')[0]) if '.' in str(kind) else None
+    service = str(kind).split('.')[0] if '.' in str(kind) else None
+    plugin = load_connector(service)
+    if plugin is None and connector_broken(service):  # an own connector whose code doesn't load: its plain name
+        return names.service_name(service)
     return (getattr(plugin, 'KINDS', None) or {}).get(kind)
 
 

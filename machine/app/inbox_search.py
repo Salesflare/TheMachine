@@ -6,7 +6,7 @@ import unicodedata
 
 import check_now
 import message_seal
-import own_addresses
+from machine import own_addresses
 import timeutil
 from machine.app import inbox
 from machine.sources.slack import slack_named

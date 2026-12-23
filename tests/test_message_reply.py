@@ -18,11 +18,11 @@ from types import SimpleNamespace
 import follow_ups
 from machine.graph import core as graph
 from machine.sources import imap_mail
-import mail_senders
+from machine import mail_senders
 import machine.main as machine_main
 import ms_graph
 import next_actions
-import own_addresses
+from machine import own_addresses
 from machine import reply_target
 from machine.app import message_reply
 from machine.kinds import KINDS, SENDS

@@ -1,4 +1,5 @@
-"""Moved to machine/fleet/core.py. Kept until 2027-02-01 for a service still running the release before an update."""
+"""Moved to machine/fleet/core.py. Kept until 2027-02-01 for a service still running the release before an update,
+and for a connector made on a Machine: ours imported this name, and one made from them may too."""
 import importlib
 import sys
 

@@ -760,12 +760,12 @@ class Architecture(unittest.TestCase):
                                                       'and creates it in its ensure(db); the others call that.')
 
     def test_every_table_the_graph_setup_reads_moves_the_publish_fence(self):
-        """The Graph setup (machine/graph/setup.py prepare, and all it calls in machine/graph/core.py, own_addresses.py and itself)
+        """The Graph setup (machine/graph/setup.py prepare, and all it calls in machine/graph/core.py, machine/own_addresses.py and itself)
         reads the owner's identities before the build's snapshot opens: each table it reads is in graph.GRAPH_WATCHED,
         so a write to it meanwhile (a sync keeping the owner's number, a choice in Settings) sends the build back."""
         from machine.graph import core as graph
         from machine.graph import setup
-        modules = {'graph': 'machine/graph/core.py', 'own_addresses': 'own_addresses.py', 'setup': 'machine/graph/setup.py'}
+        modules = {'graph': 'machine/graph/core.py', 'own_addresses': 'machine/own_addresses.py', 'setup': 'machine/graph/setup.py'}
         defs = {}
         for module, name in modules.items():
             source = (ROOT / name).read_text(encoding='utf-8')

@@ -287,7 +287,7 @@ function sigTidy(n){if(n.nodeType===8){n.remove();return}if(n.nodeType!==1)retur
 // A long paste can push Save below the window: it comes into view, also as the editor grows with the images loading.
 function sigChanged(f){sigDirty.add(f.dataset.account);f.querySelector('[role=status]').textContent='';const s=f.querySelector('.sig-save');if(!s.hidden)return;
  s.hidden=false;f._reveal=Date.now()+3000;s.scrollIntoView({block:'nearest'})}
-// Settings, Account, Your addresses (own_addresses.py): the owner's own addresses, where each came from, with Remove; and
+// Settings, Account, Your addresses (machine/own_addresses.py): the owner's own addresses, where each came from, with Remove; and
 // the ones that may be shared (a team address, sent from only), each with three choices and what each one changes:
 // Mine, The team's (no to-dos from it) and Not mine. Nothing is picked for them. A chosen one keeps Change on its row.
 const ADDR_PICKS=[['confirm','Mine: only I answer it','Its mail can become your to-dos.'],['team','The team’s: others answer it too','A shared inbox, like support@. No to-dos from it. Its mail still fills in the Graph.'],['remove','Not mine','It won’t count as yours.']];

@@ -190,7 +190,7 @@ class Broker(unittest.TestCase):
     def test_a_login_address_other_than_the_gmail_address_connects_with_gmail_s_own_address(self):
         """The token our broker hands out for the sign-in identifies the mailbox: Gmail's own address becomes the
         account's email, the sign-in's address is kept as `signin` for the broker and mail_grants, and stays the owner's."""
-        import own_addresses
+        from machine import own_addresses
         for account in self.other_address():
             connected = dict(account)
             self.assertIsNone(onboarding.check(self.config, connected))

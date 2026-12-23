@@ -436,7 +436,9 @@ class Workflow(unittest.TestCase):
             ('push', 'refs/tags/release-example', None, False, None, priority),
             ('merge_group', 'refs/heads/gh-readonly-queue/main/pr-42-abc', None, False, None, priority),
             ('workflow_dispatch', 'refs/heads/full-run/abc', None, True, None, priority),
-            ('workflow_dispatch', 'refs/heads/topic', None, True, None, priority),
+            # a trial never takes a reserved slot: one held them while a release's tests waited (2026-12-23)
+            ('workflow_dispatch', 'refs/heads/topic', None, True, None, shared),
+            ('workflow_dispatch', 'refs/heads/my-full-run/abc', None, True, None, shared),
             ('workflow_dispatch', 'refs/heads/topic', None, False, None, 'ubuntu-24.04'),
             ('pull_request', 'refs/pull/42/merge', 'topic', False, None, shared),
             ('pull_request', 'refs/pull/43/merge', 'contrib/new', False, None, 'ubuntu-24.04'),

@@ -8,7 +8,7 @@ import message_seal
 from machine.sources import verified_sender
 from machine.graph.identities import LATER
 
-# All a build reads of a mail's metadata: the passes in machine/graph/, mail_senders.py and own_addresses.py.
+# All a build reads of a mail's metadata: the passes in machine/graph/, machine/mail_senders.py and machine/own_addresses.py.
 # A mail keeps only these, so a pass that needs another field adds it here (tests/test_graph_reading.py
 # runs a build and fails on a field that is read and not listed). Every other kind keeps all it has.
 MAIL = ('from', 'to', 'cc', 'labels', 'message-id', 'list_unsubscribe', 'list_id', 'precedence', 'auto_submitted', 'in-reply-to',
