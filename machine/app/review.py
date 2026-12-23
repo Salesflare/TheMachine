@@ -621,8 +621,12 @@ class ReviewApp:
                 if dig or not db.execute("SELECT 1 FROM review_runs WHERE status='ok' LIMIT 1").fetchone():
                     retry = min(retry, FIRST_LOOK_RETRY_SECONDS)
                 # Projects the owner just put on a board are sorted within minutes, with or without new signals
+                # A next step to check gets no review of its own while signals come in: whichever review runs next gets it
+                # (project_next.claim). Every message about a project on a board makes one due, so each used to start a
+                # review within minutes. Alone, it goes once no review ended for steps_gap_seconds
+                quiet = not last or (stamp - dt.datetime.fromisoformat(last['finished_at'])).total_seconds() >= settings.get('steps_gap_seconds', 3600)
                 sort_due = bool(graph_board_reviews.unsorted_projects(db, 1)) or graph_board_reviews.fit_due(db, now()) or \
-                    self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
+                    quiet and self.review_look('next steps', last, lambda: bool(project_next.pending(db, now(), 1)))
                 # A new board looks through the history in rounds a few minutes apart, while the model's limits have room
                 backfill_due = not sort_due and self.model_room() and not self.history_paced() and \
                     self.review_look('boards', last, lambda: graph_board_reviews.backfill_due(db, now()))
