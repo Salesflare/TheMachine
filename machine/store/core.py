@@ -15,8 +15,8 @@ import sys
 import threading
 import time
 
-import activity
-import activity_log
+from machine.runs import activity
+from machine.runs import activity_log
 import ai_access
 import bounces
 import chat_files
@@ -26,7 +26,7 @@ import deletion_reach
 from machine.search import embeddings
 import enrichment
 import error_feed
-import experience
+from machine.runs import experience
 import follow_ups
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
@@ -58,10 +58,10 @@ from machine.routines import reading_digest
 from machine.routines import discoveries
 import meet_link
 from machine.learning import memory_use
-import run_record
-import run_stamp
-import note_history
-import result_files
+from machine.runs import run_record
+from machine.runs import run_stamp
+from machine.runs import note_history
+from machine.runs import result_files
 import result_search
 import message_seal
 from machine.knowledge import note_pages
@@ -566,8 +566,8 @@ class StoreCore:
             handoff_mail.ensure(db)  # handoffs by email and their take links (handoff_mail.py)
             team_learnings.ensure(db)  # learnings for The Machine team (team_learnings.py), with their use cases
             error_feed.ensure(db)  # error reports for The Machine team: signatures only (error_feed.py)
-            activity.ensure(db)  # daily activity counts for the hosted health report (activity.py)
-            activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (activity_log.py)
+            activity.ensure(db)  # daily activity counts for the hosted health report (machine/runs/activity.py)
+            activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (machine/runs/activity_log.py)
             ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (ai_access.py)
             bot_jobs.ensure(db)  # messages to the bot, their replies and to-dos (machine/bot/jobs.py)
             ai_asks.ensure(db)  # what a connected AI asked its owner to do (machine/store/ai_asks.py)
@@ -752,14 +752,14 @@ class StoreCore:
             reading_digest.ensure(db)  # the Daily digest template's to-dos and interests (machine/routines/reading_digest.py): new tables only
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only
             memory_use.ensure(db)  # what prompts read of what was learned (machine/learning/memory_use.py): a new table, empty
-            run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
+            run_record.ensure(db)  # The Machine's own record of runs and their conversation (machine/runs/run_record.py): new tables, empty
             runtime_items.ensure(db)  # a to-do session of our own engine (machine/store/runtime_items.py): a new table, empty while own_loop is off
             if runtime_items.came_back(db):
                 db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) SELECT ?,at,detail FROM milestones WHERE name='preparation_version'", (runtime_items.VERSION,))
             recall_index.ensure(db)  # notes and conversations as our own engine's memory_search finds them (machine/search/recall_index.py): new tables, empty while own_loop is off
-            run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty
-            note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (note_history.py): a new table, empty
-            result_files.ensure(db)  # Do it result files kept as records (result_files.py): a new table, empty
+            run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (machine/runs/run_stamp.py): a new table, empty
+            note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (machine/runs/note_history.py): a new table, empty
+            result_files.ensure(db)  # Do it result files kept as records (machine/runs/result_files.py): a new table, empty
             result_search.ensure(db)  # their parts, found by later work (result_search.py): new tables, filled a batch at a time
             linkedin_sequences.ensure(db)  # LinkedIn sequences (linkedin_sequences.py): their tables, sent texts sealed; the welcome's moved in
             chat_groups.ensure(db)  # a chat group's own picture and members from its source (chat_groups.py): a new table, empty

@@ -6,11 +6,11 @@ again."""
 import json
 import unittest
 
-import experience
+from machine.runs import experience
 from machine.learning import loop as learning_loop
 from machine.learning import memory_use
-import run_record
-import run_stamp
+from machine.runs import run_record
+from machine.runs import run_stamp
 from machine.export import inventory
 import test_learning_loop as tl
 

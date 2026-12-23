@@ -1020,7 +1020,7 @@ BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
     'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.graph.core', 'meeting_prep', 'notify', 'machine.projects.about',
     'machine.projects.success',
-    'recurring', 'machine.routines.core', 'run_stamp', 'team_learnings')}
+    'recurring', 'machine.routines.core', 'machine.runs.run_stamp', 'team_learnings')}
 
 
 def source_modules():

@@ -9,7 +9,7 @@ import threading
 import unittest
 from unittest import mock
 
-import activity_log
+from machine.runs import activity_log
 import agent_jobs
 from machine.routines import goals
 import test_ai_access

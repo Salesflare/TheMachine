@@ -880,7 +880,7 @@ class EventsStore:
                           metadata, int(event['deleted']), digest, now())
                 if old:
                     if how and not db.execute('SELECT deleted FROM events WHERE id=?', (old['id'],)).fetchone()[0]:
-                        import experience  # it imports the store's modules
+                        from machine.runs import experience  # it imports the store's modules
                         gone_found.update(experience.messages(db, [old['id']]))
                     # The reading about to go is kept first, in this transaction: both or neither (event_versions.py)
                     if keeping:
@@ -926,7 +926,7 @@ class EventsStore:
             if gone_found:  # deletion wins over keeping: run detail tied to them, and the words of what was proposed from them
                 from machine.learning import source_quotes
                 source_quotes.clear(db, gone_found, now())  # what was learned from them stays, the line it quoted goes
-                import experience
+                from machine.runs import experience
                 import deletion_reach
                 from machine.store import proposals
                 # the links to their runs, read before their memory-use lines and to-dos go; the tool calls and run
@@ -974,7 +974,7 @@ class EventsStore:
                 except (sqlite3.Error, ValueError) as error:
                     LOG.info('phone read not queued error=%s', type(error).__name__)
         if gone_found:
-            import experience
+            from machine.runs import experience
             try:
                 experience.forget_quoting(self.connect, gone_found, tied)
             except sqlite3.Error as error:  # the page is in; what is left is found by the next deletion that reaches it

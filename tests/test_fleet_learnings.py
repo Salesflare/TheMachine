@@ -12,7 +12,7 @@ import unittest.mock
 import machine.main as machine_main
 import machine.store.profile as machine_store_profile
 
-import activity_log
+from machine.runs import activity_log
 from machine.fleet import core as fleet
 from machine.fleet import learnings as fl
 from machine.learning import loop as learning_loop

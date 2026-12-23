@@ -16,7 +16,7 @@ from unittest import mock
 
 from machine.graph import core as graph
 import check_now
-import run_stamp
+from machine.runs import run_stamp
 import sources
 import timeutil
 import whatsapp_images

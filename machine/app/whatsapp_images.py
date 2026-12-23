@@ -12,7 +12,7 @@ import time
 import message_seal
 import model_check
 import models
-import run_stamp
+from machine.runs import run_stamp
 import voice_input
 import whatsapp_images
 import whatsapp_voice
@@ -404,7 +404,7 @@ class WhatsAppImagesApp:
         finally:
             whatsapp_voice.drop(folder)  # the audio is never kept
         if text is not None:
-            # the text names the call that wrote it down, with the provider OpenClaw says answered (run_stamp.py)
+            # the text names the call that wrote it down, with the provider OpenClaw says answered (machine/runs/run_stamp.py)
             note = {**row, 'status': 'heard', 'seconds': length, 'text': text}
             stored = self.whatsapp_media_event(account, row, 'voice', note,
                                                lambda db: whatsapp_voice.heard(db, row, event_id, size, length, text, now(), (run_id, attempt)))

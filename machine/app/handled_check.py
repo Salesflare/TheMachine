@@ -542,7 +542,7 @@ class HandledCheckApp:
             except ValueError as error:
                 LOG.warning('held save done refused job=%s error=%s', job_id, type(error).__name__)
                 return self.held_end(row, 'refused')
-            # the held draft was the run's work: the files it links stay with the to-do (result_files.py)
+            # the held draft was the run's work: the files it links stay with the to-do (machine/runs/result_files.py)
             self.store.keep_result_files(row['suggestion_id'], job_id, 'saved', self.config, (args.get('body'), args.get('reply')))
             return self.held_end(row, 'closed' if saved.get('status') == 'completed' else 'saved')
         except HoldSuperseded:  # the run held a newer save meanwhile: that one, on the next pass

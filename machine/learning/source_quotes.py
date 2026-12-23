@@ -25,7 +25,7 @@ def _columns(db, table):
 
 def clear(db, event_ids, at):
     """Clear the quoted words of messages gone at the source. Returns how many rows changed."""
-    import change_log
+    from machine.runs import change_log
     ids = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()})
     changed, nodes = 0, []
     if ids and 'decision_id' in _columns(db, 'facts'):  # a note's own old words, kept when the owner edited it, quote it too

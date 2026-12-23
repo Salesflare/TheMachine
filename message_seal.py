@@ -110,11 +110,11 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'whatsapp_voice_notes': ('text',),  # what was said in a WhatsApp voice note, written down (whatsapp_voice.py)
            'chat_groups': ('members',),  # a chat group's members as its source lists them: names and numbers (chat_groups.py)
            'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (talk_live.py)
-           'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (run_record.py)
+           'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (machine/runs/run_record.py)
            'runtime_items': ('item',),  # a to-do session as our own engine's model gets it: start, tool results, replies (machine/store/runtime_items.py)
            'runs': ('steps',),  # a to-do run's step lines: the sites it was on, its own titles for steps (run_record.ran)
-           'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (note_history.py)
-           'result_files': ('path', 'text'),  # a Do it result file a to-do linked, and its name (result_files.py)
+           'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (machine/runs/note_history.py)
+           'result_files': ('path', 'text'),  # a Do it result file a to-do linked, and its name (machine/runs/result_files.py)
            'note_pages': ('title', 'owner_title', 'data'), 'note_page_lines': ('text', 'owner_text', 'links', 'data'),  # trips and events (machine/knowledge/note_pages.py), and the kept notes of the Notes feature that is gone
            'trip_bookings': ('rows',),  # the bookings a mail held, for its trip (trip_notes.py)
            # kept from the Notes feature that is gone, unread by any code: still sealed, and the full export opens them
@@ -144,7 +144,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (machine/graph/core.py)
            'agent_relayed': ('progress',),  # the job's progress line as last told (agent_remote.py)
            'record_changes': ('old', 'new'),  # a custom field's value before and after (machine/people/crm_sync.py)
-           'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (change_log.py)
+           'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (machine/runs/change_log.py)
            'recap_items': ('line', 'data'),
            'graph_imports': ('undo',),  # an import's Undo: what it changed, which can hold a project's notes
            'crm_values': ('value',),  # custom field values the owner typed on a record (machine/people/crm_fields.py)

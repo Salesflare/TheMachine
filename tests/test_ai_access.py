@@ -716,7 +716,7 @@ class Calls(Base):
         self.assertEqual(lines[-3:], [('list_todos', 'ok'), ('get_todo', 'error'), ('create_draft', 'refused')])
         with self.db() as db:
             cid = db.execute('SELECT id FROM ai_connections').fetchone()[0]
-        with self.db() as db:  # its own activity is Settings, Activity filtered to it (activity_log.py)
+        with self.db() as db:  # its own activity is Settings, Activity filtered to it (machine/runs/activity_log.py)
             shown = a.activity_log.page(db, self.app.config, kind='ai', actor=cid)['items']
         self.assertEqual([x['outcome'] for x in shown[:3]], ['refused', 'failed', 'done'])
         self.assertEqual((shown[0]['what'], shown[0]['where'], shown[0]['actor']), ('Asked to add an email draft', 'Claude (connected AI)', cid))

@@ -6,13 +6,13 @@ run), the service:
 - deletes sync history (`sync_activity`) older than 30 days, after adding it to per-source daily counts
   (`sync_daily`: syncs, failed, signals), which stay;
 - keeps Do it tool calls, run evidence and the log of what prompts read of memory for good while `keep_experience` is
-  on (the default, experience.py), at every security level; with it off, it:
+  on (the default, machine/runs/experience.py), at every security level; with it off, it:
 - deletes the tool calls of preparations (`preparation_calls`) older than 90 days, except those of a run that hasn't
   ended and those of a card that is still open (not done or dismissed);
 - clears the evidence a profile or learnings run read (`profile_runs.evidence`) 90 days after it ended (the run, its
   times and its result stay);
 - deletes the log of what prompts read of memory (`memory_use`, ids and numbers only) older than 60 days;
-- deletes The Machine's own record of runs (run_record.py: runs, attempts, inputs, turns) 60 days after a run started;
+- deletes The Machine's own record of runs (machine/runs/run_record.py: runs, attempts, inputs, turns) 60 days after a run started;
   either way a run in it with no ending after two days reads `unknown`;
 - deletes a connected AI's activity detail (`ai_activity`, `ai_writes`) after 90 days; its content-free ledger lines
   (`ai_ledger`, ai_access.py) stay;
@@ -52,14 +52,14 @@ import sys
 import time
 
 import ai_access
-import change_log
-import experience
+from machine.runs import change_log
+from machine.runs import experience
 from machine.skills import learned as learned_skills
 from machine.learning import memory_use
 import message_seal
 import preparation_state
-import run_record
-import run_stamp
+from machine.runs import run_record
+from machine.runs import run_stamp
 from machine import todo_states
 from machine.export import inventory
 from machine.store import runtime_items
@@ -157,7 +157,7 @@ def prune_sync(connect, now):
 
 
 def _prune_days(connect, config, default):
-    """Days a Do it run's tool calls, a run's evidence and memory use are kept, or None for good (experience.py)."""
+    """Days a Do it run's tool calls, a run's evidence and memory use are kept, or None for good (machine/runs/experience.py)."""
     with connect() as db:
         return experience.prune_days(db, config, default)
 
@@ -198,7 +198,7 @@ def prune_profile_evidence(connect, now, days=PROFILE_EVIDENCE_DAYS):
 
 
 def clear_evidence(db, rowids=None):
-    """An owner's delete reaches run evidence (experience.py): these runs', or with None every run's that isn't going
+    """An owner's delete reaches run evidence (machine/runs/experience.py): these runs', or with None every run's that isn't going
     (the run, its times and its result stay). Returns how many."""
     if 'evidence' not in {r[1] for r in db.execute('PRAGMA table_info(profile_runs)')}:
         return 0
@@ -505,7 +505,7 @@ def due(connect, now, zone):
 
 def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=None, config=None):
     """Tonight's retention: old log rows go, the space goes back, local copies rotate. Returns the report. config: the
-    service's, for keep_experience (experience.py); a store kept for good reports 'kept'."""
+    service's, for keep_experience (machine/runs/experience.py); a store kept for good reports 'kept'."""
     now = now or utc_now()
     with connect() as db:
         initialize(db)
@@ -519,16 +519,16 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
         report['memory_use'] = 'kept' if days is None else memory_use.prune(connect, now, days)
     except sqlite3.Error as error:  # tried again tomorrow
         report['memory_use'] = {'failed': type(error).__name__}
-    try:  # The Machine's own record of runs (run_record.py): kept for good, or its days; a run that never ended reads unknown
+    try:  # The Machine's own record of runs (machine/runs/run_record.py): kept for good, or its days; a run that never ended reads unknown
         report['run_record'] = run_record.nightly(connect, now, _prune_days(connect, config, run_record.KEEP_DAYS))
-        report['prompt_parts'] = run_stamp.nightly(connect)  # a fixed prompt text no run names any more (run_stamp.py)
+        report['prompt_parts'] = run_stamp.nightly(connect)  # a fixed prompt text no run names any more (machine/runs/run_stamp.py)
     except sqlite3.Error as error:  # tried again tomorrow
         report['run_record'] = {'failed': type(error).__name__}
     try:  # sessions of our own engine, runtime_items.KEEP_DAYS after a closed to-do's last turn (the run's record stays)
         report['runtime_items'] = runtime_items.prune(connect, now, CLOSED_CARDS)
     except sqlite3.Error as error:  # tried again tomorrow
         report['runtime_items'] = {'failed': type(error).__name__}
-    try:  # what a to-do, note, promise, skill or project was before, once that record is gone (change_log.py)
+    try:  # what a to-do, note, promise, skill or project was before, once that record is gone (machine/runs/change_log.py)
         with connect() as db:
             report['changes'] = change_log.prune(db)
     except sqlite3.Error as error:  # tried again tomorrow

@@ -5,7 +5,7 @@ With `"keep_experience"` on in config.json (the default), no clock deletes these
 - what a profile or learnings run read (`profile_runs.evidence`), cleared after 90 days (retention.py);
 - the log of what prompts read of memory (`memory_use`, ids and numbers only), deleted after 60 days (retention.py);
 - the first pass's verdicts (`first_pass`, no message text), deleted after 30 days with each review (machine/store/review.py);
-- The Machine's own record of a run (`run_turns`, `run_inputs` and their `runs` and `run_attempts`, run_record.py),
+- The Machine's own record of a run (`run_turns`, `run_inputs` and their `runs` and `run_attempts`, machine/runs/run_record.py),
   which goes 60 days after the run started with the flag off (retention.py).
 Every security level keeps them the same way: Careful too (security_levels.py), with the same sealing at rest
 (message_seal.py) as Standard. `"keep_experience": false` brings back the old clocks, at every level. Nothing is
@@ -38,7 +38,7 @@ Only rows that started after the earliest of the messages are read, so a delete 
 Forget a fact only marks it removed (with Undo; the note stays in facts), disconnecting an account keeps what it
 brought in, and no to-do is deleted by the owner (Not needed and Done keep it): none of them deletes data, so none
 reaches these stores.
-Each of the deletes reaches the run record too (run_record.py): the links to the messages go, a turn that names the
+Each of the deletes reaches the run record too (machine/runs/run_record.py): the links to the messages go, a turn that names the
 person or whose start was given those messages or notes loses its text, and the runs of the to-dos that go, go
 whole. And our own engine's working copy of a to-do's session (machine/store/runtime_items.py, which no setting keeps
 for good): a session tied to one of them, or that names or carries one, goes whole. Forget takes the text of the starts that read the note. Account deletion wipes the whole Machine. Each
@@ -55,7 +55,7 @@ import re
 from machine.learning import loop as learning_loop
 from machine.learning import memory_use
 import preparation_state
-import run_record
+from machine.runs import run_record
 
 FLAG = 'keep_experience'
 STORES = ('preparation_calls', 'profile_runs.evidence', 'memory_use', 'first_pass', 'outcomes', 'action_effects', 'run_turns', 'run_inputs')
@@ -84,7 +84,7 @@ def forget_events(db, event_ids):
     ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
     if runtime_items.any_kept(db):
         runtime_items.forget(db, run_record.given(db, ids))  # before the rows that say which starts were given them go
-    kept = run_record.forget_events(db, ids)  # run_record.py: before the memory-use lines that say which starts read them go
+    kept = run_record.forget_events(db, ids)  # machine/runs/run_record.py: before the memory-use lines that say which starts read them go
     return (kept + first_pass.forget(db, ids) + memory_use.forget_reads(db, ['signal'], ids) + action_outcomes.forget_events(db, ids)
             + action_effects.forget_events(db, ids) + learning_loop.forget_events(db, ids))
 

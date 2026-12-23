@@ -25,7 +25,7 @@ import meeting_prep
 import meeting_titles
 from machine.learning import memory_use
 import model_check
-import run_stamp
+from machine.runs import run_stamp
 from machine.app import claim_reply
 from machine.app.batch_review import batch_fits, batched_run
 from machine.app.first_look import (
@@ -735,7 +735,7 @@ class ReviewApp:
                 request['provider'], request['model'] = other.split('/', 1)
                 LOG.info('first look on fallback provider=%s', request['provider'])
             self.store.note_rule_files(RULE_FILES)
-            self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this review gets it (note_history.py)
+            self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this review gets it (machine/runs/note_history.py)
             memory = recall(self, 'review', {'run': run['run_id']}, PROMPT_LIMIT)  # what was learned, as one list of what it read
             parts = dict(preferences=memory.text('history'), facts=memory.text('facts'), slipped=self.store.slipped(run['run_id']),
                          promises=memory.text('promises'), unnamed=self.store.unnamed_text(run['run_id']), roles=self.store.role_text(run['run_id']),
@@ -950,7 +950,7 @@ class ReviewApp:
                     self.review_squeeze = 1.0
                 db.execute('UPDATE review_runs SET status=?,error=?,error_phase=?,last_error=coalesce(?,last_error),last_error_phase=coalesce(?,last_error_phase),error_at=CASE WHEN ? IS NOT NULL THEN ? ELSE error_at END,finished_at=?,updated_at=?,retry_at=NULL,unavailable_since=NULL WHERE run_id=?',
                            (status,None if status == 'ok' else error,None if status == 'ok' else phase,error,phase,error,now(),now(),now(),run['run_id']))
-                # its run's record (run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
+                # its run's record (machine/runs/run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
                 # failed; after the run's end is saved, like the reports below
                 notes.append(lambda: self.review_stamp(run['run_id'], error))
                 # Terminal runtime proof makes its unfinished claim immediately

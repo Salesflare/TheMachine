@@ -155,7 +155,7 @@ def given(db, run_id, kind, at, config=None):
     """A run the plugin puts USER.md in front of names the version it was given (run_record `run_inputs`, kind `notes`),
     once. Only a run in the record, and only while versions are kept (with keep_experience off the last one kept may
     be old). Returns True when it was named. Never raises into the run."""
-    import run_record
+    from machine.runs import run_record
     if not on(config):
         return False
     try:

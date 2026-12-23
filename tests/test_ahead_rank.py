@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 from unittest.mock import patch
 
-import run_record
+from machine.runs import run_record
 import timeutil
 from machine.store import ahead_rank
 from machine.web.handler import make_handler

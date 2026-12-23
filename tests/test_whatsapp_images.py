@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import message_seal
-import run_stamp
+from machine.runs import run_stamp
 import whatsapp_images as w
 import machine.actions as machine_actions
 import machine.main as machine_main
@@ -158,7 +158,7 @@ class PhotoTests(unittest.TestCase):
             self.assertNotIn('Hollis', str(db.execute("SELECT quote(description) FROM whatsapp_photos").fetchone()[0]))
             self.assertIn('Hollis', raw_row['description'])
         self.assertEqual(list(Path(self.config['open_attachment_dir']).glob('wa-photo-*')), [])  # the readable copy went
-        with self.store.connect() as db:  # the description names the call that read it, with the model OpenClaw says answered (run_stamp.py)
+        with self.store.connect() as db:  # the description names the call that read it, with the model OpenClaw says answered (machine/runs/run_stamp.py)
             said = run_stamp.resolve(db, *db.execute('SELECT run_id,run_attempt FROM whatsapp_photos').fetchone())
         self.assertEqual((said['run']['kind'], said['run']['status'], said['attempt']['asked_model'], said['attempt']['provider'],
                           said['attempt']['model'], said['attempt']['basis']), ('photo', 'ok', 'default', 'openai', 'gpt-made-up', 'reported'))

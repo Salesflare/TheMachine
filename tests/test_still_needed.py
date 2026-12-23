@@ -10,7 +10,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import test_ux as ux
-import activity
+from machine.runs import activity
 import still_needed
 import timeutil
 from seams import patch_everywhere  # noqa: E402

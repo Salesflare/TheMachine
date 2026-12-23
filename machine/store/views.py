@@ -85,7 +85,7 @@ from machine import feature_flags, linkedin_profile
 from machine import own_addresses
 import priority
 import recurring
-import result_files
+from machine.runs import result_files
 import routine_changes
 from machine.routines import offers as routine_offers
 import shared_connectors
@@ -741,7 +741,7 @@ class ViewsStore(ConversationStore):
             if candidate.is_relative_to((WORKSPACE/'memory/assistant').resolve()) and candidate.is_file() and candidate.suffix.lower() in ('.md','.txt','.pdf'):
                 files.append({'name':candidate.name,'path':relative})
             elif result_files.missing(WORKSPACE,relative) and candidate.suffix.lower() in ('.md','.txt') and result_files.has(db,suggestion['id'],relative):
-                files.append({'name':candidate.name,'path':relative})  # gone from the workspace: its kept version (result_files.py)
+                files.append({'name':candidate.name,'path':relative})  # gone from the workspace: its kept version (machine/runs/result_files.py)
         ids=json.loads(suggestion['event_ids'])
         ids=ids if pre else browsing_refs.kept(db,ids)  # never the owner's browsing (pre: left out when read)
         originals=[]
@@ -910,7 +910,7 @@ class ViewsStore(ConversationStore):
         return chat_linked_files(db, suggestion_id)
 
     def keep_result_files(self, suggestion_id, job_id, how, config, texts=(), workspace=None):
-        """Keeps the result files a to-do links as records (result_files.py), from the workspace the dashboard serves
+        """Keeps the result files a to-do links as records (machine/runs/result_files.py), from the workspace the dashboard serves
         them from. Never fails the run it is called for. Returns how many versions were kept."""
         return result_files.keep(self.connect, workspace or WORKSPACE, suggestion_id, job_id, now(), how, config, texts)
 
@@ -923,7 +923,7 @@ class ViewsStore(ConversationStore):
             if not suggestion or relative not in linked:
                 raise OwnerError('This result is not linked to that task')
             kept=result_files.missing(WORKSPACE,relative) and result_files.kept(db,suggestion_id,relative)
-        if kept:  # the workspace no longer has it (replaced, moved, deleted): the version kept of it (result_files.py)
+        if kept:  # the workspace no longer has it (replaced, moved, deleted): the version kept of it (machine/runs/result_files.py)
             return result_files.Kept(relative,kept['text'])
         candidate=(WORKSPACE/relative).resolve()
         if not candidate.is_relative_to((WORKSPACE/'memory/assistant').resolve()):

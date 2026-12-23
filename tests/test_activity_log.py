@@ -1,4 +1,4 @@
-"""Activity (activity_log.py): one read-only list of everything The Machine did, newest first, from what each part
+"""Activity (machine/runs/activity_log.py): one read-only list of everything The Machine did, newest first, from what each part
 already keeps: the outbox (sent, blocked, failed, undone; by the owner's OK, by voice, by itself), coding agents, Fleet
 questions both ways, learnings sent and withdrawn, skills, Graph imports and connections added or removed. Filters by
 kind, several kinds (Fleet, Activity), refused or blocked, and one actor; another module plugs in with register()."""
@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from test_assistant import event
-import activity_log
+from machine.runs import activity_log
 from machine import action_basis
 from machine.fleet import core as fleet
 import follow_ups
