@@ -36,13 +36,14 @@ class Fake:
         self.broken = broken  # the kept package does not start
         self.units = dict(units or {})  # the app's and the node host's states (systemd), each stop/start changing it
         self.sessions = [list(s) for s in sessions]  # `sessions.list` activeOnly answers in turn (the last one stays)
-        self.timeouts = {}
+        self.timeouts, self.scoped = {}, []  # scoped: what ran inside the agent's memory scope
 
     def __call__(self, args, timeout=300, stdin=None, **kw):
         tool = Path(args[0]).name
         if tool == 'systemd-run':
             args = args[args.index('--') + 1:]
             tool = Path(args[0]).name
+            self.scoped.append((tool, *args[1:]))
         rest = tuple(args[1:])
         self.ran.append((tool, *rest))
         self.timeouts[(tool, *rest)] = timeout
@@ -192,6 +193,24 @@ class Update(unittest.TestCase):
         self.assertEqual((up.package_version(up.PACKAGE), self.cfg()), ('2026.11.10', {'before': True}))
         self.assertTrue(Path(f'{self.config}{up.ASIDE}').exists())  # the live set kept aside
         self.assertFalse(up.LIVE_PACKAGE.exists() or up.DOING.exists())
+
+    def test_the_repair_after_an_update_runs_in_the_same_memory_scope(self):
+        fake = Fake(self, health=[{}] * 4, update_exit=-9, status=['{}', OPEN, '{}'])  # the update ended for memory, the Gateway stopped
+        self.assertEqual(self.go('update', fake), {'openclaw': '2026.11.33', 'updated': True, 'repaired': True})
+        for step in (('openclaw', 'doctor', '--fix', '--non-interactive'), ('openclaw', 'update', 'repair', '--json')):
+            self.assertIn(step, fake.ran)
+            self.assertIn(step, fake.scoped)
+        looks = [r for r in fake.ran[:fake.ran.index(('openclaw', 'doctor', '--fix', '--non-interactive'))] if r[:3] == ('openclaw', 'gateway', 'health')]
+        self.assertEqual(len(looks), 4)  # a Gateway that is stopped: half a minute, not five
+        self.setUp()
+        fake = Fake(self, health=[{}] * 31, stopped='active', update_exit=1)  # one still starting gets its five minutes
+        self.assertEqual(self.go('update', fake)['repaired'], True)
+        self.setUp()  # an update that was cut off and is finished at the agent's next start: the same
+        up.journal(action='update', have='2026.11.10', want='2026.11.33', step='update')
+        self.package('2026.11.33')
+        fake = Fake(self, health=[{}] * 4)
+        self.assertEqual(self.go('settle_left', fake)['repaired'], True)
+        self.assertIn(('openclaw', 'doctor', '--fix', '--non-interactive'), fake.scoped)
 
     def test_a_run_left_open_is_closed_first_and_one_that_stays_open_is_a_failure(self):
         fake = Fake(self, status=[OPEN, '{}'])

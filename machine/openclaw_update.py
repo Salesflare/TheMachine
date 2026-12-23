@@ -11,8 +11,8 @@ owner runs the same command; what the agent does there, it does itself (pause, P
   the app and OpenClaw's node host stop until the end (pause: the node host holds OpenClaw's state
   database, and the app starts new turns), and what still runs is ended the way OpenClaw ends it from its own chat
   (`sessions.abort`, drain). Then a copy of OpenClaw's databases and config (KEPT), then `openclaw update --channel
-  stable --tag <version>` in the memory scope the agent passes, with time for the data it has (budget). An OpenClaw
-  from the long-term line (2026.11.33 and later patches) puts itself on the extended-stable channel, which refuses
+  stable --tag <version>` in the memory scope the agent passes (its repair and `doctor --fix` too), with
+  time for the data it has (budget). An OpenClaw from the long-term line (2026.11.33 and later patches) puts itself on the extended-stable channel, which refuses
   --tag alone. However the update ended (done, failed, out of time), the version and the Gateway's health after it
   decide: the new one healthy, after `doctor --fix` if needed, else back.
 - back: the version, databases and config from before the last update again (back_to). Chats, jobs and OpenClaw
@@ -707,30 +707,31 @@ def back_to(have, step=None, before=None):
     raise RuntimeError(f'{why}, so it runs as before ({version() or "unknown"}).')
 
 
-def leftovers():
+def leftovers(scope=()):
     """A run an update left open closed (OpenClaw refuses every later update until then); raises when it stays open."""
     if '"abandonedRun"' not in (openclaw('update', 'status', '--json', timeout=300).stdout or ''):
         return
-    repair = openclaw('update', 'repair', '--json', timeout=1200)
+    repair = openclaw('update', 'repair', '--json', timeout=1200, within=scope)
     if repair.returncode or '"abandonedRun"' in (openclaw('update', 'status', '--json', timeout=300).stdout or ''):
         raise RuntimeError(f'OpenClaw\'s last update run is still open, and its repair did not close it '
                            f'(exit {repair.returncode}): {tail(repair, 300)}. Try the update again.')
 
 
-def settle(have, want, bridge, with_copy, why):
+def settle(have, want, bridge, with_copy, why, scope=()):
     """After an update, however it ended: the new one healthy, else the old one back. Never neither."""
     now = version()
-    if now == want and healthy(bridge):
+    down = now == want and unit_state(GATEWAY) in ('inactive', 'failed')  # an update that ended midway left it stopped
+    if now == want and healthy(bridge, wait=30 if down else 300):
         journal()
         ended('updated')
-        leftovers()
+        leftovers(scope)
         return {'openclaw': want, 'updated': True}
     if now == want:  # the new package is in, the Gateway is not up on it: OpenClaw's own repair, then look again
-        why = tail(doctor()) or why
+        why = tail(doctor(scope)) or why
         if healthy(bridge):
             journal()
             ended('updated')
-            leftovers()
+            leftovers(scope)
             return {'openclaw': want, 'updated': True, 'repaired': True}
     if not have or not with_copy or (now == have and healthy(bridge, wait=60)):  # it changed nothing: nothing to undo
         journal()
@@ -744,18 +745,20 @@ def settle(have, want, bridge, with_copy, why):
     raise RuntimeError(f'OpenClaw did not update, so it is back on {have}: {why}')
 
 
-def doctor():
-    """`doctor --fix` with the Gateway stopped (migrations a new version needs to start), then the Gateway starts."""
+def doctor(scope=()):
+    """`doctor --fix` with the Gateway stopped (migrations a new version needs to start), then the Gateway starts. In the
+    update's memory scope too: outside it one, with the Gateway it starts, held 3.4 GB at once (a test, 2026-12-23)."""
     gateway('stop')
     try:
-        return openclaw('doctor', '--fix', '--non-interactive', timeout=1800)
+        return openclaw('doctor', '--fix', '--non-interactive', timeout=1800, within=scope)
     finally:
         gateway('start')
 
 
 def update(payload):
     have, want = payload.get('have'), payload['want']
-    leftovers()  # an earlier run left open refuses this one
+    scope = payload.get('scope') or ()
+    leftovers(scope)  # an earlier run left open refuses this one
     if have and not newer(want, have):
         return {'openclaw': have, 'updated': False}
     keep_chats = bool(payload.get('keep_chats'))
@@ -770,8 +773,8 @@ def update(payload):
     # Its own time grows with the data; past it, the Gateway's stop budget for its drain and ten minutes to wrap up.
     seconds = budget(data)
     result = openclaw('update', '--channel', 'stable', '--tag', want, '--yes', '--json', '--timeout', str(seconds),
-                      timeout=seconds + stop_budget() + 600, within=payload.get('scope') or ())
-    return settle(have, want, bool(payload.get('bridge')), with_copy, tail(result))
+                      timeout=seconds + stop_budget() + 600, within=scope)
+    return settle(have, want, bool(payload.get('bridge')), with_copy, tail(result), scope)
 
 
 def back(payload):
@@ -793,7 +796,8 @@ def settle_left(payload):
     if not doing or not doing.get('have'):
         return {'openclaw': version(), 'settled': False}
     if doing.get('action') == 'update' and doing.get('step') == 'update':
-        return settle(doing['have'], doing.get('want'), False, kept_version() == doing['have'], 'the update was cut off')
+        return settle(doing['have'], doing.get('want'), False, kept_version() == doing['have'], 'the update was cut off',
+                      payload.get('scope') or ())
     back_to(doing['have'], doing.get('step'))
     return {'openclaw': doing['have'], 'updated': True, 'back': True}
 
