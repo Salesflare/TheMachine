@@ -1,47 +1,47 @@
 ---
 title: Aktivität
 area: settings
-summary: Eine Liste aller Aktivitäten von The Machine für dich, neueste zuerst: Nachrichten, Dokumente, Fleet-Antworten, Erkenntnisse, Verbindungen und mehr.
+summary: Eine chronologische Liste aller Aktionen von The Machine für dich: Nachrichten, Dokumente, Fleet-Antworten, Erkenntnisse, Verbindungen und mehr.
 covers: settings:activity
-code: activity_log.py, dashboard/settings-activity.js
+code: machine/runs/activity_log.py, dashboard/settings-activity.js
 order: 2
 keywords: log, history, audit, what did it do, sent, refused, blocked
-translated: 5800e9964ab89419
+translated: 9047874a3edebf75
 ---
 ## Was angezeigt wird
 
-Öffne **Einstellungen** und dann **Aktivität**. Jeder Eintrag zeigt eine Aktivität von The Machine, nach Tagen sortiert und mit dem neuesten Eintrag zuerst:
+Öffne **Einstellungen** und dann **Aktivität**. Jede Zeile zeigt eine Aktion von The Machine, nach Tagen gruppiert und neueste zuerst:
 
-- was sie getan hat und wie es ausgegangen ist: gesendet, abgelehnt, fehlgeschlagen oder rückgängig gemacht; bei einer Nachricht, die [später gesendet wird](send-later.md), auch, wann sie geplant, geändert oder abgebrochen wurde
-- wann es passiert ist, welches Konto oder welche App sie verwendet hat und [was es erlaubt hat](activity.md#what-allowed-it)
+- was sie getan hat und wie es ausgegangen ist: gesendet, abgelehnt, fehlgeschlagen oder rückgängig gemacht; bei einer [später gesendeten Nachricht](send-later.md) auch, wann sie geplant, geändert oder abgebrochen wurde
+- wann es passiert ist, welches Konto oder welche App sie verwendet hat und [was es ermöglicht hat](activity.md#what-allowed-it)
 - einen Link zur zugehörigen Aufgabe, falls vorhanden
-- bei einer verbundenen KI wie ChatGPT oder Claude: ihren Namen mit dem Zusatz **(verbundene KI)**, damit du sie von The Machine selbst unterscheiden kannst
+- bei einer verbundenen KI wie ChatGPT oder Claude: ihren Namen mit **(verbundene KI)**, damit du sie von The Machine selbst unterscheiden kannst
 
-Aufgelistet werden Nachrichten und Antworten, Änderungen an Dokumenten und Kalendern, Aktionen im Web, von ihr gemergte Fixes, Programmieragenten, Fragen und Antworten zu Fleet, an das The Machine-Team gesendete Erkenntnisse, Skills, Graph-Importe, Fakten, die du deinen Chat vergessen lassen wolltest (mit **Rückgängig**), hinzugefügte oder entfernte Verbindungen sowie jeder Zugriff unseres Teams unter [Supportzugriff](get-support.md#support-access), auch abgelehnte Zugriffe.
+Aufgeführt sind Nachrichten und Antworten, Änderungen an Dokumenten und Kalendern, Schritte im Web, zusammengeführte Fixes, Coding-Agenten, Fragen und Antworten in Fleet, Erkenntnisse, die ans Team von The Machine gesendet wurden, Skills, Graph-Importe, Fakten, die du deinen Chat bitten kannst zu vergessen (mit **Rückgängig**), hinzugefügte oder entfernte Verbindungen sowie jeder Zugriff unseres Teams unter [Supportzugriff](get-support.md#support-access), auch abgelehnte Zugriffe.
 
-## Was es erlaubt hat
+## Was es ermöglicht hat
 
-Bei jeder Nachricht, Änderung an einem Dokument oder Kalender, Aktion im Web und jedem gemergten Fix steht, wodurch sie möglich wurde:
+Bei jeder Nachricht, Dokument- oder Kalenderänderung, jedem Schritt im Web und jedem zusammengeführten Fix steht, was die Aktion in dem Moment ermöglicht hat:
 
-- **In der Aufgabe freigegeben** oder **In Telegram freigegeben**: Du hast auf „Senden“, „Bestätigen“ oder „Zusammenführen“ getippt.
-- **Per Sprache freigegeben**: Du hast in Talk zugestimmt.
-- Bei einer [verbundenen KI](ai-connections.md#send-when-i-say-so) nennt die Aktivität die KI, die den Versand angefordert hat, und zitiert die von ihr gemeldeten Worte. Du kannst den Versand hier rückgängig machen, bis er beginnt. Die gemeldeten Worte sind nicht im Wissensexport enthalten.
-- **Mit Siri genehmigt**: Du hast der Bestätigung von Siri in der iPhone-App zugestimmt.
-- **„Ausführen“ getippt**: Du hast in der Aufgabe auf **Ausführen** getippt.
-- **Im Chat gebeten**: Du hast in einer Nachricht darum gebeten. Der Anfang deiner Nachricht wird zitiert. Das Zitat wird nur angezeigt, solange diese Worte noch in deiner Nachricht stehen.
-- **Nachfassen, von selbst gesendet**, **Kleiner Fix, von selbst gemergt**, **Neues privates Dokument, von selbst erstellt** oder **Vorbereitet, von selbst**: Eine deiner Einstellungen oder eine eigene Regel von The Machine hat es ausgelöst.
-- **Keine Freigabe erfasst**: Es wurde keine Freigabe dafür erfasst. Der Vorgang erscheint auch in unseren [Fehlerberichten](error-reports.md), damit wir herausfinden können, warum er nicht erfasst wurde.
+- **In der Aufgabe freigegeben** oder **In Telegram freigegeben**: Du hast auf **Senden**, **Bestätigen** oder **Zusammenführen** getippt
+- **Per Sprache freigegeben**: Du hast in Talk Ja gesagt
+- Bei einer [verbundenen KI](ai-connections.md#send-when-i-say-so) nennt Aktivität die KI, die den Versand angefordert hat, und zitiert die von ihr gemeldeten Worte. Du kannst den Versand hier rückgängig machen, bis er beginnt. Die gemeldeten Worte sind nicht im Wissensexport enthalten.
+- **Mit Siri genehmigt**: Du hast der eigenen Bestätigung von Siri in der iPhone-App zugestimmt
+- **„Ausführen“ getippt**: Du hast bei der Aufgabe auf **Ausführen** getippt
+- **Im Chat gebeten**: Du hast in Worten darum gebeten. Der Anfang deiner Nachricht steht in Anführungszeichen. Ein Zitat wird nur angezeigt, solange diese Worte noch in deiner Nachricht stehen.
+- **Nachfassen, von selbst gesendet**, **Kleiner Fix, von selbst gemergt**, **Neues privates Dokument, von selbst erstellt** oder **Vorbereitet, von selbst**: eine deiner Einstellungen oder eine eigene Regel von The Machine
+- **Keine Freigabe erfasst**: Für die Aktion wurde keine Freigabe erfasst. Sie erscheint auch in unseren [Fehlerberichten](error-reports.md), damit wir den Pfad finden können, auf dem sie durchgerutscht ist.
 
-Unter „Aktionen im Web“ wird auch die Ausführung einer Aufgabe aufgeführt, bei der auf einer Seite geklickt oder Text eingegeben wurde, einschließlich der Freigabe für diese Ausführung. Wird die Arbeit nach dem Zurückstellen fortgesetzt, bleibt die vorherige Freigabe dafür erhalten.
+Unter „Schritte im Web“ wird auch der Durchlauf einer Aufgabe aufgeführt, bei dem auf einer Seite geklickt oder Text eingegeben wurde, einschließlich dessen, was diesen Durchlauf ermöglicht hat. Arbeit, die nach dem Zurückstellen fortgesetzt wird, behält die vorherige Freigabe.
 
-Bei älteren Einträgen, die vor dieser Erfassung entstanden sind, stehen weiterhin die alten Bezeichnungen, zum Beispiel **Nach deinem OK**.
+Bei älteren Einträgen, für die das noch nicht erfasst wurde, stehen weiterhin die alten Angaben, zum Beispiel **Nach deinem OK**.
 
 ## Filtern
 
-Wähle oben in der Liste eine Kategorie aus, zum Beispiel **Nachrichten** oder **Fleet**. **Abgelehnt oder blockiert** zeigt nur Vorgänge, die nicht ausgeführt wurden, und den Grund dafür. Mit **Mehr anzeigen** lädst du ältere Einträge.
+Wähle oben in der Liste eine Kategorie aus, zum Beispiel **Nachrichten** oder **Fleet**. **Abgelehnt oder blockiert** zeigt nur Aktionen, die nicht ausgeführt wurden, und den Grund dafür. Mit **Mehr anzeigen** lädst du ältere Einträge.
 
 ## Weitere Orte
 
-Der Chat einer Aufgabe zeigt weiterhin den zugehörigen Verlauf. Über die Aktivität gelangst du dorthin. Unter **Aktivität** in Fleet siehst du dieselben Einträge für deine Fleet und Erkenntnisse. Bei einer Erkenntnis kannst du **Zurückziehen** auswählen. Unter **Sicherheit** in den Einstellungen öffnet **Jeden Zugriff unter „Aktivität“ ansehen** die Zugriffe unseres Teams.
+Der Chat einer Aufgabe zeigt weiterhin den zugehörigen Verlauf; über Aktivität gelangst du dorthin. In deiner Fleet zeigt **Aktivität** dieselben Einträge für deine Fleets und Erkenntnisse, mit **Zurückziehen** bei einer Erkenntnis. Öffne in den Einstellungen **Sicherheit** und dann **Jeden Zugriff unter „Aktivität“ ansehen**, um die Zugriffe unseres Teams aufzurufen.
 
-Die Aktivität zeigt nur, was passiert ist. Sie ändert nie, was The Machine tun darf.
+Aktivität zeigt nur, was passiert ist. Sie ändert nie, was The Machine tun darf.
