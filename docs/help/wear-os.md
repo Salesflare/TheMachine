@@ -74,11 +74,13 @@ On Wear OS 6 the watch app brings its own watch face. It shows up in your watch 
 
 The button only shows while the face isn't yours yet.
 
-The face shows the time and date, the little Machine in the middle with a badge for what needs you, and your battery along the bottom. The Machine is part of the face, not a complication you can swap; tap it to open the watch app. The Machine waves when you raise your wrist, gets busy while it prepares to-dos, and cheers when all is done, then rests after about 15 seconds to save battery.
+The face shows the time and date, the little Machine in the middle with a badge for what needs you, and your battery along the bottom. The Machine is part of the face, not a complication you can swap; tap it to open the watch app. It gets busy while it prepares to-dos and cheers when all is done, then rests to save battery.
+
+While something needs you, each look at your watch shows it doing something else for about three seconds: waving, looking around, stretching or reading. It has coffee in the morning, yawns late in the evening, and at the weekend it listens to music or waters a plant. With one or two to-dos left it sways. Now and then there's a surprise.
 
 The two rings on the sides are yours to choose: they start with weather (or steps when there is no weather) and heart rate. Touch and hold the face and press **Customize** to change them. Tap a ring to open its app; the heart rate ring opens your watch's heart rate app.
 
-On an always-on screen the face turns gray and dim: no glow, no color and no movement. The little Machine stays in the mood it's in: calm with its count, thinking, cheering or asleep. The time, battery, rings and your to-do count keep updating.
+On an always-on screen the face turns gray and dim: no glow, no color and no movement. The little Machine stays in the mood it's in: holding still in one of its poses with its count, thinking, cheering or asleep. The time, battery, rings and your to-do count keep updating.
 
 ## Record meeting notes
 
