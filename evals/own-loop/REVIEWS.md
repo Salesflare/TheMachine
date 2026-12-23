@@ -150,3 +150,17 @@ OpenClaw, 4 by ours); it finds nothing now.
 left unread 4 to 0. The friendly ones fell from 13 to 6, which was not asked for. Of the 13 that remain, 7 are about something the owner had promised and only
 1 or 2 say that nothing is left to do: other cases than the round before, so the first count was mostly chance per mailbox. Nothing left unread is also what the
 fix for lost answers should give, with a real model for the first time.
+
+## The cheaper second look (2026-12-23), checked on the same 32 mailboxes
+
+In the blind round a review by our engine that was asked back spent 65 thousand tokens more, 98% of them read again from the provider's cache: 1 save or
+more, each in an answer of its own, then the finish. In 54 of the 96 reviews' finishes the app refused one that named earlier messages from outside the batch, and
+the review sent the same finish without them: 1.30 million input tokens in all.
+
+- **What changes, for both engines:** the app leaves such messages out itself, and the question asks for everything to be saved in one answer.
+- **Not done:** asking in a fresh, short conversation. It would take fewer tokens, but new ones, at ten times the price of those from the cache: about as much money
+  (calculated), and it wouldn't know what the review had looked up. Nor finishing in the same answer as the saves: 3 of 91 saves were refused for naming no message, and the finish
+  after such a save would count its message as done.
+- **Run:** our engine only, three reviews of each mailbox, against our 96 of the blind round.
+- **Kept when:** the tokens after the question are at most 32 thousand per review over all 96 (they were 45), nothing is left unread, missed is at most 30 (it was 26),
+  wrong at most 54 (it was 49) and needless at most 31 (it was 27).
