@@ -1,7 +1,7 @@
 // Talk live's session (todos-chat-talk.js has the rest: its button, its view and its bar), which loads when first
 // needed (dashboard_parts.LAZY): starting a conversation loads it first. Everything here runs only while one is open.
-async function talkStart(main,first=null,wear=null){const s=main?null:wear&&first?state.suggestions?.find(x=>x.id===first)||{id:first}:chatOpen();if(talk||!main&&!s||main&&!wear&&!talkOk())return;talkToastClear();micCancel();
- const v=talk={main:!!main,sid:s?.id||null,wear,state:'start',muted:false,secs:0,limit:600,warn:540,per_use:false,said:new Set(),posting:Promise.resolve(),queue:[],relay:null,heard:{},responding:false,tell:[],pending:new Set(),dropped:new Set(),respFor:{},after:{},known:new Set(talkNeeds().map(x=>x.id)),prep:new Set(),sent:null,last:null,told:new Set(),lastUser:''};talkPaint();talkSide();talkViewPaint();
+async function talkStart(main,first=null,wear=null,here=false){const s=main?null:wear&&first?state.suggestions?.find(x=>x.id===first)||{id:first}:chatOpen();if(talk||!main&&!s||main&&!wear&&!talkOk())return;talkToastClear();micCancel();
+ const v=talk={here,main:!!main,sid:s?.id||null,wear,state:'start',muted:false,secs:0,limit:600,warn:540,per_use:false,said:new Set(),posting:Promise.resolve(),queue:[],relay:null,heard:{},responding:false,tell:[],pending:new Set(),dropped:new Set(),respFor:{},after:{},known:new Set(talkNeeds().map(x=>x.id)),prep:new Set(),sent:null,last:null,told:new Set(),lastUser:''};talkPaint();talkSide();talkViewPaint();
  try{v.stream=wear?await wear.mic():(await lazyPart('voice'),await micStream(()=>talk!==v))}
  catch(e){if(talk!==v)return;const d=self.micTrouble?await micTrouble(e):{msg:e.message};if(talk!==v)return;if(!d){talkEnd();return}v.settings=!!d.settings;talkFail(v,d.msg);return}
  if(talk!==v){v.stream.getTracks().forEach(x=>x.stop());return}
@@ -9,7 +9,7 @@ async function talkStart(main,first=null,wear=null){const s=main?null:wear&&firs
 // The session and its connection: GPT-Live when the Machine has it (v.gpt, todos-chat-talk-gpt.js), else, or with old
 // after it couldn't start, the Gateway's Realtime session.
 async function talkConnect(v,old){const {main,wear,first}=v;
- try{const r=await micPost('talk_start',{...(main?{main:true}:{suggestion_id:v.sid}),...wear?.args,...(old?{old:true}:{}),languages:(wear?.langs||navigator.languages||[]).slice(0,8)});if(talk!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
+ try{const r=await micPost('talk_start',{...(main?{main:true}:{suggestion_id:v.sid}),...wear?.args,...(old?{old:true}:{}),...(v.here?{replace:true}:{}),...(wear?{}:{client:talkClient()}),languages:(wear?.langs||navigator.languages||[]).slice(0,8)});if(talk!==v){micPost('talk_end',{id:r.id}).catch(()=>{});return}
   Object.assign(v,{id:r.id,gpt:!!r.gpt,limit:r.limit||600,warn:r.warn||540,per_use:!!r.per_use,tools:r.tools||[],instructions:r.instructions||'',note:r.ask_note||'',notes:r.notes||{},voice:r.voice||'',speed:r.speed||0,turn:r.turn||null,noise:r.noise||null,transcription:r.transcription||null,transcriptionNext:r.transcription_next||null,languages:r.languages||['en']});talkPaint();
   if(v.main&&(first||!wear&&chatOpen()))talkFocus(v,first||chatOpen().id);  // started from a to-do's chat: that one first
   const pc=v.pc=new RTCPeerConnection();v.audio=document.createElement('audio');v.audio.autoplay=true;v.audio.hidden=true;document.body.append(v.audio);
@@ -20,10 +20,16 @@ async function talkConnect(v,old){const {main,wear,first}=v;
   const dc=v.dc=pc.createDataChannel('oai-events');dc.onopen=()=>v.gpt||talkReady(v);dc.onmessage=e=>talkEvent(v,e.data);
   const offer=await pc.createOffer();await pc.setLocalDescription(offer);if(v.gpt)await gptGathered(pc);if(talk!==v)return;
   const a=await micPost('talk_offer',{id:v.id,sdp:v.gpt&&pc.localDescription?.sdp||offer.sdp});if(talk!==v)return;if(a.fallback){gptBack(v);return}if(v.gpt)v.late=setTimeout(()=>gptBack(v),8000);await pc.setRemoteDescription({type:'answer',sdp:a.sdp})}
- catch(err){if(talk===v&&v.gpt&&!err.offline){gptBack(v);return}if(err.offline)netSet(true,err.restarting);talkFail(v,err.offline&&!err.slow?t('Offline. Start it again when you’re back online.'):err.message||t('Talk live couldn’t start. Try again.'))}}
+ catch(err){if(talk===v&&v.gpt&&!err.offline){gptBack(v);return}v.other=err.field==='replace';if(err.offline)netSet(true,err.restarting);talkFail(v,err.offline&&!err.slow?t('Offline. Start it again when you’re back online.'):v.other?t('Talk is open somewhere else.'):err.message||t('Talk live couldn’t start. Try again.'))}}
+// A page that goes away (a reload, a closed tab, the update) ends its conversation. When that fails, the Machine still
+// lets this browser start again (client), and any other one after a minute without talkAlive.
+addEventListener('pagehide',()=>talkEnd());
+document.addEventListener('click',e=>{const v=talk;if(v?.other&&e.target.closest('[data-talk-here]')){talkEnd();talkStart(v.main,v.first,null,true)}});
+function talkAlive(v){if(v.wear||Date.now()-(v.aliveAt||0)<1e4)return;v.aliveAt=Date.now();
+ micPost('talk_alive',{id:v.id}).then(r=>{if(r.moved&&talk===v){talkEnd();toast(t('Talk went on somewhere else.'))}}).catch(()=>{})}
 // The voice's own setup: this page's instructions and tools (never the Gateway's agent), and what the owner says written down
 function talkReady(v){if(talk!==v)return;v.state='live';v.t0=Date.now();if(!v.wear){talkWake(v);talkMedia(v)}
- if(v.gpt){v.bye=()=>gptBye(v);v.tick=setInterval(()=>{gptTick(v);talkTick(v)},250);gptEar(v);v.ear=setInterval(()=>gptHear(v),60);talkPaint();return}
+ if(v.gpt){v.bye=()=>gptBye(v);v.tick=setInterval(()=>{gptTick(v);talkTick(v)},250);v.ear=setInterval(()=>gptHear(v),60);talkPaint();return}
  const s=m=>v.dc.send(JSON.stringify({type:'session.update',session:{type:'realtime',...m}}));
  s({instructions:v.instructions,tools:v.tools,tool_choice:'auto',audio:{input:{transcription:v.transcription||{model:'gpt-4o-mini-transcribe'},...(v.noise?{noise_reduction:v.noise}:{}),...(v.turn?{turn_detection:v.turn}:{})},output:{...(v.voice?{voice:v.voice}:{}),...(v.speed?{speed:v.speed}:{})}}});
  s({include:['item.input_audio_transcription.logprobs']});
@@ -37,7 +43,7 @@ function talkTick(v){if(talk!==v)return;if(!v.main&&!v.wear&&chatOpen()?.id!==v.
 // What has to happen at a moment, from the clock (wall time since it went live), not from counting ticks: timers
 // slow down in the background, so this also runs on the voice's events and when the page shows again (talkTick is
 // the backstop). end_talk ends once its goodbye has been heard; the limit ends it; a waiting note goes when it can.
-function talkDue(v,flush=true){if(talk!==v||v.state!=='live')return false;v.secs=(Date.now()-v.t0)/1000;
+function talkDue(v,flush=true){if(talk!==v||v.state!=='live')return false;talkAlive(v);v.secs=(Date.now()-v.t0)/1000;
  if(v.ending&&(Date.now()-v.ending>10000||!v.playing&&!v.responding&&(v.byeHeard||Date.now()-v.ending>1500))){talkEnd();return true}
  if(v.secs>=v.limit){talkEnd();talkLimitToast=v.main?t('Talk ends after 30 minutes. Start it again to go on.'):t('Talk live ends after 10 minutes. Start it again to go on.');toast(talkLimitToast);return true}
  if(flush)talkTellNext(v);return false}
@@ -70,7 +76,7 @@ document.addEventListener('visibilitychange',()=>{const v=talk;if(!v)return;
  if(!talkDue(v)){talkWake(v);talkPaint()}});
 // Talk works on the to-do on screen: the one the voice opens, or the one the owner opens. A send question about another is dropped.
 function talkFocus(v,id){if(talk!==v||v.sid===id)return v.focusing;v.sid=id;v.asked=null;v.askedAt=0;v.queue=[];v.relay=null;talkEager(v,false);
- if(v.main){talkLog.push({about:id,title:String(state.suggestions?.find(x=>x.id===id)?.title||'').slice(0,200)});talkViewPaint()}
+ if(v.main)talkViewPaint();
  v.wear?.sync?.(v);
  return v.focusing=micPost('talk_focus',{id:v.id,suggestion_id:id}).catch(()=>{})}
 // Every open to-do, in the order the dashboard shows them, each with its state in plain words (talk_live.STATES; one that
@@ -86,7 +92,7 @@ async function talkOpen(v,id){if(!/^[a-f0-9]{16}$/.test(id))return {error:'No to
  if(!known)try{await micPost('talk_focus',{id:v.id,suggestion_id:id})}catch{return {error:'No to-do with that id. Use list_todos or find_todos.'}}
  if(chatOpen()&&chatOpen().id!==id)talkGoView();await talkFocus(v,id);
  try{const out=(await micPost('talk_tool',{id:v.id,name:'todo_details',args:{}})).output;
-  const mark=talkLog.findLast(x=>x.about===id);if(mark&&!mark.title&&out?.title){mark.title=String(out.title).slice(0,200);const l=$('#talk-view .talk-log');if(l)l.dataset.k='';talkViewPaint()}  // one the page hasn't loaded
+  if(!known&&out?.title){v.title={id,title:String(out.title).slice(0,200)};talkViewPaint()}  // one the page hasn't loaded
   return out}catch(err){return {error:err.message}}}
 // A new to-do, by voice: the same as New to-do (card_new, Work or Personal as the list shows), never sent anywhere.
 // The voice stays on the to-do in focus; the transcript gets a mark, and it isn't announced as new.
@@ -107,10 +113,10 @@ function talkDid(v,id,act,s){if(act==='reopen'||act==='unsnooze')v.told.delete('
 function talkDrop(v,id){if(v.relay?.sid===id)v.relay=null;if(v.sid===id)v.queue=[];v.told.add('quiet:'+id)}
 // A snooze by voice, for any time the owner says: minutes from now, or a local time the Machine reads in the owner's
 // time zone (a time without an offset is theirs, never UTC), or a preset. The time said back is local there too.
-function talkSnoozeWhen(args){const m=Math.round(Number(args.snooze_minutes)),until=String(args.snooze_until||'').trim();
- if(m>0)return {snoozed_until:new Date(Date.now()+Math.min(m,525600)*60000).toISOString()};
+function talkSnoozeWhen(args){const m=Math.round(Number(args.snooze_minutes)),until=String(args.snooze_until||'').trim(),named=['2h','tomorrow','3d','1w'].includes(args.snooze);
  if(until)return {snoozed_until:until};
- return {snooze_option:['2h','tomorrow','3d','1w'].includes(args.snooze)?args.snooze:'tomorrow'}}
+ if(m>(named?1:0))return {snoozed_until:new Date(Date.now()+Math.min(m,525600)*60000).toISOString()};  // a model that fills in every field puts 1 next to "tomorrow"
+ return {snooze_option:named?args.snooze:'tomorrow'}}
 const talkZone=()=>state?.hours?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone;
 function talkLocal(v){const tz=talkZone(),d=new Date(v);try{return d.toLocaleString('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}catch{return d.toLocaleString('en-US')}}
 async function talkDo(v,args){const id=String(args.id||v.sid||''),act=String(args.action||''),s=state.suggestions?.find(x=>x.id===id);
@@ -147,7 +153,11 @@ async function talkDoIt(v,args={}){const id=String(args.id||v.sid||''),s=state.s
  if(closed(s))return {error:'It is closed. Reopen it first (todo_action reopen).'};
  if(talkRunning(s))return {ok:true,running:true,note:'It is already running. Let it run: say so in a few words, and that they can follow it on the to-do.'};
  if(s.status==='snoozed')return {error:'It is snoozed. Bring it back first (todo_action unsnooze).'};
- if(s.status==='prepared'&&!talkAnswered(s)&&s.preparation_status!=='blocked')return {error:'It has a draft ready. Sending goes through ask_to_send; changes through ask_chat.'};
+ // Prepared, and its next step is more work to start: that step's own button (nothing goes to anyone with it)
+ const more=s.status==='prepared'&&(s.next_actions||[]).find(a=>a.kind==='prepare'&&a.revision&&!sendBusy(a.state)&&a.state?.status!=='done');
+ if(more&&!talkDraftHtml(s))try{await micPost('confirm_action',{suggestion_id:id,revision:more.revision,approval_id:crypto.randomUUID()});refresh().catch(()=>{});talkDid(v,id,'do_it',s);
+   return {ok:true,started:true,what:more.label,note:'The Machine started on it. Say what it does (what) in a few words, and that they can follow it on the to-do.'}}catch(err){return {error:err.message}}
+ if(s.status==='prepared'&&!talkAnswered(s)&&s.preparation_status!=='blocked')return {error:'It has something ready. A yes does that through ask_to_send; changes go through ask_chat.'};
  if(s.status!=='pending'&&!talkAnswered(s)&&s.preparation_status!=='blocked')return {error:'There is nothing to start on it.'};
  try{await talkGo(id,s.preparation_status==='blocked'&&s.status!=='pending'?'retry':'accept');s.preparation_status='queued';refresh().catch(()=>{});talkDid(v,id,'do_it',s);  // started: a second "do it" before the refresh lets it run
   return {ok:true,started:true,note:'The Machine started on it, browser work included. Say so in a few words, and that they can follow it on the to-do.'}}
@@ -287,10 +297,11 @@ function talkForeign(text,languages){const mine=new Set((languages||['en']).map(
 const talkNoDash=text=>String(text||'').replace(/\s*\u2014\s*|\s+\u2013\s+/g,', ').replace(/,\s*([.,!?])/g,'$1').replace(/^,\s*/,'');
 function talkLine(v,role,text,item,span){text=talkNoDash(String(text||'').trim());  // spoken style: no dashes, either side
  const key=role+':'+(item||text);if(!text||v.said.has(key))return;v.said.add(key);
- v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
+ v.posting=Promise.all([v.posting,micPost('talk_line',{id:v.id,role,text,...(span?{from:span.from,to:span.to,turn:span.turn.from}:{})}).catch(()=>{})]);  // kept before the Machine judges an answer
  (v.recent||=[]).push((role==='user'?'Owner: ':'Talk: ')+text.slice(0,300));v.recent=v.recent.slice(-8);
- if(v.main){talkLog.push({role,text});talkViewPaint()}
- if(chat&&chatOpen()?.id===v.sid){chat={...chat,items:[...(chat.items||[]),{kind:role==='user'?'you':'reply',text,via:'live',at:Date.now()}]};paintChat();chatToEnd()}}
+ if(v.main&&!span){talkLog.push({role,text});talkViewPaint()}
+ if(chat&&chatOpen()?.id===v.sid){const items=chat.items||[],kind=role==='user'?'you':'reply',turn=span?.turn,same=turn&&items.find(i=>i.turn===turn);
+  chat={...chat,items:same?items.map(i=>i===same?{...i,text:turn.text}:i):[...items,{kind,text:turn?.text||text,via:'live',at:Date.now(),turn}]};paintChat();chatToEnd()}}
 // Before anything that changes something: the owner's latest words must be words. A noise dropped after their last line,
 // or one odd word ("azk" taken as "ask"), gets "Sorry, say that again?" and nothing is done.
 const TALK_CHANGES=['end_talk','create_todo','todo_action','do_it','undo_last_action','report_bug','ask_machine'];
@@ -304,7 +315,7 @@ async function talkTool(v,e){let args={},output;try{args=JSON.parse(e.arguments|
  else if(e.name==='create_todo')output=await talkCreate(v,args);
  else if(e.name==='machine_status'&&v.main)output=talkStatus();
  else if(e.name==='todo_action')output=await talkDo(v,v.main?args:{...args,id:v.sid});  // a to-do's own Talk: that to-do only
- else if(e.name==='do_it'&&v.main)output=await talkDoIt(v,args);
+ else if(e.name==='do_it')output=await talkDoIt(v,v.main?args:{});
  else if(e.name==='undo_last_action')output=await talkUndoLast(v);
  else if(e.name==='undo_send')output=await talkUndoSend(v);
  else if(e.name==='report_bug')output=await talkBug(v,args);
@@ -317,6 +328,7 @@ async function talkTool(v,e){let args={},output;try{args=JSON.parse(e.arguments|
  else if(e.name==='send_answer')output=await(v.gpt?gptAnswer:talkAnswer)(v);
  else try{output=talkAsked(v,(await micPost('talk_tool',{id:v.id,name:e.name,args})).output)}catch(err){output={error:err.message}}
  if(output?.card){const card=output.card;delete output.card;if(talk===v&&v.main){talkLog.push({record:card});talkViewPaint()}}  // open_record: shown in the transcript
+ if(output?.steps||output?.screen||output?.on_screen)output.on_screen=!document.hidden&&(v.main?talkViewOn():chatOpen()?.id===v.sid);  // said only when it is true
  if(talk!==v||v.dc?.readyState!=='open')return;
  if(v.gpt){gptOut(v,e,output);return}
  v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify(output)}}));
@@ -330,10 +342,11 @@ const talkAsking=v=>!!v.asked&&Date.now()-(v.askedAt||0)<180000;  // the Machine
 // The voice reads the whole draft out, so the screen isn't needed (a phone in a pocket, another page). When this
 // to-do's draft shows (Talk's card, its chat), that one is asked about; else the Machine picks it (its only one, or the
 // number the voice gives). The Machine pins the revision; a changed draft is asked about again.
-async function talkAskSend(v,args={}){const b=args.ids||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
- try{return talkAsked(v,await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...(args.read?{read:true}:{})}))}
+async function talkAskSend(v,args={}){if(v.gpt&&v.reading)return {note:'It is being read out and asked right now. End your turn with an empty message: no words at all.'};  // called twice for one request
+ v.askArgs=args;const b=args.ids||args.all||args.draft||args.sent||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
+ try{return talkAsked(v,await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...Object.fromEntries(['read','all','sent','other'].filter(k=>args[k]===true).map(k=>[k,true])),...(Array.isArray(args.to)?{to:args.to.map(String)}:{})}))}
  catch(err){return {error:err.message}}}
-const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.askClock=null;v.askedAt=Date.now();talkEager(v,true)}return r};
+const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.does=!!r.does;v.askClock=null;v.askedAt=Date.now();talkEager(v,true)}return r};
 // While a yes or no is expected, the turn ends sooner after a short answer (semantic_vad's high eagerness): a lone "yes"
 // isn't left waiting for more, so the owner doesn't say it twice. Otherwise Talk waits patiently (low).
 function talkEager(v,on){if(!v.turn||v.dc?.readyState!=='open'||!!v.eager===on)return;v.eager=on;

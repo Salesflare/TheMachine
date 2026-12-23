@@ -1,5 +1,6 @@
 """The engine's browser tool (machine/engine/tools/browser*.py) on pages that do what real sites do, in a headless Chromium of
 its own behind the tests' fence."""
+import base64
 import contextlib
 import json
 import os
@@ -20,7 +21,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_pages  # noqa: E402
 import machine.browser as app_browser  # noqa: E402
 from machine.engine import tools  # noqa: E402
-from machine.engine.tools import browser, browser_start  # noqa: E402
+from machine.engine.tools import browser, browser_chrome, browser_start  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -319,7 +320,27 @@ class Pages(unittest.TestCase):
 
     def test_a_picture(self):
         self.open('/plain')
-        self.assertTrue(self.do('screenshot').image.startswith(b'\xff\xd8'))
+        self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
+
+    def test_a_picture_that_does_not_come_is_asked_for_until_it_does(self):
+        """Chrome waits with it for the page to be drawn, which a tab behind another isn't always."""
+        self.open('/plain')
+        send, held = self.b.chrome.send, []
+
+        def undrawn(method, *rest):  # the first three hang for good
+            if method == 'Page.captureScreenshot' and len(held) < 3:
+                return held.append(draw.call_count)
+            send(method, *rest)
+        with mock.patch.object(browser_chrome, 'AGAIN', 0.2), mock.patch.object(self.b.chrome, 'send', undrawn), \
+                mock.patch.object(self.b.chrome, 'draw', wraps=self.b.chrome.draw) as draw:
+            self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
+            self.assertEqual(held, [0, 1, 2])  # drawn again before each new one
+            self.assertFalse(self.b.chrome.asked)
+            held.clear()
+            draw.reset_mock()
+            self.ended = True
+            self.assertIsNone(self.do('screenshot').image)
+            self.assertFalse(draw.called)  # Stop ends it
 
     def test_only_tabs_of_this_task(self):
         other = browser_start.browser_cdp.open_tab(self.place.base, self.origin + '/next')

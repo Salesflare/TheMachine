@@ -372,6 +372,19 @@ class Update(unittest.TestCase):
         with patch.object(up, 'active_sessions', return_value=None):
             self.assertEqual(self.go('update', fake)['updated'], True)
 
+    def test_with_keep_chats_what_still_runs_refuses_the_update_and_is_never_ended(self):
+        for sessions in ([['agent:main:main']], [[], [], ['agent:main:main']], [[], [], [], ['agent:main:main']]):  # still going; since the app stopped; since the copy
+            self.setUp()
+            fake = Fake(self, sessions=sessions)
+            self.assertIsInstance(self.go('update', fake, drain=0, keep_chats=True), up.Refused, sessions)
+            self.assertFalse([r for r in fake.ran if 'sessions.abort' in r or '--tag' in r or r[:3] == ('systemctl', '--user', 'stop') and up.GATEWAY in r])
+            self.assertFalse(up.DOING.exists())
+        self.setUp()
+        with patch.object(up, 'active_sessions', return_value=None):  # it can't say
+            self.assertIsInstance(self.go('update', Fake(self), drain=0, keep_chats=True), up.Refused)
+        self.setUp()
+        self.assertEqual(self.go('update', Fake(self), keep_chats=True)['updated'], True)
+
     def test_its_time_grows_with_the_data_and_leaves_room_for_the_gateways_drain(self):
         for data, seconds in ((10 ** 6, 2700), (13.5e9, 6750), (40e9, up.BUDGET_MAX)):
             with self.subTest(data=data):

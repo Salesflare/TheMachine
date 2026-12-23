@@ -20,6 +20,7 @@ import meeting_rehearsal
 import memory_use
 from machine.actions import TALK_ACTIONS
 from machine.app.recall import recall
+from machine.app.talk_steps import TalkSteps
 from machine.cards import source_kind_shown, todo_state
 from machine.chat import chat_name, chat_person
 from machine.config import LOG, ROOT
@@ -105,12 +106,7 @@ def talk_audio_summary(raw):
     return out
 
 
-def quiet_counts(raw):
-    """A GPT-Live conversation's quieting for one log line: these numbers only, whatever else the page sends."""
-    return ' '.join(f'{k}={raw[k]}' for k in ('dips', 'dip_ms', 'stopped', 'silences', 'silent_ms') if type(raw.get(k)) is int and 0 <= raw[k] < 1e8)
-
-
-class TalkApp:
+class TalkApp(TalkSteps):
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {**dict.fromkeys(TALK_ACTIONS, 'talk_actions_action')}
 
@@ -184,14 +180,14 @@ class TalkApp:
                 body = self.meeting_practice_body(sid)
                 if not body:
                     raise OwnerError('This meeting can’t be practiced now.')
-                started = self.talk.start(sid, env, voice, spoken, practice=True)
+                started = self.talk.start(sid, env, voice, spoken, practice=True, client=args.get('client'))
                 return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'noise': talk_live.NOISE,
                         'transcription': talk_live.transcription(spoken), 'limit': talk_live.LIMIT_SECONDS, 'tools': [],
                         'instructions': meeting_rehearsal.live_instructions(body, args.get('goal'), language, spoken)}
             surface = str(args.get('surface') or '')
             if args.get('old') is not True and surface != 'wear' and gpt_live.ready(self.config):
-                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True)
-            started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True)
+                return self.talk_start_live(None if main else sid, card, env, language, spoken, now, zone, args.get('replace') is True, args.get('client'))
+            started = self.talk.start(None if main else sid, env, voice, spoken, surface=surface, replace=args.get('replace') is True, client=args.get('client'))
             LOG.info('talk live start via=%s main=%s', started.get('via'), main)
             view = self.talk_view()
             return {**started, 'voice': voice, 'speed': talk_live.SPEED, 'turn': talk_live.TURN, 'per_use': started.get('via') == 'key',
@@ -201,7 +197,7 @@ class TalkApp:
                     'tools': talk_live.MAIN_TOOLS if main else talk_live.TOOLS, 'ask_note': talk_live.ASK_NOTE,
                     'notes': {'queued': talk_live.QUEUED_NOTE, 'done': talk_live.DONE_NOTE, 'stopped': talk_live.STOPPED_NOTE, 'new': talk_live.NEW_NOTE,
                               'ready': talk_live.READY_NOTE, 'again': talk_live.AGAIN_NOTE,
-                              'unheard': talk_live.UNHEARD_NOTE, 'sent': talk_live.SENT_NOTE, 'not_sent': talk_live.NOT_SENT_NOTE},
+                              'unheard': talk_live.UNHEARD_NOTE, 'sent': talk_live.SENT_NOTE, 'did': talk_live.SENT_NOTE.replace('sent', 'done'), 'not_sent': talk_live.NOT_SENT_NOTE},
                     'instructions': talk_live.main_instructions(language, now, spoken, zone) if main else talk_live.instructions(card['title'], language, now, spoken, zone),
                     'time_zone': zone,
                     'main': main, 'ready': view.get('ready')}
@@ -213,18 +209,17 @@ class TalkApp:
             return self.talk.focus(args.get('id'), sid)
         if name == 'talk_offer':
             return self.talk.offer(args.get('id'), args.get('sdp'), env)
+        if name == 'talk_alive':
+            return self.talk.alive(args.get('id'))
         if name == 'talk_end':
             if isinstance(args.get('audio'), dict):
                 # The watch Talk's audio summary from the phone (sample rates, packet timing, buffer fill, underruns):
                 # numbers under short names only, one line, so a crackle report can be read from the log
                 LOG.info('talk wear audio %s', json.dumps(talk_audio_summary(args['audio']), separators=(',', ':'), sort_keys=True))
-            if isinstance(args.get('quiet'), dict):
-                # GPT-Live: how often the page turned the voice down and silenced it, and for how long (gptHear)
-                LOG.info('talk live quiet %s', quiet_counts(args['quiet']))
             return self.talk.end(args.get('id'), env)
         if name == 'talk_line':
             with self.store.connect() as db:
-                return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'))
+                return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'))
         if name == 'talk_ask_send':
             return self.talk_said(args.get('id'), self.talk_ask_send(args))
         if name == 'talk_send':
@@ -249,14 +244,14 @@ class TalkApp:
                 out['items'] = talk_live.pick_view(self.talk_cleanup(talk_live.subject(found)), picks)
         return {'output': out}
 
-    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace):
+    def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client):
         """A conversation on GPT-Live (gpt_live.py): what the page needs of it. The voice's instructions and tools stay here,
         in the session this service makes when the page's offer comes (talk_offer)."""
         main = sid is None
         with self.store.connect() as db:
             voice = voice_input.live_voice(db, language)
         session = gpt_live.session(self.config, language, voice, None if main else card['title'], now, zone, spoken, talk_live.MAIN_TOOLS if main else talk_live.TOOLS)
-        started = self.talk.start(sid, env, voice, spoken, replace=replace, held=gpt_live.Direct(self.config, session))
+        started = self.talk.start(sid, env, voice, spoken, replace=replace, client=client, held=gpt_live.Direct(self.config, session))
         LOG.info('talk live start via=live main=%s', main)
         return {**started, 'gpt': True, 'voice': voice, 'per_use': gpt_live.per_use(self.config), 'languages': spoken, 'ask_note': gpt_live.ASK_NOTE, 'notes': gpt_live.NOTES,
                 'limit': talk_live.MAIN_LIMIT_SECONDS if main else talk_live.LIMIT_SECONDS, 'warn': talk_live.MAIN_WARN_SECONDS if main else talk_live.WARN_SECONDS,
@@ -264,7 +259,7 @@ class TalkApp:
 
     def talk_said(self, talk_id, out):
         """A tool's answer with a draft or a question to say aloud, in the way this conversation's voice takes it."""
-        return gpt_live.handed(out, locale_prefs.language() or 'en') if 'spans' in self.talk.get(talk_id) else out
+        return gpt_live.handed(out) if 'spans' in self.talk.get(talk_id) else out
 
     def talk_cleanup(self, sid):
         """A cleanup to-do's items as the to-do shows them (mail_cleanup.view), or None (closed, or another kind)."""
@@ -307,32 +302,15 @@ class TalkApp:
                 return {'status': 'saved', 'say': talk_live.SAY['picks_yes']}
         return {'status': status, 'say': talk_live.SAY.get('picks_' + status) or talk_live.SAY[status]}
 
-    def talk_draft(self, suggestion_id, revision):
-        """The draft Talk live may ask to send: this to-do's current one, ready, going to people the draft names."""
-        with self.store.connect() as db:
-            row = db.execute('SELECT status,next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-        action = next_actions.selected(row['next_action'], revision) if row and row['status'] == 'prepared' and revision else None
-        if not action or action.get('kind') not in talk_live.SEND_KINDS or action.get('to_options'):
-            return None
-        return action
-
-    def talk_drafts(self, suggestion_id):
-        """This to-do's drafts Talk live may ask to send, in the order the chat shows them."""
-        with self.store.connect() as db:
-            row = db.execute('SELECT status,next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-        if not row or row['status'] != 'prepared':
-            return []
-        return [a for a in next_actions.visible_actions(row['next_action'])
-                if a.get('kind') in talk_live.SEND_KINDS and not a.get('to_options') and a.get('revision')]
-
     def draft_seen(self, args):
         """The dashboard showed this draft in full (its to-do, its chat or Talk's card), long enough to read: kept for
         this exact text, so a send by voice needn't read it out again. What the page showed must be the draft as it is."""
         sid, revision = str(args.get('suggestion_id') or ''), str(args.get('revision') or '')
         action = self.talk_draft(sid, revision) if re.fullmatch(r'[a-f0-9]{16}', sid) and revision else None
-        shown = {'to': [str(x) for x in args.get('to') or []] if isinstance(args.get('to'), list) else [],
-                 'subject': str(args.get('subject') or ''), 'body': str(args.get('body') or '')}
-        if not action or shown != {'to': [str(x) for x in action.get('to') or []], 'subject': str(action.get('subject') or ''),
+        rows = lambda source, key: [str(x) for x in source.get(key) or []] if isinstance(source.get(key) or [], list) else []  # noqa: E731
+        shown = {**{k: rows(args, k) for k in ('to', 'cc', 'bcc', 'files')}, 'subject': str(args.get('subject') or ''), 'body': str(args.get('body') or '')}
+        if not action or shown != {**{k: rows(action, k) for k in ('to', 'cc', 'bcc')},
+                                   'files': [str(f.get('name') or '') for f in action.get('attachments') or () if isinstance(f, dict)], 'subject': str(action.get('subject') or ''),
                                    'body': str(action.get('body') or action.get('message') or '')}:
             return {'ok': False}
         self.record_draft_seen(sid, action)
@@ -394,12 +372,12 @@ class TalkApp:
         is heard and what is shown can differ. Else ''."""
         return 'is written in a way that can’t be read aloud' if readback.BIDI.search(json.dumps(action, ensure_ascii=False)) else ''
 
-    def talk_too_long(self, action):
+    def talk_too_long(self, action, spoken=None):
         """Why a draft can't be read aloud in full (then the owner reviews it on the screen), else ''."""
-        spoken = self.talk_spoken(action, self.talk_who(action)[0])
+        spoken = spoken or self.talk_spoken(action, self.talk_who(action)[0])
         if (turned := self.talk_turned(action)):
             return turned
-        if len(spoken['text']) > talk_live.READ_CHARS:
+        if len(spoken.get('text') or '') > talk_live.READ_CHARS:
             return 'is too long to read aloud'
         if sum(len(spoken.get(k) or ()) for k in ('to', 'cc', 'bcc')) > talk_live.READ_PEOPLE:
             return 'goes to too many people to read aloud'
@@ -413,32 +391,99 @@ class TalkApp:
         if isinstance(args.get('ids'), list):
             return self.talk_ask_send_all(args)
         found = self.talk.get(args.get('id'))
-        sid, revision = talk_live.subject(found), str(args.get('revision') or '')
-        drafts = self.talk_drafts(sid) if sid else []
-        if not revision and len(drafts) > 1 and not args.get('draft'):
-            return {'error': 'This to-do has more than one draft. Ask which one, then call ask_to_send with its number.',
-                    'drafts': [{'draft': n + 1, 'label': clamp(next_actions.label(a), 80)} for n, a in enumerate(drafts[:5])]}
-        if not revision and drafts:
-            try:
-                revision = drafts[max(0, int(args.get('draft') or 1) - 1)]['revision']
-            except (IndexError, TypeError, ValueError):
-                return {'error': 'No draft with that number.'}
-        action = self.talk_draft(sid, revision) if sid and revision else None
-        if not action:
-            return {'error': 'No draft ready to send by voice. Ask the chat to draft one first.'}
+        sid = talk_live.subject(found)
+        if args.get('sent') is True:
+            return self.talk_read_sent(sid)
+        steps = self.talk_waiting(sid)
+        if not steps:
+            return self.talk_nothing(sid)
+        revision = '' if args.get('draft') or args.get('all') is True else str(args.get('revision') or '')
+        if revision:
+            steps = [s for s in steps if s['action']['revision'] == revision]
+            if not steps:
+                return {'error': 'That draft changed or went out meanwhile.', 'note': 'Call todo_details, and say what is true now.'}
+        elif args.get('draft'):
+            number = args['draft'] if type(args['draft']) is int else 0
+            if not 1 <= number <= len(steps):
+                return {'error': 'No draft with that number: there are %d.' % len(steps), 'steps': self.talk_step_view(sid)}
+            steps = [steps[number - 1]]
+        elif len(steps) > 1 and args.get('all') is not True:
+            return {'error': 'This to-do has more than one draft or step. Ask which one, or whether they want all of them, then call this again with draft or all.',
+                    'drafts': [{'draft': s['step'], 'label': clamp(next_actions.label(s['action']), 80)} for s in steps[:12]]}
+        if len(steps) > 1:
+            return self.talk_ask_steps(args.get('id'), sid, steps)
+        action, why = steps[0]['action'], steps[0]['why']
+        if args.get('other') is True:
+            other = (action.get('response_options') or {}).get('alternative') or {}
+            if why or not other.get('revision'):
+                return {'error': 'This draft has no other version.', 'note': 'For another text, ask_chat with what to change.'}
+            self.store.revise_draft(sid, action['revision'], 'dashboard', alternative=other['revision'])
+            return self.talk_ask_send({k: v for k, v in args.items() if k not in ('other', 'revision')})
+        if why:
+            if args.get('read') is True and not self.talk_turned(action):
+                return self.talk_only_read(action, 'This can’t be sent by voice now: %s.' % why)
+            return {'error': 'This can’t be done by voice: %s.' % why, 'what': self.talk_phrase(action), 'on_screen': True,
+                    'note': 'Say that in a sentence.'}
+        to = None
+        if action.get('to_options'):
+            to = self.talk_pick_to(action, args.get('to') if isinstance(args.get('to'), list) else [])
+            if not to:
+                names = [self.talk_name(x) for x in action['to_options']]
+                if args.get('read') is True:
+                    return self.talk_only_read({**action, 'to': []}, 'Who should get it: %s?' % ' or '.join(names))
+                return {'error': 'They still have to choose who gets it.', 'choose_who': names, 'note': 'Ask who, then call ask_to_send with to.'}
+        revision = action['revision']
+        action = self.talk_draft(sid, revision, to)
         everyone, name = self.talk_who(action)
         at, d = int(time.time() * 1000), talk_live.digest(action)
-        draft = self.talk_spoken(action, everyone)
-        read = args.get('read') is True or not self.talk_seen(args.get('id'), sid, revision, action)
-        if (long := self.talk_turned(action) or read and (self.talk_too_long(action) or self.talk.on_screen(args.get('id'), sid, revision) and 'was read out twice without all of it')):
-            return {'error': 'This %s %s. The owner reviews it on the screen.' % ('doc change' if action['kind'] == 'doc_write' else 'draft', long)}
+        draft = self.talk_reads(action, everyone)
+        facts = 'facts' in draft   # told by its question, every time: nothing to read out first
+        read = facts or args.get('read') is True or not self.talk_seen(args.get('id'), sid, revision, action)
+        long = self.talk_turned(action) or read and self.talk_too_long(action, draft)
+        if long:
+            if args.get('read') is True:
+                return self.talk_only_read(action, 'It %s, so it is sent on the screen.' % long)
+            return {'error': 'This %s %s. The owner reviews it on the screen.' % ('doc change' if action['kind'] == 'doc_write' else 'draft', long), 'on_screen': True,
+                    'note': 'Say why in a sentence. read_draft gives you what it says.'}
+        if read and not facts and self.talk.on_screen(args.get('id'), sid, revision):
+            return {'error': 'This draft was read out twice without all of it. The owner reviews it on the screen.', 'on_screen': True}
         if read:
             self.talk.reading(args.get('id'), sid, revision, d, draft, at)
-        asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read}], talk_live.question(action, name), name, at, sid)
-        if not read:
-            return {'question': asked, 'revision': revision, 'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')},
-                    'say': talk_live.SAY['seen'] + talk_live.SAY['ask'] + asked}
-        return {'question': asked, 'revision': revision, 'draft': draft, 'say': talk_live.SAY['read'] + talk_live.SAY['ask'] + asked}
+        asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read, **({'to': to} if to else {})}],
+                              self.talk_question([action], [name]), name if action['kind'] in talk_live.SEND_KINDS else '', at, sid, self.talk_words([action]))
+        does = {} if action['kind'] in talk_live.SEND_KINDS and action['kind'] != 'doc_write' else {'does': True}
+        if facts or not read:
+            return {'question': asked, 'revision': revision, **does, **({} if facts else {'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')}}),
+                    'say': ('' if facts else talk_live.SAY['seen']) + talk_live.SAY['ask'] + asked}
+        return {'question': asked, 'revision': revision, **does, 'draft': draft, 'say': talk_live.SAY['read'] + talk_live.SAY['ask'] + asked}
+
+    def talk_ask_steps(self, talk_id, sid, steps):
+        """All of one to-do's steps under one question that names them; texts the owner hasn't seen or heard come first."""
+        blocked = [{'what': self.talk_phrase(s['action']), 'why': s['why'] or 'they still have to choose who gets it'} for s in steps if s['why'] or s['action'].get('to_options')]
+        mine = [s['action'] for s in steps if not s['why'] and not s['action'].get('to_options')]
+        at, items, drafts, names, kept = int(time.time() * 1000), [], [], [], []
+        group = self.talk_group_facts(mine)
+        among = [f for f in group if f is not None]
+        for action, facts in zip(mine, group):
+            everyone, name = self.talk_who(action)
+            draft = {'to': [], 'facts': facts, 'among': among} if facts is not None else self.talk_reads(action, everyone)
+            read = facts is not None or not self.talk_seen(talk_id, sid, action['revision'], action)
+            if (long := self.talk_turned(action) or read and self.talk_too_long(action, draft)):
+                blocked.append({'what': self.talk_phrase(action), 'why': long})
+                continue
+            d = talk_live.digest(action)
+            if read:
+                self.talk.reading(talk_id, sid, action['revision'], d, draft, at, len(items))
+            items.append({'sid': sid, 'revision': action['revision'], 'digest': d, 'read': read})
+            kept.append(action)
+            names.append(name)
+            if facts is None:
+                drafts.append(draft if read else {k: v for k, v in draft.items() if k not in ('text', 'parts')})
+        if not items:
+            return {'error': 'None of these can be done by voice.', 'skipped': blocked, 'on_screen': True}
+        asked = self.talk.ask(talk_id, items, self.talk_question(kept, names), '', at, sid, self.talk_words(kept))
+        return {'question': asked, **({'does': True} if any(a['kind'] not in talk_live.SEND_KINDS for a in kept) else {}), **({'drafts': drafts} if drafts else {}), **({'skipped': blocked} if blocked else {}),
+                'say': (talk_live.SAY['read_some'] if any(d.get('text') for d in drafts) else '') + talk_live.SAY['ask'] + asked}
 
     def talk_ask_send_all(self, args):
         """Several ready drafts under one question (the main conversation): each to-do's only draft, pinned; the ones the
@@ -488,37 +533,48 @@ class TalkApp:
             return {'status': 'not_asked', 'say': talk_live.SAY['not_asked']}
         picking = 'picks' in (found.get('confirm') or {})
         with self.store.connect() as db:
-            status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda sid, revision: self.talk_draft(sid, revision), args.get('clock'))
+            status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda item: self.talk_draft(item['sid'], item['revision'], item.get('to')), args.get('clock'))
         LOG.info('talk live answer %s', status)
         if picking:
             return self.talk_picks_answer(status, asked)
         if status != 'yes':
-            return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}),
+            return {'status': status, **({'missing': asked['missing']} if (asked or {}).get('missing') else {}), **({'over': True} if (asked or {}).get('over') else {}),
                     'say': talk_live.SAY[status].replace('{name}', (asked or {}).get('name') or 'them').replace('{missing}', '; '.join((asked or {}).get('missing') or ()))}
-        sent = []
+        sent, failed = [], []
         for item in asked['items']:
             approval = 'voice:' + uuid.uuid4().hex
-            action = self.talk_draft(item['sid'], item['revision']) or {}
+            action = self.talk_draft(item['sid'], item['revision'], item.get('to')) or {}
             with self.store.connect() as db:
                 said = proposals.read_out(db, item['sid'], item['revision'])
             try:
                 with decision_rows.tapped({'suggestion_id': item['sid'], 'rev': said}, surface='talk'):
-                    self.store.confirm_action(item['sid'], item['revision'], approval, 'voice', hold=talk_live.UNDO_SECONDS)
-            except ValueError:
+                    done = self.store.confirm_action(item['sid'], item['revision'], approval, 'voice', recipients=item.get('to'), hold=talk_live.UNDO_SECONDS)
+            except ValueError as error:
+                failed.append({'what': self.talk_phrase(action) if action else 'the step', 'why': clamp(str(error), 200)})
                 continue
-            sent.append({'suggestion_id': item['sid'], 'approval_id': approval, 'to': self.talk_who(action)[1] if action else '',
+            with self.store.connect() as db:   # kept under this yes, or an earlier one already has it
+                mine = db.execute('SELECT 1 FROM action_jobs WHERE approval_id=?', (approval,)).fetchone()
+            if not mine:
+                failed.append({'what': self.talk_phrase(action), 'why': 'It went out already.' if done['status'] in ('sent', 'done') else 'An earlier try is still being checked.'})
+                continue
+            sent.append({'suggestion_id': item['sid'], 'approval_id': approval, 'to': self.talk_who(action)[1] if action.get('kind') in talk_live.SEND_KINDS else '',
                          'kind': str(action.get('kind') or '')})   # Talk's Undo bar says who it goes to
+        left_out = {'failed': failed, 'not_sent': len(failed)} if failed else {}
+        why = ' '.join('%s: %s' % (f['what'], f['why']) for f in failed)
         if not sent:
-            return {'status': 'changed', 'say': talk_live.SAY['changed']}
-        many = len(asked['items']) > 1
+            return {'status': 'failed', **left_out, 'say': talk_live.SAY['failed'].replace('{why}', why)}
+        many_ = len(asked['items']) > 1
+        also = ' ' + talk_live.SAY['failed'].replace('{why}', why) if failed else ''
         # One count for the voice and the Undo bar: what the outbox still holds (its retry_at), not a number of our own
         with self.store.connect() as db:
             held = [r['retry_at'] for r in db.execute("SELECT retry_at FROM action_jobs WHERE source='voice' AND approval_id IN "
                                                       "(SELECT value FROM json_each(?))", (json.dumps([x['approval_id'] for x in sent]),)) if r['retry_at']]
         left = max(0, min((dt.datetime.fromisoformat(x) - dt.datetime.fromisoformat(now())).total_seconds() for x in held)) if held else talk_live.UNDO_SECONDS
-        return {'status': 'queued', 'approval_id': sent[0]['approval_id'], 'sent': sent, 'undo_ms': int(left * 1000), 'undo_seconds': int(left),
-                **({'not_sent': len(asked['items']) - len(sent)} if len(sent) < len(asked['items']) else {}),
-                'say': talk_live.SAY['queued_all' if many else 'queued'].replace('{n}', str(int(left)))}
+        say = 'queued_all' if many_ else 'queued'
+        if any(x['kind'] not in talk_live.SEND_KINDS or x['kind'] == 'doc_write' for x in sent):
+            say = 'queued_do'
+        return {'status': 'queued', 'approval_id': sent[0]['approval_id'], 'sent': sent, 'undo_ms': int(left * 1000), 'undo_seconds': int(left), **left_out,
+                **({'does': True} if say == 'queued_do' else {}), 'say': talk_live.SAY[say].replace('{n}', str(int(left))) + also}
 
     def talk_send_status(self, suggestion_id, approval_id=''):
         """Whether a to-do's send went out, from its outbox row (action_jobs): the one approval_id names, else the latest.
@@ -546,7 +602,8 @@ class TalkApp:
             out = {'state': 'unsure'}
         else:   # queued for the outbox, sending, a final step being prepared
             out = {'state': 'sending'}
-        say = talk_live.STATUS_SAY[out['state']].replace('{to}', to or 'them').replace('{n}', str(out.get('seconds_left', ''))) \
+        did = out['state'] == 'sent' and isinstance(action, dict) and action.get('kind') not in talk_live.SEND_KINDS
+        say = talk_live.STATUS_SAY['did' if did else out['state']].replace('{to}', to or 'them').replace('{n}', str(out.get('seconds_left', ''))) \
             .replace('{at}', out.get('time', '')).replace('{why}', out.get('why') or 'no reason was given.')
         return {**out, 'to': to, 'kind': str(action.get('kind') or '') if isinstance(action, dict) else '', 'say': say}
 
@@ -563,24 +620,28 @@ class TalkApp:
                 state = todo_state(dict(card), db) if card else ''
                 full = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
                 view = self.store.suggestion_result(dict(full), db) if full and full['status'] not in todo_states.CLOSED else {}
-            said, drafts = [], []
+            said = []
             for i in chat.get('items') or []:
                 who = {'source': i.get('from') or 'Message', 'you': 'Owner', 'reply': 'The Machine', 'agent': i.get('name') or 'Agent'}.get(i.get('kind'))
                 if who and str(i.get('text') or '').strip():
                     said.append({'from': clamp(str(who), 80), 'text': clamp(str(i['text']), 800)})
-                drafts = i.get('drafts') or drafts
             # What the to-do asks of the owner beyond a draft: a cleanup's items to pick by voice (pick_items), or a step
             # that needs the screen, so the voice says so and goes on instead of getting stuck
             cleanup = view.get('cleanup')
             items = talk_live.pick_view(cleanup, {i['n']: i.get('pick') or '' for i in cleanup['items']}) if cleanup else []
-            runs = full and (full['status'] != 'prepared' or card['preparation_status'] == 'blocked' or talk_live.answered(full['outcome']))
-            screen = '' if items or not full else talk_live.screen_step(view, full['status'], full['body'], bool(self.talk_drafts(suggestion_id)), next_actions.label, runs)
+            ready, went = (self.talk_waiting(suggestion_id), self.talk_went_said(suggestion_id)) if full else ([], [])
+            drafts = [s['action'] for s in ready if s['action'].get('kind') in talk_live.SEND_KINDS]
+            steps = self.talk_step_view(suggestion_id) if ready and (len(ready) > 1 or not drafts or ready[0]['why'] or drafts[0].get('to_options') or drafts[0].get('response_options')) else []
+            by_voice = any(not s['why'] for s in ready)
+            screen = '' if items or not full else talk_live.screen_step(view, full['status'], full['body'], by_voice, next_actions.label)
             # The draft's text isn't here: read_draft reads it out (and keeps that it was), so it is never told twice
-            return {'title': card['title'] if card else '', 'state': state, 'messages': said[-25:],
+            return {'title': card['title'] if card else '', 'state': state, **({'about': clamp(' '.join(card['body'].split()), 500)} if card and card['body'] else {}), 'messages': said[-25:],
                     **({'kind': cleanup['kind'], 'items': items, 'items_note': talk_live.ITEMS_NOTE} if items else {}),
                     **({'screen': screen, 'screen_note': talk_live.SCREEN_NOTE.replace('{what}', screen)} if screen else {}),
                     'drafts': [{k: d.get(k) for k in ('kind', 'to', 'subject')} for d in drafts[:3]],
                     **({'draft_note': 'To hear a draft, call read_draft.'} if drafts else {}),
+                    **({'steps': steps, 'steps_note': talk_live.STEPS_NOTE} if steps else {}),
+                    **({'sent': went, 'sent_note': talk_live.WENT_NOTE} if went else {}),
                     **({'with': still['name'], 'with_note': 'Handed off to ' + still['name'] + ', who has not answered yet.'} if still else {})}
         if name == 'find_todos':
             words = [w for w in re.findall(r'\w+', str(args.get('words') or '').lower()) if len(w) > 1][:6]

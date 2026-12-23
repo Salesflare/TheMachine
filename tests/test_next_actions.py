@@ -12,6 +12,7 @@ import timeutil
 import machine.actions as machine_actions
 import machine.cards as machine_cards
 import machine.config as machine_config
+import machine.delivery.deliver as machine_delivery_deliver
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
 
@@ -763,7 +764,7 @@ class CardDraft(unittest.TestCase):
             self.assertIn(text,payload['message'])
         self.assertEqual(self.buttons(payload)[:2],[('Send',f'assistant:{self.sid}:confirm_{revision}'),
                          ('Edit',f'https://machine.example/#send={self.sid}&revision={revision}&edit=1')])
-        self.assertEqual(self.row()['card_send'],revision)  # the plugin's redraws offer the same Send
+        self.assertNotIn('card_send',self.row())  # a plugin from before 2026-12-23 would put a Send at once under any text with it
         with self.store.connect() as db:self.assertEqual(db.execute('SELECT count(*) FROM action_jobs').fetchone()[0],0)
 
     def test_a_trimmed_draft_opens_the_review_first(self):
@@ -801,6 +802,69 @@ class CardDraft(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.app().action('confirm_action',{'suggestion_id':self.sid,'revision':old,'approval_id':'telegram:1'},owner_dashboard=True)
         with self.store.connect() as db:self.assertEqual(db.execute('SELECT count(*) FROM action_jobs').fetchone()[0],0)
+
+    def edited(self,fails=False):
+        """The app edits the to-do's Telegram message (100) to what the to-do says now."""
+        with self.store.connect() as db:
+            db.execute("UPDATE deliveries SET status='sent',message_id='100',needs_edit=1,edit_retry_at=NULL WHERE suggestion_id=?",(self.sid,))
+        with patch_everywhere(machine_delivery_telegram,'telegram_request',side_effect=ValueError('Delivery not confirmed') if fails else lambda config,args:{'messageId':'100'}), \
+                patch.object(machine_delivery_deliver,'in_hours',return_value=False):
+            machine_delivery_deliver.deliver_one(self.store,self.CONFIG)
+
+    def tap(self,revision,at='1',**more):
+        return self.app().action('confirm_action',{'suggestion_id':self.sid,'revision':revision,'approval_id':'telegram:'+at,**more})
+
+    def test_telegram_sends_only_the_draft_its_message_shows(self):
+        shown=self.ready()['revision'];self.edited()
+        newer=self.ready(body='A newer draft.')['revision'];self.assertNotEqual(shown,newer)
+        with self.assertRaisesRegex(ValueError,'earlier version of the draft'):self.tap(newer,message_id='100',review=False)
+        self.edited(fails=True)
+        with self.assertRaisesRegex(ValueError,'earlier version of the draft'):self.tap(newer,message_id='100',review=False)
+        with self.store.connect() as db:self.assertEqual(db.execute('SELECT count(*) FROM action_jobs').fetchone()[0],0)
+        self.app().action('refresh_card',{'suggestion_id':self.sid})  # the plugin asks for the edit: now, not after the wait of the one that failed
+        with self.store.connect() as db:self.assertEqual(tuple(db.execute('SELECT needs_edit,edit_retry_at FROM deliveries').fetchone()),(1,None))
+        self.edited()  # now it shows the newer one
+        self.assertEqual(self.tap(newer,message_id='100',review=False)['status'],'queued')
+
+    def test_an_earlier_copy_in_telegram_sends_only_what_it_shows(self):
+        self.ready();self.edited();newer=self.ready(body='A newer draft.')['revision']
+        with self.store.connect() as db:  # a reminder with the newer draft, as deliver_one keeps it
+            db.execute("UPDATE deliveries SET message_id='200',previous_message_ids='[\"100\"]',needs_edit=0 WHERE suggestion_id=?",(self.sid,))
+            machine_delivery_deliver.keep_shown(db,self.CONFIG,self.row(),'200')
+        with self.assertRaisesRegex(ValueError,'earlier version of the draft'):self.tap(newer,message_id='100',review=False)
+        self.assertEqual(self.tap(newer,message_id='200',review=False)['status'],'queued')
+
+    def test_a_draft_reviewed_in_telegram_goes_out_while_the_message_waits_for_its_edit(self):
+        self.ready();self.edited();newer=self.ready(body='A newer draft.')['revision']
+        self.assertEqual(self.tap(newer,message_id='100',review=True)['status'],'queued')
+
+    def test_a_next_step_without_a_draft_starts_from_telegram(self):
+        self.ready();self.edited()
+        step={'kind':'prepare','label':'Look further','instructions':'Check the exact mapping','revision':'fedcba654321'}
+        with self.store.connect() as db:db.execute('UPDATE suggestions SET next_action=? WHERE id=?',(json.dumps(step),self.sid))
+        self.assertEqual(self.tap(step['revision'],message_id='100',review=False)['status'],'queued')
+
+    def test_an_edit_while_telegram_is_off_changes_nothing_of_what_the_message_shows(self):
+        shown=self.ready()['revision'];self.edited();self.ready(body='A newer draft.')
+        with self.store.connect() as db:db.execute('UPDATE deliveries SET needs_edit=1')
+        with patch.object(machine_delivery_deliver,'in_hours',return_value=False):
+            machine_delivery_deliver.deliver_one(self.store,{**self.CONFIG,'telegram_enabled':False,'telegram_owner':''})
+        with self.store.connect() as db:row=db.execute('SELECT needs_edit,shown_drafts FROM deliveries').fetchone()
+        self.assertEqual((row['needs_edit'],json.loads(row['shown_drafts'])),(0,{'100':shown}))
+
+    def test_without_the_dashboards_address_send_opens_the_review(self):
+        revision=self.ready()['revision'];config={'telegram_owner':'owner'}
+        with patch_everywhere(machine_delivery_telegram,'telegram_request',side_effect=lambda config,args:args):
+            payload=machine_delivery_telegram.telegram(config,self.row(),'send')
+        self.assertNotIn('Verified subject',payload['message'])
+        self.assertEqual(self.buttons(payload)[0],('Send',f'assistant:{self.sid}:send_{revision}'))
+
+    def test_a_telegram_message_from_before_the_shown_draft_was_kept(self):
+        revision=self.ready()['revision']
+        with self.store.connect() as db:db.execute("UPDATE deliveries SET status='sent',message_id='100',needs_edit=1 WHERE suggestion_id=?",(self.sid,))
+        with self.assertRaisesRegex(ValueError,'earlier version of the draft'):self.tap(revision,message_id='100',review=False)
+        with self.store.connect() as db:db.execute('UPDATE deliveries SET needs_edit=0 WHERE suggestion_id=?',(self.sid,))
+        self.assertEqual(self.tap(revision,message_id='100',review=False)['status'],'queued')
 
     def test_sent_card_says_to_whom_and_when(self):
         self.ready();action=self.row()['next_action']

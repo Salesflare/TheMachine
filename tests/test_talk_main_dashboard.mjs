@@ -139,8 +139,17 @@ try{
   await page.waitForSelector('#talk-view .talk-about h3');
   assert.equal(await page.evaluate(()=>location.hash),'#talk','no jump into the to-do\'s chat');
   assert.equal(await page.locator('#talk-view .talk-about h3').textContent(),'Reply to Lotte about the paint order');
-  assert.equal(await page.locator('#talk-view .talk-about [data-smart]').getAttribute('data-smart'),'r1');
+  assert.equal(await page.locator('#talk-view .talk-about .chat-draft [data-smart]').getAttribute('data-smart'),'r1');
+  // What it is about, and the to-do's own button, without opening the chat
+  assert.equal(await page.locator('#talk-view .talk-about-what').textContent(),'Lotte asked when the order can be picked up.');
+  assert.equal(await page.locator('#talk-view .talk-about-step [data-smart="r1"]').count(),1);
   assert.match(await page.locator('#talk-view .talk-about .chat-draft').textContent(),/Thursday after two works/);
+  // All of what goes out is on the card: who is in copy, the files. And a next step keeps its button once another went out
+  const drawn=await page.evaluate(d=>{const text=(...a)=>{const box=document.createElement('div');box.innerHTML=String(a[0]);return box};
+   const s={id:'1'.repeat(16),status:'prepared',next_actions:[{...d,cc:['kim@example.com'],bcc:['books@example.com'],attachments:[{name:'quote.pdf'}]},{kind:'linear',op:'state',label:'Move it',revision:'l1',identifier:'ENG-4',state_name:'Done'}]};
+   const rest=[...text(talkDraftHtml(s)).querySelectorAll('.talk-about-rest div')].map(x=>x.textContent);s.next_actions[0].state={status:'sent'};
+   return [rest,text(talkStepHtml(s)).querySelector('[data-smart]')?.dataset.smart,String(talkDraftHtml(s))]},DRAFT);
+  assert.deepEqual(drawn,[['Cc: kim@example.com','Bcc: books@example.com','quote.pdf'],'l1','']);
   assert.equal(await page.locator('.chat-compose .talk').count(),0);
   assert.match((await call('o2','open_todo',{id:'ffffffffffffffff'})).error,/No to-do with that id/);
   // One transcript, in Talk's view; the lines are kept for the to-do too
@@ -266,7 +275,7 @@ try{
   assert.deepEqual((({suggestion_id,title})=>({suggestion_id,title}))(actions.filter(a=>a.action==='card_rename').at(-1).args),{suggestion_id:A,title:'Reply to Lotte about the paint'});
   // A dismissed one the page hasn't loaded: it opens, and Reopen goes the Done / dismissed list's way
   const gone=await call('t9','open_todo',{id:X});assert.equal(gone.state,'dismissed');
-  await page.waitForFunction(()=>[...document.querySelectorAll('#talk-view .talk-mark')].some(x=>x.textContent==='Order the new desk chair'));
+  await page.waitForFunction(()=>document.querySelector('#talk-view .talk-about h3')?.textContent==='Order the new desk chair');
   await call('t10','todo_action',{action:'reopen'});assert.deepEqual([decided().suggestion_id,decided().choice],[X,'reopen']);
   assert.equal(actions.filter(a=>a.action==='confirm_action').length,0,'never a send');
   await call('t11','open_todo',{id:A});
@@ -284,7 +293,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#talk-view .talk-about h3')?.textContent==='Decide on the offsite venue');
   assert.equal(await page.evaluate(()=>location.hash),'#talk');
   assert.equal(actions.filter(a=>a.action==='talk_focus').at(-1).args.suggestion_id,B);
-  assert.equal(await page.locator('#talk-view .talk-mark',{hasText:'Decide on the offsite venue'}).count(),1);
+  assert.equal(await page.locator('#talk-view .talk-mark',{hasText:'Decide on the offsite venue'}).count(),0,'the card has the title, once');
   assert.equal(await page.locator('#talk-view .talk-about [data-smart]').count(),0,'no draft, nothing a yes could send');
 
   // Its own limit, on another page: a warning a minute before 30 minutes, then it ends

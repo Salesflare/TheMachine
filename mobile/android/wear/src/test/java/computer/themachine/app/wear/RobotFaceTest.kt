@@ -33,6 +33,18 @@ class RobotFaceTest {
     }
 
     @Test
+    fun whileWorkingTheTileMostlyKeepsItsUsualPose() {
+        val poses = (0 until 300).map {
+            RobotFace.tilePose(WatchTodosState(count = 3, todos = listOf(todo), updatedAt = "2026-12-07T13:%02d:%02d".format(it / 60, it % 60), preparing = 1))
+        }
+        val thinking = poses.count { it == RobotFace.Mood.BUSY }
+        assertTrue("thinking in $thinking of 300", thinking in 60..140)
+        assertEquals(setOf(RobotFace.Mood.BUSY, RobotFace.Mood.CALM), poses.toSet())
+        assertEquals(RobotFace.Mood.HAPPY, RobotFace.tilePose(WatchTodosState(count = 0, updatedAt = "now")))
+        assertEquals(RobotFace.Mood.ASLEEP, RobotFace.tilePose(WatchTodosState(signedIn = false)))
+    }
+
+    @Test
     fun thePictureIsThePoseAndAmbientIsDarkAndColorless() {
         for (mood in RobotFace.Mood.values()) {
             val awake = RobotFace.picture(context, mood, 3, 192)

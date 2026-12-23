@@ -20,6 +20,7 @@ LAYER = 3
 PAGE = (Path(__file__).parent / 'browser_page.js').read_text(encoding='utf-8')
 WORLD = 'the-machine'
 ANSWER = 15       # seconds one DevTools call may take
+AGAIN = 2         # seconds before a picture is asked for again
 FIND = 1.5        # to find an element that is moving, covered or being drawn again
 SETTLE = 2.5      # for a page to come to rest after an action; one that never does is read as it is
 LOAD = 10         # for a new page to be there
@@ -36,6 +37,10 @@ MODIFIERS = {'alt': 1, 'control': 2, 'ctrl': 2, 'meta': 4, 'cmd': 4, 'command': 
 
 class Trouble(Exception):
     """The browser or the page didn't do it; the words are for the model."""
+
+
+class Late(Trouble):
+    """No answer in the time given."""
 
 
 class DialogOpen(Trouble):
@@ -134,25 +139,37 @@ class Chrome:
             except OSError:
                 self.over = True
 
-    def call(self, method, params=None, session=None, timeout=ANSWER):
-        ident, until, tab = next(self.ids), time.monotonic() + timeout, self.sessions.get(session)
-        self.asked.add(ident)
+    def call(self, method, params=None, session=None, timeout=ANSWER, again=None):
+        """again: for what Chrome can leave hanging: every AGAIN seconds without an answer this is done and the same is
+        asked once more. The first answer counts, whichever it is for."""
+        idents, started, tab = [], time.monotonic(), self.sessions.get(session)
+
+        def ask():
+            idents.append(next(self.ids))
+            self.asked.add(idents[-1])
+            self.send(method, params, session, idents[-1])
         try:
-            self.send(method, params, session, ident)
+            ask()
             with self.heard:
-                while ident not in self.answers:
+                while not (come := [i for i in idents if i in self.answers]):
                     if self.over:
                         raise Gone('The connection to the browser was lost.')
                     if tab and tab.dialog and method != 'Page.handleJavaScriptDialog':
                         raise DialogOpen('A dialog is open on the page.')
                     if self.stopped():
                         raise Trouble('This run is over.')
-                    if time.monotonic() > until:
-                        raise Trouble('The page did not answer in time.')
+                    if time.monotonic() > started + timeout:
+                        raise Late('The page did not answer in time.')
+                    if again and time.monotonic() > started + AGAIN * len(idents):
+                        again()
+                        ask()
                     self.heard.wait(0.1)
-                said = self.answers.pop(ident)
+                said = self.answers.pop(come[0])
         finally:
-            self.asked.discard(ident)
+            with self.heard:  # one that comes later is not kept
+                for ident in idents:
+                    self.asked.discard(ident)
+                    self.answers.pop(ident, None)
         if 'error' in said:
             words = str(said['error'].get('message'))
             raise (Gone if re.search(r'context|session|node with given|frame|navigat|target', words, re.I) else Trouble)(words[:200])
@@ -586,4 +603,10 @@ class Chrome:
         """The part of the page in view as a JPEG, or the part around one element."""
         if ref is not None:
             self.scroll_to(tab, ref)
-        return base64.b64decode(self.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 60, 'optimizeForSpeed': True}, tab.session, timeout=20)['data'])
+        # a tab behind another isn't always drawn again by itself; the picture waits for that, and one that hangs stays hanging
+        return base64.b64decode(self.call('Page.captureScreenshot', {'format': 'jpeg', 'quality': 60, 'optimizeForSpeed': True}, tab.session,
+                                          timeout=20, again=lambda: self.draw(tab))['data'])
+
+    def draw(self, tab):
+        """Has the page drawn again, without anything on it changed."""
+        self.send('Runtime.evaluate', {'expression': 'requestAnimationFrame(() => {})'}, tab.session)

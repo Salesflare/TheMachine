@@ -13,21 +13,22 @@ const DRAFT={kind:'email',label:'Reply to Lotte',to:['lotte@example.com'],to_nam
 const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1],people:[{id:'p1',name:'Lotte'}],next_actions:[DRAFT]},
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]}];
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
-const actions=[];let focus=null,fallback=false,answer='queued';
+const actions=[];let focus=null,fallback=false,answer='queued',early=false,elsewhere=false,moved=false;
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body),a=r.args||{};actions.push(r);
+  if(r.action==='talk_start'&&elsewhere&&!a.replace){res.statusCode=400;res.end(JSON.stringify({error:'Talk is already open. End it first.',field:'replace'}));return}
   const out={
    talk_status:()=>({ready:true,limit:600,warn:540}),
    talk_start:()=>a.old?{id:'0ld0ld0ld0ld0ld0',via:'signin',tools:[],instructions:'Old',limit:1800,warn:1740,main:true,notes:{}}
-    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{done:'About "{title}": {answer}',new:'New: "{title}"',still:'Still on it.',over:'They spoke meanwhile.',again:'Ask again.'}},
+    :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',again:'Ask again.'}},
    talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true}:{sdp:'v=0\r\nanswer\r\n'},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
-   talk_line:()=>({ok:true}),talk_end:()=>({ok:true}),
+   talk_line:()=>({ok:true}),talk_end:()=>({ok:true}),talk_alive:()=>({moved}),
    talk_tool:()=>({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
    talk_ask_send:()=>({question:QUESTION,revision:'r1',readout:READOUT,note:'The app asks it.'}),
-   talk_send:()=>a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
+   talk_send:()=>early?(early=false,{status:'ask_again',over:true,say:'Again.'}):a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
    card_chat:()=>({session:true,status:'done',active:false,items:[]}),
   }[r.action]?.()||{};
   res.end(JSON.stringify(out));return}
@@ -38,7 +39,7 @@ const SHOTS=process.env.SHOT_DIR;
 
 const FAKE_RTC=()=>{const real=Date.now;window.__skew=0;Date.now=()=>window.__at||real()+window.__skew;window.__real=real;
  navigator.mediaDevices.getUserMedia=async()=>{const ac=new AudioContext(),dest=ac.createMediaStreamDestination(),noise=ac.createBufferSource(),osc=ac.createOscillator(),on={noise:ac.createGain(),voice:ac.createGain()};
-  // Two sounds to turn on: a buzz at 140 Hz, which repeats itself like a voice, and plain noise
+  // Two sounds to turn on: a buzz at 140 Hz and plain noise
   noise.buffer=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);noise.buffer.getChannelData(0).forEach((_,i,a)=>{a[i]=Math.random()*2-1});noise.loop=true;osc.type='sawtooth';osc.frequency.value=140;
   for(const [k,s] of [['noise',noise],['voice',osc]]){on[k].gain.value=0;s.connect(on[k]).connect(dest);s.start()}window.__mic=k=>{for(const n in on)on[n].gain.value=n===k?.6:0};window.__stream=dest.stream;return dest.stream};
  window.RTCPeerConnection=class{constructor(){this.connectionState='new';window.__pc=this}
@@ -69,6 +70,7 @@ try{
   let clock=1000;const speak=async(role,text,from=clock)=>{const words=text.match(/\S+\s*/g);clock=Math.max(clock,from+words.length*200);
    await say(...words.map((delta,n)=>({type:`session.${role==='user'?'input':'output'}_transcript.delta`,delta,start_ms:from+n*200,end_ms:from+n*200+200})))};
   const until=async(f,ms=8000)=>{for(const end=Date.now()+ms;Date.now()<end&&!await f();)await new Promise(ok=>setTimeout(ok,50));assert.ok(await f())};
+  const rest=()=>page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant);  // both sides' lines are whole
   const lines=()=>actions.filter(a=>a.action==='talk_line').map(a=>[a.args.role,a.args.text]);
   let n=0;const work=async(name,args={})=>{const id='c'+ ++n;await say({type:'session.delegation.created',delegation:{id:'d'+n}},{type:'response.event',event:{type:'response.created',response:{id:'r'+n}}},
     {type:'response.event',event:{type:'response.output_item.done',item:{type:'function_call',name,call_id:id,arguments:JSON.stringify(args)}}},{type:'response.event',event:{type:'response.completed',response:{id:'r'+n}}});
@@ -95,16 +97,11 @@ try{
   assert.match((await work('todo_action',{action:'mark_done'})).error,/wasn’t clear/);await done();
   assert.ok(!lines().some(([,x])=>x==='음력'));assert.ok(!actions.some(a=>a.action==='decide'));
 
-  // Two seconds without a sound while it looks something up: one word of life, once
-  const before=(await sent('session.commentary.append')).length;
-  await say({type:'session.delegation.created',delegation:{id:'slow'}});await until(async()=>(await sent('session.commentary.append')).length>before);
-  await page.waitForTimeout(2600);const told=await sent('session.commentary.append');assert.equal(told.length,before+1);assert.equal(told.at(-1).content,'Still on it.');await done();
-
   // The draft goes to the voice in parts: the question only once the draft was read to its end
   focus=A;await speak('user','Read it to me and send it.',clock+500);
   const asked=await work('ask_to_send');assert.ok(!('readout' in asked));await done();
   await until(async()=>(await sent('session.instructions.append')).length===1);
-  await speak('assistant','It’s for Lotte. Hi Lotte, Thursday after ',clock+500);await page.waitForTimeout(500);
+  await speak('assistant','It’s for Lotte. Hi Lotte, Thursday after ',clock+500);await page.waitForFunction(()=>Date.now()-talk.voiceAt>450);
   assert.equal((await sent('session.instructions.append')).length,1);
   await speak('assistant','two works. See you then.');await until(async()=>(await sent('session.instructions.append')).length===2);
   assert.match((await sent('session.instructions.append'))[1].content,/Send this reply to Lotte by email\?/);
@@ -131,30 +128,46 @@ try{
   assert.match((await sent('response.item.create')).at(-1).item.output,/spoke meanwhile/);assert.equal((await sent('session.instructions.append')).length,reads);await done();
   await speak('user','Read it once more.',clock+500);await work('read_draft');await done();
   await until(async()=>(await sent('session.instructions.append')).length===5);
-  await speak('assistant','It’s for Lotte. Hi Lotte,',clock+400);await speak('user','Yes, wait, stop.',clock-300);await page.waitForTimeout(2600);
+  await speak('assistant','It’s for Lotte. Hi Lotte,',clock+400);await speak('user','Yes, wait, stop.',clock-300);await page.waitForFunction(()=>!talk.reading);
   assert.equal((await sent('session.instructions.append')).length,5);
   await work('send_answer');await done();assert.equal(actions.findLast(a=>a.action==='talk_send').args.clock,null);
+  // A yes that came before the question had ended: the page asks again by itself
+  await page.evaluate(()=>{talk.reading=null;talk.asked='r1';talk.askClock=talk.clock});early=true;const asks0=actions.filter(a=>a.action==='talk_ask_send').length;
+  assert.match((await work('send_answer')).question,/Lotte/);await done();assert.equal(actions.filter(a=>a.action==='talk_ask_send').length,asks0+1);
+  await speak('user','Leave it for now.',clock+500);await page.waitForFunction(()=>!talk.reading);await page.evaluate(()=>{talk.asked=null;talk.askClock=null});
+  // The voice breaks its question off at that yes: the question is asked once more
+  const told=async()=>(await sent('session.instructions.append')),n0=(await told()).length;await speak('user','Read it to me.',clock+500);await work('read_draft');await done();await until(async()=>(await told()).length===n0+1);
+  await speak('assistant','It’s for Lotte. Hi Lotte, Thursday after two works. See you then.',clock+400);await until(async()=>(await told()).length===n0+2);
+  await speak('assistant','Send this reply to',clock+400);await speak('user','Yes.',clock+200);await until(async()=>(await told()).length===n0+3);
+  assert.equal((await told()).at(-1).content,(await told()).at(-2).content);
+  await speak('user','Leave it for now.',clock+500);await page.waitForFunction(()=>!talk.reading);await page.evaluate(()=>{talk.asked=null;talk.askClock=null});
 
-  // The voice still sounds after its words are in. A noise over it does nothing, however loud; speech makes it softer
-  const levels=(mic,out,sound='voice')=>page.evaluate(([mic,out,sound])=>{window.__levels=[mic,out];__mic(mic?sound:'')},[mic,out,sound]),heard=(volume,muted)=>page.waitForFunction(x=>talk.audio.volume===x[0]&&talk.audio.muted===x[1],[volume,muted]);
-  await speak('assistant','And then the paint order.',clock+400);await levels(0,.2);await page.waitForFunction(()=>gptSounds(talk)&&talk.an);
-  await page.evaluate(()=>{talk.least=1;talk.seen=setInterval(()=>{talk.least=Math.min(talk.least,talk.audio.volume)},10)});await levels(.6,.2,'noise');await page.waitForFunction(()=>Date.now()-talk.overAt>1200&&Date.now()-talk.micAt<200);assert.equal(await page.evaluate(()=>{clearInterval(talk.seen);return talk.least}),1);await levels(0,.2);
-  await levels(.3,.2);await heard(.55,false);await levels(0,.2);await heard(1,false);
-  await levels(.3,.2);await heard(.55,false);await speak('user','Mm-hm.',clock+300);await levels(0,.2);await heard(1,false);
-  // Words silence it, until it has something new to say and the old sound has run out
-  await page.waitForFunction(()=>!talk.open.user);await levels(.3,.2);await heard(.55,false);await speak('user','Wait, stop.',clock+300);await page.waitForFunction(()=>talk.audio.muted);
-  await levels(0,.2);await speak('assistant','Sure, the paint order.',clock+400);assert.ok(await page.evaluate(()=>talk.audio.muted));await levels(0,0);await heard(1,false);
+  // Both at once: the voice's sound is never touched, and each side's words grow into one block, in the order they began
+  const levels=(mic,out,sound='voice')=>page.evaluate(([mic,out,sound])=>{window.__levels=[mic,out];__mic(mic?sound:'')},[mic,out,sound]);
+  const blocks=()=>page.evaluate(()=>[...document.querySelectorAll('#talk-view .talk-log .chat-msg')].map(x=>[x.classList.contains('you')?'you':'it',x.textContent]));
+  await page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant);clock+=6000;const count=(await blocks()).length,t0=clock,untouched=()=>page.evaluate(()=>talk.audio.volume===1&&!talk.audio.muted);
+  await levels(.6,.2);await speak('user','.Look for flats without a parking spot and then contact the ',t0);await speak('assistant','I’ll look for nearby ',t0+2400);
+  await speak('user','people about that ',t0+3100);await speak('assistant','flats without one.',t0+3300);await rest();await speak('user','to sell mine .',t0+4200);
+  assert.ok(await untouched());await levels(0,.2);await rest();
+  assert.deepEqual((await blocks()).slice(count),[['you','Look for flats without a parking spot and then contact the people about that to sell mine.'],['it','I’ll look for nearby flats without one.']]);await shot('g4-both');
+  // A pause in its own sentence doesn't split it; a whole answer in between starts a new block
+  clock+=3000;await speak('assistant','Let me see what that ',clock);await rest();await speak('assistant','is about.',clock+1500);
+  await speak('user','Good.',clock+800);await rest();await speak('assistant','Thursday at two.',clock+900);await rest();
+  assert.deepEqual((await blocks()).slice(count+2),[['it','Let me see what that is about.'],['you','Good.'],['it','Thursday at two.']]);
+  // An answer right after a short yes stands under that yes, not in the block of the question
+  clock+=6000;await speak('assistant','Submit the form?',clock);await speak('user','Yes.',clock+400);await page.waitForFunction(()=>!talk.open.user);
+  await speak('assistant','Submitting it now.',clock+300);await rest();
+  assert.deepEqual((await blocks()).slice(count+5),[['it','Submit the form?'],['you','Yes.'],['it','Submitting it now.']]);
+  // What it says before a tool and after it are two sentences, also when it paused in between
+  for(const wait of [false,true]){clock+=6000;const n=(await blocks()).length;await speak('assistant','All right, sending that ',clock);if(wait)await rest();
+   await page.evaluate(()=>gptSend(talk,{type:'response.create'}));await speak('assistant','It goes in a moment.',clock+400);await rest();
+   assert.deepEqual((await blocks()).slice(n),[['it','All right, sending that. It goes in a moment.']])}
+  const kept0=actions.filter(a=>a.action==='talk_line').map(a=>a.args);assert.equal(new Set(kept0.filter(a=>a.role==='user'&&a.from>=t0-1&&a.from<t0+4300).map(a=>a.turn)).size,1);
   // A yes that starts while the question still sounds was said over it: it's kept as from before the question's end
   await page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant&&Date.now()-talk.overAt>2500);
-  await levels(0,.2);await speak('assistant',QUESTION,clock+400);const end=clock;await page.waitForFunction(()=>gptSounds(talk));await levels(.3,.2);await heard(.55,false);await levels(0,0);
+  await levels(0,.2);await speak('assistant',QUESTION,clock+400);const end=clock;await page.waitForFunction(()=>gptSounds(talk));await levels(.3,.2);await page.waitForFunction(()=>Date.now()-(talk.overAt||0)<200);await levels(0,0);
   await speak('user','Yes.',clock+500);await until(()=>lines().at(-1)[1]==='Yes.');assert.ok(actions.findLast(a=>a.action==='talk_line').args.from<end);
 
-  // Sound without any words is silenced, until words have come and that sound is over
-  await levels(0,0);await page.waitForFunction(()=>!talk.hush&&!talk.open.user&&Date.now()-talk.wordsAt>2800&&Date.now()-talk.soundAt>400);
-  await levels(0,.2);await page.waitForFunction(()=>talk.audio.muted);await say({type:'session.output_transcript.delta',delta:'\n\n',start_ms:clock+400,end_ms:clock+600});await speak('assistant','Just a moment.',clock+400);
-  assert.ok(await page.evaluate(()=>talk.audio.muted));await levels(0,0);await heard(1,false);
-  // Its words come first, and then nothing is cut
-  await speak('assistant','Here it is.',clock+400);await levels(0,.2);await page.waitForFunction(()=>Date.now()-talk.soundFrom>800&&gptSounds(talk));assert.ok(!await page.evaluate(()=>talk.audio.muted));await levels(0,0);
   // A question whose text is in but hasn't sounded yet can't be answered: the yes is kept as from before its end
   await page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant&&Date.now()-(talk.overAt||0)>2500);const kept=()=>actions.findLast(a=>a.action==='talk_line').args;
   await page.evaluate(()=>{talk.askClock=talk.clock;talk.askText=talk.askSound=0});await speak('assistant',QUESTION,clock+400);const ends=clock;
@@ -163,8 +176,13 @@ try{
   const read=(...steps)=>page.evaluate(async steps=>{const v=talk;__mic('');window.__at||=Date.now();for(const [ms,mic,out] of steps){while(v.hearing)await new Promise(ok=>setTimeout(ok,5));window.__at+=ms;window.__levels=[mic,out];await gptHear(v)}},steps);
   const quiet=n=>Array.from({length:n},()=>[60,0,0]),asks=()=>page.evaluate(()=>{talk.askClock=talk.clock;talk.askText=talk.askSound=0;talk.overAt=talk.blind=0});
   const yes=async text=>{await speak('user',text,clock+500);await read([1000,0,0]);await until(()=>kept().text===text);return kept().from};
-  await page.evaluate(()=>clearInterval(talk.ear));await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);let over=clock;await read(...Array.from({length:20},()=>[60,0,.2]),...quiet(10));
+  await page.evaluate(()=>clearInterval(talk.ear));await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);let over=clock;await read(...Array.from({length:20},()=>[60,0,.2]),...quiet(20));
   assert.ok(await page.evaluate(()=>!gptUnheard(talk)));assert.ok(await yes('Yes, go.')>over);
+  // Its words take over a second to come: there sooner after the last sound, the yes began over the question, though no level showed it
+  await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);over=clock;await read(...Array.from({length:20},()=>[60,0,.2]),...quiet(10));assert.ok(await yes('Yes, soon.')<over);
+  // A yes so short that one reading catches it, over the question's last words: asked again. A soft tick isn't one
+  for(const [mic,counts] of [[.19,false],[.08,true]]){await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);over=clock;
+   await read(...Array.from({length:15},()=>[60,0,.2]),[60,mic,.2],...Array.from({length:4},()=>[60,0,.2]),...quiet(20));const said='Yes'+(counts?', do.':', go.');assert.equal(await yes(said)>over,counts,said)}
   // A page too slow to notice a short yes over the question doesn't take it for an answer: it asks again. Once the voice
   // has been quiet for long enough, a yes counts there too
   for(const [rest,counts] of [[300,false],[3000,true]]){await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);over=clock;
@@ -176,14 +194,29 @@ try{
   assert.equal((await sent('response.create')).length,creates);
   await page.waitForFunction(()=>window.__dc.sent.at(-1).type==='session.close'&&window.__dc.readyState==='closed',null,{timeout:8000});
   await until(()=>actions.some(a=>a.action==='talk_end'));
-  const counts=actions.find(a=>a.action==='talk_end').args.quiet;assert.deepEqual(Object.keys(counts),['dips','dip_ms','stopped','silences','silent_ms']);
-  assert.ok(Object.values(counts).every(n=>Number.isInteger(n)&&n>0)&&counts.stopped<counts.dips,JSON.stringify(counts));
 
   // It can't start: the Realtime session instead, without a word about it
   fallback=true;await open();await page.waitForFunction(()=>window.__dc.sent[0]?.type==='session.update');await live();fallback=false;
   assert.deepEqual(actions.filter(a=>a.action==='talk_start').map(a=>!!a.args.old),[false,true]);
   assert.equal((await sent())[0].session.instructions,'Old');assert.ok(!await page.locator('.toast.show').count());
   await page.locator('#talk-view [data-talk-end]').click();
+
+  // Reloaded in the middle of it: the page ends it on its way out, and the same browser starts again
+  const begun=async()=>{await page.waitForFunction(()=>window.__dc?.readyState==='open');await say({type:'session.started',session:{}});await live()};
+  await open();await begun();const starts=()=>actions.filter(a=>a.action==='talk_start').map(a=>a.args),[began]=starts();
+  assert.match(began.client,/^[a-f0-9]{32}$/);assert.equal(began.replace,undefined);
+  await until(()=>actions.some(a=>a.action==='talk_alive'));actions.length=0;await page.reload();await until(()=>actions.some(a=>a.action==='talk_end'));
+  await open();await begun();assert.equal(starts()[0].client,began.client);
+  // Update pressed while talking: the same, before the page goes
+  actions.length=0;await page.evaluate(()=>updateNow());await until(()=>actions.some(a=>a.action==='talk_end'));await page.waitForFunction(()=>typeof talk!=='undefined'&&!talk&&!window.__dc);
+  // Open on another device: the one main button ends it there and starts it here
+  elsewhere=true;actions.length=0;if(phone)await page.evaluate(()=>drawerOpen());await page.waitForSelector('#side-talk:not([hidden])');await page.locator('#side-talk').click();
+  const here=page.locator('#talk-view [data-talk-here]');await here.waitFor();await shot('elsewhere');
+  assert.equal(await page.locator('#talk-view .talk-err .grow').textContent(),'Talk is open somewhere else.');assert.ok(!await page.getByText('Say something to start.').count());
+  const box=await page.locator('#talk-view .talk-bar').evaluate(b=>{const r=b.getBoundingClientRect();return [...b.children].every(x=>{const c=x.getBoundingClientRect();return c.left>=r.left&&c.right<=r.right&&c.top>=r.top&&c.bottom<=r.bottom})});assert.ok(box);
+  await here.click();await begun();assert.deepEqual(starts().map(a=>a.replace),[undefined,true]);elsewhere=false;
+  // Started somewhere else meanwhile: this one stops and says so
+  moved=true;await page.evaluate(()=>{talk.aliveAt=0});await page.waitForFunction(()=>!talk&&/somewhere else/.test($('#toast').textContent));moved=false;
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('ok Talk on GPT-Live: lines, tools, a draft read and asked, talked over, goodbye, fallback');

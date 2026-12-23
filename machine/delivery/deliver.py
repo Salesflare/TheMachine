@@ -9,11 +9,13 @@ import uuid
 import agent_jobs
 from machine.fleet import core as fleet
 import i18n
-from machine.cards import card, controls, delivery_time
+import next_actions
+from machine.cards import card, card_draft, controls, delivery_time
 from machine.dashboard_link import dashboard_link
 from machine.config import LOG
 from machine.delivery.push import first_result, hold_mail, push_notify, push_reach, push_send, reply_waits, result_lead, shown_as_reminder
 from machine.delivery.telegram import DeliveryNotSent, telegram
+from machine.owner_error import OwnerError
 from machine.text import code_text, encoded
 from machine.store import ahead_hold
 from machine.telegram_cache import read_cache
@@ -192,6 +194,29 @@ def shown_rows(db, query):
     return query.replace('p.status preparation_status', agent_jobs.shown_preparation(db, card='s.id') + ' preparation_status', 1)
 
 
+def keep_shown(db, config, row, message_id, receipt=None):
+    """Telegram took this text for that message: the draft it shows in full ('' for none), for refuse_unseen. Nothing for a
+    receipt of our own (telegram_request, with Telegram off): that message still shows what it did."""
+    if str((receipt or {}).get('messageId') or '').startswith('web-'):
+        return
+    shown = card_draft(row) if dashboard_link(config) else None
+    kept = json.loads(db.execute('SELECT shown_drafts FROM deliveries WHERE suggestion_id=?', (row['id'],)).fetchone()[0])
+    kept[str(message_id)] = shown['action']['revision'] if shown and shown['full'] else ''
+    db.execute('UPDATE deliveries SET shown_drafts=? WHERE suggestion_id=?', (encoded(kept), row['id']))
+
+
+def refuse_unseen(db, suggestion_id, revision, message_id):
+    """Stop a Send tapped under a Telegram message whose text shows another draft than the one it would send. A step The
+    Machine prepares itself (Prepare next step) sends nothing."""
+    sent = db.execute('SELECT d.message_id,d.shown_drafts,d.needs_edit,s.next_action FROM deliveries d JOIN suggestions s ON s.id=d.suggestion_id WHERE d.suggestion_id=?', (suggestion_id,)).fetchone()
+    if sent and (next_actions.selected(sent['next_action'], revision) or {}).get('kind') == 'prepare':
+        return
+    kept = json.loads(sent['shown_drafts']) if sent else {}
+    # A message from before this was kept shows the draft as it is now only when no edit is waiting
+    if not sent or (kept[message_id] != revision if message_id in kept else message_id != str(sent['message_id']) or sent['needs_edit']):
+        raise OwnerError('This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.')
+
+
 def deliver_mail(store, config, row, status, telegram_id, silenced):
     """The email for a to-do's notification, held before its push goes (hold_mail), or left out: its Telegram message
     arrived (telegram_id; one that arrived without a buzz because a dashboard was open, `silenced`, doesn't count:
@@ -227,6 +252,7 @@ def delivery_disposition(db, row, config, edit_cards):
 
 def deliver_one(store, config, edit_cards=True):
     # One existing OpenClaw bot, never a second getUpdates consumer.
+    root = dashboard_link(config)
     store.wake_snoozed()
     if edit_cards:
         reconcile_uncertain(store, config)
@@ -236,15 +262,16 @@ def deliver_one(store, config, edit_cards=True):
         try:
             with store.connect() as db:
                 row.update(store.suggestion_result(row,db))
-            telegram(config,row,'edit',row['message_id'])
+            receipt=telegram(config,row,'edit',row['message_id'])
             with store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
+                keep_shown(db, config, row, row['message_id'], receipt)
                 # Clear only if the card still renders the same: a concurrent change to
                 # preparation status/reason or snooze time must get its own edit.
                 current = db.execute(shown_rows(db, EDIT_ROWS) + ' AND s.id=?', (row['id'],)).fetchone()
                 current=dict(current) if current else None
                 if current:current.update(store.suggestion_result(current,db))
-                if current and card(current) == card(row) and controls(current) == controls(row) and current['requested_feedback']==row['requested_feedback']:
+                if current and card(current) == card(row) and controls(current, root) == controls(row, root) and current['requested_feedback']==row['requested_feedback']:
                     db.execute('UPDATE deliveries SET needs_edit=0,edit_failures=0,edit_retry_at=NULL,updated_at=? WHERE suggestion_id=?',
                                (now(), row['id']))
         except (subprocess.TimeoutExpired,ValueError):
@@ -386,12 +413,13 @@ def deliver_one(store, config, edit_cards=True):
             db.execute('UPDATE deliveries SET status=?,message_id=?,previous_message_ids=?,error=?,updated_at=?,last_notified_at=CASE WHEN ? THEN ? ELSE last_notified_at END,reminder=? WHERE suggestion_id=?',
                        (status,str(message_id) if message_id else row['message_id'],encoded(previous),error,now(),status != 'queued' and not row['_calm'],now(),row['reminder'] if status == 'queued' else 0,row['id']))
             if message_id:
+                keep_shown(db, config, row, message_id, receipt)
                 # A decision made while this send was in flight could not mark the (not yet
                 # known) message for editing; the fresh card would keep stale buttons.
                 sent = db.execute(shown_rows(db, EDIT_ROWS).replace('WHERE d.needs_edit=1 AND', 'WHERE') + ' AND s.id=?', (row['id'],)).fetchone()
                 sent=dict(sent) if sent else None
                 if sent:sent.update(store.suggestion_result(sent,db))
-                if sent and (card(sent) != card(row) or controls(sent) != controls(row) or sent['requested_feedback']!=row['requested_feedback']):
+                if sent and (card(sent) != card(row) or controls(sent, root) != controls(row, root) or sent['requested_feedback']!=row['requested_feedback']):
                     db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?', (row['id'],))
                 if sent and row['status']=='instructions' and sent['status'] in (todo_states.INSTRUCTIONS, todo_states.PREPARED) and (
                         sent['status']=='prepared' or sent['requested_feedback']!=row['requested_feedback']):

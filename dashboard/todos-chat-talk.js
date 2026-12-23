@@ -11,6 +11,8 @@
 // needed (dashboard_parts.LAZY): what runs without a session open stays here.
 const WAVE=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`;
 // the one open conversation; whether this Machine can talk live (asked every 10 minutes); what Talk goes through
+// This browser, for the Machine: it has one conversation at a time, so one a reload or a crash left open ends by itself
+function talkClient(){let id='';try{id=localStorage.getItem('talk-client')||'';if(!id)localStorage.setItem('talk-client',id=crypto.randomUUID().replace(/-/g,''))}catch{}return id}
 let talk=null,talkInfo={at:0,ready:null,busy:false},talkTodos=[];
 const talkOk=()=>talkInfo.ready===true&&!!(window.RTCPeerConnection&&navigator.mediaDevices?.getUserMedia);
 const talkBtn=()=>html`<button type="button" class="chat-mic chat-talk" data-talk aria-label="Talk live" title="Talk live"${talkOk()?'':html` hidden`}>${WAVE}</button>`;
@@ -32,7 +34,7 @@ function talkSide(){const b=$('#side-talk');if(talkInfo.ready!==null)try{localSt
 // Talk's own view (#talk): one transcript for the whole conversation, the to-do it is about now (with its draft: the one
 // a spoken yes can send) and the bar. The voice opening a to-do changes that card, never the page the owner is on.
 // Each to-do's chat still gets what was said about it, what was decided and what was sent.
-// this page's transcript of the main conversation: {role,text}, and {about,title} where the to-do changes
+// this page's transcript of the main conversation: {role,text}, on GPT-Live with when it began (from)
 let talkLog=[];
 const talkViewOn=()=>!!$('#talk-view')&&!$('#talk-view').hidden;
 let talkBack='inbox';
@@ -44,7 +46,7 @@ function talkViewShow(){const sec=$('#talk-view');if(sec.hidden)talkBack=!$('#se
 // Talk's view is as tall as the window below the header: the page doesn't scroll, the transcript and the to-do do
 function talkFit(){const sec=$('#talk-view');if(!sec||sec.hidden)return;const log=sec.querySelector('.talk-log'),end=!log||talkAtEnd(log);
  const vh=visualViewport?.height||innerHeight,m=getComputedStyle(sec.parentElement),below=(parseFloat(m.paddingBottom)||0)+(parseFloat(m.marginBottom)||0);
- sec.style.setProperty('--talk-h',Math.max(300,Math.floor(vh-(sec.getBoundingClientRect().top+scrollY)-below))+'px');
+ sec.style.setProperty('--talk-h',Math.max(300,Math.floor(vh-(sec.getBoundingClientRect().top+scrollY)))+'px');sec.style.marginBottom=-below+'px';  // the bar at the window's foot, nothing empty under it
  if(log&&end)log.scrollTop=log.scrollHeight;talkMore(sec.querySelector('.talk-about .chat-clamp'))}
 const talkAtEnd=el=>el.scrollTop+el.clientHeight>=el.scrollHeight-40;
 // The card's draft scrolls inside it: a fade at its bottom while there is more below. Read to its end, it stays there
@@ -60,7 +62,7 @@ $('#talk-view')?.addEventListener('click',e=>{const b=e.target.closest('[data-ta
 if(location.hash==='#talk')history.replaceState(null,'',location.pathname+location.search);  // a reload: the conversation ended with the page
 {const sec=document.getElementById('talk-view');if(sec)new MutationObserver(()=>{talkSide();if(!sec.hidden)return;if(location.hash==='#talk')history.replaceState(null,'',location.pathname+location.search);if(talk)talkPaint()}).observe(sec,{attributes:true,attributeFilter:['hidden']})}
 function talkClose(v,err){clearInterval(v.tick);v.closed=true;if(!err)v.wear?.close?.(v);talkWake(v);talkMedia(v);v.bye?.();try{v.dc?.close()}catch{}try{v.pc?.close()}catch{}try{v.stream?.getTracks().forEach(x=>x.stop())}catch{}
- if(v.audio){v.audio.srcObject=null;v.audio.remove()}if(v.id&&!v.ended){v.ended=true;micPost('talk_end',{id:v.id,quiet:v.quiet}).catch(()=>{})}}
+ if(v.audio){v.audio.srcObject=null;v.audio.remove()}if(v.id&&!v.ended){v.ended=true;micPost('talk_end',{id:v.id}).catch(()=>{})}}
 // the limit's toast is about that session only: cleared when another starts or ends
 let talkLimitToast='';
 function talkToastClear(){const t=$('#toast');if(talkLimitToast&&t?.textContent===talkLimitToast)t.classList.remove('show');talkLimitToast=''}
@@ -91,12 +93,14 @@ function draftSeenBoxes(){const out=[],c=chatOpen();
 function draftSeenTick(){talkMore(document.querySelector('#talk-view .talk-about .chat-clamp'));if(document.hidden||!state.suggestions||window.MachineWearTalk)return;const now=Date.now(),H=innerHeight;
  for(const [box,id,rev,text] of draftSeenBoxes()){const s=state.suggestions.find(x=>x.id===id),a=s?.status==='prepared'&&(s.next_actions||[]).find(x=>x.revision===rev);
   if(!a||a.kind==='doc_write'||!Array.isArray(a.to))continue;const body=String(a.body??a.message??''),key=id+'|'+rev+'|'+body;if(draftSeen.done.has(key))continue;
+  // Every copy and file has to be on it: a yes sends those too
+  const all=(box.closest('article')||box).textContent,copies=k=>(a[k]||[]).map(String),files=(a.attachments||[]).map(f=>String(f.name||''));if([...copies('cc'),...copies('bcc'),...files].some(x=>!all.includes(x)))continue;
   const r=box.getBoundingClientRect(),el=text||box;if(!r.height||r.bottom<=0||r.top>=H||box.classList.contains('clamp')||box.closest('details:not([open])'))continue;
   const over=el.scrollHeight>el.clientHeight+2,scrolls=over&&/auto|scroll/.test(getComputedStyle(el).overflowY);if(over&&!scrolls)continue;
   let k=draftSeen.seen.get(key);if(!k)draftSeen.seen.set(key,k={top:false,end:false,ms:0,last:now,from:!scrolls,to:!scrolls});
   if(now-k.last<2000)k.ms+=now-k.last;k.last=now;if(r.top>=0)k.top=true;if(r.bottom<=H)k.end=true;
   if(scrolls){if(el.scrollTop<4)k.from=true;if(el.scrollTop+el.clientHeight>=el.scrollHeight-4)k.to=true}
-  if(k.top&&k.end&&k.from&&k.to&&k.ms>=1500){draftSeen.done.add(key);micPost('draft_seen',{suggestion_id:id,revision:rev,to:a.to.map(String),subject:String(a.subject||''),body}).catch(()=>{})}}}
+  if(k.top&&k.end&&k.from&&k.to&&k.ms>=1500){draftSeen.done.add(key);micPost('draft_seen',{suggestion_id:id,revision:rev,to:a.to.map(String),subject:String(a.subject||''),body,cc:copies('cc'),bcc:copies('bcc'),files}).catch(()=>{})}}}
 setInterval(draftSeenTick,500);
 async function undoSend(id,approval){await micPost('talk_undo',{suggestion_id:id,approval_id:approval});toast(t('Canceled. It won’t be sent.'))}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-voice-undo]');if(!b)return;e.preventDefault();b.disabled=true;

@@ -164,6 +164,10 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
             DispatchQueue.main.async { self.startConnection(start) }
             return true
         }
+        if let saved = machine, bridge?.webView?.url?.absoluteString.hasPrefix(saved) == true, let answer = SignInAnswer(url) {
+            DispatchQueue.main.async { self.startChatGPT(url, answer) } // ChatGPT's sign-in: the sheet, and back here
+            return true
+        }
         if ["https", "http", "mailto", "tel"].contains(url.scheme ?? "") {
             DispatchQueue.main.async { UIApplication.shared.open(url) } // links in mail, the account's other pages
         }
@@ -477,6 +481,32 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         sheet.prefersEphemeralWebBrowserSession = false // the account's own sign-in in Safari carries over
         connecting = sheet
         sheet.start()
+    }
+
+    /// OpenAI's sign-in in the same sheet. It comes back to this phone's own 127.0.0.1 (Shared/SignInAnswer.swift), and
+    /// what it says goes to the dashboard that started it; closed in the sheet, the dashboard hears that ("").
+    private func startChatGPT(_ page: URL, _ answer: SignInAnswer) {
+        guard session == nil, connecting == nil else { return }
+        guard answer.listen(to: "\(MachineShellPlugin.scheme)://back", came: { [weak self] query in
+            DispatchQueue.main.async { self?.answered(query) }
+        }) else { UIApplication.shared.open(page); return } // its port is taken: Safari, and the owner copies the address
+        let sheet = ASWebAuthenticationSession(url: page, callbackURLScheme: MachineShellPlugin.scheme) { [weak self] url, _ in
+            DispatchQueue.main.async {
+                self?.connecting = nil
+                if url == nil, !answer.stopped { self?.answered("") }
+                answer.stop()
+            }
+        }
+        sheet.presentationContextProvider = self
+        sheet.prefersEphemeralWebBrowserSession = false // signed in to ChatGPT in Safari already: no new sign-in
+        connecting = sheet
+        sheet.start()
+    }
+
+    private func answered(_ query: String) {
+        guard let saved = machine, let webView = bridge?.webView, webView.url?.absoluteString.hasPrefix(saved) == true,
+              let json = try? JSONEncoder().encode([query]), let detail = String(data: json, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("dispatchEvent(new CustomEvent('machinesignin',{detail:\(detail)[0]}))", completionHandler: nil)
     }
 
     /// Back from a connection's sign-in: the saved Machine's dashboard at that part (on it already: only its #part).

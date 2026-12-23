@@ -592,6 +592,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     share_meta: the shared Graph's bookkeeping
     side_rule: the owner's rule for Work and Personal
     skill_task_decided: the owner's choices on skills
+    event_vector_changes: ids of messages whose vector changed or went, so the search in memory drops it too; the oldest go by themselves
     store_fixes: one-time fixes that ran
     subs_kept: subscriptions the owner keeps
     subs_state: bookkeeping
