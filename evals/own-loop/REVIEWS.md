@@ -431,7 +431,7 @@ One-shot reviews, which most reviews are, were compared only on mailboxes that h
 | Input tokens, million | 51.5 | 80.5 | -36% |
 | Seconds a review | 79 | 119 | |
 
-- **The failed mark:** one message was left unread by us, none by OpenClaw. The review was asked about messages it had left out, and left one out again. It stays unread, so the next review gets it.
+- **The failed mark:** one message was left unread by us, none by OpenClaw. The review was asked about messages it had left out, and left one out again. It stays unread, so the next review gets it; `tests/test_review_no_todo.py` checks that. Two reviews in a row that leave the same message out set it aside, with either engine.
 - **Items that lean on the history,** right: with lookups ours 119 of 146, OpenClaw 120; one-shot ours 170 of 219, OpenClaw 175. With lookups each review looked at the Graph.
 - None of these reviews had an answer cut by OpenClaw.
 - **Money:** 4.98 dollars at list price for both parts, judging included.
