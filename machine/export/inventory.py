@@ -517,6 +517,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     openclaw_import_state: when OpenClaw's skills and jobs were last read (openclaw_records.py)
     offers: what the owner said to a suggestion: its key, a count and which AI
     offers_shown: which suggestion an AI was given when, by its key, a count and a hash of the conversation
+    review_missed_counts: how many messages reviews missed while long answers were cut: whole numbers and two times
     search_order_counts: how often a cited message stood where in two orders of search: a day, a kind of place and a number
     try_log: which feature Try next suggested on which day, the row it showed (the code's own line with a count) and the answer
     try_state: whether Try next is off, and this Machine's holdout group
