@@ -2,30 +2,15 @@
 dashboard's numbers, and counting them all each time cost more the more there were.
 
 New ids are counted on top of what was counted before. What changes the numbers in any other way (a message deleted, or
-moved to another connection or into the history, or one put in under an earlier id) moves the counter events_moved, and
-all are counted again."""
+moved to another connection or into the history, or one put in under an earlier id) moves the counter events_moved
+(stamps.watch_events_moved), and all are counted again."""
 import collections
 import threading
 
 LAYER = 0
 TOP_UP = 5000  # more new ones than this: counted again from the index, which is as fast
 
-_BUMP = "BEGIN UPDATE data_stamps SET n=n+1 WHERE name='events_moved'; END"
-TRIGGERS = (
-    f'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_insert AFTER INSERT ON events WHEN new.id<(SELECT max(id) FROM events) {_BUMP}',
-    'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_update AFTER UPDATE OF id,account_id,history ON events WHEN old.id IS NOT new.id '
-    f'OR old.account_id IS NOT new.account_id OR old.history IS NOT new.history {_BUMP}',
-    f'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_delete AFTER DELETE ON events {_BUMP}',
-)
 _KEPT, _LOCK = {}, threading.Lock()  # {database file: (events_moved, last id counted, all, new signals)}
-
-
-def watch(db):
-    """events_moved's counter and triggers, once."""
-    db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
-    db.execute("INSERT OR IGNORE INTO data_stamps(name,n) VALUES('events_moved',0)")
-    for sql in TRIGGERS:
-        db.execute(sql)
 
 
 def by_account(db):
