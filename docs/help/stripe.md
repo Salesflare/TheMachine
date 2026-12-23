@@ -28,7 +28,7 @@ Sign in with Stripe, the easy way:
 
 On your own computer, you can paste a restricted key instead:
 
-1. In Stripe, create a restricted key with Read on Events, Customers and Account, and None on everything else.
+1. In Stripe, create a restricted key with Read on Events, Customers and Account, and None on everything else. Add Read on Charges to see which customer a dispute is from.
 2. Find your account ID (acct_...) under Settings, Business details.
 3. Open Stripe as above (or run `assistant connect stripe`), open **Or paste a restricted key**, paste the account ID and the key, then press **Connect**.
 
