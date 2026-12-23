@@ -577,6 +577,11 @@ def card_reads(db, cards):
     return pre
 
 
+# The latest 100 reviews, from an index of their start: every list read each review there ever was, with all it held, to
+# sort them. `+started_at>''` names that index (analyses_newest), as no other query does: theirs keep their plan.
+NEWEST_REVIEWS = "SELECT * FROM analyses WHERE +started_at>'' ORDER BY started_at DESC,rowid LIMIT 100"
+
+
 def signal_counts(db, everything, connected):
     """The review's health: {'total', 'pending', 'first_review', 'set_aside'} of the new signals. Left out: what a removed or
     paused source left unchecked (connected: review_wait.connected; everything: without accounts, a tool's own store).
@@ -1197,9 +1202,9 @@ class ViewsStore(ConversationStore):
         newest: press_parts'."""
         promises = [] if lean else self.promises()
         with self.connect() as db:
-            result = {table: [dict(r) for r in db.execute('SELECT ' + what + ' FROM ' + table + ' ORDER BY ' + column + ' DESC LIMIT 100')]
-                      for table, column, what in [('suggestions', 'created_at', '*'), ('decisions', 'created_at', 'id,suggestion_id,choice,feedback,source,created_at'),
-                                                  ('analyses', 'started_at', '*')]}
+            result = {'suggestions': [],  # filled below, in its place
+                      'decisions': [dict(r) for r in db.execute('SELECT id,suggestion_id,choice,feedback,source,created_at FROM decisions ORDER BY created_at DESC LIMIT 100')],
+                      'analyses': [dict(r) for r in db.execute(NEWEST_REVIEWS)]}
             result['promises'] = promises
             annotations={r['decision_id']:r for r in db.execute('SELECT decision_id,status,reason,superseded_by FROM decision_annotations WHERE decision_id IN (SELECT value FROM json_each(?))',
                                                                  (json.dumps([d['id'] for d in result['decisions']]),))}  # one read, not one per decision

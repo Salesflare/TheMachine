@@ -99,6 +99,19 @@ class ReviewRecovery(unittest.TestCase):
         self.assertGreater(shown[first['analysis_id']],0)
         self.assertGreater(shown[second['analysis_id']],shown[first['analysis_id']])
 
+    def test_the_newest_reviews_are_the_same_ones_without_reading_them_all(self):
+        from machine.store import views
+        with self.store.connect() as db:
+            for n in range(130):  # started in another order than made, five at a time in the same second
+                db.execute("INSERT INTO analyses(id,started_at,items,status) VALUES(?,?,'[]','complete')",(f'r{n}',f'2026-06-01T00:00:{(n*7%130)//5:02d}+00:00'))
+            every=[tuple(r) for r in db.execute('SELECT id,started_at FROM analyses ORDER BY started_at DESC,rowid LIMIT 100')]
+            plan=' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN '+views.NEWEST_REVIEWS))
+            others=[r[3] for sql in ("SELECT * FROM analyses WHERE status IN ('running','retryable') ORDER BY started_at LIMIT 1",'SELECT max(started_at) FROM analyses')
+                    for r in db.execute('EXPLAIN QUERY PLAN '+sql)]
+        self.assertEqual([(r['id'],r['started_at']) for r in self.store.snapshot([])['analyses']],every)
+        self.assertIn('USING INDEX analyses_newest',plan)
+        self.assertFalse([p for p in others if 'analyses_newest' in p])  # one that looks for a running review would walk them all by it
+
     def test_claims_that_kept_running_out_read_each_signal_once(self):
         # A review loop that never finishes its batch leaves the same signals in claim after claim: a new claim reads
         # each of them once, no more per source than it takes, and still takes them first.
