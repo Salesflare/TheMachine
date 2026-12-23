@@ -2,7 +2,7 @@
 contact added up in whole numbers, so a message that changes is taken off and put back exactly.
 
 graph_who     a person's or name's number, a keyed mark to find it by, and its text, sealed: the only place with text, and
-              none for someone deleted for good
+              nothing of someone deleted for good
 graph_message a message the Graph counts: when, its conversation, its Message-ID and its phone chat as marks
 graph_on      who is on it: weight in whole units, role and what else that message says of them (the bits below)
 graph_days    per person and day, graph_names per person and name, graph_accounts per person and account, graph_talks
@@ -93,11 +93,9 @@ def moment(value):
 
 
 class Who:
-    """People and names by their number, and back. hidden(text): someone whose text is never kept
-    (a name is: whoever else carries it)."""
+    """People and names by their number, and back. Never asked for the number of someone deleted for good."""
 
-    def __init__(self, db, hidden=lambda text: False):
-        self.hidden = hidden
+    def __init__(self, db):
         self.db, self.sealer, self.numbers, self.texts = db, getattr(db, 'sealer', None), {}, {}
         key = self.sealer.mark_key() if self.sealer else b''
         self.mark = functools.lru_cache(maxsize=50_000)(
@@ -107,16 +105,10 @@ class Who:
         found = self.numbers.get(text)
         if found is None:
             mark = self.mark(text)
-            row = self.db.execute('SELECT n,who IS NULL FROM graph_who WHERE mark=?', (mark,)).fetchone()
+            row = self.db.execute('SELECT n FROM graph_who WHERE mark=?', (mark,)).fetchone()
             if row is None and not make:
                 return None
-            if make and (row is None or row[1]):
-                kept = None if not text.startswith('name:') and self.hidden(text) else self.sealer.seal(text) if self.sealer else text
-                if row is None:
-                    found = self.db.execute('INSERT INTO graph_who(mark,who) VALUES(?,?)', (mark, kept)).lastrowid
-                elif kept is not None:  # deleted for good once, and back
-                    self.db.execute('UPDATE graph_who SET who=? WHERE n=?', (kept, row[0]))
-            found = row[0] if row else found
+            found = row[0] if row else self.db.execute('INSERT INTO graph_who(mark,who) VALUES(?,?)', (mark, self.sealer.seal(text) if self.sealer else text)).lastrowid
             self.numbers[text], self.texts[found] = found, text
         return found
 
@@ -134,17 +126,37 @@ class Who:
                     self.texts[n], self.numbers[text] = text, n
 
 
+def is_gone(text, gone):
+    """Whether a text of graph_who is someone gone, also where their address stands as a name (own_addresses 'received')."""
+    name = text.removeprefix('name:')
+    return gone(text) if name == text else '@' in name and gone('email:' + name)
+
+
 def wipe(db, numbers):
-    """These people's text goes; the number and its keyed mark stay."""
-    db.executemany('UPDATE graph_who SET who=NULL WHERE n=?', [(n,) for n in numbers])
+    """Nothing tells who these numbers were: no text, and a random mark for the keyed one."""
+    db.executemany('UPDATE graph_who SET who=NULL,mark=random() WHERE n=?', [(n,) for n in numbers])
 
 
-def drop_unused(db, names):
-    """Of these names' numbers, the ones no message has any more."""
-    asked = json.dumps(names)
-    used = {r[0] for sql in ('SELECT name FROM graph_on WHERE name', 'SELECT name FROM graph_names_on WHERE name', 'SELECT name FROM graph_own WHERE name',
-                             'SELECT value FROM graph_says WHERE value') for r in db.execute(f'{sql} IN (SELECT value FROM json_each(?))', (asked,))}
-    db.executemany('DELETE FROM graph_who WHERE n=?', [(n,) for n in names if n not in used])
+# where a number may stand, besides the totals (made of these)
+USES = ('SELECT n FROM graph_on WHERE n', 'SELECT name FROM graph_on WHERE name', 'SELECT address FROM graph_own WHERE address', 'SELECT name FROM graph_own WHERE name',
+        'SELECT key FROM graph_says WHERE key', 'SELECT value FROM graph_says WHERE value')
+
+
+def names_of(db, numbers):
+    """The names only these people have."""
+    asked = json.dumps(numbers)
+    pairs = (('graph_on', 'n', 'name'), ('graph_own', 'address', 'name'), ('graph_says', 'key', 'value'))
+    names = {r[0] for table, who, name in pairs for r in db.execute(
+        f'SELECT DISTINCT {name} FROM {table} WHERE {name} AND {who} IN (SELECT value FROM json_each(?))', (asked,))}
+    return names - {r[0] for table, who, name in pairs for r in db.execute(
+        f'SELECT DISTINCT {name} FROM {table} WHERE {name} IN (SELECT value FROM json_each(?)) AND {who} NOT IN (SELECT value FROM json_each(?))', (json.dumps(sorted(names)), asked))}
+
+
+def drop_unused(db, numbers):
+    """Of these numbers, the ones that are on no message any more."""
+    asked = json.dumps(numbers)
+    used = {r[0] for sql in USES for r in db.execute(f'{sql} IN (SELECT value FROM json_each(?))', (asked,))}
+    db.executemany('DELETE FROM graph_who WHERE n=?', [(n,) for n in numbers if n not in used])
 
 
 def chunks(values, size=5000):
@@ -157,7 +169,7 @@ class Lists:
 
     def __init__(self, db, owner, rules, config, current):
         self.db, self.owner, self.rules, self.current = db, owner, rules, current
-        self.tz, self.who, self.reader = graph.owner_tz(config), Who(db, rules.gone), Reader(db)
+        self.tz, self.who, self.reader = graph.owner_tz(config), Who(db), Reader(db)
         self.now = micros(current)
         self.horizon = (current - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat()
         self.since = max(graph_history.since(db) or '9999', self.horizon)
@@ -227,20 +239,20 @@ class Lists:
         own = (micros(at), at.astimezone(self.tz).date().toordinal(), at.date().toordinal(), base, account_id, self.who.mark(key or f'ev:{event_id}'),
                int(bool(key and exact)), self.who.mark(m['message-id']) if kind == 'gmail.message' and m.get('message-id') else None,
                self.chat(m), self.told(account_id, kind, m) if live else None)
-        out = []
+        out, gone = [], self.rules.gone  # someone deleted for good is nowhere in the lists, not as a mark either
         if event_id not in unsubscribes:
-            out += [('email:' + a, 0, 3, None, WRITTEN, 0) for a in dict.fromkeys(identities.sent_to(kind, m, self.owner) or ())]
+            out += [('email:' + a, 0, 3, None, WRITTEN, 0) for a in dict.fromkeys(identities.sent_to(kind, m, self.owner) or ()) if not gone('email:' + a)]
+        said = [] if copy else [s for s in self.rules.says(kind, m) if not gone(s[1])]
         if copy or event_id in unsubscribes:
-            return own, out, [] if copy else self.rules.says(kind, m)
+            return own, out, said
         found, why, facts = self.rules.on(event_id, kind, m, self)
-        sender = facts.get('sender')  # an incoming mail's From: what counts of it depends on whether the owner wrote to them
+        sender = facts.get('sender') if not gone(facts.get('sender') or '') else None  # an incoming mail's From: what counts of it depends on whether the owner wrote to them
         if sender:
             out.append((sender, units(found[0][2]) if why else 0, 3, found[0][1] if why else None,
                         GATE | (LISTED if facts.get('listed') else 0) | (HIDDEN if why else 0), SAID.get(why, 0)))
         if why:
             found = found[1:]
         listed = graph.graph_joins.list_address(m)
-        says = self.rules.says(kind, m)
         extra = (HEADLINE if facts.get('headline') else 0) | (CALL if kind == 'android.call' else 0)
         met = set()
         for i, (identifier, name, weight, role) in enumerate(found):
@@ -254,13 +266,13 @@ class Lists:
                     bits |= WROTE | (CHECKED if m.get(identities.verified_sender.KEY) is True else 0)
             out.append((identifier, units(weight), ROLES.index(role), str(name) if name else None, bits, 0))
             if identifier.startswith('x:') and m.get('screen_name') and not m.get('from_me'):
-                says.append(('x', identifier, str(m['screen_name'])))
-        return own, out, says
+                said.append(('x', identifier, str(m['screen_name'])))
+        return own, out, said
 
     def told(self, account_id, kind, m):
         told = array.array('i')
         for what, address, name in self.evidence.of(account_id, kind, m):
-            if self.rules.gone('email:' + address):
+            if self.rules.gone('email:' + address) or name and '@' in name and self.rules.gone('email:' + name):  # 'received' has who sent it as the name
                 continue
             told.extend((TOLD.index(what), self.who.number('email:' + address), self.who.number('name:' + name) if name else 0))
         return told.tobytes() or None
@@ -475,7 +487,8 @@ def own_evidence(db, config, who):
     rows = lambda what, where='1', *values: db.execute(f'SELECT address,name FROM graph_own WHERE what=? AND {where}', (TOLD.index(what), *values)).fetchall()
     told = [(what, a, n) for what in ('sent_by', 'sent', 'owner', 'calendar') for a, n in rows(what)]
     who.read({x for _, *pair in told for x in pair if x})
-    named = lambda found: [(what, text(a)[6:], text(n).removeprefix('name:') if n else None) for what, a, n in found]
+    named = lambda found: [(what, text(a)[6:], text(n).removeprefix('name:') if n else None) for what, a, n in found
+                           if text(a) and (not n or text(n))]  # not who was deleted for good, until their messages are read again
     owner = own_addresses.gathered(config, named(told))['owner_names']
     asked = {a for name in owner if (n := who.number('name:' + name, make=False)) for (a, _) in rows('called', 'name=?', n)}
     asked |= {a for _, a, _ in told} | {n for e in own_addresses.candidates(db, config) if (n := who.number('email:' + e, make=False))}

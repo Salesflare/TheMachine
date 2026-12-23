@@ -7,6 +7,7 @@ owner's, and that decides how all others count. Each piece is a short transactio
 loses nothing, and a message read twice only replaces its own rows. When what the rows depend on besides the messages
 changes (made_with), everything is to be read again, over the rows that are there. The lists are used once nothing is
 left (ready); until then every build reads the messages."""
+import array
 import collections
 import contextlib
 import hashlib
@@ -118,7 +119,7 @@ def _touch(db, numbers, where):
 def _kept(db, it):
     """Whom and what the owner's word or work is on (identities.Rules.kept): a mailing of theirs counts its sender, so of
     who came or went since, the mail they sent is read again."""
-    now = {it.who.mark(str(k)): k if isinstance(k, int) else None for k in it.rules.kept}
+    now = {it.who.mark(str(k)): k if isinstance(k, int) else None for k in it.rules.kept if isinstance(k, int) or not it.rules.gone(k)}
     had = dict(db.execute('SELECT mark,event_id FROM graph_kept').fetchall())
     changed = now.keys() ^ had.keys()
     if not changed:
@@ -135,9 +136,9 @@ def _kept(db, it):
 
 
 def _gone(db, it, state):
-    """Someone deleted for good (or folded into About you): their text goes at once, only the number and its keyed mark
-    stay, and the messages they were on are read again without them. One back again: nothing here says where they were on,
-    so everything is read again."""
+    """Someone deleted for good (or folded into About you): nothing here tells who they were from then on, and the messages
+    they were on are read again without them. One back again: nothing here says where they were on, so everything is read
+    again."""
     rows = db.execute('SELECT * FROM forgotten_people').fetchall() if graph._table(db, 'forgotten_people') else []
     now = sorted(hashlib.blake2b(repr(r).encode(), digest_size=8).hexdigest() for r in (*map(tuple, rows), *graph.self_records(db, it.owner)))
     had = state.get('gone', [])
@@ -158,20 +159,29 @@ def forget(db, gone):
 
 
 def _wipe(db, gone, state):
-    """The text of who is gone (their other names in chats too), and what is to be read again without them."""
+    """Who is gone and the names only they had: nothing tells them from the lists any more, by text or mark, from this
+    transaction on. Their messages are to be read again without them."""
     sealer = getattr(db, 'sealer', None)
-    out = [n for n, who in db.execute('SELECT n,who FROM graph_who WHERE who IS NOT NULL').fetchall()
-           if not (text := sealer.open(who) if sealer else who).startswith('name:') and gone(text)]
-    _touch(db, out, '1')
-    names = {r[0] for c in lists.chunks(out) for r in db.execute('SELECT name FROM graph_on WHERE name IS NOT NULL AND n IN (SELECT value FROM json_each(?)) '
-                                                                'UNION SELECT name FROM graph_own WHERE name AND address IN (SELECT value FROM json_each(?))', (json.dumps(c),) * 2)}
-    lists.wipe(db, out)
-    state['names'] = sorted({*state.get('names', ()), *names})
+    out = [(n, mark) for n, mark, who in db.execute('SELECT n,mark,who FROM graph_who WHERE who IS NOT NULL').fetchall()
+           if lists.is_gone(sealer.open(who) if sealer else who, gone)]
+    if not out:
+        return
+    numbers = [n for n, _ in out]
+    _touch(db, numbers, '1')
+    db.executemany('INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_says WHERE key=?', [(n,) for n in numbers])
+    asked = set(numbers)
+    for event_id, own in db.execute('SELECT event_id,own FROM graph_message WHERE own IS NOT NULL').fetchall():
+        if not asked.isdisjoint(array.array('i', own)):
+            db.execute('INSERT OR IGNORE INTO graph_touched VALUES(?)', (event_id,))
+    db.executemany('DELETE FROM graph_kept WHERE mark=?', [(mark,) for _, mark in out])
+    numbers += lists.names_of(db, numbers)
+    lists.wipe(db, numbers)
+    state['unused'] = sorted({*state.get('unused', ()), *numbers})
 
 
 def _unused(db, state):
     """The names only someone deleted for good had, once their messages are read again: gone too."""
-    lists.drop_unused(db, state.pop('names'))
+    lists.drop_unused(db, state.pop('unused'))
     lists.set_state(db, state)
 
 
@@ -220,7 +230,7 @@ def step(db, config, now):
     ids = _next(db)
     if ids:
         it.apply(ids)
-    elif state.get('names'):
+    elif state.get('unused'):
         _unused(db, state)
     return bool(ids)
 

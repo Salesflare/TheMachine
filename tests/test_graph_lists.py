@@ -313,6 +313,37 @@ class Gone(Base):
         self.assertTrue(g.build(self.store)['from_lists'])
         self.assertSame(want)
 
+    def test_a_group_mail_that_stays_has_nothing_of_who_was_deleted(self):
+        address, name = 'quentin.vale@gone.example', 'Quentin Vale'
+        mail = lambda days, sender, to: self.rows.mail(self.rows.when(days, 1), sender, to)
+        self_, ann = g.OWNER, 'Ann Marsh <ann.marsh@stays.example>'
+        g.put(self.store, {}, [mail(1, ann, f'{self_}, {name} <{address}>'), mail(2, self_, f'{ann}, {name} <{address}>'), mail(3, f'{name} <{address}>', self_)])
+        self.fill()
+        g.build(self.store)
+        with self.store.connect() as db:
+            mark = lists.Who(db).mark
+            theirs = {mark(t) for t in (f'email:{address}', f'name:{name}', f'email:{address}'.upper(), f'name:{name}'.lower())}
+            before = db.execute('SELECT count(*) FROM events').fetchone()[0]
+            self.assertTrue(theirs & self.numbers(db))
+            graph.delete_person(db, f'email:{address}', g.CONFIG, NOW)
+            self.assertEqual(db.execute('SELECT count(*) FROM events').fetchone()[0], before - 1)  # the group's mails stay
+        for when in ('at once', 'read again'):
+            with self.subTest(when=when):
+                with self.store.connect() as db:
+                    self.assertFalse(theirs & self.numbers(db))
+                self.assertFalse([t for t in self.all_text() if 'quentin' in t.lower() or 'vale' in t.lower()])
+                self.fill()
+        want = self.from_messages()
+        self.assertTrue(g.build(self.store)['from_lists'])
+        self.assertSame(want)
+        with self.store.connect() as db:
+            self.assertFalse(theirs & self.numbers(db))
+            self.assertEqual(db.execute('SELECT count(*) FROM graph_who WHERE who IS NULL').fetchone()[0], 0)
+
+    @staticmethod
+    def numbers(db):
+        return {v for table in (*lists.OF_MESSAGES, 'graph_who', 'graph_kept') for row in db.execute(f'SELECT * FROM {table}') for v in tuple(row) if isinstance(v, int)}
+
     def test_leaving_a_work_fleet_empties_them(self):
         self.fill()
         with self.store.connect() as db:

@@ -88,8 +88,8 @@ Where such a build could take more than an eighth of the memory, a minute a day 
 are put into the lists again and the next people added up again, and both must give what is there. That covers the lists,
 not the passes that read them, nor the totals of the owner's own addresses (`graph_own`).
 
-**Forgetting.** Deleting someone permanently takes their text out of `graph_who` in the same transaction; the mark stays, so
-they never come back. Leaving a Work Fleet empties all lists. A message deleted at its source is taken out of the totals
+**Forgetting.** Deleting someone permanently takes their text and their keyed mark out of the lists in the same transaction,
+with the names only they had. No list keeps a hash of them; `forgotten_people` alone keeps them from coming back. Leaving a Work Fleet empties all lists. A message deleted at its source is taken out of the totals
 before the next build; until then they hold numbers only.
 
 ## Next: only the people a change touches
