@@ -1215,11 +1215,15 @@ def read_counts(db):
     return dict(found)
 
 
+# What counts() asks, as one fixed text; its projects are PAGED's open ones (tests/test_graph.py keeps the two the same)
+SIDEBAR_COUNTS = ("SELECT kind,count(*) FROM graph_nodes WHERE kind IN ('person','org') "
+                  "OR kind='project' AND json_extract(info,'$.closed_at') IS NULL GROUP BY kind")
+
+
 def counts(db):
     """How many people and organizations the graph knows, and how many projects are open: the sidebar's Graph rows. By
     themselves: every status after a graph build asks, and the other lists' counts read each person's details."""
-    sql = f"SELECT kind,count(*) FROM graph_nodes WHERE kind IN ('person','org') OR {PAGED['projects'][0]} GROUP BY kind"
-    return {'person': 0, 'org': 0, 'project': 0, **KEPT.get('sidebar', stamps.stamp(db, ('graph_nodes',)), lambda: dict(db.execute(sql).fetchall()))}
+    return {'person': 0, 'org': 0, 'project': 0, **KEPT.get('sidebar', stamps.stamp(db, ('graph_nodes',)), lambda: dict(db.execute(SIDEBAR_COUNTS).fetchall()))}
 
 
 def _week_ago(db):

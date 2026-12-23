@@ -1060,6 +1060,12 @@ class Graph(unittest.TestCase):
             self.assertEqual(graph.counts(db), {'person': lists['people'], 'org': lists['orgs'], 'project': lists['projects']})
             self.assertEqual(lists['projects'], 2)
 
+    def test_the_sidebars_counts_ask_for_the_lists_own_conditions(self):
+        """The query is one fixed text: a change to what the Graph's lists count has to reach it too."""
+        self.assertEqual({n: graph.PAGED[n][0] for n in ('people', 'orgs')}, {'people': "kind='person'", 'orgs': "kind='org'"})
+        self.assertEqual([graph.PAGED[n][1] for n in ('people', 'orgs', 'projects')], [(), (), ()])
+        self.assertEqual(graph.SIDEBAR_COUNTS, "SELECT kind,count(*) FROM graph_nodes WHERE kind IN ('person','org') OR " + graph.PAGED['projects'][0] + ' GROUP BY kind')
+
 
 def linkedin(days_ago, conv, name, text, mine=False, headline=None):
     n = next(counter)
