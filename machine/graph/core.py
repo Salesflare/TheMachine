@@ -1680,17 +1680,13 @@ MEMBER_EMAIL = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+')
 def people_by_email(db, emails):
     """(node_id, address) for the graph people with one of these lower-case addresses: one the messages show (an
     identifier) or one the owner added to them in Edit. An address the owner took off still counts: it was theirs."""
-    emails = sorted({str(e).strip().lower() for e in emails if e})
-    out = set()
-    for start in range(0, len(emails), 400):
-        chunk = emails[start:start + 400]
-        marks = ','.join('?' for _ in chunk)
-        out.update((r[0], r[1][6:]) for r in db.execute(
-            f"SELECT n.id,j.value FROM graph_nodes n, json_each(n.info,'$.identifiers') j WHERE n.kind='person' AND j.value IN ({marks})",
-            ['email:' + e for e in chunk]))
-        out.update((r[0], r[1]) for r in db.execute(
-            "SELECT n.id,lower(json_extract(j.value,'$.value')) FROM graph_nodes n, json_each(n.info,'$.emails') j WHERE n.kind='person' "
-            f"AND json_extract(j.value,'$.by')='owner' AND lower(json_extract(j.value,'$.value')) IN ({marks})", chunk))
+    emails = {str(e).strip().lower() for e in emails if e}
+    if not emails:
+        return []
+    out = {(node, found[6:]) for node, found in graph_identifiers.having(db, ['email:' + e for e in emails])}
+    out.update((r[0], r[1]) for r in db.execute(
+        "SELECT n.id,lower(json_extract(j.value,'$.value')) FROM graph_nodes n, json_each(n.info,'$.emails') j WHERE " + graph_identifiers.OWNERS +
+        " AND json_extract(j.value,'$.by')='owner'") if r[1] in emails)
     return sorted(out)
 
 
@@ -1699,19 +1695,14 @@ def people_by_phone(db, numbers):
     one the owner added to them in Edit."""
     digits = {re.sub(r'\D', '', str(n)): str(n) for n in numbers if n}
     digits.pop('', None)
-    out = set()
-    wanted = sorted(digits)
-    for start in range(0, len(wanted), 400):
-        chunk = wanted[start:start + 400]
-        out.update((r[0], digits[r[1][3:]]) for r in db.execute(
-            f"SELECT n.id,j.value FROM graph_nodes n, json_each(n.info,'$.identifiers') j WHERE n.kind='person' AND j.value IN ({','.join('?' for _ in chunk)})",
-            ['wa:' + d for d in chunk]))
-    if digits:
-        for node_id, value in db.execute("SELECT n.id,json_extract(j.value,'$.value') FROM graph_nodes n, json_each(n.info,'$.phones') j "
-                                         "WHERE n.kind='person' AND json_type(j.value)='object' AND json_extract(j.value,'$.by')='owner'"):
-            found = digits.get(re.sub(r'\D', '', str(value or '')))
-            if found:
-                out.add((node_id, found))
+    if not digits:
+        return []
+    out = {(node, digits[found[3:]]) for node, found in graph_identifiers.having(db, ['wa:' + d for d in digits])}
+    for node_id, value in db.execute("SELECT n.id,json_extract(j.value,'$.value') FROM graph_nodes n, json_each(n.info,'$.phones') j WHERE " + graph_identifiers.OWNERS +
+                                     " AND json_type(j.value)='object' AND json_extract(j.value,'$.by')='owner'"):
+        found = digits.get(re.sub(r'\D', '', str(value or '')))
+        if found:
+            out.add((node_id, found))
     return sorted(out)
 
 
