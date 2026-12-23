@@ -18,8 +18,6 @@ import time
 
 from machine.graph import core as graph, lists, setup
 from machine.graph.identities import Rules
-from machine.graph.lists import ASKS, COMING, GATE, LIVE
-from machine.sources import phone_chats
 
 LOG = logging.getLogger('personal-assistant')
 PIECE = 500  # messages in one transaction: about a tenth of a second
@@ -27,7 +25,6 @@ END = 2 ** 62  # past every message id
 STEP_SECONDS = 5
 CHECK_SECONDS = 60  # of check_part, a day
 PEOPLE = 50  # added up again at a time
-CHANGED = 'id,account_id,kind,occurred_at,title,metadata,deleted,history'  # what lists.Lists.read reads of a message
 
 
 @contextlib.contextmanager
@@ -53,10 +50,11 @@ TABLES = (
 )
 TRIGGERS = (
     'CREATE TRIGGER IF NOT EXISTS graph_touched_insert AFTER INSERT ON events BEGIN INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
-    f'CREATE TRIGGER IF NOT EXISTS graph_touched_update AFTER UPDATE OF {CHANGED} ON events BEGIN '
+    # of what lists.Lists.read reads of a message
+    'CREATE TRIGGER IF NOT EXISTS graph_touched_update AFTER UPDATE OF id,account_id,kind,occurred_at,title,metadata,deleted,history ON events BEGIN '
     'INSERT OR IGNORE INTO graph_touched VALUES(old.id); INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
     'CREATE TRIGGER IF NOT EXISTS graph_touched_delete AFTER DELETE ON events BEGIN INSERT OR IGNORE INTO graph_touched VALUES(old.id); END',
-    f"CREATE TRIGGER IF NOT EXISTS graph_touched_words AFTER UPDATE OF body ON events WHEN new.kind='{phone_chats.KIND}' BEGIN "
+    "CREATE TRIGGER IF NOT EXISTS graph_touched_words AFTER UPDATE OF body ON events WHEN new.kind='android.notification' BEGIN "
     'INSERT OR IGNORE INTO graph_touched VALUES(new.id); END',
 )
 
@@ -70,9 +68,10 @@ def ensure(db):
 def empty(db):
     """Nothing of any message left: they are made again from the messages."""
     lists.empty(db)
-    for table in ('graph_touched', 'graph_kept', 'graph_left'):
-        if graph._table(db, table):
-            db.execute(f'DELETE FROM {table}')
+    if graph._table(db, 'graph_left'):  # made together (ensure)
+        db.execute('DELETE FROM graph_touched')
+        db.execute('DELETE FROM graph_kept')
+        db.execute('DELETE FROM graph_left')
 
 
 def owner_of(db, config, found):
@@ -118,12 +117,6 @@ def _everything(db):
     db.execute('INSERT INTO graph_left(first,last) VALUES(1,?)', (END,))
 
 
-def _touch(db, numbers, where):
-    """The messages these people are on are to be read again. where: this module's own words."""
-    for chunk in lists.chunks(numbers):
-        db.execute(f'INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND {where}', (json.dumps(chunk),))
-
-
 def _kept(db, it):
     """Whom and what the owner's word or work is on (identities.Rules.kept): a mailing of theirs counts its sender, so of
     who came or went since, the mail they sent is read again."""
@@ -136,8 +129,9 @@ def _kept(db, it):
     for mark in changed:
         event_id = now.get(mark, had.get(mark))
         (marks if event_id is None else events).append(mark if event_id is None else event_id)
-    _touch(db, [r[0] for c in lists.chunks(marks) for r in db.execute(
-        'SELECT n FROM graph_who WHERE mark IN (SELECT value FROM json_each(?))', (json.dumps(c),))], f'bits&{GATE}')
+    for chunk in lists.chunks(marks):
+        db.execute('INSERT OR IGNORE INTO graph_touched SELECT o.event_id FROM graph_who w CROSS JOIN graph_on o ON o.n=w.n '
+                   'WHERE w.mark IN (SELECT value FROM json_each(?)) AND o.bits&32768', (json.dumps(chunk),))
     db.executemany('INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE event_id=?', [(e,) for e in events])
     db.executemany('DELETE FROM graph_kept WHERE mark=?', [(mark,) for mark in had.keys() - now.keys()])
     db.executemany('INSERT INTO graph_kept(mark,event_id) VALUES(?,?)', [(mark, now[mark]) for mark in now.keys() - had.keys()])
@@ -217,9 +211,9 @@ def due(db, now):
     current = graph.parse_time(now)
     old = lists.micros(current - graph.dt.timedelta(days=graph.HORIZON_DAYS))
     history = lists.micros(graph.parse_time(since)) if not since.startswith('9999') else END
-    db.execute(f'INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE bits&{COMING} AND at<=?', (lists.micros(current),))
-    db.execute(f'INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE at<? OR at<? AND NOT bits&{LIVE}', (old, max(old, history)))
-    db.execute(f'INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE bits&{ASKS}')
+    db.execute('INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE bits&16 AND at<=?', (lists.micros(current),))
+    db.execute('INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE at<? OR at<? AND NOT bits&8', (old, max(old, history)))
+    db.execute('INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_message WHERE bits&2097152')
 
 
 def catch_up(connect, config, now, pieces=200):
@@ -262,9 +256,9 @@ def mode(config, path):
 
 
 def check_due(db, day):
-    """(whether the lists were not checked yet today, how many messages they have: 0 while they are being filled)."""
+    """(whether the lists were not checked yet today, how many messages they have: None while they are being filled)."""
     if wanted(db):
-        return False, 0
+        return False, None
     return lists.state(db).get('checked') != day, db.execute('SELECT count(*) FROM graph_message').fetchone()[0]
 
 
@@ -324,17 +318,21 @@ def _differ(had, have):
     return collections.Counter({table: len(had[table] ^ have[table]) for table in had if had[table] != have[table]})
 
 
+OF_THESE = {'graph_message': 'SELECT * FROM graph_message WHERE event_id IN (SELECT value FROM json_each(?))',
+            'graph_on': 'SELECT * FROM graph_on WHERE event_id IN (SELECT value FROM json_each(?))',
+            'graph_says': 'SELECT * FROM graph_says WHERE event_id IN (SELECT value FROM json_each(?))'}
+
+
 def _messages_again(db, config, now, at):
     """The next messages put into the lists again, and taken back: rows that are not what they were."""
-    ids = {r[0] for table, key in (('events', 'id'), ('graph_message', 'event_id'), ('graph_on', 'event_id')) for r in db.execute(
-        f'SELECT DISTINCT {key} FROM {table} WHERE {key}>? ORDER BY {key} LIMIT ?', (at.get('message', 0), PIECE))}
+    ids = {r[0] for sql in ('SELECT id FROM events WHERE id>? ORDER BY id LIMIT ?', 'SELECT event_id FROM graph_message WHERE event_id>? ORDER BY event_id LIMIT ?',
+                            'SELECT DISTINCT event_id FROM graph_on WHERE event_id>? ORDER BY event_id LIMIT ?') for r in db.execute(sql, (at.get('message', 0), PIECE))}
     ids = sorted(ids)[:PIECE]
     at['message'] = ids[-1] if ids else 0
     db.execute('BEGIN IMMEDIATE')
     try:
         ids = json.dumps([i for i in ids if not db.execute('SELECT 1 FROM graph_touched WHERE event_id=?', (i,)).fetchone()])  # came or changed just now: not read yet
-        rows = lambda: {table: {tuple(r) for r in db.execute(f'SELECT * FROM {table} WHERE event_id IN (SELECT value FROM json_each(?))', (ids,))}
-                        for table in ('graph_message', 'graph_on', 'graph_says')}
+        rows = lambda: {table: {tuple(r) for r in db.execute(sql, (ids,))} for table, sql in OF_THESE.items()}
         had = rows()
         _lists(db, config, now)[0].apply(json.loads(ids))
         return _differ(had, rows())

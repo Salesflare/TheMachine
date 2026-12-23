@@ -814,7 +814,7 @@ class GraphActionsApp:
             local = graph.parse_time(now()).astimezone(local_tz())
             with self.store.connect() as db:
                 due, messages = graph_fill.check_due(db, day := local.date().isoformat())
-                if mode == 'off' or local.hour < 5 or not messages or gives_way and apart.running(db):
+                if mode == 'off' or local.hour < 5 or messages is None or gives_way and apart.running(db, self.config):
                     return
             if mode == 'compare':
                 how = 'compare'
@@ -842,7 +842,7 @@ class GraphActionsApp:
             if graph_fill.mode(self.config, saved) == 'off':
                 return
             with self.store.connect() as db:
-                if not graph_fill.wanted(db) or apart.running(db):
+                if not graph_fill.wanted(db) or apart.running(db, self.config):
                     return
             room = free_disk(self.store.path)
             if room != self.__dict__.get('graph_fill_room', True):

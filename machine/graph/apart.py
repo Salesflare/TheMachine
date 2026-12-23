@@ -150,7 +150,7 @@ def main():
     request = _loads(sys.stdin.buffer.read())
     _set_state(request['state'])
     if request.get('yields'):
-        apart.give_way(request['path'], request['key'], request['protected'])
+        apart.give_way(request['path'], request['key'], request['protected'], request['config'])
     found = work(request)
     if found.get('built'):
         from machine.graph import resume

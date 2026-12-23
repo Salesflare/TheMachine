@@ -36,7 +36,7 @@ VERSION = 1  # another reading of messages: the lists are made again
 EPOCH = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
 MICRO = dt.timedelta(microseconds=1)
 
-# graph_on.bits. COUNTS: this person is on the message; without it the row only says what an outcome depends on.
+# graph_on.bits; the SQL has them as numbers, so that all of it is fixed text (bits&1: COUNTS). COUNTS: this person is on the message; without it the row only says what an outcome depends on.
 COUNTS, ONCE, FIRST, LIVE, COMING, DATED = 1, 2, 4, 8, 16, 32
 WRITTEN, LISTED, LIST_ID, HEADLINE, CALL = 64, 128, 256, 512, 1024
 SENDER, WROTE, CHECKED, HIDDEN, GATE, CRM = 2048, 4096, 8192, 16384, 32768, 65536
@@ -54,8 +54,8 @@ TABLES = (
     'CREATE INDEX IF NOT EXISTS graph_message_chat ON graph_message(chat) WHERE chat IS NOT NULL',
     'CREATE INDEX IF NOT EXISTS graph_message_talk ON graph_message(talk)',
     'CREATE INDEX IF NOT EXISTS graph_message_at ON graph_message(at)',
-    f'CREATE INDEX IF NOT EXISTS graph_message_coming ON graph_message(at) WHERE bits&{COMING}',
-    f'CREATE INDEX IF NOT EXISTS graph_message_asks ON graph_message(event_id) WHERE bits&{ASKS}',
+    'CREATE INDEX IF NOT EXISTS graph_message_coming ON graph_message(at) WHERE bits&16',
+    'CREATE INDEX IF NOT EXISTS graph_message_asks ON graph_message(event_id) WHERE bits&2097152',
     'CREATE TABLE IF NOT EXISTS graph_on(n INTEGER NOT NULL,at INTEGER NOT NULL,event_id INTEGER NOT NULL,seq INTEGER NOT NULL,units INTEGER NOT NULL,'
     'role INTEGER NOT NULL,name INTEGER,bits INTEGER NOT NULL,why INTEGER NOT NULL,PRIMARY KEY(n,at,event_id,seq)) WITHOUT ROWID',
     'CREATE INDEX IF NOT EXISTS graph_on_event ON graph_on(event_id)',
@@ -162,8 +162,8 @@ class Lists:
             cursor = self.db.cursor()
             cursor.row_factory = None
             for event_id, account_id, kind, at, text, history, title, body in cursor.execute(
-                    f"SELECT id,account_id,kind,occurred_at,metadata,history,CASE WHEN kind='{phone_chats.KIND}' THEN title END,"
-                    f"CASE WHEN kind='{phone_chats.KIND}' THEN body END FROM events "
+                    "SELECT id,account_id,kind,occurred_at,metadata,history,CASE WHEN kind='android.notification' THEN title END,"  # phone_chats.KIND
+                    "CASE WHEN kind='android.notification' THEN body END FROM events "
                     'WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
                     'AND occurred_at>=CASE WHEN history=1 THEN ? ELSE ? END', (json.dumps(chunk), self.since, self.horizon)):
                 if (history or kind not in BROWSING) and (m := self.reader.opened(text)) is not None:
@@ -268,7 +268,7 @@ class Lists:
             for n, had in before.items():  # the owner wrote to them for the first time, or no longer: their own mail counts another way
                 if bool(had) != bool(self._written_now(n)):
                     self.wrote.pop(n, None)
-                    todo |= {r[0] for r in self.db.execute(f'SELECT event_id FROM graph_on WHERE n=? AND bits&{GATE}', (n,))}
+                    todo |= {r[0] for r in self.db.execute('SELECT event_id FROM graph_on WHERE n=? AND bits&32768', (n,))}
         self.add_pairs(pairs)
         self.db.executemany('INSERT OR IGNORE INTO graph_due(event_id) VALUES(?)', [(i,) for i in done])
         return people, done
@@ -393,15 +393,15 @@ class Lists:
         rows = collections.defaultdict(lambda: [0] * len(DAYS))
         for (n, day, column), by in change['days'].items():
             rows[(n, day)][DAYS.index(column)] += by
-        _add(db, 'graph_days', ('n', 'day'), DAYS, rows)
+        _add(db, 'graph_days', rows)
         rows = collections.defaultdict(lambda: [0] * len(FLAGS))
         for (n, flag), by in change['flags'].items():
             rows[(n,)][FLAGS.index(flag)] += by
-        _add(db, 'graph_flags', ('n',), FLAGS, rows)
-        _add(db, 'graph_names_on', ('n', 'name'), ('c',), {k: [v] for k, v in change['names'].items()})
-        _add(db, 'graph_own', ('what', 'address', 'name'), ('c',), {k: [v] for k, v in change['own'].items()})
-        _add(db, 'graph_talks', ('n', 'talk'), ('c',), {k: [v] for k, v in change['talks'].items()})
-        _add(db, 'graph_accounts', ('n', 'account', 'crm'), ('c', 'past'),
+        _add(db, 'graph_flags', rows)
+        _add(db, 'graph_names_on', {k: [v] for k, v in change['names'].items()})
+        _add(db, 'graph_own', {k: [v] for k, v in change['own'].items()})
+        _add(db, 'graph_talks', {k: [v] for k, v in change['talks'].items()})
+        _add(db, 'graph_accounts',
              {k: [change['accounts'][k], change['past'][k]] for k in {*change['accounts'], *change['past']}})
 
     def added_up(self, n):
@@ -423,7 +423,7 @@ class Lists:
                'graph_names_on': {(*k, c) for k, c in change['names'].items()}, 'graph_talks': {(*k, c) for k, c in change['talks'].items()},
                'graph_accounts': {(*k, c, change['past'][k]) for k, c in change['accounts'].items()},
                'graph_pairs': {(*k, c) for k, c in pairs.items() if k[0] == n}}
-        kept = {table: {tuple(r) for r in db.execute(f"SELECT * FROM {table} WHERE {'a' if table == 'graph_pairs' else 'n'}=?", (n,))} for table in now}
+        kept = {table: {tuple(r) for r in db.execute(OF_ONE[table], (n,))} for table in now}
         return kept, now
 
     def pairs(self, ids, node, sign, change):
@@ -433,8 +433,8 @@ class Lists:
             on = collections.defaultdict(set)
             days = {}
             for event_id, n, day in self.db.execute(
-                    f'SELECT o.event_id,o.n,m.pair_day FROM graph_on o JOIN graph_message m ON m.event_id=o.event_id '
-                    f'WHERE o.event_id IN (SELECT value FROM json_each(?)) AND o.bits&{COUNTS} AND NOT o.bits&{COMING}', (json.dumps(chunk),)):
+                    'SELECT o.event_id,o.n,m.pair_day FROM graph_on o JOIN graph_message m ON m.event_id=o.event_id '
+                    'WHERE o.event_id IN (SELECT value FROM json_each(?)) AND o.bits&1 AND NOT o.bits&16', (json.dumps(chunk),)):
                 on[event_id].add(node(n))
                 days[event_id] = day
             for event_id, people in on.items():
@@ -445,36 +445,64 @@ class Lists:
                             change[(a, b, days[event_id])] += sign * step
 
     def add_pairs(self, change):
-        _add(self.db, 'graph_pairs', ('a', 'b', 'day'), ('steps',), {k: [v] for k, v in change.items()})
+        _add(self.db, 'graph_pairs', {k: [v] for k, v in change.items()})
 
 
 def own_evidence(db, config, who):
     """own_addresses.evidence, from the lists: names only for the addresses that may be the owner's."""
     text = lambda n: who.text(n)
-    rows = lambda what, where='1', *values: db.execute(f'SELECT address,name FROM graph_own WHERE what=? AND {where}', (TOLD.index(what), *values)).fetchall()
+    rows = lambda what: db.execute('SELECT address,name FROM graph_own WHERE what=?', (TOLD.index(what),)).fetchall()
     told = [(what, a, n) for what in ('sent_by', 'sent', 'owner', 'calendar') for a, n in rows(what)]
     who.read({x for _, *pair in told for x in pair if x})
     named = lambda found: [(what, text(a)[6:], text(n).removeprefix('name:') if n else None) for what, a, n in found
                            if text(a) and (not n or text(n))]  # not who was deleted for good, until their messages are read again
     owner = own_addresses.gathered(config, named(told))['owner_names']
-    asked = {a for name in owner if (n := who.number('name:' + name, make=False)) for (a, _) in rows('called', 'name=?', n)}
+    asked = {a for name in owner if (n := who.number('name:' + name, make=False))
+             for (a,) in db.execute('SELECT address FROM graph_own WHERE what=? AND name=?', (TOLD.index('called'), n))}
     asked |= {a for _, a, _ in told} | {n for e in own_addresses.candidates(db, config) if (n := who.number('email:' + e, make=False))}
-    told += [(what, a, n) for what in ('names', 'called', 'received') for one in asked for a, n in rows(what, 'address=?', one)]
+    told += [(what, a, n) for what in ('names', 'called', 'received') for one in asked
+             for a, n in db.execute('SELECT address,name FROM graph_own WHERE what=? AND address=?', (TOLD.index(what), one))]
     who.read({x for _, *pair in told for x in pair if x})
     return own_addresses.gathered(config, named(told))
 
 
-def _add(db, table, key, columns, rows):
-    """rows: {key: [what to add to each column]}. Written out per table: no SQL is made from a message."""
+OF_ONE = {  # a person's totals
+    'graph_days': 'SELECT * FROM graph_days WHERE n=?', 'graph_flags': 'SELECT * FROM graph_flags WHERE n=?',
+    'graph_names_on': 'SELECT * FROM graph_names_on WHERE n=?', 'graph_talks': 'SELECT * FROM graph_talks WHERE n=?',
+    'graph_accounts': 'SELECT * FROM graph_accounts WHERE n=?', 'graph_pairs': 'SELECT * FROM graph_pairs WHERE a=?'}
+ADD = {  # (what comes on or goes off a total, a total nothing is left of)
+    'graph_days': ('INSERT INTO graph_days(n,day,units,live,owner,them,met,seen,live_owner,live_them,live_met,dated,signals,history) '
+                   'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(n,day) DO UPDATE SET units=units+excluded.units,live=live+excluded.live,'
+                   'owner=owner+excluded.owner,them=them+excluded.them,met=met+excluded.met,seen=seen+excluded.seen,'
+                   'live_owner=live_owner+excluded.live_owner,live_them=live_them+excluded.live_them,live_met=live_met+excluded.live_met,'
+                   'dated=dated+excluded.dated,signals=signals+excluded.signals,history=history+excluded.history',
+                   'DELETE FROM graph_days WHERE n=? AND day=? AND units=0 AND live=0 AND owner=0 AND them=0 AND met=0 AND seen=0 '
+                   'AND live_owner=0 AND live_them=0 AND live_met=0 AND dated=0 AND signals=0 AND history=0'),
+    'graph_flags': ('INSERT INTO graph_flags(n,written,listed,list_id,headline,calls,signals,sender) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(n) DO UPDATE SET '
+                    'written=written+excluded.written,listed=listed+excluded.listed,list_id=list_id+excluded.list_id,headline=headline+excluded.headline,'
+                    'calls=calls+excluded.calls,signals=signals+excluded.signals,sender=sender+excluded.sender',
+                    'DELETE FROM graph_flags WHERE n=? AND written=0 AND listed=0 AND list_id=0 AND headline=0 AND calls=0 AND signals=0 AND sender=0'),
+    'graph_names_on': ('INSERT INTO graph_names_on(n,name,c) VALUES(?,?,?) ON CONFLICT(n,name) DO UPDATE SET c=c+excluded.c',
+                       'DELETE FROM graph_names_on WHERE n=? AND name=? AND c=0'),
+    'graph_own': ('INSERT INTO graph_own(what,address,name,c) VALUES(?,?,?,?) ON CONFLICT(what,address,name) DO UPDATE SET c=c+excluded.c',
+                  'DELETE FROM graph_own WHERE what=? AND address=? AND name=? AND c=0'),
+    'graph_talks': ('INSERT INTO graph_talks(n,talk,c) VALUES(?,?,?) ON CONFLICT(n,talk) DO UPDATE SET c=c+excluded.c',
+                    'DELETE FROM graph_talks WHERE n=? AND talk=? AND c=0'),
+    'graph_accounts': ('INSERT INTO graph_accounts(n,account,crm,c,past) VALUES(?,?,?,?,?) ON CONFLICT(n,account,crm) DO UPDATE SET c=c+excluded.c,past=past+excluded.past',
+                       'DELETE FROM graph_accounts WHERE n=? AND account=? AND crm=? AND c=0 AND past=0'),
+    'graph_pairs': ('INSERT INTO graph_pairs(a,b,day,steps) VALUES(?,?,?,?) ON CONFLICT(a,b,day) DO UPDATE SET steps=steps+excluded.steps',
+                    'DELETE FROM graph_pairs WHERE a=? AND b=? AND day=? AND steps=0'),
+}
+
+
+def _add(db, table, rows):
+    """rows: {key: [what to add to each column]}."""
     rows = {k: v for k, v in rows.items() if any(v)}
     if not rows:
         return
-    names, marks = ','.join((*key, *columns)), ','.join('?' * (len(key) + len(columns)))
-    db.executemany(f'INSERT INTO {table}({names}) VALUES({marks}) ON CONFLICT({",".join(key)}) DO UPDATE SET '
-                   + ','.join(f'{c}={c}+excluded.{c}' for c in columns), [(*k, *v) for k, v in rows.items()])
-    where = ' AND '.join(f'{k}=?' for k in key)
-    db.executemany(f'DELETE FROM {table} WHERE {where} AND ' + ' AND '.join(f'{c}=0' for c in columns),
-                   [k for k, v in rows.items() if min(v) < 0])
+    add, nothing_left = ADD[table]
+    db.executemany(add, [(*k, *v) for k, v in rows.items()])
+    db.executemany(nothing_left, [k for k, v in rows.items() if min(v) < 0])
 
 
 def ensure(db):
@@ -494,6 +522,8 @@ def set_state(db, value):
 
 def empty(db):
     """Nothing of any message left: they are made again from the messages."""
-    for table in (*OF_MESSAGES, 'graph_who', 'graph_lists'):
-        if graph._table(db, table):
-            db.execute(f'DELETE FROM {table}')
+    if graph._table(db, 'graph_lists'):  # the last one ensure makes
+        for sql in ('DELETE FROM graph_message', 'DELETE FROM graph_on', 'DELETE FROM graph_days', 'DELETE FROM graph_names_on', 'DELETE FROM graph_accounts',
+                    'DELETE FROM graph_talks', 'DELETE FROM graph_flags', 'DELETE FROM graph_says', 'DELETE FROM graph_pairs', 'DELETE FROM graph_own',
+                    'DELETE FROM graph_root', 'DELETE FROM graph_due', 'DELETE FROM graph_who', 'DELETE FROM graph_lists'):
+            db.execute(sql)

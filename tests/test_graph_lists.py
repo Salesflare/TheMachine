@@ -1,8 +1,10 @@
 """The Graph built from the lists of who is on each message (machine/graph/lists.py, fill.py, gather.py): the same rows as
 reading every message, after every kind of change; filled a little at a time; and nothing of whom the owner deleted stays."""
+import ast
 import contextlib
 import json
 import random
+import re
 import sqlite3
 import sys
 import tempfile
@@ -16,9 +18,11 @@ import chat_mirrors  # noqa: E402
 import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
 import work_removal  # noqa: E402
+from machine.apart import running  # noqa: E402
 from machine.app import graph_actions  # noqa: E402
 from machine.app.graph_actions import GraphActionsApp  # noqa: E402
 from machine.graph import apart, core as graph, fill, gather, lists, setup  # noqa: E402
+from machine.sources import phone_chats  # noqa: E402
 
 NOW = g.NOW.isoformat()
 DAY = '2026-12-23'
@@ -347,7 +351,7 @@ class Switch(Base):
 
     def works_on_a_todo(self, status):
         with self.store.connect() as db:
-            db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at) VALUES('now',?,?,?) ON CONFLICT DO UPDATE SET status=excluded.status", (status, NOW, NOW))
+            db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,preview) VALUES('now',?,?,?,1) ON CONFLICT DO UPDATE SET status=excluded.status", (status, NOW, NOW))
 
     def test_off_ignores_the_lists_and_on_again_goes_on_from_there(self):
         self.fill()
@@ -408,6 +412,38 @@ class Switch(Base):
             GraphActionsApp.graph_check(self.app, built['mark'], built, self.app.graph_mark[3])
         self.assertIn('how=compare equal', '\n'.join(log.output))
 
+    def test_a_review_left_behind_when_reviews_were_turned_off_holds_nothing_up(self):
+        ago = lambda minutes: (timeutil.clock() - g.dt.timedelta(minutes=minutes)).isoformat()
+        on, off = {**g.CONFIG, 'review_worker': {'enabled': True}}, g.CONFIG
+        for status, minutes, preview, config, runs in (('recovering', 90, 0, off, False), ('running', 90, 0, off, False), ('running', 5, 0, off, True),
+                                                       ('running', 90, 1, off, True), ('recovering', 90, 0, on, True)):
+            with self.subTest(status=status, minutes=minutes, preview=preview, on=config is on), self.store.connect() as db:
+                db.execute('DELETE FROM review_runs')
+                db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at,preview) VALUES('r',?,?,?,?)", (status, ago(minutes), ago(minutes), preview))
+                self.assertEqual(running(db, config), runs)
+        self.set('on')
+        with self.store.connect() as db:
+            db.execute("UPDATE review_runs SET status='recovering',preview=0")
+        GraphActionsApp.graph_fill(self.app)  # the child doesn't give way to it either
+        with self.store.connect() as db:
+            self.assertFalse(fill.wanted(db))
+
+    def test_compare_catches_up_lists_filled_before_there_was_any_message(self):
+        with self.store.connect() as db:
+            for table in ('events', 'graph_nodes', 'graph_identifiers', 'graph_links', 'graph_events', 'graph_history_events'):
+                db.execute(f'DELETE FROM {table}')
+        self.set('compare')
+        with mock.patch.dict(g.CONFIG, {'accounts': []}):
+            self.fill()
+        g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), 'New Person <new.person@late.example>', g.OWNER)])
+        GraphActionsApp.graph_check(self.app, self.build()['mark'], {}, NOW)
+        with self.store.connect() as db:
+            self.assertTrue(fill.wanted(db))
+        self.fill()
+        with self.assertLogs('personal-assistant', 'INFO') as log:
+            GraphActionsApp.graph_check(self.app, self.build()['mark'], {}, NOW)
+        self.assertIn('how=compare equal', '\n'.join(log.output))
+
     def test_nothing_is_filled_without_room_on_the_disk(self):
         self.set('on')
         with mock.patch.object(graph_actions, 'free_disk', return_value=False), mock.patch.object(apart, '_child') as child:
@@ -425,6 +461,21 @@ class Switch(Base):
             with mock.patch.object(graph_actions.openclaw_cli, 'memory_bytes', return_value=memory), mock.patch.object(apart, '_child', return_value={}) as child:
                 GraphActionsApp.graph_check(self.app, built['mark'], built, NOW)
             self.assertEqual(child.call_args.args[1]['how'], how)
+
+
+class Written(unittest.TestCase):
+    def test_the_sql_is_fixed_text(self):
+        """No SQL is put together from parts; bits are in it as numbers, which are the constants' own."""
+        self.assertEqual(phone_chats.KIND, 'android.notification')
+        for module in (fill, gather, lists):
+            tree = ast.parse(Path(module.__file__).read_text(encoding='utf-8'))
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.JoinedStr, ast.BinOp)):
+                    parts = node.values if isinstance(node, ast.JoinedStr) else (node.left, node.right)
+                    self.assertFalse([p for p in parts if isinstance(p, ast.Constant) and re.match(r'(SELECT|INSERT|UPDATE|DELETE|CREATE)\b', str(p.value))], (module.__name__, node.lineno))
+                elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+                    for bit in re.findall(r'bits&(\d+)', node.value):
+                        self.assertIn(int(bit), {1 << i for i in range(22)}, (module.__name__, node.lineno))
 
 
 class Gone(Base):
