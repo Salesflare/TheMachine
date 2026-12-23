@@ -955,7 +955,8 @@ class Start(unittest.TestCase):
             self.assertTrue(browser_start.ready(place, config=off))
             popen.assert_called_once()
             self.assertFalse(browser_start.ready(place, config={**off, 'browser_cdp_url': 'http://localhost:9'}))  # the dashboard shows this one: it stays open
-            self.assertTrue(browser_start.ready(place, config={**off, 'browser_cdp_url': 'http://127.0.0.1:9222'}))
+            for other in ('http://127.0.0.1:9222', 'http://127.0.0.1:99999'):  # another one, a mistyped one
+                self.assertTrue(browser_start.ready(place, config={**off, 'browser_cdp_url': other}))
             run.assert_not_called()
 
     def test_in_a_service_it_gets_a_unit_of_its_own(self):

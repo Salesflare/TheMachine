@@ -166,6 +166,7 @@ class Needs(Here):
         with mock.patch.object(browser_start, 'can', return_value=True):
             self.assertEqual(openclaw_switch.needs(self.config), [])
             self.assertIn('starts the browser', ' '.join(openclaw_switch.needs(self.config, lean=True)))  # that Gateway could start it too
+            self.assertIn('hangs', ' '.join(openclaw_switch.less(self.config)))  # and nobody starts one that hangs again
             self.config['accounts'] = [{'id': 'l', 'service': 'linkedin', 'browser_profile': 'second'}]
             self.one('LinkedIn is read in')  # a profile of its own, which only OpenClaw starts
         with mock.patch.object(browser_start, 'can', return_value=False):

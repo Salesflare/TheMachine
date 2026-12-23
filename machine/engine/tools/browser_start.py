@@ -136,8 +136,11 @@ def ready(where, openclaw=None, config=None):
 def looked_at(where, config):
     """Whether the dashboard opens its own pages in this browser (`browser_cdp_url`: a sign-in, a to-do's page, a search). It starts none, so
     this one stays open then, as OpenClaw leaves its own. `assistant openclaw back` closes it (let_go)."""
-    given = urllib.parse.urlsplit(str((config or {}).get('browser_cdp_url') or ''))
-    return given.hostname in LOOPBACK and given.port == urllib.parse.urlsplit(where.base).port
+    try:
+        given = urllib.parse.urlsplit(str((config or {}).get('browser_cdp_url') or ''))
+        return given.hostname in LOOPBACK and given.port == urllib.parse.urlsplit(where.base).port
+    except ValueError:  # a mistyped address shows nothing
+        return False
 
 
 def begin(line):
