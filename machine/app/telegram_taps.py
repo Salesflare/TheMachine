@@ -20,7 +20,7 @@ SEPARATE = ((re.compile(r'assistant:fleet:(q_[a-f0-9]{16}):(once|always|decline|
             (re.compile(r'assistant:fleetn:(fn_[a-f0-9]{16}):(confirm|decline)'), 'fleet_notice_decide'),
             (re.compile(r'assistant:recap:(r_[a-f0-9]{12}):(filter|keep|undo|drop|now)'), 'recap_decide'))
 CARD = re.compile(r'assistant:([a-f0-9]{16}):(accept|reject|snooze|other|complete|undo|unmerge|retry|back|snooze_(?:2h|tomorrow|3d|1w)'
-                  r'|dismiss_(?:irrelevant|handled|wrong|other|none)|(?:send|confirm|next)_[a-f0-9]{12}|confirm_[a-f0-9]{12}_[0-5])')
+                  r'|dismiss_(?:irrelevant|handled|wrong|other|none)|(?:send|confirm|next)_[a-f0-9]{12}|confirm_[a-f0-9]{12}_[0-5r])')
 CHANGED = 'That draft changed or is no longer ready, so nothing was sent. Check the updated to-do.'
 BUSY = (1, 3, 10)  # seconds before a tap or reply that couldn't be saved is tried again
 UNKNOWN = 'That button did nothing: it is not one this Machine knows. Please use the dashboard.'
@@ -245,7 +245,7 @@ class Tap:
             return self.buttons([[{'text': i18n.t('Review'), 'url': f'{self.root}#send={item["id"]}&revision={revision}'},
                                   {'text': i18n.t('Cancel'), 'callback_data': bot.mark(f'assistant:{item["id"]}:back')}]])
         try:
-            self.app.action('confirm_action', {**about, 'revision': revision, 'approval_id': self.source})
+            self.app.action('confirm_action', {**about, 'revision': revision, 'approval_id': self.source, 'message_id': self.message, 'review': pick == 'r'})
         except ValueError as refused:
             self.say(i18n.t('Nothing was sent: {}', str(refused)))
         self.app.action('refresh_card', about)
