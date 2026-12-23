@@ -461,7 +461,7 @@ def _maybe_lines(scope, found):
             'Someone who writes of their own (“my doctor”) means the writer\'s, so leave that out altogether: it isn\'t what they ask, and doesn\'t make the writer one.',
             f'When it is plain that one is: answer from that person\'s messages, and start with the word for Probably in the language of the question and their name, like “Probably Ann Lee: ”. Never '
             f'state it as sure. When it is not plain: name no one, tell nothing these people wrote or want, and say in one short sentence that you do not know yet who that is, never that nothing is from or with them. With WHO 0 below, that sentence goes on: and that they can set it on that person\'s page in the Graph. '
-            'In both cases, also after Probably, then add a line of its own: WHO, the letters of the people here to ask them about, the likeliest first, | the short question who that is | and the '
+            'In both cases, also after Probably, then add a line of its own: WHO, the letters of the people here to ask them about, the likeliest first, | the short question who their doctor, plumber or so is, by the relation and never a name | and the '
             'relation alone, written as inside a sentence, both in the language of the question. Those are the one you named, or else everyone it could well be: called or saved as it, with that work or '
             'title, or for family the way family writes, or the same last name when all else fits. Not one set as something else, who only writes of their own, or who plainly can\'t be it. 0 when none could be: '
             'WHO B, A | Who is your doctor? | doctor']

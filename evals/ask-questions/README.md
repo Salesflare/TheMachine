@@ -51,11 +51,12 @@ With who a person nobody is known as may be (`search_ask_maybe`), three runs aga
 
 | | Before | Now |
 | --- | --- | --- |
-| known, right / wrong / asks / nothing (81) | 58 / 0 / 21 / 2 | 73 / 2 / 4 / 2 |
+| known, right / wrong / asks / nothing (81) | 58 / 0 / 21 / 2 | 70 / 5 / 3 / 3 |
 | not known, right / wrong / asks / nothing (18) | 0 / 3 / 15 / 0 | 0 / 0 / 18 / 0 |
 
-Of the two wrong ones, one names the right person after "Probably", as it should, and one says the operation of their mother is theirs. Someone to pick
-(`may` in the results) came with 23 of the 27 answers about someone known without a label, each time the right person; none came with the 18 not known.
+Of the five wrong ones, one names the right person after "Probably", as it should, two give only the first of two lawyers and two turn a "Friday" into
+the wrong date. No one else is named as the person. The run before, with a slightly other wording, had 73 / 2 / 4 / 2. Someone to pick
+(`may` in the results) came with 24 of the 27 answers about someone known without a label, each time the right person; none came with the 18 not known.
 The set was in view while this was made. The first turn's pick from the label list was also tried on four new questions, 48 of 48.
 
 There are no local embeddings here, so a subject is found by its words only. Run it with `run.py` (see its first lines
