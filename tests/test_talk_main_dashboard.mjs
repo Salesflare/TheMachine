@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {dashboardPage} from './dashboard-page.mjs';
+import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Talk (talk_live.py, the main conversation): Talk in the sidebar (the drawer on a phone) starts one live conversation
@@ -54,7 +54,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    card_chat:()=>({session:true,status:running&&a.suggestion_id!==M?'running':'done',active:running&&a.suggestion_id!==M,cursor:'k',items:[...replies.filter(x=>x.sid===a.suggestion_id),...(a.suggestion_id===M?[]:[{kind:'reply',text:'Ready for you.',...(a.suggestion_id===A?{drafts:[{kind:'email',to:['Lotte'],subject:DRAFT.subject,body:DRAFT.body,reply:true}]}:{}),at:Date.now()-60000}]),...lines.filter(l=>l.sid===a.suggestion_id),...(a.suggestion_id===A?sends:[])].sort((x,y)=>x.at-y.at)}),
   }[r.action];
   const out=answer?answer():{};if(out?.__status){res.statusCode=out.__status;delete out.__status}res.end(JSON.stringify(out));return}
- if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(new URL('..'+(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname),import.meta.url));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
+ if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(brandFile(url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.statusCode=200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const SHOTS=process.env.SHOT_DIR;
@@ -80,7 +80,7 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   reset();actions.length=0;lines.length=0;sends.length=0;replies.length=0;relayed.length=0;voiced.length=0;running=false;askedQ=null;focus=null;
   await page.goto('http://127.0.0.1:'+server.address().port+'/#');await page.waitForTimeout(400);
-  const tag=`${w}-${scheme}`,shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}-${tag}.png`})};
+  const tag=`${w}-${scheme}`,shot=async n=>{if(SHOTS)await screenshot(page,`${SHOTS}/${n}-${tag}.png`)};
   const tap=sel=>phone?page.locator(sel).tap():page.locator(sel).click();
   const call=async(n,name,args={})=>{await page.evaluate(([n,name,args])=>__say({type:'response.function_call_arguments.done',call_id:n,name,arguments:JSON.stringify(args)}),[n,name,args]);
    await page.waitForFunction(n=>window.__dc.sent.some(x=>x.item?.call_id===n),n,{timeout:8000});return page.evaluate(n=>JSON.parse(window.__dc.sent.find(x=>x.item?.call_id===n).item.output),n)};
@@ -424,7 +424,7 @@ try{
   await page.evaluate(()=>{__show(true);window.__stream.getAudioTracks()[0].dispatchEvent(new Event('ended'))});await ended();
   await page.evaluate(()=>__show(false));
   await page.waitForFunction(()=>document.getElementById('toast').textContent==='Talk stopped while in the background.');
-  if(SHOTS)await page.screenshot({path:`${SHOTS}/m7-stopped-in-the-background-390-light.png`});
+  if(SHOTS)await screenshot(page,`${SHOTS}/m7-stopped-in-the-background-390-light.png`);
   // None of it went to the error feed: the refused indicator (going live, the lock screen's play) is no error
   await page.waitForTimeout(2500);
   assert.deepEqual(actions.filter(a=>a.action==='client_error').flatMap(a=>a.args.errors),[],'nothing for the error feed');
@@ -439,7 +439,7 @@ try{
   await page.keyboard.press('t');await page.waitForTimeout(400);
   assert.equal(actions.filter(a=>a.action==='talk_start').length,0,'T does nothing without Talk live');
   assert.equal(await page.locator('#talk-dock').count(),0,'and no floating bar');
-  if(SHOTS)await page.screenshot({path:`${SHOTS}/m4-no-talk-live-1440-light.png`});
+  if(SHOTS)await screenshot(page,`${SHOTS}/m4-no-talk-live-1440-light.png`);
   // Talk live becomes ready: Talk shows with the page's next status, no reload
   talkReady=true;await page.evaluate(()=>refresh());await page.waitForSelector('#side-talk:not([hidden])');
   assert.equal(await page.locator('#side-talk kbd').isVisible(),true);
