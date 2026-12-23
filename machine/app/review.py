@@ -64,6 +64,7 @@ import next_actions
 import notify
 from machine.shared_graph import core as shared_graph
 from machine import chatgpt_plan
+from machine import feature_flags
 from machine import night_pause
 from machine import todo_states
 from machine.app import review_loop, review_status
@@ -731,7 +732,8 @@ class ReviewApp:
             with self.store.connect() as db:
                 steps = project_next.claim(db, run['run_id'], now())
             parts['next_steps'] = encoded(steps) if steps else ''
-            build = lambda parts: review_prompt(run['run_id'], self.review_accounts(), **parts)
+            who_next = feature_flags.on(self.config, 'review_who_next')
+            build = lambda parts: review_prompt(run['run_id'], self.review_accounts(), who_next=who_next, **parts)
             # Every block within one budget (smaller after a run refused for its size): what can go goes first, then a
             # board's look through the history and the once-a-day board check take the room left, as they record what
             # they ask of this run once built
