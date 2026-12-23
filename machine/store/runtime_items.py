@@ -172,8 +172,8 @@ def came_back(db):
     ran last (preparation_version, machine/app/preparation.py retry_after_update); one with our engine writes VERSION beside it,
     in the same statement. So the two only differ after a release that wrote the first alone. Returns whether they did: then the store makes them
     the same again (machine/store/core.py)."""
-    ran, ours = (db.execute('SELECT detail FROM milestones WHERE name=?', (name,)).fetchone() for name in ('preparation_version', VERSION))
-    if not ran or ours and ours[0] == ran[0]:
+    # In one statement: a backup opens the database too, maybe right while an update writes both
+    if not db.execute("SELECT 1 FROM milestones r LEFT JOIN milestones o ON o.name=? WHERE r.name='preparation_version' AND o.detail IS NOT r.detail", (VERSION,)).fetchone():
         return False
     if gone := _go(db, db.execute('SELECT DISTINCT session FROM runtime_items').fetchall()):
         LOG.info('engine sessions emptied after an older release rows=%s', gone)
