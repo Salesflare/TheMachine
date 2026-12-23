@@ -38,6 +38,7 @@ browser_devices.prefer browser_ahead.device browser_ahead.dkey browser_retired.d
 ref_suggestion_events.ref ref_suggestion_accounts.ref ref_analysis_events.ref ref_card_use_events.ref ref_board_backfill_ask_events.ref
 ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept
 board_backfill_asks.fit board_backfills.ranked board_fits.fit board_suggestions.projects boards.visibility board_suggestions.visibility
+deliveries.shown_drafts
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload
 calendar_writes.result card_moves.area card_moves.accounts_before card_moves.area_before chat_files.mime chat_models.thinking
 chat_stops.via checkpoints.last_success crm_fields.type data_stamps.name decisions.actor decisions.surface draft_seen.digest
