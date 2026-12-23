@@ -3,6 +3,7 @@ helper's local store wakes its collector, a heartbeat doesn't, a burst is one wa
 new. A made-up Telegram mirror store on disk stands in for the helper; nothing talks to a service and nothing is sent."""
 import datetime as dt
 import json
+import os
 import sqlite3
 import tempfile
 import threading
@@ -99,6 +100,8 @@ class Watching(unittest.TestCase):
         db.execute('INSERT INTO other VALUES (1)')
         db.commit()
         db.close()
+        later = (path / 'wacli.db').stat().st_mtime_ns + live_arrival.LOOK_SECONDS * 10**9
+        os.utime(path / 'wacli.db', ns=(later, later))  # looks are seconds apart; two writes here can get the same file time
         self.look([account])
         self.assertEqual(self.woken, ['wa'])  # a wacli whose table it can't read: any change wakes, at most once a gap
         self.look([])
