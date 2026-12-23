@@ -240,7 +240,7 @@ def served_file(files, name):
 # listed here (file downloads, the browser view, streams). Brotli when the module is there, else zstd (Python 3.14),
 # else gzip; the client's Accept-Encoding decides, q=0 refuses one.
 COMPRESSIBLE = frozenset({'/', '/sw.js', '/manifest.webmanifest', *(f'/i18n/{code}.json' for code in locale_prefs.LANGUAGES), '/api/status', '/api/events', '/api/calendar', '/api/meeting-notes', '/api/graph',
-                          '/api/graph/list', '/api/graph/timeline', '/api/cards/done', '/api/promise', '/api/inbox'})
+                          '/api/graph/list', '/api/graph/timeline', '/api/cards/done', '/api/promise', '/api/learned', '/api/inbox'})
 
 
 COMPRESS_MIN = 1024  # smaller answers fit a packet or two anyway
@@ -298,6 +298,11 @@ def etag_matches(if_none_match, etag):
 REVIEWS_SHOWN = 20  # of the status' 100 (mostly their summaries: 88 KB on a busy Machine)
 
 
+def facts_mark(facts):
+    """Another one whenever anything Learning shows of what was learned is."""
+    return hashlib.sha256(json.dumps(facts, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
 def dashboard_status(status):
     """api/status as the dashboard needs it: without what it never reads. A finished review's signal list (only its
     count shows, and checked_count has it), its session names, a card's dedupe key and saved pre-close state, a
@@ -305,7 +310,7 @@ def dashboard_status(status):
     has it (the page reads next_actions first), and of a connector's sync state (a Slack one is tens of KB of cursors)
     all but what Connections reads, and the newest reviews only. A promise's bookkeeping (its row shows who, what, when
     and where it stands), a run's technical details unless it is blocked (only then shown), and the learnings shared
-    with The Machine team (Settings, Activity reads them from api/activity). The status action
+    with The Machine team (Settings, Activity reads them from api/activity). What was learned is only counted. The status action
     itself (CLI, plugin) keeps everything; copies, never its rows."""
     def without(rows, keys, when=lambda row: True):
         return [{k: v for k, v in row.items() if k not in keys} if isinstance(row, dict) and when(row) else row for row in rows or []]
@@ -321,6 +326,9 @@ def dashboard_status(status):
     if isinstance(status.get('suggestions'), list):
         status['suggestions'] = without(status['suggestions'], {'next_action'}, lambda r: 'next_actions' in r)
         status['suggestions'] = without(status['suggestions'], {'preparation_details'}, lambda r: r.get('preparation_status') != 'blocked')
+    if isinstance(status.get('facts'), list):  # only Learning reads them: it asks for them (api/learned) when this mark is another
+        facts = status.pop('facts')
+        status.update(facts_count=len(facts), facts_mark=facts_mark(facts))
     if isinstance(status.get('team_learnings'), dict):
         status['team_learnings'] = {k: v for k, v in status['team_learnings'].items() if k not in ('shared', 'last_shared')}
     if isinstance(status.get('connectors'), list):
