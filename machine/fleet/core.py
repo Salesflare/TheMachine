@@ -55,13 +55,13 @@ import urllib.parse
 import urllib.request
 
 import grant_history
-import graph
+from machine.graph import core as graph
 from machine.fleet import companies
 from machine.fleet.brief import BRIEF_SHOWN, QUIET_MIN_DAYS, assemble_brief, brief_items, brief_text, gmail_search, settled
 from machine import kinds as event_kinds
 from machine import stamps
 from machine.faults import loop_failed
-from machine.timing import _REQUEST_TIMING
+from machine.timing import _REQUEST_TIMING, let_go
 import ms_graph
 from i18n import t
 from machine.fleet import brief_todos as fleet_brief_todos
@@ -3089,6 +3089,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         # replaced, so this Machine looks again now instead of at its next directory (it still checks what it keeps)
         seen = self.meta('shared_stamp') or '-'
         graph_seen = self.meta('graph_stamp')
+        let_go()  # no connection stays open while the inbox waits for news
         found = self.relay.call('GET', f'/inbox?wait={int(wait)}&notices=1&ack=1&shared={seen}&graph={graph_seen if graph_seen is not None else "-"}',
                                 timeout=wait + 15)
         if isinstance(found.get('graph'), int) and found['graph'] != graph_seen:

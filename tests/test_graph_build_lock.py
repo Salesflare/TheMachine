@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import crm
-import graph_publish
+from machine.graph import publish as graph_publish
 import test_graph as tg
 from test_graph import NOW, graph, mail
 
@@ -415,6 +415,47 @@ class Lock(unittest.TestCase):
             self.build()
             self.assertEqual(self.node(KIM)['name'], 'Kimberly Lee')
             self.assertLessEqual(graph._edits(db) - edits, 4)  # the publish and her row, not every row again
+
+    def tables(self):
+        with self.store.connect() as db:
+            return {t: sorted(map(tuple, db.execute(f'SELECT * FROM {t}'))) for t in graph_publish.COMPARED}
+
+    def test_the_rows_are_compared_before_the_lock(self):
+        """Under the lock nothing of the big tables is read and compared again: only what differs is written."""
+        self.build()
+        self.add(mail(1, 'Ann Bell <ann@client.example>', 'sam@acme.com'))
+        with patch.object(graph_publish, 'replace', side_effect=AssertionError('compared under the lock')):
+            self.build()
+        self.assertTrue(self.node('email:ann@client.example'))
+        made = self.tables()
+        with self.store.connect() as db:  # as a build that compares under the lock makes them
+            db.isolation_level = None
+            graph._build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat(), locked=True)
+        self.assertEqual(self.tables(), made)
+
+    def test_a_table_changed_after_the_comparison_is_compared_again(self):
+        """A write between the comparison and the lock that no edit counts (GRAPH_WATCHED): the build still leaves exactly
+        its own rows, none missing and none too many."""
+        from machine.store import graph_history
+        self.build()
+        whole = self.tables()
+        real = graph_history.compare
+        for table, sql in (('graph_links', "INSERT INTO graph_links(a,b,kind,strength) VALUES('email:x@y.example','org:y.example','member',1)"),
+                           ('graph_links', 'DELETE FROM graph_links'), ('graph_events', 'DELETE FROM graph_events'),
+                           ('graph_events', "INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES('email:x@y.example',1,'2026-01-01',0,1)"),
+                           ('graph_unnamed', "INSERT INTO graph_unnamed(key,event_ids,people,titles,size,last_at) VALUES(999,'[]','[]','[]',1,'2026-01-01')"),
+                           ('graph_history_events', "INSERT INTO graph_history_events(node_id,event_id,at,direct) VALUES('email:x@y.example',1,'2026-01-01',1)")):
+            def compare(db):
+                real(db)
+                other = sqlite3.connect(self.path, timeout=0.3)
+                try:
+                    other.execute(sql)
+                    other.commit()
+                finally:
+                    other.close()
+            with self.subTest(sql), patch.object(graph_history, 'compare', compare):
+                self.build()
+                self.assertEqual(self.tables()[table], whole[table])
 
     def test_a_signal_on_a_node_twice_keeps_the_confirmed_label(self):
         """graph_events is diffed in SQL through a temporary table: rows on one node and signal merge (the first time,

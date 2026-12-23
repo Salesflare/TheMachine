@@ -16,7 +16,7 @@ const C3={given:'the graph rebuild fails on a busy day',when:'the owner opens th
 const ask=()=>({id:'tl_1',created_at:'2026-10-23T09:00:00+00:00',error:null,items:[
  {n:1,text:'Drafts for people who don’t know the context yet should introduce it first.',example:'A first email to a new supplier opens with who we are and why we write.',area:'drafts',taken:'Took out 2 names.',log:null,use_cases:[C1,C2]},
  {n:2,text:'People often switch a card’s channel to WhatsApp in chat. A button on the card would save a step.',example:'',area:'chat',taken:'',log:null},
- {n:3,text:'Graph updates fail now and then on a busy day, and the card for it shows nothing.',example:'',area:'graph',taken:'',use_cases:[C3],log:'KeyError: missing key "…"\n  at graph.py:120 build (7 times this week)'}]});
+ {n:3,text:'Graph updates fail now and then on a busy day, and the card for it shows nothing.',example:'',area:'graph',taken:'',use_cases:[C3],log:'KeyError: missing key "…"\n  at machine/graph/core.py:120 build (7 times this week)'}]});
 // Under Ask first: the votes waiting for the owner (team_learnings.votes_waiting)
 const VOTES=[{id:'c1',text:'Drafts for people who don’t know the context yet should introduce it first.',example:'',vote:'useful',reason:'Works for short chat replies too.',use_case:null},
  {id:'c2',text:'Snoozed newsletters should not come back as to-dos.',example:'',vote:'not_relevant',reason:'',use_case:null}];

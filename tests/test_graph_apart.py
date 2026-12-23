@@ -1,4 +1,4 @@
-"""The graph worker's build in a process of its own (graph_apart): the child builds exactly the graph a build in the
+"""The graph worker's build in a process of its own (machine.graph.apart): the child builds exactly the graph a build in the
 server's process makes, on a plain and on a protected (sealed) store; an edit meanwhile is Outdated there as here;
 where no child can run, or it fails, the caller builds in-process."""
 import subprocess
@@ -9,9 +9,9 @@ from pathlib import Path
 from unittest import mock
 
 import test_graph as tg
-import graph
-import graph_apart as apart
-from machine import openclaw_cli
+from machine.graph import core as graph
+from machine.graph import apart
+from machine import openclaw_cli, timing
 from machine.app import graph_actions
 import timeutil
 import machine.main as machine_main
@@ -57,6 +57,17 @@ class Apart(unittest.TestCase):
         self.assertEqual({k: v for k, v in there.items() if k not in ('took_ms', 'passes_ms')},
                          {k: v for k, v in here.items() if k not in ('took_ms', 'passes_ms')})
 
+    def test_a_service_from_before_the_update_starts_it_by_its_old_path(self):
+        start = subprocess.Popen
+
+        def by_old_path(args, **options):
+            self.assertEqual(args[1:], ['-m', 'machine.graph.apart'])
+            return start([args[0], str(Path(__file__).resolve().parent.parent / 'graph_apart.py')], **options)
+        with mock.patch.object(subprocess, 'Popen', side_effect=by_old_path) as started:
+            there = apart.run(self.stores[0], CONFIG, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True)
+        self.assertTrue(there['people'])
+        started.assert_called_once()
+
     def test_an_edit_meanwhile_is_outdated_as_here(self):
         with mock.patch.object(apart, '_loads', side_effect=[{'outdated': True}]):
             with self.assertRaises(graph.Outdated):
@@ -64,6 +75,19 @@ class Apart(unittest.TestCase):
         with mock.patch.object(graph, 'build', side_effect=graph.Outdated()):  # the child says so, and nothing else
             self.assertEqual(apart.build(None, {'config': CONFIG, 'now': '', 'team': set(), 'kin': {}, 'history': True, 'lock_last': False}),
                              {'outdated': True})
+
+    def test_a_slow_write_in_the_child_is_in_the_servers_log(self):
+        request = {'path': str(self.stores[0].path), 'key': getattr(self.stores[0], '_seal_key', None), 'protected': bool(self.stores[0].protected),
+                   'config': CONFIG, 'now': tg.NOW.isoformat(), 'team': set(), 'kin': {}, 'history': True, 'lock_last': True}
+        with mock.patch.object(timing, 'SLOW_WRITE_SECONDS', -1), mock.patch.dict(timing._SLOW_WRITES, clear=True), \
+                self.assertLogs(apart.LOG, 'WARNING'):
+            found = apart.work(request)
+        self.assertTrue(found['built']['people'])
+        publish = [line for line in found['slow_writes'] if line.startswith('slow database write holder=_build_in ')]
+        self.assertEqual(len(publish), 1, found['slow_writes'])
+        with mock.patch.object(apart, '_loads', side_effect=[found]), self.assertLogs(apart.LOG, 'WARNING') as logged:
+            self.assertEqual(apart.run(self.stores[0], CONFIG, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True), found['built'])
+        self.assertIn(publish[0], [r.getMessage() for r in logged.records])
 
     def test_where_no_program_may_start_the_caller_builds_here(self):
         with mock.patch.object(subprocess, 'Popen', side_effect=PermissionError('sandbox: no programs')):
@@ -119,7 +143,7 @@ class Apart(unittest.TestCase):
         import signal as signals
         from machine.faults import FaultLog
         store = mock.Mock(spec=['record_fault', 'record_error'])
-        log = FaultLog(store, root=Path(apart.__file__).parent)
+        log = FaultLog(store, root=Path(apart.__file__).resolve().parents[2])
 
         def worker(code, stop_set=False):
             store.reset_mock()

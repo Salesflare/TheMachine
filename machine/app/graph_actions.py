@@ -1,4 +1,4 @@
-"""The Graph's and the CRM's actions in the service (graph.py and crm.py do the work): the agent's and the dashboard's
+"""The Graph's and the CRM's actions in the service (machine/graph/core.py and crm.py do the work): the agent's and the dashboard's
 graph calls (graph_action), finding and listing people, organizations and projects, About you and the CRM actions
 (crm_action). Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import base64
@@ -24,12 +24,12 @@ from machine.fleet import core as fleet
 from machine.people import forgotten_people
 import gap_note
 import gbrain
-import graph
-import graph_apart
+from machine.graph import core as graph
+from machine.graph import apart as graph_apart
 from machine.graph import setup as graph_setup
-import graph_board_reviews
-import graph_show
-import graph_updates
+from machine.graph import board_reviews as graph_board_reviews
+from machine.graph import show as graph_show
+from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
 import mail_senders
@@ -107,15 +107,16 @@ def _plain(value):
     return sorted(value, key=str) if isinstance(value, (set, frozenset)) else str(value)
 
 
-def slow_build_line(summary, slow_ms=GRAPH_SLOW_MS):
+def slow_build_line(summary, slow_ms=GRAPH_SLOW_MS, why=''):
     """The log line for a slow build: its whole time (setup and publish included) and each part's, slowest first; None
-    for a build that wasn't slow (most of them), so the log only says something when there is something to look at."""
+    for a build that wasn't slow (most of them), so the log only says something when there is something to look at.
+    why: what started it (graph_worker), one word."""
     parts = (summary or {}).get('passes_ms') or {}
     total = round(sum(parts.values())) or (summary or {}).get('took_ms') or 0
     if total < slow_ms:
         return None
     slowest = sorted(parts.items(), key=lambda p: -p[1])
-    return f'graph build slow total_ms={total} ' + ' '.join(f'{name}={ms:g}' for name, ms in slowest)
+    return 'graph build slow ' + (f'why={why} ' if why else '') + f'total_ms={total} ' + ' '.join(f'{name}={ms:g}' for name, ms in slowest)
 
 
 def account_services(config, account_ids=None):
@@ -683,7 +684,7 @@ class GraphActionsApp:
             if name == 'hidden_senders':  # mailings the Graph left out (mail_senders.py)
                 return mail_senders.hidden_page(db, cursor, limit)
             found = graph.with_fleet(db, graph.page(db, name, sort, cursor, limit, filters), self.graph_fleet_marks(db))
-            if name in graph.PAGED:  # a row The Machine updated today has a quiet mark (graph_updates.py)
+            if name in graph.PAGED:  # a row The Machine updated today has a quiet mark (machine/graph/updates.py)
                 try:
                     marked = graph_updates.updated(db)
                 except (sqlite3.Error, ValueError):
@@ -777,7 +778,7 @@ class GraphActionsApp:
             return doc_links.for_record(db, node, self.config)
 
     def graph_build(self, lock_last=True, apart=False, keep=False):
-        """apart: in a process of its own (graph_apart.py), as the graph worker builds, so page requests don't wait on it
+        """apart: in a process of its own (machine/graph/apart.py), as the graph worker builds, so page requests don't wait on it
         for Python; in this one where no child can run. keep: no build while nothing it reads changed since the last one
         here (graph_setup.unchanged: the database's change counters, the config and the owner's Fleets), for up to
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""
@@ -978,7 +979,7 @@ class GraphActionsApp:
         """Rebuilds the people and projects graph every half hour (GRAPH_EVERY_SECONDS), at once after an owner's edit
         (graph_dirty), within a minute of a change to their Fleets or, on a new install, of new signals, and every minute
         while history comes in."""
-        wait, built, seen, published = 30, 0.0, None, time.monotonic()
+        wait, built, seen, published, again = 30, 0.0, None, time.monotonic(), False
         self.graph_worker_on = True  # graph_later hands its rebuilds here
         while not self.stop.is_set():
             dirty = self.graph_dirty.wait(min(wait, GRAPH_CHECK_SECONDS))
@@ -992,6 +993,11 @@ class GraphActionsApp:
                 fresh = seen
             if not dirty and time.monotonic() - built < wait and fresh == seen:
                 continue
+            # for the log: the first one here, a try after edits met on the way, a change that asked for it (graph_dirty), the
+            # Fleets or a new install's signals, a slice of history taken in, or the half hour
+            why = ('start' if seen is None else 'retry' if again else 'change' if dirty else 'fleets' if fresh != seen
+                   else 'history' if wait < GRAPH_EVERY_SECONDS else 'timed')
+            again = False
             self.graph_dirty.clear()
             # a fix at the source asked for this build (correction_refresh): GBrain follows once the build has it; one
             # asked during the build sets it again, for the next build
@@ -1004,7 +1010,7 @@ class GraphActionsApp:
                 # whole build (every request that writes waited); only after half an hour without one does it hold it.
                 # A timed rebuild with nothing changed since the last one is skipped (keep); an edit's (dirty) never is
                 line = slow_build_line(self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True,
-                                                        keep=not dirty and not gbrain))
+                                                        keep=not dirty and not gbrain), why=why)
                 if line:
                     LOG.info(line)
                 if gbrain:
@@ -1017,6 +1023,7 @@ class GraphActionsApp:
             except (graph.Outdated, graph_apart.Busy):
                 if gbrain:
                     self.gbrain_after_build = True
+                again = True
                 self.graph_dirty.set()
                 self.stop.wait(GRAPH_RETRY_SECONDS)
             except graph_apart.Stopped as stopped:

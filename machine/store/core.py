@@ -28,8 +28,8 @@ import enrichment
 import error_feed
 import experience
 import follow_ups
-import graph
-import graph_boards
+from machine.graph import core as graph
+from machine.graph import boards as graph_boards
 import handoff_mail
 import grant_history
 import help_topics
@@ -226,7 +226,7 @@ class StoreCore:
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         key = message_seal.load_key(self.path)
         self.sealer = message_seal.Sealer(key) if key else None
-        self._seal_key = key  # for a process of its own (shared_graph_apart.py, graph_apart.py), over a pipe only
+        self._seal_key = key  # for a process of its own (machine/shared_graph/apart.py, machine/graph/apart.py), over a pipe only
         self.protected, self._sealed_schema, self._guarding = False, None, threading.Lock()
         self.preparation_wake = threading.Event()  # a run was queued (_wake_runs)
         with self.connect() as db:
@@ -710,6 +710,10 @@ class StoreCore:
                         "CREATE INDEX IF NOT EXISTS events_kind_docs_page ON events(source_id) WHERE kind='docs.page'"):
                 db.execute(sql)
             db.execute('CREATE INDEX IF NOT EXISTS analyses_owner ON analyses(owner_run,owner_session)')
+            # Each status poll and each round of the review worker asks for the last or the running reviews. status comes after
+            # the review's list of messages, so without these a look read every review ever made, whole.
+            db.execute('CREATE INDEX IF NOT EXISTS analyses_status ON analyses(status,finished_at)')
+            db.execute('CREATE INDEX IF NOT EXISTS review_runs_status ON review_runs(status,finished_at)')
             # Status asks each connection for its last failed read and its failures today. Most never fail, so without
             # this each ask walked all that connection's reads (hundreds of thousands for the phone feed) and found none.
             db.execute("CREATE INDEX IF NOT EXISTS sync_activity_failed ON sync_activity(account_id,at) WHERE status='failed'")

@@ -52,7 +52,7 @@ class Selection(unittest.TestCase):
         self.assertIsNotNone(got)
         self.assertIn('test_moving.py', got)
         self.assertLessEqual(set(select.ALWAYS) & names(TESTS), set(got))
-        self.assertLess(len(got), 30)
+        self.assertLess(len(set(got) - select.ALWAYS), 5)  # itself and the two tests that import it
 
     def test_a_python_module_runs_every_test_that_imports_or_runs_it(self):
         # every test that imports the module by name (also inside python -c in a Node test) or names its file in quotes

@@ -158,7 +158,7 @@ class OneTurnApp:
             job['turn_failed'] = True
             return False
         if isinstance(ask, str):
-            self._timed(job['job_id'])['why'] = ask
+            self._timed(job['job_id']).setdefault('why', ask)
             return False
         text, targets, model = ask
         usage, why, found, side = [], '', None, self.lookup_side(job['suggestion_id'])
@@ -260,7 +260,7 @@ class OneTurnApp:
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
             return stand_in(text)
-        return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='one_turn', asked=self.owner_pressed(job),
+        return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='one_turn', asked=self.owner_pressed(job), work=self.run_purpose(job),
                                  on_text=lambda so_far: self.one_turn_shown.__setitem__(job['job_id'], so_far))
 
     def owner_pressed(self, job):
@@ -304,7 +304,10 @@ class OneTurnApp:
         reads = request.get('_one_turn_reads') or ()
         self.run_reads.mark(job['job_id'], reads)
         self.handled_told(job['job_id'], [v['id'] for v in reads if v['id'] in set(start.newer)])
-        saved = self.action('prepare', {**args, **({'_side': start.side} if start.side else {})})  # the side all it was given is from (lookup_guard)
+        return self.one_turn_journaled(job, args, start.side)
+
+    def one_turn_journaled(self, job, args, side):
+        saved = self.action('prepare', {**args, **({'_side': side} if side else {})})  # the side all it was given is from (lookup_guard)
         call = {'job_id': job['job_id'], 'call_id': 'one-turn', 'tool': 'assistant_signals'}
         with self.store.connect() as db:
             preparation_state.insert_call(db, {**call, 'params': {'action': 'prepare', 'args': args}}, now())

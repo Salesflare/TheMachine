@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 50
+SCHEMA_VERSION = 51
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -71,10 +71,11 @@ MIGRATIONS = {
     48: "experiments: tests proposed for the owner's goals, what was approved and what came of them (machine/experiments/ledger.py), a new table, empty",
     49: "experiment_steps: what an approved experiment's program did, one row per step with its receipt (machine/experiments/ledger.py), a new table, empty",
     50: 'tool_servers: when each tool server was first seen, what a session ran without and what a to-do asked back (machine/store/tool_server_use.py), a new table, empty',
+    51: 'search_order_counts: how often a cited message stood where in two orders of search (machine/search/compare_orders.py), a new table, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'd224caea31b509e2ef36f513142ad343fcc8e38cce6aff90059da667ed03513c'
+TABLES_DIGEST = '41c79e5b12afc868da661114584cf5eb97e540c98865f1fd5969fa9e0355406c'
 
 
 def tables_digest(names):

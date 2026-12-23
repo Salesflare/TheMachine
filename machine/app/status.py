@@ -14,7 +14,7 @@ import urllib.parse
 import abilities
 import agent_jobs
 from machine.fleet import core as fleet
-import graph
+from machine.graph import core as graph
 import i18n
 from machine import bot
 from machine.app import ai_signin, inbox, try_next
@@ -337,8 +337,8 @@ class StatusApp:
         The builder publishes a whole entry at once: a poll need not take its condition or read the SQLite watch,
         which could put several polls behind one slow read. A changed config or owner action needs a fresh check,
         except for the page's explicit X-Status-Kept first paint."""
-        last = (self.__dict__.get('_status_kept') or {}).get('last')
-        if not last or last['done'] != done:
+        last = (self.__dict__.get('_status_kept') or {}).get('each', {}).get(done)
+        if not last:
             return None
         age = time.monotonic() - last['started']
         if not 0 <= age < STATUS_RECENT:
@@ -442,22 +442,30 @@ class StatusApp:
         and reviews commit every few seconds, so builds ran back to back and each request waited for the one running
         and then its own (up to 45 s, past the desktop robot's 20 s). Warm web polls take the kept one before entering
         here (status_recent), which has the next one built on the side: after a heavy build, not before it rested
-        (STATUS_REST). Shared by threads; handed out as is, so status_fresh copies what it changes."""
-        kept = self.__dict__.setdefault('_status_kept', {'lock': threading.Condition(), 'busy': False, 'last': None})
+        (STATUS_REST). Shared by threads; handed out as is, so status_fresh copies what it changes.
+
+        One is kept for each length of the Done list, the last two asked (`each`; `last`: the newest). The command line and
+        the plugin ask for another length than the dashboard, all day: with one kept, each of theirs took the dashboard's
+        away, and its next poll and every request beside it waited for a whole build."""
+        kept = self.__dict__.setdefault('_status_kept', {'lock': threading.Condition(), 'busy': False, 'last': None, 'each': {}})
+
+        def keep(entry):  # with kept['lock'] held; a new dict each time, as status_recent reads it without
+            others = [e for d, e in kept['each'].items() if d != entry['done']]
+            kept['last'], kept['each'] = entry, {e['done']: e for e in (*others[-1:], entry)}
         came, written, waited = time.monotonic(), self.__dict__.get('_status_written', float('-inf')), False
         with kept['lock']:
             while True:
                 with phase('status_mark'):
                     checked = time.monotonic()
-                    mark, last = self.status_mark(done, kept), kept['last']
-                if last and last['done'] == done and mark is not None:
+                    mark, last = self.status_mark(done, kept), kept['each'].get(done)
+                if last and mark is not None:
                     if last['mark'] == mark:
                         if last['checked'] <= written:
-                            kept['last'] = {**last, 'checked': checked}  # this action left the snapshot unchanged
+                            keep({**last, 'checked': checked})  # this action left the snapshot unchanged
                         return last['result']
                     if last['started'] >= came or side and checked < last['next'] and todo_counter(last['mark']) == todo_counter(mark):
                         return last['result']
-                recent = last and last['done'] == done and last['started'] > max(written, came - STATUS_RECENT)
+                recent = last and last['started'] > max(written, came - STATUS_RECENT)
                 if (kept['busy'] or waited) and recent:
                     return last['result']  # the build that runs (or just ran) is for the next ask
                 if not kept['busy']:
@@ -469,7 +477,7 @@ class StatusApp:
         result = None
         try:
             # only the connections' cards changed (a sync round): the rest as it was, the cards made again
-            rest = last['result'] if last and last['done'] == done and mark is not None and last['mark'][0] == mark[0] else None
+            rest = last['result'] if last and mark is not None and last['mark'][0] == mark[0] else None
             with phase('status_build'):
                 result = {**rest, 'connectors': self.status_connectors()} if rest else self.status_built(done)
         finally:
@@ -477,9 +485,11 @@ class StatusApp:
             with kept['lock']:
                 kept['busy'] = False
                 if result is not None and mark is not None:
-                    kept['last'] = {'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result,
-                                    'next': time.monotonic() + STATUS_REST * cpu if cpu >= STATUS_HEAVY else 0.0}
+                    keep({'done': done, 'mark': mark, 'started': started, 'checked': started, 'result': result,
+                          'next': time.monotonic() + STATUS_REST * cpu if cpu >= STATUS_HEAVY else 0.0})
                 kept['lock'].notify_all()
+        if not rest:
+            self.quality_later()
         return result
 
     def sign_in_service_report(self, db=None, config=None):
@@ -487,11 +497,28 @@ class StatusApp:
         signed out, failing or down): credentials/health.report, codes and times only. None with the flag off."""
         return credentials_health.report(config or self.config)
 
+    def quality_later(self):
+        """How it's going's figures (Store.quality_report) for the status: worked out after the answer, which shows the
+        ones before; the page's next poll has the new ones (status_fresh). Nobody waits for them, and each to-do pressed
+        and each new minute's build waited while two months of to-dos were counted again. Called once a build is handed
+        out, so no request waits for the count either. Not `once`: a to-do changed while they are counted is counted after."""
+        if '_status_quality' in self.__dict__:  # else the first ask since the start counts them (status_quality)
+            aside(self.status_quality_count, 'quality', once=False)
+
+    def status_quality_count(self):
+        self.__dict__['_status_quality'] = self.store.quality_report()
+
+    def status_quality(self):
+        if '_status_quality' not in self.__dict__:
+            self.status_quality_count()
+        return self.__dict__['_status_quality']
+
     def status_fresh(self, built):
         """The kept status with what changes without the database or config: the workers' and model's state in memory,
-        reviews and checks running, the heartbeat, what only the owner can fix (files outside the database) and the
+        reviews and checks running, the heartbeat, the quality figures, what only the owner can fix (files outside the database) and the
         skills and agents in use."""
         result = dict(built)
+        result['quality'] = self.status_quality()  # counted after the build (quality_later)
         result['browser_link'] = browser_link(self.config)  # the sign-in dialog's way out to the browser itself
         from machine.sources import phone_app
         checked = (result.get('review_health') or {}).get('model_check')

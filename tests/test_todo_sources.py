@@ -5,7 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-import graph
+from machine.graph import core as graph
 import machine.app.card_actions as machine_app_card_actions
 import machine.main as machine_main
 import machine.store.decisions as machine_store_decisions

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import machine.main as machine_main
 
-import graph
+from machine.graph import core as graph
 from machine.projects import about as project_about
 
 NODE = 'project:1'

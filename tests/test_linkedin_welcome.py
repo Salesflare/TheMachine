@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import activity_log
 import follow_ups
-import graph
+from machine.graph import core as graph
 import linkedin_sequences
 import linkedin_welcome as lw
 import machine.main as machine_main

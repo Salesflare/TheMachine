@@ -14,7 +14,7 @@ from machine import todo_states
 from machine.store import action_outcomes
 import timeutil
 from seams import patch_everywhere  # noqa: E402
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar
 

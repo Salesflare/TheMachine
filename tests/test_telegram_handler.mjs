@@ -25,6 +25,8 @@ source=source.replace("import { registerHeartbeatFailureGate } from './heartbeat
 source=source.replace("import { registerGatewayReplyLink } from './gateway-reply-link.ts';",'const registerGatewayReplyLink=()=>{};');
 source=source.replace("import { registerWebSearch } from './web-search.ts';",'const registerWebSearch=()=>{};');
 source=source.replace("import { registerFastBrowser } from './fast-browser.ts';",'const registerFastBrowser=()=>{};');
+source=source.replace("import { registerPurpose } from './purpose.ts';",`import { registerPurpose } from ${JSON.stringify(new URL('../openclaw-plugin/purpose.ts',import.meta.url).pathname)};`);
+source=source.replace("import { savedReply } from './saved-reply.ts';",`import { savedReply } from ${JSON.stringify(new URL('../openclaw-plugin/saved-reply.ts',import.meta.url).pathname)};`);
 source=source.replace("import { registerSecretRedaction } from './secret-redaction.ts';",'const registerSecretRedaction=()=>{};');
 source=source.replace("import { registerReviewRecovery, currentReviewRun } from './review-recovery.ts';",'const registerReviewRecovery=()=>{};const currentReviewRun=key=>globalThis.fixtureRuns?.[key];');
 source=source.replace("import { definePluginEntry } from 'openclaw/plugin-sdk/plugin-entry';",'const definePluginEntry=v=>v;').replace('export default definePluginEntry','globalThis.fixturePlugin=definePluginEntry');

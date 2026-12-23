@@ -49,9 +49,9 @@ REPLY_DAYS = 290  # how far back replies are looked at: three quarters
 KINDS = ('ask', 'forward', 'sent', 'reply', 'slack', 'mail')  # strongest first: the owner's own manual work says most
 _RE = re.compile(r'^(?:(?:re|fw|fwd|aw|wg|tr|rv|r)\s*:\s*)+', re.I)
 _FWD = re.compile(r'^\s*(?:fwd?|wg|tr|rv|doorst|enc|i)\s*:', re.I)
-_FWD_BODY = re.compile(r'-{3,}\s*(?:forwarded message|original message|doorgestuurd bericht|weitergeleitete nachricht|message transféré|'
+_FWD_BODY = re.compile(r'(?<!-)-{3,}\s*(?:forwarded message|original message|doorgestuurd bericht|weitergeleitete nachricht|message transféré|'
                        r'mensaje reenviado|messaggio inoltrato|mensagem encaminhada)|^begin forwarded message:', re.I | re.M)
-_FROM_LINE = re.compile(r'^\s*\**(?:from|van|von|de|da)\s*:\**\s*(.+)$', re.I | re.M)
+_FROM_LINE = re.compile(r'^[^\S\n]*\**(?:from|van|von|de|da)\s*:\**\s*(.+)$', re.I | re.M)
 _WORD = re.compile(r'[^\W\d_]{3,}')
 
 
@@ -173,7 +173,7 @@ def asks(db, today, tz):
 
 
 def _addresses(value):
-    return sorted({a.lower() for a in re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', str(value or ''))})
+    return sorted({a.lower() for a in re.findall(r'(?:(?<![\w.+-])[\w.+-]+|[\w.+-]{1,64})@[\w-]+(?:\.[\w-]+)+', str(value or ''))})
 
 
 def sent(db, today, tz):

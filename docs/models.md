@@ -108,7 +108,9 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   `~/.claude/the-machine-token.json`, since `claude auth status` gives no end for it. Three days ahead, Needs you says when it ends; once it ended, Needs you says Claude is signed out,
   and a phone notification and Telegram tell it once (`machine/claude_signin.py`, `machine/app/ai_signin.py`). One
   email goes too, once per sign-in: three days ahead when its end is known, else when it ended, through the control
-  plane's mailer (a hosted Machine or one on The Machine Network; **Email** for Results and questions). A
+  plane's mailer (a hosted Machine or one on The Machine Network; **Email** for Results and questions). Still
+  signed out three days after that notice: one reminder by email, with how many messages wait, and no more until the
+  next sign-in ends. A
   sign-in whose refresh failed earlier ("OAuth session expired and could not be refreshed") counts as signed out the
   same way once the AI's short test fails with it, though `claude auth status` still says logged in. Sign in
   again with `claude auth login` (on a hosted Machine: **Sign in again** on its setup page). A lapsed sign-in is
@@ -120,7 +122,9 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   "/path/to/claude"` in config.json uses another binary.
 - WhatsApp voice notes (under Read photos and voice notes) go to OpenClaw's own speech-to-text
   (`openclaw infer audio transcribe`, no model named), so whatever audio provider the Machine has answers: an OpenAI
-  key or ChatGPT sign-in, a Google or Deepgram key. With none configured they wait, and stay "Sent audio".
+  key or ChatGPT sign-in, a Google or Deepgram key. Without one, a Machine on Included AI with `whatsapp_voice_included`
+  on sends the clip to its control plane (`POST /ai/v1/audio/transcriptions`), which passes it to Azure OpenAI and keeps
+  nothing of it. With neither they wait, and stay "Sent audio".
 - Photos (Read photos on WhatsApp, a second-hand listing's photo) go to OpenClaw's own image routing first
   (`openclaw infer image describe`), then, when the model they fall back to is Claude on Claude Code, through the same
   print mode with the photo inside the message (`claude_print.image`): still no tools, so Claude Code opens no file.
@@ -194,6 +198,10 @@ and counts toward your ChatGPT plan, as it does through OpenClaw. Do it runs and
 - **What you ask for** needs the sign-in: a **Do it** you pressed, a question in Search or Help, **Draft it for me**, a change
   to a draft. **What The Machine does by itself** (reviews, briefs, drafts ahead) needs your second yes; without it that
   work goes through OpenClaw as before. A turn counts as The Machine's own unless the code says you asked for it.
+- **What someone else starts** never goes over your plan: OpenAI's
+  [terms](https://openai.com/policies/sign-in-with-chatgpt-terms/) say so. A question from your Family goes through
+  OpenClaw as before. Only the turns named in `OWN` in `machine/chatgpt_plan.py` may use the plan, so a new one stays off it
+  until it is added there.
 - **At its limit:** when OpenAI says your plan, or the limit you set for The Machine, is used up, the turn ends and says
   so. These turns don't go around it through OpenClaw: a **Do it** answered this way waits, its to-do says so, and a
   review of new messages stays pending. OpenAI is asked again after 15 minutes.
@@ -236,7 +244,7 @@ history before it can make further changes; an uncertain send still needs reconc
 
 ## Included AI (hosted accounts)
 
-A hosted account can include its AI, so the owner needs no sign-in of their own. The control plane gives the Machine an OpenClaw provider named `included` (API `openai-responses`), whose base URL is the control plane's own metered route, `<account host>/ai/v1`, and whose key is the Machine's existing credential with the control plane (its app token file): no model key or AI token of any kind sits on the Machine. The control plane holds the Azure credential, forwards each call and counts the tokens per Machine. Its models are `gpt-6-luna` (the main model: reviews, Do it, chats) and `gpt-6.1-terra` (drafts prepared ahead), both in `agents.defaults.models`. They run on Microsoft Azure OpenAI in the EU Data Zone.
+A hosted account can include its AI, so the owner needs no sign-in of their own. The control plane gives the Machine an OpenClaw provider named `included` (API `openai-responses`), whose base URL is the control plane's own metered route, `<account host>/ai/v1`, and whose key is the Machine's existing credential with the control plane (its app token file): no model key or AI token of any kind sits on the Machine. The control plane holds the Azure credential, forwards each call and counts the tokens per Machine. Its models are `gpt-6-luna` (the main model: reviews, Do it, chats) and `gpt-6.1-terra` (drafts prepared ahead), both in `agents.defaults.models`. They run on Microsoft Azure OpenAI in the EU Data Zone. Each call also names the kind of work it is for in the header `X-Machine-Purpose` (`review`, `draft` for a to-do prepared ahead, `do_it`, `change`, `chat`, `routine` or `other`), so the control plane can count what each costs: never what it says, and the control plane doesn't pass it on. OpenClaw's calls get it from the plugin (`openclaw-plugin/purpose.ts`, registered only where the `included` provider is set up); The Machine's own direct calls (`model_key.py`) send it themselves. A call without one counts as unknown: OpenClaw's one-shots (`openclaw infer model run`) do.
 
 The Machine counts as on Included AI while the main model's provider is `included` (`models.included`). **Settings → Model → AI** shows the account's choice, Included or Your own, from `ai` in `/_machine/account`, and switches with a POST to `/_machine/ai` (`{"source": "included"}` or `{"source": "own"}`) from the dashboard's own page, signed in as the owner. Your own's sign-ins are the account's AI step (`/_machine/account-hop`, `to=ai`). Each calendar month has a cap per Machine, counted in what its calls cost (Terra costs about ten times Luna); the view's `used` and `cap` are in US dollars (`unit`), and Settings shows the share used; past it the route answers 429 (`included_ai_cap`) until the month resets, a fallback model of the owner's own takes over if there is one, and Settings offers **Connect your own model**. Without that view (a self-hosted Machine, or an account that doesn't offer it) nothing changes.
 

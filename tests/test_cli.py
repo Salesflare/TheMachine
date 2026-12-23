@@ -72,4 +72,15 @@ class CliTests(unittest.TestCase):
     cli.main(['--config',str(path),'fleet-pair','ABCD-EFGH','--network','https://ignored.example'])  # the new name of --relay
    with self.assertRaises(SystemExit):cli.main(['--config',str(Path(d)/'none.json'),'fleet-pair','X'])
 
+class MeetingNotes(unittest.TestCase):
+ def test_a_days_meetings_show_their_start_as_every_other_time(self):
+  found={'day':'2026-12-10','meetings':[{'event_id':7,'title':'Budget round','start':'Thu 2026-12-10 14:00 +01:00','has_notes':True},
+                                        {'event_id':8,'title':'Fair','start':'Wed 2026-12-09','all_day':True,'has_notes':False}]}
+  asked=type('A',(),{'event':None,'file':None,'remove':False,'day':'2026-12-10','query':None,'json':False})
+  with patch.object(cli,'call',return_value=found),contextlib.redirect_stdout(io.StringIO()) as out:cli.cmd_meeting_notes({},asked)
+  lines=out.getvalue().splitlines()
+  self.assertIn(cli.local('2026-12-10T13:00:00+00:00')+'  Budget round  (has notes)',lines[0])
+  self.assertRegex(lines[1],r'(Dec 9|9 Dec), all day  Fair')
+
+
 if __name__=='__main__':unittest.main()

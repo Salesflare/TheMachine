@@ -20,7 +20,7 @@ import json
 import re
 from decimal import Decimal, InvalidOperation
 
-import graph
+from machine.graph import core as graph
 import i18n
 from machine.routines import subscriptions
 from machine import kinds

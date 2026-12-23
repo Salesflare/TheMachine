@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 from machine.store.whats_new import ENTRIES
 from test_message_context import asked

@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import graph
+from machine.graph import core as graph
 from history_notes import slack_unquoted
 from machine.text import unquoted
 import machine.app.sync as slack_sync

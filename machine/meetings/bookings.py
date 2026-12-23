@@ -29,7 +29,9 @@ TYPES = {'FlightReservation': 'flight', 'LodgingReservation': 'hotel', 'TrainRes
          'BoatReservation': 'boat', 'RentalCarReservation': 'car', 'TaxiReservation': 'taxi', 'EventReservation': 'event'}
 ROWS_MAX = 12  # per message
 TEXT_MAX = 120
-SCRIPT = re.compile(r'<script\b[^>]*type\s*=\s*["\']?application/ld\+json["\']?[^>]*>(.*?)</script\s*>', re.I | re.S)
+SCRIPT = re.compile(r'<script\b([^>]*)>(.*?)</script\s*>', re.I | re.S)
+SCRIPT_END = re.compile(r'</script\s*>', re.I)
+JSON_LD = re.compile(r'type\s*=\s*["\']?application/ld\+json', re.I)
 WHEN = re.compile(r'(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?')
 BLOCK_MAX = 200_000
 
@@ -388,6 +390,12 @@ def parse(reply, ids):
     return out
 
 
+def _json_ld(part):
+    """What each JSON-LD block in an HTML part holds."""
+    ends = [m.end() for m in SCRIPT_END.finditer(part)]
+    return [m[2] for m in SCRIPT.finditer(part[:ends[-1]] if ends else '') if JSON_LD.search(m[1])]
+
+
 def read(html_parts):
     """The reservations in a mail's HTML parts, each once, in the order the mail lists them: JSON-LD blocks first, then
     microdata (many airlines and hotels mark up their confirmations that way)."""
@@ -395,7 +403,7 @@ def read(html_parts):
     for part in html_parts or ():
         part = str(part or '')
         found_all = []
-        for block in SCRIPT.findall(part):
+        for block in _json_ld(part):
             if len(block) > BLOCK_MAX:
                 continue
             found = _json(block.strip())

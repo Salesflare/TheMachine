@@ -2,7 +2,7 @@
 title: Projects
 area: graph
 summary: What's going on, found in your messages or added by hand, on boards with stages like deals in a CRM.
-code: graph.py, crm.py, dashboard.html
+code: machine/graph/core.py, crm.py, dashboard.html
 order: 4
 ---
 Your Machine names projects from what your messages are about. Messages that look like they belong show as "probably part of it". Renaming a project to another project's name on its page joins the two; **Edit** says that name is taken instead. Or run them by hand, like deals in a CRM.

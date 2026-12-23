@@ -99,7 +99,7 @@ def _person(db, row, ids, out, wanted):
                         'event': r['event_id'], 'act': {'unrelate': [r['a'], r['b']]}})
             wanted.add(r['event_id'])
     try:
-        import graph
+        from machine.graph import core as graph
         for r in db.execute("SELECT a,b,created_at FROM graph_merges WHERE same=1 AND coalesce(source,'agent')!='owner' "
                             'AND a IN (SELECT value FROM json_each(?)) AND b IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT 5', (ids, ids)):
             other = r['b'] if r['a'] == node_id else r['a']
@@ -146,7 +146,7 @@ def _project(db, row, out, wanted):
         out.append({'kind': 'reopened', 'at': done['marked_at'], 'event': done['evidence_event_id']})
         wanted.add(done['evidence_event_id'])
     elif done and done['marked_at']:
-        import graph
+        from machine.graph import core as graph
         project = db.execute('SELECT * FROM projects WHERE id=?', (project_id,)).fetchone()
         item = {'kind': 'done', 'at': done['marked_at'], 'event': done['evidence_event_id'], 'deal': __import__('machine.projects.success', fromlist=['x']).is_deal(db, project)}
         if project['outcome'] == 'won':

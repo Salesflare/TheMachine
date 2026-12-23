@@ -12,7 +12,7 @@ from unittest.mock import patch
 import test_ux as ux
 import crm
 import enrichment
-import graph
+from machine.graph import core as graph
 from machine.people import linkedin_connections as lc
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors

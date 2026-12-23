@@ -12,7 +12,7 @@ the optional extras that add to it ([Related signals](#related-signals-optional-
 
 A living map of who you deal with and what's going on, across every account.
 
-- `graph.py` rebuilds it from scratch every 30 minutes (and at once after your edits: a label, a merge, a new to-do),
+- `machine/graph/core.py` rebuilds it from scratch every 30 minutes (and at once after your edits: a label, a merge, a new to-do),
   as a pure function of the signals, your to-do decisions, project labels and merges. So a rule change also applies
   to the past. New people, new messages on their pages and looked-up profiles and photos show with the next timed
   rebuild, so up to 30 minutes later. A change to your Fleets follows within a minute, and so do new messages on a new
@@ -147,7 +147,7 @@ The time a meeting was put on the calendar is the calendar's own (Google, Outloo
 beside it, never a new version; for one read before, it is the first mail with that address. Messages keep their account:
 a personal chat stays personal, out of work briefings and never shared, and Keep private goes with the joined person.
 
-A shared address is never what joins people (`graph_joins.py`): a role or team inbox (info@, sales@, team@), an
+A shared address is never what joins people (`machine/graph/join_keys.py`): a role or team inbox (info@, sales@, team@), an
 automated sender, a mailing list (the address its List-Id names), or an address seen under two or more people's names
 (a group's "Ann via Founders", a mailbox two colleagues answer). The people who wrote through it stay themselves, and
 the address goes by its address.
@@ -1021,9 +1021,16 @@ differently, the same topic in another source, an answer that already came in.
   someone waits on goes before background work (new signals, passages, history, facts). A local request stays small
   (30 seconds at most on one core of a small server), so a search waits behind one at most and background work never
   nears its 2-minute timeout while the server also serves OpenClaw.
+- **First search after a start.** Search keeps the vectors in memory: with 100,000 of them the app grows by about 50 MB.
+  Where someone searched by meaning in the past 7 days, they are read in quietly soon after a start, with rests, so the
+  first search doesn't wait. Elsewhere they are read at the first search, and nobody pays that memory for nothing.
 - **Queries.** `assistant_signals related` takes explicit `account_ids` and `event_ids` and/or a `query`, `limit` up to
   20 and optional `exclude_event_ids`, and returns the `events` shape plus a `similarity`. With a query, the meaning
-  ranking is fused with full-text ranking; `events` with `semantic:true` uses the same. Without embeddings
+  ranking is fused with full-text ranking; `events` with `semantic:true` uses the same. With `closeness_ranking: true` in
+  the `embeddings` block (off by default) what either one finds is ordered by its closeness plus 0.3 times the share of
+  the words asked that it has, rare words counting more, instead of by its places in the two lists: on made-up questions
+  in eight languages the answer was in the first 3 for 84% instead of 71% ([evals/meaning-search](../evals/meaning-search/README.md)), and
+  [Which order is better](#which-order-is-better) compares both on real use. Without embeddings
   it searches by words: messages with every word, or, when none has them all, up to 12 with most of the rarer ones,
   each shown where they are (`embeddings.word_passages`). `account_ids:["all"]` searches
   every account (for `events` and `related` only).
@@ -1049,6 +1056,20 @@ differently, the same topic in another source, an answer that already came in.
 - **What was learned, per task.** The facts and draft rules you taught it get a vector each too (`fact_vectors`). Once
   there are more than a few, a Do it run gets the ones learned on its to-do plus up to 8 closest in meaning (cosine 0.3
   or more), not the whole list. Without embeddings it picks by words and then by how much each fact still matters.
+
+### Which order is better
+
+`"closeness_ranking": "compare"` in the `embeddings` block finds out on real use, before the new order goes on. Search keeps
+today's order. For a question asked in search, both orders are worked out from the same found messages, and once the answer is
+there, the Machine counts where the messages it cites stood in each.
+
+- **What is kept:** a number per day and kind of place (first, first 3, first 10, lower, not there), plus the extra time in five
+  steps. Never a question, a word, a title, a message's id, an account, a person or a time of day, and no row per question. It
+  stays on the Machine and goes after 60 days.
+- **When it ends:** by itself, at 200 cited messages or 4 weeks after the first question.
+- **See it:** `python3 assistant.py search-orders`.
+- **It favors today's order:** an answer can only cite what that order let it read. So it also counts how often the new order's
+  first 3 had a message the answer never got to read.
 
 ### Costs
 

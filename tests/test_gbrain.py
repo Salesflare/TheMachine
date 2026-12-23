@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import gbrain
-import graph
+from machine.graph import core as graph
 import machine.actions as machine_actions
 import machine.main as machine_main
 import threading

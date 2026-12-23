@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import graph
+from machine.graph import core as graph
 import help_chat
 import machine.main as machine_main
 from machine.skills import learned_renames

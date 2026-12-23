@@ -11,7 +11,7 @@ import uuid
 
 import bounces
 import change_log
-import graph
+from machine.graph import core as graph
 import i18n
 import next_actions
 from machine.app.follow_ups import activity_who, newer_activity, NEWER_KINDS, WINDOW_ROWS

@@ -19,7 +19,7 @@ import clear_pace
 import doc_writes
 import follow_ups
 import gap_note
-import graph
+from machine.graph import core as graph
 import i18n
 import lookalike
 import learning_loop
@@ -136,8 +136,9 @@ def copied(value):
 # test checks a status build reads none of them; a table not listed is counted, so a new one never leaves it stale.
 STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts', 'ai_activity', 'ai_folded', 'ai_tokens',
                 'android_inbox', 'android_receipts', 'browser_inbox', 'chat_fast_sessions', 'digest_spend', 'draft_seen', 'email_bounce_cc_scan',
-                'email_bounce_scan', 'event_passages', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'fact_vectors', 'forgotten_vectors', 'fleet_learn_vectors',
-                'gateway_starts', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
+                'email_bounce_scan', 'error_feed', 'event_passages', 'event_vector_changes', 'event_vector_skips', 'event_vectors',
+                'fact_vectors', 'forgotten_vectors', 'fleet_learn_vectors',
+                'gateway_starts', 'load_speed', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
                 'network_sealed', 'network_taken', 'network_twins', 'person_summary_runs', 'plain_key_pass', 'proposal_evidence', 'record_changes',
                 'action_states', 'outcomes', 'outcome_links', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns', 'action_effects',
                 'retention_runs', 'routine_runs', 'store_fixes', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'talk_lines',
@@ -658,7 +659,7 @@ class ViewsStore(ConversationStore):
             text, heard = whatsapp_voice.said(body, m) if r['kind'] == 'whatsapp.message' else (body, None)
             if heard is not None:  # a voice note written down (whatsapp_voice.py): its chip, then what was said
                 body = (text + '\n\n' if text else '') + heard
-            media = {} if photo else {'media': 'voice'} if heard is not None else message_view.media_shown(r['kind'], m, body)  # a photo not kept, a video: its chip
+            media = {} if photo else {'media': 'voice', 'media_seconds': m['voice'].get('seconds') or 0} if heard is not None else message_view.media_shown(r['kind'], m, body)  # a photo not kept, a video: its chip
             if r['kind'] == 'whatsapp.message' and m.get('mentions'):  # "@Name" shown as a mention
                 r.update(message_view.whatsapp_mention_view(body, m['mentions'], wa_nodes))
             person = message_view.chat_person(r['kind'], m) if chat and not mine else {}
@@ -990,6 +991,8 @@ class ViewsStore(ConversationStore):
                 if card['id'] in back:
                     card['reopened_at'] = back[card['id']]
             projects = {}  # a project's chip, read once per name
+            gaps = gap_note.Lines(db, [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
+                                  lambda e: own_message(e, self.owner_user_ids), now())
             heads = {}
             for c in cards:
                 try:
@@ -1014,9 +1017,7 @@ class ViewsStore(ConversationStore):
                 suggestion['source_line'] = source_kind_shown(suggestion.get('source_line'))  # last: its icon and lookalike read the stored word
                 if suggestion['status'] in gap_note.OPEN_STATUSES and suggestion.get('people'):
                     try:  # one short line on what isn't known about them, only where it helps (gap_note.card_gap)
-                        gap = gap_note.card_gap(gap_note.for_card(db, json.loads(suggestion['event_ids'] or '[]'),
-                                                                  [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
-                                                                  lambda e: own_message(e, self.owner_user_ids), now(), suggestion['id'], limit=1))
+                        gap = gaps.of(json.loads(suggestion['event_ids'] or '[]'))
                         if gap:
                             suggestion['gap'] = gap
                     except (sqlite3.Error, ValueError, TypeError, KeyError):
@@ -1169,7 +1170,7 @@ class ViewsStore(ConversationStore):
         """The status. lean: without the dashboard's heaviest parts (promises, recent review runs, the quality report,
         the missed-work audit), for an agent's compact status (compact_status), which never reads them: a review asks
         for it on a busy Machine, where the whole status took longer than the tool's 30 seconds. connectors=False: an
-        empty list for them (the dashboard's status makes them apart, connector_views)."""
+        empty list for them and no quality report (the dashboard's status makes both apart: connector_views, quality_later)."""
         promises = [] if lean else self.promises()
         with self.connect() as db:
             result = {table: [dict(r) for r in db.execute('SELECT ' + what + ' FROM ' + table + ' ORDER BY ' + column + ' DESC LIMIT 100')]
@@ -1276,7 +1277,8 @@ class ViewsStore(ConversationStore):
                 review['recovered_count'] = sum(not i.get('excluded') for i in items) - outstanding if review['status']!='complete' else None
         if lean:
             return result
-        result['quality'] = self.quality_report()
+        if connectors:
+            result['quality'] = self.quality_report()
         result['missed_work'] = missed_work.status(self.connect)  # the weekly missed-work audit (missed_work.py)
         notes = bring_in.status(self.connect)  # lines of the owner's OpenClaw notes worth keeping (bring_in.py)
         if notes:  # nothing to bring in: nothing in the status, so nothing on the page

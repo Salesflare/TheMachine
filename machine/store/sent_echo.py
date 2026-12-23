@@ -21,7 +21,7 @@ import hashlib
 import json
 import re
 
-import graph
+from machine.graph import core as graph
 from timeutil import now
 from machine import todo_states
 from machine.kinds import KINDS, RECEIPT_SENDS, SENDS, SENT_IDS

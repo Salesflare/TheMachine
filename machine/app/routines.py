@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 import follow_ups
-import graph
+from machine.graph import core as graph
 import i18n
 import locale_prefs
 import model_service

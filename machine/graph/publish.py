@@ -3,7 +3,7 @@
 A build used to empty graph_nodes, graph_links, graph_events, graph_unnamed and graph_same and write every row again,
 under the write lock: seconds on a busy Machine, and every request that writes (Done, a sync, a merge) waited that long.
 Most rows are the same from one build to the next, so only the rows that are new, changed or gone are written now;
-what the tables hold afterwards is the same as before."""
+what the tables hold afterwards is the same as before. Finding those rows happens before the lock (compare)."""
 
 # table: (how many lead columns are the key, its SELECT, DELETE and INSERT), written out: no SQL is put together
 TABLES = {
@@ -73,28 +73,66 @@ def _staged_events(db, rows):
     return out
 
 
-def replace(db, table, rows):
-    """Make `table` hold exactly `rows` (INSERT OR REPLACE order: a later row with the same key wins), writing only
-    the difference. Returns how many rows were written or deleted."""
-    keyed, select, delete, insert = TABLES[table]
-    if table == 'graph_events':
-        return _staged_events(db, rows)
-    else:
-        new = {}
-        for row in rows:
-            row = tuple(_same(v) for v in row)
-            new[row[:keyed]] = row
+def differences(db, table, rows):
+    """(keys gone, rows to change in place, rows to insert) to make `table` hold exactly `rows` (INSERT OR REPLACE order: a
+    later row with the same key wins). Reads only."""
+    keyed, select, _, _ = TABLES[table]
+    new = {}
+    for row in rows:
+        row = tuple(_same(v) for v in row)
+        new[row[:keyed]] = row
     have = {tuple(r[:keyed]): tuple(r) for r in db.execute(select)}
-    gone = [key for key in have if key not in new]
-    db.executemany(delete, gone)
     changed = [row for key, row in new.items() if have.get(key) != row]
-    update = UPDATES.get(table)
-    if update:
-        db.executemany(update, [(*row[keyed:], *row[:keyed]) for row in changed if row[:keyed] in have])
-        db.executemany(insert, [row for row in changed if row[:keyed] not in have])
-    else:
-        db.executemany(insert, changed)
-    return len(gone) + len(changed)
+    there = [row for row in changed if row[:keyed] in have] if table in UPDATES else []
+    return [key for key in have if key not in new], there, [row for row in changed if row[:keyed] not in have] if there else changed
+
+
+def write(db, table, found):
+    """Write what differences found. Returns how many rows were written or deleted."""
+    keyed, _, delete, insert = TABLES[table]
+    gone, there, new = found
+    db.executemany(delete, gone)
+    if there:
+        db.executemany(UPDATES[table], [(*row[keyed:], *row[:keyed]) for row in there])
+    db.executemany(insert, new)
+    return len(gone) + len(there) + len(new)
+
+
+def replace(db, table, rows):
+    """Make `table` hold exactly `rows`, writing only the difference. Returns how many rows were written or deleted."""
+    return _staged_events(db, rows) if table == 'graph_events' else write(db, table, differences(db, table, rows))
+
+
+# The same difference as EVENTS_STAGED takes, kept in temporary tables: found before the write lock, written under it.
+EVENTS_COMPARED = (
+    'CREATE TEMP TABLE gone_graph_events AS SELECT node_id,event_id FROM graph_events g WHERE NOT EXISTS '
+    '(SELECT 1 FROM temp.staged_graph_events s WHERE s.node_id=g.node_id AND s.event_id=g.event_id)',
+    'CREATE TEMP TABLE new_graph_events AS SELECT node_id,event_id,at,probable,direct FROM temp.staged_graph_events s WHERE NOT EXISTS '
+    '(SELECT 1 FROM graph_events g WHERE g.node_id=s.node_id AND g.event_id=s.event_id AND g.at IS s.at AND g.probable IS s.probable '
+    'AND g.direct IS s.direct)',
+)
+EVENTS_WRITTEN = (
+    'DELETE FROM graph_events WHERE (node_id,event_id) IN (SELECT node_id,event_id FROM temp.gone_graph_events)',
+    'INSERT OR REPLACE INTO graph_events(node_id,event_id,at,probable,direct) SELECT node_id,event_id,at,probable,direct FROM temp.new_graph_events',
+)
+
+
+def compare(db, same_rows, nodes, links, unnamed_rows):
+    """What publish would write ({table: differences}; the staged event links' in temporary tables), found in the build's
+    read snapshot: a big Graph's rows are read and compared before the write lock, not under it. It holds for as long as
+    nobody else changed a table (holds)."""
+    for sql in EVENTS_COMPARED:
+        db.execute(sql)
+    return {table: differences(db, table, rows) for table, rows in (('graph_same', same_rows), ('graph_nodes', nodes),
+                                                                    ('graph_links', links), ('graph_unnamed', unnamed_rows))}
+
+
+COMPARED = (*TABLES, 'graph_history_events')
+
+
+def holds(before, now):
+    """Nobody changed a compared table between the snapshot and the lock: its counters (machine/graph/setup.py counters)."""
+    return before is not None and now is not None and all(before.get(t) is not None and before[t] == now.get(t) for t in COMPARED)
 
 
 def entity_column(db):
@@ -112,10 +150,13 @@ def entity_ids(db, wanted):
                           [(entity, node) for node, entity in wanted.items() if node in have and have[node] != entity]).rowcount
 
 
-def publish(db, same_rows, nodes, links, event_rows, unnamed_rows):
+def publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared=None):
     """The build's tables, as the changes from what they hold (in the build's write transaction). A publish is a
     generation: it moves the fence (graph_edits), so a build computed from a snapshot before it (a sync's moved time, a
-    link) computes again instead of publishing over it; the build's mark counts it as its own write (setup.mark)."""
+    link) computes again instead of publishing over it; the build's mark counts it as its own write (setup.mark).
+    compared: what compare found, when it still holds; else the rows are compared here."""
     db.execute('UPDATE graph_edits SET n=n+1 WHERE id=1')
+    if compared is not None:
+        return sum(write(db, table, found) for table, found in compared.items()) + sum(db.execute(sql).rowcount for sql in EVENTS_WRITTEN)
     return sum(replace(db, table, rows) for table, rows in (('graph_same', same_rows), ('graph_nodes', nodes), ('graph_links', links),
                                                             ('graph_events', event_rows), ('graph_unnamed', unnamed_rows)))

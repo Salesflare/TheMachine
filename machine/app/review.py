@@ -16,8 +16,8 @@ from machine.search import embeddings
 import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
-import graph
-import graph_board_reviews
+from machine.graph import core as graph
+from machine.graph import board_reviews as graph_board_reviews
 from machine.projects import next as project_next
 from machine.projects import org_checks as project_org_checks
 import i18n
@@ -69,7 +69,7 @@ from machine import todo_states
 from machine.app import review_loop, review_status
 from timeutil import now
 from machine.owner_error import OwnerError
-from machine.timing import StepCpu
+from machine.timing import StepCpu, round_connections
 import timeutil
 
 
@@ -1163,9 +1163,17 @@ class ReviewApp:
         wake.clear()  # anything saved by now is visible to the checks below
         return self.stop.is_set()
 
+    def review_rounds(self):
+        """The review worker's rounds, each on its own round_connections, with the look at when the next one is due."""
+        seconds = self.review_tick()
+        while not self.review_wait(seconds):
+            with round_connections():
+                yield
+                seconds = self.review_tick()
+
     def review_worker(self):
         others, cpu = 0.0, StepCpu('review')
-        while not self.review_wait(self.review_tick()):
+        for _ in self.review_rounds():
             cpu.begin()
             try:
                 with cpu.step('follow_config'):self.follow_config()

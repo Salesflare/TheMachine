@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-import graph
+from machine.graph import core as graph
 import graph_golden
 import machine.app.graph_actions as graph_actions
 import machine.main as machine_main
@@ -193,6 +193,37 @@ class Skip(unittest.TestCase):
         # the first build half a minute after the start, the edit's at the next minute's check, then half an hour on
         self.assertEqual(builds, [(30, True), (750, False), (750 + graph_actions.GRAPH_EVERY_SECONDS, True)])
         self.assertEqual(graph_actions.GRAPH_EVERY_SECONDS, 1800)
+
+
+    def test_a_slow_build_says_what_started_it(self):
+        clock, builds, fleets, app = [0.0], [], [1], self.app
+
+        class Dirty:
+            flag = False
+            def wait(self, timeout):
+                clock[0] += 0 if self.flag else timeout
+                return self.flag
+            def set(self): self.flag = True
+            def clear(self): self.flag = False
+
+        def build(**_):
+            builds.append(clock[0])
+            if len(builds) in (1, 2):
+                app.graph_dirty.set()  # the owner's edits during these builds
+            if len(builds) == 3:
+                raise graph.Outdated()  # it met one on the way
+            return {'took_ms': 20_000}
+
+        def step():  # after a build: a Fleet changes after the fourth, history comes in after the fifth
+            fleets[0] += len(builds) == 4
+            return len(builds) == 5
+
+        app.graph_dirty, app.stop = Dirty(), type('S', (), {'is_set': lambda s: len(builds) == 7, 'wait': lambda s, t: False})()
+        app.graph_freshness, app.own_addresses_fetch, app.history_graph_step, app.graph_build = (lambda: fleets[0]), (lambda: None), step, build
+        with patch.object(graph_actions.time, 'monotonic', lambda: clock[0]), patch.object(graph_actions.work_removal, 'prune', lambda config: None), \
+                self.assertLogs(graph_actions.LOG, 'INFO') as logs:
+            app.graph_worker()
+        self.assertEqual([line.split('why=')[1].split()[0] for line in logs.output], ['start', 'change', 'retry', 'fleets', 'history', 'timed'])
 
 
 if __name__ == '__main__':

@@ -60,7 +60,7 @@ def _meta(row):
 
 
 def _sender(m):
-    found = re.findall(r'[^\s<>"\',;]+@[^\s<>"\',;]+', str(m.get('from') or ''))
+    found = re.findall(r'(?<![^\s<>"\',;])[^\s<>"\',;]+@[^\s<>"\',;]+', str(m.get('from') or ''))
     return found[0].lower() if found else ''
 
 

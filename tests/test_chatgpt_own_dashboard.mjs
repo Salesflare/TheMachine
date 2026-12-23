@@ -39,7 +39,9 @@ try{
   await page.goto('http://127.0.0.1:'+server.address().port);await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="model"]').click();
   await page.locator('#model-panel strong').first().waitFor();assert.equal(await box.count(),0);
   own={...OUT};await read();await button('Continue with ChatGPT').waitFor();
-  await box.getByText('Faster answers with ChatGPT').waitFor();assert.equal(await flip.count(),0);await shot('offer');
+  await box.getByText('Faster answers with ChatGPT').waitFor();assert.equal(await flip.count(),0);
+  await box.getByText('Your question and the messages needed to answer it go to OpenAI.').waitFor();  // before the press: what goes where
+  assert.equal(await box.getByRole('link',{name:'Privacy'}).getAttribute('href'),'https://themachine.computer/privacy');await shot('offer');
   through=false;await read();await box.getByText('Use your ChatGPT plan').waitFor();await shot('offer-other');through=true;await read();
   // The reset row's button stays on the card, in the longest languages too (French, Italian, Korean, Russian)
   for(const words of ['See resets in ChatGPT','Voir les réinitialisations dans ChatGPT','Vedi gli azzeramenti in ChatGPT','ChatGPT에서 초기화 내역 보기','Посмотреть сбросы в ChatGPT']){
@@ -53,7 +55,8 @@ try{
   const [other]=await Promise.all([context.waitForEvent('page'),button('Use another account').click()]);await other.close();
   for(let i=0;i<100&&!posts.at(-1).another;i++)await new Promise(ok=>setTimeout(ok,50));  // the tab opens before the click's request is in
   assert.equal(posts.at(-1).another,true);
-  own={...IN};await read();const first=box.getByText('You manage usage in ChatGPT’s settings.');await first.waitFor();assert.equal(await flip.getAttribute('aria-checked'),'false');await shot('first');
+  own={...IN};await read();const first=box.getByText('You manage usage in ChatGPT’s settings.');await first.waitFor();assert.equal(await flip.getAttribute('aria-checked'),'false');
+  await box.getByText('The messages for these go to OpenAI too.').waitFor();await shot('first');
   await button('Got it').click();await first.waitFor({state:'detached'});await shot('in-use');
   assert.equal(await box.getByRole('link',{name:'Manage usage'}).getAttribute('href'),'https://chatgpt.com/settings/usage');
   await flip.click();await page.waitForFunction(()=>state.chatgpt_own.background);assert.deepEqual(posts.at(-1),{do:'background',on:true});

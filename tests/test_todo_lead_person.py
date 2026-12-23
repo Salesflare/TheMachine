@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from seams import patch_everywhere  # noqa: E402,F401
-import graph
+from machine.graph import core as graph
 import machine.app.preparation as machine_app_preparation
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review

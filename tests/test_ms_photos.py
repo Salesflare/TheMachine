@@ -14,7 +14,7 @@ import ms_graph
 from machine.people import ms_photos
 
 import enrichment
-import graph
+from machine.graph import core as graph
 NOW = tg.NOW.isoformat()
 SCOPES = {'User.Read', 'Mail.ReadWrite', 'User.ReadBasic.All', 'Contacts.Read'}
 OUTLOOK = {'id': 'mail', 'service': 'outlook', 'transport': 'broker', 'email': 'sam@acme.com'}

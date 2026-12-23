@@ -23,7 +23,7 @@ import re
 
 import change_log
 import enrichment
-import graph
+from machine.graph import core as graph
 from machine import stamps
 from machine.owner_error import OwnerError
 import timeutil

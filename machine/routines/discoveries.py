@@ -40,7 +40,7 @@ import re
 import urllib.parse
 
 import ai_access
-import graph
+from machine.graph import core as graph
 import todo_areas
 from machine import model_reply, todo_states
 from machine.store import row_sides
@@ -188,7 +188,7 @@ def plain_words():
 
 
 _ENDINGS = (('ies', 'y'), ('es', ''), ('s', ''), ('ed', ''), ('ed', 'e'), ('ing', ''), ('ing', 'e'), ('ly', ''))
-_ADDRESS = re.compile(r'\S+@\S+|\S*https?:\S*|\S*www\.\S*|\S+\.(?:[a-z]{2,6})(?:/\S*)?(?=\s|$)', re.I)
+_ADDRESS = re.compile(r'(?<!\S)(?:\S+@\S+|\S*https?:\S*|\S*www\.\S*|\S+\.(?:[a-z]{2,6})(?:/\S*)?(?=\s|$))', re.I)
 _TOKEN = re.compile(r"[^\W_]+(?:['’][^\W_]+)*")
 
 

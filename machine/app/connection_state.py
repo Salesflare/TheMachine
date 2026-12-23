@@ -52,7 +52,9 @@ def unfinished(state):
         state = json.loads(state or '{}') if not isinstance(state, dict) else state
     except ValueError:
         return False
-    return bool(state.get('page_token') or state.get('catchup') or state.get('waiting') or state.get('coverage_complete') is False
+    waiting = state.get('waiting') or ()
+    waiting = waiting.values() if isinstance(waiting, dict) else [waiting] if waiting else ()  # one set aside to the next day holds nothing up
+    return bool(state.get('page_token') or state.get('catchup') or any(not (isinstance(v, dict) and v.get('next')) for v in waiting) or state.get('coverage_complete') is False
                 or state.get('mode') in ('bootstrap', 'resync'))
 
 

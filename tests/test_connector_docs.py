@@ -13,7 +13,7 @@ import zipfile
 from unittest.mock import patch
 
 from connectors import docs
-import graph
+from machine.graph import core as graph
 import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors

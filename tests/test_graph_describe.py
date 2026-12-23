@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 import crm
-import graph
+from machine.graph import core as graph
 import help_chat
 import machine.main as machine_main
 from machine.owner_error import OwnerError
