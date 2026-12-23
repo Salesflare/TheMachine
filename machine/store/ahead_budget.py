@@ -34,6 +34,8 @@ DRAFT_USD = 0.75  # one draft ahead on the drafts model before this Machine meas
 OPEN_USD = 0.01   # one turn on the main model at its largest (one_turn.py: 60,000 characters)
 MEASURED = 3      # drafts ahead this month before their own cost per draft counts
 
+BETTER_SHARE = 0.8  # of the month: from there on what the owner asks for runs on the main model again, a tenth of the price
+
 
 def day_room(config):
     """The day's room from the config: prepare_ahead_per_day, 0 with prepare_ahead off."""
@@ -70,6 +72,12 @@ def open_room(budget, now_s):
     """Whether Included AI's month has room for a draft written as its to-do opens: one turn on the main model, so its real
     size (OPEN_USD) and not a run's on the drafts model."""
     return bool(budget) and now_s < budget['resets_at'] and not budget.get('used_up') and budget['cap'] - budget['used'] > OPEN_USD
+
+
+def better_room(budget, now_s):
+    """Whether Do it still runs on the drafts model on Included AI (`own_loop_terra`): under BETTER_SHARE of the month, so the
+    rest of it lasts on the main model. An unknown month, or one that has reset since, holds nothing back."""
+    return not budget or now_s >= budget['resets_at'] or not budget.get('used_up') and budget['used'] < BETTER_SHARE * budget['cap']
 
 
 def idle_days(db, current):
