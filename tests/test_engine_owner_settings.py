@@ -11,7 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine.engine import tools  # noqa: E402
-from machine.engine.tools import owner_settings  # noqa: E402
+from machine.engine.tools import mcp_settings, memory, owner_settings  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
 
 ALL = ('assistant_signals', 'read', 'ls', 'write', 'edit', 'exec', 'process', 'web_fetch', 'web_search', 'memory_search', 'browser', 'linear__issues')
@@ -37,6 +37,7 @@ class OwnerSettings(Case):
                 ({'tools': {'web': {'fetch': {'enabled': False}}}}, {'web_fetch'}),
                 ({'tools': {'web': {'search': {'enabled': False}, 'fetch': {'enabled': True, 'maxChars': 5000}}}}, {'web_search'}),
                 ({'browser': {'enabled': False}}, {'browser'}),
+                ({'memory': {'search': {'enabled': False}}}, {'memory_search'}),
                 ({'tools': {'deny': ['Web_*', 'bash']}}, WEB | {'exec'}),
                 ({'tools': {'deny': ['group:fs']}}, FILES),
                 ({'tools': {'deny': ['write']}}, {'write'}),
@@ -68,6 +69,32 @@ class OwnerSettings(Case):
             self.assertEqual({n for n in ALL if said.keeps([n])}, about, found)
             self.assertTrue(all(map(said.off, about)), found)
 
+    def test_the_limits_for_pages(self):
+        for found, kept in (({}, {}), ({'maxRedirects': 0, 'maxResponseBytes': 50_000, 'timeoutSeconds': 5}, {'maxRedirects': 0, 'maxResponseBytes': 50_000, 'timeoutSeconds': 5}),
+                            ({'maxChars': 5000}, {})):
+            said = self.of({'tools': {'web': {'fetch': found}}})
+            self.assertEqual((said.fetch, said.keeps(['web_fetch'])), (kept, []), found)
+        self.assertEqual(self.of({'tools': {'web': {'fetch': {'maxRedirects': 1}}}, 'agents': {'entries': {'main': {'tools': {'web': {'fetch': {'maxRedirects': 2}}}}}}}).fetch, {'maxRedirects': 2})
+        for wrong in ({'maxRedirects': 'x'}, {'maxResponseBytes': True}, {'timeoutSeconds': 0}):  # not a limit we can keep to
+            said = self.of({'tools': {'web': {'fetch': wrong}}})
+            self.assertTrue(said.keeps(['web_fetch']) and said.off('web_fetch') and not said.keeps(['exec']), wrong)
+
+    def test_everything_reads_the_same_settings(self):
+        """The file may be named in the app's settings, in the environment, or lie in OpenClaw's state folder."""
+        self.of({})  # the usual place, with everything on
+        off = json.dumps({'memory': {'search': {'enabled': False}}, 'mcp': {'servers': {'notes': {'url': 'x'}}}})
+        there = Path(self.home, 'elsewhere')
+        there.mkdir()
+        (there / 'openclaw.json').write_text(off)
+        for config, more in (({'openclaw_config': str(there / 'openclaw.json')}, {}), ({}, {'OPENCLAW_CONFIG_PATH': str(there / 'openclaw.json')}),
+                             ({}, {'OPENCLAW_STATE_DIR': str(there)}), ({'openclaw_state': str(there / 'state/openclaw.sqlite')}, {})):
+            with mock.patch.dict(os.environ, more):
+                said = owner_settings.of(config)
+                self.assertTrue(said.off('memory_search') and said.off('memory_get'), (config, more))
+                self.assertFalse(memory.reach(config)[0])
+                self.assertEqual((said.tool_servers, list(mcp_settings.settings(config, 'mcp', 'servers'))), (['notes'], ['notes']))
+        self.assertTrue(memory.reach({})[0])
+
     def test_the_tool_servers_that_are_on(self):
         self.assertEqual(self.of({'mcp': {'servers': {'notes': {'url': 'x'}, 'linear': {'enabled': True}, 'old': {'enabled': False}}}}).tool_servers, ['linear', 'notes'])
         for found in ({}, {'mcp': {}}, '{'):
@@ -86,9 +113,23 @@ class OwnerSettings(Case):
             db.commit()
             db.close()
             return bool(self.of({}).keeps(['exec']))
-        for raw, keeps in ((None, False), ('{"version":1}', False), ('{"defaults":{"security":"full","ask":"off"}}', False), ('{"defaults":{"ask":"always"}}', True),
-                           ('{"agents":{"main":{"security":"allowlist"}}}', True), ('{"agents":{"other":{"security":"deny"}}}', False), ('{', True)):
+        for raw, keeps in ((None, False), ('{"version":1}', False), ('{"version":1,"defaults":{"security":"full","ask":"off"}}', False), ('{"version":1,"defaults":{"ask":"always"}}', True),
+                           ('{"version":1,"agents":{"main":{"security":"allowlist"}}}', True), ('{"version":1,"agents":{"other":{"security":"deny"}}}', False), ('{', True),
+                           ('{"version":1,"socket":{"path":"x"},"defaults":{},"agents":{"main":{"allowlist":[{"pattern":"rg","id":"a","source":"allow-always","lastUsedAt":1}]}}}', False),
+                           # OpenClaw itself refuses these, until its Doctor has been there
+                           ('{"version":1,"agents":{"default":{"ask":"always"}}}', True), ('{"version":1,"agents":{"default":{}}}', True), ('{"defaults":{}}', True), ('{"version":2}', True),
+                           ('{"version":1,"defaults":{"security":"new"}}', True), ('{"version":1,"agents":[]}', True), ('[]', True), ('null', True),
+                           ('{"version":1,"agents":{"other":{"allowlist":["rg"]}}}', True), ('{"version":1,"agents":{"main":{"allowlist":[{"pattern":"rg","id":"a","commandText":"rg x"}]}}}', True)):
             self.assertEqual(kept(raw), keeps, raw)
+        kept('{"version":1,"agents":{"default":{"ask":"always"}}}')
+        self.assertTrue(self.of({}).off('exec'))  # what the look before each command asks
+        for old in ('{}', '{"version": 1, "defaults": {"security": "full"}}'):  # not moved over yet: OpenClaw starts none then
+            Path(self.home, '.openclaw/exec-approvals.json').write_text(old)
+            self.assertTrue(kept(None))
+            self.assertFalse(kept('{"version":1}'))  # what is there already counts
+        (folder / 'openclaw.sqlite').unlink()
+        self.assertTrue(self.of({}).keeps(['exec']))
+        Path(self.home, '.openclaw/exec-approvals.json').unlink()
         (folder / 'openclaw.sqlite').write_bytes(b'no database at all' * 100)
         said = self.of({})
         self.assertTrue(said.off('exec'))

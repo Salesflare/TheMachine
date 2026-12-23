@@ -97,9 +97,8 @@ class Route:
 
 
 def settings(config):
-    path = Path((config or {}).get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json').expanduser()
     try:
-        found = json.loads(path.read_text(encoding='utf-8'))
+        found = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return {}
     return found if isinstance(found, dict) else {}
