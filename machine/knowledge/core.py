@@ -23,7 +23,7 @@ import json
 import re
 import sqlite3
 
-from machine.graph import core as graph
+from machine.graph import core as graph, labels
 from machine.shared_graph import core as shared_graph
 import timeutil
 from machine.kinds import CODING_SESSIONS
@@ -116,6 +116,7 @@ def find(db, words, caller=OWNER, kinds=KINDS, limit=10, also=None):
         hits = _phone_hits(db, words, kinds) if looks_like_phone(words) else graph.find(db, words, max(limit * 3, limit + 10), kinds, also=also)
     except sqlite3.OperationalError:
         return []  # no Graph yet
+    hits = labels.first(db, words, hits)
     return [r for r in hits if visible(graph.node_view(r), caller)][:limit]
 
 
@@ -131,7 +132,8 @@ def named(db, words, caller=OWNER, kinds=NAMED, also=None):
     for r in find(db, words, caller, kinds, 10, also):
         if set(said) <= set(re.findall(r'\w+', str(r['name'] or '').casefold())):
             return r
-    return None
+    hits = [r for i in labels.exact(db, words, kinds) if (r := graph.resolve(db, i['id'])) and visible(graph.node_view(r), caller)]
+    return hits[0] if len(hits) == 1 else None  # what they are to the owner ("accountant"); several have it: never one of them
 
 
 def record(db, ref, caller=OWNER, kinds=KINDS, also=None):

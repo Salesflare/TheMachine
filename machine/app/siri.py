@@ -147,7 +147,10 @@ class SiriApp:
         name = ' '.join(str(args.get('name') or '').split())[:120]
         if len(name) < 2:
             raise OwnerError(i18n.t('Say who it is about.'))
-        found = self.siri_tool('search_graph', {'query': name, 'limit': 1})['found']
+        got = self.siri_tool('search_graph', {'query': name, 'limit': 1})
+        found = got['found']
+        if several := got.get('with_label'):  # what several people are to the owner: never one of them
+            return {'say': i18n.t('More than one person fits “{}”: {}. Ask again with the name.', spoken(name, 60), listed([spoken(r['name'], 60) for r in several]))}
         if not found:
             return {'say': i18n.t('No one called {} in your Graph.', spoken(name, 60))}
         record = self.siri_tool('get_graph_record', {'id': found[0]['id']})

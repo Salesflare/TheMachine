@@ -52,7 +52,7 @@ from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store import action_effects, ahead_rank, open_drafts
+from machine.store import action_effects, ahead_rank, open_drafts, runtime_items
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
@@ -367,8 +367,8 @@ def retry_after_update(db, version, held=lambda job: False):
     seen = db.execute("SELECT at,detail FROM milestones WHERE name='preparation_version'").fetchone()
     if not seen or seen['detail'] != version:
         since = now()
-        db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version',?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at,detail=excluded.detail",
-                   (since, version))
+        db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version',?,?),(?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at,detail=excluded.detail",
+                   (since, version, runtime_items.VERSION, since, version))  # the second: runtime_items.came_back
     else:
         since = seen['at']
     if db.execute("SELECT 1 FROM preparations WHERE update_retry=? AND status IN ('queued','starting','running')", (version,)).fetchone():
@@ -993,6 +993,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",
                            (uuid.uuid4().hex,dt.datetime.fromtimestamp(until,dt.timezone.utc).isoformat(),now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+            elif status=='error' and result.get('error')==own_sessions.HANDED_OVER:
+                # Our own engine's run found it needs something only OpenClaw has: on there at once, in the same session, no retry used
+                db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif preparation_state.slack_parked(db,job['job_id'],ended=True):
                 pass  # it ended its turn for Slack reads still to come: it carries on by itself once they are in (sync.py resume_slack_reads)
             elif status=='error' and result.get('reason') in preparation_state.PROVIDER_REASONS:
@@ -1400,6 +1404,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         loop=self.own_loop()  # `own_loop`, off: a to-do's run in our own engine instead of OpenClaw (machine/engine)
         ours=self.own_model(loop,payload)  # OpenClaw gets the start without it
         receipt=loop.handle(ours) if loop and loop.takes(ours) else None
+        if receipt is None and not loop:receipt=own_sessions.left_behind(self.store.connect,request)  # off since: OpenClaw doesn't know that run
         if receipt is None:ours=payload
         if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
             payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)

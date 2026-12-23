@@ -75,6 +75,12 @@ def kind_of(session):
     return next((kind for kind, prefix in run_record.SESSIONS.items() if session.startswith(prefix)), None)
 
 
+def only_reads(kind):
+    """Whether a run of this kind may change nothing at all."""
+    rule = RULES.get(kind)
+    return rule is not None and rule.tools is not None
+
+
 def plain_name(name):
     return re.sub('^openclaw_*', '', name)
 

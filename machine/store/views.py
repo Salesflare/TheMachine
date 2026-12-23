@@ -1291,9 +1291,11 @@ class ViewsStore(ConversationStore):
             'routine_offer': routine_offers.view(db)}  # "Turn on Newsletter cleanup?", once (machine/routines/offers.py)
 
     def open_cards(self):
-        """{open to-do: a fingerprint of its row}: which ones changed since a status was built (cards_since)."""
+        """({open to-do: a fingerprint of its row}, the last decision's row): which ones changed or were decided on since a
+        status was built (cards_since)."""
         with self.connect() as db:
-            return self._open_cards(db)
+            decided = db.execute('SELECT max(rowid) FROM decisions').fetchone()[0] or 0
+            return self._open_cards(db), decided
 
     def _open_cards(self, db):
         return {r['id']: hashlib.blake2b(repr(tuple(r)).encode(), digest_size=16).digest()

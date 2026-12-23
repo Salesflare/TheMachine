@@ -20,7 +20,7 @@ DONE = {'trip_pending': 'done_at'}  # waiting work on that message stops
 
 
 def _columns(db, table):
-    return {r[1] for r in db.execute(f'PRAGMA table_info("{table}")')}
+    return {r[0] for r in db.execute('SELECT name FROM pragma_table_info(?)', (table,))}
 
 
 def clear(db, event_ids, at):

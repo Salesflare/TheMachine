@@ -21,7 +21,11 @@ const turnOn=()=>{const step=setupStep();return step?{url:step.url,action:step.a
 // Whose sign-in a source's sign-in problem is: Google (Gmail, Calendar) or Microsoft (Outlook and its calendar), else ''
 const accountOf=c=>/google_signin_expired/.test(c.error)||['gmail','calendar'].includes(c.service)?'Google'
  :/microsoft_signin_(expired|blocked)/.test(c.error)||['outlook','outlook_calendar'].includes(c.service)?'Microsoft':'';
-function renderNeedsYou(){const items=[...(state.needs_you||[])],manage=state.manage_url;
+// A connection's own next step, as on its card: its sign-in form, else its steps here (connect_name), else that card
+const connStep=(c,action)=>state.manage_url&&c.hosted_signin?{hosted:c,action}:c.connect_name?{reconnect:c,action}:{conn:c.id,tab:'health',action:'Show'};
+function renderNeedsYou(){const manage=state.manage_url,items=(state.needs_you||[]).map(i=>{
+ // "… is not fully set up yet" on a hosted Machine: Finish it opens that connection's step, not all of + Add
+ const c=manage&&(state.connectors||[]).find(c=>'setup-'+c.id===i.id);return c?{...i,url:null,...connStep(c,i.action)}:i});
 if(state.reviews_on===false&&(!startsByItself()||setupStep()))items.unshift({home:'health',card:setupStepOn(),text:setupStep()?.text||((state.suggestions||[]).length?'Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.':'Checks are off, so no to-dos arrive yet.'),...turnOn()});
 for(const c of state.connectors||[])if(c.signed_out)items.push({home:'health',conn:c.id,text:t('Signed out of {} ({}).',service(c.service),c.display_name||c.id),url:c.sign_in_url||null,action:c.sign_in_url?'Sign in again':'Show',tab:c.sign_in_url?null:'health',blank:true});
 // The Machine app's phone reads as "Your phone"; with several, by the one it is about (phone_app.settle_open)
@@ -35,7 +39,7 @@ else if(c.error&&connectorHealth(c).tone==='orange'&&!items.some(i=>i.id==='setu
  // An own connector whose code doesn't load: only new code helps
  if(c.error==='connector_code'){items.push({home:'health',conn:c.id,key,text:t('{} needs its code updated. Ask The Machine in chat to fix it.',c.display_name||c.id),action:'Show',tab:'health'});continue}
  const connect=connectLabel(c),docs=c.error==='docs_not_connected';
- items.push({home:'health',conn:c.id,key,text:connect?name:TELEGRAM_STOP[c.error]||/:not_installed$/.test(c.error)?syncError(c.error)+'.':who?t('Sign in to {} again. {}',who,name):docs?(c.docs_provider==='google'?'Google Docs waits for your OK to read your files.':'Microsoft OneDrive waits for your OK to read your files.'):`${c.display_name||c.id} needs you to sign in again.`,url:manage?(c.hosted_signin?null:c.account_page||'#connections=add'):null,action:manage||c.connect_name?connect||(docs?'Connect':'Reconnect'):'Show',reconnect:!manage&&c.connect_name?c:null,hosted:manage&&c.hosted_signin?c:null,tab:manage?null:'health'});}
+ items.push({home:'health',conn:c.id,key,text:connect?name:TELEGRAM_STOP[c.error]||/:not_installed$/.test(c.error)?syncError(c.error)+'.':who?t('Sign in to {} again. {}',who,name):docs?(c.docs_provider==='google'?'Google Docs waits for your OK to read your files.':'Microsoft OneDrive waits for your OK to read your files.'):`${c.display_name||c.id} needs you to sign in again.`,...connStep(c,connect||(docs?'Connect':'Reconnect'))});}
 const free=aiFreeItem();if(free)items.unshift(free);
 const skill=skillItem();if(skill)items.push(skill);
 // A new owner's first views: only the hello and the prepared work (Store.greeting). A setup step still missing and a

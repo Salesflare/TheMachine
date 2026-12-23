@@ -13,7 +13,7 @@ import uuid
 import ai_access
 import doc_writes
 import enrichment
-from machine.graph import core as graph
+from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
 import locale_prefs
 import meeting_rehearsal
@@ -762,9 +762,10 @@ class TalkApp(TalkSteps):
             with self.store.connect() as db:   # by name, address, handle or phone number, however it is written
                 hits = [graph.node_view(r) for r in knowledge.find(db, words, kinds=(want,) if want else knowledge.KINDS, limit=8,
                                                                     also=self.talk_marks(db))]
+                said = labels.hint(db, words, knowledge.find(db, words, limit=8)) or {}
             if not hits:
-                return {'found': [], 'searched': 'the Graph for "%s"' % words, 'note': talk_live.NOTHING_NOTE}
-            return {'found': [{'id': h['id'], 'kind': TALK_KINDS[h['kind']], 'name': clamp(h['name'], 120),
+                return {'found': [], 'searched': 'the Graph for "%s"' % words, 'note': talk_live.NOTHING_NOTE, **said}
+            return {**said, 'found': [{'id': h['id'], 'kind': TALK_KINDS[h['kind']], 'name': clamp(h['name'], 120),
                                **({'about': clamp(x, 160)} if (x := talk_about(h)) else {}),
                                **({'last': self.talk_when(h['last_at'])} if h.get('last_at') else {})} for h in hits]}
         if name == 'open_record':
@@ -848,8 +849,9 @@ class TalkApp(TalkSteps):
         """search kind message for a person or organization (a name, a number or an id from search): their latest messages."""
         with self.store.connect() as db:
             hit = knowledge.record(db, who, also=self.talk_marks(db))
+            said = {} if hit else labels.hint(db, who, ()) or {}
         if not hit:
-            return {'found': [], 'searched': 'the Graph for someone named "%s"' % who, 'note': talk_live.NOTHING_NOTE}
+            return {'found': [], 'searched': 'the Graph for someone named "%s"' % who, 'note': talk_live.NOTHING_NOTE, **said}
         found = [{**m, 'kind': 'message'} for m in self.talk_message_rows(hit['id'], accounts)]
         record = {'id': hit['id'], 'kind': TALK_KINDS.get(hit['kind'], hit['kind']), 'name': clamp(hit['name'], 120)}
         if not found:

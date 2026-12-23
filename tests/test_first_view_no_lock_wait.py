@@ -53,10 +53,36 @@ class FirstViewNoLockWait(unittest.TestCase):
         self.assertTrue(request_timing.aside_settled())
         self.addCleanup(request_timing.aside_settled)
 
+    def workers(self):
+        return [patch.object(a.App, name) for name in dir(a.App) if name.endswith('_worker') and name not in served.BACKGROUND]
+
+    def test_a_page_is_answered_while_the_first_list_is_made_and_the_workers_wait_for_it(self):
+        order, made = [], threading.Event()
+        self.addCleanup(made.set)
+        port = served.serve(self, patches=[*self.workers(),
+                                           patch.object(a.App, 'first_list', lambda app: made.wait(20) and order.append('list')),
+                                           patch.object(a.App, 'collector', lambda app, account: order.append('account')),
+                                           patch.object(a.App, 'review_worker', lambda app: order.append('worker'))])
+        self.view(port, ('/healthz',))
+        self.assertEqual(order, [])
+        made.set()
+        end = time.monotonic() + 20
+        while len(order) < 3 and time.monotonic() < end:
+            time.sleep(0.02)
+        self.assertEqual(order, ['list', 'account', 'worker'])
+
+    def test_a_start_that_fails_stops_the_service_as_before(self):
+        def fails(app):
+            raise ValueError('no')
+        with patch.object(a.App, 'first_list', lambda app: None), patch.object(a.App, 'watch_first_look', fails), patch('signal.signal'), \
+                patch.object(a.App, 'presses_resume'), patch('machine.app.serve.watch_faults'), patch('machine.app.serve.browser_control.start'), \
+                self.assertRaises(ValueError):
+            self.app.serve()
+        self.assertTrue(self.app.stop.is_set())
+
     def serve(self):
         # every worker stubbed (also those tests/served.py leaves), every thread joined before the folder goes
-        workers = [name for name in dir(a.App) if name.endswith('_worker') and name not in served.BACKGROUND]
-        port = served.serve(self, patches=[patch.object(a.App, name) for name in workers])
+        port = served.serve(self, patches=self.workers())
         self.view(port, ('/healthz',))  # answered once the start's own writes are done and it serves
         return port
 

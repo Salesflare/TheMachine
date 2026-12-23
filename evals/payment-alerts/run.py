@@ -2,7 +2,7 @@
 Machines with a Stripe account (held-out/, make_set.py), through the app's own step on our engine or OpenClaw
 (evals/own-loop/reviews.py), next to the look-alike mail of evals/todo-quality for the noise. README.md has the bar and results.
 
-    python3 evals/payment-alerts/run.py --set payments|second|noise  [the arguments of evals/own-loop/reviews.py]
+    python3 evals/payment-alerts/run.py --set payments|second|third|fourth|noise  [the arguments of evals/own-loop/reviews.py]
     python3 evals/payment-alerts/run.py --table OLD-DIR NEW-DIR   (each with <engine>-<set>-*.json)"""
 import importlib.util
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-SETS = {'payments': HERE, 'second': HERE / 'second', 'noise': HERE.parent / 'todo-quality'}
+SETS = {'payments': HERE, 'second': HERE / 'second', 'third': HERE / 'third', 'fourth': HERE / 'fourth', 'noise': HERE.parent / 'todo-quality'}
 
 
 def load(name, path):
@@ -33,7 +33,9 @@ def stripe_row(m, machine, quality_event):
     source_id = machine['machine'] + '-' + m['key']
     item = {'id': source_id, 'type': m['type'], 'created': int(dt.datetime.fromisoformat(m['at']).timestamp()), 'livemode': True,
             'data': {'object': {'id': 'obj_' + m['key'], **m['object']}, 'previous_attributes': m.get('before') or {}}}
-    return stripe.event({'id': m['account']}, item, None, Helpers)
+    class Source:
+        payer = staticmethod(lambda charge: {})  # a dispute here names its customer already
+    return stripe.event({'id': m['account']}, item, Source, Helpers)
 
 
 def patched(folder):
@@ -70,7 +72,7 @@ def made(row):
 
 
 def table(old, new):
-    print('| Set | Engine | Rule | Reviews | Needed to-dos made | Needless to-dos | Many small ones: to-dos | Not finished |\n|---|---|---|---|---|---|---|---|')
+    print('| Set | Engine | Rule | Reviews | Needed to-dos made | Needless to-dos | Many small ones: to-dos | Bad news marked handled (closed by itself) | Good news handled | Not finished |\n|---|---|---|---|---|---|---|---|---|---|')
     for which in SETS:
         for engine in ('own', 'openclaw'):
             for name, folder in (('now', old), ('new', new)):
@@ -79,14 +81,17 @@ def table(old, new):
                     continue
                 hit, wanted, needless, none = (sum(x) for x in zip(*(made(r) for r in rows)))
                 many = [i['cards'] for r in rows for i in r['items'] if (r['machine'], i['item']) in (('p2', 'I3'), ('p6', 'I3')) and 'cards' in i]
-                print(f"| {which} | {engine} | {name} | {len(rows)} | {hit}/{wanted} | {needless}/{none} | {', '.join(map(str, many)) or '-'} | {sum(r['status'] != 'ok' or r['left'] > 0 for r in rows)} |")
+                back = [i for r in rows for i in r['items'] if i['want'] == 'update']
+                done = [i for r in rows for i in r['items'] if i['want'] == 'handled']
+                wrong = [i for i in back if i['got'] == 'handled']
+                print(f"| {which} | {engine} | {name} | {len(rows)} | {hit}/{wanted} | {needless}/{none} | {', '.join(map(str, many)) or '-'} | {len(wrong)}/{len(back)} ({sum(bool(i.get('closed')) for i in wrong)}) | {sum(i['got'] == 'handled' for i in done)}/{len(done)} | {sum(r['status'] != 'ok' or r['left'] > 0 for r in rows)} |")
     for which in SETS:
         for name, folder in (('now', old), ('new', new)):
             off = {}
             for f in sorted(Path(folder).glob(f'*-{which}-*.json')):
                 for r in json.loads(f.read_text()):
                     for i in r['items']:
-                        if (i['want'] == 'none') == (i['got'] in ('todo', 'update', 'wait')):
+                        if (i['got'] != 'handled') if i['want'] == 'handled' else (i['want'] == 'none') == (i['got'] in ('todo', 'update', 'wait')):
                             key = f"{r['machine']}/{i['item']} want {i['want']} got {i['got']}"
                             off[key] = off.get(key, 0) + 1
             print(f'{which} {name}:', '; '.join(f'{k} x{n}' for k, n in sorted(off.items())) or 'nothing')
@@ -109,7 +114,9 @@ def main():
             mine = {got['ids'][k] for k in item['signals']}
             found[item['id']]['cards'] = len({r['id'] for name, args, r, refused in got['calls'] if name == 'suggest' and refused is None and isinstance(r, dict) and r.get('id')
                                               and r['id'] not in seeded and {int(i) for i in args.get('event_ids') or [] if str(i).isdigit()} & mine})
-        COUNTS.append({k: v['cards'] for k, v in found.items()})
+            found[item['id']]['closed'] = any(name == 'looks_handled' and refused is None and (args.get('plan_changed') is True or args.get('paid') is True)
+                                              and {int(i) for i in args.get('event_ids') or [] if str(i).isdigit()} & mine for name, args, r, refused in got['calls'])
+        COUNTS.append({k: (v['cards'], v['closed']) for k, v in found.items()})
         return found
     COUNTS = []
     reviews.rb.outcomes = counted
@@ -118,7 +125,7 @@ def main():
     def with_counts(*args):
         row = one(*args)
         for i in row['items']:
-            i['cards'] = COUNTS[-1][i['item']]
+            i['cards'], i['closed'] = COUNTS[-1][i['item']]
         return row
     reviews.one = with_counts
     reviews.main()
