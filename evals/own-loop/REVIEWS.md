@@ -342,6 +342,22 @@ requests and answers the same way. So only our engine, 24 reviews: one of each o
 - **Reported, no mark:** input, cached and output tokens, seconds, and the weekly use before and after. Eight reviews are too few to say anything finer about quality.
 - **Stops:** 2 million input tokens, 75% of the week, 90% of any other limit, the first 429. It waits while one of the plan owner's own Do its runs.
 
+## Reviews on an installed Machine, fixed on 2026-12-23 before the first run there
+
+Our own test Machine with the installed app, its own review worker and schedule, Included AI with GPT-6 Luna, and made-up messages that come in while it runs. It tests the way
+around a review, not how good it is: the rounds on this page do that. Rehearsed first on a work server with the real app and a real OpenClaw. Ten batches, 33 messages, 20 of them ask something.
+
+- **Steps:** three one-shot reviews; three whose long mail (42,000 characters) sends them on to a review with lookups; one with our engine killed halfway; one with the switch turned off
+  and the app restarted halfway; one while the model's address refuses the key (401), one while nothing answers there. In the last two only our engine is refused: OpenClaw keeps the real address.
+- **Passed** when all of this holds:
+  - every message is read and closed by exactly one finished review, in our engine or in OpenClaw;
+  - no message has two to-dos, and none of the 13 that need nothing has one;
+  - at most 2 of the 20 that ask something have none. A miss here is the model's, and is named;
+  - at least three reviews with lookups ended ok in our engine (`runtime_runs`), and at least three one-shot calls went through it (the app's log);
+  - after a refusal the messages are reviewed within ten minutes, without anybody doing anything;
+  - afterwards the database, settings and notes are as they were, and no message of the test is left.
+- **Stop:** 5 million input tokens in all (about 0.50 dollar at list price without cached ones), or 18:45.
+
 ## The owner's notes next to the messages (flag `review_notes`), fixed on 2026-12-23 before its first run
 
 Neither engine ever opened a note by itself. With the flag the app finds the few lines that look related, by words, and gives them with the messages (`machine/app/review_notes.py`).
