@@ -99,7 +99,7 @@ class Checks(unittest.TestCase):
         for two in ('Saturday, December 19 at 8:00 or 10:00 works.', 'Saturday, December 19 at 8 am or at 10 am works.'):  # two times offered, no span
             self.assertIsNotNone(self.look(save(two), BRUNCH), two)
         self.assertIsNone(self.look(save('Hi Priya, Saturday, December 19 at 11:00 works.', note='Drafted: 11:00, though you have something until 13:00.'), BRUNCH))
-        told = ('told', '- Mon 2026-12-14: 12:00-14:00 Supplier lunch')  # right in front of the run already: a "no" to that time is no clash
+        told = ('told', '- Mon 2026-12-14: 12:00-14:00 Supplier lunch; so 13:00 is taken until 14:00')  # the start said it itself
         self.assertIsNone(self.look(save('Monday, December 14 at 13:00 is no good, sorry.'), told))
         all_day = ('meeting_notes', json.dumps({'day': '2026-12-19', 'meetings': [{'title': 'Holiday', 'start': 'Sat 2026-12-19', 'end': 'Sat 2026-12-19', 'all_day': True}]}))
         self.assertIsNone(self.look(save('Hi Priya, Saturday, December 19 at 11:00 works.'), all_day))
