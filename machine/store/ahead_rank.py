@@ -8,7 +8,7 @@ import meeting_prep
 import notify
 import priority
 from machine.routines import reading_digest
-import run_record
+from machine.runs import run_record
 import still_needed
 from machine import todo_states
 from machine.cards import looks_done, waits_on_others

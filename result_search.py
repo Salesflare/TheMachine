@@ -1,5 +1,5 @@
 """Earlier results, found: what a finished piece of AI work concluded (the result files a Do it run linked, kept by
-result_files.py), split into parts the passage index's way (machine/search/passages.py), so a later to-do's preparation, a routine,
+machine/runs/result_files.py), split into parts the passage index's way (machine/search/passages.py), so a later to-do's preparation, a routine,
 Ask and a connected AI find it by words and build on it instead of doing the work again. No model call, no table of
 links: everything about a result but its words is read live from its to-do.
 
@@ -400,7 +400,7 @@ def _table(db, name):
 
 
 def run_reads(db, job_id, suggestion_id):
-    """(message ids, record ids) a to-do's run was given, from its own record (run_record.py: the to-do's messages at
+    """(message ids, record ids) a to-do's run was given, from its own record (machine/runs/run_record.py: the to-do's messages at
     its start, run_inputs; what memory gave it, memory_use: related messages and the people and projects), or None
     when there is no record of that run for that to-do (record keeping off, or a version from before): then what it
     read isn't known. What its tools fetched mid-run is kept as a summary, not by message, so it is not in here."""

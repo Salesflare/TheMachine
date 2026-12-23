@@ -13,7 +13,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT)]
-import run_record  # noqa: E402
+from machine.runs import run_record  # noqa: E402
 import talk_live  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import memory  # noqa: E402

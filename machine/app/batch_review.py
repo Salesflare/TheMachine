@@ -57,9 +57,9 @@ from machine.graph import core as graph
 import help_chat
 from machine.learning import memory_use
 import model_service
-import note_history
-import run_record
-import run_stamp
+from machine.runs import note_history
+from machine.runs import run_record
+from machine.runs import run_stamp
 from machine.shared_graph import core as shared_graph
 from machine import model_reply
 from machine.app import review_loop

@@ -32,7 +32,7 @@ Not captured without a newer plugin, and labeled so: see docs/intelligence.md, "
 Everything stays on this Machine: in the owner's full export, in no search, share or connected AI's read. The
 knowledge export (machine/export/knowledge.py) carries, for each run a row it has names, the run's kind, code version,
 times, status and model tries and the fixed prompt parts it started from; never its inputs or turns. Deletes
-reach it (experience.py): Delete permanently, Forget, an exclusion, Work Fleet removal; forget_todos is for a delete
+reach it (machine/runs/experience.py): Delete permanently, Forget, an exclusion, Work Fleet removal; forget_todos is for a delete
 of a to-do or its chat. Rows stay while keep_experience is on, at every security level; with it off they go after
 their days (nightly). Never raises into the run: capture() and the others log a code and go on."""
 from __future__ import annotations
@@ -489,14 +489,14 @@ def said(db, config, args, at):
 
 
 def filled(db, turn_id, text, gap, source):
-    """A start kept `not_captured` gets what a later read found (run_import.py): the text, scrubbed, or why not."""
+    """A start kept `not_captured` gets what a later read found (machine/runs/run_import.py): the text, scrubbed, or why not."""
     text = str(text)[:TEXT_LIMIT] if text else None
     return db.execute("UPDATE run_turns SET text=?,gap=?,chars=?,source=? WHERE id=? AND gap='not_captured'",
                       (journal_scrub.kept(db, text), '' if text else gap, len(text or ''), source, turn_id)).rowcount
 
 
 def heard_at(db, run_id, at):
-    """A run's replies and models were taken in (heard, run_import.py): not again."""
+    """A run's replies and models were taken in (heard, machine/runs/run_import.py): not again."""
     db.execute('UPDATE runs SET heard_at=? WHERE id=?', (at, run_id))
 
 

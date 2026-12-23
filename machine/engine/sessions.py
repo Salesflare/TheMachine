@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 
 import preparation_state
-import run_record
+from machine.runs import run_record
 from machine.store import runtime_items
 
 LIMIT = 30_000  # characters, the newest ones

@@ -76,8 +76,8 @@ from machine.shared_graph import core as shared_graph
 import agent_jobs
 import codex_signin
 import chat_model
-import activity
-import activity_log
+from machine.runs import activity
+from machine.runs import activity_log
 import error_feed
 import mimetypes
 import work_removal

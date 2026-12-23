@@ -22,7 +22,7 @@ const fleet={on:true,kinds:{},ask_meetings:false,kind_rules:{},no_details:[],bri
  fleets:[{id:FL,kind:'work',label:'Work Fleet',name:'Acme',asks:[],people:[{member_id:'m',name:'Sam',role:'owner',me:true,email:'sam@acme.example'}],members:[],rules:{},exceptions:{},kind_rules:{}}],
  log:[{at:'2026-10-26T09:00:00+00:00',direction:'out',fleet:FL,name:'your Fleet',kind:'meeting',what:'Who is joining the Acme review?',outcome:'answered'}]};
 let view,posts;
-// api/activity as activity_log.py answers it: each learning sent, Withdraw on those not withdrawn, what went
+// api/activity as machine/runs/activity_log.py answers it: each learning sent, Withdraw on those not withdrawn, what went
 const line=s=>({id:`learnings:${s.id}:${s.n}`,kind:'learnings',at:s.at,what:'Learning shared: '+s.text,where:'The Machine team',
  outcome:s.withdrawn_at?'undone':'done',status:s.withdrawn_at?'Withdrawn':'Sent',by:s.auto?'By itself':'After your OK',todo:null,detail:null,
  withdraw:s.withdrawn_at?null:{id:s.id,n:s.n},sent:{example:s.example,log:s.log,use_cases:s.use_cases.map(c=>[c.given,c.when,c.then].join(' · '))}});

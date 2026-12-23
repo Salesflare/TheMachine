@@ -53,7 +53,7 @@ import i18n
 from machine.sources import mail_attachments
 import message_seal
 import portable
-import run_stamp
+from machine.runs import run_stamp
 import timeutil
 from machine.owner_error import OwnerError
 from machine import feature_flags, openclaw_cli
@@ -83,7 +83,7 @@ def ensure(db):
         status TEXT NOT NULL,mime TEXT,size INTEGER,description TEXT,text TEXT,tries INTEGER NOT NULL DEFAULT 0,
         created_at TEXT NOT NULL,updated_at TEXT NOT NULL,UNIQUE(account_id,source_id))''')
     db.execute('CREATE INDEX IF NOT EXISTS whatsapp_photos_status ON whatsapp_photos(status)')
-    run_stamp.columns(db, 'whatsapp_photos')  # the call that read it (read_done; run_stamp.py, 2026-11-29)
+    run_stamp.columns(db, 'whatsapp_photos')  # the call that read it (read_done; machine/runs/run_stamp.py, 2026-11-29)
     db.execute('''CREATE TABLE IF NOT EXISTS whatsapp_photo_prefs(
         account_id TEXT PRIMARY KEY,read INTEGER NOT NULL,personal INTEGER NOT NULL,updated_at TEXT NOT NULL)''')
     # since when the switch is on: voice notes are written down only from then on (whatsapp_voice.py). One already on

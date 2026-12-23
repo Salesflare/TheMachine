@@ -178,7 +178,7 @@ def one_command(app, cli, command, job):
 
 
 def tool(app, job, name, args):
-    import run_stamp
+    from machine.runs import run_stamp
     if name not in PREP_TOOLS:
         raise ValueError('Not an action for this run')
     args = {k: v for k, v in (args or {}).items() if k not in HOST_ARGS}

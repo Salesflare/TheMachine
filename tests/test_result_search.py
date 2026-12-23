@@ -16,9 +16,9 @@ import machine.main as machine_main
 from machine.app import ask_memory, recall
 from machine.export import coverage, inventory
 import message_seal
-import result_files
+from machine.runs import result_files
 import result_search
-import run_record
+from machine.runs import run_record
 import search_ask
 import timeutil
 

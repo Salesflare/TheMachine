@@ -206,7 +206,7 @@ class NoTodo(unittest.TestCase):
             self.assertNotIn('decide for each email thread or chat', said)
 
     def test_a_run_is_stamped_with_the_wording_it_got(self):
-        import run_stamp
+        from machine.runs import run_stamp
         for who_next in (False, True):
             self.assertEqual(run_stamp.fixed_parts('review', prompts.review_prompt('r', ['work'], who_next=who_next))[0], ('review.instructions', prompts.instructions(who_next)))
 

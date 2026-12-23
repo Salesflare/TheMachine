@@ -40,7 +40,7 @@ import file_text
 import i18n
 from machine.sources import mail_attachments
 import models
-import run_stamp
+from machine.runs import run_stamp
 import sources
 import timeutil
 import voice_input

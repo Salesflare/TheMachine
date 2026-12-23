@@ -15,8 +15,8 @@ How it fits together:
   never raises: a prompt is never lost over its log.
 
 The table stays on this Machine: it is in the owner's full export and goes with a delete (work_removal.purge by its
-suggestion_id, forget_person for a deleted person's records, experience.py for deleted messages and notes), and
-nothing shares it. Rows stay while keep_experience is on (experience.py), at every security level; with it off, rows
+suggestion_id, forget_person for a deleted person's records, machine/runs/experience.py for deleted messages and notes), and
+nothing shares it. Rows stay while keep_experience is on (machine/runs/experience.py), at every security level; with it off, rows
 older than KEEP_DAYS go in the nightly retention pass (retention.run).
 
 outcomes() and summary() join the log with what the owner then did with the to-do (sent as written, edited, done,
@@ -220,7 +220,7 @@ def forget_person(db, needles):
 
 
 def forget_reads(db, kinds, row_ids):
-    """Messages or notes that were deleted (experience.py): the uses of these rows of these kinds go. Returns how many."""
+    """Messages or notes that were deleted (machine/runs/experience.py): the uses of these rows of these kinds go. Returns how many."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='memory_use'").fetchone():
         return 0
     kinds, row_ids, gone = list(kinds), sorted({str(r) for r in row_ids or ()}), 0

@@ -294,7 +294,7 @@ def keep(connect, workspace, suggestion_id, job_id, at, how, config, texts=()):
         found = {p: read(workspace, p, last.get(p)) for p in paths}
         if not any(f and not f.get('same') for f in found.values()):
             return 0
-        import run_import
+        from machine.runs import run_import
         with connect() as db:
             db.execute('BEGIN IMMEDIATE')
             ensure(db)
@@ -391,7 +391,7 @@ def step(store, workspace, config, at, after, batch=BATCH):
     """One batch: the next `batch` to-dos after rowid `after`, their linked files read with no lock held, then kept
     in one short transaction. Returns (the last rowid looked at, to-dos looked at, versions kept); rowid None when
     none is left."""
-    import run_import
+    from machine.runs import run_import
     with store.connect() as db:
         todos = db.execute('SELECT rowid,id FROM suggestions WHERE rowid>? ORDER BY rowid LIMIT ?', (after, batch)).fetchall()
         paths = {sid: linked(db, sid) for _, sid in todos}

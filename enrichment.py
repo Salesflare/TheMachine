@@ -28,7 +28,7 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
-import change_log
+from machine.runs import change_log
 import grant_history
 import security_levels
 import timeutil
@@ -1707,7 +1707,7 @@ LINKEDIN_PHOTO = re.compile(r'https://media\.licdn\.com/dms/image/[^\s"\'<>\\]{1
 
 def fact_tables(db):
     db.execute(FACT_SCHEMA)
-    change_log.ensure(db)  # what a fact replaces is kept first (change_log.py)
+    change_log.ensure(db)  # what a fact replaces is kept first (machine/runs/change_log.py)
 
 
 def clean_fact(field, value):

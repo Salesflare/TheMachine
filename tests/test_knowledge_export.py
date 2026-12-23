@@ -131,8 +131,8 @@ def experience(db, events, todos, project, quiet, ago, lines):
     # How the first version was made: a review run whose first model try failed and a second model took over, from a
     # fixed prompt part; it also wrote a fact. The pricing message was edited after that version read it (version 1 is
     # kept, the message is version 2 now), and its mailbox was labeled Personal when it came in (Work today).
-    import run_record
-    import run_stamp
+    from machine.runs import run_record
+    from machine.runs import run_stamp
     from machine.store import event_versions, row_sides
     for module in (run_record, run_stamp, event_versions, row_sides):
         module.ensure(db)
@@ -523,7 +523,7 @@ class KnowledgeExport(unittest.TestCase):
 
     def test_a_run_gone_leaves_no_id_behind(self):
         """With keep_experience off the nightly pass drops old runs; rows that named one keep no dangling id."""
-        import run_record
+        from machine.runs import run_record
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         store, config, space = build(temp.name)

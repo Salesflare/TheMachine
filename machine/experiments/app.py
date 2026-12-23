@@ -6,7 +6,7 @@ import sqlite3
 import sys
 import threading
 
-import activity_log
+from machine.runs import activity_log
 import claude_print
 import help_chat
 import i18n

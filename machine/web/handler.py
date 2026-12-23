@@ -34,7 +34,7 @@ import i18n
 import locale_prefs
 from machine.setup import login_import
 from machine import own_addresses, speed_days
-import run_stamp
+from machine.runs import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
 from machine import browser_control, browser_exit
@@ -737,7 +737,7 @@ def make_handler(app):
             self.output(200, app.settings_views())
 
         def get_api_activity(self, path):
-            # Settings, Activity: everything The Machine did, a page at a time (activity_log.py)
+            # Settings, Activity: everything The Machine did, a page at a time (machine/runs/activity_log.py)
             args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query).items()}
             try:
                 self.output(200, app.activity_view(args.get('kind', ''), args.get('cursor') or 0, args.get('outcome', ''), args.get('actor', '')))
@@ -1593,7 +1593,7 @@ def make_handler(app):
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written(about)
                 try:
-                    # an agent's call: the run it works for, as the plugin named it (run_stamp.py), out of its arguments
+                    # an agent's call: the run it works for, as the plugin named it (machine/runs/run_stamp.py), out of its arguments
                     with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')), \
                             run_stamp.bound(None if dashboard else request.get('args')):
                         result = (app.press(request.get('args', {}), self.headers.get('User-Agent')) if dashboard and request['action'] == 'decide' else

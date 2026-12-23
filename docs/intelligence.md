@@ -1440,7 +1440,7 @@ nothing, and a log write that fails never fails the prompt.
 - It stays on the Machine: it is in the export (with what was learned) and not in Team Graph sharing or support
   reports. Removing an account takes its to-dos' rows and those of its messages and notes; deleting a person takes
   their record's and those of their messages and the notes about them; excluding a message takes its rows.
-- Rows stay for good while `keep_experience` is on (the default; `experience.py`), at every security level. With it
+- Rows stay for good while `keep_experience` is on (the default; `machine/runs/experience.py`), at every security level. With it
   off, they go after 60 days in the nightly retention pass.
 - Kept for good, Do it tool calls and run evidence pass one narrow scrubber as they are stored (`journal_scrub.py`,
   `journal_scrub` on by default): a key or token in a provider's shape, a Bearer or Basic credential, a password in an
@@ -1515,7 +1515,7 @@ nothing, and a log write that fails never fails the prompt.
 
 The prompt as sent, the model's replies and The Machine's side of a to-do's chat used to exist only in OpenClaw's
 session store. With `own_transcript` on (the default), The Machine writes them into its own database at the moment a
-run starts and a reply comes in (`run_record.py`), so they outlive a change of runtime. Private browsing context is
+run starts and a reply comes in (`machine/runs/run_record.py`), so they outlive a change of runtime. Private browsing context is
 built separately at dispatch and is not part of the stored start. With `own_transcript_reads` on (the default), a
 to-do's chat reads its ended runs from these rows (`run_record.chat_messages`) and loads with the Gateway gone. It
 shows the replies, saved results, the owner's own turns and each run's steps: as a to-do's run ends, its step lines
@@ -1576,7 +1576,7 @@ What the installed plugin does not report is labeled, never guessed:
 
 ### The runs from before
 
-Once after the update, `run_import.py` fills these tables for the to-do runs and signal reviews that ran before The
+Once after the update, `machine/runs/run_import.py` fills these tables for the to-do runs and signal reviews that ran before The
 Machine kept its own record. It reads OpenClaw's store and never writes to it: the session's windows and events, the
 cold archive of a window OpenClaw moved to cold storage, the transcripts it archived at a reset or a delete, and the
 transcript files of those sessions. It takes:
@@ -1604,7 +1604,7 @@ read looks once more at the runs it marked `unmatched`.
 
 A Do it run writes its longer results (a draft with its sources, a plan, a report) as files in the AI's workspace
 under `memory/assistant/`, and its saved result links them. The workspace is edited in place and can be replaced with
-the runtime, so The Machine keeps each version of a linked file in its own database (`result_files.py`).
+the runtime, so The Machine keeps each version of a linked file in its own database (`machine/runs/result_files.py`).
 A save that links a file nobody wrote goes back to the run, which writes it or leaves the link out.
 
 | Table | One row per | Holds |
@@ -1680,7 +1680,7 @@ BM25, as documents are found, with or without embeddings.
 
 ### Run stamps
 
-A row The Machine's AI writes names the run and the try that wrote it (`run_stamp.py`), so a later reader can tell
+A row The Machine's AI writes names the run and the try that wrote it (`machine/runs/run_stamp.py`), so a later reader can tell
 which model, which instructions and which release produced it. From the rows alone a stamp resolves to the run (kind,
 code version from the release tag, how it ended), the try (what was asked and what ran, `fallback`, a failure code)
 and the fixed instructions it was given, with their text, and everything the run had, memory included
@@ -1722,7 +1722,7 @@ and the fixed instructions it was given, with their text, and everything the run
 
 USER.md (your rules and profile, put in front of every review and to-do run) and MEMORY.md (what your own chat noted)
 live in the AI's workspace and are edited in place: by you, by **What I've learned**, by `assistant profile` and by
-your chat. The Machine keeps each version it sees (`note_history.py`), so an earlier one outlives an edit and a change
+your chat. The Machine keeps each version it sees (`machine/runs/note_history.py`), so an earlier one outlives an edit and a change
 of runtime, and a run says which USER.md it was given.
 
 | Table | One row per | Holds |
@@ -1760,7 +1760,7 @@ in numbers only. Code: `machine/export/experience_inspector.py`; tests: `tests/t
   rested on ([the proposal log](#the-proposal-log)); a send passes through its kept states; a fact reads as worded then (the change log, when it ran by then).
   Only where none of these reach back is it a gap. A run's model shows only for a try that ended by then. Without a cutoff, every revision, earlier reading and rewording is
   listed too.
-- **The run and its conversation** come from The Machine's own record (`run_record.py`): which model the runner
+- **The run and its conversation** come from The Machine's own record (`machine/runs/run_record.py`): which model the runner
   reported, the code version, the messages it was given, the owner's chat words and the replies. The start message as
   sent shows with `--detail` only.
 - **A situation across to-dos.** `assistant experience-situation <message id>` starts from a message instead: its
@@ -2428,7 +2428,7 @@ deleted, and deletions keep reaching it.
 
 A person's role, organization, name, relations, merges, connector facts and your own details on a person or
 organization are kept as one current row each. Before a write replaces or removes one, The Machine copies what was
-there into `changes`, in the same transaction (`change_log.py`), so "what was their role in March" has an answer.
+there into `changes`, in the same transaction (`machine/runs/change_log.py`), so "what was their role in March" has an answer.
 The same goes for a custom field's value, a voice, the lines of a person's summary, a to-do's done-when, a promise's
 date and note, the words of something learned (rewritten by you, a correction, the learning loop, an undo or a
 one-time cleanup), a skill's name, description and steps, and a
