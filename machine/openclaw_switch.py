@@ -158,6 +158,8 @@ def own_use(config, lean=False):
     brain = config.get('gbrain')
     if isinstance(brain, dict) and brain.get('on') is True:
         out.append('GBrain works through OpenClaw.')
+    if count := handed(config, False):
+        out.append(f'{count} open to-do{"s need" if count != 1 else " needs"} something only OpenClaw has.')
     return out
 
 
@@ -182,9 +184,10 @@ def less(config):
     here = models.included(config)
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
     chats = rows(config, 'SELECT count(DISTINCT p.suggestion_id) FROM preparation_runs p LEFT JOIN runs r ON r.id=p.job_id WHERE r.steps IS NULL')
-    chats = chats[0][0] if chats else 0
+    chats, done = chats[0][0] if chats else 0, handed(config, True)
     said = [
         (chats, f'{chats} to-do chat{"s" if chats != 1 else ""} from before can’t show all their replies: some are only in OpenClaw. They show again once it is back.'),
+        (done, f'To-dos that need something only OpenClaw has can’t be finished. In the last 30 days: {done}.'),
         (not gpt_live.ready(config), 'Talk doesn’t work.'),
         (gpt_live.ready(config), 'Talk on a watch and practicing a meeting don’t work.'),
         (plan, 'How much of your ChatGPT plan is used is no longer shown. The Machine still waits when it is used up.'),
@@ -243,6 +246,13 @@ def running(db):
     if any(db.execute(f'SELECT 1 FROM {table} WHERE {column} IN ({states}) LIMIT 1').fetchone() for table, column, states in RUNNING):
         return ['Work is going on right now. Try again when it is done.']
     return []
+
+
+def handed(config, closed):
+    """How many open (or closed) to-dos our engine gave to OpenClaw in the last 30 days, as they needed something only it has."""
+    found = rows(config, "SELECT count(DISTINCT p.suggestion_id) FROM runtime_runs r JOIN preparation_runs p ON p.job_id=r.id JOIN suggestions s ON s.id=p.suggestion_id "
+                         f"WHERE r.error='handed_over' AND s.status {'' if closed else 'NOT '}IN {todo_states.sql(todo_states.CLOSED)}")
+    return found[0][0] if found else 0
 
 
 # --- the switch itself ----------------------------------------------------------------------------------------------------

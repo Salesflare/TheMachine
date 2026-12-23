@@ -105,6 +105,19 @@ class Needs(Here):
             self.sql('INSERT INTO chat_models VALUES(?,?)', number, f'someone/{status}')
         self.one('someone/prepared')
 
+    def test_a_to_do_that_our_engine_gave_to_openclaw(self):
+        self.sql('CREATE TABLE suggestions(id TEXT,status TEXT)')
+        self.sql('CREATE TABLE preparation_runs(suggestion_id TEXT,job_id TEXT)')
+        self.sql('CREATE TABLE runtime_runs(id TEXT,error TEXT)')
+        for to_do, status, error in (('a', 'prepared', 'handed_over'), ('b', 'completed', 'handed_over'), ('c', 'prepared', None)):
+            self.sql('INSERT INTO suggestions VALUES(?,?)', to_do, status)
+            self.sql('INSERT INTO preparation_runs VALUES(?,?)', to_do, 'job-' + to_do)
+            self.sql('INSERT INTO runtime_runs VALUES(?,?)', 'job-' + to_do, error)
+        self.one('1 open to-do needs something only OpenClaw has')
+        self.assertIn('In the last 30 days: 1.', ' '.join(openclaw_switch.less(self.config)))
+        self.sql("UPDATE suggestions SET status='completed'")
+        self.assertEqual(openclaw_switch.needs(self.config), [])
+
     def test_an_engine_that_does_not_start_here(self):
         self.engine_starts.return_value = False
         self.one('doesn’t start on this computer')

@@ -319,7 +319,7 @@ The browser helper also logs its own timing. For the bundled LinkedIn reply path
 `assistant openclaw off` stops OpenClaw's Gateway on this Machine for good, which frees its memory; The Machine's own engine does the AI work. It is
 refused, with the reasons, while anything here still needs OpenClaw: work the engine doesn't do yet, a model, sign-in or search provider it can't use, a
 browser that only OpenClaw can start (one you start yourself, a second profile for LinkedIn or X, or no Chrome found), scheduled jobs, chats or agents of your
-own in OpenClaw, a phone that sends its notifications through it, or work that is going on. `assistant openclaw status` shows the reasons, and what works
+own in OpenClaw, a phone that sends its notifications through it, a to-do that The Machine gave to OpenClaw, or work that is going on. `assistant openclaw status` shows the reasons, and what works
 on but does less without OpenClaw, such as how much of a ChatGPT plan is used; `off` asks for `--yes` for that. A switch that was cut off halfway
 is finished by the same command again; `status` says so, and what really runs. Nothing of OpenClaw's is removed or
 changed, and The Machine still reads its model settings from there. `assistant openclaw back` starts the
