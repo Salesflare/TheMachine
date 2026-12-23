@@ -153,6 +153,7 @@ class Browser:
     def __init__(self, config=None, known=lambda: (), stopped=lambda: False, where=None, owner=lambda: None, commands=False):
         self.config, self.known, self.stopped, self.place, self.owner, self.commands, self.ended = config or {}, known, stopped, where, owner, commands, False
         self.chrome, self.tab, self.started, self.lock = None, None, False, threading.RLock()
+        self.unread = set()  # tabs, by target, not read since the owner had control
 
     def call(self, args):
         """One call of the tool: what the model reads. Raises nothing for what a page or a browser does."""
@@ -168,6 +169,8 @@ class Browser:
             try:
                 if action not in WATCHES:
                     self.free()
+                if self.unread and action not in (*WATCHES, 'open') and (tab := self.pick(args)).target in self.unread:
+                    return self.reread(tab)
                 said = does(args)
                 if args.get('keep') is True and self.tab and action != 'close':
                     self.tab.keep = True
@@ -182,11 +185,27 @@ class Browser:
     def free(self):
         """Raises while the owner has control, as OpenClaw's own tool does for all but looking; also when that can't be seen."""
         has = self.owner()
+        if has is not False:
+            self.touched()
         if has:
             raise Trouble('The owner has taken control of this browser in the Browser panel, so this was not done. Looking still works. Go on with other work, or try again '
                           'later: control is released after 5 minutes without input.')
         if has is None:
             raise Trouble('It can’t be seen now whether the owner has control of this browser, so this was not done. Looking still works; try again in a moment.')
+
+    def touched(self):
+        self.unread |= {t.target for t in self.chrome.tabs.values()} if self.chrome else set()
+
+    def reread(self, tab):
+        """In place of the first step after the owner had control: they can have done that step themselves, or left the page."""
+        why = 'Not done yet: the owner had control of this browser since you last read the page, and can have changed it or done this step already.'
+        if tab.dialog:
+            self.unread.discard(tab.target)
+            return Said(f'{why}\n{self.dialog_words(tab)}')
+        self.chrome.settle(tab)
+        tab.lines = lines = self.look(tab)
+        tab.shown = tab.loads
+        return Said(f'{why} Go on from how it is now, and never do again what is done.\n{self.head(tab)}\n{self.page(tab, lines)}')
 
     # --- connection and tabs
 
@@ -299,7 +318,10 @@ class Browser:
         return marked(kept or ['(an empty page)']) + more
 
     def look(self, tab, urls=False):
+        back = tab.target in self.unread and self.owner() is False  # asked before the reading, so what they did last is in it
         found = self.chrome.read(tab, urls)
+        if back:
+            self.unread.discard(tab.target)
         self.landed(tab)
         return found['lines']
 
@@ -382,6 +404,8 @@ class Browser:
 
     def do_snapshot(self, args):
         tab = self.pick(args)
+        if self.owner() is not False:  # what is read now is not yet how they leave it
+            self.touched()
         self.chrome.settle(tab)
         if tab.dialog:
             return Said(self.dialog_words(tab))

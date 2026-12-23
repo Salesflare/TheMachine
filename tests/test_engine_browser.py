@@ -413,12 +413,42 @@ class Pages(unittest.TestCase):
         self.controlled = True
         self.assertIn('The owner has taken control', self.act('clickCoords', x=5, y=5))
         self.controlled = False
+        self.do('snapshot')
         self.act('resize', width=500, height=700)
         self.assertIn('500,700', self.act('evaluate', fn='() => innerWidth + "," + innerHeight'))
         self.do('emulate', colorScheme='dark', timezoneId='Asia/Tokyo')
         self.assertIn('dark Asia/Tokyo', self.do('navigate', url=self.origin + '/broken'))
         self.assertIn('Done.', self.act('wait', url='/broken'))
         self.assertIn('Still no', self.act('wait', url='/elsewhere', timeMs=300))
+
+    def test_after_the_owner_had_control_the_page_is_read_before_anything_is_done(self):
+        """They can have pressed that very button themselves."""
+        self.open('/moving')
+        count, words = self.ref('Count'), 'the owner had control of this browser since you last read the page'
+        self.assertIn('Count"] 1', self.act('click', ref=count))
+        owner = lambda: self.b.chrome.run(self.b.tab, self.b.tab.main, self.b.tab.session, "() => [...document.querySelectorAll('button')].find(b => /Count/.test(b.textContent)).click()")
+        for looked in (False, True):  # a reading while they had it is not how they left it
+            self.controlled = True
+            self.assertIn('The owner has taken control', self.act('click', ref=count))
+            self.assertIn('Count', self.do('snapshot')) if looked else None
+            owner()
+            self.controlled = False
+            now = 5 if looked else 2
+            said = self.act('click', ref=count)
+            self.assertIn(words, said)
+            self.assertIn(f'Count"] {now}', said)  # theirs, and not one of ours on top
+            count = self.ref('Count')
+            self.assertIn(f'Count"] {now + 1}', self.act('click', ref=count))  # read now, so it goes on
+            self.assertIn(f'Count"] {now + 2}', self.act('click', ref=self.ref('Count')))
+        self.controlled = True  # in the middle of several steps: the rest is not done, and not at once after either
+        self.assertIn('The owner has taken control', self.act('batch', actions=[{'kind': 'click', 'ref': count}] * 3))
+        self.controlled = False
+        self.do('snapshot')
+        self.assertNotIn(words, self.act('click', ref=self.ref('Count')))  # it looked by itself
+        self.controlled = True
+        self.do('snapshot')  # seen while it only looked
+        self.controlled = False
+        self.assertIn(words, self.act('press', key='Tab'))
 
     def test_a_download_that_takes_its_time(self):
         self.open('/files')
