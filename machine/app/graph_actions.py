@@ -81,6 +81,7 @@ RELATED_SKIP_WORDS = frozenset({'re', 'fw', 'fwd', 'aw', 'wg', 'tr', 'antw'})  #
 
 RELATED_ASKED = 40         # the same with the words of the newest message itself (related_area)
 RELATED_AGE = 30           # and there a message this many days old counts for half: what settles a question is mostly recent
+RELATED_QUESTION = 600     # characters of the to-do and its newest message that search by meaning is asked with (related_area)
 RELATED_SAID = 90          # characters of a listed message's own words (related_words)
 RELATED_OLDER = 2          # places kept for the best matches whatever their age
 
@@ -1088,17 +1089,23 @@ class GraphActionsApp:
                     'the owner, set it with assistant_signals graph node_id, role, event_id and quote.') if unknown else '') + brain)
 
     def related_lines(self, suggestion_id, limit=8):
-        """A short "Possibly related" list for a preparation: the task's own accounts, not its evidence."""
+        """A short "Possibly related" list for a preparation: the task's own accounts, not its evidence. related_area: every
+        account of the to-do's own area, asked with the to-do and its newest message (by words where meaning can't answer)."""
         with self.store.connect() as db:
             row=db.execute('SELECT title,account_ids,event_ids FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
-        if not row:return ''
-        accounts,ids=json.loads(row['account_ids'] or '[]'),json.loads(row['event_ids'] or '[]')
-        if not accounts or not ids:return ''
-        found,semantic=self.related(accounts,ids,'',limit,signals_only=True)  # a preparation: never history
+            if not row:return ''
+            accounts,ids=json.loads(row['account_ids'] or '[]'),json.loads(row['event_ids'] or '[]')
+            if not accounts or not ids:return ''
+            newest=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(ids))+') AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',ids).fetchone()
+        side=self.lookup_side(suggestion_id) if self.config.get('related_area') else None  # never past the to-do's own area
+        accounts=side[1] if side else accounts
+        question=' '.join(f"{row['title']}. {newest['body'] if newest else ''}".split())[:RELATED_QUESTION] if side and embeddings.settings(self.config) else ''
+        found,semantic=self.related(accounts,ids,question,limit*(3 if side else 1),signals_only=True)  # a preparation: never history
         if not semantic:
-            side=self.lookup_side(suggestion_id) if self.config.get('related_area') else None  # never past the to-do's own area
-            found=self.related_by_words(side[1] if side else accounts,ids,row['title'],limit,bool(side))  # meaning off, down or slow
-            accounts=side[1] if side else accounts
+            found=self.related_by_words(accounts,ids,row['title'],limit,bool(side))  # meaning off, down or slow
+        elif side:
+            fits={r['id'] for r in self.store.events(accounts,event_ids=[i for i,_ in found]) if not related_noise(r) and not (KINDS.get(r['kind']) or {}).get('notes')} if found else set()
+            found=[hit for hit in found if hit[0] in fits][:limit]
         rows={r['id']:r for r in self.store.events(accounts,event_ids=[i for i,_ in found]) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
         # source_line skips the owner's own to-dos (owner.card: the card says "Added by you"); here each one names what it is
         where=lambda r:(source_line([r]) or 'Source: '+source_text(r))[8:]
@@ -1107,9 +1114,7 @@ class GraphActionsApp:
         for (i,score),line in zip([f for f in found if f[0] in rows],lines):memory_use.note('signal',i,line,'closeness',source='signal',at=rows[i]['occurred_at'],score=score)
         said=bool(lines and self.config.get('related_area'))
         if said:
-            with self.store.connect() as db:
-                asked=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(ids))+') AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',ids).fetchone()
-            query=related_query(row['title'],[asked['title'],asked['body']] if asked else [],RELATED_ASKED)
+            query=related_query(row['title'],[newest['title'],newest['body']] if newest else [],RELATED_ASKED)
             lines=[line+(f': "{words}"' if (words:=related_words(rows[i],query)) else '') for line,i in zip(lines,[i for i,_ in found if i in rows])]
         how='by meaning' if semantic else 'by words'
         if said:  # with words other people wrote: marked as such

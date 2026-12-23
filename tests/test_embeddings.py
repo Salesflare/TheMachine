@@ -572,6 +572,35 @@ class Embeddings(unittest.TestCase):
         self.assertEqual(words('', 'invoice'), '')
         self.assertEqual(words('invoice: a line of a private log', 'invoice', 'gateway.alert'), '')  # as events shows it: not at all
 
+    def test_by_meaning_the_whole_area_is_asked_with_the_newest_message_and_never_past_it(self):
+        config = self.app.config
+        config['accounts'] = [{'id': i, 'service': service, 'boundary': side} for i, service, side in
+                              (('work', 'gmail', 'work:Acme'), ('chat', 'slack', 'work:Acme'), ('home', 'gmail', 'personal'), ('other', 'gmail', 'work:Other'))]
+        self.store.commit_page('work', {}, [event('a1', 'Party', 'How many guests come, and which menu?'),
+                                            event('a2', 'Guests menu', 'Guests menu guests menu', metadata={'from': 'Shop <deals@shop.example>', 'labels': ['CATEGORY_PROMOTIONS']})])
+        for account in ('chat', 'home', 'other'):
+            self.store.commit_page(account, {}, [event(account + '1', 'Numbers', 'Guests menu: 31 guests, menu B', account)])
+        self.embed_all()
+        self.store.commit_page('chat', {}, [event('chat2', 'Late', 'The guests menu is final', 'chat')])  # no vector yet
+        chat, late, promo = self.ids('chat', 'chat1'), self.ids('chat', 'chat2'), self.ids('work', 'a2')
+        past = {'home': self.ids('home', 'home1'), 'other': self.ids('other', 'other1')}
+        work = self.store.suggest('party', 'Answer the caterer', 'Numbers.', [self.ids('work', 'a1')])['id']
+        private = self.store.suggest('own', 'Guests menu', 'Numbers.', [self.ids('home', '5')])['id']
+        listed = lambda sid: set(map(int, re.findall(r'^- (\d+) ', self.app.related_lines(sid), re.M)))  # noqa: E731
+        self.assertNotIn(chat, listed(work))
+        config['related_area'] = True
+        for up in (True, False):  # the model answers, then it doesn't: words, with the same border
+            with self.subTest(up=up):
+                if not up:
+                    self.llama(up=False)
+                self.assertIn('found by meaning' if up else 'found by words', self.app.related_lines(work))
+                self.assertLessEqual({chat, late}, listed(work))
+                self.assertFalse(listed(work) & {promo, *past.values()})  # no bulk mail, no Personal, no other company
+                self.assertIn(past['home'], listed(private))
+                self.assertFalse(listed(private) & {chat, late, promo, past['other']})  # and nothing of Work in a Personal one
+        asked = [t for call in self.calls.call_args_list for t in call.args[1] if t.startswith(emb.QUERY_PREFIX)]
+        self.assertIn(emb.QUERY_PREFIX + 'Answer the caterer. How many guests come, and which menu?', asked)
+
     def test_a_related_lines_failure_logs_where_it_happened(self):
         def broken(*_):
             return None[8:]
