@@ -218,6 +218,17 @@ class Reviews(test_own_loop.Base):
         self.assertEqual(self.asked_open(fake), [0, 0, 0, 1])
         self.assertEqual(self.rows(app, 'SELECT status FROM analyses'), [('complete',)])
 
+    def test_a_message_left_out_is_asked_about_in_the_same_run(self):
+        """The app's one question before a review ends (review_second_look): answered, nothing stays unread; unanswered, it comes back."""
+        for judged, unread in ((True, 0), (False, 1)):
+            with self.subTest(judged=judged):
+                fake = FakeModel(self.BEGIN, self.finishes, lambda handler, body: self.finishes(handler, body, reviewed_ids=[1] if judged else []))
+                app = self.machine(fake, review_who_next=True)
+                app.store.config = app.config
+                self.assertEqual(self.review(app), 'ok')
+                self.assertEqual([json.dumps(body['input']).count('left out of reviewed_ids') for body in fake.asked], [0, 0, 1])
+                self.assertEqual(self.rows(app, 'SELECT count(*) FROM events WHERE analyzed_version<version'), [(unread,)])
+
     def test_it_stops_every_time(self):
         """Failed, with its own code: the claim goes back, nothing in it is reviewed, and the next review is OpenClaw's."""
         fake = FakeModel(self.BEGIN, [says('Done.')], [says('Done.')], [says('Done.')])

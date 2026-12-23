@@ -28,3 +28,189 @@ What isn't a pass stays with OpenClaw.
 The items of one Machine are judged together, so they look more alike than 60 separate cases would: the range is a little too
 narrow. A small difference stays unseen. Not measured: a first look, mail with thousands of messages behind it, GBrain (those
 reviews stay with OpenClaw), and any model but the one named.
+
+## The covered rule, fixed on 2026-12-23, before any run after the first
+
+It holds for both sides. The numbers of the first round (2026-12-22) stay as they were reported.
+
+An update counts as done when the review updates the right to-do. It also counts when all of this is true:
+
+- the message adds nothing to that to-do's title and body: no new or changed date, amount, ask, choice, condition or person. Someone
+  who saw no result decides this per item (`adds`, in the mailbox file or in `adds.json`);
+- the finish that was taken names exactly that to-do as the one that covers the message (`no_todo`, `next`).
+
+"An existing to-do covers it" without the to-do's id, with another one, or for a message that does add something, is a miss. A plain
+reminder is left out of the usefulness marks. "To-dos made" counts every new to-do of a review, also one on no item, so that more
+noise shows.
+
+## The round on 16 new mailboxes, fixed on 2026-12-23 at 00:43, before it and before the second tuning step was read
+
+The mailboxes (160 items) were written by someone who knew neither the engines nor the fix, and frozen (FROZEN starts with 8ca73e10).
+Review with lookups, GPT-6 Luna without reasoning, three reviews of each mailbox a side. OpenClaw and ours both get the fix.
+
+**Which variant goes in.** Per 18 tuning reviews, missed items plus needless to-dos, averaged over all of a variant's tuning runs. The
+lowest goes in; when others are within 3 of it, the simplest of them (the `next` field alone, before any with the sentence).
+
+**(a) Ours against OpenClaw:** the marks at the top of this file, unchanged.
+
+**(b) The fix against no fix, on our engine.** The mailbox is one observation here. Both must hold:
+
+- missed: fewer with the fix, and the 90% range of the difference stays under zero;
+- needless to-dos (one where nothing was needed; 61 items): at most 5 in 100 more, and the high end of the range at most 10 in 100.
+  With 16 mailboxes a range much narrower than that can't be had;
+- promises missed: at most 5 in 100 more as measured, with its range beside it. On 32 items in 16 mailboxes this is only a rough look.
+
+Needless to-dos have their own line for every side. Every line also comes with the range by mailbox, because items of one mailbox look
+alike. A separate look at our engine on GPT-6.2 Sol at low effort (6 mailboxes, once) only describes; it has no mark and is the first to
+go when the money (5 dollars, tuning included) runs short.
+
+**What the rule chose** (read after it was written): missed plus needless per 18 reviews were 37 for the sentence alone, 33 for the
+field alone (29 and 37 in its two runs), 29 for both, and 29 for both with promises named in the sentence. The field alone is more
+than 3 behind. Of the two at 29 the rule takes the simplest: the field and the sentence, without the words on promises. One variant's two runs
+lie as far apart as the variants do, so the round, not the tuning, says whether it helps.
+
+**What went in instead, decided by the engine's lead before the round (2026-12-23, 01:00), not by the rule:** the version that names
+promises. The two were level, the rule said nothing about promises, and that version missed 15 of them against 24. The mark on promises
+in (b) was added at the same time.
+
+## The last round, fixed on 2026-12-23 before it
+
+Sixteen new mailboxes, written by someone who saw neither our prompts nor an earlier result, frozen before the run. Review with
+lookups, GPT-6 Luna without reasoning, three reviews of each mailbox a side, ours against OpenClaw. The marks are those at the top of
+this file, unchanged, with the covered rule. Money: 5 dollars in all, judging included; when it runs short, repeats go and mailboxes stay.
+
+Both sides have the same app: `review_who_next` on, a company name that isn't the owner's doesn't stop a save when there is nothing to
+choose, and a finish that names messages of another batch is told which. Ours also tells a review that stops too early what is still
+open, twice at most, and then calls it failed.
+
+What was wrong in the setup of the earlier rounds, on every side: the made-up Machine never told the store which accounts it has, so
+every company name was refused, also the right one. That is repaired, and so is the settings file, which stood in the folder above the
+workspace. The numbers of this round are therefore not to be laid beside those of the earlier ones.
+
+The mailboxes: 160 items (51 a new to-do, 61 nothing, 32 an update, 8 handled, 8 wait), 32 each in English, Dutch, French, German and
+Spanish; the SHA-256 of FROZEN starts with 5bf1a87e. Their writer was less sure of six items (p04 I2, p06 I9, p10 I2, p12 I7, p13 I9, p15 I2). They stay as
+written and count like the others, on both sides.
+
+If a mark isn't met, there is no further round.
+
+## The rounds from 2026-12-23 on: what changed in the test, fixed before their first run
+
+**The settings a real Machine has.** Until now the made-up Machine never gave its store the settings, so with `review_who_next` on
+only the instructions changed: the app's own check at the finish was off, on both sides, in every round above. Now the store gets them,
+as in `machine/main.py`. Every review writes down whether it could be asked (`can_ask`) and what it was asked (`asked`), and the
+comparison prints both counts. A round in which one review could not be asked is not valid.
+
+**The check itself** (`machine/store/review_second_look.py`, flag `review_who_next`) is on for both sides: once per review, about the
+messages it leaves without an answer.
+
+**The promise rule,** for both sides: a new matter in which the owner promised something is not missed when the review recorded that
+promise of the owner's (`promise`, direction mine, on one of its messages). That is how the app is meant to work: the to-do comes when
+the promise is due. A promise of the other person never stands in for a step of the owner, and a promise never stands in for the change
+of an open to-do. The count as it was before this rule is printed beside it ("missed as counted before").
+
+**The marks.** Those at the top of this file, with these changes:
+
+- **Left unread:** none on our side.
+- **Missed to-dos:** the high end at most 10 in 100, and the measured difference itself at most 2 in 100.
+- **Needless to-dos** (one where nothing was needed) get a mark of their own: the high end at most 10 in 100.
+
+**Known mailboxes are only a check.** The 16 of the last round are open now; they show that a change works and decide nothing.
+
+## The blind round on 32 new mailboxes, fixed on 2026-12-23 before its first run
+
+- **Mailboxes:** 32 (320 items: 101 a new to-do, 124 nothing, 58 an update, 19 handled, 18 wait; 60 to 68 per language), by two writers who saw
+  a brief and the six examples of `evals/review-batch` only. The SHA-256 of FROZEN starts with cc4dd5a5. Nobody who works on the
+  engine or the check has read them; two surnames that came up in both halves were changed by a script.
+- **Items their writers were less sure of,** counted like the others: q03 I9, q04 I8, q06 I5, q07 I10, q09 I4, q09 I9, q13 I1, q16 I9, q17 I5, q24 I10,
+  q27 I3, q29 I7, q30 I1, q31 I4.
+- **Sides:** review with lookups, ours against OpenClaw 2026.11.33, the same app with the check on for both, GPT-6 Luna without
+  reasoning, three reviews of each mailbox a side: 192 reviews, started together on one server.
+- **Passed** when all marks hold: those at the top of this file with the changes above. They are: none left unread by us; missed at most 2 in 100 more as measured and at
+  most 10 at the high end; wrong and needless at most 10 at the high end; promises missed at most 15; usefulness at most 0.4 lower; input tokens
+  at most 70% of OpenClaw's; no slower on average; every review could be asked. Anything else is a fail, named by its mark.
+- **Money:** a stop at 5 dollars at list price, judging included. When it runs short, repeats go and mailboxes stay.
+- No early look: until the last review only counts of finished ones. A review broken by the server or a 429 is done again on both sides, a bad answer never.
+- Beside the marks: the tokens and seconds after the question, what was asked, and how misses were counted before the promise rule.
+- After it these mailboxes are open. Another round needs new ones.
+
+## After the blind round (2026-12-23): one sentence, checked on the same 32 mailboxes
+
+The blind round did not pass: ours left 4 messages unread, all of them read and answered before the question (fixed since). The 32 mailboxes are open now
+and serve only as a check. In the blind round a search of the mailbox itself failed on made-up accounts and the answer sent the model in circles (3 reviews by
+OpenClaw, 4 by ours); it finds nothing now.
+
+- **What is tried:** the sentence in DECIDE_EACH that a settled matter, or one where someone else does the next step, gets no to-do.
+- **Not tried:** notes from friends who catch up. The app's own rule asks for a small "Reply to <name>" there, so the answer key is wrong on them, not the review:
+  q18 I4, q25 I9, q27 I7, q28 I10, q29 I7, q31 I4, q32 I9 and q22 I10. They are counted apart, for both sides.
+- **Run:** our engine only, three reviews of each mailbox, against our 96 of the blind round.
+- **Kept when:** needless ones outside that list fall from 14 to 9 or fewer, missed is at most 30 (it was 26), wrong is at most 54 (it was 49) and nothing is left unread.
+  Otherwise the sentence goes out again. No second wording is tried on these mailboxes without saying so.
+
+**Result (2026-12-23, 96 reviews, $0.57): not kept, the sentence is out again.** Needless ones outside the list 14 to 13 (9 or fewer were needed), missed 26 to 26, wrong 49 to 45,
+left unread 4 to 0. The friendly ones fell from 13 to 6, which was not asked for. Of the 13 that remain, 7 are about something the owner had promised and only
+1 or 2 say that nothing is left to do: other cases than the round before, so the first count was mostly chance per mailbox. Nothing left unread is also what the
+fix for lost answers should give, with a real model for the first time.
+
+## The cheaper second look (2026-12-23), checked on the same 32 mailboxes
+
+In the blind round a review by our engine that was asked back spent 65 thousand tokens more, 98% of them read again from the provider's cache: 1 save or
+more, each in an answer of its own, then the finish. In 54 of the 96 reviews' finishes the app refused one that named earlier messages from outside the batch, and
+the review sent the same finish without them: 1.30 million input tokens in all.
+
+- **What changes, for both engines:** the app leaves such messages out itself, and the question asks for everything to be saved in one answer.
+- **Not done:** asking in a fresh, short conversation. It would take fewer tokens, but new ones, at ten times the price of those from the cache: about as much money
+  (calculated), and it wouldn't know what the review had looked up. Nor finishing in the same answer as the saves: 3 of 91 saves were refused for naming no message, and the finish
+  after such a save would count its message as done.
+- **Run:** our engine only, three reviews of each mailbox, against our 96 of the blind round.
+- **Kept when:** the tokens after the question are at most 32 thousand per review over all 96 (they were 45), nothing is left unread, missed is at most 30 (it was 26),
+  wrong at most 54 (it was 49) and needless at most 31 (it was 27).
+
+**Result (2026-12-23, 96 reviews, $0.55): not kept.** After the question 40 thousand tokens per review over all 96 (45 before, 32 was the limit), missed 31 (30 was the limit;
+26 before, the 90% range of the difference -4 to +14), wrong 49, needless 19, none left unread. Both changes are out of the branch the next round runs on. What each did: calls after a
+refusal for messages outside the batch went from 54 to 6 (13.5 to 1.6 thousand tokens per review); saving everything in one answer hardly happened more,
+since most reviews have one thing to save after the question, and a save and a finish are two calls.
+
+## The second blind round on 32 new mailboxes, fixed on 2026-12-23 before its first run
+
+- **Mailboxes:** 32 new ones (r01 to r32), by two new writers who saw a brief and the six examples of `evals/review-batch` only, frozen before the
+  first run (the SHA-256 of FROZEN starts with 89d2599f). Nobody who works on the engine or the check reads them until the round is over. 320 items: 103 a new to-do,
+  125 nothing (23 of them friendly), 56 an update (15 say nothing new), 18 handled, 18 wait; 61 promises; 60 to 64 per language and 12 in the owners' other languages.
+- **Items their writers were less sure of,** counted like the others: outcome r02 I9, r16 I7, r19 I10, r21 I9, r26 I2, r28 I9; the promise r03 I10, r05 I9, r10 I6, r13 I6,
+  r13 I9, r21 I1, r25 I1, r31 I9.
+- **The owner's notes and papers:** 12 of the mailboxes have 2 to 5 of them (`memory/`, `documents/`), in the workspace as on a Machine, with 2 or 3 items (35 in all)
+  that can only be judged or done well with one. Both sides search the notes by words, as a hosted Machine of the default size does, and no review starts before a word of
+  each note under `memory/` is found. Papers under `documents/` are not searched on either side; they can be listed and read.
+- **The friendly rule.** The app's own rule asks for a small "Reply to <name>" when a friend catches up. The writers mark those messages `friendly`, before
+  any output exists. A new to-do for one counts as neither right nor wrong and not as needless, for both sides, and is counted apart per side. Anything
+  else done with such a message (a change to an open to-do) counts as before.
+- **Sides, model, repeats:** as in the first blind round: ours against OpenClaw 2026.11.33, the same app, the check on for both, GPT-6 Luna without
+  reasoning, three reviews of each mailbox a side, 192 reviews, started together on one server.
+- **Both engines have pull request 3750** (the app leaves messages from outside the batch out of a finish itself), as the app will ship: decided before the first run,
+  after the check above. Its other half, the sentence about saving in one answer, is in neither.
+- **Passed** when all marks of the first blind round hold, unchanged: none left unread by us; missed at most 2 in 100 more as measured and at most 10
+  at the high end; wrong and needless at most 10 at the high end; promises missed at most 15; usefulness at most 0.4 lower; input tokens at most 70% of
+  OpenClaw's; no slower on average; every review could be asked. Anything else is a fail, named by its mark.
+- **When only the needless mark fails:** nothing is tuned. The difference per mailbox is reported for both sides.
+- **Beside the marks:** friendly replies per side; items that need a note or paper: how many were right, and how often either side looked; tokens and
+  seconds after the question.
+- **Money:** a stop at 6 dollars at list price, judging included. When it runs short, repeats go and mailboxes stay.
+- No early look: until the last review only counts of finished ones. A review broken by the server or a 429 is done again on both sides, a bad answer never.
+
+**Result (2026-12-23, 192 reviews, all ended ok, $2.83 with judging): PASSED, every mark held.**
+
+| Mark | Ours | OpenClaw | Difference, 90% range | Limit |
+|---|---|---|---|---|
+| Left unread | 0 | 0 | | ours 0 |
+| Missed to-dos | 41 | 44 | -0.5 points, -1.9 to +0.8 | +2 measured, +10 high end |
+| Wrong | 79 | 75 | +0.4 points, -0.8 to +1.6 | +10 high end |
+| Needless to-dos | 37 | 28 | +2.4 points, +0.5 to +4.3 | +10 high end |
+| Promises missed | 87 of 183 | 76 of 183 | +6.0 points, +0.7 to +11.3 | +15 high end |
+| Usefulness (1 to 5) | 3.91 | 3.90 | 0.01 better | 0.4 lower |
+| Input tokens | 34.6M | 57.7M | 60% | 70% |
+| Seconds a review | 50.0 | 55.9 | | no slower |
+
+- **Worse than OpenClaw, within the limits:** needless to-dos, as in the first blind round (+3.0 then), and promises. The promises are all of the kind another person makes to the
+  owner (76 against 65 missed of 123); of the owner's own, both missed 11 of 60. Both sides miss many.
+- **The notes and papers are not tested by this.** Neither side opened one in any of its 36 reviews of mailboxes that have them, though both could. Items that need one: 67 against 65 of 105 right.
+- **Friendly replies,** counted apart: 36 against 29.
+- **Asked back:** 68 against 71 of 96 reviews; 36 against 77 thousand tokens after the question per review over all 96.

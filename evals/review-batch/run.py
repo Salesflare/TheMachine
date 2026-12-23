@@ -131,12 +131,15 @@ def seed(A, machine, folder, batch, owner_md=False):
     app = object.__new__(A.App)
     app.store = store
     app.quick_first_review = lambda db: 0  # a regular review, not a first look
+    app.mailbox_lookup = lambda account_ids, query, limit=5: ([], {})  # a mailbox of made-up mail holds nothing beyond what is collected
     boundary = {'work': 'work:' + owner['company'], 'home': 'personal', 'chat': 'personal'}
     app.config = {'accounts': [{'id': x['id'], 'service': x['service'], 'email': x.get('email', ''), 'boundary': boundary[x['id']], 'language': owner['language']}
                                for x in machine['accounts']],
                   'language': owner['language'], 'owner_name': owner['name'],
                   'review_worker': {'enabled': True, 'gap_seconds': 0, 'timeout_seconds': 3600, 'min_signals': 1},
                   'openclaw_workspace': folder}
+    # as App has it (machine/main.py): the store places and checks a to-do's area by the accounts, and its own checks read the settings
+    store.accounts, store.config = app.config['accounts'], app.config
     if not batch:  # the agent arm: an agent turn, as after a batched run that failed (batch_review_on)
         app.batch_review_on = lambda: False
     for account in {m['account'] for m in machine['prior'] + machine['signals']}:
@@ -154,8 +157,11 @@ def seed(A, machine, folder, batch, owner_md=False):
     cards, later = {}, (dt.datetime.fromisoformat(machine['now']) + dt.timedelta(days=4)).astimezone(dt.timezone.utc).isoformat()
     for todo in machine['todos']:
         saved = store.suggest('eval:' + todo['key'], todo['title'], todo['body'], [ids[k] for k in todo['evidence']], 'digest', '08:30',
-                              work=todo['area'] == 'work', personal=todo['area'] == 'personal', waiting_on=todo.get('waiting_on'))
+                              work=todo['area'] == 'work', personal=todo['area'] == 'personal')
         cards[todo['key']] = saved['id']
+        if todo.get('waiting_on'):  # as a review says it: on the to-do that is already there
+            store.suggest('eval:' + todo['key'], todo['title'], todo['body'], [ids[k] for k in todo['evidence']], 'digest', '08:30', card_id=saved['id'],
+                          work=todo['area'] == 'work', personal=todo['area'] == 'personal', waiting_on=todo['waiting_on'])
         if todo['status'] == 'snoozed':  # as the owner left it, through the Store's own decision path
             store.decide(saved['id'], 'snooze', '', 'eval-snooze-' + todo['key'], 'dashboard', snoozed_until=later)
         elif todo['status'] == 'done':
