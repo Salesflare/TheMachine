@@ -43,7 +43,7 @@ from timeutil import local_day, local_tz, now
 ENTRIES = [
     {'id': 'days-ahead', 'date': '2026-12-23', 'weight': 2, 'service': 'calendar', 'title': 'Drafts that know your calendar',
      'text': 'When a message asks about Friday at 11 or next week, I look at your calendar before I start writing. So I say yes to a taken time far less often.',
-     'art': 'daysahead'},
+     'art': 'meeting'},
     {'id': 'draft-before-slack', 'date': '2026-12-23', 'weight': 2, 'title': 'Your draft shows right away',
      'text': 'When you press Do it, I show the draft while I still check Slack. If something there changes it, I update it, unless you already edited or sent it.',
      'art': 'chats'},

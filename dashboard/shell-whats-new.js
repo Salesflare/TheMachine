@@ -40,9 +40,6 @@ const WN_ART={
  stop:()=>wnChat()+wnR('f',320,130,20,20,4),
  rxpick:()=>wnChat()+wnR('f',146,43,148,33,16)+wnTick(220,60),
  inbox:()=>wnChat()+wnR('c',14,10,70,160,12),
- // A week with one taken block, and a reply that goes to a free one
- daysahead:()=>wnR('c',30,18,220,144,14)+[0,1,2,3].map(i=>wnBar(46+i*50,32,34,'s')).join('')+wnR('t',46,54,34,40,8)+wnR('t',96,88,34,56,8)+wnR('m',146,54,34,28,8)+wnR('t',196,72,34,40,8)
-  +wnGo(262,90,24)+wnR('f',306,62,106,56,12)+wnBar(322,78,74)+wnBar(322,94,48)+wnTick(394,118,9),
  // A sentence in the search, the filters it became, and the two people they keep
  describe:()=>wnR('c',60,14,320,38,19)+'<circle class="l" cx="82" cy="31" r="6"/><path class="l" d="m87 36 5 5"/>'+wnBar(104,30,196,'s')+wnR('t',60,64,92,24,12)+wnBar(74,73,50,'m')+wnR('t',160,64,76,24,12)+wnBar(174,73,34,'m')+wnR('t',244,64,108,24,12)+wnBar(258,73,66,'m')
   +[104,140].map((y,i)=>wnR('c',60,y,320,30,10)+wnC('m',80,y+15,8)+wnBar(98,y+12,i?84:110,'s')+wnBar(i?200:226,y+12,i?90:70)).join(''),
