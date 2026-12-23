@@ -24,6 +24,7 @@ from machine.browser import FINAL_STEPS
 from machine.cards import asked_snooze_time, owner_snooze_until, undated_card
 from machine.chat import CHAT_FILES_ONLY, unseen_draft
 from machine.config import LOG
+from machine.delivery.deliver import refuse_unseen
 from machine.delivery.push import (NOTICE_DECISION, notice_decision_refused, nudge_wait, reminder_channels,
                                    reminder_line, report_done)
 from machine.sources.calendar import calendar_write_events, calendar_write_ids
@@ -640,7 +641,9 @@ class CardActionsApp:
         if later:
             if source!='dashboard':raise OwnerError('A message is scheduled in the dashboard')
             later=send_later.pick_time(later)
-        result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later)
+        # Telegram: only the draft that message shows (its id and whether it was the review, from the plugin)
+        check=(lambda db:refuse_unseen(self.store,db,args['suggestion_id'],args['revision'],args.get('message_id'),args.get('review') is True)) if source=='telegram' else None
+        result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later,check=check)
         if not later:
             self.wake_approved_reply(args['suggestion_id'],args['revision'],args['approval_id'])
         return result

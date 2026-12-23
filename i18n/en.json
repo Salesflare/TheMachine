@@ -8376,6 +8376,7 @@
  "This message": "This message",
  "This message can’t be answered from here": "This message can’t be answered from here",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "This message is not the one sent for that request, so nothing was done. Please use the dashboard.",
+ "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.",
  "This month: {}% used": "This month: {}% used",
  "This morning’s digest": "This morning’s digest",
  "This needs a paid Claude plan.": "This needs a paid Claude plan.",

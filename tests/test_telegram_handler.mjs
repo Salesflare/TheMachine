@@ -78,10 +78,17 @@ assert.deepEqual(review.buttons.flat().map(b=>b.text),['Send now','Edit','Cancel
 await handler(ctx('confirm_abcdef123456'));assert.equal(choices.pop().revision,'abcdef123456');edits.pop();
 {const before=replies.length;await handler(ctx('confirm_000000000000'));assert.equal(choices.length,beforeSend);edits.pop();
  assert.equal(replies.length,before+1);assert.match(replies.pop().text,/nothing was sent/);}  // a Send on an older card says so
-// The card shows this draft in full (card_send): its redraw offers Send that confirms, and Edit.
-item.card_send='abcdef123456';await handler(ctx('back'));{const b=edits.pop().buttons.flat();assert.deepEqual(b.slice(0,2).map(x=>x.text),['Send','Edit']);
- assert.match(JSON.stringify(decodeCallback(b[0].callback_data)),/confirm_abcdef123456/);
- assert.match(b[1].url,/^https:\/\/machine\.example\.ts\.net\/assistant\/#send=a{16}&revision=abcdef123456&edit=1$/);}
+// The app says it would show this draft in full (card_send), but the text here may be older: a redraw's Send opens the review,
+// never confirms, also after a tap on an older draft's Send, which asks for the message's own edit.
+item.card_send='abcdef123456';{const sends=()=>edits.pop().buttons.flat().map(b=>decodeCallback(b.callback_data||'')||'').map(String).filter(x=>/_abcdef123456/.test(x));
+ await handler(ctx('back'));assert.deepEqual(sends().map(x=>x.replace(/^.*:/,'')),['send_abcdef123456']);
+ const saved=globalThis.fixtureCall,asked=[];globalThis.fixtureCall=async(action,args)=>{asked.push(action);return saved(action,args)};
+ await handler(ctx('confirm_000000000000'));assert.deepEqual(sends().map(x=>x.replace(/^.*:/,'')),['send_abcdef123456']);assert.ok(asked.includes('refresh_card'));replies.pop();
+ globalThis.fixtureCall=saved;}
+// The review's own Send says so, with the message it is on; the one-tap Send of the app's text doesn't.
+await handler(ctx('send_abcdef123456'));assert.match(String(decodeCallback(edits.pop().buttons.flat()[0].callback_data)),/:confirm_abcdef123456_r$/);
+await handler(ctx('confirm_abcdef123456_r'));{const c=choices.pop();assert.equal(c.review,true);assert.equal(c.message_id,'123');assert.equal(c.recipients,undefined);}edits.pop();
+await handler(ctx('confirm_abcdef123456'));assert.equal(choices.pop().review,false);edits.pop();
 {const before=choices.length;await handler(ctx('confirm_abcdef123456'));assert.equal(choices.length,before+1);assert.equal(choices.pop().revision,'abcdef123456');edits.pop();}
 delete item.card_send;delete item.next_action;
 item.next_action={kind:'email',revision:'abcdef123456',from:'owner@example.com',to:[],to_options:['will@vendor.example','ann@example.com'],cc:[],bcc:[],subject:'Pick',body:'Draft'};

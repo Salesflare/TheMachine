@@ -9,11 +9,12 @@ import uuid
 import agent_jobs
 from machine.fleet import core as fleet
 import i18n
-from machine.cards import card, controls, delivery_time
+from machine.cards import card, card_draft, controls, delivery_time
 from machine.dashboard_link import dashboard_link
 from machine.config import LOG
 from machine.delivery.push import first_result, hold_mail, push_notify, push_reach, push_send, reply_waits, result_lead, shown_as_reminder
 from machine.delivery.telegram import DeliveryNotSent, telegram
+from machine.owner_error import OwnerError
 from machine.text import code_text, encoded
 from machine.store import ahead_hold
 from machine.telegram_cache import read_cache
@@ -192,6 +193,37 @@ def shown_rows(db, query):
     return query.replace('p.status preparation_status', agent_jobs.shown_preparation(db, card='s.id') + ' preparation_status', 1)
 
 
+def whole_draft(row):
+    """The revision of the draft this to-do's Telegram message shows in full, so its Send confirms at once; '' when none."""
+    shown = card_draft(row)
+    return shown['action']['revision'] if shown and shown['full'] else ''
+
+
+def keep_shown(db, row, message_id):
+    """Telegram took this text for that message: which draft it shows, for refuse_unseen."""
+    kept = json.loads(db.execute('SELECT shown_drafts FROM deliveries WHERE suggestion_id=?', (row['id'],)).fetchone()[0])
+    db.execute('UPDATE deliveries SET shown_drafts=? WHERE suggestion_id=?', (encoded({**kept, str(message_id): whole_draft(row)}), row['id']))
+
+
+def refuse_unseen(store, db, suggestion_id, revision, message_id=None, review=False):
+    """Stop a Send tapped in Telegram when that message's text shows another draft than the one it would send. review: the
+    plugin showed this very draft in its own review, whose text and Send come in one edit. A plugin from before this says
+    neither review nor message_id: the to-do's current message counts then, and a draft the to-do doesn't show in full
+    always had that review first."""
+    row = None if review else db.execute(shown_rows(db, CARD_ROWS), (encoded([suggestion_id]),)).fetchone()
+    if not row:
+        return
+    row = dict(row)
+    row.update(store.suggestion_result(row, db))
+    sent = db.execute('SELECT message_id,shown_drafts,needs_edit FROM deliveries WHERE suggestion_id=?', (suggestion_id,)).fetchone()
+    if whole_draft(row) != revision or not sent:
+        return
+    kept, message = json.loads(sent['shown_drafts']), str(message_id or sent['message_id'])
+    # A message from before this was kept shows the draft as it is now only when no edit is waiting
+    if kept[message] != revision if message in kept else message != str(sent['message_id']) or sent['needs_edit']:
+        raise OwnerError('This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.')
+
+
 def deliver_mail(store, config, row, status, telegram_id, silenced):
     """The email for a to-do's notification, held before its push goes (hold_mail), or left out: its Telegram message
     arrived (telegram_id; one that arrived without a buzz because a dashboard was open, `silenced`, doesn't count:
@@ -239,6 +271,7 @@ def deliver_one(store, config, edit_cards=True):
             telegram(config,row,'edit',row['message_id'])
             with store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
+                keep_shown(db, row, row['message_id'])
                 # Clear only if the card still renders the same: a concurrent change to
                 # preparation status/reason or snooze time must get its own edit.
                 current = db.execute(shown_rows(db, EDIT_ROWS) + ' AND s.id=?', (row['id'],)).fetchone()
@@ -386,6 +419,7 @@ def deliver_one(store, config, edit_cards=True):
             db.execute('UPDATE deliveries SET status=?,message_id=?,previous_message_ids=?,error=?,updated_at=?,last_notified_at=CASE WHEN ? THEN ? ELSE last_notified_at END,reminder=? WHERE suggestion_id=?',
                        (status,str(message_id) if message_id else row['message_id'],encoded(previous),error,now(),status != 'queued' and not row['_calm'],now(),row['reminder'] if status == 'queued' else 0,row['id']))
             if message_id:
+                keep_shown(db, row, message_id)
                 # A decision made while this send was in flight could not mark the (not yet
                 # known) message for editing; the fresh card would keep stale buttons.
                 sent = db.execute(shown_rows(db, EDIT_ROWS).replace('WHERE d.needs_edit=1 AND', 'WHERE') + ' AND s.id=?', (row['id'],)).fetchone()
