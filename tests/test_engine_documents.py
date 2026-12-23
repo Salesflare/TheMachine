@@ -2,6 +2,7 @@
 run without one see."""
 import base64
 import json
+import time
 import unittest
 from unittest import mock
 
@@ -110,7 +111,12 @@ class Whole(test_own_loop.Base):
 
     def test_an_engine_that_ended_in_the_middle_gets_it_again(self):
         """And a run that is over holds no pictures any more."""
-        fake = FakeModel(lambda handler, body: self.engine.proc.kill(), [says('A lamp.')])
+        def ends(handler, body):  # once its start is kept: before that the app asks the whole start again
+            until = time.monotonic() + 20
+            while 'What is this?' not in self.kept() and time.monotonic() < until:
+                time.sleep(0.02)
+            self.engine.proc.kill()
+        fake = FakeModel(ends, [says('A lamp.')])
         self.assertEqual(self.attached(fake)['status'], 'ok')
         self.assertEqual([SENT in json.dumps(body) for body in fake.asked], [True, True])
         self.assertIn(runner.PICTURES_AGAIN.strip(), json.dumps(fake.asked[1]))
