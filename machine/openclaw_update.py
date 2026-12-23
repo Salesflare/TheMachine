@@ -212,8 +212,8 @@ def none_running():
     """Refused, nothing changed, while OpenClaw works on something or can't say (keep_chats: nobody's chat is ended)."""
     busy = active_sessions()
     if busy is None or busy:
-        raise Refused('OpenClaw is still working' + (' (it could not say on what)' if busy is None else '') +
-                      '. Nothing changed; it stays on the version it runs until a quieter moment.')
+        unsaid = ' (it could not say on what)' if busy is None else ''
+        raise Refused(f'OpenClaw is still working{unsaid}. Nothing changed; it stays on the version it runs until a quieter moment.')
 
 
 def drain(wait, pause_first, keep_chats=False):

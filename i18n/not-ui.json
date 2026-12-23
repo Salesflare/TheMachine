@@ -192,6 +192,7 @@
  "OpenClaw holds more than one ChatGPT sign-in",
  "OpenClaw is busy ({}); not paused",
  "OpenClaw is not paused; nothing changed",
+ "OpenClaw is still working{}. Nothing changed; it stays on the version it runs until a quieter moment.",
  "OpenClaw is {}; left alone",
  "OpenClaw {} could not be installed to go back to ({}). Nothing changed.",
  "OpenClaw {} could not be made ready to go back to ({}). Nothing changed.",
