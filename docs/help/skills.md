@@ -45,6 +45,12 @@ Pick the ones you want and press **Import selected**. Only instructions come in;
 
 Find skills other people publish. Read one before you install it: they're made by others, not The Machine.
 
+## When one waits for your OK
+
+A line at the top of **To-dos** names it: your Machine wrote a skill, someone shared one, or one of yours has an update. When several wait, it says how many, and names the first.
+
+**Read** opens it right there: what it's for, where it came from and its instructions. **Review** shows an update's before and after. Turn it on with **Approve**, **Install** or **Update skill**, or say no with **Dismiss** or **Decline**. Then the line goes. Until you decide, nothing changes. The same skills wait on top in **Learning**, **Skills**.
+
 ## From your notes
 
 When many of your notes are about one kind of task, a to-do suggests a skill. It checks your skills first:
@@ -56,7 +62,9 @@ When many of your notes are about one kind of task, a to-do suggests a skill. It
 
 ## From a to-do
 
-Ask for a skill in a to-do, and your Machine writes it there. Open **Read the skill**, then press **Create skill** (or **Update skill** for one you have). Nothing is installed before you do. Dismissed it in Learning > Skills instead? The to-do says **Skill dismissed** and stays open for you to close.
+Ask for a skill in a to-do, and your Machine writes it there. Open **Read the skill**, then press **Create skill** (or **Update skill** for one you have). Nothing is installed before you do. The to-do is then done, unless something else on it still waits, like a reply to send: then it stays open.
+
+Dismissed it in Learning > Skills instead? The to-do says **Skill dismissed** and stays open for you to close.
 
 ## Share one
 

@@ -185,6 +185,16 @@ class Protected(unittest.TestCase):
                          ('email', 'needs_you'))
         self.assertEqual(raw.execute("SELECT text FROM facts").fetchone()[0], 'Prefers short replies')  # a learning stays readable
 
+    def test_a_failed_payment_is_known_as_one_when_its_type_is_sealed(self):
+        store = machine_main.Store(self.path, protect=True)
+        store.commit_page('acct', {'cursor': 1}, [{**event(i, 'stripe.event'), 'metadata': {'type': kind}} for i, kind in enumerate(
+            ('invoice.payment_failed', 'charge.dispute.created', 'invoice.paid'))])
+        with store.connect() as db:
+            failed, dispute, paid = (r[0] for r in db.execute('SELECT id FROM events ORDER BY id'))
+        self.assertTrue(store.only_trouble([failed, dispute]))
+        self.assertFalse(store.only_trouble([failed, paid]))
+        self.assertFalse(store.only_trouble([]))
+
     def test_without_the_key_nothing_reads_or_writes_message_text(self):
         store = machine_main.Store(self.path, protect=True)
         self.fill(store)
@@ -413,8 +423,8 @@ class Protected(unittest.TestCase):
             self.assertEqual(review_whys.read(db.execute("SELECT whys FROM analyses WHERE id='r0'").fetchone()[0]), {2: {'no_reply': f'Thanks {CANARY}'}})
 
     def test_a_fix_keeps_no_quote_or_reason_readable(self):
-        import corrections
-        import learning_loop
+        from machine.learning import corrections
+        from machine.learning import loop as learning_loop
         store = machine_main.Store(self.path, protect=True)
         rows = {'rows': [{'identifier': 'a@x', 'role': 'accountant', 'source': 'owner', 'quote': CANARY}]}
         with store.connect() as db:
@@ -496,7 +506,7 @@ class Protected(unittest.TestCase):
     def test_team_learnings_learned_changes_and_the_fleet_log_are_sealed_and_read_as_before(self):
         from machine.fleet import core as fleet
         from machine.fleet import learnings as fleet_learnings
-        import learning_loop
+        from machine.learning import loop as learning_loop
         store = machine_main.Store(self.path, protect=True)
         with store.connect() as db:  # the tables a Fleet and the first look make, at their first use
             for statement in fleet.SCHEMA.split(';'):
@@ -541,7 +551,7 @@ class Protected(unittest.TestCase):
     def test_an_update_seals_the_learnings_a_sealed_machine_already_kept_plain(self):
         from machine.fleet import core as fleet
         from machine.fleet import learnings as fleet_learnings
-        import learning_loop
+        from machine.learning import loop as learning_loop
         store = machine_main.Store(self.path, protect=True)
         kept = {'fleet_learnings': ('text', LEARNED), 'fleet_learn_removed': ('text', LEARNED_TOO), 'learned_fixes': ('text', f'Works {CANARY} hours'),
                 'fleet_log': ('what', LEARNED)}
@@ -574,7 +584,7 @@ class Protected(unittest.TestCase):
             self.assertNotIn(word, files(self.path))
 
     def test_bring_in_candidates_are_sealed_and_read_as_before(self):
-        import bring_in
+        from machine.learning import bring_in
         store = machine_main.Store(self.path, protect=True)
         workspace = Path(self.temp.name) / 'workspace'
         workspace.mkdir()
@@ -604,7 +614,7 @@ class Protected(unittest.TestCase):
             self.assertEqual(raw.execute('SELECT status,typeof(text) FROM bring_in_items ORDER BY id').fetchall(), [('saved', 'blob'), ('dismissed', 'blob')])
 
     def test_an_update_seals_the_bring_in_candidates_a_sealed_machine_already_kept_plain(self):
-        import bring_in
+        from machine.learning import bring_in
         store = machine_main.Store(self.path, protect=True)
         line = f'Mira at {CANARY} wants every quote as a PDF, never a link.'
         with sqlite3.connect(self.path) as raw:  # as the version before left it: the tables there, without guards, the rows plain
@@ -726,6 +736,33 @@ class Protected(unittest.TestCase):
         self.assertEqual(sqlite3.connect(self.path).execute("SELECT count(*) FROM events WHERE typeof(body)='blob'").fetchone()[0], 0)
         with opened.connect() as db:
             db.execute("INSERT INTO event_search(event_search,rank) VALUES('integrity-check',1)")
+
+    def test_a_large_mailbox_is_sealed_and_opened_a_part_at_a_time(self):
+        """Every row, also around the gaps deleted rows left, and never a whole column in memory: that was hundreds of
+        megabytes on a large mailbox (an export opens its copy inside the service)."""
+        import tracemalloc
+        store = machine_main.Store(self.path)
+        rows = [{**event(n, 'gmail.message'), 'body': f'{CANARY} {n} ' + 'long text ' * 20000} for n in range(60)]
+        store.commit_page('acct', {}, rows)
+        everything = 'SELECT rowid,title,body,metadata FROM events ORDER BY rowid'
+        with contextlib.closing(sqlite3.connect(self.path, factory=message_seal.Connection)) as db:
+            with db:
+                db.execute('DELETE FROM events WHERE id IN (1,2,7,20,21,22,23,24,60)')
+            before = [tuple(r) for r in db.execute(everything)]
+            message_seal.attach(db, message_seal.Sealer(os.urandom(32)))
+            with unittest.mock.patch.object(message_seal, 'COLUMN_ROWS', 4):
+                for work in (message_seal.protect, message_seal.unprotect):
+                    tracemalloc.start()
+                    try:
+                        with db:
+                            work(db)
+                        most = tracemalloc.get_traced_memory()[1]
+                    finally:
+                        tracemalloc.stop()
+                    self.assertLess(most, 4_000_000, f'{work.__name__}: the bodies together are over 10 MB')
+                    sealed = db.execute("SELECT count(*) FROM events WHERE typeof(CAST(title AS BLOB))='blob' AND substr(CAST(body AS BLOB),1,4)=?", (message_seal.MAGIC[:4],)).fetchone()[0]
+                    self.assertEqual(sealed, len(before) if work is message_seal.protect else 0)
+            self.assertEqual([tuple(r) for r in db.execute(everything)], before)
 
     def test_a_failed_migration_changes_nothing(self):
         plain = machine_main.Store(self.path)
@@ -983,7 +1020,7 @@ BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
     'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.graph.core', 'meeting_prep', 'notify', 'machine.projects.about',
     'machine.projects.success',
-    'recurring', 'machine.routines.core', 'run_stamp', 'team_learnings')}
+    'recurring', 'machine.routines.core', 'machine.runs.run_stamp', 'team_learnings')}
 
 
 def source_modules():
@@ -1061,7 +1098,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         that name; SQL put together from pieces in different statements; sandbox/, scripts/ and the other databases'
         modules, which source_modules leaves out. A text column sealed whole (events.title) has its own test below."""
         import check_now
-        import missed_work
+        from machine.learning import missed_work
         import sealed_sql_scan
         from machine.store import conversation, events as event_store, message_view, review_last_look, thread_rows, voices
         with tempfile.TemporaryDirectory() as temp:
@@ -1089,7 +1126,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
             'machine/store/review.py': (1, "channel_id, chat_id or conversation_id from the function's own `keys`"),
             'machine/store/review_last_look.py': (1, 'a key of review_last_look.THREAD_KEYS'),
             'machine/store/voices.py': (1, 'the keys of voices.CONVERSATION_KEYS'),
-            'missed_work.py': (1, 'a key of missed_work.THREAD_KEYS'),
+            'machine/learning/missed_work.py': (1, 'a key of missed_work.THREAD_KEYS'),
         }
         self.assertEqual({(file, column): len(lines) for (file, column, _), lines in found.items()},
                          {(file, 'events.metadata'): count for file, (count, _) in RUN_TIME_KEYS.items()})
@@ -1130,7 +1167,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         found = sealed_sql_scan.scan(source_modules(), ROOT, columns, others, sealed_sql_scan.text_reads)
         # A piece of SQL without its table: what it reads is another table's column of that name, or a plain key
         OTHERS = {('machine/search/embeddings.py', 'fleet_reviews.history'): 'events.history', ('machine/cards.py', 'fleet_log.outcome'): "suggestions.outcome's plain state",
-                  ('machine/store/first_pass.py', 'fleet_log.what'): 'first_pass.what'}
+                  ('machine/store/first_pass.py', 'fleet_log.what'): 'first_pass.what', ('machine/people/crm.py', 'crm_values.value'): 'projects.value'}
         self.assertEqual({where[:2]: lines for where, lines in found.items() if where[:2] not in OTHERS}, {},
                          'SQL cannot compare this on a sealed Machine: read the rows and compare in Python (file, column: lines)')
         self.assertEqual(OTHERS.keys() - {where[:2] for where in found}, set(), 'gone from the source: take it off this list')

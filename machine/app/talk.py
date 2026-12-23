@@ -13,11 +13,11 @@ import uuid
 import ai_access
 import doc_writes
 import enrichment
-from machine.graph import core as graph
+from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
 import locale_prefs
 import meeting_rehearsal
-import memory_use
+from machine.learning import memory_use
 from machine.actions import TALK_ACTIONS
 from machine.app.recall import recall
 from machine.app.talk_steps import TalkSteps
@@ -210,6 +210,8 @@ class TalkApp(TalkSteps):
         if name == 'talk_offer':
             return self.talk.offer(args.get('id'), args.get('sdp'), env)
         if name == 'talk_alive':
+            if sent := gpt_live.sent_log(args.get('sent')):
+                LOG.info('talk live to the voice: %s', sent)
             return self.talk.alive(args.get('id'))
         if name == 'talk_end':
             if isinstance(args.get('audio'), dict):
@@ -689,6 +691,11 @@ class TalkApp(TalkSteps):
             if not sid:
                 return {'error': 'No to-do is open. Call open_todo first.'}
             return self.talk_send_status(sid, str(args.get('approval_id') or ''))
+        if name == 'routines' and ids:  # the owner's own voice asks (machine/app/routine_chat.py)
+            try:
+                return self.routine_ask(self.routine_do(args), args)
+            except ValueError as error:
+                return {'error': str(error)}
         if name in talk_live.MACHINE_TOOLS and ids:  # the main conversation's own: the rest of the Machine, read only
             return self.talk_machine_tool(name, args)
         raise ValueError('Unknown tool')
@@ -755,9 +762,10 @@ class TalkApp(TalkSteps):
             with self.store.connect() as db:   # by name, address, handle or phone number, however it is written
                 hits = [graph.node_view(r) for r in knowledge.find(db, words, kinds=(want,) if want else knowledge.KINDS, limit=8,
                                                                     also=self.talk_marks(db))]
+                said = labels.hint(db, words, knowledge.find(db, words, limit=8)) or {}
             if not hits:
-                return {'found': [], 'searched': 'the Graph for "%s"' % words, 'note': talk_live.NOTHING_NOTE}
-            return {'found': [{'id': h['id'], 'kind': TALK_KINDS[h['kind']], 'name': clamp(h['name'], 120),
+                return {'found': [], 'searched': 'the Graph for "%s"' % words, 'note': talk_live.NOTHING_NOTE, **said}
+            return {**said, 'found': [{'id': h['id'], 'kind': TALK_KINDS[h['kind']], 'name': clamp(h['name'], 120),
                                **({'about': clamp(x, 160)} if (x := talk_about(h)) else {}),
                                **({'last': self.talk_when(h['last_at'])} if h.get('last_at') else {})} for h in hits]}
         if name == 'open_record':
@@ -841,8 +849,9 @@ class TalkApp(TalkSteps):
         """search kind message for a person or organization (a name, a number or an id from search): their latest messages."""
         with self.store.connect() as db:
             hit = knowledge.record(db, who, also=self.talk_marks(db))
+            said = {} if hit else labels.hint(db, who, ()) or {}
         if not hit:
-            return {'found': [], 'searched': 'the Graph for someone named "%s"' % who, 'note': talk_live.NOTHING_NOTE}
+            return {'found': [], 'searched': 'the Graph for someone named "%s"' % who, 'note': talk_live.NOTHING_NOTE, **said}
         found = [{**m, 'kind': 'message'} for m in self.talk_message_rows(hit['id'], accounts)]
         record = {'id': hit['id'], 'kind': TALK_KINDS.get(hit['kind'], hit['kind']), 'name': clamp(hit['name'], 120)}
         if not found:

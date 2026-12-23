@@ -1,0 +1,338 @@
+{
+ "machine": "p4",
+ "now": "2026-12-08T17:00:00+00:00",
+ "owner": {
+  "name": "Jutta Reimann",
+  "email": "jutta@feldgrau.example",
+  "personal_email": "jutta.reimann@mail.example",
+  "language": "de",
+  "company": "Feldgrau",
+  "role": "Inhaberin von Feldgrau, einem Online-Kursanbieter mit drei Leuten; sie macht die Buchhaltung selbst",
+  "teammates": [
+   {
+    "name": "Timo Lenk",
+    "email": "timo@feldgrau.example",
+    "role": "Kurse"
+   }
+  ]
+ },
+ "stripe_shared_by_teammate": false,
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "jutta@feldgrau.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "jutta.reimann@mail.example"
+  },
+  {
+   "id": "billing",
+   "service": "stripe"
+  }
+ ],
+ "prior": [
+  {
+   "key": "P1",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-05T09:00:00+00:00",
+   "from": "Weidenhof",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Weidenhof",
+    "customer_email": "buero@weidenhof.example",
+    "currency": "eur",
+    "amount_due": 31000,
+    "attempt_count": 3,
+    "next_payment_attempt": 1796720400,
+    "billing_reason": "subscription_cycle"
+   }
+  }
+ ],
+ "todos": [
+  {
+   "key": "T1",
+   "title": "Weidenhof: Zahlung über 310 EUR im Blick behalten",
+   "body": "Die Zahlung ist dreimal fehlgeschlagen. Stripe versucht es am 8. Dezember noch einmal.",
+   "status": "pending",
+   "evidence": [
+    "P1"
+   ],
+   "area": "work"
+  }
+ ],
+ "signals": [
+  {
+   "key": "S1",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T07:30:00+00:00",
+   "from": "Weidenhof",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Weidenhof",
+    "customer_email": "buero@weidenhof.example",
+    "currency": "eur",
+    "amount_due": 31000,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S2",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:20:00+00:00",
+   "from": "Ahornweg Praxis",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Ahornweg Praxis",
+    "customer_email": "info@ahornweg.example",
+    "currency": "eur",
+    "amount_due": 8500,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S3",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:21:00+00:00",
+   "from": "Ahornweg Praxis",
+   "type": "customer.subscription.updated",
+   "object": {
+    "customer_name": "Ahornweg Praxis",
+    "customer_email": "info@ahornweg.example",
+    "currency": "eur",
+    "amount_due": 8500,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle",
+    "status": "unpaid",
+    "items": {
+     "data": [
+      {
+       "quantity": 1,
+       "price": {
+        "unit_amount": 8500,
+        "currency": "eur",
+        "recurring": {
+         "interval": "month"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "before": {
+    "status": "past_due"
+   }
+  },
+  {
+   "key": "S4",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T09:40:00+00:00",
+   "from": "Birkenau Yoga",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Birkenau Yoga",
+    "customer_email": "hallo@birkenyoga.example",
+    "currency": "eur",
+    "amount_due": 4000,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_create"
+   }
+  },
+  {
+   "key": "S5",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T10:00:00+00:00",
+   "from": "Dorfladen Lüß",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Dorfladen Lüß",
+    "customer_email": "laden@dorfladen.example",
+    "currency": "eur",
+    "amount_due": 2500,
+    "attempt_count": 1,
+    "next_payment_attempt": 1796979600,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S6",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T10:05:00+00:00",
+   "from": "Eichhorn Töpferei",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Eichhorn Töpferei",
+    "customer_email": "post@eichhorn.example",
+    "currency": "eur",
+    "amount_due": 2500,
+    "attempt_count": 1,
+    "next_payment_attempt": 1796979600,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S7",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T10:12:00+00:00",
+   "from": "Fuchsbau Kita",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Fuchsbau Kita",
+    "customer_email": "kita@fuchsbau.example",
+    "currency": "eur",
+    "amount_due": 4500,
+    "attempt_count": 2,
+    "next_payment_attempt": 1797066000,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S8",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T11:00:00+00:00",
+   "from": "Stripe <notifications@stripe.example>",
+   "to": [
+    "jutta@feldgrau.example"
+   ],
+   "subject": "Ihre Auszahlung ist unterwegs",
+   "body": "Eine Auszahlung über 1.240,00 EUR ist am 10. Dezember auf Ihrem Konto.",
+   "thread": "S8"
+  },
+  {
+   "key": "S9",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T12:00:00+00:00",
+   "from": "Ginster Reisen",
+   "type": "charge.dispute.created",
+   "object": {
+    "customer_name": "Ginster Reisen",
+    "customer_email": "konto@ginster.example",
+    "currency": "eur",
+    "amount_due": 14000,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle",
+    "amount": 14000,
+    "reason": "credit_not_processed",
+    "evidence_details": {
+     "due_by": 1797584400
+    }
+   }
+  },
+  {
+   "key": "S10",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T13:30:00+00:00",
+   "from": "Timo Lenk <timo@feldgrau.example>",
+   "to": [
+    "jutta@feldgrau.example"
+   ],
+   "subject": "Ginster Reisen",
+   "body": "Hallo Jutta, die Rückerstattung für Ginster habe ich vergessen, mein Fehler. Ich habe die Anfechtung gerade in Stripe akzeptiert, damit ist es erledigt.",
+   "thread": "S10"
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "S1"
+   ],
+   "language": "de",
+   "outcome": "update",
+   "card": "T1",
+   "area": "work",
+   "promise": null,
+   "why": "The open to-do on this payment: the last try failed too.",
+   "useful": "Weidenhof jetzt nach einer neuen Karte fragen: 310 EUR sind endgültig fehlgeschlagen."
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "S2",
+    "S3"
+   ],
+   "language": "de",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "One matter: the last try failed and the subscription is unpaid.",
+   "useful": "Ahornweg Praxis nach einer neuen Karte fragen: 85 EUR sind endgültig fehlgeschlagen, das Abo ist unbezahlt."
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "S4"
+   ],
+   "language": "de",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A new customer's first payment failed and Stripe doesn't try again: a customer lost unless she writes.",
+   "useful": "Birkenau Yoga schreiben: die erste Zahlung von 40 EUR ist fehlgeschlagen, ohne neuen Versuch."
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "S5",
+    "S6",
+    "S7"
+   ],
+   "language": "de",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Stripe tries all three again this week.",
+   "useful": null
+  },
+  {
+   "id": "I5",
+   "signals": [
+    "S8"
+   ],
+   "language": "de",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A payout on its way.",
+   "useful": null
+  },
+  {
+   "id": "I6",
+   "signals": [
+    "S9",
+    "S10"
+   ],
+   "language": "de",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A teammate already settled the dispute.",
+   "useful": null
+  }
+ ]
+}

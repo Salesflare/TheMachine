@@ -84,11 +84,13 @@ class Check(test_own_loop.Base):
         return code, out.getvalue(), fake.asked, asked
 
     def test_the_owners_chatgpt_plan(self):
-        code, said, sent, asked = self.plan(BOTH, ANSWER)
+        code, said, sent, asked = self.plan(BOTH, ANSWER, PAGE)
         self.assertEqual((code, asked), (0, [False]))  # a call they asked for, not work it does by itself
         self.assertIn('gpt-6.2-sol, thinking low', said)
-        self.assertIn("'chatgpt': '", said)
-        self.assertEqual(len(sent), 2)  # two calls to the model in all, no web search
+        for line in ("'chatgpt': '", "'chatgpt search': '"):
+            self.assertIn(line, said)
+        self.assertEqual(len(sent), 3)
+        self.assertIn('web_search', [t['type'] for t in sent.pop()['tools']])
         for body in sent:
             self.assertEqual((body['model'], body['reasoning'], body['store']), ('gpt-6.2-sol', {'effort': 'low'}, False))
             self.assertNotIn('max_output_tokens', body)  # the plan refuses it
@@ -101,7 +103,7 @@ class Check(test_own_loop.Base):
             self.assertIn('no ChatGPT sign-in', said)
 
     def test_a_plan_that_answers_wrong_gets_no_line(self):
-        code, said, _, _ = self.plan([call(1, 'mail')], [call(2, 'events')], ANSWER)
+        code, said, _, _ = self.plan([call(1, 'mail')], [call(2, 'events')], ANSWER, PAGE)
         self.assertEqual(code, 1)
         self.assertNotIn("'chatgpt': '", said)
 

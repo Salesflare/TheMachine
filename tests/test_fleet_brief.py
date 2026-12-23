@@ -8,6 +8,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from test_fleet import CONFIG, NOW, TEAM, FakeRelay, fleet, graph, mail
 import machine.main as machine_main
@@ -77,7 +78,7 @@ class Brief(unittest.TestCase):
                   mail('work', 1, 'Friend <friend@gmail.com>', 'owner@acme.example'),
                   mail('home', 1, 'Dana Roe <dana@family.example>', 'owner@gmail.com'),  # personal: never shared
                   mail('work', 60, 'Lou <lou@quiet.example>', 'owner@acme.example'),
-                  reply('work', 59, 'lou@quiet.example', 'tq', '<rq@acme.example>'),
+                  *(reply('work', n, 'lou@quiet.example', f'tq{n}', f'<rq{n}@acme.example>') for n in (59, 62, 66)),
                   # noise: a one-off vendor and a receipt nobody ever wrote back to, from addresses that look like people
                   mail('work', 3, 'Robin from Vendor <robin@vendor.example>', 'owner@acme.example', message_id='<pitch@vendor.example>'),
                   mail('work', 2, 'Billing <billing@receipts.example>', 'owner@acme.example', message_id='<receipt@receipts.example>'),
@@ -108,7 +109,6 @@ class Brief(unittest.TestCase):
             db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at,status) VALUES('sx','dx','Reply','',?,'[\"work\"]',?,'rejected')",
                        (json.dumps([cold]), NOW.isoformat()))
             graph.build(db, CONFIG, NOW.isoformat())
-            db.execute("UPDATE graph_nodes SET quiet=1 WHERE id='email:lou@quiet.example'")
             db.execute("INSERT OR REPLACE INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('org:customer.example','org','Customer Co',0.5,1,?)",
                        (json.dumps({'domain': 'customer.example', 'paying': True}),))
         self.relay = FakeRelay()
@@ -150,6 +150,82 @@ class Brief(unittest.TestCase):
         self.assertNotIn('pat@', said)
         self.assertEqual([(m['domain'], len(m['key'])) for m in facts['meetings']], [('client.example', 64)])
         self.assertEqual([q['domain'] for q in facts['quiet']], ['quiet.example'])
+
+    def test_a_private_message_changes_nothing_in_the_facts(self):
+        def built(*events):
+            for e in events:
+                self.store.commit_page(e['account_id'], {}, [e])
+            with self.store.connect() as db:
+                db.isolation_level = None
+                graph.build(db, CONFIG, NOW.isoformat())
+            return self.facts(), next(r['quiet'] for r in self.rows('SELECT id,quiet FROM graph_nodes') if r['id'] == 'email:lou@quiet.example')
+        had, quiet = built()
+        self.assertEqual((quiet, [q['domain'] for q in had['quiet']]), (1, ['quiet.example']))
+        now, quiet = built(*(reply('home', 1, a, 't' + a, f'<p-{a}>') for a in ('lou@quiet.example', 'robin@vendor.example')))
+        self.assertEqual(quiet, 0)  # in the owner's own Graph they are in touch
+        self.assertEqual(now, had)
+
+    def without(self, text):
+        """What a brief may count, all but the messages with this in their metadata: as if they were kept private."""
+        self.fleet.brief_shares = lambda db, fleet: (lambda event: text not in event['metadata'])
+
+    def commit(self, *events):
+        for e in events:
+            self.store.commit_page(e['account_id'], {}, [e])
+        with self.store.connect() as db:
+            db.isolation_level = None
+            graph.build(db, CONFIG, NOW.isoformat())
+
+    def test_a_private_reply_never_makes_an_email_look_answered(self):
+        thread = next(json.loads(r['metadata'])['thread_id'] for r in self.rows('SELECT metadata FROM events') if 'both-1@client' in r['metadata'])
+        self.commit(reply('work', 1, TEAM, thread, '<aside@acme.example>'))
+        self.without('aside@acme.example')
+        self.assertIn(key('both-1@client.example'), {u['key'] for u in self.facts()['unanswered']})
+        open_graph(self.fleet)  # one the team sees does
+        facts = self.facts()
+        self.assertNotIn(key('both-1@client.example'), {u['key'] for u in facts['unanswered']})
+        self.assertIn(key('both-1@client.example'), facts['replied'])
+
+    def test_many_private_messages_push_no_shared_contact_out(self):
+        self.commit(*(reply('work', 1, 'kim@globex.example', f'aside{n}', f'<aside{n}@acme.example>') for n in range(210)))
+        self.without('aside')
+        self.assertIn('globex.example', {t['domain'] for t in self.facts()['touched']})
+
+    def test_a_client_met_only_in_slack_counts_by_the_owners_own_slack_id(self):
+        said = lambda user, email, n: {'account_id': 'work', 'source_id': f'slack-{n}', 'kind': 'slack.message', 'title': 'Slack', 'body': 'Hello', 'deleted': False,  # noqa: E731
+                                       'occurred_at': (NOW - dt.timedelta(days=n)).isoformat(), 'metadata': {'channel_id': 'C1', 'user_id': user, 'email': email}}
+        self.commit(said('U0OWNER001', 'owner@acme.example', 2))
+        with self.store.connect() as db:
+            event = db.execute("SELECT id,occurred_at FROM events WHERE source_id='slack-2'").fetchone()
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:mia@slacked.example','person','Mia',1,4,?)",
+                       (json.dumps({'identifiers': ['email:mia@slacked.example'], 'wrote': 2}),))
+            db.execute("INSERT INTO graph_events(node_id,event_id,at,direct) VALUES('email:mia@slacked.example',?,?,1)", tuple(event))
+        self.assertNotIn('slacked.example', {t['domain'] for t in self.facts()['touched']})  # someone else's message
+        chat = {'id': 'chat', 'service': 'slack', 'user_id': 'U0OWNER001', 'boundary': 'work:Acme'}
+        with mock.patch.dict(self.fleet.config, {'accounts': [*self.fleet.config['accounts'], chat]}):
+            self.assertIn('slacked.example', {t['domain'] for t in self.facts()['touched']})
+
+    def test_a_contact_is_looked_up_from_their_own_links_however_much_mail_there_is(self):
+        """SQLite's own steps, not the clock: the same for a contact with 300 or 6,000 other messages in the account."""
+        from machine.fleet import contact
+        steps = []
+        for more in (300, 6_000):
+            with self.store.connect() as db:
+                db.execute("DELETE FROM events WHERE source_id LIKE 'more-%'")
+                db.executemany("INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) VALUES('work',?,'gmail.message',?,'','','{}','',?)",
+                               [(f'more-{n}', (NOW - dt.timedelta(minutes=n)).isoformat(), NOW.isoformat()) for n in range(more)])
+                count = [0]
+                db.set_progress_handler(lambda: count.__setitem__(0, count[0] + 1), 20)
+                got = contact.work_contact(db, 'email:lou@quiet.example', ['work'], lambda row: True, {'owner@acme.example'}, NOW.date())
+                last = fleet._shared_last(db, 'email:lou@quiet.example', ['work'], lambda row: True), fleet._work_last(db, 'email:lou@quiet.example', ['work'])
+                db.set_progress_handler(None, 0)
+            self.assertTrue(got[0] and got[1] and last[0] == last[1])
+            steps.append(count[0])
+        self.assertLess(steps[1], steps[0] + 20)
+
+    def rows(self, sql):
+        with self.store.connect() as db:
+            return db.execute(sql).fetchall()
 
     def test_facts_always_fit_what_the_relay_carries(self):
         row = {'org': 'x' * 80, 'domain': 'long-' + 'y' * 50 + '.example', 'count': 9, 'last': '2026-10-19'}

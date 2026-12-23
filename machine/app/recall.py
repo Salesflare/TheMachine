@@ -1,4 +1,4 @@
-"""The one way a prompt reads memory (memory_use.py has the shape and the log).
+"""The one way a prompt reads memory (machine/learning/memory_use.py has the shape and the log).
 
 recall(app, purpose, about, budget) gives a prompt builder the memory of its purpose as named blocks. Each block is
 one of the existing pickers, unchanged: the builder asks for a block's text where it used to call the picker, so the
@@ -7,10 +7,10 @@ and Recalled.rows() is what the builder logs once its run is admitted (memory_us
 
 A new reader of memory is a block here, not another call in a builder: the builder then gets its text, its items and
 its log line the same way as the rest."""
-import attachment_passages
+from machine.search import attachment_passages
 from machine.search import embeddings
-import memory_use
-import result_search
+from machine.learning import memory_use
+from machine.search import result_search
 import search_ask
 from machine.app import ask_memory
 from machine.app import retained_facts

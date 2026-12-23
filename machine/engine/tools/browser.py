@@ -8,13 +8,14 @@ from __future__ import annotations
 import difflib
 import json
 import re
+import shutil
 import tempfile
 import threading
 import time
 from pathlib import Path
 
 from machine.browser import task_tabs
-from machine.engine.tools import browser_chrome, browser_start
+from machine.engine.tools import browser_chrome, browser_owner, browser_record, browser_start, policy
 from machine.engine.tools.browser_chrome import DialogOpen, Trouble
 
 LAYER = 3
@@ -29,11 +30,13 @@ WAIT = 30          # seconds one wait may take
 NAMED = 2.5        # seconds for a control named by its words to come
 TURNS = ('PageDown', 'PageUp', 'Home', 'End')  # keys that only turn the page
 FIELDS = ('textbox', 'searchbox', 'combobox', 'spinbutton', 'slider', 'password', 'checkbox', 'radio', 'switch')
-CONTROL = re.compile(r'\[e(\d+) (\w+) "([^"]*)"((?: = "[^"]*")?(?: \[[^\]]*\])?)')
 FILES = Path('/tmp/openclaw/downloads')  # where OpenClaw has its Chrome save what a page gives, and a page kept as a PDF
 UPLOADS = Path('/tmp/openclaw/uploads')  # the only files a page may get (browser_upload_dir)
 
-KINDS = ('click', 'type', 'fill', 'select', 'press', 'hover', 'scrollIntoView', 'drag', 'wait', 'evaluate', 'batch')
+BACK = ('(The owner had control of this browser and gave it back: you can click and type again. What they typed or chose on this page stays, also '
+        'where the task says something else: don’t write over it, and name the difference in your answer. What the site itself fills in is not theirs.)')
+
+KINDS = browser_record.KINDS
 STRING, STRINGS, STEP = {'type': 'string'}, {'type': 'array', 'items': {'type': 'string'}}, {'type': 'object'}
 TOOL = {'name': NAME, 'description': (
     'The assistant browser, signed in to the owner’s sites. Work only in tabs you opened. open and navigate give the page as lines; [e12 button "Save"] is something '
@@ -132,15 +135,18 @@ def changes(before, after):
 
 class Browser:
     """The browser of one run. known: the DevTools ids of the tabs earlier runs of this to-do opened (machine/browser.py
-    task_tabs); this run may go on in those. stopped: whether the run is over."""
+    task_tabs); this run may go on in those. stopped: whether the run is over. owner: whether the owner has control of the browser
+    (browser_owner.Owner; None: can't be seen). commands: whether this run may start any command, and so reach this computer anyway."""
 
-    def __init__(self, config=None, known=lambda: (), stopped=lambda: False, where=None):
-        self.config, self.known, self.stopped, self.place = config or {}, known, stopped, where
+    def __init__(self, config=None, known=lambda: (), stopped=lambda: False, where=None, owner=lambda: None, commands=False):
+        self.config, self.known, self.stopped, self.place, self.owner, self.commands, self.ended = config or {}, known, stopped, where, owner, commands, False
         self.chrome, self.tab, self.started, self.lock = None, None, False, threading.RLock()
 
     def call(self, args):
         """One call of the tool: what the model reads. Raises nothing for what a page or a browser does."""
         with self.lock:
+            if self.ended:
+                return Said('This run is over.')
             action = args.get('action')
             if action in KINDS:  # the step's name where `act` belongs: the gate has judged it by this name
                 action, args = 'act', {**args, 'action': 'act', 'kind': action}
@@ -148,6 +154,8 @@ class Browser:
             if not does:
                 return Said(f'The browser has no action {action}.')
             try:
+                if action not in WATCHES:
+                    self.free()
                 said = does(args)
                 if args.get('keep') is True and self.tab and action != 'close':
                     self.tab.keep = True
@@ -159,6 +167,15 @@ class Browser:
             except OSError:
                 return Said('The browser can’t be reached now.')
 
+    def free(self):
+        """Raises while the owner has control, as OpenClaw's own tool does for all but looking; also when that can't be seen."""
+        has = self.owner()
+        if has:
+            raise Trouble('The owner has taken control of this browser in the Browser panel, so this was not done. Looking still works. Go on with other work, or try again '
+                          'later: control is released after 5 minutes without input.')
+        if has is None:
+            raise Trouble('It can’t be seen now whether the owner has control of this browser, so this was not done. Looking still works; try again in a moment.')
+
     # --- connection and tabs
 
     def up(self):
@@ -166,8 +183,10 @@ class Browser:
             old, last = self.chrome, self.tab
             self.place = self.place or browser_start.place(self.config)
             self.started = browser_start.ready(self.place) or self.started
-            self.chrome, self.tab = browser_chrome.Chrome(self.place.base, self.stopped), None
+            self.chrome, self.tab = browser_chrome.Chrome(self.place.base, self.stopped, refused=lambda url: browser_start.refused(self.place, url, self.commands), free=self.free), None
+            self.saves()
             if old:  # the connection was lost: on in the same tabs, under the same names
+                old.close()
                 self.chrome.next, there = old.next, {t['targetId'] for t in self.chrome.targets()}
                 for tab in old.tabs.values():
                     if tab.target in there:
@@ -176,6 +195,19 @@ class Browser:
                 if old.tabs and not self.chrome.tabs:
                     raise Trouble('The browser was started again and this run’s tabs are gone. Open the page again.')
         return self.chrome
+
+    def saves(self):
+        """Without OpenClaw, which has its own way with downloads, Chrome is told to save them here, each under its own number."""
+        if self.place.folder is not None and not shutil.which('openclaw'):
+            folder = self.folder()
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                self.chrome.call('Browser.setDownloadBehavior', {'behavior': 'allowAndName', 'downloadPath': str(folder)})
+            except (OSError, Trouble):
+                pass  # then its place isn't known
+
+    def folder(self):
+        return Path(self.config.get('browser_downloads') or FILES)
 
     def drop(self):
         if self.chrome:
@@ -190,7 +222,7 @@ class Browser:
         if tab is None and named:
             tab = chrome.tabs.get(named) or next((t for t in chrome.tabs.values() if t.target == named), None)
             if tab is None and named in set(self.known()) and chrome.alive(named):
-                tab = chrome.attach(named)
+                tab = self.inherited(named)
             if tab is None:
                 raise Trouble(f'{named} is not a tab this task opened. See tabs, or open the page yourself.')
         tab = tab or self.tab
@@ -199,14 +231,22 @@ class Browser:
         self.tab = tab
         return tab
 
+    def inherited(self, target):
+        """A tab an earlier run of this to-do left open, for the owner or for us: this run never closes it by itself."""
+        tab = self.chrome.attach(target)
+        tab.keep, tab.told = True, 0
+        return tab
+
     def allowed(self, url):
-        why = browser_start.refused(self.place, url)
+        why = browser_start.refused(self.place, url, self.commands)
         if why:
             raise Trouble(why)
 
     def landed(self, tab):
-        """A page the site led to is held to the same rule as one asked for."""
-        why = browser_start.refused(self.place, tab.url) if re.match('https?:', tab.url) else None
+        """A page the site led to is held to the same rule as one asked for. Its request was held back already (Chrome.refused), but for a
+        tab the page opened itself and for a browser that can't hold requests back."""
+        self.chrome.led(tab)
+        why = browser_start.refused(self.place, tab.url, self.commands) if re.match('https?:', tab.url) else None
         if why:
             tab.lines = None
             self.chrome.go(tab, 'about:blank')
@@ -216,7 +256,14 @@ class Browser:
 
     def head(self, tab):
         """Where the tab is now, in the shape machine/browser.py reads (browser_result, own_tab, task_page)."""
-        return '---\n' + json.dumps({'targetId': tab.target, 'tabId': tab.name, 'url': safe(tab.url[:1000]), 'title': safe(tab.title)}, ensure_ascii=False) + '\n<<<END'
+        return '---\n' + json.dumps({'targetId': tab.target, 'tabId': tab.name, 'url': safe(tab.url[:1000]), 'title': safe(tab.title)}, ensure_ascii=False) + '\n<<<END' + self.back(tab)
+
+    def back(self, tab):
+        """Said once with the page after the owner had control. A run after Try again reads in the history only that control was taken."""
+        if not browser_owner.had_it(tab.told) or self.owner() is not False:
+            return ''
+        tab.told = time.monotonic()
+        return '\n' + BACK
 
     def opened(self, tab, query=None):
         """A page just opened: the parts with the words asked for; else all of it, or of a long one its beginning and what
@@ -257,6 +304,7 @@ class Browser:
         for got in self.downloads(tab):
             said.append(got)
         for new in self.chrome.opened_by(tab):
+            new.acted = tab.worked
             self.chrome.settle(new)
             new.lines = self.look(new)
             self.tab = new
@@ -283,23 +331,34 @@ class Browser:
         return f"A dialog is open on the page ({tab.dialog['type']}): {marked([tab.dialog['message']])}\nAnswer it with action dialog, accept true or false."
 
     def downloads(self, tab):
-        """What a click started to download, with its place once the file is there."""
-        folders = [Path(self.config['browser_downloads'])] if self.config.get('browser_downloads') else [FILES, Path.home() / 'Downloads']
+        """What a click started to download, with its place once the file is whole."""
         for item in tab.downloads:
-            stem, dot, ending = item['name'].rpartition('.')
             until, found = time.monotonic() + 5, None
-            while found is None and time.monotonic() < until:
-                near = []
-                for folder in folders:
-                    try:
-                        near += [(p.stat().st_mtime, p) for p in folder.iterdir() if (stem or ending) in p.name and p.name.endswith(dot + ending if stem else '')]
-                    except OSError:
-                        continue
-                found = max(((at, p) for at, p in near if at >= item['at'] - 2), default=(0, None))[1]
+            while found is None and time.monotonic() < until and item['state'] != 'canceled':
+                found = self.saved(item) if item['state'] != 'inProgress' else None
                 if found is None:
                     self.chrome.pause(0.2)
-            yield f"A download began: {safe(item['name'])}" + (f', saved as {found}' if found else ' (its place on disk is not known)')
+            yield f"A download began: {safe(item['name'])}" + (f', saved as {found}' if found else ', and was broken off' if item['state'] == 'canceled'
+                                                               else ' (it is still coming in)' if item['state'] == 'inProgress' else ' (its place on disk is not known)')
         tab.downloads = []
+
+    def saved(self, item):
+        """A copy of a download under a name of its own, or None. Only by the download's own number, which no other file has: where we
+        told Chrome to save it, or in the folder of OpenClaw's connection, which has it so too and goes with that connection. A file of
+        the same name can be the owner's, or another run's."""
+        if not re.fullmatch(r'[\w-]{8,}', item['guid']):
+            return None
+        folder = self.folder()
+        there = next((p for p in (folder / item['guid'], *Path(tempfile.gettempdir()).glob(f"playwright-artifacts-*/{item['guid']}")) if p.is_file()), None)
+        if there is None or item['size'] not in (None, there.stat().st_size):
+            return None
+        stem, dot, ending = Path(item['name']).name.rpartition('.')
+        folder.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=folder, prefix=(stem or 'file')[:80] + '-', suffix=(dot + ending)[:20] if stem else '', delete=False) as file, there.open('rb') as whole:
+            shutil.copyfileobj(whole, file)
+        if there.parent == folder:
+            there.unlink()
+        return Path(file.name)
 
     # --- the actions
 
@@ -341,8 +400,8 @@ class Browser:
         chrome = self.up()
         there = {t['targetId']: t for t in chrome.targets()}
         for target in self.known():
-            if target in there:
-                chrome.attach(target)
+            if target in there and all(t.target != target for t in chrome.tabs.values()):
+                self.inherited(target)
         rows = [f"{t.name} {json.dumps(there[t.target].get('title', '')[:100], ensure_ascii=False)} {there[t.target].get('url', '')[:300]}" for t in chrome.tabs.values() if t.target in there]
         return Said(marked(rows) if rows else 'No tab of this task is open.')
 
@@ -353,8 +412,10 @@ class Browser:
         return Said(f'Closed {tab.name}.')
 
     def do_dialog(self, args):
+        if not isinstance(args.get('accept'), bool):  # what isn't said is no yes, and no no either
+            raise Trouble('Say accept true or accept false. The dialog was not touched.')
         tab = self.pick(args)
-        self.chrome.answer(tab, args.get('accept', True), args.get('promptText'))
+        self.chrome.answer(tab, args['accept'], args.get('promptText'))
         self.chrome.settle(tab)
         return self.news(tab, ['Answered.'])
 
@@ -391,6 +452,8 @@ class Browser:
         steps = request.get('actions') if request.get('kind') == 'batch' else [request]
         if not isinstance(steps, list) or not steps or not all(isinstance(s, dict) for s in steps):
             raise Trouble('batch needs actions: a list of steps, each with its kind.')
+        if not self.place.scripts and any(s.get('kind') == 'evaluate' for s in steps):
+            raise Trouble('Scripts in pages are switched off by the owner (browser.evaluateEnabled). Nothing was done.')
         notes, done = [], 0
         for at, step in enumerate(steps[:STEPS]):
             loads = tab.loads
@@ -424,32 +487,42 @@ class Browser:
         """The one control called this, waiting a moment for it to come. Two alike, or none: said, never guessed."""
         want, until = ' '.join(words.split()).replace('"', "'").casefold(), time.monotonic() + NAMED
         while True:
-            found = [(int(ref), kind, name.casefold(), rest) for ref, kind, name, rest in CONTROL.findall('\n'.join(self.look(tab))) if not field or kind in FIELDS]
-            alike = [f for f in found if f[2] == want] or [f for f in found if want in f[2]]
-            free = [f for f in alike if 'disabled' not in f[3]]
+            self.look(tab)
+            found = [c for c in tab.controls.values() if not field or c['kind'] in FIELDS]
+            alike = [c for c in found if c['name'].casefold() == want] or [c for c in found if want in c['name'].casefold()]
+            free = [c for c in alike if not c['off']]
             if len(free) == 1:
-                return free[0][0]
+                return free[0]['id']
             if len(free) > 1 or time.monotonic() > until:
                 raise Trouble(f'{len(alike)} controls are called {json.dumps(words, ensure_ascii=False)}: use a ref.' if alike else f'nothing is called {json.dumps(words, ensure_ascii=False)} on this page.')
             self.chrome.pause(0.2)
 
     def leads(self, tab, ref):
-        """Whether this is a plain link to another page: following it is reading, not work the owner has to find back."""
+        """The address of a link to another page, or '': following it is reading, not work the owner has to find back."""
         try:
             to = self.chrome.link(tab, need(ref)).partition('#')[0]
         except Trouble:
-            return False
-        return to.startswith(('http://', 'https://')) and to != tab.url.partition('#')[0]
+            return ''
+        return to if to.startswith(('http://', 'https://')) and to != tab.url.partition('#')[0] else ''
 
     def step(self, tab, step, last=False):
         """One thing done in the page. Returns what the model has to know besides the page itself."""
         chrome, kind, ref = self.chrome, step.get('kind'), number(step.get('ref'))
+        self.free()
         if kind not in KINDS or kind == 'batch':
             raise Trouble(f'There is no act {kind}. Use one of: {", ".join(KINDS)}.')
-        if kind in ('click', 'type', 'fill', 'select', 'press', 'drag', 'evaluate') and not (step.get('key') in TURNS if kind == 'press' else kind == 'click' and self.leads(tab, ref)):
-            tab.acted = True
+        to, before = self.leads(tab, ref) if kind == 'click' else '', tab.acted
+        tab.worked = kind in ('click', 'type', 'fill', 'select', 'press', 'drag', 'evaluate') and not (kind == 'press' and step.get('key') in TURNS)
+        tab.acted = tab.acted or tab.worked
         if kind == 'click':
-            seen = chrome.click(tab, need(ref), bool(step.get('doubleClick')), str(step.get('button') or 'left'), step.get('modifiers') or ())
+            try:
+                seen = chrome.click(tab, need(ref), bool(step.get('doubleClick')), str(step.get('button') or 'left'), step.get('modifiers') or ())
+            except Trouble as problem:
+                if str(problem).startswith('Not done'):  # it was never pressed
+                    tab.acted = before
+                raise
+            if to and chrome.followed(tab, ref, to):
+                tab.acted, tab.worked = before, False
             if not last:
                 chrome.settle(tab)
             tab.unseen = None if seen else ref
@@ -480,13 +553,14 @@ class Browser:
         return None
 
     def field(self, tab, field):
+        self.free()
         ref, value = need(number(field.get('ref'))), next((field[k] for k in ('text', 'value') if field.get(k) is not None), None)
-        now = self.chrome.says(tab, ref) or ''
+        now = self.chrome.now(tab, ref)
         want = value if isinstance(value, bool) else field.get('checked')
-        if isinstance(want, bool) or re.match(r'e\d+ (checkbox|radio|switch)', now):
-            if (re.search(r'\[(?:[^\]]*, )?checked\b', now) is not None) != (want if isinstance(want, bool) else str(value).lower() not in ('false', 'no', 'off', '')):
+        if isinstance(want, bool) or now.get('kind') in ('checkbox', 'radio', 'switch'):
+            if bool(now.get('checked')) != (want if isinstance(want, bool) else str(value).lower() not in ('false', 'no', 'off', '')):
                 self.chrome.click(tab, ref)
-        elif ' options: ' in now:
+        elif now.get('native'):
             self.chrome.choose(tab, ref, [str(v) for v in (value if isinstance(value, list) else [value])])
         else:
             self.chrome.write(tab, ref, '' if value is None else str(value))
@@ -504,7 +578,7 @@ class Browser:
         """The run ended: closes the tabs it only read in. One it worked in (a filled-in form, a confirmation, a sign-in for the
         owner) stays, as in OpenClaw; keep: all stay (stuck on something the owner has to do there)."""
         with self.lock:
-            chrome, self.stopped = self.chrome, lambda: False
+            chrome, self.stopped, self.ended = self.chrome, lambda: False, True
             if chrome is None or chrome.over:
                 return
             chrome.stopped = self.stopped
@@ -514,6 +588,8 @@ class Browser:
                         chrome.shut(tab)
                     except Trouble:
                         pass
+            for tab in list(chrome.tabs.values()):
+                chrome.let_go(tab)
             left = bool(chrome.tabs)
             self.drop()
             if self.started and not left and not self.others():
@@ -529,6 +605,7 @@ class Browser:
 
 # --- one of machine/engine/tools' modules -------------------------------------------------------------------------------
 
+WATCHES = ('snapshot', 'tabs', 'screenshot', 'pdf')  # what goes on while the owner has control, as in OpenClaw
 LOOKS = ('snapshot', 'tabs', 'screenshot')
 ONE = threading.Lock()
 
@@ -539,6 +616,14 @@ def has(name):
 
 def tools(kind, owner_choices=None):
     return [TOOL]
+
+
+def kept_call(run, params):
+    return browser_record.call(run, params)
+
+
+def kept_text(run, text):
+    return browser_record.said(run, text)
 
 
 def looks(name, params):
@@ -553,7 +638,9 @@ def of(run):
     """The one browser of this run, made at its first call: nothing is connected or started for a run that never browses."""
     with ONE:
         if getattr(run, 'browser', None) is None:
-            run.browser = Browser(run.config, lambda: earlier(run), lambda: run.stopped)
+            switched = getattr(run, 'switched', None)
+            run.browser = Browser(run.config, lambda: earlier(run), lambda: run.stopped or bool(getattr(run, 'done', None)), owner=browser_owner.Owner(run.config),
+                                  commands=bool(switched) and not switched.off('exec') and not policy.only_reads(getattr(run.kind, 'name', None)))
         return run.browser
 
 

@@ -48,9 +48,9 @@ import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
-import change_log
+from machine.runs import change_log
 import preparation_state
-import run_stamp
+from machine.runs import run_stamp
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine import openclaw_cli
@@ -128,7 +128,7 @@ def ensure(db):
         db.execute('ALTER TABLE skills ADD COLUMN body_by TEXT')
     if 'asked' not in have:  # a to-do's proposal the owner asked for in that run's message (skills-propose --asked)
         db.execute('ALTER TABLE skills ADD COLUMN asked INTEGER NOT NULL DEFAULT 0')
-    run_stamp.columns(db, 'skills')  # a proposal's run and try (propose; run_stamp.py, 2026-11-29)
+    run_stamp.columns(db, 'skills')  # a proposal's run and try (propose; machine/runs/run_stamp.py, 2026-11-29)
 
 def one_line(value, chars):
     """Text on one line: control and invisible formatting characters out, whitespace collapsed, at most chars."""
@@ -810,7 +810,7 @@ class Skills:
             row = self.row(db, skill_id)
             current = db.execute('SELECT body FROM skills WHERE id=?', (row['replaces'],)).fetchone() if row['replaces'] else None
         return {'id': row['id'], 'name': row['name'], 'description': row['description'], 'body': row['body'],
-                **({'previous_body': current['body']} if current else {})}
+                **({'previous_body': current['body'], 'changes': changes(current['body'], row['body'])} if current else {})}
 
     def example(self, key='customer-inquiries'):
         found = EXAMPLES.get(key)
@@ -830,7 +830,7 @@ class Skills:
         task: the to-do whose run proposes it (the owner asked for this skill there). Its card then offers Create skill or
         Update skill, and a newer proposal from that to-do replaces its earlier one (a corrected name, say). asked: the
         owner asked for it in the message that started that run (checked by the caller). job: that run, checked by the
-        caller too: the proposal names it and its try (run_stamp.py)."""
+        caller too: the proposal names it and its try (machine/runs/run_stamp.py)."""
         name, description, body = validate(name if not update else name or 'Update', description if not update else description or 'An update to a skill.', body)
         with self.connect() as db:
             ensure(db)
@@ -1029,6 +1029,10 @@ class Skills:
                     item['retired'] = True  # learning turned it off: its steps no longer worked
                 if r['imported']:
                     item['imported'] = json.loads(r['imported'])
+                if r['status'] == 'proposed' and r['task']:  # the to-do whose run wrote it, to go and look
+                    todo = db.execute('SELECT id,title FROM suggestions WHERE id=?', (r['task'],)).fetchone()
+                    if todo:
+                        item['todo'] = dict(todo)
                 if r['status'] == 'proposed' and r['replaces']:
                     target = db.execute("SELECT * FROM skills WHERE id=? AND status IN ('on','off')", (r['replaces'],)).fetchone()
                     item['update'] = update_view(r['id'], dict(target), r['body'], r['base_sha']) if target else None

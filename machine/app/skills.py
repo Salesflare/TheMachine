@@ -16,13 +16,14 @@ import uuid
 
 import browser_login
 import browser_viewer
+import i18n
 from machine.browser import browser_lease_script, browser_link
 from machine.app.card_actions import owner_turn
 from machine.config import LOG
 from machine.prompts.profile import SKILLS_LEASE, SKILLS_PAGES, SKILLS_READ, SKILLS_SIGNIN, SKILLS_SITES
-from machine.store.decisions import skill_update_after
+from machine.store.decisions import handoff_wait, skill_update_after
 from machine.store.voices import sentences
-from machine.store import todo_moves
+from machine.store import outcomes, todo_moves
 from machine import todo_states
 import recurring
 from machine.skills import core as skills_module
@@ -36,6 +37,15 @@ SKILL_NOTES_MIN = 5   # notes about one kind of task before they're offered as a
 
 
 SKILL_REGROW = 3      # after Not now, offered again only once this many more notes joined them
+
+
+def skill_task_waits(db, row):
+    """Whether a prepared to-do has more left than the skill its run proposed (left_open), or waits for a result, a
+    teammate or a step only the owner can do. Its need, when that is no question or step of theirs, is the skill itself."""
+    outcome = outcomes._outcome(row)
+    if outcome.get('state') == 'needs_you' and not str(outcome.get('needs') or '').strip().endswith('?') and not outcome.get('owner_step'):
+        outcome = {}
+    return bool(outcomes.left_open(db, row, outcome) or row['owner_step'] or row['done_when'] or handoff_wait(db, row, awake=True))
 
 
 class SkillsApp:
@@ -85,13 +95,14 @@ class SkillsApp:
         return run['suggestion_id']
 
     def skill_task_done(self, task, skill_id):
-        """The owner created the skill their to-do asked for: that to-do is done."""
+        """The owner created the skill their to-do asked for: that to-do is done, unless something else on it still waits
+        (skill_task_waits). The approval was about the skill, so the close is the Machine's, not a Mark done of theirs."""
         with self.store.connect() as db:
-            row = db.execute('SELECT status FROM suggestions WHERE id=?', (task,)).fetchone()
-        if not row or row['status'] != 'prepared':
-            return
+            row = db.execute('SELECT * FROM suggestions WHERE id=?', (task,)).fetchone()
+            if not row or row['status'] != 'prepared' or skill_task_waits(db, dict(row)):
+                return
         try:
-            self.store.decide(task, 'complete', '', 'skill-created:' + skill_id, 'dashboard')
+            self.store.decide(task, 'complete', i18n.t('Done, now that the skill is saved'), outcomes.SKILL_DONE_PREFIX + skill_id, 'assistant')
         except ValueError:
             pass  # closed meanwhile: nothing left to finish
 
@@ -358,8 +369,9 @@ class SkillsApp:
                     if old['status'] == 'pending' and (not old['checked'] or not old['base_sha'] and old['target_sha'] or old['base_sha'] and old['base_sha'] != old['target_sha']):
                         # Offered before skills were checked first, as an addition, or on a version of the skill changed since:
                         # the same card, brought up to date.
-                        db.execute('UPDATE skill_clusters SET fact_ids=?,' + ','.join(k + '=?' for k in fields) + ',checked=1,updated_at=? WHERE id=?',
-                                   (json.dumps(sorted(ids)), *fields.values(), now(), old['id']))
+                        db.execute('UPDATE skill_clusters SET fact_ids=:facts,name=:name,description=:description,body=:body,target_id=:target_id,'
+                                   'target_name=:target_name,base_sha=:base_sha,related_id=:related_id,related_name=:related_name,relation=:relation,'
+                                   'checked=1,updated_at=:at WHERE id=:id', {**fields, 'facts': json.dumps(sorted(ids)), 'at': now(), 'id': old['id']})
                         db.execute("UPDATE suggestions SET title=?,body=? WHERE id=? AND status='pending'", (title, text[:700], old['suggestion_id']))
                         db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (old['suggestion_id'],))
                         return {'id': old['id'], 'suggestion_id': old['suggestion_id'], 'updated': True}
@@ -374,9 +386,10 @@ class SkillsApp:
                 raise OwnerError('These notes have no cards behind them to show as evidence')
             cluster = 'sc_' + secrets.token_hex(6)
             card = self.store.suggest('skill-notes:' + cluster, title, text[:700], events, _db=db)
-            db.execute('INSERT INTO skill_clusters(id,fact_ids,' + ','.join(fields) + ",suggestion_id,status,checked,created_at,updated_at) "
-                       'VALUES(?,?,' + ','.join('?' for _ in fields) + ",?,'pending',1,?,?)",
-                       (cluster, json.dumps(sorted(ids)), *fields.values(), card['id'], now(), now()))
+            db.execute('INSERT INTO skill_clusters(id,fact_ids,name,description,body,target_id,target_name,base_sha,related_id,related_name,relation,'
+                       'suggestion_id,status,checked,created_at,updated_at) VALUES(:id,:facts,:name,:description,:body,:target_id,:target_name,:base_sha,'
+                       ":related_id,:related_name,:relation,:card,'pending',1,:at,:at)",
+                       {**fields, 'id': cluster, 'facts': json.dumps(sorted(ids)), 'card': card['id'], 'at': now()})
         return {'id': cluster, 'suggestion_id': card['id']}
 
     def skills_from_notes_prompt(self):

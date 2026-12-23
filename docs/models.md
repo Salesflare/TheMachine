@@ -238,19 +238,20 @@ real calls at its own address (`CHECKED` in `machine/engine/route.py`, each with
 - Included AI
 - Models on Azure (OpenAI's Responses format)
 - Transcription on Azure, when your Azure entry in `openclaw.json` lists a `gpt-transcribe` model and OpenClaw has no OpenAI sign-in or key
+- Your ChatGPT plan, when you signed in with ChatGPT in The Machine itself, also for ChatGPT's own web search
 - Anthropic with an API key
 - Google with an API key: `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-4-hydrogen` and `gemini-4-helium`
 - OpenRouter: `nvidia/nemotron-3-ultra`
 
 **Stays on OpenClaw**
 - OpenAI with an API key, also for web search and transcription: only Azure was checked, not OpenAI's own address
-- A ChatGPT or Claude sign-in
+- A ChatGPT sign-in in OpenClaw, and a Claude sign-in
 - Every other Gemini or OpenRouter model, Mistral, Ollama, and any other address of your own
 
 A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback.
 To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
-your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes two
-calls on your plan, with made-up messages.
+your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes three
+calls on your plan, with made-up messages; one of them looks on the web.
 
 ## Model and thinking for chats
 
@@ -315,7 +316,7 @@ After setup, verify the provider in `openclaw models status` and test one small 
 
 | Job | Needs |
 |---|---|
-| **Reviews** | Long context: up to 120 signals per run, read in pages through the `assistant_signals` tool. Reliable tool calls and judgment: most signals deserve no to-do. |
+| **Reviews** | Long context: up to 120 signals per run (60 below 200,000 tokens, 30 below 100,000), read in pages through the `assistant_signals` tool. Reliable tool calls and judgment: most signals deserve no to-do. |
 | **Do it** | Agentic work: many tool calls, the browser, files and commands, then a short result and a correct `next_actions` JSON (for example an email draft with exact recipients). |
 | **Drafts** | Writing in your voice, per channel. The service gives each draft your few lines for that channel (read from your own messages), your own recent messages there and your edits of earlier drafts on it, so drafts improve as you edit them. |
 
@@ -360,6 +361,10 @@ when it resets.
   a failure: its signals go back to wait, the next review starts at the reset the provider named (its clock time when
   it gives one), and nothing goes to the error reports. A run that ended rate limited, or failed with no reason of its
   own, while the plan's usage reads full counts as that limit too: it waits for the reset and keeps its automatic retry.
+- A to-do that stopped at the limit goes on before the reset once new work may go again: a fallback or Included AI took
+  over, the main model is another one, or the limit was raised. After a start of the app the limit isn't known, so the
+  first ones find out. They go one per round, at most `preparation_concurrency` at once. One with a model picked for its
+  chat still waits when only a fallback works. A wait of 30 minutes or less, with no reset known, just runs out.
 
 **Pacing.** Background work paces itself on those windows (`model_budget.py`). With a fallback in
 `agents.defaults.model.fallbacks` on another provider (a custom provider, an API key, another plan), OpenClaw moves to

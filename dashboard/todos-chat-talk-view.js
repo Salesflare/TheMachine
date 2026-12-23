@@ -47,7 +47,7 @@ async function talkSentWatch(v,x){if(x.watching)return;x.watching=true;
    for(const [k,i] of x.items.entries())(v.done||={})[i.suggestion_id]={...out[k],title:String(state.suggestions?.find(s=>s.id===i.suggestion_id)?.title||v.done?.[i.suggestion_id]?.title||'')};
    const bad=out.filter(o=>o.state!=='sent'),what=x.items.map(i=>i.to).filter(Boolean).join(', ')||'the draft';
    const note=(bad.length?v.notes.not_sent:x.items.every(i=>SENDS.includes(i.kind))&&v.notes.sent||v.notes.did||v.notes.sent)||'';   // the voice's words come from the Machine (talk_live.py)
-   if(note)talkTell(v,note.replace('{what}',what).replace('{at}',out[0].time||'').replace('{why}',bad.map(o=>o.why||o.say||'').join(' ').trim()));
+   if(note)talkTell(v,note.replace('{what}',what).replace('{at}',out[0].time||'').replace('{why}',bad.map(o=>o.why||o.say||'').join(' ').trim()),bad.length?'not_sent':'sent',x.items[0]?.suggestion_id);
    talkPaint();talkViewPaint();refresh().catch(()=>{});if(chatOpen())chatPoll();return}
   await new Promise(ok=>setTimeout(ok,n<10?1000:3000))}
  x.watching=false}

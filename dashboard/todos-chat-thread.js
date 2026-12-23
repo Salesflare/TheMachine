@@ -136,9 +136,9 @@ function chatParts(s){const card=htmlNodes(suggestionCard(s,'Chat')).querySelect
  const body=card?.querySelector('.body,.kind-box');body?.classList.remove('clamp');
  // Never the card's "change on its way" box (todos-redo.js): the message is the bubble above and the dots say it runs
  const panel=html`${[...(card?.querySelectorAll('.merge-offer,.change-editor:not([class*="answer"]):not(.redo-box),.fleet-handoff-form')||[])].filter(n=>!n.querySelector('[id^="feedback-"],[data-rt-change]')).map(n=>nodeHTML(n))}${s.preparation_status==='blocked'?(s.preparation_browser?html`<p class="note">${browserLink(s.id,s.preparation_browser)}</p>`:''):['running','starting'].includes(s.preparation_status)?chatPeek(s):''}`;
- const outer=n=>n?nodeHTML(n):'';
+ const outer=n=>n?nodeHTML(n):'',skill=card?.querySelector('.skill-do>button');if(skill)skill.className='ghost';
  return {sends,single:taskActions(s).filter(a=>SENDS.includes(a.kind)).length<2,going,sheet:outer(card?.querySelector('.agent-form')),lead:outer(lead),send:!!lead?.dataset.smart,copy:lead?.dataset.result==='copy',back:later.length?html`${later.map((n,i)=>{n.className='link chat-inline';return html`${i?html`<span aria-hidden="true">·</span>`:''}${outer(n)}`})}`:outer(back),rest:orEmpty(html`${rest.filter(n=>n!==no).map(outer)}`),no:no?html`<hr class="mm-sep">${outer(no)}`:'',options:orEmpty(html`${[lead,...decide].filter(Boolean).slice(0,3).map(n=>{n.classList.remove('ghost','primary');n.classList.add(n===lead?'primary':'ghost');return nodeHTML(n)})}`),
-  status,intro:orEmpty(body?.matches('.kind-box')?nodeHTML(body):nodeHTML(...body?.childNodes||[])),ask:outer(card?.querySelector('.ask-line')),agent:outer(card?.querySelector('.agent-job')),
+  status,intro:orEmpty(body?.matches('.kind-box')?nodeHTML(body):nodeHTML(...body?.childNodes||[])),ask:outer(card?.querySelector('.ask-line')),agent:outer(card?.querySelector('.agent-job')),skill:outer(skill),
   links:orEmpty(nodeHTML(...card?.querySelector('.foot-links')?.childNodes||[])),panel:orEmpty(panel)}}
 // What the card asks of the owner, in one plain line, when its text doesn't already ask: the question its run wrote,
 // else from the title's "X needs your call on Y". An offer the card ends with ("I can check … and draft …") becomes a suggestion instead.
@@ -179,7 +179,7 @@ const chatUndoVoice=(s,i)=>{if(i.undo_until){clearTimeout(chatUndoTimer);chatUnd
 const chatEventText=i=>String(i.mine&&CHAT_TAPS[i.text]||i.text||'').replace(/^You\s+(\S)/,(m,c)=>c.toUpperCase());
 const chatVia=v=>CHAT_VIA[v]||SOURCE_KINDS.sends[v]?.name||SERVICE_NAMES[v]||(v&&v!=='signal'?v[0].toUpperCase()+v.slice(1):'');
 // Whose side an item is on: the owner's messages and taps on the right, the Machine and the people it is about on the left.
-const chatSide=i=>i.kind==='you'||i.kind==='event'&&i.mine||i.kind==='source'&&i.mine?'you':i.kind==='event'||i.kind==='learned'||i.kind==='fixed'||i.kind==='recipe'||i.kind==='rc'?'mid':'them';
+const chatSide=i=>i.kind==='you'||i.kind==='event'&&i.mine||i.kind==='source'&&i.mine?'you':i.kind==='event'||i.kind==='learned'||i.kind==='fixed'||i.kind==='recipe'||i.kind==='rc'||i.kind==='routine'&&!i.routine&&!i.repeats?'mid':'them';
 // What a note on this card taught (from what was stored, never from what a reply says): a quiet line that opens it on
 // What I've learned, with Edit and Undo while it is there (a channel's voice has its own 'Saved to How you write' line).
 // A fact about a person, organization or project says so and opens that page, where it lives.
@@ -220,7 +220,7 @@ function chatLog(s=chatOpen()){if(!chat)return html`<p class="chat-note">Loading
  const lastMachine=rows.findLastIndex(i=>i.kind==='reply'||i.kind==='card'||i.kind==='event'&&i.handoff);
  const tabAt=s&&!closed(s)&&s.browser_open?rows.findLastIndex(i=>i.kind==='reply'&&CHAT_TAB.test(i.text||'')):-1;
  // While a message goes out no other choice shows; they come back once it went or failed
- const options=(n,onDraft)=>open&&!p.going&&n===lastMachine&&p.options&&!(p.send&&onDraft)?html`<div class="chat-options">${p.options}</div>`:'';
+ const options=(n,onDraft)=>open&&!p.going&&n===lastMachine&&p.options?p.send&&onDraft?p.skill?html`<div class="chat-options">${p.skill}</div>`:'':html`<div class="chat-options">${p.options}${p.skill}</div>`:'';
  const clamp=(k,body,long,more='More')=>long?html`<div class="chat-clamp${chatOpenSet.has(k)?html` open`:''}" data-unclamp-by="${k}">${body}</div><button type="button" class="link chat-more" data-unclamp="${k}">${chatOpenSet.has(k)?'Less':more}</button>`:body;
  // What the Machine or an agent made for the owner is a result: a reply with a draft or an outcome headline ("**Verf · prijsbenchmark klaar**"),
  // an agent's answer with files, or the card's own question while it waits on a call. The latest one is the raised card; earlier ones step back.
@@ -269,6 +269,7 @@ const isOpen=i=>!closed(s)&&(i.kind==='card'||!(i.drafts||[]).length||s.status==
   else if(i.kind==='learned')push(i,chatLearned(i));
   else if(i.kind==='fixed')lazyIn('ask')?push(i,chatFixed(i)):lazyRun('ask',paintChat);
   else if(i.kind==='recipe')push(i,lazyIn('recipe')?chatRecipe(i):(lazyRun('recipe',paintChat),''));
+  else if(i.kind==='routine')lazyIn('routines')?lazyIn('routinetodos')?push(i,chatRoutine(i)):lazyRun('routinetodos',paintChat):lazyRun('routines',paintChat);
   else if(i.kind==='rc')push(i,i.html);
   else if(i.kind==='you'){const to=i.to||'',via=i.private_context,label=via||(to&&to!==lastTo?'to '+to:'');lastTo=to;
    push(i,html`<div class="chat-msg you">${label?html`<div class="chat-to">${label}</div>`:''}${chatAttHTML(i.files)}${via&&i.files?.length?html`<button type="button" class="link" data-private-remove="${i.files[0].id}">Remove file</button>`:''}${i.text?html`<div class="bubble${via?' chat-context':''}" translate="no">${via?i.text:chatMarkdown(i.text)}</div>`:''}${tm(i.at)}</div>`)}

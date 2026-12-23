@@ -24,7 +24,7 @@ import file_writes
 import i18n
 from machine.browser import browser_read_failure, recover_browser
 from machine.config import LOG, ROOT
-from machine import names
+from machine import kept_answer, names
 from machine.services import SERVICES as SHIPPED_SERVICES
 from machine.sources import imessage, obsidian
 from machine.sources.rows import Skips
@@ -328,11 +328,17 @@ def companies_prompt(config):
     return out
 
 
+DOC_PLACES = kept_answer.Kept('doc places', 60, 3600)
+
+
 def doc_write_prompt(config):
     """The preparation's line about writing docs: where a doc can go (Docs connections, and gog Google sign-ins that can
     already make one), each with its place and area, and the rules for picking one."""
     plugin = load_connector('docs') if any(a.get('service') in abilities.DOC_SERVICES or a.get('transport') == 'gog' for a in (config or {}).get('accounts') or ()) else None
-    found = doc_writes.targets(config, plugin, CONNECTOR_HELPERS, check=False) if plugin else {}
+    # a gog sign-in's own scopes take a program to read, one start after the other: kept (kept_answer.py). What a run then
+    # saves is checked against the scopes as they are (doc_writes.context)
+    found = DOC_PLACES.get(json.dumps([config.get('gog'), config.get('accounts')], sort_keys=True, default=str),
+                           lambda: doc_writes.targets(config, plugin, CONNECTOR_HELPERS, check=False)) if plugin else {}
     if not found:
         return ''
     reads = [a for a in config.get('accounts') or () if a.get('service') in abilities.DOC_SERVICES and abilities.actions_on(a)]
@@ -425,8 +431,8 @@ def intercom_own_event(db, config, where):
     accounts = [a['id'] for a in config.get('accounts', []) if a.get('service') == 'intercom' and a.get('workspace_id') == where.get('workspace_id')]
     if not accounts:
         return None
-    row = db.execute(f"SELECT id FROM events WHERE kind='intercom.conversation' AND deleted=0 AND source_id=? AND account_id IN "
-                     f"({','.join('?' * len(accounts))}) ORDER BY occurred_at DESC LIMIT 1", (where['conversation_id'], *accounts)).fetchone()
+    row = db.execute("SELECT id FROM events WHERE kind='intercom.conversation' AND deleted=0 AND source_id=? AND account_id IN "
+                     "(SELECT value FROM json_each(?)) ORDER BY occurred_at DESC LIMIT 1", (where['conversation_id'], json.dumps(accounts))).fetchone()
     return row[0] if row else None
 
 

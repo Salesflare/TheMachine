@@ -49,6 +49,10 @@ class Reader:
             return {}
         return message_seal.open_member(m, self.sealer)
 
+    def text(self, *values):
+        """A message's own words (its title, its body), opened."""
+        return [(self.sealer.open(v) if self.sealer else v) or '' for v in values]
+
     def small(self, kind, m):
         """The fields a build reads, without the empty ones: every reader takes None as a missing one."""
         same, names = self.same, MAIL if kind == 'gmail.message' else m

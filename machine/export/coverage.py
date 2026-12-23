@@ -72,7 +72,7 @@ LEFT_OUT = {
         'ai_event_subs', 'ai_event_seen', 'ai_event_outbox', 'ai_event_verified',  # an AI's webhook keys and what it was sent
     },
     'message contents and their search index (only references go in)': {
-        'chat_files', 'chats', 'doc_passages', 'doc_passage_state', 'passage_search', 'attachment_files', 'attachment_scan', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
+        'chat_files', 'chats', 'kinds_held', 'mail_met', 'mail_met_left', 'doc_passages', 'doc_passage_state', 'passage_search', 'attachment_files', 'attachment_scan', 'event_passages', 'event_search', 'event_vector_changes', 'event_vector_skips', 'event_vectors', 'events_monotonic', 'messages', 'outbox',
         'talk_lines', 'team_mail', 'android_inbox', 'browser_inbox', 'browser_forgotten', 'browser_seen', 'browser_hidden', 'browser_retired', 'browser_dkey', 'browser_reach', 'browser_removals', 'browser_ahead', 'obsidian_notes', 'imessage_receipts', 'signal_chats', 'signal_messages', 'signal_outbox',
         'whatsapp_voice_notes',  # what a voice note said: in its message's text too
     },
@@ -112,7 +112,7 @@ LEFT_OUT = {
     'an AI visibility service\'s numbers per question, for experiments on goals: kept by the full export': {'ai_questions', 'ai_question_days'},
     'in the owner\'s own GBrain already': {'gbrain_meta', 'gbrain_notes', 'gbrain_pages'},
     'Do it result files kept as records (whole drafts and reports): kept by the full export': {'result_files'},
-    'their parts and word index, found by later work (result_search.py): made again from result_files': {
+    'their parts and word index, found by later work (machine/search/result_search.py): made again from result_files': {
         'result_passages', 'result_passage_state', 'result_passage_search'},
     'what our own engine\'s memory_search finds (machine/search/recall_index.py): made again from the notes files, run_turns and talk_lines': {
         'recall_files', 'recall_passages', 'recall_vectors', 'recall_search'},
@@ -127,7 +127,7 @@ LEFT_OUT = {
         'board_suggestions', 'skill_clusters', 'skill_hints', 'team_learning_votes', 'team_learnings', 'board_fits', 'tool_approval_proposals',
     },
     'how The Machine runs: queues, runs, logs, caches and checks': {
-        'activity_accounts', 'browser_rules', 'browser_generation', 'activity_blocks', 'activity_seen', 'load_speed', 'agent_jobs', 'agent_relayed', 'agent_result_receipts',
+        'activity_accounts', 'browser_rules', 'browser_generation', 'activity_blocks', 'activity_seen', 'load_speed', 'speed_days', 'agent_jobs', 'agent_relayed', 'agent_result_receipts',
         'ai_activity', 'ai_draft_reads', 'ai_writes', 'analyses', 'android_feed_health', 'android_receipts', 'board_backfill_asks', 'board_backfills',
         'board_backfills_queued', 'board_fit_undo', 'board_offers', 'bring_in_items', 'bring_in_lines', 'bring_in_state', 'calendar_clashes', 'calendar_writes', 'card_moves', 'card_uses', 'todo_moves', 'decision_asks', 'data_stamps', 'chat_fast_sessions',
         'chat_stops', 'tool_servers', 'checkpoints', 'signal_state', 'signal_receipts', 'decision_annotations', 'deliveries', 'draft_saves', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns',
@@ -140,7 +140,7 @@ LEFT_OUT = {
         'merge_effects', 'milestones', 'missed_audit_calibration', 'missed_audit_items', 'missed_audits', 'moved_in', 'note_kinds', 'notify_app_lines',
         'notify_digests', 'notify_queue', 'pacing_starts', 'person_summary_runs', 'preparation_calls', 'preparation_runs', 'preparations',
         'profile_runs', 'project_org_backfill', 'project_org_checks', 'project_splits', 'project_spread_kept', 'project_stall_items', 'project_stall_runs', 'opportunity_items', 'opportunity_runs', 'opportunity_facts', 'opportunity_asked', 'project_success', 'project_success_checks', 'promise_log', 'promises_next', 'recap_items', 'recaps', 'record_changes', 'review_misses',
-        'scheduled_send_log', 'scheduled_sends', 'recurring_cards', 'recurring_offers', 'offers', 'offers_shown', 'try_log', 'try_state', 'recurring_series', 'mail_cleanup_items', 'mail_cleanup_senders', 'mail_cleanup_spam', 'facebook_birthdays', 'digest_items', 'digest_spend', 'secondhand_seen', 'secondhand_spend', 'secondhand_todos', 'subs_items', 'subs_state', 'reorder_mail', 'purchases', 'reorder_todos', 'discover_topics', 'discover_finds', 'discover_seen', 'ms_photo_accounts', 'reconnect_asks', 'retention_runs', 'routine_changes', 'routine_offers', 'routine_runs', 'routines', 'review_runs', 'review_save_failures', 'first_pass','rule_changes', 'self_record_backups',
+        'scheduled_send_log', 'scheduled_sends', 'recurring_cards', 'recurring_offers', 'offers', 'offers_shown', 'try_log', 'try_state', 'recurring_series', 'routine_asks', 'mail_cleanup_items', 'mail_cleanup_senders', 'mail_cleanup_spam', 'facebook_birthdays', 'digest_items', 'digest_spend', 'secondhand_seen', 'secondhand_spend', 'secondhand_todos', 'subs_items', 'subs_state', 'reorder_mail', 'purchases', 'reorder_todos', 'discover_topics', 'discover_finds', 'discover_seen', 'ms_photo_accounts', 'reconnect_asks', 'retention_runs', 'routine_changes', 'routine_offers', 'routine_runs', 'routines', 'review_runs', 'review_save_failures', 'review_given', 'review_cut', 'review_missed', 'review_missed_counts', 'first_pass','rule_changes', 'self_record_backups',
         'skill_task_decided', 'slipped', 'state', 'store_fixes', 'schema_migrations', 'search_order_counts', 'plain_key_pass', 'seal_backfills', 'suggestion_keys', 'sync_activity', 'sync_daily', 'coverage_spans', 'coverage_span_counts', 'task_links', 'task_pages',
         'thread_snoozes', 'voice_merges', 'linkedin_welcome_people', 'linkedin_welcome_steps',
     },

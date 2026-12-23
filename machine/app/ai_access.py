@@ -38,7 +38,7 @@ from machine.people import crm_import
 from machine.search import embeddings
 from machine.fleet import core as fleet
 import follow_ups
-from machine.graph import core as graph
+from machine.graph import core as graph, labels
 from machine.graph import show as graph_show
 import i18n
 from machine.knowledge import core as knowledge
@@ -999,13 +999,15 @@ class AiApp:
         limit = clamp_int(args.get('limit'), 10, 25)
         with self.store.connect() as db:
             try:
-                hits = graph.find(db, query, GRAPH_COUNTED)
+                hits = labels.first(db, query, graph.find(db, query, GRAPH_COUNTED))
             except sqlite3.OperationalError:
                 hits = []  # no Graph yet
             found = [v for v in (graph.node_view(r) for r in hits) if self.ai_node_ok(v, want)]
             rules = self.ai_rules(db, connection, ids, want)
             shown = [{**self.ai_node(v), **ai_records.brief(db, v, rules)} for v in found[:limit]]
-        out = {'found': shown}
+            said = labels.hint(db, query, [r for r in hits if self.ai_node_ok(graph.node_view(r), want)],
+                               lambda r: self.ai_node_ok(graph.node_view(graph.resolve(db, r['id'])), want))
+        out = {'found': shown, **(said or {})}
         if len(hits) < GRAPH_COUNTED:
             out['total'] = len(found)
         if len(found) > limit:
@@ -1669,6 +1671,27 @@ class AiApp:
     def ai_tool_resume_routine(self, connection, args):
         return self.ai_routine_state(connection, 'resume_routine', args, 'on')
 
+    def ai_tool_change_routine(self, connection, args):
+        """Edit, Change when or Stop on the Routines page, asked through a connected AI (routine_change_in, as in the app's own
+        chats). Undo in Activity puts the words, rhythm and state back."""
+        got = self.routine_when_said(args['when']) if args.get('when') else None
+        stop = args.get('stop') is True
+        if not (got or args.get('what') or args.get('name') or stop):
+            raise ValueError('Say what changes: when, what, name or stop')
+        with self.routines_lock(), self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row = self.ai_routine(db, connection, args.get('id'))
+            before = routines.kept(db, row['id'])
+            if stop:
+                routines.set_state(db, row['id'], 'stopped', self.routines_now(), self.routines_stamp())
+            else:
+                self.routine_change_in(db, row, got, args.get('what'), args.get('name'))
+            after = routines.kept(db, row['id'])
+            write = ai_access.note_write(db, connection['id'], 'change_routine', row['id'], [{'part': 'routine_words', 'before': before, 'after': after}])
+            saved = db.execute('SELECT * FROM routines WHERE id=?', (row['id'],)).fetchone()
+        self.routines_wake().set()
+        return {**self.routine_facts(saved), 'note': 'Done. The owner sees it in The Machine and can undo it.'}, i18n.t('“{}”', saved['name'][:80]), write
+
     # ------------------------------------------------------------------ what the owner taught, and the brief (ai_learnings.py)
 
     def ai_tool_get_learnings(self, connection, args):
@@ -2097,7 +2120,7 @@ class AiApp:
             missing = [k for k in fields if str(k).casefold() not in own]
             if missing:
                 raise ValueError(f"No field called {', '.join(map(str, missing))[:80]}. Fields are: {', '.join(f['name'] for f in own.values())[:300] or 'none'}")
-            changes, actor = [], 'ai:' + connection['id']  # who wrote it, kept with what it replaced (change_log.py)
+            changes, actor = [], 'ai:' + connection['id']  # who wrote it, kept with what it replaced (machine/runs/change_log.py)
             if details and row['kind'] == 'project':  # its description, as the owner's own (project_about.edit)
                 before = project_about.state(db, row['id'])
                 project_about.edit(db, row['id'], str(details.get('about') or ''), source=actor)
@@ -2227,6 +2250,8 @@ class AiApp:
             if not got:
                 raise ValueError('That routine is gone')
             return {'state': got['state']}
+        if part == 'routine_words':  # change_routine
+            return routines.kept(db, node_id)
         return person_summary.state(db, node_id)
 
     def ai_part_restore(self, db, node_id, change):
@@ -2249,6 +2274,8 @@ class AiApp:
             self.store.update_promise_in(db, {'id': node_id, 'due': before['due']}, self.config.get('digest_at', '08:30'), 'dashboard')
         elif part == 'routine':
             routines.set_state(db, node_id, before['state'], self.routines_now(), self.routines_stamp())
+        elif part == 'routine_words':
+            routines.put_back(db, node_id, before, self.routines_now(), self.routines_stamp())
         else:
             person_summary.restore(db, before)
 
@@ -2342,7 +2369,7 @@ class AiApp:
                                           'decision_id': 'ai-undo:' + uuid.uuid4().hex}, owner_dashboard=True, check=check)
             return {'undone': True}
         # a routine's state changes under the routines' lock, as on the Routines page (routine_state_action)
-        lock = self.routines_lock() if done['tool'] in ('pause_routine', 'resume_routine') else contextlib.nullcontext()
+        lock = self.routines_lock() if done['tool'] in ('pause_routine', 'resume_routine', 'change_routine') else contextlib.nullcontext()
         with lock, self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             done = usable(db)

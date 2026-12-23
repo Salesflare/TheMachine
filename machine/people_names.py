@@ -17,6 +17,8 @@ FREEMAIL = {'gmail.com', 'googlemail.com', 'hotmail.com', 'hotmail.be', 'outlook
 ROLE = re.compile(r'^(?:info|support|hello|hi|team|sales|billing|admin|office|contact|help|accounts?|finance|jobs|hr|press|legal|security|privacy|feedback)@')
 GENERIC_NAMES = {'you', 'linkedin member', 'x conversation', 'linkedin conversation', 'unknown', 'unknown sender', 'unknown caller'}
 DOMAIN_NAME = re.compile(r'[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}')  # "HelloTV.nl": a sender's domain, not a person's name
+# The apps machine/sources/phone_chats.py reads a chat of from the phone's notifications (app:<key>:<name>), as people read them
+PHONE_CHATS = {'messenger': 'Messenger', 'instagram': 'Instagram', 'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal', 'viber': 'Viber', 'line': 'LINE', 'sms': 'Messages'}
 SUFFIX = re.compile(r'\s+(?:[|/\-–—•·:@]|via|from|at|for)\s+.*$')
 DEGREE = re.compile(r'^(?:[A-Z]{2,6}|Ph\.?D\.?|MSc|BSc|Jr\.?|Sr\.?)$')
 
@@ -50,12 +52,18 @@ def _person_name(name):
 HANDLE_NAME = re.compile(r"[a-z][a-z'.-]{0,30}(?: [a-z][a-z'.-]{0,30}){0,2}")  # "razvan", "steven pyck": a chat handle
 
 
+def most_seen(counts):
+    """The names in {name: how often it was seen}, the most seen first; the same count goes by the name itself, so the
+    order messages were read in decides nothing."""
+    return sorted(counts, key=lambda n: (-counts[n], n))
+
+
 def shown_name(counts):
     """The name a person goes by, from {name: how often it was seen}: the most seen, except that a lower-case chat
     handle ("razvan", from a Slack profile) gives way to their name as written elsewhere ("Razvan-Ionut Mitrica"),
     the full one when one begins with it. A handle alone stays as it is (incomplete_name: a Fleet may know better);
     handle_shown writes it as a name where it is shown."""
-    ranked = [n for n, _ in counts.most_common()]
+    ranked = most_seen(counts)
     proper = [n for n in ranked if not HANDLE_NAME.fullmatch(n)]
     name = proper[0] if proper else ranked[0]
     first = name.split()[0].casefold() if name.split() else ''
@@ -117,7 +125,7 @@ def name_words(name, identifier=None):
 def shown_id(identifier, x_names):
     space, _, value = identifier.partition(':')
     return {'email': value, 'wa': '+' + value if value.isdigit() else 'WhatsApp', 'tg': 'Telegram', 'slack': 'Slack', 'li': 'LinkedIn',
-            'x': '@' + x_names[identifier] if x_names.get(identifier) else 'X', 'gh': 'GitHub ' + value}.get(space, identifier)
+            'x': '@' + x_names[identifier] if x_names.get(identifier) else 'X', 'gh': 'GitHub ' + value, 'app': PHONE_CHATS.get(value.partition(':')[0], identifier)}.get(space, identifier)
 
 
 def incomplete_name(name):

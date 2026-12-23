@@ -603,6 +603,15 @@ def load_routines(store, base):
         routines.report(db, test, f'Would have run 3 times in the last 14 days:\n- **{days[0]}** · CSV export hangs after the update\n'
                                   f'- **{days[1]}** · Calendar sync shows every meeting twice\n- **{days[2]}** · App closes right after sign-in',
                         stamp=stamp(19, base))
+        # one asked for in a to-do's chat (machine/routines/asked.py): the to-do says Repeats weekly, and its chat what was saved
+        from machine.routines import asked
+        from machine.store import decision_rows
+        todo = hashlib.sha256(b'open2').hexdigest()[:16]
+        if db.execute('SELECT 1 FROM suggestions WHERE id=?', (todo,)).fetchone():
+            rid = routines.create(db, 'List the invoices that are overdue and draft a reply to each reminder', {'unit': 'week', 'n': 1}, monday, '10:00', now,
+                                  stamp(50, base), name='Overdue invoices', origin='chat', todo=todo)
+            decision_rows.write(db, 'ask' + todo, todo, 'other', 'Can you check this every Monday?', 'dashboard', stamp(51, base), who=decision_rows.AS_NAMED)
+            asked.note(db, 'added', stamp(50, base), suggestion_id=todo, routine_id=rid)
         # and one whose runs for today are used up: Paused for today, the messages left out counted, Raise the limit
         got = routine_triggers.read('Whenever an invoice comes in, add it to my expenses sheet')
         bills = routines.create(db, got['instructions'], None, today, None, now, stamp(9 * 24 * 60, base), name='Invoices',
@@ -775,11 +784,11 @@ def load_home_facts(store, base):
 
 
 def load_history_notes(store, base):
-    """Notes from the owner's older email (history_notes.py), kept as its pass keeps them: their words and the day they
+    """Notes from the owner's older email (machine/learning/history_notes.py), kept as its pass keeps them: their words and the day they
     wrote them, one arrangement with Meridian Robotics on its page. The pass itself has run, so the sandbox never asks
     a model for it."""
-    import history_notes
-    import learning_loop
+    from machine.learning import history_notes
+    from machine.learning import loop as learning_loop
     from machine.store.facts import history_fact
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
@@ -803,7 +812,7 @@ def load_history_notes(store, base):
 def load_outdated(store, base):
     """Learning, Changes with two outdated learnings, as a learning pass marks them (learning_loop.mark_outdated): a
     rule the owner stopped following (lowered), and a fact a newer one says otherwise about (set aside). Both with Undo."""
-    import learning_loop
+    from machine.learning import loop as learning_loop
     said = lambda n, text, kind: store.remember_fact(text, f'webchat-said:sandbox-outdated-{n}', kind=kind, said=True, quote=text,
                                                      said_text=text)['id']
     rule = said(1, 'Offer two time slots when someone asks to meet.', 'draft')
@@ -993,9 +1002,9 @@ NOTES_PICKS = [(1, 'Thibault at Meridian Robotics wants every quote as a PDF, ne
 
 
 def load_notes(store, config, workspace):
-    """Bring these in (bring_in.py): made-up OpenClaw notes in the sandbox's own workspace, read the way the daily
+    """Bring these in (machine/learning/bring_in.py): made-up OpenClaw notes in the sandbox's own workspace, read the way the daily
     pass reads them, with the judge's answer written out here (the sandbox starts no model)."""
-    import bring_in
+    from machine.learning import bring_in
     workspace = Path(workspace)
     workspace.mkdir(parents=True, exist_ok=True)
     for name, text in NOTES.items():

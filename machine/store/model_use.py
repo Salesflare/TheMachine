@@ -38,7 +38,7 @@ def asked(db, run_id, at, way, said):
     cached = used.get('cached')
     whole = used.get('input')
     db.execute('INSERT INTO runtime_calls(run_id,at,provider,model,effort,error,input,cached,output,first_ms,whole_ms) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-               (run_id, at, way.provider, way.model, way.effort, said.get('error'), None if whole is None else max(0, whole - (cached or 0)), cached,
+               (run_id, at, way.provider, said.get('model') or way.model, way.effort, said.get('error'), None if whole is None else max(0, whole - (cached or 0)), cached,
                 used.get('output'), said.get('first_ms'), said.get('whole_ms')))
 
 

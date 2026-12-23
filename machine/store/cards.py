@@ -13,7 +13,7 @@ import uuid
 import chat_files
 import deletion_reach
 from machine.fleet import family_done
-from machine.graph import core as graph
+from machine.graph import card_lead, core as graph
 import i18n
 import todo_org
 import locale_prefs
@@ -182,18 +182,21 @@ SOURCE_KIND = {kind: row['name'] for kind, row in KINDS.items()
                if row['name'] and (row['service'] not in connector_services() or kind == 'teams.message')}
 
 
-def own_life_evidence(db, event_ids):
+def own_life_evidence(db, event_ids, card=None):
     """Whether everyone the owner was in touch with on this evidence is from their own life (graph.own_life: Family,
-    Friends, a family or friend relation, or the owner's word): such a matter is Personal, whatever mailbox it came in on."""
+    Friends, a family or friend relation, or the owner's word): such a matter is Personal, whatever mailbox it came in on.
+    card: the to-do's words, so who is only background to it doesn't count (card_lead.about)."""
     ids = [int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()]
     if not ids:
         return False
     try:
-        rows = db.execute(f"SELECT DISTINCT n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id WHERE g.direct=1 "
+        rows = db.execute(f"SELECT DISTINCT n.id,n.info FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id WHERE g.direct=1 "
                           f"AND n.kind='person' AND g.event_id IN ({','.join('?' * len(ids))})", ids).fetchall()
+        away = card_lead.apart(db, ids, card)[0] if rows else ()
+        rows = [r for r in rows if r['id'] not in away]
     except sqlite3.Error:
         return False
-    return bool(rows) and all(graph.own_life(json.loads(r[0] or '{}')) for r in rows)
+    return bool(rows) and all(graph.own_life(json.loads(r['info'] or '{}')) for r in rows)
 
 
 def owner_placed(db, card):
@@ -357,6 +360,17 @@ def follow_up_due(db, suggestion_id, stamp):
         return False
     bring_back(db, row, stamp, 'follow_up_due', nudge=True)
     return True
+
+
+def put_right(db, suggestion_id, was, body):
+    """A to-do's summary that turned out untrue right after it was saved, set right, also in the message already sent for
+    it. Not when something changed it since."""
+    row = db.execute('SELECT body FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    if not row or row['body'] != was:
+        return
+    db.execute('UPDATE suggestions SET body=? WHERE id=?', (body, suggestion_id))
+    proposals.note(db, suggestion_id, 'feature')
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
 
 
 def add_paragraph(db, suggestion_id, text):
@@ -735,7 +749,7 @@ class CardsStore:
         placed = todo_areas.company_accounts(company, getattr(self, 'accounts', None) or []) if company is not None else None
         company_said = company is not None
         with contextlib.nullcontext(_db) as db:
-            if company is None and (personal is True or own_life_evidence(db, event_ids)):
+            if company is None and (personal is True or own_life_evidence(db, event_ids, {'title': title, 'body': body})):
                 company, placed = todo_areas.PERSONAL, todo_areas.personal_accounts(getattr(self, 'accounts', None) or [])
             if org is not None:
                 org = todo_org.card_org(db, org)
@@ -826,7 +840,7 @@ class CardsStore:
                 taken_in(db, target['id'])
                 # The review places it; the owner's own choice stands. Personal only from who is on it (own_life_evidence)
                 # is no judgment of the matter: the review's word on a company replaces it.
-                by_people = company_said and target['area'] == todo_areas.PERSONAL and own_life_evidence(db, json.loads(target['event_ids'] or '[]'))
+                by_people = company_said and target['area'] == todo_areas.PERSONAL and own_life_evidence(db, json.loads(target['event_ids'] or '[]'), dict(target))
                 # one the owner added unplaced: only among the areas it was left open to (a task in the Work list: Work only)
                 from machine.store.decisions import owner_area_open  # here: decisions reads this module
                 left = target['origin'] != 'owner' or company in owner_area_open(db, target['id'])

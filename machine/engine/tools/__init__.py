@@ -15,18 +15,20 @@ A run here is anything with job, session (the job its session began with), kind 
   `looks(name, params)`: whether the call only looks, so it may run beside others;
   `do(run, name, params)`: does it and returns the text the model gets; a ValueError's words go to the model;
   and, if it needs them, `over(run, blocked)`: the run is over, let go of what it held, without waiting;
-  `unwrapped(name, arguments)`: the tool really called, when the call came wrapped in another."""
+  `unwrapped(name, arguments)`: the tool really called, when the call came wrapped in another;
+  `kept_call(run, params)` and `kept_text(run, text)`: a call and an answer as they may be saved."""
 from __future__ import annotations
 
 import fnmatch
+import json
 import logging
 
 from machine.engine import gate
-from machine.engine.tools import browser, commands, files, mcp, memory, owner_settings, search, signals, web
+from machine.engine.tools import browser, commands, files, hand_over, mcp, memory, owner_settings, search, signals, web
 
 LAYER = 3
 LOG = logging.getLogger(__name__)
-MODULES = [signals, memory, files, commands, search, web, browser, mcp]
+MODULES = [signals, memory, files, commands, search, web, browser, mcp, hand_over]
 
 
 def _module(run, name):
@@ -68,6 +70,22 @@ def call(run, call_id, name, arguments):
     """One tool call of the model's: decided on, written down and done. Returns the text the model gets."""
     name, arguments = _unwrapped(name, arguments)
     return gate.call(run, call_id, name, arguments, _module(run, name))
+
+
+def kept(run, item):
+    """An item of the run's conversation as it may be saved: what its tools keep out of every record is left out."""
+    if item.get('type') == 'call':
+        name, arguments = _unwrapped(item.get('name'), item.get('arguments'))
+        module = next((m for m in MODULES if hasattr(m, 'kept_call') and m.has(name)), None)
+        try:
+            return {**item, 'arguments': json.dumps(module.kept_call(run, gate.parsed(arguments)), ensure_ascii=False)} if module else item
+        except gate.Refused:  # no JSON: nothing is done with it, and nobody can say what is in it
+            return {**item, 'arguments': '{}'}
+    for module in MODULES:
+        for key in ('text', 'output'):
+            if hasattr(module, 'kept_text') and isinstance(item.get(key), str):
+                item = {**item, key: module.kept_text(run, item[key])}
+    return item
 
 
 def close(run, blocked=False):

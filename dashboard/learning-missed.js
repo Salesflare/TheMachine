@@ -1,4 +1,4 @@
-// Missed to-dos (Learning, How it's going): the weekly check of messages that got no to-do (missed_work.py). One
+// Missed to-dos (Learning, How it's going): the weekly check of messages that got no to-do (machine/learning/missed_work.py). One
 // number (the share that likely needed one, with its range; Few when only a couple are left), the misses it found to check (each opens the message and
 // takes the owner's Real miss or Not a miss, kept on this Machine).
 const MW_CHANNEL={email:'Email',message:'Message',meeting:'Meeting'};
@@ -68,7 +68,7 @@ function trendChart(trend){const first=trend?.first,today=trend?.daily?.at(-1)?.
  const since=rows[0].start<=first,sub=byDay?t('Since {}. Each bar is that day’s Worth it.',full({start:first})):since?t('Since {}. Each bar is that week’s Worth it.',localeDate(at(first),DL,{day:'numeric',month:'short'})):t('Last 8 weeks. Each bar is that week’s Worth it.');
  return make('figure',{class:'trend'},make('figcaption',{},make('strong',{},t(byDay?'Worth it, day by day':'Worth it, week by week')),make('small',{},sub)),make('div',{class:'bars'+(byDay?' days':''),role:'list'},rows.map(col)))}
 const renderQuality=()=>$('#quality').replaceChildren(...qualityNodes(state.quality),...missedNodes(state.missed_work));
-// Real miss also adds the to-do (missed_work_app.py), with Undo on its toast: the label goes and so does that to-do
+// Real miss also adds the to-do (machine/app/missed_work.py), with Undo on its toast: the label goes and so does that to-do
 const mwPost=(id,label)=>sharePost('missed_work_label',{event_id:id,label});
 function mwDone(r){state.missed_work=r.missed_work;renderQuality();if(r.removed||r.kept){toast(r.kept?t('Kept the to-do: it changed since.'):t('Undone.'));refresh();return true}return false}
 $('#quality').addEventListener('click',async e=>{const o=e.target.closest('[data-mw-open]');if(o){openEvent(o.dataset.mwOpen,o.dataset.mwTitle);return}
@@ -79,17 +79,10 @@ $('#quality').addEventListener('click',async e=>{const o=e.target.closest('[data
    tt.append(' ',u);toastFor(15000);refresh()}}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 // Long history lists show the latest few; Show more adds ten at a time and survives the refresh.
 const notesN=n=>`${n} note${n===1?'':'s'}`;
-// Open one learning on What I've learned (from a card's chat): its block unfolded, the row in view and lit; with edit, its editor open.
-// Found again in the next frame and lit through a refresh (learnLit): a list drawn anew in between left a row neither in view nor lit.
-let learnLit=null;
-function learnedShow(id,what,edit){const f=(state.facts||[]).find(x=>x.id===id);if(f?.about?.length)return recordFactShow(f.about[0].id,edit?id:null);  // it lives on that record's page
- if(chatId){history.pushState(null,'',location.pathname+location.search);openChatLink()}showTab('feedback','learned');  // Back returns to the chat
- if(edit&&f){learnEdit=id;learnEditText=null}const group=f?(f.kind==='draft'?'rules':'facts'):null;if(group)learnAll.add(group);
- setHTML($('#facts'),learnedList());
- requestAnimationFrame(()=>{const row=f?document.getElementById('learned-'+id):null;if(row)learnLit={id,at:Date.now()};(row||$('#facts')).scrollIntoView({block:row?'center':'start'});if(row){row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash')}const t=row?.querySelector('textarea');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}})}
+let learnLit=null;  // the row lit by learnedShow (learning-facts.js)
 const learnDay=d=>localeDate(d,DL,{weekday:'short',day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});  // Tue, Oct 20, as elsewhere
 const VOICE_ICON={linkedin:'linkedin',whatsapp:'whatsapp',telegram:'telegram',signal:'signal',imessage:'imessage',slack:'slack',email:'mail',gmail:'gmail',outlook:'outlook',teams:'teams',intercom:'intercom',x:'x','x dm':'x',twitter:'x',github:'github'};
-// The learning loop's changes (learning_loop.py): what changed, why, and Undo; an undone one stays, marked.
+// The learning loop's changes (machine/learning/loop.py): what changed, why, and Undo; an undone one stays, marked.
 const LEARN_WHAT={voice:c=>`${c.channel==='All'?'Everywhere':c.channel}: how you write`,source:()=>'Fixed at the source',draft:c=>c.before?'Rule changed':'Rule added',fact:c=>c.before?'Fact changed':'Fact added',learned:()=>'Marked not right',about:()=>'Facts linked',contact:c=>t('Added to {}',c.name),forgot:()=>'Forgotten in chat',aside:()=>'Facts moved'};
 function learnChange(c){const what=(LEARN_WHAT[c.kind]||(()=>'Changed'))(c),text=String((Array.isArray(c.line)?t(...c.line):c.text)||'').split('\n').map(l=>l.trim()).filter(Boolean).join(' · ');
  return html`<div class="change-row${c.undone?html` undone`:''}"><span class="grow"><strong>${what}</strong><span class="change-text">${text}</span>${c.why?html`<small>${c.why}</small>`:''}<small class="change-when">${learnDay(new Date(c.at))}${c.undone?' · Undone':''}</small></span>${c.undone?'':html`<span class="learn-acts"><button type="button" class="quiet" data-learn-undo="${c.id}" aria-label="Undo: ${what}">Undo</button></span>`}</div>`}
@@ -108,8 +101,10 @@ function showLearnPane(id){learnPane=id;try{localStorage.setItem('learn-pane',id
 $('#learn-tabs').addEventListener('click',e=>{const b=e.target.closest('[data-learn-tab]');if(b)showLearnPane(b.dataset.learnTab)});
 // Changes: the learning loop's recent changes, newest first, each with Undo; the first few, then Show more
 const learnChanges=()=>clipHTML('learn-changes',(state.learning_changes||[]).map(learnChange),'',8);
+// What was learned (learning-facts.js); a status that carries it whole, as is
+const learnFacts=()=>state.facts||(lazyIn('learnfacts')?factsNow():(lazyRun('learnfacts',()=>factsDraw()),[]));
 function learnedList(){
- const facts=state.facts||[],at=x=>x.updated_at||x.created_at||'',newest=(a,b)=>at(b).localeCompare(at(a));
+ const facts=learnFacts(),at=x=>x.updated_at||x.created_at||'',newest=(a,b)=>at(b).localeCompare(at(a));
  const mergedUndo=(n,attr,label)=>n?html`<small>Merged from ${notesN(n)} · <button type="button" class="learn-link" ${attr} aria-label="Undo merge: ${label}">Undo merge</button></small>`:'';
  // Facts about a person, organization or project live on its Graph page: one quiet line under Facts says how many,
  // and opens to the records, each a link with its count
@@ -130,7 +125,7 @@ function learnedList(){
  const imp=html`<div class="learn-import"><span class="grow"><strong>${t('Import from another AI')}</strong><small>${t('ChatGPT, Claude or Gemini. You pick what stays.')}</small></span><button type="button" data-memory-import>${t('Import')}</button></div>`;
  if(!learnedAny())return html`${imp}<div class="muted">Nothing yet. When a note on a to-do holds beyond it, I keep it here.</div>`;
  const c=state.condensed;
- return html`${imp}${goalsBox()}${bringSection()}${c&&c.notes?html`<div class="muted learn-note">Condensed ${notesN(c.notes)} on ${learnDay(new Date(c.at))}.</div>`:''}${
+ return html`${imp}${state.facts_count&&!facts.length?html`<p class="muted">${t('Loading…')}</p>`:''}${goalsBox()}${bringSection()}${c&&c.notes?html`<div class="muted learn-note">Condensed ${notesN(c.notes)} on ${learnDay(new Date(c.at))}.</div>`:''}${
   groups.map(([k,title,blurb,rows,foot])=>{const all=learnAll.has(k)||rows.length<=6;
    return html`<section class="learn-group" data-group="${k}" aria-labelledby="learn-${k}"><div class="learn-head"><h3 id="learn-${k}">${title} <span class="count">${rows.length}</span></h3><p>${blurb}</p></div>${rows.length?html`<div class="list">${all?rows:rows.slice(0,5)}${rows.length>6?html`<button type="button" class="quiet learn-all" data-learn-all="${k}" aria-expanded="${all}">${all?'Show fewer':'Show all '+rows.length}</button>`:''}</div>`:''}${foot||''}</section>`})}`;
 }
@@ -149,7 +144,7 @@ $('#learn-changes').addEventListener('click',async e=>{const lu=e.target.closest
 $('#facts').addEventListener('input',e=>{if(e.target.closest('[data-fact-edit]'))learnEditText=e.target.value});
 $('#facts').addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.closest('[data-fact-edit]'))e.target.closest('form').querySelector('[data-edit-cancel]').click()});
 $('#facts').addEventListener('submit',async e=>{const form=e.target.closest('[data-fact-edit]');if(!form)return;e.preventDefault();const id=Number(form.dataset.factEdit),text=form.text.value.trim(),save=form.querySelector('[type=submit]');save.disabled=true;
- try{await factPost(id,text);const f=(state.facts||[]).find(x=>x.id===id);if(f)f.text=text;learnEdit=learnEditText=null;setHTML($('#facts'),learnedList());toast('Saved.');refresh()}catch(err){errCaught(err);save.disabled=false;toast(err.message,true)}});
+ try{await factPost(id,text);const f=learnFacts().find(x=>x.id===id);if(f)f.text=text;learnEdit=learnEditText=null;setHTML($('#facts'),learnedList());toast('Saved.');refresh()}catch(err){errCaught(err);save.disabled=false;toast(err.message,true)}});
 // Served as a part that loads when first needed (dashboard_parts.LAZY): a page drawn before it came draws Learning's
 // own parts (render skipped them) when Learning shows (tabDraw). An open editor keeps what was typed until Save or Cancel.
 function learnDraw(){renderQuality();if(learnEdit==null)setHTML($('#facts'),learnedList());setHTML($('#learn-changes'),learnChanges());renderShare();renderVotes();learnTabs()}

@@ -138,10 +138,9 @@ def events(db, sides, start, end, owned):
     Machine with message protection (the default) end_at is sealed, so json_extract can't see it."""
     if not sides:
         return []
-    marks = ','.join('?' * len(sides))
-    rows = db.execute(f"SELECT id,account_id,source_id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
-                      f"AND account_id IN ({marks}) AND occurred_at<? AND occurred_at>?",
-                      [*sides, end.isoformat(), start.isoformat()]).fetchall()
+    rows = db.execute("SELECT id,account_id,source_id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
+                      "AND account_id IN (SELECT value FROM json_each(?)) AND occurred_at<? AND occurred_at>?",
+                      (json.dumps(list(sides)), end.isoformat(), start.isoformat())).fetchall()
     out = []
     for r in rows:
         try:
@@ -384,8 +383,8 @@ def annotate(db, cards):
     if not live:
         return
     try:
-        rows = db.execute(f"SELECT c.suggestion_id,c.side,e.title,e.occurred_at,e.metadata FROM calendar_clashes c JOIN events e ON e.id=c.other_id "
-                          f"WHERE e.deleted=0 AND c.suggestion_id IN ({','.join('?' * len(live))}) ORDER BY e.occurred_at,e.id", list(live)).fetchall()
+        rows = db.execute("SELECT c.suggestion_id,c.side,e.title,e.occurred_at,e.metadata FROM calendar_clashes c JOIN events e ON e.id=c.other_id "
+                          "WHERE e.deleted=0 AND c.suggestion_id IN (SELECT value FROM json_each(?)) ORDER BY e.occurred_at,e.id", (json.dumps(list(live)),)).fetchall()
     except sqlite3.OperationalError:  # no clash raised on this Machine yet
         return
     for r in rows:

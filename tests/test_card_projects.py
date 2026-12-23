@@ -2,6 +2,7 @@
 a guess between several), the owner can change it by hand (also to none) and that stays, the project's page and
 board tile list its to-dos, and the team's Graph shares no more of a to-do than before."""
 import json
+import random
 import unittest
 import uuid
 
@@ -117,6 +118,44 @@ class CardProjects(unittest.TestCase):
             self.assertIn({'id': node, 'name': 'Paperkite'}, graph.project_choices(db))
         self.assertNotIn(other, [c['id'] for c in view['todos']])
         del pid
+
+    def test_a_projects_to_dos_are_found_from_its_messages(self):
+        """The same to-dos as reading every one of them, in the same order, and no more work with more finished ones."""
+        with self.store.connect() as db:
+            nodes = ['project:' + str(graph.project_id(db, name, T)) for name in ('Paperkite', 'Other deal')]
+            db.executemany("INSERT INTO graph_nodes(id,kind,name,strength,signals,last_at,info) VALUES(?,'project',?,1,1,?,'{}')",
+                           [(nodes[0], 'Paperkite', T), (nodes[1], 'Other deal', T)])
+            rnd = random.Random(3)
+            db.executemany('INSERT INTO graph_events(node_id,event_id,at,probable) VALUES(?,?,?,?)',
+                           [(node, e, T, rnd.random() < .3) for node in nodes for e in rnd.sample(range(1, 200), 60)])
+
+            def more(start, count, messages):
+                db.executemany('INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at,due,project,project_by) '
+                               "VALUES(?,?,?,'',?,'[]',?,?,?,?,?)",
+                               [(*[f'{n:05}'] * 3, json.dumps(rnd.sample(messages, rnd.randint(0, 3))), rnd.choice(('pending', 'prepared', 'completed', 'completed', 'rejected')),
+                                 f'2026-0{rnd.randint(1, 9)}-01T09:00:00+00:00', rnd.choice((None, '2026-10-01')), rnd.choice((None, None, '', 'Paperkite', 'paperKITE', 'Gone')),
+                                 rnd.choice((None, None, 'owner'))) for n in range(start, start + count)])
+            more(0, 400, range(1, 200))
+            every = ("(s.project=? COLLATE NOCASE OR ((s.project IS NULL OR s.project='') AND s.project_by IS NULL AND EXISTS(SELECT 1 FROM json_each(s.event_ids) j "
+                     'JOIN graph_events g ON g.event_id=j.value WHERE g.node_id=? AND g.probable=0)))')
+            for node, name in zip(nodes, ('Paperkite', 'Other deal')):
+                for limit in (2, 20, 500):
+                    open_ = db.execute(f"SELECT s.id FROM suggestions s WHERE s.status IN ('pending','prepared') AND {every} ORDER BY coalesce(s.due,s.created_at),s.rowid LIMIT ?",
+                                       (name, node, limit)).fetchall()
+                    done = db.execute(f"SELECT s.id FROM suggestions s WHERE s.status='completed' AND {every} ORDER BY s.created_at DESC,s.rowid LIMIT ?",
+                                      (name, node, max(0, min(5, limit - len(open_))))).fetchall()
+                    self.assertTrue(open_)
+                    self.assertEqual([c['id'] for c in graph.project_todos(db, node, limit)], [r[0] for r in open_ + done])
+
+            def work():
+                steps = [0]
+                db.set_progress_handler(lambda: steps.__setitem__(0, steps[0] + 1), 10)
+                graph.project_todos(db, nodes[1])
+                db.set_progress_handler(None, 0)
+                return steps[0]
+            before = work()
+            more(400, 4000, range(1000, 9000))  # on messages of no project
+            self.assertLess(work(), before * 1.2)
 
     def test_the_teams_graph_shares_no_to_do_linked_by_hand(self):
         from machine.shared_graph import core as sg

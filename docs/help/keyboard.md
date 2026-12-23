@@ -14,11 +14,15 @@ On a phone, tap the search icon in the top bar.
 
 ## Ask a question
 
-Type a question, like “what did Kim say about the pilot?”, and a short answer from your own mail and messages shows above the results, with a link to each message it used. It answers in the language you ask in, only from the area you're viewing (All, Work or Personal). A name or a few keywords just search.
+Type a question, like “what did Kim say about the pilot?”, and a short answer from your own mail and messages shows above the results, with a link to each message it used. It answers in the language you ask in, only from the area you're viewing (All, Work or Personal). A name or a few keywords just search: up to three list only messages with most of those words, or close to them in meaning.
 
 When your words read like a question, the first result is **Ask:** with them. Press Enter, or tap it, and it asks right away, with the other results under it.
 
 Ask about someone and a time, like “what did Kim say last week?”, and it reads only the messages from or with that person on those days, in your time zone. If they sent nothing then, it says so and gives their latest message with its date.
+
+Or say what someone is to you, like “what did my accountant ask for?” or “what did our bank say?”, in any language. It finds them by **What they are to you** on their page in the [Graph](graph.md). If up to three people have that, it answers for each by name. If more do, it asks which one you mean.
+
+Nobody has it yet? Then it looks at who your messages point to: “Probably Ann Lee: …” when they make it plain, never as sure. When it can't tell, it says so and asks who that is, with the likely people under the answer. Pick one, and it is kept as **What they are to you** and your question is answered again. Only people with messages in the area you're viewing show.
 
 Ask about one of your own mailboxes or chat accounts, like “what's new in my personal mail?”, its address, or “what did Kim send on WhatsApp?”, and it reads only the messages from there, the newest if you ask for nothing more. It knows how that connection is doing, like Needs your help on Connections, when it was last read, and whether that read got to the end. It doesn't read it anew.
 
@@ -36,9 +40,13 @@ Each one the answer used shows under it, named as what it is (like Promise, Lear
 
 Ask how something was, like “what did we pay Initech in June?” or “before the renewal”, and it also reads what it learned that no longer holds, with the day it learned it and the day that changed. Changed several times? The versions it knew in that time come first. Those are the days the Machine noticed, not surely when it became or stopped being true. What you removed never comes back.
 
-When nothing here answers it, or only part of it, it searches your own mailboxes of the area you're viewing once, older mail too, and answers from what it finds, with a link to each. Gmail and Outlook only, never a Fleet's. Old mail it finds is context, never a new to-do or promise. A mailbox it couldn't search, it says so.
+While it reads what is here, it also searches your own mailboxes of the area you're viewing once, older mail too. Not for how the app works, a count, or your open to-dos and calendar. When what is here answers it all, it doesn't wait for them and keeps nothing from them.
 
-If several people have that name, it says which one it means. When another of them wrote in the last 3 hours, it gives what both wrote. The other messages it read show under Messages. The question an empty search suggests is only one it has messages for. The answer never sends anything or adds a to-do, and it needs a model (Settings, Model).
+When only part of it is here, that part shows first, and a fuller answer takes its place if the mailboxes add something. When nothing is here, it says **Looking in your mailboxes…** and then answers from what it finds, with a link to each. Gmail and Outlook only, never a Fleet's. Old mail it finds is context, never a new to-do or promise. A mailbox it couldn't search, it says so.
+
+If several people have that name, it says which one it means. When another of them wrote in the last 3 hours, it gives what both wrote.
+
+Other messages show under Messages only when they are about your question, from the person you asked about, or of the days or mailbox you asked for. **See all results** has the rest. The question an empty search suggests is only one it has messages for. The answer never sends anything or adds a to-do, and it needs a model (Settings, Model).
 
 When no answer comes, it says why: your model is slow to answer right now (try again in a minute), it can't be reached (check it in Settings, Model), or that's a lot of questions for one hour.
 

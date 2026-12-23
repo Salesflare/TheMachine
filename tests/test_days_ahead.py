@@ -83,6 +83,57 @@ class DaysAhead(unittest.TestCase):
         self.assertEqual({m['title'] for m in asks('unknown')}, {'taken (private)'})  # a run whose to-do isn't known
         self.assertEqual([m['title'] for m in self.app.action('meeting_notes', {'day': day})['meetings']], ['Dentist', 'Budget round'])  # the owner's own
 
+    def test_a_work_to_dos_run_that_searches_finds_a_private_appointment_as_only_a_time(self):
+        self.calendars([meeting('p1', 'work-cal', '2026-12-14T09:00:00+00:00', '2026-12-14T10:00:00+00:00', 'Dentist Molenaar', location='Molenaar street 4', attendees=[{'email': 'desk@molenaar.example'}]),
+                        meeting('p2', 'work-cal', '2026-12-14T12:00:00+00:00', '2026-12-14T13:00:00+00:00', 'Molenaar budget round')],
+                       [meeting('p3', 'home-cal', '2026-12-15T09:00:00+00:00', '2026-12-15T10:00:00+00:00', 'Molenaar birthday')])
+        self.store.commit_page('work-mail', {}, [lookup.mail('m9', 'th-9', 'The Molenaar order is ready')])
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            rows = {r['source_id']: dict(r) for r in db.execute("SELECT id,kind,source_id,metadata FROM events WHERE source_id IN ('p1','p2','p3','m9')")}
+            db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES(?,'personal',?)", (shared_graph_private.thread_of('calendar.event', json.loads(rows['p1']['metadata']), rows['p1']['id']), timeutil.now()))
+        self.store.decide(self.sid, 'accept', '', 'click-1', 'dashboard')
+        with self.store.connect() as db:
+            job = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()[0]
+            db.execute('INSERT OR IGNORE INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES(?,?,?,?,?)', (job, self.sid, job, 'running', timeutil.now()))
+        ids = {n: r['id'] for n, r in rows.items()}
+        ask = lambda name, run=job, **more: self.app.events_action(name, {'account_ids': ['all'], 'again': True, **({'_prep_run': run} if run else {}), **more})  # noqa: E731
+        ways = (('events', {'query': 'Molenaar'}), ('events', {'query': 'Molenaar', 'semantic': True}), ('events', {'event_ids': list(ids.values())}), ('related', {'query': 'Molenaar'}))
+        for name, more in ways:
+            with self.subTest(name, **more):
+                owner, found = ask(name, None, **more), ask(name, **more)
+                self.assertEqual([e['id'] for e in found['events']], [e['id'] for e in owner['events']])  # as much, in the same order
+                said, mine = {e['id']: e for e in found['events']}, {e['id']: e for e in owner['events']}
+                self.assertEqual(set(said), set(ids.values()))
+                for private in ('p1', 'p3'):
+                    self.assertEqual((said[ids[private]]['title'], said[ids[private]]['body']), ('taken (private)', ''))
+                    self.assertEqual((said[ids[private]]['local_time'], said[ids[private]]['local_end']), (mine[ids[private]]['local_time'], mine[ids[private]]['local_end']))
+                    self.assertNotRegex(json.dumps(said[ids[private]]), '(?i)molenaar|birthday')
+                for shown in ('p2', 'm9'):
+                    self.assertEqual(said[ids[shown]], mine[ids[shown]])
+        self.assertNotIn('olenaar', ask('events', event_ids=[ids['p1']], metadata_offset=0)['metadata_text'])
+        lines = lambda run: self.app.graph_event_lines(list(ids.values()), keep_order=True, args={'_prep_run': run} if run else {})  # noqa: E731
+        for i, mine, said in zip(ids, lines(None), lines(job), strict=True):  # what the Graph lists about a person or project
+            self.assertEqual(said, mine if i in ('p2', 'm9') else mine.split(' · ')[0] + ' · ' + mine.split(' · ')[1] + ' · taken (private)')
+        with patch('machine.app.graph_actions.graph.detail', lambda *a, **k: {'id': 'org:x', 'kind': 'org', 'event_ids': list(ids.values()), 'probable_ids': []}), \
+                patch('machine.app.graph_actions.graph.spread', lambda *a, **k: []):
+            self.assertEqual(self.app.graph_read({'node_id': 'org:x', '_prep_run': job})['recent'], lines(job))
+        hits = ([(ids[i], .9) for i in ('p1', 'p2', 'm9')], True)
+        with patch.object(self.app, 'related', lambda *a, **k: hits), patch.object(self.app, 'related_by_words', lambda *a, **k: hits[0]):  # "Possibly related" in its start
+            with self.store.connect() as db:
+                db.execute('UPDATE suggestions SET account_ids=? WHERE id=?', (json.dumps(['work-mail', 'work-cal']), self.sid))
+            start = self.app.related_lines(self.sid)
+        self.assertNotIn('Dentist', start)
+        self.assertEqual(([line.split(' ')[1] for line in start.splitlines() if line.startswith('- ')], start.count('taken (private)')), ([str(ids[i]) for i in ('p1', 'p2', 'm9')], 1))
+        self.assertIn('Molenaar budget round', start)
+        with self.store.connect() as db:  # the to-do is about that appointment itself: its run reads it
+            db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps([ids['p1']]), self.sid))
+        self.assertIn('Dentist Molenaar', json.dumps(ask('events', query='Molenaar')))
+        self.assertIn('Dentist Molenaar', json.dumps(lines(job)))
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET event_ids='[]',area='personal' WHERE id=?", (self.sid,))
+        self.assertIn('Molenaar birthday', json.dumps(ask('events', query='Molenaar')))  # a Personal to-do's search stays as it was
+
     def test_an_empty_today_only_when_a_time_is_asked(self):
         self.calendars()
         self.assertEqual(self.block(10), '')

@@ -115,7 +115,7 @@ class ToolServersApp:
         if not maybe:
             return []
         text = self._servers_text(db, job, start)
-        ways = github_route.access(self.config)
+        ways = github_route.access(self.config, told=True)
         github = ways['mcp'] if github_route.way(ways) == 'mcp' else None  # the run is told to write to GitHub through it
         return [n for n in maybe if n != github and not named(text, n, servers[n])][:MOST]
 

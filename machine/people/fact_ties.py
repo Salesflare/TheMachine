@@ -20,7 +20,7 @@ import json
 import re
 
 from machine.people import fact_links
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine.store.facts import link_fact
 
 TIED = 'facts_tied'    # learning_state: the pass ran ({'at', 'linked', 'asked'}); 'facts_tied_tries' while it fails

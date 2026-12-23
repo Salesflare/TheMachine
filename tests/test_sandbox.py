@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / 'sandbox'))
 import check_fixture  # noqa: E402
 
 import abilities  # noqa: E402
-import activity_log  # noqa: E402
+from machine.runs import activity_log  # noqa: E402
 import ai_access  # noqa: E402
 import assistant  # noqa: E402
 from machine.store import send_later  # noqa: E402

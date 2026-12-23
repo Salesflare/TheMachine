@@ -1,4 +1,4 @@
-// Settings, Activity (activity_log.py, help: activity): one list of everything The Machine did, newest first, by day.
+// Settings, Activity (machine/runs/activity_log.py, help: activity): one list of everything The Machine did, newest first, by day.
 // It loads with Settings' part (dashboard_parts.LAZY); Fleet, Activity (actEmbed) waits for that part too (fleetView).
 // Read-only: each line says what, when, where and who started it, and links to its to-do; a learning sent to The Machine
 // team keeps its Withdraw, and a line with undo (a connected AI's Graph change, a fact forgotten in chat) its Undo; one with decide (a change that

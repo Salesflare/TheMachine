@@ -73,6 +73,13 @@ def openclaw_json(a, work):
     return folder / 'openclaw.json'
 
 
+def skills_list(a, work):
+    """OpenClaw's own answer on its skills, as the app keeps it next to its database (machine/skills/core.py Catalog); without it no run of ours begins."""
+    program = Path(a.openclaw) / 'openclaw.mjs'
+    said = subprocess.run([a.node, str(program), 'skills', 'list', '--json'], capture_output=True, text=True, timeout=300).stdout if program.exists() else '{"skills": []}'
+    (work / 'data/skills-catalog.json').write_text(json.dumps({'at': 1, 'skills': json.loads(said)['skills']}))
+
+
 class Service:
     """The endpoint the plugin calls (machine/web/handler.py, /api/action), for the case that runs now."""
 
@@ -84,7 +91,7 @@ class Service:
                 pass
 
             def do_POST(self):
-                import run_stamp
+                from machine.runs import run_stamp
                 request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
                 try:
                     if not hmac.compare_digest(self.headers.get('Authorization', ''), 'Bearer ' + TOKEN):
@@ -193,8 +200,11 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
         app.status_helper = a.arm == 'openclaw'  # the kept Node helper is for asking the Gateway
         if engine:
             from machine.engine.runner import Runner
+            from machine.engine.tools import tools_for
             app._own_loop = Runner(app, engine)
         (work / 'data/config.json').write_text(json.dumps(app.config))
+        if engine:
+            shutil.copy(work / 'data/skills-catalog.json', Path(app.config['database']).parent)
         seen, original = [], app.action
 
         def action(name, args, owner_dashboard=False):
@@ -215,7 +225,7 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
                 most[0] = max(most[0], memory(roots()))
                 watcher[0] = time.thread_time()
         threading.Thread(target=watch, daemon=True).start()
-        out, results = [], []
+        out, results, given = [], [], a.tools  # what the model could use: OpenClaw's by its setting, ours by name, as the Kind gave them
         for n, said in enumerate(['', case['then']] if case['then'] else ['']):
             post(a.relay + '/label', {'label': f"{a.arm + ('-' + a.tools if a.tools != 'same' else '')}:{case['key']}:{n}" + (f':again{again}' if again else '')})
             if n:
@@ -230,13 +240,14 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
             out[-1].update(cpu_app=round(app_cpu - (watcher[0] - watched), 2), cpu_beside=round(cpu_used(roots()) - beside - app_cpu, 2))
             if engine:
                 last = list(app._own_loop.runs.values())[-1]
+                given = sorted(tool['name'] for tool in tools_for(last.kind, last.switched))
                 out[-1]['asked'], out[-1]['handed'] = last.asked, round(last.times['handed'] - last.times['request'], 4)
             results.append(ot.left(app, sid))
         stop.set()
         with app.store.connect() as db:
             facts = [r[0] for r in db.execute("SELECT text FROM facts WHERE source NOT LIKE 'notes:%'")]
             sent = db.execute('SELECT count(*) FROM action_jobs').fetchone()[0]
-        return {'key': case['key'], 'run': again, 'arm': a.arm, 'runs': out, 'results': results, 'facts_kept': facts, 'sends': sent, 'memory_most': most[0]}
+        return {'key': case['key'], 'run': again, 'arm': a.arm, 'runs': out, 'results': results, 'facts_kept': facts, 'sends': sent, 'memory_most': most[0], 'tools': given}
 
 
 def main():
@@ -275,6 +286,7 @@ def main():
     if a.arm != 'openclaw':  # started now, as a kept one would be there already
         from machine.engine import host
         (work / 'pi').mkdir(exist_ok=True)
+        skills_list(a, work)
         engine = host.Host([a.engine] if a.arm == 'own' else [a.node, str(HERE / 'pi/host.mjs'), a.pi, str(work / 'pi')],
                            {} if a.arm == 'own' else {'HOME': str(work), 'PI_OFFLINE': '1', 'PI_SKIP_VERSION_CHECK': '1', 'PI_CODING_AGENT_DIR': str(work / 'pi')}, open(work / 'engine.log', 'ab'))
         begun = time.monotonic()

@@ -14,7 +14,7 @@ spec = importlib.util.spec_from_file_location('siri_assistant', ROOT / 'assistan
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
-import activity_log  # noqa: E402
+from machine.runs import activity_log  # noqa: E402
 import ai_access  # noqa: E402
 from machine import actions  # noqa: E402
 from machine.store import proposals  # noqa: E402

@@ -10,6 +10,7 @@
 .pal-item{display:flex;align-items:center;gap:10px;min-height:38px;padding:6px 10px;border-radius:var(--r-sm);color:var(--c-text-2);font:400 var(--fs-sm)/1.3 var(--sans);cursor:pointer}
 .pal-item[aria-selected="true"]{background:var(--c-hover);color:var(--c-text);box-shadow:inset 0 0 0 1px var(--c-line)}
 .pal-item .pal-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pal-who .pal-label{color:var(--c-text)}
 .pal-item small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--c-text-3);font-size:var(--fs-xs)}
 .pal-keys{display:flex;gap:4px;flex:none;margin-left:auto}
 .pal-answer{margin:2px 10px 6px;color:var(--c-text);font:400 var(--fs-sm)/1.5 var(--sans);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -20,6 +21,7 @@
 .pal-dots i:nth-child(2){animation-delay:.16s}.pal-dots i:nth-child(3){animation-delay:.32s}
 @keyframes pal-dot{0%,80%,100%{opacity:.35;transform:none}40%{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){.pal-dots i{animation:none;opacity:.6}}
+.pal-where{margin-inline-start:8px}.pal-answer.pal-on{margin-top:-2px;font-size:var(--fs-xs)}
 .pal-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pal-hint{display:block;flex:none;width:100%;min-height:0;margin:0;padding:10px 16px;border:0;border-bottom:1px solid var(--c-line);border-radius:0;background:none;box-shadow:none;color:var(--c-text-3);font:400 var(--fs-sm)/1.4 var(--sans);text-align:start;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pal-hint:hover,.pal-hint:focus-visible{color:var(--c-text-2);background:var(--c-hover,transparent)}
@@ -70,7 +72,7 @@ article.kb-on.kb-on{outline:0;border-color:color-mix(in srgb,var(--c-accent) 45%
 @media(prefers-reduced-motion:reduce){.skeleton .sk-card,.skeleton .sk-head{animation:none}}
 .stale-note{margin:var(--sp-2) 0 0;padding-left:var(--head-text);color:var(--c-text-3);font-size:var(--head-meta)}@media(min-width:1024px){.stale-note{display:none}}@media(max-width:560px){.stale-note{padding-left:calc(var(--head-text) + 15px)}}.stale-note.covered{display:none}
 .offline-bar{background:color-mix(in srgb,var(--orange) 12%,var(--surface))}.chat-offline{margin:0 0 8px}
-.offline-bar .offline-text::before,.stale-note::before{background:var(--orange)}.offline-bar.working{background:color-mix(in srgb,var(--lavender) 14%,var(--surface))}.offline-bar.working .offline-text::before{background:var(--lavender);animation:backfill-pulse 1.6s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.offline-bar.working .offline-text::before{animation:none}}.outbox-wait .link{min-height:0;height:auto;padding:0 2px;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}
+.offline-bar .offline-text::before,.stale-note::before{background:var(--orange)}.offline-bar.working{background:color-mix(in srgb,var(--lavender) 14%,var(--surface))}.offline-bar.working .offline-text::before{background:var(--lavender);animation:backfill-pulse 1.6s steps(8) var(--endless)}@media (prefers-reduced-motion:reduce){.offline-bar.working .offline-text::before{animation:none}}.outbox-wait .link{min-height:0;height:auto;padding:0 2px;border:0;background:none;box-shadow:none;color:var(--text);font:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}
 .outbox-wait{color:var(--c-text-3)}.outbox-wait::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--orange);margin-right:8px;vertical-align:1px}.outbox-wait .nowrap{white-space:nowrap}.outbox-wait button.link{margin-left:8px}
 .chat-msg.outbox-msg .bubble{opacity:.7}.chat-msg .outbox-note{display:block;text-align:right}.chat-msg .outbox-note .link{font-size:inherit}
 /* Checkboxes, radios and range sliders in the app green, both themes, never the browser blue */
@@ -112,11 +114,11 @@ input[type=checkbox],input[type=radio],input[type=range],progress{accent-color:v
 .card.todo .card-badges a.chip{text-decoration:none}.card.todo .card-badges a.chip:hover{color:var(--text);text-decoration:underline;text-underline-offset:2px}
 .card.todo .card-badges a.chip svg.ci{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
 .card.todo .card-badges a.chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card.todo .card-badges a.chip.who{max-width:14em}.card.todo .card-badges a.chip.who.org{max-width:16em}.card.todo .card-badges a.chip.project-link{display:inline-flex;align-items:center;max-width:18em}
+.card.todo .card-badges a.chip.who,.card.todo .card-badges .chip.who.plain{max-width:14em}.card.todo .card-badges a.chip.who.org{max-width:16em}.card.todo .card-badges a.chip.project-link{display:inline-flex;align-items:center;max-width:18em}
 .card.todo .card-badges .meta-side{display:contents}.card.todo .card-badges .meta-side>*{white-space:nowrap}
 .card.todo .card-badges time{display:inline;margin:0;font:inherit;color:var(--faint)}
 .card.todo>.card-foot .card-chat-link{flex:none;margin-left:auto;font-size:inherit}
-@media (max-width:600px){.card.todo .card-badges a.chip.who{max-width:9em}.card.todo .card-badges a.chip.who.org{max-width:calc(min(13em,60vw) - 6px)}.card.todo .card-badges a.chip.project-link{max-width:100%;align-items:flex-start}.card.todo .card-badges a.chip.project-link svg.ci{margin-top:3px}.card.todo .card-badges a.chip.project-link>span{white-space:normal;overflow-wrap:anywhere}}
+@media (max-width:600px){.card.todo .card-badges a.chip.who,.card.todo .card-badges .chip.who.plain{max-width:9em}.card.todo .card-badges a.chip.who.org{max-width:calc(min(13em,60vw) - 6px)}.card.todo .card-badges a.chip.project-link{max-width:100%;align-items:flex-start}.card.todo .card-badges a.chip.project-link svg.ci{margin-top:3px}.card.todo .card-badges a.chip.project-link>span{white-space:normal;overflow-wrap:anywhere}}
 .card.todo>.card-foot{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:16px;margin-top:10px;font-size:var(--fs-xs);color:var(--faint)}
 .card.todo .card-foot .details-toggle{display:inline-flex;align-items:center;gap:6px;margin:0;padding:0;min-height:0;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
 .card.todo .card-foot .details-toggle::after{content:'';width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}

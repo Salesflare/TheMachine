@@ -14,17 +14,18 @@ from machine.people import crm_import
 import enrichment
 from machine.fleet import learnings as fleet_learnings
 from machine.graph import core as graph
-import learning_loop
+from machine.learning import loop as learning_loop
 import locale_prefs
 from machine import mail_senders
-import memory_use
+from machine.learning import memory_use
 from machine import stamps
 from machine.store import action_outcomes
 from machine.store.graph_history import live
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES
 from machine.sources.connectors import load_connector
 from machine.store.voices import OWN_KINDS, PROFILE_SKIP, own_predicate, sentences, similar, voice_block, voice_channel, VOICE_MAX
-from machine.text import clamp, encoded, unquoted, without_forward
+from machine import answer_size
+from machine.text import clamp, unquoted, without_forward
 from machine.shared_graph import core as shared_graph
 import team_learnings
 import journal_scrub
@@ -36,9 +37,9 @@ from machine.owner_error import OwnerError
 def evidence_pages(items, budget=None, first=0):
     """Items split into pages of at most `budget` characters (`first`: what page 1 carries besides), at least one item
     a page, in order. The same evidence always gives the same pages."""
-    budget, pages, size = budget or EVIDENCE_PAGE_CHARS, [[]], first
+    budget, pages, size = budget or answer_size.room(EVIDENCE_PAGE_CHARS), [[]], first
     for item in items:
-        length = len(encoded(item)) + 2
+        length = answer_size.size(item) + 2
         if pages[-1] and size + length > budget:
             pages.append([])
             size = 0
@@ -308,13 +309,13 @@ class ProfileStore:
             return team_learnings.evidence_page(evidence, page)
         if evidence.get('fleet_learn'):  # team learnings from team conversations (machine/fleet/learnings.py): one short page
             return fleet_learnings.page(evidence)
-        if evidence.get('tune'):  # a learning pass (learning_loop.py): one short page
+        if evidence.get('tune'):  # a learning pass (machine/learning/loop.py): one short page
             return learning_loop.page(evidence)
         if 'role_asks' in evidence:  # a roles run for who no review asked about: its prompt has it all, one page
             return {'page': 1, 'pages': 1, 'roles': evidence['role_asks']}
         if 'people' in evidence:  # a roles or organizations run
             extra = {k: evidence[k] for k in ('organisations', 'corrections') if evidence.get(k)}
-            split = evidence_pages(evidence['people'], first=len(encoded(extra)))
+            split = evidence_pages(evidence['people'], first=answer_size.size(extra))
             page = min(max(int(page or 1), 1), len(split))
             result = {'page': page, 'pages': len(split), 'people': split[page - 1]}
             if page == 1:  # the organizations, and how the owner corrected earlier roles
@@ -322,7 +323,7 @@ class ProfileStore:
             return result
         items = evidence['messages']
         extra = {k: evidence.get(k) for k in ('notes', 'voices', 'frequent_unanswered_senders')}
-        split = evidence_pages(items, first=len(encoded(extra)) + 200)
+        split = evidence_pages(items, first=answer_size.size(extra) + 200)
         page = min(max(int(page or 1), 1), len(split))
         result = {'page': page, 'pages': len(split), 'messages': split[page - 1]}
         if page == 1 and 'notes' in evidence:  # a voice study: the owner's style notes and the current blocks
@@ -604,7 +605,7 @@ class ProfileStore:
         groups = {'Dismissed': ['rejected'], 'Done': ['completed'], 'Accepted or prepared': todo_states.TAKEN_ON,
                   'Snoozed (already in the owner\'s list)': ['snoozed'], 'Waiting for the owner\'s decision': ['pending'],
                   'Prepared ahead, waiting for the owner\'s approval': ['ahead']}
-        lines, shown = [], []  # shown: (line, its to-do), for the use log (memory_use.py)
+        lines, shown = [], []  # shown: (line, its to-do), for the use log (machine/learning/memory_use.py)
         for heading, statuses in groups.items():
             items = [r for r in rows if r['status'] in statuses]
             if items:

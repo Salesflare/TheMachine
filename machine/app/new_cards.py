@@ -19,7 +19,7 @@ from machine.store.views import source_lines_shown
 from machine.store import todo_context, todo_moves
 from machine import todo_states
 from machine.text import body_after_title
-import missed_work
+from machine.learning import missed_work
 import next_actions
 from machine import own_addresses
 from sources import mail_account, MAIL_SERVICES

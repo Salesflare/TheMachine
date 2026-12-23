@@ -1687,6 +1687,52 @@ exit 0
         self.assertEqual(self.install('--no-start').returncode, 0)
         self.assertTrue(json.loads(self.config.read_text())['delivery_enabled'])
 
+    def test_an_update_compiles_before_the_restart_and_never_waits_or_fails_for_it(self):
+        """While the version before still answers: at a low priority, on one core, with a time limit, by the Python and
+        in the folder the service runs from. A first install has nobody waiting and --no-start no restart."""
+        order, real = [], installer.run
+
+        def run(args, *rest, **kwargs):
+            if 'compileall' in args:
+                order.append((args, kwargs.get('timeout')))
+                return subprocess.CompletedProcess(args, 127, '', 'timed out')  # an update goes on all the same
+            return real(args, *rest, **kwargs)
+
+        def start(config, facts, *rest):
+            order.append('start')
+            return True, True, []
+        with mock.patch.dict(os.environ, self.env(), clear=True), mock.patch.object(installer, 'run', run), \
+                mock.patch.object(installer, 'start_service', start), mock.patch.object(installer, 'next_steps'):
+            self.assertEqual(installer.main(['--non-interactive']), 0)
+            self.assertEqual(len(order), 1, 'a first install compiles nothing ahead')
+            order.clear()
+            self.assertEqual(installer.main(['--non-interactive']), 0)
+        (command, limit), started = order
+        self.assertEqual(started, 'start')
+        self.assertEqual((command[:3], limit), (['nice', '-n', '10'], installer.bytecode.BESIDE_SECONDS))
+        self.assertLessEqual(limit, 60)
+        self.assertEqual((command[3], command[command.index('-j') + 1], command[-1]), (installer.service.python(), '1', str(ROOT)))
+        order.clear()
+        with mock.patch.dict(os.environ, self.env(), clear=True), mock.patch.object(installer, 'run', run):
+            self.assertEqual(installer.main(['--non-interactive', '--no-start']), 0)
+        self.assertEqual(order, [])
+
+    def test_what_is_compiled_is_what_the_service_reads_and_no_change_of_the_owners(self):
+        import importlib.util
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve() / 'tests/sandbox/app'  # where the app lives doesn't decide what is skipped
+            for name in ('assistant.py', 'machine/one.py', 'tests/test_one.py', 'evals/two.py', '.venv/lib/three.py'):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text('x = 1\n')
+            shutil.copy2(ROOT / '.gitignore', root / '.gitignore')
+            git = lambda *a: subprocess.run(['git', '-C', str(root), '-c', 'user.name=t', '-c', 'user.email=t@example.com', *a], capture_output=True, text=True, check=True).stdout
+            git('init', '-q'); git('add', '-A', '-f'); git('commit', '-qm', 'one')
+            with mock.patch.object(installer, 'ROOT', root):
+                self.assertTrue(installer.precompile({'python': sys.executable}, beside=True))
+            made = {str(p.relative_to(root)) for p in root.rglob('*.pyc')}
+            self.assertEqual(made, {str(Path(importlib.util.cache_from_source(str(root / n))).relative_to(root)) for n in ('assistant.py', 'machine/one.py')})
+            self.assertEqual((git('status', '--porcelain'), git('ls-files', '--others', '--exclude-standard')), ('', ''))
+
     def test_a_first_install_takes_the_signed_release_or_installs_nothing(self):
         env = {k: v for k, v in self.env().items() if k != 'ASSISTANT_FROM_MAIN'}
         with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(installer, 'to_signed_release', return_value=False):

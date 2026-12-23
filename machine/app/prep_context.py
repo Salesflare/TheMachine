@@ -25,9 +25,11 @@ import sqlite3
 import threading
 import time
 
+import github_route
 from machine.search import embeddings
-import memory_use
+from machine.learning import memory_use
 from machine.app.recall import recall
+from machine.sources.connectors import doc_write_prompt
 from machine.config import LOG
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -147,6 +149,8 @@ class PrepContextApp:
             ready['kept'].move_to_end(suggestion_id)
             while len(ready['kept']) > READY_KEPT:
                 ready['kept'].popitem(last=False)
+        github_route.access(self.config, told=True)  # and what the start says about GitHub and docs, which ask programs
+        doc_write_prompt(self.config)
         memory = recall(self, 'preparation', {'todo': suggestion_id})
         with round_connections(), embeddings.background():  # any search someone waits on goes first
             for block in READY:

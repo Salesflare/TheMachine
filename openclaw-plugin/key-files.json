@@ -10,7 +10,7 @@
   "text_tools": ["write", "file_write", "edit", "multi_edit", "apply_patch", "message", "web_fetch", "browser", "computer", "process", "ask_user",
     "sessions_spawn", "sessions_send", "subagents", "automations", "cron", "image", "view_image", "pdf", "image_generate", "music_generate",
     "video_generate", "tts", "llm_task", "progress_card", "update_plan", "skill_workshop", "assistant_signals", "assistant_bug_report",
-    "assistant_memory", "assistant_remember", "assistant_forget", "assistant_page_watch", "assistant_browser_step"],
+    "assistant_memory", "assistant_remember", "assistant_forget", "assistant_routines", "assistant_page_watch", "assistant_browser_step"],
   "only_names": ["ls", "dir_list", "memory_search", "web_search", "x_search"],
   "whole_folder_tools": ["grep", "rg", "search_files"],
   "whole_tree_tools": ["dir_fetch"],

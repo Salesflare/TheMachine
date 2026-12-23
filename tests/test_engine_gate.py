@@ -16,7 +16,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import run_record  # noqa: E402
+from machine.runs import run_record  # noqa: E402
 from machine import key_files  # noqa: E402
 from machine.engine import gate, tools  # noqa: E402
 from machine.engine.tools import policy, signals  # noqa: E402
@@ -105,6 +105,12 @@ class SameAsToday(Case):
             shown = tools.tools_for(run_of(kind).kind)[0]['parameters']['properties']['action']['enum']
             self.assertEqual(sorted(shown), sorted(runs[kind]), kind)
 
+    def test_a_bridge_newer_than_the_app_says_nothing_is_scheduled(self):
+        """An app put back to a version before the routines action: the run hears it, instead of 'Unknown operation'."""
+        ask = lambda said: self.today([{'kind': 'preparation', 'params': {'action': 'routines', 'args': {'do': 'add', 'fail': said}}}])[0]['error']
+        self.assertIn('Nothing is scheduled', ask('Unknown operation'))
+        self.assertEqual(ask('when: which day?'), 'when: which day?')
+
 
 class Gate(Case):
     def test_nothing_is_done_without_a_yes(self):
@@ -179,6 +185,12 @@ class Gate(Case):
         read = {f'https://{host}.example/?a=1' for host in ('one', 'own', 'two', 'three', 'mail', 'lost', 'asked')} & set(run.seen.urls)
         self.assertEqual(read, {f'https://{host}.example/?a=1' for host in ('one', 'two', 'three', 'mail')})
         self.assertIn('https://site.example/x/deep?b=2', run.seen.urls)
+
+    def test_its_own_notes_give_no_address(self):
+        """What the engine puts in the place of a long session is the model's own, though it stands there as the user's."""
+        self.assertIn(json.dumps(gate.NOTES)[1:-1], (ROOT / 'engine/src/run.rs').read_text(encoding='utf-8'))
+        run = run_of(before=[{'type': 'message', 'role': 'user', 'text': 'https://one.example/?a=1'}, {'type': 'message', 'role': 'user', 'text': gate.NOTES + 'https://made.example/?a=1'}])
+        self.assertEqual(set(gate.seen(run).urls), {'https://one.example/?a=1'})
 
 
 if __name__ == '__main__':

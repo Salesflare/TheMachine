@@ -10,7 +10,7 @@ Three guards:
 - A run that ends ok but leaves its claim unfinished is a review loop: ERROR in the log and the error reports
   (unfinished). Its claim is marked review_not_finished, counts as a failure on the batch (review_split), and its next
   batched run no longer hands a body it can't read whole to an agent turn (batch_review.batch_read): that message is
-  deferred, so it is set aside after SET_ASIDE_AFTER until it changes.
+  reviewed on its start and end (batch_shorten).
 - Resuming the same claim backs off: 1, 2, 4... minutes by its attempts, up to max_retry_seconds (resume_gap).
 - At most RUNS_PER_HOUR regular runs start in an hour (over_cap). Past that, none starts until the hour has room, and
   ERROR goes to the log and the error reports once an hour. The first look, its digging and the owner's Review now are

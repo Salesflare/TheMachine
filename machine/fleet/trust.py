@@ -201,6 +201,16 @@ def pause(fleet, member, key, on, at, purged=None):
     return s
 
 
+def off(group, trusted, member, wish, agreed=None):
+    """One member's sharing with a Work Fleet: None (on), 'asked' (wish, their ask to stop; on until an admin agrees) or
+    'off' (an admin agreed to that very ask). agreed: the ask this Machine saw agreed before; kept once seen, so an admin
+    who agreed and left since doesn't turn it back on."""
+    if not wish:
+        return None
+    ok = optouts(group, trusted).get(member) or {}
+    return 'off' if wish.get('at') in (agreed, ok.get('asked')) else 'asked'
+
+
 def paused(group, trusted, seen=None):
     """The newest pause statement a trusted admin signed (with the key they have now) for this Fleet, or seen (the newest
     one this Machine kept from before) when that is newer: a control plane can't put an old one back. Returns the

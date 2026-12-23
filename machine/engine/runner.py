@@ -6,17 +6,18 @@ import hashlib
 import logging
 import queue
 import socket
+import sqlite3
 import threading
 import time
 from pathlib import Path
 
-import run_record
+from machine.runs import run_record
 import timeutil
 from machine import feature_flags
-from machine.engine import checks, finish, host, kinds, sessions, tools
+from machine.engine import checks, claude_program, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
-from machine.engine.route import after, more_there, route
-from machine.engine.tools import documents, owner_settings, policy
+from machine.engine.route import after, more_there, reads_pictures, route
+from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
 from machine.store import model_use, runtime_items
 
 LOG = logging.getLogger('personal-assistant')
@@ -24,9 +25,15 @@ FLAG = 'own_loop'
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
+PICTURES = True  # a start with pictures runs here (machine/openclaw_switch.py asks before OpenClaw goes off)
+TOO_BIG = '(Too big to be shown to you: {}. Say so where it matters; don\'t guess what is in it.)'
+PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
 WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
+HANDED_ON = '{"error": "Not done: this to-do was handed over, so this run is over."}'
+HANDED = {'type': 'done', 'status': 'error', 'error': sessions.HANDED_OVER}  # its to-do goes on in OpenClaw
+CUT_OFF = {'type': 'done', 'status': 'lost', 'error': 'cut_off'}  # nobody can say what became of its last step (sessions.unsure)
 NOT_FINISHED = {'type': 'done', 'status': 'error', 'error': 'review_not_finished'}  # stopped without the save its kind must end with, however often it was told
 RECENT = dt.timedelta(minutes=30)  # a run cut off longer ago isn't taken up again: what it was looking at has changed
 
@@ -43,7 +50,7 @@ def instructions(config, now, kind=kinds.KINDS['preparation'], switched=None):
     parts = {'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000),
              'AGENTS.md': (ROOT / 'AGENTS.md', 'Assistant instructions (AGENTS.md, the parts for reviews)', 50_000, rules.for_reviews), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
     has = {tool['name'] for tool in tools.tools_for(kind, switched)}
-    offered = getattr(switched, 'skills', '') if 'read' in has else ''
+    offered = '\n'.join(filter(None, (switched.skills, skill_list.elsewhere(switched.skills_there, hand_over.NAME in has)))) if switched and 'read' in has else ''
     return kind.who.replace('{tools}', rules.tools_told(has)) + ''.join(rules.fitting(part(*parts[name]), has) if name == 'PREPARATION.md' else part(*parts[name]) for name in kind.parts) + (f'\n\n## Skills\n{offered}' if offered else '') + f'\n\nToday is {now:%A %Y-%m-%d} ({now.tzname()}).'
 
 
@@ -57,8 +64,10 @@ class Run:
         self.ways, self.background = [], True  # its models so far, the last one its own now; and whether nobody asked for it
         self.thinking = None  # the level its start asked for; None: the owner's (thinking.py)
         self.kept, self.message, self.connect = None, '', None
+        self.attached = ()  # the pictures that came with its message: only here, never kept
         self.work = WORK.get(kind.name)
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
+        self.handed = False  # its to-do goes on in OpenClaw
         self.told_open = 0  # how often it stopped too early and heard what is still open
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
@@ -86,16 +95,18 @@ class Run:
 class Runner:
     """The runs of this app. app: action(name, args), store and config, as App has them. engine: the program (host.Host)."""
 
-    def __init__(self, app, engine=None, now=timeutil.clock):
+    def __init__(self, app, engine=None, now=timeutil.clock, claude=None):
         self.app, self.now, self.lock, self.runs = app, now, threading.Lock(), {}
-        self.engine = engine or host.of(app.config)
+        self.engine, self.claude = engine or host.of(app.config), claude or claude_program.of(app.config)
 
     def takes(self, request):
         """Whether this request is ours: a to-do's start while the flag is on, and whatever is about a run we started."""
         if request.get('action') != 'start':
             return request.get('job_id') in self.runs or self.ran(request.get('job_id'))
         kind = kinds.of(request.get('kind'))
-        if not feature_flags.on(self.app.config, FLAG) or kind is None or request.get('attachments') or (way := self.route(request)) is None:
+        if not feature_flags.on(self.app.config, FLAG) or kind is None or (way := self.route(request)) is None:
+            return False
+        if request.get('attachments') and not (reads_pictures(self.app.config, way) and all(map(documents.fits, request['attachments']))):
             return False
         if not kinds.on(self.app.config, kind.name) or kind.name == 'review' and not self.reviews(request):
             return False
@@ -107,13 +118,16 @@ class Runner:
         return not kept and not self.better_there(request)
 
     def better_there(self, request):
-        """Whether this goes on in a session whose last run here ended because its model gave no answer, while OpenClaw has a
-        fallback for it that doesn't run here: the same start would end the same way."""
+        """Whether this goes on in a session that was handed to OpenClaw (tools/hand_over.py), or whose last run here ended because its
+        model gave no answer, while OpenClaw has a fallback for it that doesn't run here: the same start would end the same way."""
         session = request.get('session_job_id')
-        if not session or session == request.get('job_id') or not more_there(self.app.config, self.background(request)):
+        if not session or session == request.get('job_id'):
             return False
         with self.app.store.connect() as db:
-            return runtime_items.last_error(db, session) in NO_ANSWER
+            ended = runtime_items.last_error(db, session)
+        if ended == sessions.HANDED_OVER:
+            return owner_settings.of(self.app.config).openclaw
+        return ended in NO_ANSWER and more_there(self.app.config, self.background(request))
 
     def reviews(self, request):
         """Whether this review is ours. OpenClaw's: every one while GBrain is on (its lookups aren't here yet), and the first one after a
@@ -144,6 +158,16 @@ class Runner:
         """Whether nobody asked for this run: so unless the request says it. A ChatGPT plan needs the owner's second yes for it."""
         return request.get('background') is not False
 
+    def engine_of(self, run):
+        """What this run's model is asked by: the owner's `claude` program on their Claude plan, else our engine."""
+        return self.claude if run.way and run.way.api == claude_program.API else self.engine
+
+    def wanted(self, run):
+        """Whether the owner still wants this run, right before its first word goes out. While a to-do's start is in hand, a Stop is in
+        the app's record alone (action_runs.py stop_stale_runs); once it runs, a Stop comes here."""
+        still = getattr(self.app, 'still_starting', None)
+        return not run.stopped and (still is None or run.kind.name != 'preparation' or run.resumed or bool(run.told_open) or still({'job_id': run.job}))
+
     def handle(self, request):
         return getattr(self, request['action'])(request)
 
@@ -173,9 +197,10 @@ class Runner:
             runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background, run.thinking)
         if session != job and not said and not run.before:
             said = sessions.LOST
-        run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message']) if t)
+        run.attached, left = documents.attached(request)
+        run.message = '\n\n'.join(t for t in (request.get('browsing_context'), said, request['message'], TOO_BIG.format(', '.join(left)) if left else '') if t)
         try:
-            self.ask(run, run.message)
+            self.ask(run, run.message, images=run.attached)
         except (OSError, RuntimeError) as error:
             LOG.error('engine start failed error=%s: this run goes to OpenClaw', type(error).__name__)
             with self.lock:
@@ -186,22 +211,23 @@ class Runner:
         threading.Thread(target=self.follow, args=(run,), name='engine-run', daemon=True).start()
         return {'run_id': job, 'status': 'admitted'}
 
-    def ask(self, run, message, seconds=None, rounds=None):
+    def ask(self, run, message, seconds=None, rounds=None, images=()):
         """The engine goes on with what is kept of this run's session, and this message; with what is left of its time and rounds."""
         way, kind, session = run.way, run.kind, run.session
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
         told = {'route': self.told(run, way), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
-                'message': message,
+                'message': message, 'images': list(images),
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}
         run.read = checks.given(told)
-        self.engine.start(run.job, told, lambda said: self.hear(run, said))
+        engine = self.engine_of(run)
+        engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))
         run.times.setdefault('handed', time.monotonic())
 
     def told(self, run, way):
-        """A route as the engine gets it, with what this run is for and whether a tool may show its model a picture."""
-        return {**way.for_work(run.work).told(), 'sees': documents.sees(self.app.config, way)}
+        """A route as the engine gets it, with what this run is for and whether a tool or a message may show its model a picture."""
+        return {**way.for_work(run.work).told(), 'sees': documents.sees(self.app.config, way), 'pictures': reads_pictures(self.app.config, way)}
 
     def found(self, job):
         """The run going under this id, taken up again when the app ended in the middle of it; else None."""
@@ -268,37 +294,49 @@ class Runner:
         if last.get('type') == 'message' and last.get('role') == 'assistant':
             if not self.left_open(run):
                 return {'status': 'ok', 'text': last.get('text')}
-            return NOT_FINISHED if self.told_open(run) >= kinds.TOLD else None
-        call = next((i for i in items if i.get('type') == 'call' and i['id'] == last.get('call')), None)
+            return self.unfinished(run, {'status': 'ok', 'text': last.get('text')}) if self.told_open(run) >= run.kind.told else None
+        asked = {i['id']: i for i in items if i.get('type') == 'call'}
+        if any(i.get('type') == 'result' and i['call'] in asked and hand_over.went(asked[i['call']]['name'], i['output']) for i in items):
+            return HANDED
+        call = asked.get(last.get('call'))
         return {'status': 'ok', 'text': ''} if call and finish.ends(run.kind, call['arguments'], last['output']) else None
 
+    @staticmethod
+    def unfinished(run, said):
+        """The end of a run that was told and still saved nothing. A to-do's is the app's to judge, with its own retry."""
+        return said if run.kind.name == 'preparation' else NOT_FINISHED
+
     def left_open(self, run):
-        if not run.kind.must_end:
+        if not run.kind.must_end or run.held:  # held: that save goes through at the end (save_held)
             return ''
-        with self.app.store.connect() as db:
-            return finish.left_open(run.kind, db, run.job)
+        try:
+            with self.app.store.connect() as db:
+                return finish.left_open(run.kind, db, run.job)
+        except sqlite3.Error as error:  # it ends as it did; the app looks for itself
+            LOG.error('engine open work unknown error=%s', type(error).__name__)
+            return ''
 
     @staticmethod
     def told_open(run):  # what is kept can have been folded away
         return max(run.told_open, finish.told_open(run.kind, run.kept.left()[0]))
 
     def stopped_early(self, run, said):
-        """Its end, or None when it goes on: a kind that must end with a save and stopped without one is told so, twice at
-        most, in the same run and within its time and rounds. After that, or with nothing left, it failed: its claim goes back."""
+        """Its end, or None when it goes on: a kind that must end with a save and stopped without one is told so, a time or two
+        (Kind.told), in the same run and within its time and rounds. After that, or with nothing left, it is over (unfinished)."""
         if said['status'] != 'ok' or run.stopped or not (words := self.left_open(run)):
             return said
         seconds, rounds = int(run.kind.seconds - (time.monotonic() - run.times['request'])), run.kind.rounds - len(run.asked)
-        if seconds > 30 and rounds > 0 and self.told_open(run) < kinds.TOLD:
+        if seconds > 30 and rounds > 0 and self.told_open(run) < run.kind.told:
             try:
                 run.told_open += 1
                 self.ask(run, words, seconds, rounds)
                 LOG.info('engine run told what is still open')
                 if run.stopped:  # meanwhile, when the engine didn't have it
-                    self.engine.send({'type': 'stop', 'run': run.job})
+                    self.engine_of(run).send({'type': 'stop', 'run': run.job})
                 return None
             except (OSError, RuntimeError) as error:
                 LOG.error('engine run not finished error=%s', type(error).__name__)
-        return NOT_FINISHED
+        return self.unfinished(run, said)
 
     def again(self, run):
         """This run goes on in a fresh engine, once. Raises when it can't."""
@@ -308,7 +346,8 @@ class Runner:
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, resumed=1)
         LOG.warning('engine run goes on after a restart')
-        self.ask(run, GO_ON if run.kept.left()[0] else run.message)
+        kept = run.kept.left()[0]
+        self.ask(run, (GO_ON + (PICTURES_AGAIN if run.attached else '')) if kept else run.message, images=run.attached)
 
     @staticmethod
     def hear(run, said):
@@ -328,7 +367,7 @@ class Runner:
             LOG.error('engine run given up error=%s', type(error).__name__)
             run.stopped = True
             run.end({'status': 'lost'})  # before the engine says it stopped, which would read as the owner's own stop
-            self.engine.send({'type': 'stop', 'run': run.job})
+            self.engine_of(run).send({'type': 'stop', 'run': run.job})
         finally:
             run.let_go()
 
@@ -338,11 +377,11 @@ class Runner:
         while True:
             said = run.lines.get()
             if said['type'] == 'items':
-                run.kept.add(said['items'])
+                run.kept.add([tools.kept(run, item) for item in said['items']])
                 for item in said['items']:
                     run.outputs.pop(item.get('call'), None)  # kept now
             elif said['type'] == 'fold':
-                run.kept.fold(said['items'])
+                run.kept.fold([tools.kept(run, item) for item in said['items']])
             elif said['type'] == 'asked':
                 run.asked.append(said)
                 with self.app.store.connect() as db:
@@ -368,7 +407,7 @@ class Runner:
                     said = self.went_on(run) or said
                     if said['type'] != 'done':
                         continue
-                said = self.stopped_early(run, said)
+                said = self.stopped_early(run, {**said, **HANDED} if run.handed and not run.stopped else said)
                 if said is None:
                     continue
                 return self.over(run, said)
@@ -381,7 +420,7 @@ class Runner:
             LOG.error('engine route failed error=%s', type(failed).__name__)
             way = None
         run.ways += [way] if way else []
-        self.engine.send({'type': 'route', 'run': run.job, 'route': way and self.told(run, way)})
+        self.engine_of(run).send({'type': 'route', 'run': run.job, 'route': way and self.told(run, way)})
 
     def app_stops(self):
         """Whether the app itself is being stopped: systemd ends all of a service's programs at the same moment, so an engine that
@@ -393,7 +432,7 @@ class Runner:
         """The engine ended, not the app: what became of each call is known here, so the run can always go on. Returns
         its end when it had ended, None when it is lost."""
         try:
-            run.kept.add([{'type': 'result', 'call': i['id'], 'output': run.outputs.get(i['id'], sessions.NOT_DONE)} for i in run.kept.left()[1]])
+            run.kept.add([tools.kept(run, {'type': 'result', 'call': i['id'], 'output': run.outputs.get(i['id'], sessions.NOT_DONE)}) for i in run.kept.left()[1]])
             ended = self.answered(run, run.kept.left()[3])
             if ended:
                 return {'type': 'done', **ended}
@@ -405,8 +444,11 @@ class Runner:
 
     def over(self, run, said):
         self.save_held(run)
+        if run.handed and not run.stopped and not commands.ended(run):
+            said = CUT_OFF  # OpenClaw never starts beside a command of ours: the owner looks first
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
+        run.attached = ()  # a run that is over stays in the list; its pictures needn't
         run.end(said)
         self.said(run, said)
 
@@ -416,7 +458,7 @@ class Runner:
             return
         begun, broke = time.monotonic(), None
         said = checks.instead(run, said)
-        output = checks.before(run, said['name'], said['arguments'], self.now())
+        output = HANDED_ON if run.handed else checks.before(run, said['name'], said['arguments'], self.now())
         run.held, held = said if output else run.held, bool(output)
         try:
             output = output or tools.call(run, said['call'], said['name'], said['arguments'])
@@ -429,10 +471,13 @@ class Runner:
         with self.app.store.connect() as db:
             model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], int((time.monotonic() - begun) * 1000), broke)
         run.outputs[said['call']] = output
-        end = finish.ends(run.kind, said['arguments'], output)
+        run.handed = run.handed or hand_over.went(said['name'], output)
+        if run.handed:
+            run.held = None  # a save a check held back is in its notes, not on the to-do
+        end = run.handed or finish.ends(run.kind, said['arguments'], output)
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
-        self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
+        self.engine_of(run).send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
 
     @staticmethod
     def save_held(run):
@@ -451,6 +496,7 @@ class Runner:
         """What the run said and used, for The Machine's own record (run_record.said), as the plugin reports it."""
         used = [a['usage'] for a in run.asked if a.get('usage')]  # of both engines, for a run that went on in a second one
         provider, model = (run.way.provider, run.way.model) if run.way else (None, None)
+        model = next((a['model'] for a in reversed(run.asked) if a.get('usage') and a.get('model')), model)  # the claude program went to another one itself
         tokens = [sum(u.get(k) or 0 for u in used) if used else done.get(of) for k, of in (('input', 'tokens_in'), ('output', 'tokens_out'))]
         if run.kind.name != 'preparation':  # nobody reads its words; of a review OpenClaw's own files say which model it was (run_stamp.models)
             with self.app.store.connect() as db:
@@ -479,6 +525,6 @@ class Runner:
                 runtime_items.mark(db, request['job_id'], status='aborted')  # and it isn't taken up again
         if run is not None and run.done is None:
             run.stopped = True
-            self.engine.send({'type': 'stop', 'run': request['job_id']})
+            self.engine_of(run).send({'type': 'stop', 'run': request['job_id']})
             run.over.wait(5)
         return self.status(request)

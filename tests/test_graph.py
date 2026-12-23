@@ -375,9 +375,7 @@ class Graph(unittest.TestCase):
                  mail(1, 'Zed <zed@else.com>', 'sam@acme.com'))
         first, _, other = self.thread_ids()
         claim = self.store.begin_analysis(['work'], 10)
-        with self.assertRaises(ValueError):
-            self.store.finish_analysis(claim['analysis_id'], 'x', projects={'Acme deal': [999999]})
-        self.store.finish_analysis(claim['analysis_id'], 'Reviewed', projects={'Acme deal': [first]})
+        self.store.finish_analysis(claim['analysis_id'], 'Reviewed', projects={'Acme deal': [first, 999999]})  # an unknown message is left out
         self.build()
         with self.store.connect() as db:
             project = db.execute("SELECT * FROM graph_nodes WHERE kind='project'").fetchone()
@@ -1046,6 +1044,27 @@ class Graph(unittest.TestCase):
             db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:new@example.com','person','New',1,0,'{}')")
         (lists, totals), each, read = counted()
         self.assertEqual((len(read), lists['people'], totals['person']), (1, each['people'], each['people']))
+
+    def test_the_sidebars_counts_read_nobodys_details(self):
+        """Every status after a graph build asks for them: they open the projects (open or closed) and nobody else."""
+        node = "INSERT INTO graph_nodes(id,kind,name,strength,signals,quiet,info) VALUES(?,?,?,1,1,0,?)"
+        with self.store.connect() as db:
+            self.assertEqual(graph.counts(db), {'person': 0, 'org': 0, 'project': 0})
+            db.executemany(node, [('email:a@x.example', 'person', 'A', 'not json'), ('email:b@x.example', 'person', 'B', '{}'), ('org:x.example', 'org', 'X', 'not json'),
+                                  ('project:1', 'project', 'Open', '{}'), ('project:2', 'project', 'Closed', '{"closed_at":"2026-01-01"}')])
+        with self.store.connect() as db:
+            self.assertEqual(graph.counts(db), {'person': 2, 'org': 1, 'project': 1})  # an unreadable person's details would raise
+            db.execute("UPDATE graph_nodes SET info='{}'")
+        with self.store.connect() as db:
+            lists = graph.list_counts(db)
+            self.assertEqual(graph.counts(db), {'person': lists['people'], 'org': lists['orgs'], 'project': lists['projects']})
+            self.assertEqual(lists['projects'], 2)
+
+    def test_the_sidebars_counts_ask_for_the_lists_own_conditions(self):
+        """The query is one fixed text: a change to what the Graph's lists count has to reach it too."""
+        self.assertEqual({n: graph.PAGED[n][0] for n in ('people', 'orgs')}, {'people': "kind='person'", 'orgs': "kind='org'"})
+        self.assertEqual([graph.PAGED[n][1] for n in ('people', 'orgs', 'projects')], [(), (), ()])
+        self.assertEqual(graph.SIDEBAR_COUNTS, "SELECT kind,count(*) FROM graph_nodes WHERE kind IN ('person','org') OR " + graph.PAGED['projects'][0] + ' GROUP BY kind')
 
 
 def linkedin(days_ago, conv, name, text, mine=False, headline=None):

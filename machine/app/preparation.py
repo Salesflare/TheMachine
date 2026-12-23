@@ -15,7 +15,7 @@ from pathlib import Path
 import browser_login
 import chat_files
 import chat_model
-import corrections
+from machine.learning import corrections
 from machine.search import embeddings
 import error_feed
 import follow_ups
@@ -23,6 +23,7 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
+from machine.app.obsidian import PREP_NOTES_CHARS
 from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief, thread_chars
 from machine.app.recall import recall
 from machine.app import days_ahead, prep_context, start_message, start_status
@@ -45,14 +46,14 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, feature_flags, notify_again, run_status, staged_files
+from machine import action_basis, child_oom, feature_flags, notify_again, run_status, staged_files
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store import action_effects, ahead_rank, open_drafts
+from machine.store import action_effects, ahead_rank, open_drafts, runtime_items
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
@@ -60,11 +61,11 @@ from machine.text import encoded
 from machine.timing import rounds
 from machine.skills import learned as learned_skills
 import meeting_prep
-import memory_use
-import note_history
-import result_search
-import run_record
-import run_stamp
+from machine.learning import memory_use
+from machine.runs import note_history
+from machine.search import result_search
+from machine.runs import run_record
+from machine.runs import run_stamp
 import model_budget
 from models import INCLUDED, background_model, included, job_model, openclaw_model
 import next_actions
@@ -174,6 +175,18 @@ def area_prompt(config, account_ids, sources=(), owner_started=False, unplaced=F
     return out
 
 
+# What a run is told about anything to repeat, with every note of the owner's (note_rules) (machine/app/routine_chat.py)
+ROUTINES_PROMPT = (
+    '\n- When they ask to repeat something, keep an eye on it or do it at set times, or about what already runs (which ones, another time or other '
+    'words, pause, stop, run it now): assistant_signals routines {do: list | add | change | pause | resume | stop | run_now}. add takes who: machine when you '
+    'do the work each time (look up, watch, sum up, draft), owner when they do it themselves (pay, call; this to-do comes back, or new_todo:<title>); when: one '
+    'rhythm in plain English with its time (every Wednesday at 10:00, every first Monday, every 3 hours), or whenever <what happens>; what: all a run needs to '
+    'know, in their words and language, without this chat; name; start and until as YYYY-MM-DD. For "every week" without a day, take today\'s weekday and hour. The others change this '
+    'to-do\'s own, or the id from list. They asked for exactly this, so save it at once, then outcome:answered with a reply that says what it returned. Say '
+    'something is scheduled, changed or stopped only when it answered saved:true. Never an OpenClaw job (cron). When it doesn\'t take routines (an update is still finishing), say nothing is scheduled yet and that Routines on the '
+    'dashboard has New routine.')
+
+
 def pages_prompt(config):
     """With the Pages experiment on (living_pages): a page the owner asks for in the chat, in any words or language."""
     if (config or {}).get('living_pages') is not True:
@@ -215,7 +228,7 @@ def note_rules():
     """What a run does with the owner's own note on a to-do: its kind, what it teaches, and fixing what it says is wrong.
     In every chat turn, and in a start only when the to-do has a note (full_start): most Do its have none."""
     return f'''- A Change note in latest_feedback needs note_kind: style (how it was written), fact (something you didn't know), continue (keep going or finish the job) or new_ask (something else to do). A style note that holds beyond this card (how they write on a channel or with this kind of person: length, tone, greeting, sign-off, language, capitals, punctuation, links, formatting; "always…", "next time…", or what they asked on an earlier card) updates that channel's voice: assistant_signals remember_fact args kind=voice, channel=<the channel it is about: Email, Slack, WhatsApp, Telegram, LinkedIn, X DM, another channel's name, or All when it holds everywhere>, text=<that channel's whole voice block (up to {VOICE_LINES} short lines, at most {VOICE_CHARS} characters): the current block with the note worked in, everything else kept, only what it contradicts dropped>, decision_id=<that note's decision>. {VOICE_PRECISE} How a kind of task is done (what to include, where things go) is a draft rule instead: remember_fact kind=draft, text=<the rule, general>, decision_id, {FACT_QUOTE_HINT}. A fact note that holds beyond this card goes in remember_fact as a fact, with decision_id, {FACT_QUOTE_HINT}, {FACT_KIND_HINT}; when it is about one person, organization or project (not about the owner), add about=[their address or exact name]. {FACT_FROM_WORDS} A note about how to do a kind of task next time ("next time keep it open for me") is a draft rule, also when it is not about writing. The card's chat shows what remember_fact saved, with Undo: the body never says you noted, saved or will remember something, and never claims it when nothing was saved.
-- {corrections.PROMPT}'''
+- {corrections.PROMPT}{ROUTINES_PROMPT}'''
 
 
 def chat_prompt(job, config=None):
@@ -262,7 +275,7 @@ def note_failed(db, job, receipt, error, version=None, after=None):
     if receipt.get('status') == 'aborted' or 'runtime_aborted' in (receipt.get('error'), error):
         return
     code = receipt.get('error') if receipt.get('error') in preparation_state.REVIEW_FAILURES | start_message.REFUSED | {'session_archived'} else error
-    run_stamp.failed(db, job['job_id'], code)  # why it failed, on its run's last try (run_stamp.py)
+    run_stamp.failed(db, job['job_id'], code)  # why it failed, on its run's last try (machine/runs/run_stamp.py)
     phase = receipt.get('error_phase') if receipt.get('error_phase') in preparation_state.REVIEW_FAILURE_PHASES else 'runtime'
     reason = receipt.get('reason') if receipt.get('reason') in preparation_state.REVIEW_REASONS else None
     after = after or ('retry' if preparation_state.retry_left(job) and code not in start_message.REFUSED else 'stopped')
@@ -356,8 +369,8 @@ def retry_after_update(db, version, held=lambda job: False):
     seen = db.execute("SELECT at,detail FROM milestones WHERE name='preparation_version'").fetchone()
     if not seen or seen['detail'] != version:
         since = now()
-        db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version',?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at,detail=excluded.detail",
-                   (since, version))
+        db.execute("INSERT INTO milestones(name,at,detail) VALUES('preparation_version',?,?),(?,?,?) ON CONFLICT(name) DO UPDATE SET at=excluded.at,detail=excluded.detail",
+                   (since, version, runtime_items.VERSION, since, version))  # the second: runtime_items.came_back
     else:
         since = seen['at']
     if db.execute("SELECT 1 FROM preparations WHERE update_retry=? AND status IN ('queued','starting','running')", (version,)).fetchone():
@@ -604,6 +617,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             return tuple(over.split('/', 1))
         return (job_model(self.config, 'drafts') if kind == 'preparation' else None) or background_model(self.config)
 
+    def waits_for_its_model(self, job):
+        """Whether a to-do that stopped on a usage limit still waits for its reset while new work goes on: a model was picked for
+        its chat, and that one is still at the limit as far as we know. A fallback never answers for a model picked by name."""
+        pick = {} if job['early'] else self.chat_turn_args(job['suggestion_id'])
+        return bool(pick.get('model')) and (pick.get('provider') != model_budget.provider_of(openclaw_model(self.config)) or bool(self.limit_fallback()))
+
     def preparation_step(self, runner=None, pressed=False):
         """One round: settle what ended, check what runs, start what waits. pressed: only start what waits, right after a
         press (preparation_press_worker); the worker's own round does the rest."""
@@ -667,18 +686,26 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             limited=self.background_pause(owner=True)
             fallback = self.fallback_covers(provider_failure=True) if room and not limited and db.execute(
                 "SELECT 1 FROM preparations WHERE status='queued' AND provider_wait IS NOT NULL LIMIT 1").fetchone() else None
+            # One that stopped on a usage limit waits for the reset it was given, which can be weeks away, only while a limit holds
+            # new work (`limited`). Another AI works again or stands in, the main model is another one, the cap went up, or the
+            # app started again and doesn't know: it goes on, one per tick and never on the owner's extra places. Still at the
+            # limit, the first one finds out and the rest wait. A wait of LIMIT_WAIT or less (no reset known) just runs out.
             # Work the owner asked for first (Do it on one waiting to be prepared ahead jumps the drafts nobody asked for
             # yet), then pressing work (urgent, or due within PRESSING_DAYS by its own fields), then the oldest
             queued=[dict(r) for r in db.execute(f"""SELECT p.*,s.status suggestion_status,s.early,
                 (? IS NOT NULL AND p.provider_wait IS NOT NULL AND json_extract(p.provider_wait,'$.fallback') IS NULL
                  AND coalesce(json_extract(p.provider_wait,'$.failed_provider'),'')!=?) fallback_ready,
+                (p.error='usage_limited' AND p.retry_at>? AND (julianday(p.retry_at)-julianday(p.updated_at))*86400>?) limit_over,
                 (s.urgent=1 OR (coalesce(s.due,'')<>'' AND substr(s.due,1,10)<=?)) pressing FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
                 WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}
-                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready)
+                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready OR limit_over)
                 AND NOT EXISTS(SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=p.job_id
                                AND (r.suggestion_id=p.suggestion_id OR r.session_job_id=coalesce(p.session_job_id,p.job_id)))
                 ORDER BY s.early=1,pressing DESC,coalesce(p.decision_id,'') LIKE ? DESC,p.created_at LIMIT ?""",
-                (fallback,model_budget.provider_of(fallback),pressing_cutoff(),stamp,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and not limited else []
+                (fallback,model_budget.provider_of(fallback),stamp,model_budget.LIMIT_WAIT + 1,pressing_cutoff(),stamp,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and not limited else []
+            picked={j['suggestion_id'] for j in queued if j['limit_over'] and self.waits_for_its_model(j)}
+            going={j['suggestion_id'] for j in queued if j['limit_over']}-picked
+            queued=[j for j in queued if j['suggestion_id'] not in picked]
             ahead_first=not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone()
             # Automated follow-ups go last (follow_ups.py): after every other queued preparation, and only while usage has room for them
             following={r[0] for r in db.execute("SELECT suggestion_id FROM follow_up_cards WHERE state='open'")} if queued else set()
@@ -706,6 +733,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 if len(admitted)>=room:break
                 if len(active)+len(admitted)>=limit and unasked(job):
                     held[job['suggestion_id']]={'why':'busy'}
+                    continue
+                if job['limit_over'] and (any(j['limit_over'] for j in admitted) or len(active)+len(admitted)>=limit):
                     continue
                 if job['provider_wait'] and any(j['provider_wait'] for j in admitted):
                     continue  # like drafts ahead: one recovering to-do per tick, within the same concurrency limit
@@ -763,7 +792,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 if sid in busy or sid in held:continue
                 if limited:
                     held[sid]={'why':'limit','until':limited.get('until')}
-                elif row['retry_at'] and row['retry_at']>now():
+                elif row['retry_at'] and row['retry_at']>now() and sid not in going:
                     until=dt.datetime.fromisoformat(row['retry_at']).timestamp()
                     held[sid]={'why':'limit' if row['error']=='usage_limited' else 'retry','until':until}
                 elif db.execute("SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=? AND (r.suggestion_id=? OR r.session_job_id=?)",
@@ -778,7 +807,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # snooze, a new run in its session) is left as it is now, and never more runs than preparation_concurrency
             with briefly(db):
                 for job in active+queued:
-                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready'):continue
+                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready') and not job.get('limit_over'):continue
                     fresh=db.execute('SELECT p.status,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.job_id=?',
                                      (job['job_id'],)).fetchone()
                     if not fresh or (fresh['status']=='queued')!=(job['status']=='queued') or fresh['status'] not in ('queued','starting','running'):
@@ -931,7 +960,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s parts=%s',job['job_id'],
                      'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.slowest())
             if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built)
-        if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (result_files.py)
+        if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (machine/runs/result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
                 holding=preparation_state.held(db,job['job_id'])
             if not holding:self.store.keep_result_files(job['suggestion_id'],job['job_id'],'finished',self.config)
@@ -957,7 +986,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if held and status in preparation_state.TERMINAL:return
             if status=='admitted':
                 # A start that waited for the Gateway to come back (openclaw_unavailable) gets its full time from now.
-                db.execute("UPDATE preparations SET status='running',started_at=CASE WHEN status='starting' AND error='openclaw_unavailable' THEN ? ELSE started_at END,updated_at=?,error=NULL,retry_at=NULL WHERE job_id=?",(now(),now(),job['job_id']))
+                # Only while it still starts: closed since the look above, it stays closed.
+                db.execute("UPDATE preparations SET status='running',started_at=CASE WHEN status='starting' AND error='openclaw_unavailable' THEN ? ELSE started_at END,updated_at=?,error=NULL,retry_at=NULL WHERE job_id=? AND status IN ('starting','running')",(now(),now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif status=='error' and result.get('error')=='usage_limited':
                 # The sign-in's usage limit: the card waits for the reset (note_usage_limit) and starts again in the same
@@ -965,6 +995,10 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 until=self.__dict__.get('limit_until_by_job',{}).pop(job['job_id'],None) or (getattr(self,'usage_limit',None) or {}).get('until') or time.time()+model_budget.LIMIT_WAIT
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",
                            (uuid.uuid4().hex,dt.datetime.fromtimestamp(until,dt.timezone.utc).isoformat(),now(),job['job_id']))
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+            elif status=='error' and result.get('error')==own_sessions.HANDED_OVER:
+                # Our own engine's run found it needs something only OpenClaw has: on there at once, in the same session, no retry used
+                db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif preparation_state.slack_parked(db,job['job_id'],ended=True):
                 pass  # it ended its turn for Slack reads still to come: it carries on by itself once they are in (sync.py resume_slack_reads)
@@ -1107,7 +1141,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         what was learned."""
         with self.store.connect() as db:start.side=self.lookup_area(db,job['suggestion_id'])  # all below is for this side (one_turn.py)
         self.store.note_rule_files(RULE_FILES)
-        self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (note_history.py)
+        self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (machine/runs/note_history.py)
         memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool)  # what was learned that this card needs, not all of it
         try:style=self.store.style_text(job['suggestion_id'])  # here, while the pool reads the others
         except Exception as error:  # a draft without the owner's voice beats no preparation
@@ -1197,8 +1231,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:start.add('files',memory.text('files'),start_message.RELATED,lambda:memory.drop('files'))  # parts of email files (attachment_passages.prep_lines)
         except prep_context.FilesLate:start.add('files_late',prep_context.FILES_LATE,start_message.RELATED)  # the run looks itself when it needs one
         except Exception as error:LOG.error('files error=%s',type(error).__name__)
-        try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (result_search.py)
-            start.add('results',memory.text('results',result_search.prep_room(notes)),start_message.RELATED,lambda:memory.drop('results'))
+        try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (machine/search/result_search.py)
+            start.add('results',memory.text('results',result_search.prep_room(notes,PREP_NOTES_CHARS)),start_message.RELATED,lambda:memory.drop('results'))
         except Exception as error:LOG.error('results error=%s',type(error).__name__)
         if getattr(self,'skills',None) and not job.get('finish'):
             try:  # "There's a skill for this": an installed one that isn't ready, or one on ClawHub (the agent can search it)
@@ -1363,7 +1397,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             except Exception as error:LOG.error('browsing context error=%s',type(error).__name__)
         def program(timeout=30):
             try:
-                result=subprocess.run([node_bin(self.config),str(ROOT/'helpers'/'preparation-run.mjs')],env=node_env(self.config),
+                result=subprocess.run([node_bin(self.config),child_oom.SMALL_YOUNG,str(ROOT/'helpers'/'preparation-run.mjs')],env=node_env(self.config),
                                       input=encoded(payload),capture_output=True,text=True,timeout=timeout)
                 return json.loads(result.stdout) if result.returncode==0 else {'status':'unavailable','reason':'runner_failed'}
             except ValueError:return {'status':'unavailable','reason':'runner_failed'}
@@ -1373,6 +1407,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         loop=self.own_loop()  # `own_loop`, off: a to-do's run in our own engine instead of OpenClaw (machine/engine)
         ours=self.own_model(loop,payload)  # OpenClaw gets the start without it
         receipt=loop.handle(ours) if loop and loop.takes(ours) else None
+        if receipt is None and not loop:receipt=own_sessions.left_behind(self.store.connect,request)  # off since: OpenClaw doesn't know that run
         if receipt is None:ours=payload
         if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
             payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)
@@ -1390,7 +1425,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             with self.store.connect() as db:
                 preparation_state.start_settled(db,request['job_id'])
                 run_record.capture(db,self.config,{**request,**{k:ours[k] for k in ('provider','model') if ours.get(k)}},receipt,self.store.code_version,now())  # the run, its start and its end, in The Machine's own record
-                run_stamp.started(db,request,receipt,now())  # the fixed prompt text it was given, once each (run_stamp.py)
+                run_stamp.started(db,request,receipt,now())  # the fixed prompt text it was given, once each (machine/runs/run_stamp.py)
                 if request.get('action')=='start' and (receipt or {}).get('status')=='admitted':
                     note_history.given(db,request.get('job_id'),request.get('kind') or 'preparation',now(),self.config)  # which USER.md it was given
         draft_model = None

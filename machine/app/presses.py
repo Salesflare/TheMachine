@@ -86,7 +86,7 @@ class PressesApp:
                 entry.result = entry.context.run(self._press_in, entry)
             except Exception as error:  # noqa: BLE001 - told to the page: in its answer, or by its next status
                 entry.error = error
-            self.status_written()  # before it stops showing as pressed: no status from before it may follow
+            self.status_written(entry.args.get('suggestion_id'))  # before it stops showing as pressed: no status from before it may follow
             with kept['lock']:
                 entry.done.set()
                 kept['waiting'].remove(entry)

@@ -104,7 +104,7 @@ def likely_same(people, union, together, projects, never=lambda a, b: False, wei
     # One full name that first-name-only people at several companies all match ("Scott" at five domains and one "Scott
     # Lee"): none of them is a credible guess, unless a number or a profile says so
     crowd = {frozenset(pair) for asks in first_only.values() if len({at for _, at in asks}) >= 2 for pair, _ in asks}
-    return sorted((s for s in out if frozenset(s[:2]) not in crowd), key=lambda s: -s[3])[:300]
+    return sorted((s for s in out if frozenset(s[:2]) not in crowd), key=lambda s: (-s[3], s[0], s[1]))[:300]
 
 
 def find_same_people(event_people, node_events, project_people, alike, union, infos, x_names, nodes, owner_names=(), asked=()):

@@ -40,6 +40,7 @@
 /*@lazy*/
 .rt-seen{white-space:nowrap}
 .rt-what{margin:8px 0 0;color:var(--c-text-2);font-size:var(--fs-sm)}
+.rt-from{color:var(--c-text-3)}.rt-from a{color:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}
 .rt-short{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}.rt-s:has(.rt-body:not(.clamp)) .rt-short{display:block}
 /* A run: its state and day, then its result, as one block */
 .rt-run{margin-top:14px;padding:10px 12px;border-radius:var(--r-md);background:var(--c-hover)}.rt-run-head{display:flex;align-items:baseline;gap:8px;margin:0 0 4px}.rt-run-head small{color:var(--c-text-3)}

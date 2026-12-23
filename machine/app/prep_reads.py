@@ -24,6 +24,7 @@ import time
 
 import ai_access
 from machine.graph import core as graph
+import meeting_titles
 import preparation_state
 import todo_areas
 import todo_org
@@ -79,6 +80,8 @@ READ_BUDGET_LONG = ('Start from this and from the blocks below: look up only wha
                     'shows the part of each message that matches; read one further only when that part isn\'t enough. A later message can '
                     'correct an earlier one: use the latest. No status check before saving: a save that newer feedback replaced is '
                     'refused. A message read again in this run comes back as "already read above".')
+QUERY_NOT_APPLIED = ('These are the messages with the ids you gave, whether or not they hold the words of your query: it was not used. '
+                     'To search, give the query without event_ids.')
 ALREADY_READ = ('Already read above in this run, so left out here: work from the text you have. Only when it is no longer '
                 'in front of you, read those ids again with again:true.')
 
@@ -236,14 +239,15 @@ def newest_block(app, suggestion_id):
             + message_reads.UNTRUSTED + '\n' + ai_access.untrusted(encoded(result), 'messages')), result['events']
 
 
-def inline_events(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False):
+def inline_events(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False, side=None):
     """(event ids, the events result for them) for a to-do's run to get in its job message: the messages it came from,
     None when any of them can't come whole. One read: the rows that pass the run's read gates (MessageReadsApp.read_rows:
     today's exclusions, private and held threads, message kinds only) on the to-do's own accounts in its own area
     (inline_accounts), shown as the events tool shows them to a run (review.event_page, Slack members by name), every
     body whole and `chars` at most in all. newer: the messages that came after them, along with them when they fit
     too, else alone when they do; one its read gates leave out is read as before. sources: its own that are no messages
-    too, and without the ones deleted since (one_turn_start.py)."""
+    too, and without the ones deleted since (one_turn_start.py). side: App.lookup_side: the newer ones come from all its
+    accounts, meetings and their notes too, as that run's own reads would; a private meeting is only its time there."""
     from machine.app.review import event_page  # review.py reads RunReads from here
     with app.store.connect() as db:
         row = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
@@ -259,7 +263,10 @@ def inline_events(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES
         with app.store.connect() as db:
             own = [r[0] for r in db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(own),))]
     rows = rows if {r['id'] for r in rows} == set(own) else []
-    after = app.read_rows(where[0], where[1], [i for i in newer if i not in own][:most]) if newer else []
+    after = app.read_rows(side[1] if side else where[0], where[1], [i for i in newer if i not in own][:most], sources=bool(side)) if newer else []
+    if side and after:
+        with app.store.connect() as db:
+            after = meeting_titles.private_rows(db, after, side)
 
     def whole(rows):
         try:
@@ -273,11 +280,11 @@ def inline_events(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES
     return (rows and after and whole([*rows, *after])) or (rows and whole(rows)) or (after and whole(after)) or None
 
 
-def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False, part=False):
+def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES, sources=False, part=False, side=None):
     """The job message's block that saves a to-do's run its first evidence read (PREPARATION.md): what events returns
     for the messages it came from now, when they are short enough to come whole (inline_events), naming them. ''
     otherwise, and the run reads them itself as before; part: the newest ones then (newest_block). Returns (text, the event views it holds)."""
-    found = inline_events(app, suggestion_id, newer, chars, most, sources)
+    found = inline_events(app, suggestion_id, newer, chars, most, sources, side)
     if not found:
         return newest_block(app, suggestion_id) if part else ('', [])
     ids, result = found
@@ -291,15 +298,14 @@ def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES,
 def browsing_shared(db, sid):
     """A shared to-do, coming in or going out. Fleet tables may not exist on a Machine that has never been paired."""
     checks = (
-        ('fleet_out', 'context IN (?, ?)', ('handoff:' + sid, 'review:' + sid)),
-        ('fleet_requests', 'card_id=?', (sid,)),
-        ('fleet_reviews', 'card_id=?', (sid,)),
-        ('handoff_mails', 'card_id=? AND state!=?', (sid, 'drafted')),
+        ('fleet_out', 'SELECT 1 FROM fleet_out WHERE context IN (?, ?) LIMIT 1', ('handoff:' + sid, 'review:' + sid)),
+        ('fleet_requests', 'SELECT 1 FROM fleet_requests WHERE card_id=? LIMIT 1', (sid,)),
+        ('fleet_reviews', 'SELECT 1 FROM fleet_reviews WHERE card_id=? LIMIT 1', (sid,)),
+        ('handoff_mails', 'SELECT 1 FROM handoff_mails WHERE card_id=? AND state!=? LIMIT 1', (sid, 'drafted')),
     )
     tables = {r[0] for r in db.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('fleet_out','fleet_requests','fleet_reviews','handoff_mails')")}
-    return any(db.execute(f'SELECT 1 FROM {table} WHERE {where} LIMIT 1', args).fetchone()
-               for table, where, args in checks if table in tables)
+    return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
 
 
 def browsing_block(app, job):
@@ -320,7 +326,7 @@ def browsing_block(app, job):
         area = todo_areas.current(row['account_ids'], accounts, row['area'])
         if not area or todo_areas.area_of_account(account) != area or browsing_shared(db, str(sid)):
             return ''
-        people, _ = graph.card_people(db, source_ids(db, dict(row))[:SOURCES])
+        people, _ = graph.card_people(db, source_ids(db, dict(row))[:SOURCES], card=dict(row))
         org = todo_org.card_org_view(db, row['org']) or {}
     names = [p.get('name') for p in people] + [(p.get('org') or {}).get('name') for p in people]
     query = ' '.join(dict.fromkeys(clamp(x, 160) for x in [row['title'], org.get('name'), *names] if x))

@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from pinned import pinned
-import run_stamp
+from machine.runs import run_stamp
 import test_graph as tg
 from machine.app.batch_review import batch_fits
 import machine.prompts.review as machine_prompts_review

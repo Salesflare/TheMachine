@@ -29,3 +29,22 @@ In brackets: 95% of 2,000 redraws of the stories. In the first 3 by language, of
 83%, Spanish 69 and 86%, French 67 and 80%, Italian 79 and 91%, Japanese 64 and 80%, Dutch 66 and 80%, Portuguese 75 and 86%.
 
 What it doesn't show: how people search their own mail. `related` doesn't use the setting and stays weak (7% in the first 3).
+
+## The first five rows of a list
+
+`first5.py`: of the first five messages the owner's own search lists for a few typed words (`words`), how many belong to the
+question's own story, and is the right one still there? `gone` is the same search with that story taken out, so every row is wrong.
+`ABOUT_SHARE` and `ABOUT_CLOSE` (`embeddings.weak`) were chosen on `dev`; `heldout` was scored once after that.
+
+```
+python first5.py . gemma --split heldout
+```
+
+| Held out, before / now | Right one in the first 5 | Rows shown | About it | Rows shown when gone |
+| --- | --- | --- | --- | --- |
+| Words only | 92 / 93% | 4.7 / 3.3 | 56 / 70% | 4.4 / 1.8 |
+| Meaning and words | 89 / 96% | 5.0 / 3.6 | 49 / 67% | 4.9 / 2.1 |
+| `closeness_ranking` on | 98 / 98% | 5.0 / 3.6 | 56 / 71% | 4.9 / 2.1 |
+
+A sentence keeps every row (`ask`, `cross`: the same numbers before and now), as the same minimum would drop the right one for one
+question in five; there the answer's turn says which messages are about it (`search_ask.ABOUT`).

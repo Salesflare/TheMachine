@@ -5,7 +5,8 @@ whole in its start (prep_reads.inline_block), with nothing newer in their conver
 (machine/reply_target.py), and with nothing special about the job: no confirmed step, scheduled check, earlier session,
 routine, skill, follow-up, automation or agent work. With lookups on it also takes a to-do with more messages, earlier
 work, the owner's words on it or a skill that is only instructions, when all of that fits whole (one_turn_start.py); an
-earlier session stays the to-do's, and its next turn is told what this one saved (one_turn_left). The turn itself then says so when a right result needs more (a
+earlier session stays the to-do's, and its next turn is told what this one saved (one_turn_left). Then files on a message
+and a meeting or a message elsewhere since are no reason either: they are named or read whole, and the turn weighs them. The turn itself then says so when a right result needs more (a
 calendar, a lookup, another recipient): the full run takes over with the start that was already put together, so a
 handover costs only that turn.
 
@@ -15,6 +16,7 @@ turn answers with what they found. What they found goes along when the full run 
 The result goes through the same save as a run's (card_actions.prepare_action): every check on a draft, the newer
 messages and Slack's reads (handled_check), the hold, the proposal log. A save that is refused goes to the full run too.
 Nothing is ever sent from here. It works on every model route (model_service)."""
+import datetime as dt
 import json
 import sqlite3
 import time
@@ -26,10 +28,10 @@ from machine import mail_senders
 import model_service
 import next_actions
 import preparation_state
-import run_record
-import run_stamp
+from machine.runs import run_record
+from machine.runs import run_stamp
 from machine import chatgpt_plan, model_reply, owner_name, reply_target
-from machine.app import one_turn_lookup, start_message
+from machine.app import days_ahead, one_turn_lookup, start_message
 from machine.app.start_status import OWNER_SOURCES
 from machine.chat import owner_time_line
 from machine.config import LOG
@@ -37,18 +39,21 @@ from machine.kinds import KINDS, SENDS
 from machine.owner_error import OwnerError
 from machine.prompts import bias, one_turn as prompts
 from machine.store import open_drafts
+from machine.store.decisions import HANDED_BACK
 from models import openclaw_model
-from timeutil import now
+from timeutil import local_tz, now
 
 TURN_SECONDS = 60
 PROFILE_CHARS = 12000
 # The start's blocks the turn reads as they are; one it has no place for sends the to-do to the full run
-READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'files', 'results', 'inline', 'private_context')
+READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'files', 'results', 'days', 'inline', 'private_context')
 IGNORES = ('area', 'evidence', 'learn', 'hint', 'skill_reads', 'tool_servers', 'files_late',  # how to use tools it doesn't have
-           'days',  # the calendar on the days its messages name: a question about a time goes to the full run, as it did
            'status', 'no_history')  # its own card and no feedback, which it checks itself (one_turn_ask)
 TOLD = ('history', 'draft', 'skills', 'inline')  # told in its own way, with more room (one_turn_start.py; only with lookups)
 CONFIG = 'one_turn_replies'
+# What a run that goes on from an earlier one is called in its timing line, by its decision's id
+STEPS = {'newer': 'handed_back', 'slack-continue': 'slack_read', 'slack-unread': 'slack_read', 'after': 'after_step'}
+SPECIAL = ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'owner_step')  # a step the owner confirmed, a check they planned, their answer to an AI, a redo
 ANSWERED = ('needs_more', 'needs_lookup', 'looks_done')  # the turn's own answer; anything else that stops it is a fault, ours or the provider's
 
 
@@ -69,8 +74,9 @@ class OneTurnApp:
             return 'session'
         if request.get('attachments'):
             return 'owner_files'
-        if any(job.get(k) for k in ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'owner_step', *(() if more else ('done_when', 'chase')))):
-            return 'special'
+        again = self.one_turn_again(job) if more else ()
+        if special := next((k for k in (*SPECIAL, *(() if more else ('done_when', 'chase'))) if job.get(k) and not (k == 'next_step' and again)), ''):
+            return STEPS.get(str(job.get('decision_id') or '').partition(':')[0], special) if special == 'next_step' else special
         if start.tail if not more else job.get('told_more'):
             return 'told_more'
         names = {name for name, *_ in start.blocks}
@@ -81,19 +87,22 @@ class OneTurnApp:
             return 'not_inline'
         if strange := sorted(names - {*READS, *IGNORES, *(TOLD if more else ())}):
             return 'part_' + strange[0]  # a block's own name, never text
-        blocks = [f'(Part: {name})\n{block}' if name == 'records' else block for name, block, *_ in start.blocks if name in READS and not (more and name in TOLD)]
+        blocks = [f'(Part: {name})\n{block}' if name == 'records' else block for name, block, *_ in start.blocks if name in READS and name != 'days' and not (more and name in TOLD)]
         views = request.get('_inline_reads') or ()
+        # without a side: only when the owner is taken, never with what. One answer, that nothing reads again before it is saved, has no use for it
+        days = days_ahead.lines(self, [v['id'] for v in views], None, dt.datetime.fromisoformat(now()), local_tz()) if 'days' in names else ''
+        blocks += [days] if days else []
         if more:
             messages, earlier, skills = self.one_turn_messages(job, start), self.one_turn_earlier(job), self.one_turn_skills(job, parts['rules'], True)
-            if messages is None or earlier is None or skills is None:
-                return 'messages' if messages is None else 'earlier' if earlier is None else 'skills'
+            if isinstance(messages, str) or earlier is None or skills is None:
+                return messages if isinstance(messages, str) else 'earlier' if earlier is None else 'skills'
             views = [{'id': v['id'], 'version': v.get('version')} for v in messages[1]]
             blocks += [earlier, skills, messages[0]]
         whole = {v['id'] for v in views}
         own = set(json.loads(card['event_ids'] or '[]'))
         if not own:
             return 'no_messages'
-        if not (more or own <= whole) or not (set(start.newer) <= whole if more else not start.newer):
+        if not (more or own <= whole) or not ({*start.newer, *again} <= whole if more else not start.newer):
             return 'newer'  # something came after it that isn't here whole: what changed is weighed by the full run (evals/one-turn, t04)
         with self.store.connect() as db:
             if not more and db.execute(f"SELECT 1 FROM decisions WHERE suggestion_id=? AND feedback!='' AND source IN ({','.join('?' * len(OWNER_SOURCES))}) LIMIT 1",
@@ -104,11 +113,13 @@ class OneTurnApp:
             todo = db.execute('SELECT title,body FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
             rows = db.execute('SELECT id,kind,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC',
                               (json.dumps(sorted(whole)),)).fetchall()
-        targets = {}
+        targets, files, own_last = {}, [], False
         for row in rows:
             meta = json.loads(row['metadata'] or '{}')
-            if meta.get('attachments'):
-                return 'attachment'
+            if meta.get('attachments') or meta.get('media_type'):
+                if not more:
+                    return 'attachment'
+                files.append(row['id'])  # named in its message; the turn hands over when what is in one matters (prompts.FILES)
             if not (KINDS.get(row['kind']) or {}).get('send'):
                 if more:
                     continue  # a meeting or a notification: read, never answered
@@ -119,8 +130,9 @@ class OneTurnApp:
                 continue
             if view['reply'] == 'reply' or job.get('chase') and view['reply'] == 'follow_up':  # a nudge also goes after the owner's own last message
                 targets[row['id']] = found
+            own_last = own_last or view['reply'] == 'follow_up'
         if not targets:
-            return 'not_a_reply'
+            return 'own_message' if own_last else 'not_a_reply'  # own_message: only the owner wrote, so there is nothing to answer yet
         model = '/'.join(x for x in (request.get('provider'), request.get('model')) if x) or None
         profile = self.batch_owner_md() if hasattr(self, 'batch_owner_md') else ''
         text = prompts.prompt(
@@ -129,11 +141,23 @@ class OneTurnApp:
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
             options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
-            lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '')
+            calendar=days_ahead.CALENDAR in days, lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files))
         if len(text) > start.limit:
             return 'too_long'  # never longer than a full run's first message
         request['_one_turn_reads'] = list(views)
         return text, targets, model
+
+    def one_turn_again(self, job):
+        """A held one-turn reply that came back because its people wrote meanwhile (Store.hand_back_held): the ids of what
+        they wrote. No session has that reply, so it is written again here, with those in it. () for any other step: a run
+        with a session goes on in it, and after a restart nobody can tell which ones they were."""
+        decision = str(job.get('decision_id') or '')
+        if not decision.startswith(HANDED_BACK):
+            return ()
+        with self.store.connect() as db:
+            if not db.execute("SELECT 1 FROM preparation_calls WHERE job_id=? AND call_id='one-turn'", (decision[len(HANDED_BACK):],)).fetchone():
+                return ()
+        return tuple((self.__dict__.get('_handled_shown') or {}).get('job:' + job['job_id']) or ())
 
     def one_turn_left(self, job):
         """For the first run after a one-turn reply, in a session of its own or the one the to-do has: what that turn left
@@ -159,7 +183,7 @@ class OneTurnApp:
             job['turn_failed'] = True
             return False
         if isinstance(ask, str):
-            self._timed(job['job_id']).setdefault('why', ask)
+            self._timed(job['job_id']).setdefault('why', ask)  # a Change's own reason stays (one_turn_change.change_turn)
             return False
         text, targets, model = ask
         usage, why, found, side = [], '', None, self.lookup_side(job['suggestion_id'])

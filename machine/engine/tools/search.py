@@ -1,6 +1,6 @@
 """web_search, for the runs that have it in OpenClaw today and no others (docs/tools/web.md there): a provider the owner
 chose; else the model's own provider, for OpenAI with a key of its own and for a ChatGPT sign-in where the owner switched
-that on; else a provider whose key is set up. `own_loop_search_everywhere` in config.json widens it to every model whose
+that on; else a provider whose key is set up; else, on a Claude plan, Claude Code's own. `own_loop_search_everywhere` in config.json widens it to every model whose
 provider can search.
 
 A search is a request of its own with the words of the search in it and nothing of the run, so a page it reads can't ask
@@ -23,7 +23,7 @@ import uuid
 import timeutil
 from machine import child_oom, openclaw_cli, signin_search
 from machine.config import LOG
-from machine.engine import host
+from machine.engine import claude_program, host
 from machine.store import model_use
 
 LAYER = 3
@@ -61,6 +61,8 @@ def by(config, found, known, way):
     own = [(e.get('config') or {}).get('webSearch') or {} for e in entries.values() if isinstance(e, dict) and e.get('enabled') is not False]
     if any(o.get('apiKey') or o.get('baseUrl') for o in own) or KEYS & {k for k, v in known.items() if v} or any((models.get(m) or {}).get('apiKey') for m in ('google', 'deepseek')):
         return 'provider'
+    if api == claude_program.API:  # as OpenClaw leaves Claude Code its own search when nobody else searches
+        return 'model' if way.searches() else ''
     return 'model' if (config or {}).get(EVERYWHERE) is True and way is not None and way.searches() else ''
 
 
@@ -115,10 +117,11 @@ def _model(run, query):
     if way is None or not way.searches():
         raise _failed('this model has none')
     rid, lines, until = 'search-' + uuid.uuid4().hex, queue.SimpleQueue(), time.monotonic() + SECONDS
-    engine = host.of(run.config)
+    engine = claude_program.of(run.config) if way.api == claude_program.API else host.of(run.config)
     try:
+        stop = {'wanted': lambda: not run.stopped} if way.api == claude_program.API else {}  # its start takes a second, in which a Stop can come
         engine.start(rid, {'route': way.told(), 'instructions': 'You search the web and report what pages say.', 'message': PROMPT.format(query=query), 'tools': [], 'items': [],
-                           'search': True, 'cache_key': '', 'max_output': 6000, 'seconds': float(SECONDS), 'rounds': 1, 'tries': 1, 'last': '', 'fold': '', 'stream': False}, lines.put)
+                           'search': True, 'cache_key': '', 'max_output': 6000, 'seconds': float(SECONDS), 'rounds': 1, 'tries': 1, 'last': '', 'fold': '', 'stream': False}, lines.put, **stop)
     except (OSError, RuntimeError):
         raise _failed('it could not be started') from None
     while True:
@@ -135,8 +138,10 @@ def _model(run, query):
             break
     if said.get('status') != 'ok':
         raise _failed(str(said.get('error') or said.get('status')))
+    if 'links' in said and said['links'] is None:
+        raise _failed('it did not search')
     try:
-        rows = signin_search.rows(said.get('text') or '')
+        rows = signin_search.rows(said.get('text') or '', said.get('links'))
     except ValueError:  # Unreadable too
         raise _failed('its answer could not be read') from None
     return _told([{'title': r['title'], 'url': r['url'], 'text': r['description'], 'published': r['published']} for r in rows])
