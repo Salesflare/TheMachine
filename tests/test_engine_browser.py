@@ -557,7 +557,11 @@ class Pages(unittest.TestCase):
             for args in ({'kind': 'click', 'ref': self.ref_in(run, 'Back to plain')}, {'kind': 'press', 'key': 'Enter'}, {'kind': 'type', 'ref': 'e1', 'text': 'x'}, {'kind': 'evaluate', 'fn': '() => 1'}):
                 self.assertIn('never posts, sends or changes', self.gated(run, action='act', **args))
             browser.over(run).join(20)
-            left = [url for _, url in browser_start.browser_cdp.pages(self.place.base)]
+            for _ in range(50):  # the browser takes a moment to close it
+                left = [url for _, url in browser_start.browser_cdp.pages(self.place.base)]
+                if not any(self.origin in url for url in left):
+                    break
+                time.sleep(0.1)
             self.assertFalse([url for url in left if self.origin in url], left)
 
     def ref_in(self, run, name):
