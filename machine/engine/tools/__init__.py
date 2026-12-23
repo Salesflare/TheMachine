@@ -38,7 +38,7 @@ def _module(run, name):
 def switched(run):
     """What the owner switched off in OpenClaw, as it was when this run first asked."""
     if getattr(run, 'switched', None) is None:
-        run.switched = owner_settings.of(run.config, getattr(run, 'way', None))
+        run.switched = owner_settings.of(run.config, getattr(run, 'way', None), getattr(getattr(run, 'kind', None), 'skills', True))
     return run.switched
 
 
