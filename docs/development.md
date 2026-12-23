@@ -25,8 +25,10 @@ Run the tests with `python3 scripts/test.py` (see [CONTRIBUTING.md](../CONTRIBUT
   exact commit. `scripts/release.py cut --full-run` starts one with `own_runner` when needed.
 - Set the Actions repository variable `CI_PRIORITY_RUNNER` to `["self-hosted","linux","themachine-ci-main"]`
   after those slots are online. It routes the plan, Linux shards, gate and map job for main and release tag pushes,
-  merge groups and manual `own_runner` runs (including `full-run/*`). Reserved slots carry `themachine-ci-main`
+  merge groups and a release's own full run (`full-run/*`). Reserved slots carry `themachine-ci-main`
   instead of `themachine-ci`, so ordinary PR jobs cannot use them. Priority runs can still wait for each other.
+- Any other manual run with `own_runner` is a trial and takes the shared slots only. It never holds a reserved slot,
+  but a job it has started runs to its end: cancel the run when a merge or release needs the shared slots too.
 - A round's pull request (a `batch/` branch) takes any free slot, reserved ones too, and so does the short closing
   check of every pull request, except from `contrib/`. Both only when the branch is in this repository, never for a
   fork. GitHub has no priority between waiting jobs and stops no running one, so a merge group or release that comes

@@ -51,8 +51,9 @@ concurrency:
   group: ci-${{ github.event_name == 'merge_group' && 'merge-group-' || '' }}${{ github.event.pull_request.number || github.ref }}${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('-{0}', github.event.schedule || 'manual') || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Our own runner has one fresh runner per job (see themachine-cloud's CI runner docs). Pushes, merge groups and
-# manual runs with own_runner use CI_PRIORITY_RUNNER when set, otherwise CI_PR_RUNNER or the shared labels below.
+# Our own runner has one fresh runner per job (see themachine-cloud's CI runner docs). Pushes, merge groups and a
+# release's own full run (scripts/release.py, a full-run/ branch) use CI_PRIORITY_RUNNER when set, otherwise CI_PR_RUNNER
+# or the shared labels below. Any other manual run with own_runner is a trial: the shared slots only, never a reserved one.
 # Reserve slots by giving them the priority label instead of the shared label, so PR jobs cannot take them. Two
 # exceptions take any free slot, by the label every slot has (x64): a round's pull request (a batch/ branch), whose passed
 # run the merge queue reuses, and the seconds the gate takes. Only from a branch of this repository: a fork can call its
@@ -80,11 +81,11 @@ jobs:
     # scripts/ci_runs.py and scripts/release.py read.
     if: github.event_name != 'pull_request' || !contains(github.event.pull_request.labels.*.name, 'hold')
     runs-on: &linux-runner >-
-      ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || inputs.own_runner)
+      ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || inputs.own_runner && startsWith(github.ref, 'refs/heads/full-run/'))
           && fromJSON(vars.CI_PRIORITY_RUNNER || vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
           || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'Salesflare/TheMachine' && startsWith(github.head_ref, 'batch/')
           && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","x64"]')
-          || (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || github.event.schedule == '23 1 * * *')
+          || (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || inputs.own_runner || github.event.schedule == '23 1 * * *')
           && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
           || 'ubuntu-24.04' }}
     timeout-minutes: 5
@@ -457,11 +458,11 @@ jobs:
     # as the shards, but every pull request from this repository takes any free slot: a finished run waited 8 minutes for
     # a shared one, for 8 seconds of work
     runs-on: >-
-      ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || inputs.own_runner)
+      ${{ (github.event_name == 'push' || github.event_name == 'merge_group' || inputs.own_runner && startsWith(github.ref, 'refs/heads/full-run/'))
           && fromJSON(vars.CI_PRIORITY_RUNNER || vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
           || github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'Salesflare/TheMachine' && !startsWith(github.head_ref, 'contrib/')
           && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","x64"]')
-          || (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || github.event.schedule == '23 1 * * *')
+          || (github.event_name == 'pull_request' && !startsWith(github.head_ref, 'contrib/') || inputs.own_runner || github.event.schedule == '23 1 * * *')
           && fromJSON(vars.CI_PR_RUNNER || '["self-hosted","linux","themachine-ci"]')
           || 'ubuntu-24.04' }}
     timeout-minutes: 5
