@@ -23,6 +23,7 @@ import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
+from machine.app.obsidian import PREP_NOTES_CHARS
 from machine.app.prep_reads import browsing_block, inline_block, newest, review_brief, thread_chars
 from machine.app.recall import recall
 from machine.app import days_ahead, prep_context, start_message, start_status
@@ -1219,7 +1220,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         except prep_context.FilesLate:start.add('files_late',prep_context.FILES_LATE,start_message.RELATED)  # the run looks itself when it needs one
         except Exception as error:LOG.error('files error=%s',type(error).__name__)
         try:  # earlier Do it results that bear on it, marked as AI conclusions, in what the notes left of their room (result_search.py)
-            start.add('results',memory.text('results',result_search.prep_room(notes)),start_message.RELATED,lambda:memory.drop('results'))
+            start.add('results',memory.text('results',result_search.prep_room(notes,PREP_NOTES_CHARS)),start_message.RELATED,lambda:memory.drop('results'))
         except Exception as error:LOG.error('results error=%s',type(error).__name__)
         if getattr(self,'skills',None) and not job.get('finish'):
             try:  # "There's a skill for this": an installed one that isn't ready, or one on ClawHub (the agent can search it)
