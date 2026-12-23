@@ -417,6 +417,20 @@ class Switch(Here):
         self.assertEqual((self.openclaw().read_text(), self.flag()), (text, None))
         self.assertEqual(sorted(p.name for p in self.folder.glob('openclaw.json*')), ['openclaw.json'])
 
+    def test_each_plugin_is_on_or_off_again_as_it_was(self):
+        entries = {'said-nothing': {'config': {'a': 1}}, 'was-on': {'enabled': True}, 'was-off': {'enabled': False}, 'browser': {'enabled': True}}
+        self.settings['plugins'] = {'entries': entries}
+        self.write_settings()
+        for changed in (False, True):  # the file as lean wrote it, and one that was changed since
+            with self.subTest(changed=changed):
+                openclaw_switch.lean(self.path, self.run_it, agreed=True, sleep=lambda s: None, within=0, answers=lambda: True)
+                now = json.loads(self.openclaw().read_text())
+                self.assertEqual([now['plugins']['entries'][name]['enabled'] for name in entries], [False, False, False, True])
+                if changed:
+                    self.openclaw().write_text(json.dumps({**now, 'mine': 1}))
+                self.back()
+                self.assertEqual(json.loads(self.openclaw().read_text())['plugins'], {'entries': entries})
+
     def test_what_was_changed_while_lean_stays(self):
         self.settings['cron'] = {'enabled': True, 'retention': 3}
         self.write_settings()

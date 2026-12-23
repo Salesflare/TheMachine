@@ -96,12 +96,15 @@ class Runner:
 
     def __init__(self, app, engine=None, now=timeutil.clock, claude=None):
         self.app, self.now, self.lock, self.runs = app, now, threading.Lock(), {}
+        self.elsewhere = {}  # the starts OpenClaw was given (machine/app/preparation.py)
         self.engine, self.claude = engine or host.of(app.config), claude or claude_program.of(app.config)
 
     def takes(self, request):
         """Whether this request is ours: a to-do's start while the flag is on, and whatever is about a run we started."""
         if request.get('action') != 'start':
             return request.get('job_id') in self.runs or self.ran(request.get('job_id'))
+        if request.get('job_id') in self.elsewhere and not openclaw_off.on(self.app.config):
+            return False
         kind = kinds.of(request.get('kind'))
         if not feature_flags.on(self.app.config, FLAG) or kind is None or (way := self.route(request)) is None:
             return False
@@ -517,7 +520,8 @@ class Runner:
         if status == 'aborted' and run.kind.name != 'preparation':
             status = 'timed_out'  # as helpers/preparation-run.mjs: a review is stopped for its time only, and its tries count that
         failed = {'timed_out': 'runtime_timeout', 'aborted': 'runtime_aborted', 'lost': 'runtime_lost', 'error': run.done.get('error') or 'runtime_error'}.get(status)
-        return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {})}
+        return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {}),
+                **({'reason': failed} if failed == 'auth_failed' else {})}  # as OpenClaw's receipt: the owner's sign-in, not a bug
 
     def halt(self, job):
         """The owner's Stop, at once: its steps do nothing more from here on. stop() then ends it."""

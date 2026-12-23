@@ -1393,6 +1393,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             receipt=self.without_openclaw(loop,ours)
         if receipt is None:ours=payload
         if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
+            if loop and sent.get('action')=='start':loop.elsewhere[sent['job_id']]=True  # tried again it stays there: it can have it already
             payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)
             receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.observe_fallback(receipt)

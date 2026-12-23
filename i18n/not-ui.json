@@ -493,6 +493,7 @@
  "direction is mine or theirs",
  "do is list, add or remove",
  "done needs the project's Done when: add \"condition\" and \"proof\"",
+ "download needs the ref of what to click, like e12. Without one it keeps the file a tab shows, and this tab shows a page.",
  "draft account is the id of the account it goes out from: {}",
  "draft act is post or send",
  "draft needs title (what it is about and where it goes, like Post on X about the faster search) and text (the exact words)",
