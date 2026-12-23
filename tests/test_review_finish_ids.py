@@ -1,4 +1,4 @@
-"""finish_analysis names the ids that are not of this batch, so the review can leave them out."""
+"""finish_analysis leaves out ids that are not of this batch, without another round for the review."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,15 +21,30 @@ class FinishIds(unittest.TestCase):
     def finish(self, reviewed, **more):
         return self.store.finish_analysis(self.claim, 'Reviewed', SESSION, RUN, reviewed, **more)
 
-    def test_the_wrong_ids_are_named_and_the_rest_finishes(self):
-        for given in ({'reviewed': [*self.ids, 901, 77]}, {'reviewed': self.ids, 'projects': {'Fair': [self.ids[0], 77], 'Move': [901]}}):
-            with self.subTest(given=given), self.assertRaisesRegex(ValueError, 'must belong to this batch: leave out 77, 901, and finish again'):
-                self.finish(**given)
-        self.assertEqual(self.finish(self.ids, projects={'Fair': [self.ids[0]]})['status'], 'complete')
+    def state(self):
+        with self.store.connect() as db:
+            return {r['id']: (r['analyzed_version'] == r['version'], r['deferrals']) for r in db.execute('SELECT id,version,analyzed_version,deferrals FROM events')}
+
+    def test_ids_from_outside_the_batch_are_left_out(self):
+        done = self.finish([self.ids[0], 901, 77], projects={'Fair': [self.ids[0], 77], 'Move': [901]})
+        self.assertEqual(done, {'status': 'complete'})
+        self.assertEqual(self.state(), {self.ids[0]: (True, 0), self.ids[1]: (False, 1)})  # what it didn't name comes back
+        with self.store.connect() as db:
+            names = {r[0] for r in db.execute("SELECT name FROM graph_nodes WHERE kind='project'")}
+        self.assertEqual(names, {'Fair'})
+
+    def test_a_list_with_none_of_the_batch_is_refused(self):
+        with self.assertRaisesRegex(ValueError, 'must belong to this batch: leave out 77, 901, and finish again'):
+            self.finish([901, 77])
+        self.assertEqual(self.finish([])['status'], 'complete')
 
     def test_an_id_given_as_text_is_not_called_wrong(self):
         with self.assertRaisesRegex(ValueError, 'give them as numbers'):
             self.finish([str(i) for i in self.ids])
+        with self.assertRaisesRegex(ValueError, 'give them as numbers'):
+            self.finish([self.ids[0], str(self.ids[1])])
+        with self.assertRaisesRegex(ValueError, 'give them as numbers'):
+            self.finish(self.ids, projects={'Fair': [str(self.ids[0])]})
 
 
 if __name__ == '__main__':

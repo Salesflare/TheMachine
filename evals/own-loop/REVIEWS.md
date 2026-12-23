@@ -185,6 +185,8 @@ since most reviews have one thing to save after the question, and a save and a f
   else done with such a message (a change to an open to-do) counts as before.
 - **Sides, model, repeats:** as in the first blind round: ours against OpenClaw 2026.11.33, the same app, the check on for both, GPT-6 Luna without
   reasoning, three reviews of each mailbox a side, 192 reviews, started together on one server.
+- **Both engines have pull request 3750** (the app leaves messages from outside the batch out of a finish itself), as the app will ship: decided before the first run,
+  after the check above. Its other half, the sentence about saving in one answer, is in neither.
 - **Passed** when all marks of the first blind round hold, unchanged: none left unread by us; missed at most 2 in 100 more as measured and at most 10
   at the high end; wrong and needless at most 10 at the high end; promises missed at most 15; usefulness at most 0.4 lower; input tokens at most 70% of
   OpenClaw's; no slower on average; every review could be asked. Anything else is a fail, named by its mark.
