@@ -155,7 +155,7 @@ class Restart(test_own_loop.Base):
     def test_the_service_is_stopped(self):
         """systemd ends the engine and the app at the same moment: the app that is on its way out leaves the run alone, and the next one ends it."""
         self.model()
-        for point in POINTS:
+        for point in (p for p in POINTS if p != 'prepare'):  # in a save: what is written down of it decides (AppKilled, the real app)
             with self.subTest(point):
                 self.fresh(point)
                 app, engine = App(self.folder), host.Host([self.program])
@@ -171,7 +171,7 @@ class Restart(test_own_loop.Base):
                     self.assertEqual(db.execute('SELECT resumed,status FROM runtime_runs WHERE id=?', (self.job,)).fetchone(), (0, None))
                 engine.close()
                 after = host.Host([self.program])
-                self.assertIn(self.wait(runner.Runner(App(self.folder), after))['status'], ('ok', 'lost') if point == 'prepare' else ('ok',))
+                self.assertEqual(self.wait(runner.Runner(App(self.folder), after))['status'], 'ok')
                 self.assertEqual(self.actions().count('prepare'), 1)
                 after.close()
 
