@@ -53,13 +53,15 @@ async function gptHear(v){if(talk!==v){clearInterval(v.ear);return}if(v.hearing)
   if(v.micOn>1){if(now-(v.micAt||0)>500&&(gptSounds(v)||gptUnheard(v)))v.overAt=now;v.micAt=now}}
  else v.micOn=0}
 // On screen a turn is one block per speaker. It grows while the other one talks too, and turns stand in the order they
-// began. A pause doesn't end one; the other's whole answer in between does. (What is kept to judge a yes stays in the short
+// began. A pause doesn't end one; the other's whole answer in between does, and for the voice
+// the owner speaking once it stopped. (What is kept to judge a yes stays in the short
 // lines of gptLine.) The owner's first words wait for a third one or a pause: a noise is dropped then (state: 'keep' or 'drop').
 const GPT_TURN=5000,gptClean=s=>String(s||'').replace(/\s+/g,' ').replace(/^[\s.,;:!?…]+/,'').replace(/ +([.,])(?=\s|\p{Lu}|$)/gu,'$1').replace(/(\p{Ll}[.!?…])(?=\p{Lu})/gu,'$1 ').trim();
 const gptJoin=(a,b)=>a&&b?a+(/[\u3040-\u30ff\u4e00-\u9fff。、？！]$/.test(a)?'':' ')+b:a||b;
 function gptShow(v,role,l,state){const text=gptClean(l.text);if(!l.turn){if(state==='drop'||!text||role==='user'&&!state&&talkWords(text).length<3)return;
   const turns=v.turns||={},mine=turns[role],other=turns[role==='user'?'assistant':'user'];
-  l.turn=mine&&l.began-mine.to<GPT_TURN&&!(other&&other.to>mine.to&&l.began-other.to>700)?mine:turns[role]={role,text:'',from:l.began,to:0};l.before=l.turn.text;
+  const asked=role==='user'?0:Math.max(other?.from||0,v.open?.user?.began||0);  // the voice stopped, the owner spoke: what it says next is its answer, however fast
+  l.turn=mine&&l.began-mine.to<GPT_TURN&&!(other&&other.to>mine.to&&l.began-other.to>700)&&!(asked>mine.from&&l.began>asked&&l.began-mine.to>500)?mine:turns[role]={role,text:'',from:l.began,to:0};l.before=l.turn.text;
   if(l.turn!==mine&&v.main){let n=talkLog.length;while(n&&talkLog[n-1].from>l.began)n--;talkLog.splice(n,0,l.turn)}}
  l.turn.to=Math.max(l.turn.to,l.to);l.turn.text=state==='drop'?l.before:gptJoin(l.before,text);if(v.main){v.shown=(v.shown||0)+1;talkViewPaint()}}
 // A line is whole: kept like the Realtime voice's (talkLine), with when it was said. A noise or another language isn't

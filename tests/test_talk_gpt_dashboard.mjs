@@ -143,6 +143,10 @@ try{
   clock+=3000;await speak('assistant','Let me see what that ',clock);await page.waitForTimeout(1100);await speak('assistant','is about.',clock+1500);
   await speak('user','Good.',clock+800);await page.waitForTimeout(1100);await speak('assistant','Thursday at two.',clock+900);await page.waitForTimeout(1100);
   assert.deepEqual((await blocks()).slice(count+2),[['it','Let me see what that is about.'],['you','Good.'],['it','Thursday at two.']]);
+  // An answer right after a short yes stands under that yes, not in the block of the question
+  clock+=6000;await speak('assistant','Submit the form?',clock);await speak('user','Yes.',clock+400);await page.waitForFunction(()=>!talk.open.user);
+  await speak('assistant','Submitting it now.',clock+300);await page.waitForTimeout(1100);
+  assert.deepEqual((await blocks()).slice(count+5),[['it','Submit the form?'],['you','Yes.'],['it','Submitting it now.']]);
   const kept0=actions.filter(a=>a.action==='talk_line').map(a=>a.args);assert.equal(new Set(kept0.filter(a=>a.role==='user'&&a.from>=t0-1&&a.from<t0+4300).map(a=>a.turn)).size,1);
   // A yes that starts while the question still sounds was said over it: it's kept as from before the question's end
   await page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant&&Date.now()-talk.overAt>2500);
