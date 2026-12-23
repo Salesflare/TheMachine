@@ -157,6 +157,32 @@ class TodoLikely(unittest.TestCase):
             names = {i: s for i, s in db.execute('SELECT id,source_id FROM events')}
         self.assertEqual([names[e['id']] for e in claim['events']], ['ask', 'thanks', 'news'])
 
+    def test_a_question_and_its_answer_are_read_together_oldest_first(self):
+        temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
+        store = a.Store(Path(temp.name) / 'events.sqlite')
+        start = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=9)
+        mail = lambda n, sid, thread, sender, title, body: {
+            'account_id': 'work', 'source_id': sid, 'kind': 'gmail.message', 'occurred_at': (start + dt.timedelta(hours=n)).isoformat(), 'title': title,
+            'body': body, 'deleted': False, 'metadata': {'from': sender, 'to': ME, 'labels': [], 'thread_id': thread}}
+        store.commit_page('work', {}, [mail(0, 'question', 't1', 'Sam <sam@example.org>', 'Room', 'Could you tell me which room by Friday?'),
+                                       mail(1, 'other', 't2', 'Kim <kim@example.org>', 'Lunch', 'Are you free?'),
+                                       mail(2, 'answer', 't1', 'Ann <ann@example.org>', 'Re: Room', 'It is room 4, I told the desk.')])
+        with patch.object(a.Store, 'accounts', [{'id': 'work', 'service': 'gmail', 'email': ME}]):
+            claim = store.begin_analysis(['work'], 40)
+        with store.connect() as db:
+            names = {i: s for i, s in db.execute('SELECT id,source_id FROM events')}
+        self.assertEqual([names[e['id']] for e in claim['events']], ['question', 'answer', 'other'])
+
+    def test_a_very_long_conversation_leaves_the_others_their_place(self):
+        at = lambda n: f'2026-12-01T{n // 60:02d}:{n % 60:02d}:00+00:00'
+        long = [{'id': n, 'occurred_at': at(n), 'in': 'long'} for n in range(1, 101)]
+        others = [{'id': 200 + n, 'occurred_at': at(n), 'in': n} for n in range(20)]
+        rows = [long[99], *others, *long[:99]]  # the long one's newest is the likeliest; the rest of it comes last
+        out = [r['id'] for r in todo_likely.together(rows, lambda r: r['in'])]
+        self.assertEqual(sorted(out), sorted(r['id'] for r in rows))  # nothing lost, nothing twice
+        self.assertEqual(out[:todo_likely.TOGETHER], list(range(101 - todo_likely.TOGETHER, 101)))
+        self.assertEqual(out[todo_likely.TOGETHER:][:20], [r['id'] for r in others])
+
 
 if __name__ == '__main__':
     unittest.main()

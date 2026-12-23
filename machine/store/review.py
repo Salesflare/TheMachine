@@ -1167,8 +1167,9 @@ class ReviewStore:
         return [found[i] for i in ranked[:limit]]
 
     def likely_first(self, db, rows):
-        """A claimed batch in the order to read it: the likeliest to bring a to-do first (todo_likely.score), the same
-        signals. Thread lookups only for mail from a person to the owner, at most THREAD_CHECKS."""
+        """A claimed batch in the order to read it: the likeliest to bring a to-do first (todo_likely.score), each
+        conversation in one piece (todo_likely.together), the same signals. Thread lookups only for mail from a person to the owner, at
+        most THREAD_CHECKS."""
         if len(rows) < 2:
             return rows
         own, current, people = self.review_own_addresses(db), dt.datetime.fromisoformat(now()), review_wait.People(db)
@@ -1180,7 +1181,7 @@ class ReviewStore:
                 answered_ = self.answered(db, row)
                 live_thread = not answered_ and self.owner_wrote_in(db, row['account_id'], todo_likely.metadata(row))
             scores.append(todo_likely.score(row, rank, current, people, answered_, live_thread))
-        return todo_likely.order(rows, scores)
+        return todo_likely.together(todo_likely.order(rows, scores), lambda r: review_catch_up.conversation_of(r, todo_likely.metadata(r)))
 
     def own_addresses(self):
         return {str(a.get('email', '')).lower() for a in self.accounts if '@' in str(a.get('email', ''))}

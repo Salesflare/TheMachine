@@ -50,6 +50,8 @@ BASE = {0: 4.0, 1: 1.5, 2: 1.0, 3: -3.0}
 QUESTION, ASKED, WITH_DATE, KNOWN, IMPORTANT, LIVE_THREAD = 1.5, 1.0, 1.0, 1.0, 0.75, 1.0
 MAILING, COURTESY_ONLY = -2.0, -1.5
 THREAD_CHECKS = 200  # at most this many thread lookups (answered, a live thread) per ordering: a query each
+TOGETHER = 12  # messages of one conversation read in one piece, at most
+EARLIEST = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
 RECENT_HOURS = 48  # recency adds up to 1, halving about every 33 hours; what is coming within this long adds 0.5
 
 
@@ -82,13 +84,19 @@ def words(row):
             'courtesy': bool(COURTESY.search(title) or COURTESY.search(body.strip()[:80])) and not question and not ask}
 
 
-def recency(row, current):
+def moment(row):
+    """When it was said, None when that can't be read."""
     try:
         at = dt.datetime.fromisoformat(str(row['occurred_at']))
     except (TypeError, ValueError):
+        return None
+    return at if at.tzinfo else at.replace(tzinfo=dt.timezone.utc)
+
+
+def recency(row, current):
+    at = moment(row)
+    if at is None:
         return 0.0
-    if at.tzinfo is None:
-        at = at.replace(tzinfo=dt.timezone.utc)
     hours = (current - at).total_seconds() / 3600
     if hours < 0:  # coming up
         return 0.5 if -hours <= RECENT_HOURS else 0.0
@@ -119,3 +127,22 @@ def score(row, rank, current, people=None, answered=False, live_thread=False):
 def order(rows, scores):
     """`rows` by score, highest first; equal scores keep their order."""
     return [rows[i] for i in sorted(range(len(rows)), key=lambda i: (-scores[i], i))]
+
+
+def together(rows, conversation, most=TOGETHER):
+    """Ordered rows with each conversation in one piece, oldest first, where its first one stood: a question far from its
+    answer was reviewed as if nobody had answered. Of a long conversation the newest `most` go together and the rest keep
+    their place, so it can't take the room of the messages after it. `conversation`: a row's key (review_catch_up)."""
+    groups = {}
+    for row in rows:
+        groups.setdefault(conversation(row), []).append(row)
+    for key, found in groups.items():
+        groups[key] = sorted(found, key=lambda r: (moment(r) or EARLIEST, r['id']))[-most:]
+    out, placed = [], set()
+    for row in rows:
+        group = groups[conversation(row)]
+        for one in group if any(one is row for one in group) else [row]:
+            if one['id'] not in placed:
+                placed.add(one['id'])
+                out.append(one)
+    return out
