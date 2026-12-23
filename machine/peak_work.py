@@ -48,11 +48,12 @@ def _look(ran=None):
         pass
 
 
-def _watch():
-    while _busy.wait():
+def _watch(group):
+    while _group is group:
+        _busy.wait()
         time.sleep(LOOK_SECONDS)
         with _lock:
-            if _open and _group:
+            if _open and _group is group:
                 _look()
 
 
@@ -70,8 +71,17 @@ def start(database, cgroup=Path('/proc/self/cgroup'), root=Path('/sys/fs/cgroup'
             if found and (found / 'memory.stat').exists():
                 _group = found
                 _look('start')
-                if not any(t.name == 'peak-work' for t in threading.enumerate()):
-                    threading.Thread(target=_watch, name='peak-work', daemon=True).start()
+                if not _open:
+                    _busy.clear()
+                threading.Thread(target=_watch, args=(found,), name='peak-work', daemon=True).start()
+
+
+def stop():
+    """The service stops: the thread that looks ends within its second."""
+    global _group
+    with _lock:
+        _group = None
+        _busy.set()
 
 
 @contextlib.contextmanager
@@ -91,5 +101,5 @@ def mark(work):
         with _lock:
             _look()
             _open[:] = [m for m in _open if m is not mine]
-            if not _open:
+            if not _open and _group:  # after a stop it stays set: the thread wakes and ends
                 _busy.clear()

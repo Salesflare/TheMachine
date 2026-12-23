@@ -1,4 +1,5 @@
 """Which work ran at the service's highest memory (machine/peak_work.py): one word and a number."""
+import contextlib
 import json
 import tempfile
 import threading
@@ -24,6 +25,7 @@ class PeakWork(unittest.TestCase):
             self.enterContext(patch.object(peak_work, name, getattr(peak_work, name)))
         self.to(100)
         self.start()
+        self.addCleanup(peak_work.stop)
 
     def start(self):
         peak_work.start(self.folder / 'events.sqlite', self.cgroup, self.folder)
@@ -127,6 +129,20 @@ class PeakWork(unittest.TestCase):
         with cpu.step('profile'):
             self.to(250)
         self.assertEqual(self.said(), ('review', 250))
+
+    def test_the_looking_ends_with_the_service_also_during_work(self):
+        def looking():
+            return [t for t in threading.enumerate() if t.name == 'peak-work']
+        with patch.object(peak_work, 'LOOK_SECONDS', 0.01):
+            for work in (contextlib.nullcontext(), peak_work.mark('graph')):
+                self.start()
+                with work:
+                    peak_work.stop()
+                for thread in looking():
+                    thread.join(10)
+                self.assertEqual(looking(), [])
+            self.start()  # and a service that starts again looks again
+            self.assertEqual(len(looking()), 1)
 
     def test_a_service_without_a_database_starts_all_the_same(self):
         peak_work.start(None, self.cgroup, self.folder)
