@@ -150,7 +150,7 @@ class OneTurnApp:
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
             options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
-            calendar=days_ahead.CALENDAR in days, lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files), note=note or '')
+            calendar=days_ahead.CALENDAR in days, lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files), note=note or '', in_chat=in_chat)
         if len(text) > start.limit:
             return 'too_long'  # never longer than a full run's first message
         request['_one_turn_reads'] = list(views)
@@ -160,12 +160,13 @@ class OneTurnApp:
 
     def one_turn_note(self, db, job):
         """What the owner typed on a to-do that has nothing on it yet ("tell them Friday works"): their words for the
-        first draft, else None. With a draft there it is a Change; a file with it is a full run's. An answer to what the
-        last run asked counts too: the turn reads what that was (one_turn_earlier)."""
+        first draft, else None. With a draft there it is a Change; a file with it is a full run's. In the to-do's chat an
+        answer to what the last run asked counts too: the turn reads what that was (one_turn_earlier)."""
         if self.config.get(CHANGES) is not True:
             return None
         row = db.execute(f"SELECT d.feedback,s.next_action FROM decisions d JOIN suggestions s ON s.id=d.suggestion_id WHERE d.id=? AND d.choice='other' AND trim(d.feedback)!='' "
                          f"AND d.source IN ({','.join('?' * len(OWNER_SOURCES))}) "
+                         "AND (d.id LIKE 'chat-%' OR NOT EXISTS(SELECT 1 FROM decision_asks WHERE decision_id=d.id)) "
                          'AND NOT EXISTS(SELECT 1 FROM chat_files WHERE decision_id=d.id)', (job.get('decision_id'), *OWNER_SOURCES)).fetchone()
         if not row or len(row['feedback']) > NOTE_CHARS or row['next_action'] and next_actions.actions(row['next_action']):
             return None

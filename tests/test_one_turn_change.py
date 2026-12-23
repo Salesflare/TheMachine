@@ -93,8 +93,8 @@ class Change(unittest.TestCase):
         self.setUp()
         with self.store.connect() as db:
             db.execute('UPDATE suggestions SET next_action=NULL WHERE id=?', (self.sid,))
-        self.assertEqual(len(self.change()), 1)
-        self.assertEqual(self.asked, [])
+        self.assertEqual(len(self.change('MORE: there is no draft to make shorter')), 1)
+        self.assertEqual(len(self.asked), 1)  # not a Change: their words for a first draft (one_turn_note), and the run's when they aren't
 
     def test_it_runs_while_the_start_is_put_together(self):
         building = threading.Event()
@@ -205,6 +205,7 @@ class FirstWords(unittest.TestCase):
         self.assertEqual(self.change(draft('Friday works.', **SAID), said='friday', id='typed-1'), [])
         self.assertIn('friday', self.asked[0])
         self.assertIn('comes before the title and body', self.asked[0])
+        self.assertNotIn('Short words make a short message', self.asked[0])
         self.assertEqual(self.now()['body'], 'Friday works.')
         self.assertEqual(self.kind('typed-1'), ('fact', 'assistant'))
         self.assertEqual(len(self.lessons), 1)
@@ -241,6 +242,7 @@ class FirstWords(unittest.TestCase):
         sent, first = self.in_a_chat(draft('Friday works.', **SAID), said='friday')
         self.assertEqual(sent, [])
         self.assertIn('friday', self.asked[0])
+        self.assertIn('Short words make a short message', self.asked[0])
         self.assertEqual(self.now()['body'], 'Friday works.')
         self.assertEqual(self.kind('chat-2'), ('fact', 'assistant'))
         with self.store.connect() as db:  # the session stays the to-do's: its next turn is told what this one left (one_turn_left)

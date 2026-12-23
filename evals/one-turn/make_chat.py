@@ -70,5 +70,26 @@ CASES = [
          before='Theo needs the brand guide for the new flyers.'),
 ]
 
+# Written after the first three passes, before the second round: their words and nothing around them, unless the other person's message calls for it
+PLAIN = [
+    chat('h15', 'gmail', 'en', 'Answer Bea on the headcount', 'Bea asks how many people come to the dinner.',
+         [['Bea Lorne <bea@oldmillinn.example>', '2026-12-09T13:00', 'Hi Robin,\n\nHow many of you will there be for dinner on the 18th?\n\nBea', 'Dinner on the 18th']],
+         'eight, two vegetarian', 'Eight people, two of them vegetarian. Nothing else added.',
+         before='The dinner on 18 December was booked for "about ten". Nobody gave a final number yet.'),
+    chat('h16', 'whatsapp', 'en', 'See if the van is free for Kit', 'Kit asks to borrow the van.',
+         [['Kit Farrow', '2026-12-09T19:30', 'Sorry to ask again, my mother moves on Saturday and I am a bit stuck. Could I borrow the van?']],
+         'sure, keys are at tess', 'Yes for Saturday, the keys are with Tess. A few kind words about the move or the asking are right here.',
+         before='The van is free on Saturday. Tess has the keys.'),
+    chat('h17', 'gmail', 'nl', 'Uitzoeken welke maat Lotte nodig heeft', 'Lotte vraagt welke maat het bord krijgt.',
+         [['Lotte Maes <lotte@signwerk.example>', '2026-12-09T10:30', 'Dag Robin,\n\nWelke maat mag het bord zijn: 60 of 80 cm?\n\nGroeten,\nLotte', 'Maat bord']],
+         '80. and matte not glossy', 'Dutch. 80 cm, and matte instead of glossy.',
+         before='The sign at the front door is 60 cm wide. The new wall has room for 80 cm.'),
+    chat('h18', 'slack', 'en', 'Check if the slides are done for Wes', 'Wes asks for the slides.',
+         [['Wes Adler', '2026-12-09T16:00', 'Are the slides for Monday done?']],
+         "not yet, he'll have them sunday evening", 'Not yet; he gets them on Sunday evening. No excuse and no reason added. That the owner still owes them may be kept.',
+         before='The slides for Monday were last changed on 2 December; the last three are still empty.'),
+]
+
 if __name__ == '__main__':
     (Path(__file__).parent / 'cases-chat.json').write_text(json.dumps(CASES, ensure_ascii=False, indent=1) + '\n')
+    (Path(__file__).parent / 'cases-chat-plain.json').write_text(json.dumps(PLAIN, ensure_ascii=False, indent=1) + '\n')
