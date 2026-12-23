@@ -19,6 +19,11 @@ LOST = ('(Your earlier work on this to-do is no longer here: something in it was
         'counts on it, look the to-do and its messages up first.)')
 
 
+HAND_OVER, HANDED_OVER = 'hand_over', 'handed_over'  # the tool that gives a to-do to OpenClaw (tools/hand_over.py), and how such a run ends
+PASSED_ON = ('(Another program of The Machine worked on this to-do and handed it to you, because it needs: {}. Read preparation_history before you change or send anything, '
+             'and do nothing again that it did. Its notes:\n{})')
+
+
 def elsewhere(db, session, job, ours):
     """What was said in this session since the program that goes on with it last had it, or ''. ours: that is our engine."""
     if not run_record._has(db):
@@ -88,6 +93,17 @@ def unsure(db, job):
     return bool(row and row['error'] == 'cut_off')
 
 
+def handed(db, session, job):
+    """The notes of the run of ours that handed this to-do to OpenClaw, for the run there that goes on with it first; else ''."""
+    last = db.execute("SELECT job_id FROM preparation_runs WHERE coalesce(nullif(session_job_id,''),job_id)=? AND job_id!=? ORDER BY started_at DESC,rowid DESC LIMIT 1", (session, job)).fetchone()
+    row = last and runtime_items.run(db, last[0])
+    if not row or row['error'] != HANDED_OVER:
+        return ''
+    call = db.execute('SELECT params FROM preparation_calls WHERE job_id=? AND tool=? AND error IS NULL ORDER BY rowid DESC LIMIT 1', (last[0], HAND_OVER)).fetchone()
+    params = call and preparation_state.decoded(call[0])
+    return PASSED_ON.format(str(params.get('needs'))[:300], str(params.get('notes'))[:6000]) if isinstance(params, dict) else ''
+
+
 def back(connect, request, limit):
     """This start as OpenClaw gets it: with what was said in our engine since OpenClaw last had the session. Every other
     request, and one of a session our engine never had, as it is."""
@@ -95,7 +111,7 @@ def back(connect, request, limit):
     if request.get('action') != 'start' or request.get('kind', 'preparation') != 'preparation' or not session or session == job:
         return request
     with connect() as db:
-        said = elsewhere(db, session, job, False) if runtime_items.had(db, session) else ''
+        said = '\n\n'.join(t for t in (elsewhere(db, session, job, False), handed(db, session, job)) if t) if runtime_items.had(db, session) else ''
     if not said or len(said) + len(request['message']) + 2 > limit:
         return request
     return {**request, 'message': f'{said}\n\n{request["message"]}'}

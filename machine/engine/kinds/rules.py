@@ -32,6 +32,7 @@ def for_reviews(text):
 ONLY = ('In this run you have one tool, assistant_signals; there is no browser, shell or file access, so where the rules below name '
         'those, use what you have or say what is left.')
 KINDS_OF_TOOLS = (('browser', BROWSER), ('shell', SHELL), ('file access', 'read'))
+HAND_OVER = 'use what you have; only when the to-do can’t be done without it, give it to OpenClaw with hand_over.'
 GOES_ON = ' What you start in the background goes on after this run; any other command ends with it.'
 
 
@@ -42,7 +43,7 @@ def tools_told(names):
     without = [word for word, tool in KINDS_OF_TOOLS if tool not in names]
     said = 'In this run you have the tools listed with it, and no others.'
     if without:
-        said += f" There is no {' or '.join([', '.join(without[:-1]), without[-1]] if without[1:] else without)}, so where the rules below name that, use what you have or say what is left."
+        said += f" There is no {' or '.join([', '.join(without[:-1]), without[-1]] if without[1:] else without)}, so where the rules below name that, {HAND_OVER if 'hand_over' in names else 'use what you have or say what is left.'}"
     return said + (GOES_ON if SHELL in names else '')
 
 
