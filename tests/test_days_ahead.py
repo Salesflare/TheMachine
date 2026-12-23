@@ -11,7 +11,6 @@ import test_one_turn_lookup as lookup
 import timeutil
 from machine.app import days_ahead
 from machine.knowledge import core as knowledge
-from machine.shared_graph import core as shared_graph, private as shared_graph_private
 from test_one_turn_lookup import meeting
 
 BRUSSELS = ZoneInfo('Europe/Brussels')
