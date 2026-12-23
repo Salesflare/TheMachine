@@ -1,10 +1,12 @@
 """Which model our own engine uses (machine/engine/route.py): every provider the app offers, with its key where OpenClaw keeps
 it, and how a run goes on when its model gives no answer."""
 import datetime
+import http.server
 import json
 import sqlite3
 import sys
 import tempfile
+import threading
 import types
 import unittest
 import uuid
@@ -62,6 +64,68 @@ class Settings(unittest.TestCase):
         own.access, own.not_eligible = access, lambda config, client: own.turned_down.append(client)
         self.enterContext(mock.patch.dict(sys.modules, {'machine.credentials.own_chatgpt': own}))
         return own
+
+
+class ThroughOpenClaw(Settings):
+    """A ChatGPT sign-in OpenClaw keeps: it makes the call (openclaw-plugin/route/model-route.ts). Really through one: test_engine_through_openclaw.py."""
+
+    def setUp(self):
+        super().setUp()
+        self.config.update(database=str(self.folder / 'events.sqlite'), own_loop_through_openclaw=True)
+        routes._there.clear()
+        self.asked, self.can = [], True
+        test = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                test.asked.append((self.path, self.headers.get('Authorization')))
+                self.send_response(200 if test.can else 501)
+                self.end_headers()
+                self.wfile.write(b'{"ok": true}' if test.can else b'{}')
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.address = f'http://127.0.0.1:{server.server_port}/assistant/model'
+        self.port = self.enterContext(mock.patch.object(routes.openclaw_gateway, 'port', return_value=server.server_port))  # never this computer's own Gateway
+        self.enterContext(mock.patch.dict(routes.CHECKED, openclaw='a test'))
+        self.openclaw('openai/gpt-6.1-sol', profiles={'a': ('openai', 'oauth')})
+
+    def test_the_call_goes_through_it_and_no_token_does(self):
+        way = route(self.config)
+        self.assertEqual((way.base_url, way.kind(), way.api, way.provider, way.model), (self.address, 'openclaw', 'responses', 'openai', 'gpt-6.1-sol'))
+        key = self.folder / 'model-route.key'
+        self.assertEqual((way.key, key.stat().st_mode & 0o777), (key.read_text(), 0o600))
+        self.assertNotIn('NEVER', repr(way))
+        self.assertEqual(self.asked, [('/assistant/model/responses', 'Bearer ' + way.key)])
+        self.assertEqual((route(self.config).key, len(self.asked)), (way.key, 1))  # the same key, and not asked each time
+
+    def test_whose_runs_stay_openclaws(self):
+        for change in ({'own_loop_through_openclaw': False}, {'own_loop_through_openclaw': None}):
+            self.assertIsNone(route({**self.config, **change}))
+        self.assertEqual(self.asked, [])
+        self.can = False  # this OpenClaw can't do it, or no longer: then the next look decides, not the last one
+        for _ in range(2):
+            self.assertIsNone(route(self.config))
+        self.assertEqual(len(self.asked), 2)
+        self.can = True
+        self.assertIsNotNone(route(self.config))
+        self.assertIsNone(route(self.config, asked='max'))
+        for profiles in ({}, {'a': ('anthropic', 'oauth')}):  # no such sign-in
+            self.openclaw('openai/gpt-6.1-sol', profiles=profiles)
+            self.assertIsNone(route(self.config))
+        self.openclaw('openai/gpt-6.1-sol', profiles={'a': ('openai', 'oauth')})
+        self.port.return_value = 9  # it is down
+        self.assertIsNone(route(self.config))
+
+    def test_the_owners_own_sign_in_goes_first(self):
+        self.plan(background=True, fresh=True)
+        with mock.patch.dict(routes.CHECKED, chatgpt='a test'):
+            found = route(self.config)
+        self.assertEqual((found.kind(), self.asked), ('chatgpt', []))
 
 
 class Checked(Settings):

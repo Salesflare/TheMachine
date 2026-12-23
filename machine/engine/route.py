@@ -1,6 +1,7 @@
 """Which model a run uses, over which way, at which address and with which key: OpenClaw's own settings, read each time and
 never written. None: this model can't be reached from here. A Claude sign-in never can: that one only goes through the
-owner's own `claude` program. OpenClaw's own ChatGPT sign-in isn't used either; the owner's sign-in to this app is.
+owner's own `claude` program. OpenClaw's own ChatGPT sign-in never leaves OpenClaw: with `own_loop_through_openclaw` it makes
+the call for us (through_openclaw); the owner's own sign-in to this app goes first.
 
 Adding a provider that speaks a way the engine knows (engine/src/providers/mod.rs, WAYS) is one row in PROVIDERS. One with
 a way of its own is a file there first. Either way its work stays with OpenClaw until CHECKED says when it was tried for real."""
@@ -12,12 +13,18 @@ import importlib
 import ipaddress
 import json
 import logging
+import os
 import re
+import secrets
+import threading
+import time
 import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import chat_model
 import model_fallback
+from machine import feature_flags, openclaw_gateway
 from machine.credentials import openclaw_side
 from machine.engine import thinking
 
@@ -50,6 +57,10 @@ CHECKED = {  # what may run here, with the day and the outcome of its last check
     'openrouter nvidia/nemotron-3-ultra': '2026-12-22, a free key: two tools at once, a stop, a shape, a wrong key, and a run moved from GPT and back',
 }
 AZURE = ('.openai.azure.com', '.services.ai.azure.com')
+THROUGH = '/assistant/model'  # openclaw-plugin/route/model-route.ts, at OpenClaw's own address on this computer
+THROUGH_KEY = 'model-route.key'  # beside the database: what the engine shows it
+ASKED_FOR = 60  # seconds an answer of it holds: whether this OpenClaw can do it
+_there, _there_lock = {}, threading.Lock()  # address: (when asked, whether it can)
 SAME_ACCOUNT = {'auth_failed', 'usage_limited', 'not_eligible'}  # another model of the same provider fails on it too
 
 
@@ -69,6 +80,8 @@ class Route:
         """Its name in CHECKED; '' for an address of the owner's own."""
         if self.api == 'chatgpt':
             return 'chatgpt'  # the owner's plan: not what an OpenAI key gets
+        if self.base_url.endswith(THROUGH):
+            return 'openclaw'
         if self.api == 'responses' and self.provider == 'included':
             return 'included'
         if self.api == 'responses' and (urllib.parse.urlsplit(self.base_url).hostname or '').endswith(AZURE):
@@ -206,6 +219,43 @@ def signed_in(config, model, background, refused=None, asked=None):
     return Route(PROVIDERS['openai'][1], token, model, 'openai', effort=effort, api='chatgpt', client=client)
 
 
+def through_key(config):
+    """What the engine shows OpenClaw's plugin (openclaw-plugin/route/model-route.ts): made once, for this account only."""
+    path = Path((config or {}).get('database') or '~/.local/share/personal-assistant/events.sqlite').expanduser().parent / THROUGH_KEY
+    with contextlib.suppress(FileExistsError):
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as handle:
+            handle.write(secrets.token_hex(32))
+    return path.read_text(encoding='utf-8').strip()
+
+
+def through_openclaw(config, model, asked=None):
+    """The ChatGPT sign-in OpenClaw keeps: OpenClaw makes the call and passes on the answer, we never see a token. None: not
+    switched on, no such sign-in, a level only OpenClaw can place, or this OpenClaw can't do it now (its helpers moved, or
+    it is down). Then the whole run is OpenClaw's, from its start."""
+    if not feature_flags.on(config, 'own_loop_through_openclaw') or not any(
+            of == 'openai' and kind == 'oauth' for of, kind, _ in openclaw_side.profile_routes(config)):
+        return None
+    effort = thinking.effort(config, 'openai', model, asked, 'chatgpt')
+    if effort in ('max', thinking.ELSEWHERE):
+        return None
+    address = f'http://127.0.0.1:{openclaw_gateway.port(config)}{THROUGH}'
+    try:
+        key = through_key(config)
+    except OSError:
+        return None
+    with _there_lock:
+        when, can = _there.get(address, (None, False))
+        if when is None or time.monotonic() - when > ASKED_FOR or not can:
+            try:
+                ask = urllib.request.Request(address + '/responses', headers={'Authorization': 'Bearer ' + key})
+                with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(ask, timeout=3) as answer:
+                    can = json.loads(answer.read(1000)).get('ok') is True
+            except (OSError, ValueError, AttributeError):
+                can = False
+            _there[address] = (time.monotonic(), can)
+    return Route(address, key, model, 'openai', effort=effort) if can else None
+
+
 def route(config, provider=None, model=None, background=True, asked=None):
     """The way there for a run: way_to(), when it was checked with real calls and knows the thinking level. None: OpenClaw does it."""
     found = way_to(config, provider, model, background, asked)
@@ -229,6 +279,7 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
     if provider == 'ollama' or provider not in PROVIDERS:
         return None
     own = signed_in(config, model, background, asked=asked) if provider == 'openai' else None
+    own = own or (through_openclaw(config, model, asked) if provider == 'openai' else None)
     way, address, names = PROVIDERS[provider]
     key = '' if own else stored(config, found, provider, names)
     return own or (Route(address, key, model, provider, effort=thinking.effort(config, provider, model, asked, way), api=way) if key else None)

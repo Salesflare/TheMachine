@@ -5,6 +5,7 @@ import { registerHeartbeatFailureGate } from './heartbeat-failure-gate.ts';
 import { registerGatewayReplyLink } from './gateway-reply-link.ts';
 import { registerSecretRedaction } from './secret-redaction.ts';
 import { registerWebSearch } from './web-search.ts';
+import { registerModelRoute } from './route/model-route.ts';
 import { registerFastBrowser } from './fast-browser.ts';
 import { savedReply } from './saved-reply.ts';
 import { readFile } from 'node:fs/promises';
@@ -222,6 +223,7 @@ export default definePluginEntry({
     registerGatewayReplyLink(api, settings);
     registerSecretRedaction(api);
     registerWebSearch(api, call);
+    registerModelRoute(api);
     registerFastBrowser(api, currentReviewRun);
     api.registerTool((context: any) => {
       const {key, privateMain, isolatedReview} = signalsReach(context);
