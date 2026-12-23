@@ -406,6 +406,22 @@ class Readers_of_parts(Base):
             db.execute("UPDATE suggestions SET area='work' WHERE id=?", (card['id'],))
         self.assertEqual(ap.prep_lines(self.app, card['id']), '')  # pinned Work: a Personal mailbox's mail is not its area
 
+    def test_with_many_files_the_rarest_words_choose_and_another_mailbox_never_takes_the_places(self):
+        event = self.email('m1', 'Attached', ('Invoice.pdf', 'application/pdf', PDF))
+        for n in range(6):
+            self.email(f'c{n}', f'Letter {n}', (f'Total{n}.pdf', 'application/pdf', PDF.replace(b'4471', b'900%d' % n)), account='home' if n % 2 else 'mail')
+        self.run_steps()
+        with self.store.connect() as db:
+            words = lambda *w: passages.rarest(db, [f'"{x}"' for x in w], 5)  # noqa: E731
+            self.assertEqual([words('4471', 'total', 'nowhere'), words('total', 'due'), words('4471', '9001')], [['"4471"'], ['"total"'], ['"4471"', '"9001"']])
+            asked = lambda accounts, limit, most: [p['event_id'] for p in ap.search(db, accounts, 'invoice 4471 total', limit, most=most)]  # noqa: E731
+            self.assertEqual(set(asked(['mail'], 1, 5)), {event})
+            self.assertEqual(asked(['mail', 'home'], 7, 5), asked(['mail', 'home'], 7, None))  # the rare word names too few: every word chooses, as before
+            self.assertEqual(asked(['home'], 3, 5), asked(['home'], 3, None))  # the rare word is only in the other mailbox
+            self.assertTrue(asked(['home'], 3, 5))
+        with patch.object(ap, 'PREP_PARTS', 5):
+            self.assertIn(f'- email {event} (mail)', ap.prep_lines(self.app, self.todo('Pay invoice 4471 total due', event)['id']))
+
     def test_a_preparation_gets_the_part_its_file_and_its_email(self):
         event = self.email('m1', 'Invoice 4471', ('Invoice.pdf', 'application/pdf', PDF))
         self.email('h1', 'Invoice 4471 copy', ('Copy.pdf', 'application/pdf', PDF), account='home')
