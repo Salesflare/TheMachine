@@ -1,3 +1,4 @@
+import './noon.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:http';
