@@ -30,8 +30,8 @@ class FinishIds(unittest.TestCase):
         self.assertEqual(done, {'status': 'complete'})
         self.assertEqual(self.state(), {self.ids[0]: (True, 0), self.ids[1]: (False, 1)})  # what it didn't name comes back
         with self.store.connect() as db:
-            names = {r[0] for r in db.execute("SELECT name FROM graph_nodes WHERE kind='project'")}
-        self.assertEqual(names, {'Fair'})
+            labels = [tuple(r) for r in db.execute('SELECT p.name,e.event_id FROM projects p LEFT JOIN event_projects e ON e.project_id=p.id')]
+        self.assertEqual(labels, [('Fair', self.ids[0])])
 
     def test_a_list_with_none_of_the_batch_is_refused(self):
         with self.assertRaisesRegex(ValueError, 'must belong to this batch: leave out 77, 901, and finish again'):
