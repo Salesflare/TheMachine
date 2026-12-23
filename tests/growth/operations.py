@@ -1,0 +1,104 @@
+"""What the growth sweep (sweep.py) and the guard test (tests/test_growth.py) run on a made-up store: every page, the
+actions and model tools that read, what a Do it and a review start with, and the background steps."""
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+for where in (HERE.parent, HERE.parents[1]):
+    if str(where) not in sys.path:
+        sys.path.insert(0, str(where))
+import app_profile  # noqa: E402
+import data  # noqa: E402
+
+
+def ids_of(app):
+    """What the pages are asked about: real ids of this store, the busiest ones and a middle one."""
+    found = {}
+    with app.store.connect() as db:
+        one = lambda sql, *args: (lambda r: r[0] if r else '')(db.execute(sql, args).fetchone())
+        found['mail'] = one("SELECT max(id) FROM events WHERE kind='gmail.message' AND history=0 AND json_extract(metadata,'$.list_id') IS NULL")
+        found['chat'] = one("SELECT max(id) FROM events WHERE kind='whatsapp.message' AND history=0")
+        found['chat_id'] = one("SELECT json_extract(metadata,'$.chat_id') FROM events WHERE kind='whatsapp.message' AND history=0 AND json_extract(metadata,'$.group')=1 ORDER BY id DESC")
+        found['slack'] = one("SELECT max(id) FROM events WHERE kind='slack.message' AND history=0")
+        found['meeting'] = one("SELECT max(id) FROM events WHERE kind='calendar.event' AND history=0 AND occurred_at<?", data.NOW.isoformat())
+        found['todo'] = one("SELECT id FROM suggestions WHERE status NOT IN ('completed','dismissed') ORDER BY created_at DESC")
+        found['person'] = one("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC")
+        found['person2'] = one("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT 1 OFFSET 500")
+        found['org'] = one("SELECT id FROM graph_nodes WHERE kind='org' ORDER BY strength DESC")
+        found['project'] = one("SELECT id FROM graph_nodes WHERE kind='project' ORDER BY strength DESC")
+        found['name'] = one("SELECT name FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT 1 OFFSET 40")
+    return {k: v if v is not None else '' for k, v in found.items()}
+
+
+def operations(app, ask, at):
+    """[(kind, name, call)]"""
+    from urllib.parse import quote
+    word = data.Text(7).words
+    common, rare = word[30], word[3000]
+    week = f'from={data.NOW:%Y-%m-%dT00:00:00Z}&to={data.NOW + data.dt.timedelta(days=7):%Y-%m-%dT00:00:00Z}'
+    month = f'from={data.NOW - data.dt.timedelta(days=20):%Y-%m-%dT00:00:00Z}&to={data.NOW + data.dt.timedelta(days=20):%Y-%m-%dT00:00:00Z}'
+    pages = {
+        'status (to-do list)': '/api/status', 'start page': '/', 'health': '/health', 'session': '/api/session', 'notice': '/api/notice',
+        'inbox': '/api/inbox', 'inbox, waiting': '/api/inbox?tab=waiting', 'inbox, search': f'/api/inbox?q={common}',
+        'messages, newest': '/api/events?account=all&q=', 'messages, common word': f'/api/events?account=all&words=1&q={common}',
+        'messages, rare word': f'/api/events?account=all&words=1&q={rare}', 'messages, two words': f'/api/events?account=all&q={common}+{rare}',
+        'messages, one account': '/api/events?account=work-slack&q=',
+        'account': '/api/account', 'settings': '/api/settings', 'activity': '/api/activity', 'activity, messages': '/api/activity?kind=messages',
+        'calendar, week': '/api/calendar?' + week, 'calendar, month': '/api/calendar?' + month, 'routines': '/api/routines', 'meeting': f'/api/meeting?event={at["meeting"]}',
+        'meeting notes': f'/api/meeting-notes?event={at["meeting"]}', 'places': '/api/places?q=st', 'invitees': f'/api/invitees?q={at["name"][:3]}',
+        'fleet': '/api/fleet', 'graph': '/api/graph', 'graph, follow-ups': '/api/graph/follow-ups',
+        'people list': '/api/graph/list?list=people', 'people list, by name': '/api/graph/list?list=people&sort=name', 'people list, page 20': '/api/graph/list?list=people&cursor=600',
+        'people list, filtered': f'/api/graph/list?list=people&q={at["name"][:3]}', 'organizations list': '/api/graph/list?list=orgs', 'organizations list, by name': '/api/graph/list?list=orgs&sort=name',
+        'projects list': '/api/graph/list?list=projects', 'done to-dos': '/api/cards/done', 'done to-dos, search': f'/api/cards/done?q={common}',
+        'graph search': f'/api/graph?q={quote(at["name"].split(" ")[0])}', 'project choices': '/api/graph?view=projects',
+        **{f'record, {k}': f'/api/graph?node={quote(str(at[k]))}' for k in ('person', 'person2', 'org', 'project') if at[k]},
+        **{f'timeline, {k}': f'/api/graph/timeline?node={quote(str(at[k]))}' for k in ('person', 'org', 'project') if at[k]},
+        **{f'timeline page 10, {k}': f'/api/graph/timeline?node={quote(str(at[k]))}&cursor=400' for k in ('person', 'org') if at[k]},
+        'reviews live': '/api/reviews/live', 'progress': f'/api/progress?id={at["todo"]}', 'agent jobs': '/api/agent-jobs', 'browser now': '/api/browser-now',
+        **{f'message view, {k}': f'/api/originals?event={at[k]}&events={at[k]}' for k in ('mail', 'chat', 'slack') if at[k]},
+        **{f'message, earlier, {k}': f'/api/originals?event={at[k]}&before={at[k]}' for k in ('chat', 'slack') if at[k]},
+        'to-do sources': f'/api/originals?id={at["todo"]}', 'photo': '/api/person-photo?p=nobody',
+    }
+    out = [('page', name, lambda p=p: ask(p)) for name, p in pages.items()]
+    owner = lambda name, **args: (lambda: app.action(name, args, True))
+    agent = lambda name, **args: (lambda: app.action(name, args, False))
+    allof = ['all']
+    acts = {
+        'message search, ask': owner('search_ask', query=f'when did {at["name"]} write about {common}?'), 'search examples': owner('search_ask_examples'),
+        'message filter, chats': owner('filter_messages', account_ids=allof, kinds=['whatsapp.message', 'slack.message']),
+        'message filter, person': owner('filter_messages', account_ids=allof, person=at['person']), 'message filter, written by the owner': owner('filter_messages', account_ids=allof, sent_by='owner'),
+        'message filter, same conversation': owner('filter_messages', account_ids=allof, same_conversation_as=at['chat']),
+        'message info': owner('message_info', event=at['mail']), 'message person': owner('message_person', event=at['slack'], key=at['person']), 'message mentions': owner('message_mentions', account_id='home-whatsapp', chat_id=at['chat_id']),
+        'reply status': owner('message_reply_status', event=at['mail']), 'read around': agent('read_around', event_id=at['chat'], account_ids=allof),
+        'to-do ready': lambda: app.make_ready(at['todo']), 'to-do chat': owner('card_chat', suggestion_id=at['todo'], id=at['todo']),
+        
+        'inbox done': owner('inbox_change', choice='times', event=at['slack']),
+    }
+    out.append(('page', 'to-do list, made again', lambda: app.status_built(100)))  # what a status waits for after any change
+    out += [('action', n, c) for n, c in acts.items()]
+    tools = {
+        'status': agent('status'), 'events, words': agent('events', account_ids=allof, query=common), 'events, rare word': agent('events', account_ids=allof, query=rare),
+        'events, semantic': agent('events', account_ids=allof, query=f'{common} {rare}', semantic=True), 'events, by id': agent('events', account_ids=allof, event_ids=[at['mail']]),
+        'events, kinds': agent('events', account_ids=allof, kinds=['whatsapp.message']), 'events, newest': agent('events', account_ids=allof),
+        'related, message': agent('related', account_ids=allof, event_ids=[at['mail']]), 'related, words': agent('related', account_ids=allof, query=f'{common} {rare}'),
+        'graph, top': agent('graph'), 'graph, search': agent('graph', query=at['name']), 'graph, person': agent('graph', node_id=at['person']),
+        'graph, org': agent('graph', node_id=at['org']), 'graph, project': agent('graph', node_id=at['project']),
+        'recall learned': agent('recall_learned', _owner_chat=True, words=f'{common} {rare}'), 'meeting notes': agent('meeting_notes', event_id=at['meeting']), 'review preview': agent('preview_review', account_ids=allof),
+    }
+    out += [('tool', n, c) for n, c in tools.items()]
+    if at['todo']:
+        from machine.app import recall
+        def start():
+            memory = recall.recall(app, 'preparation', {'todo': at['todo']})
+            for block in ('rules', 'facts', 'retained', 'records', 'related', 'notes', 'files'):
+                memory.read(block)
+        out.append(('Do it', 'what a run starts with', start))
+        for block in ('rules', 'facts', 'retained', 'records', 'notes', 'files'):
+            out.append(('Do it', f'start: {block}', lambda b=block: recall.recall(app, 'preparation', {'todo': at['todo']}).read(b)))
+        out.append(('review', 'questions that slipped', lambda: app.store.slipped('growth')))
+        out.append(('review', 'what a review starts with', lambda: [recall.recall(app, 'review', {}).read(b) for b in ('history', 'facts', 'promises', 'retained')]))
+        out.append(('Do it', 'possibly related', lambda: app.related_lines(at['todo'])))
+    for name, call in app_profile.background(app).items():
+        out.append(('worker', name, call))
+    out.append(('worker', 'graph build', lambda: app.graph_build(apart=False)))
+    return out
