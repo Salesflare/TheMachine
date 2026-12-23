@@ -64,7 +64,7 @@ _BY_PART = {
         android_receipts android_feed_health chats messages state outbox signal_state signal_chats signal_messages signal_outbox signal_receipts photo_asks group_asks chat_groups email_bounce_events email_bounce_scan email_bounce_cc email_bounce_cc_scan
         email_bounces email_bounce_backfill own_addresses own_address_choices own_address_fetched own_domains slack_members meet_links meet_log
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
-    'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_given review_cut first_pass first_look_ahead ahead_holds feedback_prompts
+    'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_given review_cut review_missed review_missed_counts first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls tool_servers
         recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown try_log try_state routine_runs routine_changes openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
@@ -340,6 +340,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     review_save_failures message:event_id
     review_given message:event_id
     review_cut message:event_id
+    review_missed message:event_id
     role_corrections person:identifier
     routine_changes todo:suggestion_id decision:decision_id
     run_inputs message:event_id todo:suggestion_id

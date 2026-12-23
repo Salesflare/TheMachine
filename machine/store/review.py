@@ -889,10 +889,14 @@ class ReviewStore:
         with self.connect() as db:
             begin_review_write(db)
             back = review_delivery.cut(db, owner_session, owner_run, int(kept))
-            for event_id, version in back:
-                db.execute('UPDATE events SET analyzed_version=version-1 WHERE id=? AND version=? AND analyzed_version=version', (event_id, version))
+            self.unread_again(db, [event_id for event_id, _ in back])
         LOG.warning('review answers came back cut kept=%s messages=%s', int(kept), len(back))
         return {'unread': len(back)}
+
+    @staticmethod
+    def unread_again(db, event_ids):
+        """These messages, read before, go back to the review."""
+        db.executemany('UPDATE events SET analyzed_version=version-1,deferrals=0 WHERE id=? AND analyzed_version=version', [(i,) for i in event_ids])
 
     def slack_named_out(self, value):
         """An action's result as an agent reads it, Slack members by name (slack_named_out)."""

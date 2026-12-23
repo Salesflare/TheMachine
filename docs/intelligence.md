@@ -1441,6 +1441,10 @@ closes only the messages an answer brought it (`machine/store/review_delivery.py
 about once and then stays unreviewed. Should an answer still come back cut, the messages in it are unreviewed again, once.
 The app's own one-shot reviews aren't cut and read full pages.
 
+For reviews from before this, the app counts once, at a quiet moment, how many messages they missed
+(`machine/store/review_missed.py`): it finds the cut answers in OpenClaw's own chats of the last 35 days. Only whole
+numbers go to the log and the hosted health report.
+
 Once the run is admitted, the builder logs those items in one insert (`memory_use`: when, purpose, the run and the
 to-do, kind, row id, how, score, characters). The log has ids and numbers, never text. A prompt that wasn't sent logs
 nothing, and a log write that fails never fails the prompt.
