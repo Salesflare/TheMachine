@@ -126,14 +126,23 @@ def _next(db):
     return ids
 
 
+def _own_key(db):
+    """Whether the lists were made under the message key this store has: a backup restored elsewhere has another one, and
+    neither their text nor their marks say anything there."""
+    had = lists.state(db).get('key')
+    return had is None or had == lists.Who(db).mark('key')
+
+
 def step(db, config, now):
     """One piece, in the caller's transaction. True when there may be more."""
     lists.ensure(db)
+    if not _own_key(db):
+        lists.empty(db)
     it, wanted = _lists(db, config, now)
     state = lists.state(db)
     if state.get('with') != wanted:
         _everything(db)
-        state = {**state, 'with': wanted, 'since': it.since}
+        state = {**state, 'with': wanted, 'since': it.since, 'key': it.who.mark('key')}
         state.pop('published', None)
         lists.set_state(db, state)
     elif state['since'] != it.since:  # history reaches further back than when it was read, or less far
@@ -165,7 +174,7 @@ def some(connect, config, now, seconds=STEP_SECONDS):
 
 def ready(db, config, now):
     """Whether a build may read the lists: every message was read, as they would be read now."""
-    if not graph._table(db, 'graph_lists') or db.execute('SELECT 1 FROM graph_left LIMIT 1').fetchone():
+    if not graph._table(db, 'graph_lists') or not _own_key(db) or db.execute('SELECT 1 FROM graph_left LIMIT 1').fetchone():
         return False
     return lists.state(db).get('with') == _lists(db, config, now)[1]
 

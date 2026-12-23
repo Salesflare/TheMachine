@@ -108,7 +108,8 @@ def moment(value):
 
 
 class Who:
-    """People and names by their number, and back. hidden(text): one whose text is never kept."""
+    """People and names by their number, and back. hidden(text): someone whose text is never kept
+    (a name is: whoever else carries it)."""
 
     def __init__(self, db, hidden=lambda text: False):
         self.hidden = hidden
@@ -125,7 +126,7 @@ class Who:
             if row is None and not make:
                 return None
             if make and (row is None or row[1]):
-                kept = None if self.hidden(text) else self.sealer.seal(text) if self.sealer else text
+                kept = None if not text.startswith('name:') and self.hidden(text) else self.sealer.seal(text) if self.sealer else text
                 if row is None:
                     found = self.db.execute('INSERT INTO graph_who(mark,who) VALUES(?,?)', (mark, kept)).lastrowid
                 elif kept is not None:  # deleted for good once, and back

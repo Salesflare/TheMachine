@@ -86,6 +86,10 @@ def account():
     if there:
         out = rnd.choice(there)
         g.CONFIG['accounts'].remove(out)
+        if rnd.random() < 0.5:  # as leaving a Work Fleet does it, with everything tied to its messages
+            import work_removal
+            work_removal.purge({**g.CONFIG, 'database': str(store.path)}, [out['id']], store)
+            return
         with store.connect() as db:
             db.execute('DELETE FROM events WHERE account_id=?', (out['id'],))
 

@@ -239,10 +239,10 @@ class HistoryGraph(unittest.TestCase):
                 seen.append('people')
                 return real_people(*args, **kwargs)
 
-            def event_rows(db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed):
-                held['events'] = (node_events, history_events)
-                self.assertTrue(node_events and history_events)
-                return real_rows(db, nodes, links, kept, node_events, project_events, direct_people, history_events, unnamed)
+            def event_rows(db, nodes, links, kept, messages, *rest):
+                held['events'] = (messages.node_events, messages.history_events)
+                self.assertTrue(all(held['events']))
+                return real_rows(db, nodes, links, kept, messages, *rest)
 
             def compare(*args):
                 self.assertEqual([len(e) for e in held['events']], [0, 0])

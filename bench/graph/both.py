@@ -12,8 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 os.chdir(ROOT)
-from machine import own_addresses  # noqa: E402
-from machine.graph import core, gather, identities, lists, setup  # noqa: E402
+from machine.graph import core, fill, gather, setup  # noqa: E402
 
 TABLES = ('graph_nodes', 'graph_links', 'graph_events', 'graph_history_events', 'graph_same', 'graph_unnamed', 'graph_probable', 'mail_hidden', 'graph_history')
 seen, real, busy = collections.Counter(), core._build_in, []
@@ -28,16 +27,15 @@ def rows(db):
     return out
 
 
-def fill(db, config, now):
-    lists.ensure(db)
-    lists.empty(db)
-    owner = core.Owner(config, db)
-    signals = core._signals(db, (core.parse_time(now) - core.dt.timedelta(days=core.HORIZON_DAYS)).isoformat())
-    found = own_addresses.evidence(config, signals)
-    setup.learn_sent(owner, found['sent_by'])
-    for i in core.self_records(db, owner) if core._table(db, 'person_edits') else ():
-        owner.phones.update(core.self_record_numbers(db.execute('SELECT fields FROM person_edits WHERE identifier=?', (i,))))
-    lists.Lists(db, owner, identities.Rules(db, owner), config, core.parse_time(now)).apply([r[0] for r in db.execute('SELECT id FROM events')])
+def refill(db, config, now):
+    """The lists as a Machine has them: filled piece by piece, or brought up to date when they were already."""
+    fill.step(db, config, now)
+    fill.due(db, now)
+    while fill.step(db, config, now):
+        pass
+    if db.in_transaction:
+        db.execute('COMMIT')
+    assert fill.ready(db, config, now), 'filled and still not ready'
 
 
 def build(db, config, now, team, kin, **how):
@@ -59,9 +57,7 @@ def both(db, config, now, team, kin, locked, history=False, still=None):
         want = rows(db)
         gathered = None
         if os.environ.get('GRAPH_BOTH') != 'again':
-            fill(db, config, now)
-            if db.in_transaction:
-                db.execute('COMMIT')
+            refill(db, config, now)
             gathered = gather.Gathered(db)
             seen['read from the lists'] += 1
             for (what, n) in db.execute('SELECT what,count(*) FROM graph_says GROUP BY 1').fetchall():
