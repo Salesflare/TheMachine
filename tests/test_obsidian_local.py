@@ -16,6 +16,7 @@ import machine.main as machine_main
 import onboarding
 from machine.sources import obsidian as ob
 from machine.sources import obsidian_local as local
+from machine.store import event_versions
 from sources import SourceError
 
 LATER = time.time() + 600
@@ -202,6 +203,22 @@ class Reads(unittest.TestCase):
         self.app.store.finish_analysis(claim['analysis_id'], '', 's', 'b', reviewed_ids=[view['id']])
         self.read(**{'Log.md': '\n'.join(lines)})  # a line taken out
         self.assertIn('nothing new', self.review('c')[1]['body'])
+
+    def test_comparing_a_note_of_thousands_of_like_lines_takes_no_time(self):
+        """Compared inside a review's read: the square of 20,000 lines would hold it for minutes."""
+        lines = [f'- [ ] item {n % 7}' for n in range(20000)]
+        shuffled = sorted(lines[:2000])
+        for before, after, shown in ((lines, [*lines[:9000], 'new', *lines[9000:]], 'item 4\nnew\n- [ ] item 5'),
+                                     (lines, ['first', *lines[1:-1], 'last'], None),  # too much between them: the note's start, as before
+                                     (lines[:2000], shuffled, None),
+                                     ([str(n) for n in range(2000)], ['first', *map(str, range(1, 1999)), 'last'], 'first\n1\n[…]\n1998\nlast')):
+            with contextlib.closing(sqlite3.connect(':memory:')) as db:
+                db.execute('CREATE TABLE event_versions(event_id,version,body,state,deleted)')
+                db.execute("INSERT INTO event_versions VALUES(1,1,?,'kept',0)", ('\n'.join(before),))
+                started = time.monotonic()
+                found = event_versions.changed_lines(db, {'id': 1, 'analyzed_version': 1, 'body': '\n'.join(after)})
+                self.assertLess(time.monotonic() - started, 1)
+            self.assertEqual(found, shown and ('- [ ] ' + shown if shown.startswith('item') else shown))
 
     def test_a_long_note_with_more_new_than_fits_or_never_seen_shows_its_start(self):
         self.read()
