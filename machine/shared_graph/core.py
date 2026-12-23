@@ -825,7 +825,7 @@ def _bodies(db, event_ids):
     return found
 
 
-def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
+def collect(db, scope, key, secret, today=None, held=None, kept=()):
     """Everything this Machine shares with one Fleet: (records {rid: record}, threads {tag: body}, stats, files). key: the
     Fleet graph key (hashes); secret: this Machine's own (record ids and thread tags). Threads go as far back as the
     Machine has mail, the newest first. files: {tag: [(event id, account id, kind)]}, the messages of each whole thread,
@@ -833,7 +833,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
     tags of threads that wait to be sorted again, or wait out the hour after the review called them client (all their
     messages 'pending' or 'wait'): one that went before stays with the team as it is until then, and goes on or is taken
     back after (graph_publish). kept: the tags of threads that went before: while one waits to be sorted again, the
-    people, organizations and projects it is with stay shared too. nodes: gets 'top', the people it looked at."""
+    people, organizations and projects it is with stay shared too."""
     today = today or timeutil.clock()
     rid = lambda local: keyed(secret, 'record|' + local)
     keys = key if isinstance(key, list) else [key]
@@ -974,18 +974,21 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
 
     records = {}
     people, team_of = {}, collections.defaultdict(list)  # team_of: organization -> its shared people's (score, last)
-    top = [] if nodes is None else nodes.setdefault('top', [])  # the people it looked at
-    for row in db.execute("SELECT * FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT ?", (MAX_RECORDS,)):
-        top.append(row['id'])
+    # The people the team may see, then the closest of them by what the team may see: a contact who is only in the owner's
+    # private life never takes a client's place.
+    going = json.dumps([e for e, view in views.items() if view == 'team' or view and e in waiting])
+    able = []
+    for row in db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND id IN (SELECT g.node_id FROM json_each(?) j "
+                          "CROSS JOIN graph_events g ON g.event_id=j.value WHERE g.probable=0)", (going,)):
         info = json.loads(row['info'] or '{}')
         emails = sorted({i[6:].lower() for i in [row['id'], *info.get('identifiers', [])] if str(i).startswith('email:')})
         if (not scope.shareable(row['id']) or not emails or info.get('colleague') or any(not outside(e, scope.internal) or e in scope.mine for e in emails)
                 or str(info.get('role') or '').lower() == 'automated sender' or any(graph.bulk(e) for e in emails)
                 or (info.get('org') and info['org'] in scope.private)):
             continue
-        ok, last = work(row['id'])
-        if not ok:
-            continue
+        able.append((score(row['id']), row, info, emails))
+    for close, row, info, emails in sorted(able, key=lambda x: (-x[0], x[1]['id']))[:MAX_RECORDS]:
+        last = work(row['id'])[1]
         org = db.execute('SELECT name,info FROM graph_nodes WHERE id=?', (info['org'],)).fetchone() if info.get('org') else None
         org_domain = json.loads(org['info'] or '{}').get('domain') if org else None
         kept = db.execute('SELECT 1 FROM graph_names WHERE node_id IN (SELECT value FROM json_each(?))', (json.dumps([row['id'], *info.get('identifiers', [])]),)).fetchone()
@@ -995,7 +998,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=(), nodes=None):
         records[r] = {'r': r, 't': 'person', 'name': row['name'], 'name_hand': bool(kept), 'role': role(row['id'], info), 'role_hand': info.get('role_by') == 'owner',
                       'org': {'name': org['name'], **({'d': keyed(key, 'domain:' + org_domain)} if org_domain else {})} if org else None,
                       'org_hand': info.get('org_by') == 'owner', 'ids': people[row['id']], 'd': [h for d in domains for h in every('domain:' + d)],
-                      'score': score(row['id']), 'last': (last or '')[:10], 'timeline': timeline(row['id']),
+                      'score': close, 'last': (last or '')[:10], 'timeline': timeline(row['id']),
                       'threads': thread_tags(row['id']), **owner_pick(info), **crm_fields.shared(db, row),
                       **photos.person_photo(db, row['id'], info, lambda text: keyed(secret, text))}  # a work photo's thumbnail
         team_of[info.get('org')].append((records[r]['score'], records[r]['last']))
@@ -2692,13 +2695,9 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         wish = self.meta('graph_off:' + group['id'])
         if not wish:
             return None
-        if self.meta('graph_off_ok:' + group['id']) == wish.get('at'):
-            return 'off'  # kept once seen: an admin who agreed and left since doesn't turn it back on
         if trusted is None:
             trusted, _ = self.trust(group)
-        me = self._me_in(group)
-        agreed = ft.optouts(group, trusted).get(me['member_id']) if me else None
-        return 'off' if agreed and agreed.get('asked') == wish.get('at') else 'asked'
+        return ft.off(group, trusted, (self._me_in(group) or {}).get('member_id'), wish, self.meta('graph_off_ok:' + group['id']))
 
     def graph_optout(self, fleet, off=True):
         """Ask the admins to stop sharing this Machine's Work with the team (off), or share again (at once, no OK

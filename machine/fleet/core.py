@@ -57,7 +57,7 @@ import urllib.request
 import grant_history
 from machine.graph import core as graph
 from machine.fleet import companies
-from machine.fleet.contact import NODE_EVENTS, took_part, work_contact
+from machine.fleet.contact import NODE_EVENTS, shared_events, took_part, work_contact
 from machine.fleet.brief import BRIEF_SHOWN, QUIET_MIN_DAYS, assemble_brief, brief_items, brief_text, gmail_search, settled
 from machine import kinds as event_kinds
 from machine import stamps
@@ -715,7 +715,7 @@ def _work_last(db, node_id, accounts):
     """The last contact with someone in a work account, else None (then they're never mentioned)."""
     if not accounts:
         return None
-    row = db.execute(f'SELECT MAX(e.occurred_at) FROM {NODE_EVENTS} g JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND e.deleted=0 '
+    row = db.execute(f'SELECT MAX(e.occurred_at) FROM {NODE_EVENTS} g CROSS JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND e.deleted=0 '
                      f'AND e.account_id IN ({",".join("?" * len(accounts))})', (node_id, *accounts)).fetchone()
     return row[0] if row and row[0] else None
 
@@ -724,11 +724,7 @@ def _shared_last(db, node_id, accounts, ok):
     """The last contact with someone in a work account that the Team Graph shares (ok), else None."""
     if not accounts:
         return None
-    for row in db.execute(f'SELECT e.id,e.occurred_at,e.account_id,e.kind,e.metadata FROM {NODE_EVENTS} g JOIN events e ON e.id=g.event_id WHERE g.node_id=? '
-                          f'AND e.deleted=0 AND e.account_id IN ({",".join("?" * len(accounts))}) ORDER BY e.occurred_at DESC LIMIT 50', (node_id, *accounts)):
-        if ok(row):
-            return row['occurred_at']
-    return None
+    return next((row['occurred_at'] for row in shared_events(db, node_id, accounts, ok)), None)
 
 
 def _person(db, address):
@@ -1005,7 +1001,7 @@ def _thread_marks(secret, kind, m, account_id, source_id):
     return f"{account_id}:{key}", {_short(secret, 'thread', key)}
 
 
-def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine=(), allowed=None):
+def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine=(), slack=(), allowed=None):
     """What this Machine adds to a teammate's brief: aggregate facts from the given (work) accounts only. Company
     names and domains, counts and dates, and hashes keyed by the Fleet's secret (an email's like a claim's, a meeting's
     of its calendar id), never a message, a subject, a person, an address or a calendar title.
@@ -1021,7 +1017,8 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
       Companies touched count only such people too, so receipts, newsletters and one-off vendor mail never reach it;
     - meetings: meetings with outside people from `since` to a week ahead.
     allowed: in a Work Fleet, whether one event is something the Team Graph shares with the team (Fleet.brief_shares):
-    only those count, so a private, personal or sensitive thread never reaches a brief. None: every work event."""
+    only those count, so a private, personal or sensitive thread never reaches a brief. None: every work event.
+    slack: the owner's Slack ids."""
     today = today or timeutil.clock().date()
     ok = (lambda row: True) if allowed is None else (lambda row: allowed({k: row[k] for k in ('id', 'account_id', 'kind', 'metadata')}))
     out = {'touched': [], 'quiet': [], 'unanswered': [], 'replied': [], 'meetings': []}
@@ -1033,7 +1030,7 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
     def works_with(row):
         """Someone the owner works with, by what may count here (_work_contact), and no automated sender (_engaged)."""
         if row['id'] not in contact:
-            contact[row['id']] = work_contact(db, row['id'], accounts, ok, mine, today) if _engaged(row) else (False, None)
+            contact[row['id']] = work_contact(db, row['id'], accounts, ok, mine, today, slack) if _engaged(row) else (False, None)
         return contact[row['id']][0]
 
     def domains(node_id):
@@ -1088,7 +1085,7 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
             for mark in found:
                 entry['marks'][mark] = max(entry['marks'].get(mark, ''), str(at))
             entry['people'] |= {_short(secret, 'person', e) for e in nodes.get(node_id) or () if e.rsplit('@', 1)[1] == domain}
-            if took_part(row['kind'], m, mine):
+            if took_part(row['kind'], m, mine, slack):
                 entry['active'] = max(entry['active'], str(at)[:10])
     for domain, seen in sorted(touched.items(), key=lambda kv: (-len(kv[1]['events']), kv[0]))[:40]:
         item = {'org': _org_name(db, domain), 'domain': domain, 'count': len(seen['events']), 'last': day(seen['last'])}
@@ -1109,9 +1106,11 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
     out['quiet'] = [{'org': _org_name(db, d), 'domain': d, 'last': day(last), **({'known': k} if (k := _org_known(db, d)) else {})}
                     for d, last in list(quiet.items())[:20]]
     start = (today - dt.timedelta(days=UNANSWERED_DAYS)).isoformat()
-    later = ("SELECT 1 FROM events r WHERE r.account_id=e.account_id AND r.kind='gmail.message' AND r.deleted=0 AND r.occurred_at>e.occurred_at "
-             "AND instr(r.metadata,'\"SENT\"')>0 AND json_extract(r.metadata,'$.thread_id')=json_extract(e.metadata,'$.thread_id')")
-    for row in db.execute(f"SELECT e.id,e.occurred_at,e.metadata,e.account_id,e.kind,EXISTS({later}) answered FROM events e WHERE e.kind='gmail.message' AND e.deleted=0 AND e.history=0 "
+    sent = collections.defaultdict(list)  # (account, Gmail thread) -> the owner's later messages there, each asked only when needed (ok)
+    for r in db.execute(f"SELECT id,occurred_at,metadata,account_id,kind FROM events WHERE kind='gmail.message' AND deleted=0 AND occurred_at>=? "
+                        f"AND account_id IN ({marks}) AND instr(metadata,'\"SENT\"')>0", (start, *accounts)):
+        sent[r['account_id'], json.loads(r['metadata'] or '{}').get('thread_id')].append(r)
+    for row in db.execute(f"SELECT e.id,e.occurred_at,e.metadata,e.account_id,e.kind FROM events e WHERE e.kind='gmail.message' AND e.deleted=0 AND e.history=0 "
                           f"AND e.occurred_at>=? AND e.account_id IN ({marks}) AND instr(e.metadata,'\"SENT\"')=0 ORDER BY e.occurred_at DESC",
                           (start, *accounts)):
         m = json.loads(row['metadata'] or '{}')
@@ -1123,7 +1122,8 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
         if not real(sender, row['id']) or not ok(row):
             continue
         key = _hash(secret, message_id)
-        if row['answered']:
+        replies = sent.get((row['account_id'], m.get('thread_id')), ()) if m.get('thread_id') else ()
+        if any(r['occurred_at'] > row['occurred_at'] and ok(r) for r in replies):  # not one the team doesn't see
             if len(out['replied']) < 60:
                 out['replied'].append(key)
         elif str(row['id']) in waiting and len(out['unanswered']) < 25:
@@ -1955,7 +1955,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             secret = (self.fleets().get(self.ref(fleet or 'work')) or {}).get('secret') or ''
             team = [e for m in self.teammates(fleet or 'work') for e in m.get('emails', [])]
             return brief_facts(db, self.fleet_accounts(fleet or 'work'), question['since'], secret, self.internal(fleet or 'work'),
-                               team=team, mine=self.my_emails(), allowed=self.brief_shares(db, fleet or 'work'))
+                               team=team, mine=self.my_emails(), slack=graph.Owner(self.config).slack, allowed=self.brief_shares(db, fleet or 'work'))
         if kind == 'availability':  # a friend's free/busy question: busy blocks only (machine/fleet/friends.py)
             return friends.sendable(question, friends.free_busy(db, self.config, question))
         if kind == 'relationships':
@@ -1992,14 +1992,16 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
     def team_gate(self, db, fleet):
         """Whether one event is something the Team Graph shares with this Work Fleet's team, or None while this Machine
         doesn't share its Graph with that Fleet: what a teammate's ask may be answered from by itself (brief facts, who
-        knows someone, meeting context) and what team learnings are read from (machine/fleet/learnings.py); no meeting on no board (whole)."""
+        knows someone, meeting context) and what team learnings are read from (machine/fleet/learnings.py); no meeting on no
+        board (whole), nothing still in its hour's hold ('wait'), and nothing once an admin agreed this member stops sharing."""
         ref = self.ref(fleet)
-        if self._graph_group(db, ref) is None:
+        group = self._graph_group(db, ref)
+        if group is None or self._graph_off(db, group):
             return None
         scope = self.scopes(db).get(ref)
         if not scope:
             return None
-        return lambda event: shared_graph.shared_graph_private.whole(scope, event) and shared_graph.label(shared_graph.visibility(db, scope, event)) == 'team'
+        return lambda event: shared_graph.shared_graph_private.whole(scope, event) and shared_graph.visibility(db, scope, event) == 'team'
 
     def learn_inputs(self, db, fleet):
         """What a team learnings pass reads for one Work Fleet (fleet_learnings.evidence), or None: only a Standard Work
@@ -2012,12 +2014,21 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return None
         return {'gate': gate, 'accounts': accounts, 'team_side': scope.owner_side, 'company': scope.company}
 
+    @staticmethod
+    def _meta_in(db, key):
+        """meta(), on the caller's connection."""
+        row = db.execute('SELECT value FROM fleet_meta WHERE key=?', (key,)).fetchone()
+        return json.loads(row[0]) if row else None
+
+    def _graph_off(self, db, group):
+        """Whether this member's sharing is off (graph_off, on the caller's connection)."""
+        meta = lambda key: self._meta_in(db, key + group['id'])
+        return fleet_trust.off(group, fleet_trust.admins(group, meta('trust:'))[0], (self._me_in(group) or {}).get('member_id'),
+                               meta('graph_off:'), meta('graph_off_ok:')) == 'off'
+
     def _graph_group(self, db, ref):
         """The Work Fleet's directory entry while this Machine shares its Graph with it, else None."""
-
-        def meta(key):
-            row = db.execute('SELECT value FROM fleet_meta WHERE key=?', (key,)).fetchone()
-            return json.loads(row[0]) if row else None
+        meta = lambda key: self._meta_in(db, key)
         group = next((g for g in ((meta('directory') or {}).get('fleets') or []) if g.get('id') == ref and g.get('kind') == 'work'), None)
         if not group or not self._me_in(group):
             return None

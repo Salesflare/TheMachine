@@ -85,8 +85,8 @@ GRAPH_SHARED = (
     "CREATE TRIGGER IF NOT EXISTS stamp_graph_shared_delete AFTER DELETE ON graph_nodes BEGIN "
     "UPDATE data_stamps SET n=n+1 WHERE name='graph_shared'; END",
 )
-# graph_scores: the same rows' strength to three decimals alone, which decides only who the strongest are. It fades with
-# time, so some moves on every build: the publish keeps the records it has when those are the same (since.same_top).
+# graph_scores: the same rows' strength to three decimals alone, which nothing the team gets comes from. It fades with
+# time, so some moves on every build: the publish keeps the records it has (machine/shared_graph/since.py).
 GRAPH_SCORES = (
     "CREATE TRIGGER IF NOT EXISTS stamp_graph_scores_update AFTER UPDATE ON graph_nodes WHEN "
     "round(old.strength,3) IS NOT round(new.strength,3) BEGIN UPDATE data_stamps SET n=n+1 WHERE name='graph_scores'; END",

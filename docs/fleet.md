@@ -307,7 +307,9 @@ In a Work Fleet a teammate's brief ask is answered by itself, with only the even
 (`shared_graph.visibility` says Team: a client thread, a shared meeting).
 
 - A private, personal or sensitive thread never counts, also in a work account.
-- Nothing counts while this Machine doesn't share its Graph with that Fleet (not started, or paused by an admin).
+- Nothing counts while this Machine doesn't share its Graph with that Fleet: not started, paused by an admin, or you
+  stopped sharing and an admin agreed. A new client thread counts once its hour's hold is over.
+- A reply of yours that the team doesn't see leaves an email unanswered in the brief.
 - Each answer is logged in Fleet, Activity ("answered with what the Team Graph shares: ...").
 - One switch, **Share my brief facts with the team** under Sharing, turns it off. There is no Ask me first; a stored Ask
   me first follows the Team Graph too.

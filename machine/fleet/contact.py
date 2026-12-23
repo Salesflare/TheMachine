@@ -1,6 +1,7 @@
 """Who the owner works with, as far as a teammate may hear it: from the messages and meetings that may count alone, never
 from the Graph's own marks (wrote, quiet), which a private chat moves too (machine/fleet/core.py brief_facts)."""
 import datetime as dt
+import itertools
 import json
 
 from machine.fleet.brief import QUIET_MIN_DAYS
@@ -29,16 +30,23 @@ def took_part(kind, m, mine, slack=()):
     return m.get('from_me') is True
 
 
-def work_contact(db, node_id, accounts, ok, mine, today):
+def shared_events(db, node_id, accounts, ok):
+    """Someone's signals in the work accounts that may count (ok), newest first. From their own links, each message read
+    only when its turn comes: never through an account's messages, however many it has (CROSS JOIN keeps that order)."""
+    for (event_id,) in db.execute(f'SELECT e.id FROM {NODE_EVENTS} g CROSS JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND e.deleted=0 '
+                                  f'AND e.account_id IN ({",".join("?" * len(accounts))}) ORDER BY e.occurred_at DESC', (node_id, *accounts)):
+        row = db.execute('SELECT id,occurred_at,account_id,kind,metadata FROM events WHERE id=?', (event_id,)).fetchone()
+        if ok(row):
+            yield row
+
+
+def work_contact(db, node_id, accounts, ok, mine, today, slack=()):
     """(whether the owner works with someone, the day they went quiet since or None), from the messages and meetings in the
-    work accounts that may count (ok) alone, newest first and only as many as that takes: a private chat with them
-    never says anything here. Quiet as the Graph has it (machine/graph/people.py): silent far longer than usual."""
+    work accounts that may count (ok) alone, newest first and only as many as that takes, 200 at most: a private chat with
+    them never says anything here. Quiet as the Graph has it (machine/graph/people.py): silent far longer than usual."""
     days, wrote, engaged, now_ = [], set(), False, (today + dt.timedelta(days=1)).isoformat()
-    for row in db.execute(f'SELECT e.id,e.occurred_at,e.account_id,e.kind,e.metadata FROM {NODE_EVENTS} g JOIN events e ON e.id=g.event_id WHERE g.node_id=? '
-                          f'AND e.deleted=0 AND e.account_id IN ({",".join("?" * len(accounts))}) ORDER BY e.occurred_at DESC LIMIT 200', (node_id, *accounts)):
-        if not ok(row):
-            continue
-        took = took_part(row['kind'], json.loads(row['metadata'] or '{}'), mine)
+    for row in itertools.islice(shared_events(db, node_id, accounts, ok), 200):
+        took = took_part(row['kind'], json.loads(row['metadata'] or '{}'), mine, slack)
         engaged = engaged or took
         if row['occurred_at'] >= now_:
             continue  # a meeting to come

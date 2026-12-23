@@ -522,8 +522,8 @@ everything (`machine/shared_graph/since.py`):
   (`machine/stamps.py`). For messages, people and links, the counters skip what a publish never reads: the review's
   bookkeeping, a person's live status, a link's strength. The check also covers the hour, the threads still in the hold,
   keys, grants and recipients.
-- Only strength moved in your own Graph (it fades with time): the records from the last read stand, unless the people
-  with the most strength changed.
+- Only strength moved in your own Graph (it fades with time): the records from the last read stand. At most 3,000 people go,
+  the closest by what the team may see.
 - Anything else, the daily snapshot, a round that couldn't send everything, or a restart: it reads everything. Who gets
   what is decided by the same rules either way.
 

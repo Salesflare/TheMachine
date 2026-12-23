@@ -33,10 +33,10 @@ class Since(base.SharedGraph):
             try:
                 with db:
                     db.execute('BEGIN')
-                    found, read, looked = apart.reading(db, request)
+                    found, read = apart.reading(db, request)
             finally:
                 db.close()
-            return apart._loads(apart._dumps((found, sorted(read), looked) if reads else found))
+            return apart._loads(apart._dumps((found, sorted(read)) if reads else found))
         patcher = patch.object(apart, 'run', side_effect=child); patcher.start(); self.addCleanup(patcher.stop)
 
     def reads(self, box=None):
@@ -127,6 +127,17 @@ class Since(base.SharedGraph):
         self.assertEqual((self.team_has(), self.puts(calls)), (had, []))
         record = next(r for r in (json.loads(r['body']) for r in self.team(self.mem)) if r['t'] == 'person')
         self.assertGreater(record['score'], 0)
+
+    def test_contacts_only_the_owner_sees_take_no_clients_place(self):
+        """The most people that go are counted, and the closest picked, among those the team may see."""
+        self.olive_mail()
+        self.add(self.own, *(mail('home', 50 + n, 'Lou Private <lou@private.example>' if n % 2 else 'Olive <own1@home.example>',
+                                  'own1@home.example' if n % 2 else 'lou@private.example', 'Dinner', 'Shall we eat out?', n, 't-lou') for n in range(8)))
+        strength = {r['id']: r['strength'] for r in self.nodes()}
+        self.assertGreater(strength['email:lou@private.example'], strength['email:lee@client.example'])
+        with patch.object(sg, 'MAX_RECORDS', 1):
+            self.rounds()
+        self.assertEqual([r['name'] for r in (json.loads(r['body']) for r in self.team(self.mem)) if r['t'] == 'person'], ['Lee Park'])
 
     def nodes(self):
         with self.own.store.connect() as db:
