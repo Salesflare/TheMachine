@@ -262,6 +262,12 @@ class Attempt:
 
     def _keep(self, given):
         if given.get('error'):
+            # A work plan's admin doesn't allow it (3p_delegated_access_policy_denied). OpenAI said so on its own page and sent
+            # nothing back when this was tried (December 2026); the wait then ends by itself, as 'expired'.
+            if any('policy_denied' in given.get(name, '') for name in ('error', 'error_code', 'error_description')):
+                raise Refused('not_allowed')
+            if given['error'] in ('server_error', 'temporarily_unavailable'):
+                raise Refused('openai_unreachable')
             raise Refused('declined' if given['error'] == 'access_denied' else 'refused')
         client = self.client_id or given.get('client_id')
         if not client or client == REGISTER or not given.get('code') or given.get('client_id', client) != client:
@@ -311,7 +317,7 @@ class Attempt:
         self.server.server_close()
 
     def wait(self, seconds=WAIT):
-        """How it ended: signed_in, no_plan, declined, expired, canceled, or what went wrong. Its listener is gone then."""
+        """How it ended: signed_in, no_plan, not_allowed, declined, expired, canceled, or what went wrong. Its listener is gone then."""
         if not self.done.wait(seconds):
             self.cancel('expired')
         self.server.told.wait(2)  # the browser hears the end before the listener goes
