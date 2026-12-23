@@ -1103,7 +1103,7 @@ def fuse(rankings, similarity):
     return sorted(fused, key=lambda i: (-fused[i], -similarity.get(i, 0)))
 
 
-WORDS_NEWEST = 1000  # messages counted per word where a page waits for it (words_weigh)
+WORDS_NEWEST = 500  # messages counted per word where a page waits for it (words_weigh)
 WORDS_WEIGH = 0.3  # what having all the words asked adds to a closeness: chosen on the dev part of evals/meaning-search
 WORDS_ASKED, WORDS_SEEN, WORDS_READ = 16, 20000, 20000  # words of a question that count; messages counted per word; characters read of each
 UNSPACED = re.compile('[\u3040-\u30ff\u3400-\u9fff]+')
@@ -1132,9 +1132,11 @@ def words_weigh(db, query, newest=None):
     for w in asked:
         match = message_seal.match(db, [w], ' OR ')
         if newest:
-            seen, oldest = db.execute('SELECT count(*),min(id) FROM (SELECT rowid AS id FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT ?)', (match, newest)).fetchone()
-            if seen == newest:
-                seen = max(seen, round(seen * total / max(1, total - oldest + 1)))
+            last = db.execute('SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT 1 OFFSET ?', (match, newest - 1)).fetchone()
+            if last:  # so many, from here to the newest message
+                seen = max(newest, round(newest * total / max(1, total - last[0] + 1)))
+            else:  # fewer than that
+                seen = db.execute('SELECT count(*) FROM event_search WHERE event_search MATCH ?', (match,)).fetchone()[0]
         else:
             seen = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MATCH ? LIMIT ?)', (match, WORDS_SEEN)).fetchone()[0]
         weigh[w] = math.log(1 + (max(total - seen, 0) + .5) / (seen + .5))

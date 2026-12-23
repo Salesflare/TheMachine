@@ -57,7 +57,7 @@ class WeakMatches(unittest.TestCase):
             db.set_trace_callback(asked.append)
             embeddings.words_weigh(db, 'march', 3)
             db.set_trace_callback(None)
-        self.assertTrue(any('ORDER BY rowid DESC LIMIT 3' in q for q in asked), asked)
+        self.assertTrue(any('LIMIT 1 OFFSET 2' in q for q in asked) and not any('count(*)' in q for q in asked), asked)
 
     def test_a_few_words_or_a_sentence(self):
         for text, few in (('pilot march', True), ('Q4 plan', True), ('when is the pilot', False), ('invoice?', False), ('請求書', True), ('来週の会議は何時に始まりますか', False), ('', True)):
