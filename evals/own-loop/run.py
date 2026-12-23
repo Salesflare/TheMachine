@@ -6,7 +6,7 @@ steps (App.preparation_step and preparation_gateway), so only what runs the agen
 - own: our engine (engine/, Rust, built: --engine) with the app's half in this process (`own_loop` on).
 - pi: the same app half and line protocol, with pi's engine in one long-lived host (pi/) instead of ours.
 - openclaw: a real Gateway with our plugin, started once and kept, reached through helpers/ as the app does. Its tools are
-  limited to assistant_signals, the one tool every side has, given to the model as it is (tools.toolSearch off). --tools full is
+  limited to assistant_signals and read, the two every side has, given to the model as they are (tools.toolSearch off). --tools full is
   what hosted Machines have: every tool, ours and most others behind OpenClaw's own tool search. --tools direct is that with
   ours kept out of the search, one setting.
 
@@ -66,7 +66,7 @@ def openclaw_json(a, work):
         'plugins': {'entries': {'personal-assistant-bridge': {'enabled': True, 'hooks': {'allowConversationAccess': True}}, 'skill-workshop': {'config': {'autonomous': {'mode': 'off'}}}},
                     'load': {'paths': [str(ROOT / 'openclaw-plugin')]}},
         'gateway': {'mode': 'local', 'port': a.port, 'bind': 'loopback', 'auth': {'mode': 'token', 'token': TOKEN}}, 'browser': {'enabled': False},
-        'tools': {'allow': ['assistant_signals'], 'toolSearch': False} if a.tools == 'same' else {'profile': 'full', **(
+        'tools': {'allow': ['assistant_signals', 'read'], 'toolSearch': False} if a.tools == 'same' else {'profile': 'full', **(
             {'toolSearch': {'exclude': [{'source': 'openclaw', 'name': 'assistant_signals'}]}} if a.tools == 'direct' else {})}, 'memory': {'search': {'provider': 'none'}}, 'update': {'checkOnStart': False},
         'secrets': {'providers': {'tm-included': {'source': 'file', 'path': str(key), 'mode': 'singleValue'}}},
         'models': {'providers': {'included': provider}}}, indent=1))
