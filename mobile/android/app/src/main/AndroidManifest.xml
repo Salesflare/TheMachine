@@ -190,6 +190,12 @@
             android:foregroundServiceType="shortService"
             android:exported="false" />
 
+        <!-- Keeps the app awake while the owner signs in to ChatGPT in the browser (SignInAnswer): shortService, no Play declaration -->
+        <service
+            android:name=".SignInForeground"
+            android:foregroundServiceType="shortService"
+            android:exported="false" />
+
         <!-- Record meeting on the phone: its screen, where only Start recording starts it, and the microphone service
              that records with the screen off, with an ongoing notification (Pause or Resume, Stop) the whole time -->
         <activity

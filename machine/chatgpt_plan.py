@@ -1,6 +1,6 @@
 """One-shot model turns on the owner's ChatGPT plan over The Machine's own official sign-in (docs/models.md, Direct calls).
 
-Only with that sign-in (machine/credentials/own_chatgpt.py: off by default, self-hosted only) and a model of ChatGPT's as
+Only with that sign-in (machine/credentials/own_chatgpt.py: off by default) and a model of ChatGPT's as
 OpenClaw's: a one-shot turn (model_service.run) asks OpenAI's public Responses API itself instead of running an agent turn
 in OpenClaw's Gateway. Do it runs and chats with tools stay on OpenClaw.
 
