@@ -11,6 +11,11 @@ from test_own_loop import FakeModel, calls, says
 
 DRAFT = {'role': 'Runs a chair shop', 'languages': ['English: everyone'], 'tone': 'Short and friendly', 'matters': ['Dana (Globex): chairs']}
 
+SENT = ('The walnut chairs ship on Monday, tracking follows by noon.', 'Can we move our call to Thursday? The factory visit ran late.',
+        'Thanks for the quick answer, I signed the order form just now.', 'No need for new samples, the oak ones from last spring are fine.',
+        'Good question about the varnish: I will ask our supplier and come back to you.', 'Lunch next week sounds great, you pick the place.',
+        'Two legs arrived cracked, I am sending replacements today at our cost.')
+
 
 class Profile(test_own_loop.Base):
     def machine(self, fake, **config):
@@ -20,8 +25,8 @@ class Profile(test_own_loop.Base):
         app.config = {**given, 'accounts': [{'id': 'work', 'service': 'gmail', 'email': 'robin@acme.example'}], 'database': str(self.folder / 'events.sqlite'), 'engine': self.program}
         app.store.accounts = app.config['accounts']
         app.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': f'sent{n}', 'kind': 'gmail.message', 'occurred_at': main.now(), 'title': f'Re: chairs {n}',
-                                            'body': f'Hi Dana, chair {n} ships on Monday. Thanks, Robin', 'metadata': {'from': 'robin@acme.example', 'to': 'dana@globex.example', 'label_ids': ['SENT'], 'thread_id': f't{n}'},
-                                            'deleted': False} for n in range(40)])
+                                            'body': text, 'metadata': {'from': 'robin@acme.example', 'to': 'dana@globex.example', 'labels': ['SENT'], 'thread_id': f't{n}'},
+                                            'deleted': False} for n, text in enumerate(SENT)])
         self.addCleanup(lambda: app.own_loop() and app.own_loop().engine.close())
         return app
 
@@ -45,7 +50,7 @@ class Profile(test_own_loop.Base):
         self.assertEqual(self.rows(app, 'SELECT run_id,kind,status,error FROM profile_runs'), [(run, 'profile', 'ok', None)])
         self.assertIn('Runs a chair shop', self.rows(app, 'SELECT draft FROM profile_runs')[0][0])
         self.assertEqual(self.rows(app, 'SELECT kind,status FROM runtime_runs'), [('profile', 'ok')])
-        self.assertIn('chair 1 ships', json.dumps(fake.asked[1]['input']))  # its own evidence, read under its own session
+        self.assertIn('walnut chairs ship', json.dumps(fake.asked[1]['input']))  # its own evidence, read under its own session
         told = fake.asked[0]
         self.assertIn('This is one background run', told['instructions'])
         self.assertIn('profile draft started by', json.dumps(told['input']))
