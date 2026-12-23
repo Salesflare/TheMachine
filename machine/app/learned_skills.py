@@ -17,12 +17,7 @@ from machine.skills import reads as skill_reads
 from machine import answer_size, cards
 from machine.app.prep_reads import ALREADY_READ
 from machine.store.review import REVIEW_PAGE_CHARS
-<<<<<<< HEAD
-import memory_use
-=======
-from machine.text import encoded
 from machine.learning import memory_use
->>>>>>> origin/round-15-next
 from models import background_model
 import team_learnings
 
