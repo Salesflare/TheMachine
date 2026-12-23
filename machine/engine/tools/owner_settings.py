@@ -14,12 +14,13 @@ import re
 import sqlite3
 from pathlib import Path
 
-from machine import openclaw_gateway
+from machine import feature_flags, openclaw_gateway
 from machine.credentials import openclaw_side
 from machine.engine import route
 from machine.engine.tools import browser_owner, browser_start, hand_over, memory, search, skill_list
 
 LAYER = 3
+BROWSER, NO_BROWSER = 'own_loop_browser', 'own_loop_browser is off'  # until our browser tool waits well for an owner who types in it: a to-do that needs one is handed over
 AGENT, PLUGIN = 'main', 'personal-assistant-bridge'
 FILES, RUNTIME, WEB, MEMORY = ('read', 'write', 'edit', 'apply_patch'), ('exec', 'process', 'code_execution'), ('web_search', 'x_search', 'web_fetch'), ('memory_search', 'memory_get')
 BUILT_IN = {*FILES, *RUNTIME, *WEB, *MEMORY, 'browser', 'view_image', 'pdf', 'message', 'tts', 'nodes', 'cron', 'gateway'}
@@ -86,6 +87,8 @@ def of(config, way=None, skills=True):
         found = None
     try:
         _read(out, found)
+        if not feature_flags.on(config, BROWSER):
+            out.unmapped[NO_BROWSER] = ('browser',)
         cant = '' if out.off('browser') else browser_owner.never(config, found)
         if cant:  # who has control of the browser
             out.unmapped[cant] = ('browser',)

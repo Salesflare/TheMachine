@@ -127,7 +127,7 @@ class Base(unittest.TestCase):
             'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': fake.route.base_url, 'models': [{'id': 'fake-model', 'contextWindow': 40_000}],
                                                   'apiKey': {'source': 'file', 'provider': 'k', 'id': 'value'}}}}}))
         (self.folder / 'USER.md').write_text('Robin likes short mails.')
-        return types.SimpleNamespace(config={'own_loop': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder), **config},
+        return types.SimpleNamespace(config={'own_loop': True, 'own_loop_browser': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder), **config},
                                      store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), action=self.act)
 
     def wait(self, runs, job=None):
@@ -529,7 +529,8 @@ class LoopTest(Base):
     def test_same_tool_as_the_plugin(self):
         source = (ROOT / 'openclaw-plugin/index.ts').read_text(encoding='utf-8')
         actions = re.findall(r"'([a-z_]+)'", re.search(r'const TOOL_ACTIONS = \[(.*?)\]', source).group(1))
-        self.assertEqual(list(gate.ACTIONS), [*actions, 'shop_search'])
+        more = re.findall(r"'([a-z_]+)'", re.search(r'toDoRun \? \[\.\.\.TOOL_ACTIONS, (.*?)\]', source).group(1))  # a to-do's run has these as well
+        self.assertEqual(list(gate.ACTIONS), [*actions, *more])
         self.assertIn("description: '" + gate.TOOL['description'] + "'", source)
         gone = set(re.findall(r'delete args\.(\w+)', source.split('async execute(_id: string, params: any)')[1].split('return { content')[0]))
         self.assertEqual(gone, set(gate.HOST))

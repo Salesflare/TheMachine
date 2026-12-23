@@ -19,7 +19,7 @@ import model_budget
 import model_check
 import model_fallback
 import preparation_state
-from models import INCLUDED, claude_plan_route, included as models_included, main_model, openclaw_model
+from models import INCLUDED, claude_plan_route, included as models_included, included_beside, main_model, openclaw_model
 import pacing
 from timeutil import now
 
@@ -289,6 +289,14 @@ class ModelPacingApp:
                     getattr(self, 'model_usage', None), openclaw_model(self.config)))), default=None) or None
             return {'window': 'limit', 'until': until, 'name': self.model_name(), 'fallback': True, **({'included': True} if included else {})}
         return None
+
+    def included_over(self):
+        """The owner's own AI does the work because Included AI's month is used up, by the account's word (included_budget's
+        `over`): {'until': the month's reset, 'name'}, else None. The banner says so; a usage limit of their own comes first."""
+        kept = getattr(self, 'included_budget_seen', (None, None))[1]
+        if not kept or not kept.get('over') or kept['resets_at'] <= time.time() or not included_beside(self.config):
+            return None
+        return {'until': int(kept['resets_at']), 'name': self.model_name()}
 
     def reset_nudge(self):
         """The quiet line on To-dos that offers a usage limit reset before work stops: a window holds background work

@@ -323,7 +323,8 @@ The browser helper also logs its own timing. For the bundled LinkedIn reply path
 `assistant openclaw off` stops OpenClaw's Gateway on this Machine for good, which frees its memory; The Machine's own engine does the AI work. It is
 refused, with the reasons, while anything here still needs OpenClaw: work the engine doesn't do yet, a model, sign-in or search provider it can't use, a
 browser that only OpenClaw can start (one you start yourself, a second profile for LinkedIn or X, or no Chrome found), scheduled jobs, chats or agents of your
-own in OpenClaw, a phone that sends its notifications through it, a to-do that The Machine gave to OpenClaw, or work that is going on. `assistant openclaw status` shows the reasons, and what works
+own in OpenClaw, a phone that sends its notifications through it, a to-do that The Machine gave to OpenClaw, or work that is going on. A scheduled job that a to-do made is offered under
+Routines > Suggested: adding it there turns the job in OpenClaw off. `assistant openclaw status` shows the reasons, and what works
 on but does less without OpenClaw, such as how much of a ChatGPT plan is used; `off` asks for `--yes` for that. A switch that was cut off halfway
 is finished by the same command again; `status` says so, and what really runs. Nothing of OpenClaw's is removed or
 changed, and The Machine still reads its model settings from there. `assistant openclaw back` starts the
@@ -339,7 +340,7 @@ On Linux it runs in a systemd unit of its own (`the-machine-browser-*.service`),
 for the model calls of The Machine's own engine, which takes much less memory. It is refused for the same reasons, except that sign-in, and also
 while OpenClaw starts the browser. OpenClaw's own
 settings are kept next to `openclaw.json` (`openclaw.json.before-lean`), and `assistant openclaw back` or `off` puts them back; what you changed in
-`openclaw.json` meanwhile stays. How much of the plan is used shows in Settings as before: the app asks the Gateway for it directly.
+`openclaw.json` meanwhile stays. `assistant openclaw status` says when `lean` is possible and `off` isn't. How much of the plan is used shows in Settings as before: the app asks the Gateway for it directly.
 
 ## Known limitations
 

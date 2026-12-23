@@ -44,7 +44,7 @@ None of these? Ask them to paste the messages or notes, or to connect an account
 
 Write one only when asked. One per person, two or three sentences, in the language they write in, naming the thing and
 when it was promised, without blame. Leave out anyone whose date hasn't come yet, and say so. With The Machine,
-`create_draft` puts it ready for them to send; otherwise give the text. Never say it was sent.
+`create_draft` puts it ready for them to send; otherwise give the text. Never say it was sent before `get_todo` confirms it.
 
 ## When they settle something
 
