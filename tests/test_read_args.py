@@ -41,6 +41,13 @@ class ReadArgs(unittest.TestCase):
                 self.assertEqual([e['id'] for e in found['events']], [self.ids[0]])
                 self.assertEqual(found['unavailable_event_ids'], [])
 
+    def test_words_beside_ids_hide_nothing(self):
+        """A run asks for messages by id and says in words what it looks for: it gets those messages, whatever their words."""
+        for more in ({}, {'semantic': True}):
+            found = self.events(event_ids=self.ids, query='the daily update of last week', **more)
+            self.assertEqual((sorted(e['id'] for e in found['events']), found['unavailable_event_ids']), (self.ids, []))
+        self.assertEqual(self.events(event_ids=[999], query='invoice')['unavailable_event_ids'], [999])
+
     def test_a_query_sent_as_a_list_of_words_searches_them(self):
         self.assertEqual([e['title'] for e in self.events(query=['invoice', 'october'])['events']], ['Invoice for October'])
 
