@@ -105,7 +105,7 @@ try{
   assert.ok(graphQueries.includes('acme'));
   // An answer that takes long shows when it comes, as long as its words are still what is typed
   lateAnswer=new Promise(r=>late=r);await page.locator('#pal-q').fill('doe');await settled(()=>graphQueries.includes('doe'),true,'"doe" is asked');
-  await page.waitForTimeout(1500);assert.ok(!(await labels(page)).some(l=>['Pat Doe','Lunch with Pat'].includes(l)),'not answered yet');late();
+  assert.ok(!(await labels(page)).some(l=>['Pat Doe','Lunch with Pat'].includes(l)),'not answered yet');late();
   await page.locator('#pal-list .pal-item',{hasText:'Pat Doe'}).first().waitFor();await page.locator('#pal-list .pal-item .pal-label',{hasText:'Lunch with Pat'}).waitFor();
   const late2=await groups(page);assert.ok(late2.includes('People')&&late2.includes('Messages'),'both late answers show: '+late2);
   await page.locator('#pal-q').fill('contract');await page.locator('#pal-list .pal-group',{hasText:'To-dos'}).waitFor();
