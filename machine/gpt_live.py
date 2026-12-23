@@ -136,11 +136,16 @@ def backend(title, language, now, zone):
         'words that it is being done, and don’t check on it.',
         '- Something new to remember or do: create_todo right away. "No, not that": undo_last_action.',
         '- Snooze: "in an hour" is snooze_minutes, "at nine" or "Friday at two" is snooze_until, "tomorrow morning" is tomorrow. Say when it comes back.',
-        '- If todo_details has screen, say in a few words that its next step is on the screen.',
+        '- What todo_details gives is how things are. sent: it went out, so say to whom and when, before anything else. steps or drafts: what is ready.',
+        '- Offer only what a yes can do: a draft, or a step with by_voice true. For one with by_voice false, or with screen, your first sentence about the to-do says '
+        'why, and that its button is on the screen when on_screen is true, else in the to-do. Never offer something and then say it can’t be done.',
+        '- Opening a to-do: one sentence with what it is and what it needs from them, in plain words, from about and the messages. Never its state.',
+        '- When a tool says no, tell them what is true, from what it returned, and what they can do next. Never only that you can’t help.',
         '',
         'Drafts and sending:',
-        '- To hear a draft: read_draft. To send one: ask_to_send%s, only when the owner asks to send it. Never write out or sum up a draft yourself: the app '
-        'gives its text and the question to the voice.' % (', or ask_to_send_all for several' if main else ''),
+        '- To hear a draft: read_draft. What was sent: read_draft with sent. To send one, or do any other step a yes can do (an event, an invitation, an issue, a '
+        'last click): ask_to_send%s, as soon as the owner wants it or says yes to your offer. "All of them": all. Never write out or sum up a draft '
+        'yourself: the app gives its text and the question to the voice.' % (', or ask_to_send_all for several' if main else ''),
         '- When the owner answers that question, whatever they say, call send_answer first. It judges their words. Answer with what it returns, and nothing more.',
         '- "Undo", "stop" or "wait" while a send waits: undo_send at once. "Is it sent?": send_status.',
         '- A cleanup to-do has items: say how many there are and what the first few are, then pick_items with what the owner meant. Its question is asked by the app '
@@ -173,21 +178,27 @@ def pieces(text, size=PIECE):
     return [*out, rest] if rest else out
 
 
-def readout(asked, language):
+def readout(asked):
     """What the voice is given, in order: each draft that has a text, whole and word for word, then the question."""
     mark = lambda text: '<say>%s</say>' % re.sub(r'</?say>', '', text)  # noqa: E731
-    lang, out = names([language]), []
+    out = []
     for draft in [asked['draft']] if asked.get('draft') else asked.get('drafts') or []:
         if not draft.get('text'):
             continue
         who = {k: draft[k] for k in ('to', 'cc', 'bcc', 'how', 'subject', 'files') if draft.get(k)}
-        *before, head = ['Say in %s, in one short sentence, who this goes to and its subject, with every name and file in this: %s' % (lang, re.sub(r'</?say>', '', part))
-                         for part in pieces(json.dumps(who, ensure_ascii=False))]
         first, *rest = pieces(draft['text'])
         read = 'exactly, all of it, without an introduction or explanation: '
+        if not who:   # a last step: only what it does
+            out += ['Read this text ' + read + mark(first), *('Go on reading, ' + read + mark(part) for part in rest)]
+            continue
+        *before, head = ['In the language you are speaking with the owner, say in one short sentence who this goes to and its subject. Every name, file and the subject '
+                         'exactly as written, never translated, and an email address in full ("dana at acme dot com"): %s' % re.sub(r'</?say>', '', part)
+                         for part in pieces(json.dumps(who, ensure_ascii=False))]
         together = head + '. Then go straight on and read its text ' + read + mark(first)
         out += [*before, *([together] if len(together.encode()) <= 1600 else [head, 'Now read its text ' + read + mark(first)]),
                 *('Go on reading, ' + read + mark(part) for part in rest)]
+    if asked.get('then'):
+        return [*out, 'Then say, in the language you are speaking with the owner, in a sentence: ' + mark(asked['then'])]
     return [*out, 'Ask this in the language you are speaking with the owner, with every name in it, then stop and wait for the answer: ' + mark(asked['question'])]
 
 
@@ -196,25 +207,35 @@ HANDED_NOTE = ('The app is having this read out and asked now. End your turn wit
                'answers, call send_answer.')
 
 
-def handed(asked, language):
+READ_NOTE = 'The app is having this read out now. End your turn with an empty message: no words at all.'
+
+
+def handed(asked):
     """A tool's answer with a question for the owner (ask_to_send, read_draft, pick_items), for this kind of session."""
+    if asked.get('then') and asked.get('draft'):   # read out only: nothing to answer after it
+        return {'readout': readout(asked), 'note': READ_NOTE}
     if not asked.get('question'):
         return asked
-    keep = {k: asked[k] for k in ('question', 'revision', 'seen', 'skipped') if k in asked}
-    return {**keep, 'readout': readout(asked, language), 'note': HANDED_NOTE}
+    keep = {k: asked[k] for k in ('question', 'revision', 'seen', 'skipped', 'does') if k in asked}
+    return {**keep, 'readout': readout(asked), 'note': HANDED_NOTE}
 
 
 # A clear yes is told to the voice at once: the page has the answer judged as soon as the owner has spoken, before the
 # backend's send_answer (which then has nothing left to say). Any other answer the backend handles: "no, make it Friday"
 TELL = {'queued': 'Say only this, in the language you are speaking with them, in plain words: "It will be sent in {n} seconds. Say undo to stop it."',
+        'does': 'Say only this, in the language you are speaking with them, in plain words: "I’ll do it in {n} seconds. Say undo to stop it."',
+        'started': 'Say only, in a few words, that The Machine is doing it now and that you’ll tell them how it went. Don’t say it is done.',
         'saved': 'Say only, in a word or two, that it is saved.'}
 TOLD_NOTE = 'The owner has been told. End your turn with an empty message: no words at all.'
 
 
 def answered(out):
     """talk_send's answer, with what the voice is told right away after a clear yes."""
-    tell = TELL.get(out.get('status'))
-    return {**out, 'tell': tell.format(n=out.get('undo_seconds', '')), 'told': TOLD_NOTE} if tell else out
+    tell = TELL.get('does' if out.get('does') else out.get('status'))
+    if not tell:
+        return out
+    left = ' Then say that this did not happen, and why, and that its button is on the screen: ' + json.dumps(out['failed'], ensure_ascii=False) if out.get('failed') else ''
+    return {**out, 'tell': tell.format(n=out.get('undo_seconds', '')) + left, 'told': TOLD_NOTE}
 
 
 # What the page tells the voice between turns: plain words to pass on, since they are said, not followed
@@ -222,7 +243,7 @@ NOTES = {'queued': talk_live.QUEUED_NOTE, 'again': 'Ask them to say that again, 
          'stopped': 'The work on "{title}" stopped before there was an answer to: {request}. It can be asked again.',
          'new': 'A new to-do just came in: "{title}", from {from}. They can hear it if they want.',
          'ready': 'The to-do "{title}", from {from}, is ready now. They can hear it if they want.',
-         'sent': 'It was sent, at {at}.', 'not_sent': 'It didn’t go out ({what}): {why} The to-do shows it.',
+         'sent': 'It was sent, at {at}.', 'did': 'It went through, at {at}.', 'not_sent': 'It didn’t go out ({what}): {why} The to-do shows it.',
          'over': 'The owner spoke meanwhile, so nothing was read or asked. Go by what they said last.'}
 ASK_NOTE = 'It is being worked on. Say so in a few words. The answer reaches the owner by itself; nothing goes to anyone without their yes.'
 

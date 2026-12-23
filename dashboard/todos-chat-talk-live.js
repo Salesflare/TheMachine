@@ -113,10 +113,10 @@ function talkDid(v,id,act,s){if(act==='reopen'||act==='unsnooze')v.told.delete('
 function talkDrop(v,id){if(v.relay?.sid===id)v.relay=null;if(v.sid===id)v.queue=[];v.told.add('quiet:'+id)}
 // A snooze by voice, for any time the owner says: minutes from now, or a local time the Machine reads in the owner's
 // time zone (a time without an offset is theirs, never UTC), or a preset. The time said back is local there too.
-function talkSnoozeWhen(args){const m=Math.round(Number(args.snooze_minutes)),until=String(args.snooze_until||'').trim();
- if(m>0)return {snoozed_until:new Date(Date.now()+Math.min(m,525600)*60000).toISOString()};
+function talkSnoozeWhen(args){const m=Math.round(Number(args.snooze_minutes)),until=String(args.snooze_until||'').trim(),named=['2h','tomorrow','3d','1w'].includes(args.snooze);
  if(until)return {snoozed_until:until};
- return {snooze_option:['2h','tomorrow','3d','1w'].includes(args.snooze)?args.snooze:'tomorrow'}}
+ if(m>(named?1:0))return {snoozed_until:new Date(Date.now()+Math.min(m,525600)*60000).toISOString()};  // a model that fills in every field puts 1 next to "tomorrow"
+ return {snooze_option:named?args.snooze:'tomorrow'}}
 const talkZone=()=>state?.hours?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone;
 function talkLocal(v){const tz=talkZone(),d=new Date(v);try{return d.toLocaleString('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}catch{return d.toLocaleString('en-US')}}
 async function talkDo(v,args){const id=String(args.id||v.sid||''),act=String(args.action||''),s=state.suggestions?.find(x=>x.id===id);
@@ -153,7 +153,11 @@ async function talkDoIt(v,args={}){const id=String(args.id||v.sid||''),s=state.s
  if(closed(s))return {error:'It is closed. Reopen it first (todo_action reopen).'};
  if(talkRunning(s))return {ok:true,running:true,note:'It is already running. Let it run: say so in a few words, and that they can follow it on the to-do.'};
  if(s.status==='snoozed')return {error:'It is snoozed. Bring it back first (todo_action unsnooze).'};
- if(s.status==='prepared'&&!talkAnswered(s)&&s.preparation_status!=='blocked')return {error:'It has a draft ready. Sending goes through ask_to_send; changes through ask_chat.'};
+ // Prepared, and its next step is more work to start: that step's own button (nothing goes to anyone with it)
+ const more=s.status==='prepared'&&(s.next_actions||[]).find(a=>a.kind==='prepare'&&a.revision&&!sendBusy(a.state)&&a.state?.status!=='done');
+ if(more&&!talkDraftHtml(s))try{await micPost('confirm_action',{suggestion_id:id,revision:more.revision,approval_id:crypto.randomUUID()});refresh().catch(()=>{});talkDid(v,id,'do_it',s);
+   return {ok:true,started:true,note:'The Machine started on it. Say so in a few words, and that they can follow it on the to-do.'}}catch(err){return {error:err.message}}
+ if(s.status==='prepared'&&!talkAnswered(s)&&s.preparation_status!=='blocked')return {error:'It has something ready. A yes does that through ask_to_send; changes go through ask_chat.'};
  if(s.status!=='pending'&&!talkAnswered(s)&&s.preparation_status!=='blocked')return {error:'There is nothing to start on it.'};
  try{await talkGo(id,s.preparation_status==='blocked'&&s.status!=='pending'?'retry':'accept');s.preparation_status='queued';refresh().catch(()=>{});talkDid(v,id,'do_it',s);  // started: a second "do it" before the refresh lets it run
   return {ok:true,started:true,note:'The Machine started on it, browser work included. Say so in a few words, and that they can follow it on the to-do.'}}
@@ -311,7 +315,7 @@ async function talkTool(v,e){let args={},output;try{args=JSON.parse(e.arguments|
  else if(e.name==='create_todo')output=await talkCreate(v,args);
  else if(e.name==='machine_status'&&v.main)output=talkStatus();
  else if(e.name==='todo_action')output=await talkDo(v,v.main?args:{...args,id:v.sid});  // a to-do's own Talk: that to-do only
- else if(e.name==='do_it'&&v.main)output=await talkDoIt(v,args);
+ else if(e.name==='do_it')output=await talkDoIt(v,v.main?args:{});
  else if(e.name==='undo_last_action')output=await talkUndoLast(v);
  else if(e.name==='undo_send')output=await talkUndoSend(v);
  else if(e.name==='report_bug')output=await talkBug(v,args);
@@ -324,6 +328,7 @@ async function talkTool(v,e){let args={},output;try{args=JSON.parse(e.arguments|
  else if(e.name==='send_answer')output=await(v.gpt?gptAnswer:talkAnswer)(v);
  else try{output=talkAsked(v,(await micPost('talk_tool',{id:v.id,name:e.name,args})).output)}catch(err){output={error:err.message}}
  if(output?.card){const card=output.card;delete output.card;if(talk===v&&v.main){talkLog.push({record:card});talkViewPaint()}}  // open_record: shown in the transcript
+ if(output?.steps||output?.screen||output?.on_screen)output.on_screen=!document.hidden&&(v.main?talkViewOn():chatOpen()?.id===v.sid);  // said only when it is true
  if(talk!==v||v.dc?.readyState!=='open')return;
  if(v.gpt){gptOut(v,e,output);return}
  v.dc.send(JSON.stringify({type:'conversation.item.create',item:{type:'function_call_output',call_id:e.call_id,output:JSON.stringify(output)}}));
@@ -337,10 +342,11 @@ const talkAsking=v=>!!v.asked&&Date.now()-(v.askedAt||0)<180000;  // the Machine
 // The voice reads the whole draft out, so the screen isn't needed (a phone in a pocket, another page). When this
 // to-do's draft shows (Talk's card, its chat), that one is asked about; else the Machine picks it (its only one, or the
 // number the voice gives). The Machine pins the revision; a changed draft is asked about again.
-async function talkAskSend(v,args={}){const b=args.ids||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
- try{return talkAsked(v,await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...(args.read?{read:true}:{})}))}
+async function talkAskSend(v,args={}){if(v.gpt&&v.reading)return {note:'It is being read out and asked right now. End your turn with an empty message: no words at all.'};  // called twice for one request
+ const b=args.ids||args.all||args.draft||args.sent||v.wear?null:talkShown(v);b?.closest('.chat-draft')?.scrollIntoView({block:'nearest'});
+ try{return talkAsked(v,await micPost('talk_ask_send',{id:v.id,...(args.ids?{ids:args.ids}:{}),...(b?{revision:b.dataset.smart}:{}),...(Number.isInteger(args.draft)?{draft:args.draft}:{}),...Object.fromEntries(['read','all','sent','other'].filter(k=>args[k]===true).map(k=>[k,true])),...(Array.isArray(args.to)?{to:args.to.map(String)}:{})}))}
  catch(err){return {error:err.message}}}
-const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.askClock=null;v.askedAt=Date.now();talkEager(v,true)}return r};
+const talkAsked=(v,r)=>{if(r?.question){v.asked=r.revision||'all';v.does=!!r.does;v.askClock=null;v.askedAt=Date.now();talkEager(v,true)}return r};
 // While a yes or no is expected, the turn ends sooner after a short answer (semantic_vad's high eagerness): a lone "yes"
 // isn't left waiting for more, so the owner doesn't say it twice. Otherwise Talk waits patiently (low).
 function talkEager(v,on){if(!v.turn||v.dc?.readyState!=='open'||!!v.eager===on)return;v.eager=on;
@@ -351,7 +357,7 @@ async function talkAnswer(v){let r={status:'not_asked'};
  for(let i=0,tries=!v.asked?1:!v.gpt?14:v.askClock==null?1:4;i<tries&&talk===v;i++){  // the owner's words can still be on their way from OpenAI (up to ~10 s)
   await v.posting;try{r=await micPost('talk_send',{id:v.id,...(v.gpt?{clock:v.askClock}:{})})}catch(err){return {error:err.message}}
   if(!['no_answer','not_asked'].includes(r.status))break;await new Promise(ok=>setTimeout(ok,700));if(v.gpt)gptFlush(v)}
- if(r.status==='queued'){v.asked=null;v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000)};talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
+ if(['queued','started'].includes(r.status)){v.asked=null;v.sent={items:r.sent||[{suggestion_id:v.sid,approval_id:r.approval_id}],until:Date.now()+(r.undo_ms??(r.undo_seconds||10)*1000)};talkPaint();await refresh();if(chatOpen()?.id===v.sid)chatPoll()}
  else if(!['no_answer','not_asked','unclear'].includes(r.status)){v.asked=null;if(r.status==='saved')refresh()}
  if(!v.asked)talkEager(v,false);
  return r}
