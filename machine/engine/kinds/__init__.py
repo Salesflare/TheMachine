@@ -89,6 +89,8 @@ KINDS = {kind.name: kind for kind in (
          ends_with=('finish_analysis',), must_end=REVIEW_OPEN, skills=False),  # needs none (review-recovery.ts READ_ONLY_RUN)
     # The owner's profile, roles, organizations, voices, what was learned (App.profile_step): one session prefix, each with its own message
     Kind('profile', 'agent:main:assistant-review-profile-', READS, PROFILER, ('USER.md',), seconds=900, rounds=60, last=PROFILE_LAST, fold=PROFILE_FOLD, skills=False),
+    # Find my skills (App.skills_find_start): the app has read the accounts itself, so this only judges its list and needs no browser (skills_find_prompt)
+    Kind('skills', 'agent:main:assistant-review-skills-', READS, PROFILER, ('USER.md',), seconds=900, last=PROFILE_LAST, fold=PROFILE_FOLD, skills=False),
     # The browser, to look only, isn't named yet: what a routine may do with it the gate knows already (policy.RULES)
     Kind('routine', 'agent:main:assistant-review-routine-', (*READS, 'web_search', 'web_fetch', 'exec', 'process'), ROUTINER, ('USER.md',), seconds=900, rounds=60,
          last=ROUTINE_LAST, fold=PROFILE_FOLD, ends_with=('routine_result',), skills=False),
