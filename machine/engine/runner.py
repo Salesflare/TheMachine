@@ -24,6 +24,7 @@ FLAG = 'own_loop'
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
+PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
 WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
@@ -312,10 +313,8 @@ class Runner:
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, resumed=1)
         LOG.warning('engine run goes on after a restart')
-        if run.kept.left()[0]:
-            self.ask(run, GO_ON)
-        else:
-            self.ask(run, run.message, images=run.attached)
+        kept = run.kept.left()[0]
+        self.ask(run, (GO_ON + (PICTURES_AGAIN if run.attached else '')) if kept else run.message, images=run.attached)
 
     @staticmethod
     def hear(run, said):
@@ -414,6 +413,7 @@ class Runner:
         self.save_held(run)
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
+        run.attached = ()  # a run that is over stays in the list; its pictures needn't
         run.end(said)
         self.said(run, said)
 

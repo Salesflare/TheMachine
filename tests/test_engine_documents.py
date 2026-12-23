@@ -13,7 +13,11 @@ from test_file_text import two_pages
 import test_own_loop
 from test_own_loop import FakeModel, calls, says
 
-PNG = b'\x89PNG\r\n\x1a\n' + b'made up picture ' * 400
+def png(wide=40, high=30):
+    return b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + wide.to_bytes(4, 'big') + high.to_bytes(4, 'big') + b'made up picture ' * 400
+
+
+PNG = png()
 SENT = base64.b64encode(PNG).decode()
 GONE = 'The picture is no longer here'
 
@@ -70,7 +74,8 @@ class Whole(test_own_loop.Base):
             if not runs.takes(start):
                 return None
             runs.handle(start)
-            return self.wait(runs)
+            self.last, receipt = runs.runs[self.job], self.wait(runs)
+            return receipt
 
     def test_a_picture_that_came_with_the_start(self):
         """The model has it in every call of its run; it isn't kept, and the session's next run is told so."""
@@ -85,7 +90,26 @@ class Whole(test_own_loop.Base):
 
     def test_a_picture_this_model_cant_be_shown(self):
         self.assertIsNone(self.attached(FakeModel(), sees=False))
-        self.assertIsNone(self.attached(FakeModel(), data=PNG + b'x' * documents.PICTURE))
+        for data in (PNG + b'x' * documents.PICTURE, png(1200, documents.SIDE + 1), b'\x89PNG made up'):
+            self.assertIsNone(self.attached(FakeModel(), data=data))
+
+    def test_the_sides_of_each_kind(self):
+        jpeg = b'\xff\xd8\xff\xe0\x00\x04ab\xff\xc2\x00\x11\x08' + (900).to_bytes(2, 'big') + (700).to_bytes(2, 'big') + b'\x00' * 9
+        webp = lambda kind, rest: b'RIFF\x00\x00\x00\x00WEBP' + kind + rest + b'\x00' * 9  # noqa: E731
+        both = (700 - 1 | (900 - 1) << 14).to_bytes(4, 'little')
+        for data in (png(700, 900), jpeg, b'GIF89a' + (700).to_bytes(2, 'little') + (900).to_bytes(2, 'little'),
+                     webp(b'VP8X', b'\x00' * 8 + (699).to_bytes(3, 'little') + (899).to_bytes(3, 'little')), webp(b'VP8L', b'\x00' * 4 + b'\x2f' + both),
+                     webp(b'VP8 ', b'\x00' * 10 + (700).to_bytes(2, 'little') + (900).to_bytes(2, 'little'))):
+            self.assertEqual(documents.sides(data), (700, 900), data[:16])
+        self.assertIsNone(documents.sides(b'\xff\xd8\xff'))
+
+    def test_an_engine_that_ended_in_the_middle_gets_it_again(self):
+        """And a run that is over holds no pictures any more."""
+        fake = FakeModel(lambda handler, body: self.engine.proc.kill(), [says('A lamp.')])
+        self.assertEqual(self.attached(fake)['status'], 'ok')
+        self.assertEqual([SENT in json.dumps(body) for body in fake.asked], [True, True])
+        self.assertIn(runner.PICTURES_AGAIN.strip(), json.dumps(fake.asked[1]))
+        self.assertEqual(self.last.attached, ())
 
     def test_a_next_model_that_cant_see_it_is_told_so(self):
         for api in ('responses', 'messages', 'completions', 'ollama'):
