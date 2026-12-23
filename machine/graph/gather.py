@@ -394,7 +394,7 @@ class Gathered:
         for n, account in self.plain('SELECT n,account FROM graph_accounts WHERE past>0'):
             if n in node_of:
                 out.accounts[node_of[n]].add(account or None)
-        coming = self.db.execute('SELECT o.n,o.at,o.event_id,o.role,o.bits FROM graph_message m JOIN graph_on o ON o.event_id=m.event_id '
+        coming = self.db.execute('SELECT o.n,o.at,o.event_id,o.role,o.bits FROM graph_message m CROSS JOIN graph_on o ON o.event_id=m.event_id '
                                  'WHERE m.bits&16 AND o.bits&1').fetchall()
         for n, at, event_id, role, bits in coming:
             node = node_of.get(n)
