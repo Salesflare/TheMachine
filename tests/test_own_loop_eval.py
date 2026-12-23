@@ -214,7 +214,7 @@ class CompareTest(unittest.TestCase):
             self.skipTest('no Rust here')
         self.speed('--engine', program)
         rows, calls = self.arm('own', '--engine', program)
-        self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
+        self.assertTrue(all(c['names'] == ['assistant_signals', 'read'] for c in calls))
 
     def test_pi(self):
         package = PI
@@ -227,7 +227,7 @@ class CompareTest(unittest.TestCase):
             package = folder.name + '/node_modules/@earendil-works/pi-coding-agent'
         self.speed('--pi', package)
         rows, calls = self.arm('pi', '--pi', package)
-        self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
+        self.assertTrue(all(c['names'] == ['assistant_signals', 'read'] for c in calls))
 
     @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
     def test_openclaw_with_the_same_tool(self):

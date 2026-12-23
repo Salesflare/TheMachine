@@ -6,7 +6,7 @@ steps (App.preparation_step and preparation_gateway), so only what runs the agen
 - own: our engine (engine/, Rust, built: --engine) with the app's half in this process (`own_loop` on).
 - pi: the same app half and line protocol, with pi's engine in one long-lived host (pi/) instead of ours.
 - openclaw: a real Gateway with our plugin, started once and kept, reached through helpers/ as the app does. Its tools are
-  limited to assistant_signals, the one tool every side has, given to the model as it is (tools.toolSearch off). --tools full is
+  limited to assistant_signals and read, the two every side has, given to the model as they are (tools.toolSearch off). --tools full is
   what hosted Machines have: every tool, ours and most others behind OpenClaw's own tool search. --tools direct is that with
   ours kept out of the search, one setting.
 
@@ -19,6 +19,7 @@ import importlib.util
 import json
 import logging
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -65,7 +66,7 @@ def openclaw_json(a, work):
         'plugins': {'entries': {'personal-assistant-bridge': {'enabled': True, 'hooks': {'allowConversationAccess': True}}, 'skill-workshop': {'config': {'autonomous': {'mode': 'off'}}}},
                     'load': {'paths': [str(ROOT / 'openclaw-plugin')]}},
         'gateway': {'mode': 'local', 'port': a.port, 'bind': 'loopback', 'auth': {'mode': 'token', 'token': TOKEN}}, 'browser': {'enabled': False},
-        'tools': {'allow': ['assistant_signals'], 'toolSearch': False} if a.tools == 'same' else {'profile': 'full', **(
+        'tools': {'allow': ['assistant_signals', 'read'], 'toolSearch': False} if a.tools == 'same' else {'profile': 'full', **(
             {'toolSearch': {'exclude': [{'source': 'openclaw', 'name': 'assistant_signals'}]}} if a.tools == 'direct' else {})}, 'memory': {'search': {'provider': 'none'}}, 'update': {'checkOnStart': False},
         'secrets': {'providers': {'tm-included': {'source': 'file', 'path': str(key), 'mode': 'singleValue'}}},
         'models': {'providers': {'included': provider}}}, indent=1))
@@ -184,13 +185,16 @@ def run_case(A, a, case, work, service, roots, engine, again=0):
     with tempfile.TemporaryDirectory(dir=work) as folder:
         app, sid = ot.seed(A, case, folder)
         (work / 'workspace' / 'USER.md').write_text((Path(folder) / 'USER.md').read_text())
+        shutil.rmtree(work / 'workspace/skills', ignore_errors=True)
+        if (Path(folder) / 'skills').is_dir():  # where the start message says they are
+            shutil.copytree(Path(folder) / 'skills', work / 'workspace/skills')
         app.config.update(openclaw_workspace=str(work / 'workspace'), one_turn_replies=False, own_loop=a.arm != 'openclaw', openclaw_config=str(work / '.openclaw/openclaw.json'),
-                          openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'api-token')}, app_dir=str(ROOT), **json.loads(a.config))
+                          openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'data/api-token')}, app_dir=str(ROOT), **json.loads(a.config))
         app.status_helper = a.arm == 'openclaw'  # the kept Node helper is for asking the Gateway
         if engine:
             from machine.engine.runner import Runner
             app._own_loop = Runner(app, engine)
-        (work / 'config.json').write_text(json.dumps(app.config))
+        (work / 'data/config.json').write_text(json.dumps(app.config))
         seen, original = [], app.action
 
         def action(name, args, owner_dashboard=False):
@@ -259,11 +263,12 @@ def main():
         time.sleep = lambda seconds: threading.Event().wait(seconds) and None
     work = Path(a.home)
     (work / 'workspace').mkdir(parents=True, exist_ok=True)
-    (work / 'api-token').write_text(TOKEN)
-    os.environ.update(HOME=str(work), OPENCLAW_WORKSPACE=str(work / 'workspace'), ASSISTANT_CONFIG=str(work / 'config.json'), OPENCLAW_DISABLE_BONJOUR='1')
+    (work / 'data').mkdir(exist_ok=True)  # as on a Machine: no run may read a file in the folder of its settings and keys
+    (work / 'data/api-token').write_text(TOKEN)
+    os.environ.update(HOME=str(work), OPENCLAW_WORKSPACE=str(work / 'workspace'), ASSISTANT_CONFIG=str(work / 'data/config.json'), OPENCLAW_DISABLE_BONJOUR='1')
     openclaw_json(a, work)
     service = Service()
-    (work / 'config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'api-token')}, 'app_dir': str(ROOT)}))
+    (work / 'data/config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'data/api-token')}, 'app_dir': str(ROOT)}))
     A = ot.pi.load()[0]
     proc, started = gateway(a, work) if a.arm == 'openclaw' else (None, 0)
     engine = None
