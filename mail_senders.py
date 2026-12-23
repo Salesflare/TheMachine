@@ -105,6 +105,7 @@ def owner_sent(m, primary=()):
     return 'SENT' in (m.get('labels') or ()) or bool(primary) and header_address(m.get('from')) in primary
 
 
+@functools.lru_cache(maxsize=8192)  # a build asks it of the same few thousand addresses, many times each
 def bulk(address):
     return bool(BULK.search(address))
 
@@ -180,7 +181,12 @@ def list_unsubscribes(db, signals, owner, more=()):
 
 def relay(address):
     """A system or relay address: never a person, whoever wrote to it."""
-    return bool(RELAY.search(str(address or '').lower()))
+    return _relay(str(address or '').lower())
+
+
+@functools.lru_cache(maxsize=8192)
+def _relay(address):
+    return bool(RELAY.search(address))
 
 
 # A name written like a person's: "Jane Doe", "Peeters Lieve", "PEETERS Lieve". Not one word ("Paperbox"), not

@@ -1,41 +1,41 @@
 ---
 title: Pagina’s
 area: graph
-summary: Privépagina’s die je zelf vormgeeft, met cijfers uit je gekoppelde diensten, tabellen uit je berichten en je eigen woorden.
+summary: Privépagina’s die je zelf samenstelt, met cijfers van je gekoppelde diensten, tabellen uit je berichten en je eigen tekst.
 covers: tab:pages
-code: living_pages.py, page_shape.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: living_pages.py, machine/knowledge/page_shape.py, page_figures.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 3135b079da768a7c
+translated: b911cf9fc515536a
 ---
 **Pagina’s** is een experiment. Als je het inschakelt voor je Machine, verschijnt het in de zijbalk. Pagina’s blijven privé.
 
 ## Een pagina maken
 
-Kies **Nieuwe pagina**. Typ in het veld onderaan, in welke taal dan ook, wat de pagina moet tonen, bijvoorbeeld ‘onze AI-zichtbaarheid ten opzichte van twee concurrenten’ of ‘een tabel met de offertes voor de tuin’. Je kunt ook meteen beginnen met schrijven. Je kunt ook in de chat van een to-do om een pagina vragen.
+Kies **Nieuwe pagina**. Vertel in het veld onderaan wat erop moet staan, in elke gewenste taal, bijvoorbeeld ‘onze zichtbaarheid in AI vergeleken met twee concurrenten’ of ‘een tabel met de offertes voor de tuin’. Of begin met schrijven. Je kunt ook in een chat over een to-do om een pagina vragen.
 
-Je Machine maakt op basis daarvan de best mogelijke pagina. Daarna kun je die aanpassen. ‘Onze twee grootste concurrenten’ wordt opgezocht in de cijfers. Als hij iets terugvraagt, antwoord je in hetzelfde veld.
+Je Machine maakt op basis daarvan de best mogelijke pagina. Daarna kun je die aanpassen. ‘Onze twee grootste concurrenten’ wordt opgezocht in de cijfers. Als je Machine een vraag terugstelt, beantwoord je die in hetzelfde veld.
 
-In het veld kun je alleen de pagina aanpassen. Voor advies of iets om te doen, zoals ‘stuur dit elke maandag per e-mail’, stelt hij **Openen in chat** voor. Dat maakt een nieuwe to-do met je zin ingevuld. Die doet niets totdat je hem toevoegt.
+Met het veld pas je alleen de pagina aan. Voor advies of iets wat gedaan moet worden, zoals ‘mail dit elke maandag’, stelt je Machine **Openen in chat** voor. Daarmee maak je een nieuwe to-do met je zin alvast ingevuld. Die wordt pas ergens naartoe gestuurd als je de to-do toevoegt.
 
 ## De pagina aanpassen
 
-Typ in hetzelfde veld wat je wilt veranderen: ‘afgelopen 90 dagen’, ‘zet de tabel bovenaan’ of ‘verwijder de bronnen’. Je kunt de pagina ook zelf aanpassen:
+Vertel in hetzelfde veld wat je wilt aanpassen: ‘afgelopen 90 dagen’, ‘zet de tabel bovenaan’ of ‘verwijder de bronnen’. Of pas de pagina zelf aan:
 
-- **Periode**: kies de periode onder de naam van de pagina. Een grafiek kan een eigen periode hebben in het menu ⋯.
+- **Periode**: kies een periode onder de naam van de pagina. Een grafiek kan een eigen periode hebben, in het menu ⋯.
 - **Vergelijken**: voeg maximaal drie concurrenten toe aan een grafiek. Met × verwijder je er een.
-- **⋯** op een blok: sleep het blok om het te verplaatsen, of tik erop om het te verplaatsen, een andere naam te geven of te verwijderen. Je kunt een grafiek ook als tabel weergeven.
-- **Je eigen woorden**: typ onder het laatste blok. Regels die met een streepje beginnen, worden een lijst. Met **Voeg openstaande items toe aan To-do's** in het menu ⋯ van de lijst maak je er to-do’s van.
-- **Tabellen**: tik op een cel in een tabel die is gemaakt op basis van je berichten om die aan te passen. Jouw versie blijft bewaard.
-- **Volgorde**: zeg ‘sorteren op datum’. De nieuwste items staan bovenaan, of de eerstvolgende als alles nog moet gebeuren. Zeg ‘oudste eerst’ om de volgorde om te draaien.
+- **⋯** bij een blok: sleep het blok om het te verplaatsen, of tik erop om het te verplaatsen, te hernoemen of te verwijderen, of om een grafiek als tabel weer te geven.
+- **Je eigen tekst**: typ onder het laatste blok. Regels die met een streepje beginnen, worden een lijst. Met **Voeg openstaande items toe aan To-do's** in het menu ⋯ van de lijst maak je er to-do’s van.
+- **Tabellen**: tik op een cel in een tabel die uit je berichten is gemaakt om die aan te passen. Jouw versie blijft staan.
+- **Volgorde**: zeg ‘sorteren op datum’. De nieuwste items komen eerst, of de eerstvolgende als alles nog moet gebeuren. Zeg ‘oudste eerst’ om de volgorde om te draaien.
 
-Bij elke wijziging kun je **Ongedaan maken**. Als iets te lang duurt of mislukt, verandert er niets en blijft je zin in het veld staan, zodat je het opnieuw kunt proberen.
+Bij elke wijziging kun je **Ongedaan maken** kiezen. Als iets te lang duurt of mislukt, verandert er niets en blijft je zin in het veld staan, zodat je het opnieuw kunt proberen.
 
-## Waar de gegevens vandaan komen
+## Waar de informatie vandaan komt
 
-Cijfers komen uit de diensten die je hebt gekoppeld, zoals Rankshift, Trakkr, Stripe of Salesforce. Ze worden elke keer opgehaald als je de pagina opent. Tabellen worden gemaakt op basis van je berichten en meetings. Die worden gevonden op basis van woorden en betekenis, en opnieuw ingelezen als die berichten veranderen.
+Cijfers komen van de diensten die je hebt gekoppeld, zoals Rankshift, Trakkr, Stripe of Salesforce. Ze worden opgehaald telkens wanneer je de pagina opent. Tabellen worden gemaakt op basis van je berichten en meetings. Die worden gevonden op woorden en betekenis, en opnieuw ingelezen wanneer ze veranderen.
 
-Tik op de regel onder de naam van de pagina om de bronnen te bekijken en te zien hoe recent ze zijn. Je browsergeschiedenis wordt nooit gebruikt.
+Tik op de regel onder de naam van de pagina om de bronnen en de actualiteit ervan te bekijken. Je browsergeschiedenis wordt nooit gebruikt.
 
-Terwijl er [experimenten](experiments.md) voor een doel lopen, kan een pagina ook de vragen tonen die je AI-zichtbaarheidsdienst stelt, met de vragen waarin je het minst genoemd wordt bovenaan.
+Terwijl een doel [experimenten](experiments.md) uitvoert, kan een pagina ook de vragen tonen die je AI-zichtbaarheidsdienst stelt. De vragen waarin je het minst wordt genoemd, staan bovenaan.
 
-Als een pagina een dienst nodig heeft die je nog niet hebt gekoppeld, staat erbij welke dienst dat is. Koppel die daar. De pagina wordt vanzelf ingevuld zodra de eerste keer inlezen klaar is.
+Als een pagina een dienst nodig heeft die je nog niet hebt gekoppeld, zie je welke dienst dat is. Koppel die daar. De pagina wordt vanzelf ingevuld zodra de eerste gegevens zijn opgehaald.

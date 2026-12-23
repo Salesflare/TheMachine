@@ -523,7 +523,9 @@ def status(config):
         return {'offered': False}
     try:
         store = vault(config)
-        stamp = store.path.stat().st_mtime_ns if store.exists() else 0
+        # The file's number too: every save makes a new file, and two saves within milliseconds can get the same time
+        found = store.path.stat() if store.exists() else None
+        stamp = (found.st_mtime_ns, found.st_ino) if found else 0
         if _shown.get(store.base, (None,))[0] != stamp:  # the dashboard asks often: opened again only when it changed
             _shown[store.base] = (stamp, _view(_record(store)))
     except (VaultError, OSError):

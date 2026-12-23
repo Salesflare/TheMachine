@@ -350,7 +350,7 @@ def fake_notes(config, prompt):
 
 
 def fake_summary(config, prompt):
-    """Person summaries' stand-in model (person_summary.py): lines about substance, never what the page shows already
+    """Person summaries' stand-in model (machine/people/person_summary.py): lines about substance, never what the page shows already
     (role, organization, how often you talk), each citing the evidence it was given. Organizations by their display name
     from the fixture. No model runs. Its lines pass the check (person_summary.check_prompt) as written."""
     if '\nLines:\n' in prompt:
@@ -376,7 +376,7 @@ def fake_summary(config, prompt):
 
 def seed_summaries(app):
     """The person summaries on top of their pages, written once by the stand-in for everyone with real activity."""
-    import person_summary
+    from machine.people import person_summary
     with app.store.connect() as db:
         people = person_summary.due(db, limit=40)
     if people:

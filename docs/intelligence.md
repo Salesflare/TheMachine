@@ -206,7 +206,7 @@ A name is what anyone can type, so it never pairs two addresses across domains b
 
 ### Lookalike senders
 
-A domain that imitates one the owner deals with (`lookalike.py`) is a lookalike: beyond its ending, its name reads the
+A domain that imitates one the owner deals with (`machine/people/lookalike.py`) is a lookalike: beyond its ending, its name reads the
 same once hyphens and the letters people mix up are folded (kestrel-bikes for kestrelbikes, studlo for studio), a long
 name is one letter apart or has two letters side by side swapped (frieght for freight), or it is the other's whole
 name plus a word (quillpress-payments). Of a pair, the lookalike
@@ -539,7 +539,7 @@ one organization; the next build files them apart, and what you put on the share
   mentioned on a Work to-do is Personal); otherwise where it was told (`facts.in_area`, `row_sides.fact_side`). The
   facts block, retained facts, a to-do chat's new facts and Ask use the same rule.
 - **Summary.** A few short lines on who they are to you, where things stand and what is open both ways
-  (`person_summary.py`). See [Summaries](#summaries).
+  (`machine/people/person_summary.py`). See [Summaries](#summaries).
 - **Known about them.** The page is where facts about them live: all of them, apart from what is open, each with
   **Edit**, **Not about them** (a general fact again) and **Remove**, and **Add** for one in your own words
   (`graph_fact_add`, tied by you). A fact is about its subject, never about whoever sent the message (`fact_about`, set
@@ -729,7 +729,7 @@ Set `goals` to `false` to hide Goals and stop its background run. Its eval:
   check. Pause, edit, stop or a changed snapshot invalidates a pending answer. Done and removal clear the plan.
   Existing to-dos keep their independent decisions and history. A finite plan can wait for owner verification;
   ongoing ones keep checking. No connected AI can grant this permission.
-- `responsibilities.py` shares the goals worker and background budget. One goal per pass, at most six turns per
+- `machine/people/responsibilities.py` shares the goals worker and background budget. One goal per pass, at most six turns per
   goal per rolling day, at least 30 minutes apart. A changed snapshot or a check due in 6 to 720 hours can wake it.
   It follows every enabled mail, chat and Intercom account on the goal's side (Work or Personal, never both; an
   account without a service is Gmail), with no source to pick. A responsibility started before kept one source's
@@ -834,7 +834,7 @@ evals/priority measures it against the order before.
 
 ### Summaries
 
-`person_summary.py` rewrites summaries in the background, never on every signal:
+`machine/people/person_summary.py` rewrites summaries in the background, never on every signal:
 
 - Every ten minutes the service checks for people with real activity (three or more direct signals in 90 days,
   closeness 0.3 and up) whose facts, promises or signals are newer than their summary.
@@ -1326,7 +1326,8 @@ between them: the owner's own draft edits, dismissed and snoozed to-dos, correct
 review left without a to-do that needed one (`miss`: a [Real miss](#missed-work-audit), or a to-do the owner made from a
 message a finished review read and left without a to-do or promise). A miss carries the review's own line on why it
 needed nothing (finish_analysis `no_todo`), so the pass can add a fact reviews read ("A question in a group chat that
-names you needs a to-do"). It costs no turn of its own.
+names you needs a to-do"). With the flag `review_who_next` (off) that line also says who acts next; when it says the owner
+does, the review is asked once to look at that thread again (`Store.ask_no_todo`). It costs no turn of its own.
 
 - At most every 12 hours, with at least three signals waiting, one small background turn (kind `tune`, one page with
   the oldest 30 waiting signals plus the current voices, rules and facts) proposes at most three changes: a voice block

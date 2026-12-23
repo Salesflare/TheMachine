@@ -10,7 +10,7 @@ from unittest import mock
 
 import test_graph as tg
 
-import crm
+from machine.people import crm
 from machine.graph import core as graph
 from machine.graph import join_keys as graph_joins
 import machine.main as machine_main

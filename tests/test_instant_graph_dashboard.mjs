@@ -18,12 +18,13 @@ const fresh=()=>[{id:1,name:'Demos and trials',stages,default:true,stuck:0,proje
   {id:'project:10',name:'Saffron Sync',why:'a partner, maybe a trial'}]}];
 const person={id:'email:mara@northwind.example',kind:'person',name:'Mara Ellison',strength:4,closeness:'close',last_at:day(1),signals:12,ids:['mara@northwind.example'],
  role:null,org:null,side:'work',edited:[],phones:[],emails:[{value:'mara@northwind.example',by:'messages'}],joined:[],links:[],recent:[],around:[],open:{}};
-let boards=fresh(),fitDelay=0,refuse=false,answered=0;const nodeAsks=[],fits=[];
+let boards=fresh(),fitDelay=0,refuse=false,answered=0;const nodeAsks=[],fits=[],held=[];let slow=false;
+const more=Array.from({length:6},(_,i)=>({...person,id:`email:p${i}@northwind.example`,name:'Person '+i,ids:[`p${i}@northwind.example`]}));
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
- if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');if(n){nodeAsks.push(n);res.end(JSON.stringify(person));return}
-  res.end(JSON.stringify({projects:[],people:[person],quiet:[],new:[],orgs:[],boards,person_names:[],project_names:[]}));return}
+ if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');if(n){nodeAsks.push(n);if(slow)await new Promise(ok=>held.push(ok));res.end(JSON.stringify({...person,id:n}));return}
+  res.end(JSON.stringify({projects:[],people:[person,...more],quiet:[],new:[],orgs:[],boards,person_names:[],project_names:[]}));return}
  if(url.pathname==='/api/action'){const c=JSON.parse(body||'{}'),a=c.args||{};
   if(c.action==='board_fit'){fits.push(a);await new Promise(ok=>setTimeout(ok,fitDelay));res.on('finish',()=>answered++);if(refuse){res.statusCode=400;res.end(JSON.stringify({error:'That board changed meanwhile'}));return}
    const ids=a.node_ids||[a.node_id];boards[0].maybes=boards[0].maybes.filter(m=>!ids.includes(m.id));
@@ -49,6 +50,14 @@ try{
    assert.deepEqual(nodeAsks,[person.id],'fetched once ahead');
    await row.click();await page.locator('#people.graph-on-node').waitFor();await page.locator('#people-view',{hasText:'Mara Ellison'}).waitFor();
    assert.deepEqual(nodeAsks,[person.id],'the click used it');
+   // the focus (as a resting pointer) on one row after another while the Machine is slow: one page asked for at a time, then the row it is on
+   await page.goBack();const rows=page.locator('#people-view [data-node^="email:p"]:visible');await rows.first().waitFor();await page.mouse.move(2,2);
+   await page.evaluate(()=>graphPeek.clear());nodeAsks.length=0;slow=true;const ids=[];
+   for(let i=0;i<5;i++){const r=rows.nth(i);ids.push(await r.getAttribute('data-node'));await r.evaluate(el=>{el.tabIndex=0;el.blur();el.focus()})}
+   assert.deepEqual(nodeAsks,[ids[0]],'one at a time');
+   const second=page.waitForRequest(r=>r.url().includes(encodeURIComponent(ids[4])));held.shift()();await second;while(!held.length)await new Promise(ok=>setImmediate(ok));assert.deepEqual(nodeAsks,[ids[0],ids[4]],'then the row it is on, none in between');
+   slow=false;held.shift()?.();await page.mouse.move(2,2);await rows.nth(4).click();await page.locator('#people.graph-on-node').waitFor();
+   assert.deepEqual(nodeAsks,[ids[0],ids[4]],'and the click opens it from that');
    // a change sent to the Machine forgets what was fetched ahead
    await page.evaluate(id=>graphPeekStart(id),'email:other@example.org');await page.waitForTimeout(100);
    await page.evaluate(()=>graphPost('noop',{}));assert.equal(await page.evaluate(()=>graphPeek.size),0)}

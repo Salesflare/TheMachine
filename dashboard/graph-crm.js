@@ -1,4 +1,4 @@
-// The Graph as a CRM (crm.py, machine/people/crm_import.py). Filter each list by its own fields (crm.KIND_FILTERS; done on the Machine), an owner from the Work Fleet on each record, one organization
+// The Graph as a CRM (machine/people/crm.py, machine/people/crm_import.py). Filter each list by its own fields (crm.KIND_FILTERS; done on the Machine), an owner from the Work Fleet on each record, one organization
 // with several websites (Same organization as…, Add a website…, Split off, Same organization?), and a CSV import with
 // a preview and Undo. Filters are kept per list on this device.
 var graphOwners=[],graphLastImport=null,crmFilters=(()=>{try{return JSON.parse(localStorage.getItem('graph-filters')||'{}')||{}}catch{return{}}})();

@@ -1,6 +1,7 @@
 """One-shot turns on the owner's ChatGPT plan over The Machine's own sign-in (machine/chatgpt_plan.py), against a made-up
 OpenAI: what is sent, who may use it, and what each refusal means. Whatever it doesn't take goes OpenClaw's way."""
 import json
+import os
 import re
 import tempfile
 import time
@@ -248,6 +249,15 @@ class Plan(unittest.TestCase):
             self.assertIsNone(app.chatgpt_own_view())
             with self.assertRaises(ValueError):
                 act(do='sign_in')
+
+    def test_the_card_shows_a_save_made_in_the_same_moment_as_the_last_one(self):
+        # two saves within milliseconds can get the same file time: here they always do
+        path = own.vault(self.config).path
+        os.utime(path, ns=(10**18, 10**18))
+        self.assertTrue(own.status(self.config)['signed_in'])
+        own.sign_out(self.config)
+        os.utime(path, ns=(10**18, 10**18))
+        self.assertFalse(own.status(self.config)['signed_in'])
 
     def test_a_pressed_do_it_is_asked_for_and_a_draft_ahead_is_not(self):
         import sqlite3

@@ -47,18 +47,22 @@ COLUMNS = 'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE hist
 KEEP = True  # False in a process that builds once and ends (machine/graph/apart.py): nothing kept, rows stream one at a time
 
 
-def rows(db, horizon):
+def rows(db, horizon, stored=False):
     """The history rows a build counts, from max(horizon, since) on, as (id, account_id, kind, occurred_at, metadata)
     with the metadata opened. [] before the first pass. A history row is sealed, and opening all of them on each build
     (an owner edit rebuilds the Graph) doubled a build's cost, so this process keeps them opened, as text, and opens
     only rows that are new or changed: a row is told by its account, kind, time and its stored, still sealed metadata,
     so one rewritten in place opens again, and one deleted or no longer history drops out. Without KEEP the rows come
-    one at a time, opened as read: a year of history (tens of thousands of rows) is never held whole a second time."""
+    one at a time, opened as read: a year of history (tens of thousands of rows) is never held whole a second time.
+    stored: a caller that opens rows itself (a build) then gets them as they are in the database."""
     start = since(db)
     if not start:
         return []
     if not KEEP:
-        return (tuple(r) for r in db.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)))
+        cursor = db.cursor()
+        if stored:
+            cursor.row_factory = None
+        return (tuple(r) for r in cursor.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)))
     path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     raw = db.cursor()
     raw.row_factory = None  # as stored: nothing is opened to tell whether a row changed

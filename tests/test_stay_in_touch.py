@@ -13,7 +13,7 @@ import machine.main as machine_main
 
 from machine.routines import birthdays  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
-import person_summary  # noqa: E402
+from machine.people import person_summary  # noqa: E402
 from machine.routines import templates as routine_templates  # noqa: E402
 from machine.routines import stay_in_touch  # noqa: E402
 from machine import todo_states  # noqa: E402

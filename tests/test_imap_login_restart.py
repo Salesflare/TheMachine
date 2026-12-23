@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant
-import imap_mail
+from machine.sources import imap_mail
 from seams import patch_everywhere  # noqa: E402
 
 

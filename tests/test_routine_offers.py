@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('offers_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import mail_cleanup_app  # noqa: E402
+from machine.app import mail_cleanup as mail_cleanup_app  # noqa: E402
 from machine.routines import offers as ro  # noqa: E402
 from machine.store import event_versions  # noqa: E402
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS  # noqa: E402

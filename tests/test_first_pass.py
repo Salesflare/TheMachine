@@ -16,7 +16,7 @@ from seams import patch_everywhere
 ROOT = Path(__file__).parent.parent
 spec = importlib.util.spec_from_file_location('first_pass_assistant', ROOT / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import mail_cleanup  # noqa: E402
+from machine.routines import mail_cleanup  # noqa: E402
 import models  # noqa: E402
 from machine.app import first_pass as first_pass_app  # noqa: E402
 from machine.store import first_pass  # noqa: E402

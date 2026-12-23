@@ -96,7 +96,7 @@ FEATURES = {
     'error-reports': ('error_feed.py', 'def '),
     'computer-logs': ('machine/system_logs.py', 'def scan'),
     'team-graph': ('machine/shared_graph/core.py', 'def overview'),
-    'share-contact': ('contact_share.py', 'def contact_send'),
+    'share-contact': ('machine/people/contact_share.py', 'def contact_send'),
     'help-chat': ('dashboard.html', "helpBox.id='help-panel'"),
     'support-access': ('dashboard.html', 'Support access'),
     'chat-model': ('chat_model.py', 'def turn_args'),
@@ -108,7 +108,7 @@ FEATURES = {
     'talk-live': ('talk_live.py', 'def lines'),
     'recurring': ('recurring.py', 'def tick'),
     'email-composer': ('machine/app/mail.py', 'def compose_email_action'),
-    'lookalike-senders': ('lookalike.py', 'def one_apart'),
+    'lookalike-senders': ('machine/people/lookalike.py', 'def one_apart'),
     'tasks-extension': ('extension/tasks/manifest.json', '"The Machine: Tasks"'),
     'wear-os': ('machine/app/wear.py', 'class WearApp'),
 }

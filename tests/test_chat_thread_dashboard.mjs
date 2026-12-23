@@ -89,6 +89,9 @@ try{
   assert.deepEqual(await box.locator('.convo-media').allInnerTexts(),['Photo','File']);
   assert.doesNotMatch(await box.innerText(),/Sent image|Sent document|https:\/\//);
   assert.match(await box.locator('.convo-say-media').first().innerText(),/^Photo\s*09:40$/);
+  // a chip with words: the words start under it, never beside it
+  const file=box.locator('.convo-say:not(.convo-say-media) .convo-media').first();
+  assert.ok(await file.evaluate(n=>{const r=document.createRange();r.setStartAfter(n);r.setEndAfter(n.parentElement.lastChild);return r.getBoundingClientRect().top>=n.getBoundingClientRect().bottom}),'the words under the chip');
   assert.deepEqual(await box.locator('.convo-link-name').allInnerTexts(),['Climbing chalk bag large','Finger tape roll white']);
   assert.deepEqual(await box.locator('.convo-link-site').allInnerTexts(),['shop.example','shop.example','wall.example/routes/north']);
   assert.deepEqual(await box.locator('a.convo-link').evaluateAll(as=>as.map(a=>a.getAttribute('href'))),['https://shop.example/nl/p/climbing-chalk-bag-large/9300001/','https://www.shop.example/nl/p/finger-tape-roll-white/9300002/','https://wall.example/routes/north']);

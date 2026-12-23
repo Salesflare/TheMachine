@@ -92,7 +92,7 @@ def checked(db, kind, answer, sentence, owners=(), counts=None):
     """What of the model's answer the list can do: {'filters': {...}, 'sort', 'tab', 'cant': [the sentence's words no
     filter covers], 'none': [{'key', 'value'}: asked for, but nothing here has it]}. Every filter goes through
     crm.clean_filters, and a value nothing in the Graph has is never set."""
-    import crm
+    from machine.people import crm
     filters, none = {}, []
     answer = {k: v[0] if isinstance(v, list) and len(v) == 1 and k != 'cant' else v for k, v in answer.items()}
     for key in crm.KIND_FILTERS[kind]:
@@ -140,7 +140,7 @@ def checked(db, kind, answer, sentence, owners=(), counts=None):
 
 def _fitting(db, kind, key, value, owners):
     """{filter: value} for a value that exists here, {} when none does."""
-    import crm
+    from machine.people import crm
     from machine.people import crm_fields
     if key in ('title', 'role', 'city'):  # only the words someone here has
         value = ', '.join(w for w in dict.fromkeys(w.strip() for w in value.split(',')) if w and about_ids(db, kind, {key: w}))

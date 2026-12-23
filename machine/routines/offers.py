@@ -63,7 +63,7 @@ def count(db, accounts, mark_accounts, now, *, visible=None, revisit=False):
     """This week's counts: newsletters as (mails, senders) in the owner's mail accounts, and the owner's own spam marks in
     the accounts Spam cleanup reads (mark_accounts). revisit (offered): the older mail What changed? needs, else 0, so
     look drops an open offer."""
-    import mail_cleanup  # its tables and tests; imported here so the dashboard's status never needs it
+    from machine.routines import mail_cleanup  # its tables and tests; imported here so the dashboard's status never needs it
     mail_cleanup.ensure(db)
     since = (now - WEEK).isoformat()
     return {'newsletters': mail_cleanup.newsletter_count(db, accounts, since, visible=visible) if accounts else (0, 0),

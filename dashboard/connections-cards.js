@@ -635,7 +635,7 @@ function connWhat(c){const span=s=>s?html`<span>${t(s)}</span>`:'',signals=c.sig
 // The one left on can't be turned off here: with both off it would do nothing, which is Disconnect.
 function connAbilities(c){const keys=c.ability_switches||[];if(!keys.length||c.shared_by)return '';
  return html`<div class="conn-abilities">${keys.map(k=>{const on=c[k]!==false,last=on&&c[k==='signals'?'actions':'signals']===false;
-  return html`<label class="conn-ability"><span>${t(c.ability_labels[k])}${c.ability_note&&html`<br><small>${c.ability_note}</small>`}</span><button type="button" class="lookup-switch" role="switch" aria-checked="${on}" data-ability="${k}" data-account="${c.id}"${last?html` disabled title="${t('Keep one on. To stop it, disconnect it.')}"`:''}></button></label>`})}</div>`}
+  return html`<label class="conn-ability"><span${c.ability_note?raw(' class="has-note"'):''}>${t(c.ability_labels[k])}${c.ability_note&&html`<br><small>${c.ability_note}</small>`}</span><button type="button" class="lookup-switch" role="switch" aria-checked="${on}" data-ability="${k}" data-account="${c.id}"${last?html` disabled title="${t('Keep one on. To stop it, disconnect it.')}"`:''}></button></label>`})}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-ability]');if(!b||b.disabled)return;
  const c=(state.connectors||[]).find(x=>x.id===b.dataset.account);if(!c)return;
  const on=b.getAttribute('aria-checked')!=='true',next={signals:c.signals!==false,actions:c.actions!==false,[b.dataset.ability]:on};

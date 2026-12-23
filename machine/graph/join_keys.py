@@ -7,7 +7,7 @@ A name joins two identities only when each of them is one person's own:
   address its List-Id names), or any identifier seen under two or more people's names (own_addresses.people: a Google
   Group's "Ann via Founders" and "Bo via Founders", a mailbox two colleagues answer). The people who wrote through it
   stay themselves. Such an address, or a list, goes by its address and has no person's name to ask about (several()).
-- An address and one at a domain that imitates it (lookalike.py) are never one person by any join but the owner's own
+- An address and one at a domain that imitates it (machine/people/lookalike.py) are never one person by any join but the owner's own
   merge: not by a name in one message or thread, the same name on another channel, a profile, a review's merge, nor
   through a third identity joined to both (graph.Union's refuse, lookalike.apart_people).
 - A name alone never joins a work contact with a personal chat. An identity's side is the side of the accounts it was

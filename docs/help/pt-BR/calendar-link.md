@@ -1,37 +1,37 @@
 ---
 title: Proton Calendar e links de calendário (ICS)
 area: connections
-summary: Reuniões do link de compartilhamento de um calendário: Proton Calendar, calendários publicados, escolares ou esportivos. Só leitura.
+summary: Reuniões de links de compartilhamento de calendário: Proton Calendar, calendários publicados, da escola ou de esportes. Somente leitura.
 covers: connector:proton_calendar, connector:ics
-code: ics_feed.py, ical.py, machine/sources/calendar_setup.py
+code: machine/sources/ics_feed.py, machine/sources/ical.py, machine/sources/calendar_setup.py
 order: 15
-translated: b3bcf33b5c027baf
+translated: 4d06005da669f706
 ---
-## O que ela lê
+## O que é lido
 
-Os eventos do calendário por trás do link, com eventos recorrentes e fusos horários: a semana passada e o próximo mês, depois cada mudança. Eles aparecem no Calendário e na preparação das reuniões.
+Os eventos do calendário vinculado, incluindo eventos recorrentes e fusos horários: a semana anterior e o mês seguinte, além de todas as alterações. Eles aparecem no Calendário e na preparação para reuniões.
 
-Um link só pode ser lido, então nunca muda uma reunião. Ela confere o link no máximo a cada 15 minutos. Segundo a Proton, as mudanças podem levar algumas horas para chegar a um link.
+O link é somente para leitura, então nunca altera uma reunião. Ele é verificado no máximo a cada 15 minutos. Segundo a Proton, as alterações podem levar algumas horas para aparecer no link.
 
-## Conecte o Proton Calendar
+## Conectar o Proton Calendar
 
-O Proton Calendar não tem outro acesso para apps, então usa um link de compartilhamento.
+O Proton Calendar não oferece outro jeito de conectar apps, então é necessário usar um link de compartilhamento.
 
-1. Abra o Proton Calendar na web, em calendar.proton.me. Nos apps de celular não dá para criar links de compartilhamento.
-2. Vá em "Configurações", "Todas as configurações", "Calendários", e escolha o calendário.
-3. Em "Share with anyone", clique em "Create link" e escolha "Full view". Limited view só mostra quando você está ocupado.
-4. Clique em "Copy link".
-5. No painel, abra **Conexões**, depois **Calendário**, escolha **Proton Calendar**, cole o link e clique em **Conectar**.
+1. Abra o Proton Calendar na Web, em calendar.proton.me. Não é possível criar links de compartilhamento nos apps para celular.
+2. Acesse **Configurações**, **Todas as configurações**, **Calendários** e escolha o calendário.
+3. Em **Compartilhar com qualquer pessoa**, toque em **Criar link** e escolha **Visualização completa**. A visualização limitada só mostra quando sua agenda está ocupada.
+4. Toque em **Copiar link**.
+5. No painel, abra **Conexões**, depois **Calendário**, escolha **Proton Calendar**, cole o link e toque em **Conectar**.
 
-## Conecte qualquer outro link de calendário
+## Conectar outro link de calendário
 
-Escolha **Link de calendário (ICS)** e cole o link: um endereço https ou webcal que termina em .ics, como um calendário público do iCloud, um calendário publicado do Outlook ou o calendário da escola do seu filho.
+Escolha **Link de calendário (ICS)** e cole o link: um endereço https ou webcal terminado em .ics, como um calendário público do iCloud, um calendário publicado do Outlook ou o calendário escolar do seu filho.
 
 ## Mantenha o link privado
 
-Quem tiver o link pode ler o calendário. The Machine o guarda como uma senha: nunca em um log nem na tela. Para parar, apague o link onde você o criou e clique aqui em **Desconectar**.
+Qualquer pessoa com o link pode ler o calendário. A Machine guarda o link como uma senha: ele nunca aparece em registros nem na tela. Para interromper o acesso, exclua o link no lugar onde o criou e depois toque em **Desconectar** aqui.
 
-## Quando para
+## Quando o link para de funcionar
 
-- **O link do calendário parou de funcionar**: o link foi apagado ou mudou. Crie um novo e conecte de novo.
-- **Não foi possível alcançar o servidor de calendário**: ela tenta de novo sozinha.
+- **O link do calendário parou de funcionar**: o link foi excluído ou alterado. Crie outro e conecte-o novamente.
+- **Não foi possível alcançar o servidor de calendário**: a tentativa é feita novamente automaticamente.

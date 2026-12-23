@@ -24,7 +24,7 @@ from machine.browser import (browser_lease_script, browser_link, browser_wait, p
                              same_browser, site_language, task_page, task_tabs)
 from machine import browser_control, browser_exit
 from machine.config import BROWSER_LEASE, LOG
-import mail_attachments
+from machine.sources import mail_attachments
 import next_actions
 import security_levels
 import timeutil
@@ -312,7 +312,7 @@ class BrowserApp:
 
     def seal_attachments(self, every=60):
         """Email attachments that ended runs took are sealed in place and the runs' readable copies removed
-        (mail_attachments.py). The first time after a start covers every earlier run; with protection off, sealed
+        (machine/sources/mail_attachments.py). The first time after a start covers every earlier run; with protection off, sealed
         attachments are opened again instead."""
         last = self.__dict__.get('attachments_swept')
         if last and time.monotonic() - last[0] < every:

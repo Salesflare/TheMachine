@@ -29,7 +29,7 @@ from decimal import Decimal, InvalidOperation
 
 import i18n
 import locale_prefs
-import mail_cleanup
+from machine.routines import mail_cleanup
 import refunds
 from machine.routines import reorder_checkout
 from machine.routines import subscriptions

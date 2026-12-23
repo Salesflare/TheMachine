@@ -178,9 +178,6 @@ class DoneElsewhereApp:
         mine = sorted(action_outcomes.done_accounts(row, accounts))
         if not mine:
             return [], []
-        narrow = (f" AND e.account_id IN ({','.join('?' * len(mine))}) AND NOT EXISTS(SELECT 1 FROM {action_outcomes.DONE_JUDGED} j "
-                  'WHERE j.decision_id=? AND j.event_id=e.id AND j.version=e.version)', (*mine, row['done_id']))
-
         ruled = {}
 
         def keep(e, who):
@@ -189,7 +186,7 @@ class DoneElsewhereApp:
             ruled[e['id']] = {'id': e['id'], 'version': e['version']}
             return False
         found = self.handled_since(db, ids, self.handled_people(db, ids, row['title'], actions), limit=EVERYTHING,
-                                   after=row['start'], until=row['until'], keep=keep, narrow=narrow)
+                                   after=row['start'], until=row['until'], keep=keep, only=(mine, row['done_id']))
         if not found:
             return [], list(ruled.values())
         events = {e['id']: e for e in db.execute('SELECT id,account_id,source_id,kind,body,metadata,version FROM events WHERE deleted=0 '

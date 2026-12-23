@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import assistant as a
-import crm
+from machine.people import crm
 import models
 from machine import timing as request_timing
 from machine.store import views

@@ -43,7 +43,7 @@ def build_fixture(out):
     """A made-up data folder: three people with summaries and messages, a kept promise, a decision, a grant."""
     import datetime as dt
     import machine.main as machine_main
-    import person_summary
+    from machine.people import person_summary
     put = r2._module('fixture').put
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)

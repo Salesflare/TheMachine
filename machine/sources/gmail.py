@@ -21,7 +21,7 @@ import ms_graph
 from sources import MICROSOFT_SERVICES, SourceError, gog_read, transient
 import timeutil
 from timeutil import now
-import verified_sender
+from machine.sources import verified_sender
 
 
 
