@@ -68,26 +68,26 @@ pub fn start(came: impl Fn(&str) -> bool + Send + Sync + 'static) -> Result<Pend
     getrandom::fill(&mut raw).map_err(|_| "failed")?;
     let verifier = URL_SAFE_NO_PAD.encode(raw);
     let over = Arc::<AtomicBool>::default();
-    let port = listen(challenge(&verifier), over.clone(), came);
+    let port = listen(0, challenge(&verifier), LASTS, over.clone(), move |query| came(&format!("{SCHEME}://signed-in?{query}")));
     Ok(Pending { verifier, since: Instant::now(), port, over })
 }
 
-/// A free port of 127.0.0.1 only, which no other computer reaches and no firewall asks about.
+/// A port of 127.0.0.1 only (0: a free one), which no other computer reaches and no firewall asks about.
 #[cfg(not(windows))]
-fn port() -> Option<TcpListener> {
-    TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).ok()
+fn port(want: u16) -> Option<TcpListener> {
+    TcpListener::bind((Ipv4Addr::LOCALHOST, want)).ok()
 }
 
 /// On Windows another program may share a port unless it is asked for alone, before it is bound.
 #[cfg(windows)]
-fn port() -> Option<TcpListener> {
+fn port(want: u16) -> Option<TcpListener> {
     use std::os::windows::io::FromRawSocket;
     use windows_sys::Win32::Networking::WinSock::{
         bind, listen, setsockopt, WSASocketW, AF_INET, INVALID_SOCKET, IN_ADDR, IN_ADDR_0, IPPROTO_TCP, SOCKADDR_IN, SOCK_STREAM, SOL_SOCKET, SO_EXCLUSIVEADDRUSE,
         WSA_FLAG_NO_HANDLE_INHERIT, WSA_FLAG_OVERLAPPED,
     };
     drop(TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).ok()?); // it starts Winsock
-    let to = SOCKADDR_IN { sin_family: AF_INET, sin_port: 0, sin_addr: IN_ADDR { S_un: IN_ADDR_0 { S_addr: u32::from_ne_bytes([127, 0, 0, 1]) } }, sin_zero: [0; 8] };
+    let to = SOCKADDR_IN { sin_family: AF_INET, sin_port: want.to_be(), sin_addr: IN_ADDR { S_un: IN_ADDR_0 { S_addr: u32::from_ne_bytes([127, 0, 0, 1]) } }, sin_zero: [0; 8] };
     // SAFETY: a socket of its own, which the listener closes; the option and the address are valid and as large as said.
     unsafe {
         let socket = WSASocketW(AF_INET.into(), SOCK_STREAM, IPPROTO_TCP, std::ptr::null(), 0, WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
@@ -103,14 +103,15 @@ fn port() -> Option<TcpListener> {
     }
 }
 
-/// Each request on its own, so one that says nothing doesn't keep the browser's waiting.
-fn listen(path: String, over: Arc<AtomicBool>, came: impl Fn(&str) -> bool + Send + Sync + 'static) -> Option<u16> {
-    let server = port()?;
+/// Each request on its own, so one that says nothing doesn't keep the browser's waiting. `came`: the address's query, of the
+/// one path that is asked for; whether it was the answer.
+pub fn listen(want: u16, path: String, lasts: Duration, over: Arc<AtomicBool>, came: impl Fn(&str) -> bool + Send + Sync + 'static) -> Option<u16> {
+    let server = port(want)?;
     server.set_nonblocking(true).ok()?;
     let port = server.local_addr().ok()?.port();
     let (came, since, going) = (Arc::new(came), Instant::now(), Arc::<AtomicUsize>::default());
     std::thread::spawn(move || {
-        while !over.load(Ordering::Relaxed) && since.elapsed() < LASTS {
+        while !over.load(Ordering::Relaxed) && since.elapsed() < lasts {
             match server.accept() {
                 Ok((stream, from)) if from.ip().is_loopback() && going.load(Ordering::Relaxed) < 16 => {
                     let (path, came, going) = (path.clone(), came.clone(), going.clone());
@@ -145,7 +146,7 @@ fn answer(mut stream: TcpStream, port: u16, path: &str, came: &dyn Fn(&str) -> b
         }
         request.extend_from_slice(&part[..n]);
     }
-    let done = asked(&String::from_utf8_lossy(&request), port, path).is_some_and(|query| came(&format!("{SCHEME}://signed-in?{query}")));
+    let done = asked(&String::from_utf8_lossy(&request), port, path).is_some_and(came);
     let (state, page) = if done { ("200 OK", THERE) } else { ("404 Not Found", "") };
     stream.write_all(format!(
         "HTTP/1.1 {state}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\
@@ -297,13 +298,13 @@ mod tests {
         let (tell, told) = std::sync::mpsc::channel();
         let tell = std::sync::Mutex::new(tell);
         let over = Arc::<AtomicBool>::default();
-        let port = listen("abc".into(), over.clone(), move |link| { tell.lock().unwrap().send(link.to_string()).unwrap(); link.ends_with("good") }).unwrap();
+        let port = listen(0, "abc".into(), LASTS, over.clone(), move |query| { tell.lock().unwrap().send(query.to_string()).unwrap(); query.ends_with("good") }).unwrap();
         let quiet = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).unwrap(); // a browser opens more than it uses
         assert!(get(port, "/favicon.ico").starts_with("HTTP/1.1 404 "));
         assert!(get(port, "/abd?u=good").starts_with("HTTP/1.1 404 "));
         assert!(told.try_recv().is_err());
         assert!(get(port, "/abc?u=bad").starts_with("HTTP/1.1 404 ")); // and it goes on
-        assert_eq!(told.recv().unwrap(), format!("{SCHEME}://signed-in?u=bad"));
+        assert_eq!(told.recv().unwrap(), "u=bad");
         let got = get(port, "/abc?u=good");
         assert!(got.starts_with("HTTP/1.1 200 ") && got.contains("Cache-Control: no-store") && got.contains("Referrer-Policy: no-referrer") && !got.contains("good"), "{got}");
         drop(quiet);

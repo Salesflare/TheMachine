@@ -643,6 +643,22 @@ class Room(unittest.TestCase):
         room.enter()
         self.assertEqual(room.going, 1, 'nothing going: a file starts whatever the load')
 
+    def test_a_slot_with_much_of_its_memory_in_use_starts_no_more_files(self):
+        import threading
+        runner = load('test')
+        used = [3100]
+        room = runner.Room(0, memory=lambda: (used[0], 5120), pause=0.01)
+        room.enter()  # one file always runs
+        started = threading.Event()
+        second = threading.Thread(target=lambda: (room.enter(), started.set()))
+        second.start()
+        self.assertFalse(started.wait(0.1), 'over 60% of the slot: the second file waits')
+        used[0] = 3000
+        self.assertTrue(started.wait(2), 'under it: it starts')
+        second.join()
+        self.assertEqual((room.going, room.held), (2, 0))
+        self.assertGreater(room.held_memory, 0)
+
     def test_no_limit_unless_asked(self):
         runner = load('test')
         room = runner.Room(0, cores=16, load=lambda: 99.0)

@@ -34,13 +34,14 @@ class RobotTileService : TileService() {
         PhoneBridge.refreshIfStale(applicationContext)
         val state = WatchStore.currentTodos(applicationContext)
         val mood = RobotFace.mood(state)
+        val pose = RobotFace.tilePose(state)
 
         val robot = LayoutElementBuilders.Box.Builder()
             .setWidth(dp(ROBOT_DP))
             .setHeight(dp(ROBOT_DP))
             .addContent(image(POSE_ID, null))
-        if (RobotFace.blink(mood) != null) robot.addContent(image(BLINK_ID, blinkOpacity()))
-        if (mood == RobotFace.Mood.CALM && state.count > 0) {
+        if (RobotFace.blink(pose) != null) robot.addContent(image(BLINK_ID, blinkOpacity()))
+        if ((mood == RobotFace.Mood.CALM || mood == RobotFace.Mood.BUSY) && state.count > 0) {
             robot.addContent(
                 LayoutElementBuilders.Box.Builder()
                     .setWidth(expand())
@@ -100,7 +101,7 @@ class RobotTileService : TileService() {
             .addContent(column.build())
             .build()
         val tile = TileBuilders.Tile.Builder()
-            .setResourcesVersion(mood.name.lowercase())
+            .setResourcesVersion(pose.name.lowercase())
             .setFreshnessIntervalMillis(0L)
             .setTileTimeline(
                 TimelineBuilders.Timeline.Builder()

@@ -90,7 +90,7 @@ try{
   assert.ok((await done.boundingBox()).height<(await open.boundingBox()).height/2,'a done to-do is much shorter than an open one');
   await done.locator('.card-foot [data-details]').click();
   for(const part of ['.agent-result','.saved-feedback','.read-original','[data-card-project]'])assert.ok(await done.locator('.card-details '+part).first().isVisible(),part);
-  {const [h,lh]=await done.locator('.body').evaluate(e=>[e.getBoundingClientRect().height,parseFloat(getComputedStyle(e).lineHeight)]);if(width<600)assert.ok(h>lh*1.5,'Details shows the whole body')}
+  if(width<600)await page.waitForFunction(id=>{const e=document.querySelector(id+' .body');return e&&e.getBoundingClientRect().height>parseFloat(getComputedStyle(e).lineHeight)*1.5},'#task-d1d1d1d1d1d1d1d1');  // Details shows the whole body
   // Details stays open across a refresh
   await page.evaluate(()=>render());assert.ok(await done.locator('.card-details .saved-feedback').isVisible());
   // Preparing is one line: Preparing… and its clock, then the latest step, with no empty box held for steps to come

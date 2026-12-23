@@ -11,6 +11,8 @@ The slow check goes first and OpenClaw's own last, so the gap between the last l
   gone (agent_jobs.working: the heartbeat file, not the row's age, as a turn may run up to RUN_MAX). Of the sends,
   steps and preparations, only rows updated in the last APP_STALE count. A failure or timeout of that check counts as
   busy (fails closed).
+- A recording the owner started (watch, phone, desktop) that sent a piece in the last RECORDING_QUIET seconds: the app
+  touches a mark beside its database (recording_mark), as its pieces are only in its memory until the end.
 - A review of new signals that runs (review_runs starting, running or recovering, updated in the last REVIEW_STALE).
 - OpenClaw's own turns (the owner's chat on Telegram or the dashboard, its jobs), from its shared database read-only:
   a session that changed in the last SESSION_QUIET seconds, or a task run not ended that moved in the last TASK_STALE.
@@ -35,6 +37,7 @@ from machine.credentials.openclaw_side import state_dir
 
 ROOT = Path(__file__).resolve().parents[2]
 SESSION_QUIET = 300          # seconds without a change in any OpenClaw session before a pause
+RECORDING_QUIET = 600        # seconds without a new piece before a recording no longer counts
 TASK_STALE = 30 * 60         # an OpenClaw task run that has not moved for this long no longer counts
 REVIEW_STALE = '-2 hours'    # a review row not updated for this long no longer counts (SQLite modifier)
 APP_STALE = '-3 hours'       # a send, step or preparation not updated for this long no longer counts (SQLite modifier)
@@ -93,6 +96,23 @@ def app_busy(config, run=subprocess.run):
     except ValueError:
         return 'work_running'
     return 'work_running' if not isinstance(found, dict) or _fresh_app_work(config, found) else None
+
+
+def recording_mark(config):
+    """The empty file whose time says when a recording last sent a piece (machine/app/wear.py), or None."""
+    path = (config or {}).get('database')
+    return Path(path).expanduser().parent / 'recording-now' if path else None
+
+
+def recording_busy(config, now=time.time):
+    """'recording' while one goes on; None otherwise."""
+    mark = recording_mark(config)
+    try:
+        return 'recording' if mark and mark.stat().st_mtime > now() - RECORDING_QUIET else None
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return 'unknown'
 
 
 def review_busy(config):
@@ -156,9 +176,10 @@ def openclaw_busy(config, now=time.time):
 
 
 def busy(config, run=subprocess.run, now=time.time):
-    """Why OpenClaw must not be paused now ('work_running', 'review_running', 'chat_turn', 'task_run', 'unknown'), or
+    """Why OpenClaw must not be paused now ('recording', 'work_running', 'review_running', 'chat_turn', 'task_run',
+    'unknown'), or
     None at a quiet moment. The slow check first, OpenClaw's own last: Side.pause stops right after it."""
-    return app_busy(config, run) or review_busy(config) or openclaw_busy(config, now)
+    return recording_busy(config, now) or app_busy(config, run) or review_busy(config) or openclaw_busy(config, now)
 
 
 def checker(config):

@@ -12,6 +12,8 @@ Events on your Stripe account that may need you: failed payments, disputes, canc
 
 A failed payment says what it was for (a first payment, a renewal) and when Stripe tries again. It doesn't say why the card was declined: Stripe's event leaves that out, so open it in Stripe for the reason.
 
+Your Machine reads new events every 15 minutes. To read them right away, press **Check now** on **To-dos**.
+
 ## What it can do
 
 Nothing in Stripe. It never refunds, retries or changes anything. It asks for read access only, and Stripe shows that before you install it.
@@ -50,10 +52,10 @@ Stripe connected through a service whose one key opens other apps too can't be s
 ## Remove it
 
 - In the dashboard: **Connections**, open Stripe, **Details**, then **Disconnect**. What it already brought in stays.
-- On a hosted Machine, Stripe you signed in to shows **Disconnect ↗**, which opens your setup page: press **Remove** next to it.
+- On a hosted Machine you can also press **Remove** next to it on your setup page.
 - Shared with a Fleet: **Stop sharing** on the Fleet tab first.
 
 ## Revoke it in Stripe
 
-- Signed in with Stripe: in Stripe, open Settings, Installed apps, and remove The Machine.
+- Signed in with Stripe: in Stripe, open Settings, Installed apps, and uninstall The Machine. Its access ends right away. On a hosted Machine, Stripe then disconnects by itself, usually within a few minutes. On your own computer, or when you share it with a Fleet, it stays listed and asks you to sign in again until you disconnect it.
 - Restricted key: in Stripe, open Developers, API keys, and delete or roll the key.

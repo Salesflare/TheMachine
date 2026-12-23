@@ -24,6 +24,7 @@ fn traced(what: std::fmt::Arguments) {
 
 mod address;
 mod card;
+mod chatgpt;
 mod dash;
 #[cfg(windows)]
 mod elevated;
@@ -114,6 +115,8 @@ struct Taken {
 }
 
 pub struct Shared {
+    /// The ChatGPT sign-in its listener waits for (chatgpt.rs).
+    chatgpt: Mutex<Option<chatgpt::Going>>,
     saved: Mutex<Saved>,
     file: PathBuf,
     waiting: Mutex<Waiting>,
@@ -1493,6 +1496,7 @@ fn main() {
             let layer = false;
             let file = app.path().app_config_dir()?.join("app.json");
             app.manage(Shared {
+                chatgpt: Mutex::default(),
                 saved: Mutex::new(Saved::read(&file)),
                 file,
                 waiting: Mutex::default(),

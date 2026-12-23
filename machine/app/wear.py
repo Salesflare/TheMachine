@@ -58,10 +58,11 @@ import voice_input
 import voice_labels
 from machine.actions import WEAR_ACTIONS
 from machine.app.new_cards import owner_card_area
+from machine.credentials import quiet
 from machine.cards import NOT_FOR_OWNER_SQL
 from machine.text import code_text
 from machine.delivery import desk
-from machine.delivery.push import app_next_step
+from machine.delivery.push import app_next_step, app_wake
 from machine.sources.calendar import calendar_owned
 from machine.owner_error import OwnerError
 from machine import owner_name, todo_states
@@ -209,7 +210,28 @@ def _next_meetings(db, current):
             for start, end, row in found[:MEETINGS_LIMIT]]
 
 
+WORKING_FOR = dt.timedelta(minutes=10)  # a run older than this no longer makes the watch's robot busy: it may hang
+WEAR_ASKS_FOR = 24 * 3600  # seconds: a phone with a watch asks every 15 minutes, or far apart while it lies still
+WAKE_GAP = 60  # seconds between two wakeups for the watch: they share the Machine's hourly pushes with its notifications
+WATCH_TAG = 'watch-todos'
+
+
+def _working(db, current):
+    """The to-dos The Machine works on right now, for the robot on the watch: Do it pressed or changes asked, and the run
+    (or the Claude Code or Codex job that took over) started within WORKING_FOR. One that still waits to start, is stuck
+    or hangs doesn't count."""
+    since = dt.datetime.fromisoformat(current) - WORKING_FOR
+    runs = db.execute("SELECT p.suggestion_id,p.started_at FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id "
+                      f"WHERE p.status IN ('starting','running') AND s.status IN {todo_states.sql(todo_states.PREPARING)}").fetchall()
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_jobs'").fetchone():
+        runs += db.execute("SELECT j.suggestion_id,coalesce(j.started_at,j.created_at) FROM agent_jobs j JOIN suggestions s ON s.id=j.suggestion_id "
+                           f"WHERE j.status='running' AND s.status IN {todo_states.sql(todo_states.PREPARING)}").fetchall()
+    return frozenset(r[0] for r in runs if r[1] and dt.datetime.fromisoformat(r[1]) > since)
+
+
 class WearApp:
+    _wear_told = None  # (when the phone last asked for the watch, what was being worked on then): wear_wake_step
+    _wear_woken = None  # when wear_wake_step last woke it
     ACTIONS = dict.fromkeys(WEAR_ACTIONS, 'wear_action')
 
     def wear_action(self, name, args, owner_dashboard=False):
@@ -223,6 +245,17 @@ class WearApp:
             self._wear_lock = threading.Lock()
             self._wear_recordings = {}
         return self._wear_lock, self._wear_recordings
+
+    def _wear_mark_recording(self, session_id, over=False):
+        """Says beside the database that a recording goes on (quiet.recording_mark), so no update stops the app under it.
+        Not for Listen all day, which never ends."""
+        mark = quiet.recording_mark(self.config)
+        if mark is None or session_id.startswith(LISTEN_PREFIX):
+            return
+        try:
+            mark.unlink(missing_ok=True) if over else mark.touch(mode=0o600)
+        except OSError:
+            LOG.warning('recording mark not written')
 
     def _wear_writing(self):
         """The sessions whose notes are being written now, for recordings that match no meeting."""
@@ -279,16 +312,30 @@ class WearApp:
             items.append(item)
         fleet = getattr(self, 'fleet', None)
         asks = fleet.summary()['waiting'] if fleet else 0
-        # The robot on the watch looks busy while The Machine prepares some of them (RobotFace on the watch)
-        # (Do it pressed or changes asked, and not stuck waiting on the owner)
-        preparing = sum(1 for r in ordered if r['status'] in todo_states.PREPARING and r.get('preparation_status') != 'blocked')
         with self.store.connect() as db:
+            working = _working(db, current)
             meetings = _next_meetings(db, dt.datetime.fromisoformat(current))
-        answer = {'count': len(ordered) + asks, 'todos': items, 'preparing': preparing, 'meetings': meetings,
+        answer = {'count': len(ordered) + asks, 'todos': items, 'preparing': sum(r['id'] in working for r in ordered), 'meetings': meetings,
                   'updated_at': current}
         if self._wear_listening():
             answer['listen'] = True  # the watch offers Listen all day only then
+        self._wear_told = (time.monotonic(), working)
         return answer
+
+    def wear_wake_step(self):
+        """A run started, ended or hangs, and the watch doesn't know: the phone asks again now. A run that ends without a
+        notification (a dashboard is open, or that notice is off) told the phone nothing, and the watch heard it only at
+        the phone's 15-minute round. The wakeup is the one that takes a notification away (app_wake 'clear'), with a tag
+        no notification has: the phone shows nothing and refreshes the watch. Only while a watch asks (WEAR_ASKS_FOR), once
+        per change, and changes within WAKE_GAP go together."""
+        at = time.monotonic()
+        if not self._wear_told or at - self._wear_told[0] > WEAR_ASKS_FOR or (self._wear_woken is not None and at - self._wear_woken < WAKE_GAP):
+            return
+        with self.store.connect() as db:
+            working = _working(db, now())
+        if working != self._wear_told[1]:
+            self._wear_told, self._wear_woken = (self._wear_told[0], working), at
+            app_wake(self.store, self.config, 'clear', WATCH_TAG)
 
     def _wear_listening(self):
         """Listen all day, an owner-only experiment: only the owner's own config.json turns it on; never offered."""
@@ -394,6 +441,7 @@ class WearApp:
         except (ValueError, TypeError) as error:
             raise OwnerError('That recording couldn’t be read. Try again.') from error
         frames, seconds = _read_wav_pcm(raw)
+        self._wear_mark_recording(session_id)
         lock, sessions = self._wear_sessions()
         with lock:
             self._wear_prune_locked(sessions, time.monotonic())
@@ -446,6 +494,9 @@ class WearApp:
         lock, sessions = self._wear_sessions()
         with lock:
             session = sessions.pop(session_id, None)
+            others = any(not sid.startswith(LISTEN_PREFIX) for sid in sessions)
+        if not others and not session_id.startswith(LISTEN_PREFIX):
+            self._wear_mark_recording(session_id, over=True)
         merged = dict((session or {}).get('chunks') or {})
         # Accept fallback segments from the phone (already transcribed by this Machine) in case the service restarted mid-meeting
         for item in args.get('segments') or []:

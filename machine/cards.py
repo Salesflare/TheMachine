@@ -875,7 +875,7 @@ def controls(row, root=''):
     elif link.startswith('https://') and row['status'] in todo_states.PREPARING:
         buttons.append({'label':t('Open the browser'),'action':{'type':'url','url':link}})
     if row['status']=='prepared':
-        shown=card_draft(row)
+        shown=card_draft(row) if root else None  # without the dashboard's address the message has no draft in it (delivery/telegram.py)
         for action in actions:
             state=action.get('state') or row.get('action_status',{})
             if action['kind']=='finish' and state.get('status')=='done':continue

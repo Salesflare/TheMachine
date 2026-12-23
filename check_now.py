@@ -40,13 +40,14 @@ REVIEW_WAIT = 30 * 60         # the review it asked for, at most this long
 REVIEW_START_WAIT = 90        # a review asked for that doesn't start within this long (nothing to review after all)
 SLOW_POLL = 600
 SLOW_SERVICES = ('linkedin', 'x', 'salesflare')  # read in the Machine's browser, a paid API, a CRM's long rounds
+QUICK_SERVICES = ('stripe',)  # read every 15 minutes, yet one quick request to its own API: a failed payment shows right away
 ACTIVE = ('starting', 'running', 'recovering')
 
 
 def fast(config, account):
     """A source Check now reads: it brings in signals and is read every few minutes by nature."""
     poll = account.get('poll_seconds', config.get('poll_seconds', 300))
-    return abilities.signals_on(account) and account.get('service') not in SLOW_SERVICES and poll < SLOW_POLL
+    return abilities.signals_on(account) and account.get('service') not in SLOW_SERVICES and (poll < SLOW_POLL or account.get('service') in QUICK_SERVICES)
 
 
 def reviews(db, queue, min_signals):

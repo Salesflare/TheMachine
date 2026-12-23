@@ -36,7 +36,7 @@ from timeutil import now
 from machine import model_reply, todo_states
 from machine.store import action_outcomes, decision_rows, evidence_moments, judged_words, sent_echo, thread_rows
 from machine.store.promises import sent_job_id
-from machine.store.decisions import HANDED_BACK, HoldSuperseded
+from machine.store.decisions import HoldSuperseded
 from machine.kinds import TO_PERSON
 
 
@@ -510,8 +510,8 @@ class HandledCheckApp:
             if card and self.handled_wait(db, key, ids, card['title'], actions):
                 return 'held'
         with self.store.connect() as db:
-            spent = db.execute('SELECT 1 FROM preparations WHERE job_id=? AND decision_id LIKE ?', (job_id, HANDED_BACK + '%')).fetchone()
-        release = Release(row['held_seq'], spent=bool(spent))
+            spent = preparation_state.handed_back(db, row['suggestion_id'])
+        release = Release(row['held_seq'], spent=spent)
         try:
             saved = self.prepare_action('prepare', args, held=release)
         except Unjudged:
