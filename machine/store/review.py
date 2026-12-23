@@ -1712,7 +1712,8 @@ class ReviewStore:
         payment_accounts(self.accounts, views)
         row_offset = int(row_offset)
         if row_offset < 0 or row_offset > len(views):
-            raise ValueError('Use a valid row_offset')
+            raise ValueError(f'This page has {len(views)} messages, so no row_offset {row_offset}. A next_row_offset goes with the call that gave it: '
+                             'for one from events, call events again with the same event_ids and that row_offset.')
         subpages = review_pages(views[row_offset:])
         shown = subpages[0]
         result = {'events': shown, 'total': len(views), 'row_offset': row_offset,

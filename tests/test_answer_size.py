@@ -169,6 +169,29 @@ class Reviews(unittest.TestCase):
             self.app.action('answers_cut', {'owner_session': SESSION + self.run, 'owner_run': self.run, 'kept': 16_000})
             self.assertEqual(self.waiting(), left)
 
+    def test_many_long_messages_asked_for_together_are_read_in_a_few_calls(self):
+        ids = list(range(1, 49))
+        self.store.commit_page('work', {}, [mail(n, f'Start {n} ' + 'word ' * 600 + f'end {n}') for n in ids])
+        texts, waiting, calls = dict.fromkeys(ids, ''), [(ids, 1500, 0)], 0
+        while waiting:
+            asked, offset, row = waiting.pop()
+            page, calls = self.call('events', account_ids=['work'], event_ids=asked, body_offset=offset, row_offset=row), calls + 1
+            for e in page['events']:
+                texts[e['id']] += e['body']
+                self.assertTrue(len(e['body']) >= 1500 or not e['body_next_offset'], len(e['body']))
+            if page['next_row_offset']:
+                waiting.append((asked, offset, page['next_row_offset']))
+            for more in {e['body_next_offset'] for e in page['events']} - {None}:
+                waiting.append(([e['id'] for e in page['events'] if e['body_next_offset'] == more], more, 0))
+        self.assertTrue(all(text.endswith(f'end {n}') for n, text in texts.items()))
+        self.assertLess(calls, 10)
+
+    def test_a_row_offset_of_another_answer_says_where_it_belongs(self):
+        self.store.commit_page('work', {}, [mail(1, 'Short')])
+        claim = self.begin()
+        with self.assertRaisesRegex(ValueError, 'has 1 messages.*events again'):
+            self.call('analysis_page', analysis_id=claim['analysis_id'], page=0, row_offset=44)
+
     def test_the_apps_own_one_shot_review_reads_full_pages_and_finishes_as_before(self):
         self.store.commit_page('work', {}, [mail(n, 'Evidence ' * 300) for n in range(60)])
         self.run = 'a' * 32
