@@ -80,7 +80,7 @@ class DaysAhead(unittest.TestCase):
     def test_a_named_week_is_its_monday_to_friday(self):
         sent, today = dt.datetime(2026, 12, 9, 15), dt.date(2026, 12, 10)
         weeks = lambda words, at=sent: [f'{m:%m-%d}' for m in days_ahead.weeks([(words, at, 5)], today)]  # noqa: E731
-        for words, mondays in (('Our truck comes in week 2 of the new year.', ['01-11']), ('KW 2 passt', ['01-11']), ('Dans la semaine 2 ?', ['01-11']), ('En la semana 2', ['01-11']), ('第2周可以', ['01-11']),
+        for words, mondays in (('Our truck comes in week 2 of the new year.', ['01-11']), ('KW 2 passt', ['01-11']), ('In Woche 2 passt es', ['01-11']), ('Diese Woche 2 Termine', []), ('Pro Woche 2 Stunden', []), ('In einer Woche 2 Termine', []), ('Dans la semaine 2 ?', ['01-11']), ('En la semana 2', ['01-11']), ('第2周可以', ['01-11']),
                                ('Next week?', ['12-14']), ('Volgende week dan', ['12-14']), ('Nächste Woche', ['12-14']), ('La semaine prochaine', ['12-14']), ('来週', ['12-14']), ('下周', ['12-14']), ('다음 주', ['12-14']),
                                ('Week 2 or week 3?', ['01-11', '01-18']), ('Week 2, 3 people', ['01-11']), ('This week 3 people come', []), ('It takes 2 weeks', []), ('In week 48 it was fine', []),
                                ('Week 60', []), ('Week 1, week 2 or week 3', [])):
