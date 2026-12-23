@@ -84,6 +84,8 @@ def initialize(db):
       CREATE TABLE IF NOT EXISTS preparation_calls(
         job_id TEXT NOT NULL,call_id TEXT NOT NULL,tool TEXT NOT NULL,params TEXT NOT NULL,
         result TEXT,error TEXT,started_at TEXT NOT NULL,finished_at TEXT,PRIMARY KEY(job_id,call_id));
+      CREATE INDEX IF NOT EXISTS preparation_calls_tool ON preparation_calls(job_id,tool);
+      CREATE INDEX IF NOT EXISTS preparation_runs_todo ON preparation_runs(suggestion_id);
       CREATE TABLE IF NOT EXISTS gateway_starts(
         job_id TEXT PRIMARY KEY,request TEXT NOT NULL,created_at TEXT NOT NULL);
     ''')
@@ -530,14 +532,15 @@ def forget_calls(db, job_ids=(), rowids=()):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='preparation_calls'").fetchone():
         return 0
     gone = 0
-    for column, values in (('job_id', sorted(set(job_ids or ()))), ('rowid', sorted(set(rowids or ())))):
+    for sql, values in (('DELETE FROM preparation_calls WHERE job_id IN (SELECT value FROM json_each(?))', sorted(set(job_ids or ()))),
+                        ('DELETE FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))', sorted(set(rowids or ())))):
         for i in range(0, len(values), 500):
-            part = values[i:i + 500]
-            gone += db.execute(f"DELETE FROM preparation_calls WHERE {column} IN ({','.join('?' * len(part))})", part).rowcount
+            gone += db.execute(sql, (json.dumps(values[i:i + 500]),)).rowcount
     return gone
 
 
 BODIES = ('params', 'result')  # what compaction compresses; `error` is a short line
+PUT_BODY = {'params': 'UPDATE preparation_calls SET params=? WHERE rowid=?', 'result': 'UPDATE preparation_calls SET result=? WHERE rowid=?'}
 
 
 def compact_calls(db, rowids, smallest=0):
@@ -556,7 +559,7 @@ def compact_calls(db, rowids, smallest=0):
             text = sealer.open(value)
             packed = sealer.seal_packed(text)
             if len(packed) < len(value) and sealer.open(packed) == text:
-                db.execute(f'UPDATE preparation_calls SET {column}=? WHERE rowid=?', (packed, rowid))
+                db.execute(PUT_BODY[column], (packed, rowid))
                 changed += 1
     return changed
 
@@ -571,7 +574,7 @@ def expand_calls(db, rowids):
     for rowid, *values in _raw(db, f"SELECT rowid,{','.join(BODIES)} FROM preparation_calls WHERE rowid IN (SELECT value FROM json_each(?))", rowids):
         for column, value in zip(BODIES, values):
             if message_seal.is_packed(value):
-                db.execute(f'UPDATE preparation_calls SET {column}=? WHERE rowid=?', (sealer.seal(sealer.open(value)), rowid))
+                db.execute(PUT_BODY[column], (sealer.seal(sealer.open(value)), rowid))
                 changed += 1
     return changed
 

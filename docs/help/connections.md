@@ -46,7 +46,7 @@ If LinkedIn or X is still waiting for you to sign in, the other connection still
 
 On your own computer, the same sources sign in once your Machine is paired with your account: press **Pair this Machine** the first time. Some also have another way, like your own app or a key.
 
-**Reconnect** on a source and in **Needs you** opens the same form. On your own computer, `assistant connect` does the same in a terminal.
+**Reconnect** on a source opens the same form, and so do **Reconnect** and **Finish it** in **Needs you**. On your own computer, `assistant connect` does the same in a terminal.
 
 ## Work or personal
 
