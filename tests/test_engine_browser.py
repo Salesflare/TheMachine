@@ -253,6 +253,22 @@ class Pages(unittest.TestCase):
         self.assertIn('Order 7 is on its way', said)
         self.assertNotIn('+ Loading', said)
 
+    def test_a_click_without_an_answer_is_not_called_undone(self):
+        self.open('/plain')
+        call = self.b.chrome.call
+
+        def late(method, params=None, *args, **more):
+            said = call(method, params, *args, **more)
+            if (params or {}).get('type') == 'mouseReleased':
+                raise Late('The page did not answer in time.')
+            return said
+        press = {'kind': 'click', 'ref': self.ref('Press')}
+        with mock.patch.object(self.b.chrome, 'call', late):
+            said = self.act('batch', actions=[press, press])
+        self.assertIn('Step 1 of 2 may or may not be done: The page did not answer in time. Look at the page first', said)
+        self.assertNotIn('not done:', said)
+        self.assertIn('pressed;', said)
+
     def test_a_batch_stops_when_the_page_moves_on(self):
         self.open('/plain')
         said = self.act('batch', actions=[{'kind': 'click', 'ref': 'e1'}, {'kind': 'click', 'ref': 'e2'}])

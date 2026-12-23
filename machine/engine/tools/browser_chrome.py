@@ -169,7 +169,7 @@ class Chrome:
     def _asks(self, tab, session, params):
         url = str((params.get('request') or {}).get('url') or '')
         try:
-            why = self.refused(url) if re.match('https?:', url, re.I) else None
+            why = 'This run is over.' if self.stopped() else self.refused(url) if re.match('https?:', url, re.I) else None
         except Exception:  # noqa: BLE001 - not known is no
             why = 'It could not be checked.'
         if why and params.get('frameId') == tab.main:
