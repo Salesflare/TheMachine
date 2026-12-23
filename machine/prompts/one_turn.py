@@ -90,7 +90,7 @@ def prompt(owner, title, body, targets, blocks, *, facts='', rules='', style='',
         *[b.strip() for b in blocks]) if part and part.strip())
 
 
-CALENDAR = '''- A time you confirm or offer is on a day the owner's calendar below lists, free, and long enough for the whole meeting. Say only whether a time suits, never that or what else is planned then.'''
+CALENDAR = '''- A time you confirm or offer is on a day the owner's calendar below lists, free, and long enough for the whole meeting. When theirs doesn't suit, offer one that is or ask for another. Never tell them what is planned, or that something private is.'''
 
 
 def rules_text(lookups, mailbox=False, calendar=False):
