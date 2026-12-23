@@ -107,7 +107,7 @@ def likely_same(people, union, together, projects, never=lambda a, b: False, wei
     return sorted((s for s in out if frozenset(s[:2]) not in crowd), key=lambda s: (-s[3], s[0], s[1]))[:300]
 
 
-def find_same_people(event_people, node_events, project_people, alike, union, infos, x_names, nodes, owner_names=(), asked=()):
+def find_same_people(messages, project_people, alike, union, infos, x_names, nodes, owner_names=(), asked=()):
     # Same person? Likely pairs for the owner to Merge or keep apart, on both pages and in People. Never with a person
     # the lookalikes pass marked, nor anyone carrying the owner's own name (owner_names: the configured one and the ones
     # they send under).
@@ -126,7 +126,7 @@ def find_same_people(event_people, node_events, project_people, alike, union, in
 
     def together(node):
         if node not in seen_with:
-            seen_with[node] = {p for _, e in node_events[node] for p in event_people.get(e, ())} - {node}
+            seen_with[node] = messages.together(node)
         return seen_with[node]
     on_projects = collections.defaultdict(set)
     for (node, pid), value in project_people.items():

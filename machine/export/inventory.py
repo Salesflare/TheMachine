@@ -106,7 +106,7 @@ _BY_PART = {
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen search_order_counts load_speed speed_days faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass seal_backfills data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
-    'index': _names('recall_files recall_passages recall_vectors recall_search event_search event_vectors event_passages kinds_held mail_met mail_met_left doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
+    'index': _names('graph_who graph_message graph_on graph_days graph_names_on graph_accounts graph_talks graph_flags graph_says graph_pairs graph_own graph_root graph_due graph_touched graph_kept graph_left graph_lists recall_files recall_passages recall_vectors recall_search event_search event_vectors event_passages kinds_held event_counts_saved mail_met mail_met_left doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (grant_history.py): no credential in it; the key of its lists' fingerprints
 }
 TABLES = {table: part for part, names in _BY_PART.items() for table in names}
@@ -463,6 +463,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     email_bounce_cc_scan: a scan's last message id
     doc_mention_mark: the last message id read for document links
     kinds_held: which kinds of message an account ever held, no message in it
+    event_counts_saved: how many messages each account has, and a fingerprint of the last one counted
     mail_met_left: the ranges of message ids not read yet for mail_met
     attachment_scan: the newest and oldest message ids looked at for email files
     email_bounce_scan: a scan's last message id
@@ -488,6 +489,23 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     grant_lists_key: the key of grant history's list fingerprints
     graph_edits: a counter
     graph_history: when the Graph was built
+    graph_who: who the messages the Graph counts are with, sealed; their text goes with them at once (machine/graph/fill.py forget)
+    graph_message: of a message the Graph counts, times, flags and keyed marks; follows its message by trigger (machine/graph/fill.py)
+    graph_on: numbers for who is on a message, no name; follows its message by trigger
+    graph_days: totals per number and day
+    graph_names_on: how often a number goes with a name's number
+    graph_accounts: counts per number and account
+    graph_talks: keyed marks of conversations per number
+    graph_flags: counts per number
+    graph_says: numbers for what a message says about someone; follows its message by trigger
+    graph_pairs: totals per two numbers and day
+    graph_own: numbers for what says an address is the owner's
+    graph_root: which numbers the last Graph build made one person
+    graph_due: message ids to build the Graph's rows of
+    graph_touched: message ids to read again
+    graph_kept: keyed marks of whom the owner's word is on
+    graph_left: the ranges of message ids not read yet for the Graph's lists
+    graph_lists: how far those lists are
     graph_offers: when an offer was made
     graph_state: when the Graph was built and how long it took
     handoff_mail_prefs: settings

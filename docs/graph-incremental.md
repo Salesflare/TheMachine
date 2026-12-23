@@ -39,12 +39,11 @@ tries (#2565, #2617) still walked all history and improved repeat builds by abou
   builds of one day a row changes only when something happened to it. The build after 04:00 fades every score.
 - **Sealed.** Stored text that identifies a person is sealed like messages; stored data without the key shows
   numbers, counts and dates only.
-- **Copies.** Exports, backups and before-change copies carry no stored totals. The full rebuild regenerates them
+- **Copies.** Exports and backups carry no stored totals (`chat_mirrors.scrubbed_copy`). The full rebuild regenerates them
   from the retained events and the other Graph inputs (owner decisions, merges, manual records).
 - **Concurrency.** A build racing a change or another build publishes nothing stale; a crash leaves the change feed
   as it was.
-- **Fallbacks.** A weekly full recompute replaces any stored total that differs and logs how many did. A sampled
-  self-check, non-destructive and behind a flag, may run in between.
+- **Fallbacks.** A daily full build replaces any row that differs and logs how many did.
 
 ## Phase order
 
@@ -53,3 +52,51 @@ tries (#2565, #2617) still walked all history and improved repeat builds by abou
 | 0 | The full rebuild's formulas: integer weight units, sorted float sums, `Hidden` per day; the equality harness. No stored totals. | The Graph differs from main only in a listed way the owner approves; build time within noise. |
 | 1 | The smallest stage that gives a real repeat-build gain, with its own spec. | Phase 0's harness, and a measured repeat-build win. |
 | 2+ | Further stages, one PR each, until repeat builds no longer walk all history. Signals last. | The same. |
+
+## Phase 1: who is on a message, kept in lists
+
+A build reads small lists instead of every message (`machine/graph/lists.py`, `fill.py`, `gather.py`).
+
+1. **What changed.** Triggers list the messages that came, changed or went (`graph_touched`). Meetings that began since the
+   last build and messages that left the horizon count as changed. Before a build those are read again, with the full
+   build's own reader, and their old rows are replaced.
+2. **Who is on a message** (`graph_on`): a person's number, the time, the message, the weight and the role. Totals per
+   person and day, name, account and conversation are kept in whole numbers. A mail that is left out (a mailing, a bulk
+   sender) keeps a row for its sender with no weight: when the owner writes to them, those mails are read again.
+   Addresses and names are in one place only (`graph_who`), sealed, found by a keyed mark.
+3. **The passes** are the full build's own. Where one asks about single messages, it asks an object that answers from the
+   messages (`messages.py`) or from the lists (`gather.py`). All people are still joined and weighed on each build.
+4. **Publish.** Only the rows of changed messages, and of people who became somebody else's, are made and compared.
+
+**Filling.** A Machine without lists fills them between two builds, in a process of its own and never beside a build:
+500 messages per transaction, 20 seconds at a time. A stop loses nothing. Until everything is in, builds read the messages.
+Each round first checks that the disk has room for a database twice as large (`free_disk`, as history does); the lists are
+about half of it. Filling never starts while a Do it or a review runs, and its process ends within about a second when one
+starts. Checking does the same on a Machine with room for one heavy thing at a time (`openclaw_cli.SLOTS`).
+
+**The switch.** `graph_lists` in config.json, read at every build, so no restart is needed: `on` (also without it),
+`compare` (builds read the messages; after each timed one, a build from the lists only counts what it would write
+differently) or `off`. What changes while it is off is noted, so on again goes on from there.
+
+**When the lists are not used:** until they are filled, when the last try holds the write lock throughout, and when what
+they were made with changed: the owner's addresses, accounts or time zone, warm-up or room rules, someone deleted for good,
+another message key, or a newer version of the reader. Then everything is read again, in the same small pieces. A build
+that fails with the lists (a full disk, a fault in their reader) is rolled back, logged and made once more from the messages.
+
+**The check.** Once a day, right after a timed build and for that build's own moment, the same Graph is built from the
+messages, who is one person with whom included. It writes whatever differs. If anything did, the log says how many rows per table, never whose, and the lists are made again from the start.
+Where such a build could take more than an eighth of the memory, a minute a day goes to parts instead: the next messages
+are put into the lists again and the next people added up again, and both must give what is there. That covers the lists,
+not the passes that read them (so not who is joined with whom), nor the totals of the owner's own addresses (`graph_own`).
+`compare` always compares everything, on any Machine.
+
+**Forgetting.** Deleting someone permanently empties all lists in the same transaction, whatever the switch: a mail to a group
+has them too, and a name they had before may be on no message any more. They are filled again without them, and builds read
+the messages until then. No list keeps a hash of them; `forgotten_people` alone keeps them from coming back. Leaving a Work
+Fleet empties the lists too. A message deleted at its source is taken out of the totals
+before the next build; until then they hold numbers only.
+
+## Next: only the people a change touches
+
+Names, joins, weights and the people pass still go over everyone. A new name can change a join, a name read from an
+address or a lookalike for people it never wrote to, so those need an index per name and per domain first.

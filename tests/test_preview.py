@@ -76,6 +76,17 @@ class Preview(unittest.TestCase):
         self.assertIsNone(self.app.review_step(Runner()))
         self.assertEqual(len(self.runs()), 1)
 
+    def test_a_review_cut_off_before_reviews_went_off_is_followed_to_its_end(self):
+        for status, action in (('running', 'status'), ('starting', 'stop')):  # one that never began is not begun any more
+            with self.subTest(status):
+                with self.store.connect() as db:
+                    db.execute("INSERT INTO review_runs(run_id,status,started_at,updated_at) VALUES(?,?,?,?)", (status, status, timeutil.now(), timeutil.now()))
+                runner = Runner('lost')
+                self.assertEqual(self.app.review_step(runner), 'lost')
+                self.assertEqual([r['action'] for r in runner.requests], [action])
+                self.assertIsNone(self.app.review_step(Runner()))  # and nothing new begins
+        self.assertEqual({r['status'] for r in self.runs()}, {'lost'})
+
     def test_a_start_the_gateway_declares_over_ends_the_run_so_a_new_one_can_start(self):
         # After a Codex cold-start timeout the Gateway answers every retry of that run id with
         # "submit a new turn"; the runner reports it lost instead of retrying for 35 minutes.

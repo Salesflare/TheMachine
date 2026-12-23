@@ -18,14 +18,18 @@ any class, so a pickle can't make an object or run code."""
 from __future__ import annotations
 
 import atexit
+import contextlib
+import datetime as dt
 import io
 import logging
+import os
 import pickle
 import signal
 import sqlite3
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 import timeutil
@@ -153,6 +157,42 @@ def call(module, request, what, mark, timeout):
                     (err or b'').decode('utf-8', 'replace').strip().rsplit('\n', 1)[-1].split(':', 1)[0][:80])
         return None
     return out
+
+
+def running(db, config):
+    """Whether a Do it or a review runs now. With automatic reviews turned off nobody ends the row of one that was going
+    (App.review_step): past the time a review may take, it is one left from before and nothing runs."""
+    settings, since = config.get('review_worker') or {}, ''
+    if not settings.get('enabled'):
+        most = settings.get('timeout_seconds', 1500) + settings.get('outage_grace_seconds', 600)  # as review_step has it
+        since = (timeutil.clock() - dt.timedelta(seconds=most)).isoformat()
+    return bool(db.execute("SELECT EXISTS(SELECT 1 FROM preparations WHERE status IN ('starting','running')) OR EXISTS(SELECT 1 FROM review_runs "
+                           "WHERE status IN ('starting','running','recovering') AND (preview=1 OR started_at>=?))", (since,)).fetchone()[0])
+
+
+_answer = threading.Lock()  # a child answers once: its work, or that it gave way
+
+
+def answer(found):
+    """What the child hands back, unless it is giving way."""
+    if not _answer.acquire(blocking=False):
+        threading.Event().wait()  # give_way ends the process
+    sys.stdout.buffer.write(_dumps(found))
+    sys.stdout.buffer.flush()
+
+
+def give_way(path, key, protected, config):
+    """In a child whose work can wait: as soon as a Do it or a review starts, the child ends with {'gave_way': True}. What it
+    had not committed is as before."""
+    def watch():
+        with contextlib.closing(reading(path, key, protected)) as db:
+            while not running(db, config):
+                time.sleep(1)
+        if _answer.acquire(blocking=False):
+            sys.stdout.buffer.write(_dumps({'gave_way': True}))
+            sys.stdout.buffer.flush()
+            os._exit(0)
+    threading.Thread(target=watch, name='give-way', daemon=True).start()
 
 
 def reading(path, key, protected):

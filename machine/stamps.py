@@ -193,8 +193,11 @@ def watch_events_moved(db):
     """events_moved's counter and triggers, once."""
     db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
     db.execute("INSERT OR IGNORE INTO data_stamps(name,n) VALUES('events_moved',random())")
+    there = db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name GLOB 'stamp_events_moved_*'").fetchone()[0]
     for sql in EVENTS_MOVED:
         db.execute(sql)
+    if there < len(EVENTS_MOVED):  # gone for a while (the events table made anew): what moved meanwhile wasn't seen
+        db.execute("UPDATE data_stamps SET n=random() WHERE name='events_moved'")
 
 
 # activity_opened: activity_seen as the status reads it, the owner's opens of a to-do (still_needed.last_touch). The

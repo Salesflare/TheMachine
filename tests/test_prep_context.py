@@ -69,6 +69,53 @@ class Context(unittest.TestCase):
         self.assertIn('FILE LINES', sent[0]['message'])
         self.assertNotIn(prep_context.FILES_LATE.strip(), sent[0]['message'])
 
+    def late_start(self):
+        """A press whose related list isn't there in time: (its request, what lets the list come, the wait for it)."""
+        go, sent = threading.Event(), []
+        self.addCleanup(go.set)
+        self.app.related_lines = lambda sid: go.wait(30) and memory_use.note('signal', '2', 'LATE LIST', 'closeness') or 'LATE LIST'
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with patch.object(prep_context, 'RELATED_WAIT', 0.1):
+            self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+        run = sent[0]['job_id']
+
+        def there():
+            go.set()
+            self.app._related_late[run]['part'].result(20)
+        return sent[0], run, there
+
+    def test_a_late_related_list_comes_once_with_the_runs_next_read(self):
+        request, run, there = self.late_start()
+        self.assertIn(prep_context.RELATED_LATE.strip(), request['message'])
+        self.assertNotIn('LATE LIST', request['message'])
+        read = lambda name='status', **more: self.app.action(name, {'suggestion_id': self.sid, '_prep_run': run, **more})
+        self.assertNotIn('possibly_related', read())  # not there yet: that read doesn't wait
+        there()
+        self.assertEqual(read()['possibly_related'], 'LATE LIST')
+        self.assertNotIn('possibly_related', read())
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM memory_use WHERE run_id=? AND kind='signal' AND row_id='2'", (run,)).fetchone()[0], 1)
+
+    def test_a_late_related_list_of_another_run_or_from_the_side_it_left_is_never_given(self):
+        _, run, there = self.late_start()
+        there()
+        self.assertNotIn('possibly_related', self.app.action('status', {'suggestion_id': self.sid, '_prep_run': 'another'}))
+        with patch.object(self.app, 'lookup_area', lambda db, sid: 'elsewhere'):
+            self.assertNotIn('possibly_related', self.app.action('status', {'suggestion_id': self.sid, '_prep_run': run}))
+        self.assertNotIn('possibly_related', self.app.action('status', {'suggestion_id': self.sid, '_prep_run': run}))
+
+    def test_a_turn_without_reads_waits_for_the_list(self):
+        from machine.app import start_message
+        _, run, there = self.late_start()
+        start = start_message.StartMessage(60000)
+        start.add('related_late', prep_context.RELATED_LATE, start_message.RELATED)
+        with patch.object(prep_context, 'JOIN_WAIT', 0.1):
+            self.assertIs(self.app.related_now({'job_id': run}, start), False)  # the full run goes, and gets it with a read
+        there()
+        self.assertIs(self.app.related_now({'job_id': run}, start), True)
+        self.assertEqual([b[:2] for b in start.blocks], [('related', 'LATE LIST')])
+        self.assertIsNone(self.app.related_now({'job_id': run}, start))
+
     def test_a_part_that_fails_leaves_the_others(self):
         self.app.related_lines = lambda sid: 1 / 0
         self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
@@ -89,7 +136,6 @@ class Context(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM memory_use WHERE kind='signal' AND row_id='2'").fetchone()[0], 1)
 
     def test_opening_a_to_do_asks_the_programs_a_start_waits_for(self):
-        from machine.app import prep_context
         with patch.object(prep_context, 'calendar_prompt') as calendars, patch.object(prep_context, 'doc_write_prompt') as docs, \
                 patch.object(self.app, 'servers_ready', side_effect=ValueError) as servers:  # one that fails costs nothing
             self.app.make_ready(self.sid)

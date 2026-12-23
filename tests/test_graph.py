@@ -1064,7 +1064,17 @@ class Graph(unittest.TestCase):
         """The query is one fixed text: a change to what the Graph's lists count has to reach it too."""
         self.assertEqual({n: graph.PAGED[n][0] for n in ('people', 'orgs')}, {'people': "kind='person'", 'orgs': "kind='org'"})
         self.assertEqual([graph.PAGED[n][1] for n in ('people', 'orgs', 'projects')], [(), (), ()])
-        self.assertEqual(graph.SIDEBAR_COUNTS, "SELECT kind,count(*) FROM graph_nodes WHERE kind IN ('person','org') OR " + graph.PAGED['projects'][0] + ' GROUP BY kind')
+        counted = "SELECT kind,count(*) FROM graph_nodes WHERE +kind IN ('person','org','project') AND "
+        self.assertEqual(graph.SIDEBAR_COUNTS, counted + "kind IN ('person','org') GROUP BY kind UNION ALL " + counted + graph.PAGED['projects'][0] + ' GROUP BY kind')
+        with self.store.connect() as db:  # people and organizations from the index alone, never their rows
+            plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + graph.SIDEBAR_COUNTS) if 'graph_nodes' in r[3]]
+        self.assertEqual(len(plan), 2)
+        self.assertIn('USING COVERING INDEX graph_nodes_counted', plan[0])
+        self.assertIn('USING INDEX graph_nodes_counted (kind=?)', plan[1])
+        with self.store.connect() as db:
+            for kinds in ("kind IN ('person','org')", "kind IN ('person','org','project')", "kind='person'", "kind='project'"):  # other queries read as before
+                others = [r[3] for r in db.execute('EXPLAIN QUERY PLAN SELECT id,name FROM graph_nodes WHERE ' + kinds)]
+                self.assertEqual(others, ['SCAN graph_nodes'], kinds)
 
 
 def linkedin(days_ago, conv, name, text, mine=False, headline=None):

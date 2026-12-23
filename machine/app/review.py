@@ -54,7 +54,6 @@ from machine.prompts.profile import VOICE_TEXT
 from machine.prompts.review import FACT_KIND_HINT, FACT_QUOTE_HINT, review_prompt, source_notes
 from machine.sources.connectors import companies_prompt
 from machine.store import ahead_budget, review_backoff, review_pause, review_split, review_wait, whose_matter
-from machine.store.cards import active_preview
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.facts import suggestion_scope
 from machine.store.first_look import FIRST_ACTIONS, first_action, first_look_phase, first_useful, first_value
@@ -582,10 +581,11 @@ class ReviewApp:
                     look = self.first_look(db, wait=False)
                     self.store.note_first_look(db, None if (look or {}).get('why') == 'sources' else look)
         if not enabled:
-            # Reviews off: only a preview runs (and is monitored) here: the owner's, or the first look
-            # The Machine starts by itself once a model and a source are there.
+            # Reviews off: only a preview starts here: the owner's, or the first look The Machine starts by itself once a
+            # model and a source are there. A review still open from when they were on is followed to its end: left alone,
+            # one that was cut off would count as running for good.
             with self.store.connect() as db:
-                running = active_preview(db)
+                running = db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone()
                 look = None if running else self.first_look(db, wait=False)
                 due = (look or {}).get('state') == 'due'
                 if not running:
@@ -609,8 +609,6 @@ class ReviewApp:
             run = db.execute("SELECT * FROM review_runs WHERE status IN ('starting','running','recovering') ORDER BY started_at LIMIT 1").fetchone()
             if run:
                 run = dict(run)
-                if not enabled and not run['preview']:
-                    return None
                 if run['retry_at'] and run['retry_at'] > now():
                     return None
                 if run['status'] == 'starting' and run['updated_at'] > (stamp - dt.timedelta(minutes=1)).isoformat() and run['attempts']:
@@ -750,7 +748,8 @@ class ReviewApp:
             (stamp - dt.datetime.fromisoformat(run['error_at'])).total_seconds() >= RESTART_RECOVERY_SECONDS
         # Stop/reconcile only this worker's exact run, never the main chat. Don't
         # release custody merely because a network request timed out.
-        action = 'stop' if expired or absent or run['status'] == 'recovering' else 'start' if run['status'] == 'starting' else 'status'
+        unwanted = run['status'] == 'starting' and not enabled and not run['preview']  # reviews went off before it began
+        action = 'stop' if expired or absent or unwanted or run['status'] == 'recovering' else 'start' if run['status'] == 'starting' else 'status'
         request = {'kind': 'review', 'job_id': run['run_id'], 'action': action}
         if action == 'status' and (stamp - dt.datetime.fromisoformat(run['started_at'])).total_seconds() >= REVIEW_PROBE_SECONDS:
             # A Gateway restart ends a run without a terminal state for its id: the runner also checks the run is still

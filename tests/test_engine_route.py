@@ -19,6 +19,7 @@ import engine_program  # noqa: E402
 from machine.engine import host, kinds, runner  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
 from machine.engine.route import after, route  # noqa: E402
+from machine.engine.kinds import once  # noqa: E402
 from machine.engine.tools import policy  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 import test_engine_providers as speaks  # noqa: E402
@@ -102,6 +103,13 @@ class ThroughOpenClaw(Settings):
         self.assertNotIn('NEVER', repr(way))
         self.assertEqual(self.asked, [('/assistant/model/responses', 'Bearer ' + way.key)])
         self.assertEqual((route(self.config).key, len(self.asked)), (way.key, 1))  # the same key, and not asked each time
+
+    def test_a_short_call_goes_through_it_with_its_level(self):
+        """The small model is asked at `low` on a ChatGPT plan, and with OpenClaw lean no other way is left."""
+        for lean in ({}, {'openclaw_off': 'lean'}):
+            for level in ('off', 'low', 'high'):
+                way = once.way({**self.config, **lean}, 'openai/gpt-6-luna', level)
+                self.assertEqual((way.kind(), way.model, way.effort), ('openclaw', 'gpt-6-luna', 'none' if level == 'off' else level))
 
     def test_whose_runs_stay_openclaws(self):
         for change in ({'own_loop_through_openclaw': False}, {'own_loop_through_openclaw': None}):

@@ -644,10 +644,15 @@ def first_install():
     return tag, sha
 
 
-def busy():
-    """Work that a restart would cut off, or no way to tell: only `assistant busy` exiting 0 means idle."""
-    return subprocess.run([sys.executable, str(ROOT / 'cli.py'), 'busy'], cwd=ROOT, capture_output=True,
-                          text=True).returncode != 0
+def busy(tries=40, sleep=time.sleep):
+    """Work that a restart would cut off, or no way to tell: only `assistant busy` exiting 0 means idle. It gets 10 minutes to
+    end: a review of new messages takes one or two, and must not cost the update its night."""
+    for left in reversed(range(tries)):
+        if subprocess.run([sys.executable, str(ROOT / 'cli.py'), 'busy'], cwd=ROOT, capture_output=True, text=True).returncode == 0:
+            return False
+        if left:
+            sleep(15)
+    return True
 
 
 # The installer as the nightly update runs it: a changed bridge never goes in as a swap inside the running Gateway,

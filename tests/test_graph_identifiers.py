@@ -136,6 +136,32 @@ class GraphIdentifiers(unittest.TestCase):
         self.assertTrue(any('info LIKE' in s for s in seen), 'without the table, the graph is read as before')
         self.assertEqual(self.readers(), with_it)
 
+    def test_who_has_an_address_or_a_number_is_found_without_reading_everyone(self):
+        """Opening a to-do read the details of every person in the Graph, twice, to say who wrote its mail."""
+        with self.store.connect() as db:
+            db.execute("DELETE FROM graph_nodes WHERE id='p5'")  # not JSON: the old way failed on it
+            for node, info in (('q1', {'identifiers': ['email:kim@client.example', 'wa:15550100'], 'emails': [{'value': 'kim@client.example', 'by': 'messages'}]}),
+                               ('q2', {'identifiers': [], 'emails': [{'value': 'Kim@Home.example', 'by': 'owner'}], 'phones': [{'value': '+1 555 0100', 'by': 'owner'}, {'value': '+15550102', 'by': 'messages'}]}),
+                               ('q3', {'identifiers': ['email:pat@client.example'], 'role': 'the "owner" of a shop'})):
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,0,0,?)", (node, node, json.dumps(info)))
+            emails = ['Ann@client.example', 'ann.b@client.example', 'kim@client.example', 'kim@home.example', 'pat@client.example', 'none@client.example', '']
+            numbers = ['+15550100', '+1 555 0102', '']
+
+            def found():
+                return graph.people_by_email(db, emails), graph.people_by_phone(db, numbers), graph.people_by_email(db, []), graph.people_by_phone(db, [None])
+            self.assertEqual(found(), ([('p2', 'ann.b@client.example'), ('p2', 'ann@client.example'), ('q1', 'kim@client.example'),
+                                        ('q2', 'kim@home.example'), ('q3', 'pat@client.example')], [('q1', '+15550100'), ('q2', '+15550100')], [], []))
+            asked = []
+            db.set_trace_callback(asked.append)
+            found()
+            db.set_trace_callback(None)
+            for sql in asked:
+                plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql)]
+                self.assertFalse([p for p in plan if p.startswith('SCAN n') and 'graph_nodes_owners' not in p], plan)
+            kept = found()
+            graph_identifiers.drop(db)
+            self.assertEqual(found(), kept)  # without the table, as before
+
 
 if __name__ == '__main__':
     unittest.main()

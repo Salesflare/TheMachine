@@ -5,6 +5,7 @@ per thread, from all its messages (history too), in one read of the accounts' me
 import collections
 import json
 import re
+import sqlite3
 
 from machine.graph import core as graph
 from machine.kinds import of
@@ -122,6 +123,50 @@ def automated_message(metadata):
         return True
     sender = ADDRESS.findall(str(metadata.get('from') or ''))
     return bool(sender) and (graph.bulk(sender[0].lower()) or graph.relay(sender[0].lower()))
+
+
+def with_fleet(db, suggestion_id):
+    """Whether a to-do was given to or by a teammate or the family, or is out for review or here for one (now or before).
+    Fleet tables may not exist on a Machine that has never been paired."""
+    sid = str(suggestion_id)
+    checks = (
+        ('fleet_out', 'SELECT 1 FROM fleet_out WHERE context IN (?, ?) LIMIT 1', ('handoff:' + sid, 'review:' + sid)),
+        ('fleet_requests', 'SELECT 1 FROM fleet_requests WHERE card_id=? LIMIT 1', (sid,)),
+        ('fleet_reviews', 'SELECT 1 FROM fleet_reviews WHERE card_id=? LIMIT 1', (sid,)),
+        ('handoff_mails', 'SELECT 1 FROM handoff_mails WHERE card_id=? AND state!=? LIMIT 1', (sid, 'drafted')),
+    )
+    tables = {r[0] for r in db.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('fleet_out','fleet_requests','fleet_reviews','handoff_mails')")}
+    return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
+
+
+def kept_by_hand(db):
+    """row -> whether someone the owner always keeps private is on this message: a person or organization with Keep
+    private (share_private), or an address or domain with that rule (share_rules). For a few rows: a Scope reads far more."""
+    try:
+        keys = {r[0] for r in db.execute("SELECT key FROM share_rules WHERE choice='private'")}
+        nodes = {r[0] for r in db.execute('SELECT node_id FROM share_private')}
+    except sqlite3.OperationalError:
+        return lambda row: False  # no Shared Graph here
+    if nodes:
+        marks = json.dumps(sorted(nodes))
+        for r in db.execute("SELECT id,info FROM graph_nodes WHERE kind IN ('person','org') AND (id IN (SELECT value FROM json_each(?1)) "
+                            "OR json_extract(info,'$.org') IN (SELECT value FROM json_each(?1)))", (marks,)).fetchall():
+            info = _metadata(r[1])
+            nodes.add(r[0])
+            keys |= {str(i)[6:].lower() for i in (r[0], *(info.get('identifiers') or ())) if str(i).startswith('email:')}
+            if info.get('domain'):
+                keys.add('@' + str(info['domain']).lower())
+    marks = json.dumps(sorted(nodes))
+
+    def kept(row):
+        if not keys and not nodes:
+            return False
+        meta = row['metadata'] if isinstance(row['metadata'], dict) else _metadata(row['metadata'])
+        return (any(a in keys or '@' + a.rsplit('@', 1)[-1] in keys for a in item_people(meta))
+                or bool(nodes) and bool(db.execute('SELECT 1 FROM graph_events WHERE event_id=? AND node_id IN (SELECT value FROM json_each(?)) LIMIT 1',
+                                                   (row['id'], marks)).fetchone()))
+    return kept
 
 
 # In these accounts (a JSON list, argument ?1): by their index, or reading the table through (the + keeps SQLite off it)

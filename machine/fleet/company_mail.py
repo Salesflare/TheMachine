@@ -48,6 +48,34 @@ def _all(db, accounts, domain):
     return rows
 
 
+def prepare(db, accounts, domains):
+    """Several companies at once, before a round asks about each: those not kept yet are looked for in one read of the
+    mail, where each took its own. The answers are _all's; without this call it finds them by itself."""
+    accounts, at = tuple(sorted(accounts)), stamps.mail_moved(db)
+    if at is None or not accounts:
+        return
+    with _LOCK:
+        missing = [d for d in sorted({str(d).lower() for d in domains if d}) if (_KEPT.get((at[0], accounts, d)) or (None,))[0] != at[1]][:SIZE]
+    if len(missing) < 2:
+        return
+    top = db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0]
+    found = {d: [] for d in missing}
+    # OFFSET 0 keeps this a read of its own: From and To are opened once for each mail, not once for each company
+    for when, event_id, who in db.execute(
+            "SELECT occurred_at,id,who FROM (SELECT occurred_at,id,lower(coalesce(json_extract(metadata,'$.from'),'')||char(10)||coalesce(json_extract(metadata,'$.to'),'')) who "
+            f"FROM events WHERE kind='gmail.message' AND deleted=0 AND account_id IN ({','.join('?' * len(accounts))}) AND id<=? LIMIT -1 OFFSET 0) "
+            'WHERE ' + ' OR '.join(['instr(who,?)>0'] * len(missing)), (*accounts, top, *('@' + d for d in missing))):
+        for domain in missing:
+            if '@' + domain in who:
+                found[domain].append((when or '', event_id))
+    with _LOCK:
+        for domain, rows in found.items():
+            _KEPT[at[0], accounts, domain] = (at[1], top, sorted(rows, reverse=True))
+            _KEPT.move_to_end((at[0], accounts, domain))
+        while len(_KEPT) > SIZE:
+            _KEPT.popitem(last=False)
+
+
 def _live(db, rows):
     here = {r[0] for r in db.execute("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 AND +kind='gmail.message'",
                                      (json.dumps([i for _, i in rows]),))}

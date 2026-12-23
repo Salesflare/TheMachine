@@ -50,7 +50,7 @@ TURN_SECONDS = 60
 PROFILE_CHARS = 12000
 # The start's blocks the turn reads as they are; one it has no place for sends the to-do to the full run
 READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'files', 'results', 'days', 'inline', 'private_context')
-IGNORES = ('area', 'evidence', 'learn', 'hint', 'skill_reads', 'tool_servers', 'files_late',  # how to use tools it doesn't have
+IGNORES = ('area', 'evidence', 'learn', 'hint', 'skill_reads', 'tool_servers', 'files_late', 'related_late',  # how to use tools it doesn't have
            'status', 'no_history')  # its own card and no feedback, which it checks itself (one_turn_ask)
 TOLD = ('history', 'draft', 'skills', 'inline')  # told in its own way, with more room (one_turn_start.py; only with lookups)
 CHAT_OWN = ('private_context', 'lost_hold', 'agent', 'talk')  # what preparation_gateway adds to any start after it is made
@@ -241,6 +241,10 @@ class OneTurnApp:
         begun = time.monotonic()
         try:
             ask = self.one_turn_ask(job, request, start, card)
+            if not isinstance(ask, str) and (came := self.related_now(job, start)) is not None:  # nothing comes after this turn's start
+                ask = self.one_turn_ask(job, request, start, card) if came else 'related_late'
+                request['message'] = start.text()
+                request['_parts'] = run_record.parts(start, request['message'])
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
             LOG.warning('one turn not asked error=%s', type(error).__name__)
             self._timed(job['job_id'])['why'] = 'error'

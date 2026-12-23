@@ -1,5 +1,5 @@
-import json
 from pathlib import Path
+import json
 import tempfile
 import unittest
 import machine.app.review as machine_app_review
@@ -77,6 +77,40 @@ class ReviewRecovery(unittest.TestCase):
         self.store.finish_analysis(retry['analysis_id'],'Assessed')
         historical=next(r for r in self.store.snapshot([])['analyses'] if r['id']==first['analysis_id'])
         self.assertEqual(historical['remaining_count'],0)
+
+    def test_what_a_review_has_left_counts_each_listed_message_as_it_is_now(self):
+        """Edited after its review, still waiting, set to history while it waits, closed, gone: against the messages' own rows."""
+        self.store.commit_page('work',{},[event('work',i) for i in range(12)])
+        first=self.store.begin_analysis(['work'],limit=12,owner_session='private',owner_run='one')
+        ids=[r['id'] for r in first['events']]
+        self.store.finish_analysis(first['analysis_id'],'Half',"private",'one',ids[:6])
+        self.store.commit_page('work',{},[event('work',i,'Edited') for i in range(4)])
+        second=self.store.begin_analysis(['work'],limit=12,owner_session='private',owner_run='two')
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET history=1 WHERE id=?',(ids[7],))
+            db.execute('UPDATE events SET analyzed_version=version WHERE id=?',(ids[8],))
+            db.execute('DELETE FROM events WHERE id=?',(ids[9],))
+        shown={r['id']:r['remaining_count'] for r in self.store.snapshot([])['analyses']}
+        with self.store.connect() as db:
+            rows={r['id']:r['analyzed_version'] for r in db.execute('SELECT id,analyzed_version FROM events')}
+            for row in db.execute('SELECT id,items FROM analyses').fetchall():
+                want=sum(1 for i in json.loads(row['items']) if i['id'] in rows and rows[i['id']]<i['version'])
+                self.assertEqual(shown[row['id']],want,row['id'])
+        self.assertGreater(shown[first['analysis_id']],0)
+        self.assertGreater(shown[second['analysis_id']],shown[first['analysis_id']])
+
+    def test_the_newest_reviews_are_the_same_ones_without_reading_them_all(self):
+        from machine.store import views
+        with self.store.connect() as db:
+            for n in range(130):  # started in another order than made, five at a time in the same second
+                db.execute("INSERT INTO analyses(id,started_at,items,status) VALUES(?,?,'[]','complete')",(f'r{n}',f'2026-06-01T00:00:{(n*7%130)//5:02d}+00:00'))
+            every=[tuple(r) for r in db.execute('SELECT id,started_at FROM analyses ORDER BY started_at DESC,rowid LIMIT 100')]
+            plan=' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN '+views.NEWEST_REVIEWS))
+            others=[r[3] for sql in ("SELECT * FROM analyses WHERE status IN ('running','retryable') ORDER BY started_at LIMIT 1",'SELECT max(started_at) FROM analyses')
+                    for r in db.execute('EXPLAIN QUERY PLAN '+sql)]
+        self.assertEqual([(r['id'],r['started_at']) for r in self.store.snapshot([])['analyses']],every)
+        self.assertIn('USING INDEX analyses_newest',plan)
+        self.assertFalse([p for p in others if 'analyses_newest' in p])  # one that looks for a running review would walk them all by it
 
     def test_claims_that_kept_running_out_read_each_signal_once(self):
         # A review loop that never finishes its batch leaves the same signals in claim after claim: a new claim reads

@@ -42,10 +42,11 @@ from machine.config import LOG
 from machine.sources import browser_history, imessage, obsidian
 from machine.sources.gmail import LATE_DAYS as MAIL_LATE_DAYS, late_line as mail_late_line
 from machine.sources.exclusions import calendar_title_excluded, email_subject_excluded, excluded_by_rules, routine_rules
+from machine.graph import fill as graph_fill
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
-from machine.store import action_outcomes, browsing_refs, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, schema_version
+from machine.store import action_outcomes, browsing_refs, event_counts, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, schema_version
 from machine.search import recall_index
 from machine.store import runtime_items, todo_context, tool_server_use
 from machine.store.views import CARD_TABLES
@@ -718,6 +719,8 @@ class StoreCore:
             # Each status poll and each round of the review worker asks for the last or the running reviews. status comes after
             # the review's list of messages, so without these a look read every review ever made, whole.
             db.execute('CREATE INDEX IF NOT EXISTS analyses_status ON analyses(status,finished_at)')
+            db.execute("CREATE INDEX IF NOT EXISTS analyses_newest ON analyses(started_at) WHERE +started_at>''")  # views.NEWEST_REVIEWS, sync.FIRST_ACTIVITY
+            db.execute("CREATE INDEX IF NOT EXISTS suggestions_first ON suggestions(created_at) WHERE +created_at>''")  # sync.FIRST_ACTIVITY
             db.execute('CREATE INDEX IF NOT EXISTS review_runs_status ON review_runs(status,finished_at)')
             # Status asks each connection for its last failed read and its failures today. Most never fail, so without
             # this each ask walked all that connection's reads (hundreds of thousands for the phone feed) and found none.
@@ -780,6 +783,7 @@ class StoreCore:
             stamps.watch(db, ('graph_nodes', 'person_roles', 'identity_names', 'slack_members', *QUALITY_TABLES, *graph_boards.ORG_TABLES,
                               *CARD_TABLES))  # and the to-dos' views (views.CARDS)
             stamps.watch_events_moved(db)  # each connection's messages, counted on (event_counts.py)
+            event_counts.ensure(db)
             if 'project' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
                 db.execute('ALTER TABLE suggestions ADD COLUMN project TEXT')
             # Who set a to-do's project: 'review' (or NULL, from before 2026-10-27), 'auto' (graph.link_cards: its thread or
@@ -811,6 +815,7 @@ class StoreCore:
             moved = self.move_meeting_transcripts(db)
             if moved:
                 LOG.info('Moved %d meeting transcript(s) out of Notes into Transcript: %s', len(moved), moved)
+            graph_fill.ensure(db)  # who is on each message, for the Graph's builds; filled a little at a time (machine/graph/fill.py)
             list_refs.ensure(db)  # the ids of six JSON lists as rows, with their triggers (every list table is made by now)
             browsing_refs.ensure(db)  # the owner's browsing never stored as evidence or a link (every such table is made by now)
             kinds_held.ensure(db)  # which kinds each account ever held; filled after the first list (serve.late_indexes)

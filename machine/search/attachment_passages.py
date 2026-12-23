@@ -570,8 +570,9 @@ def prep_lines(app, suggestion_id):
     emails' subjects, up to PREP_FILES short lines in PREP_FILES_CHARS. '' when none. File text is untrusted."""
     from machine.knowledge import core as knowledge  # noqa: PLC0415
     from machine.learning import memory_use  # noqa: PLC0415
+    from machine.store import events as event_store  # noqa: PLC0415
     import todo_areas  # noqa: PLC0415
-    from machine.search.embeddings import related_query  # noqa: PLC0415
+    from machine.search.embeddings import RELATED_ASKED, related_query  # noqa: PLC0415
     with app.store.connect() as db:
         row = db.execute('SELECT title,account_ids,event_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
         if not row:
@@ -584,9 +585,14 @@ def prep_lines(app, suggestion_id):
         areas = {a['id']: todo_areas.area_of_account(a) for a in configured if a.get('id')}
         accounts = sorted({str(a) for a in json.loads(row['account_ids'] or '[]')})
         own = [int(i) for i in json.loads(row['event_ids'] or '[]')]
-        titles = [r[0] for r in db.execute('SELECT title FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
-                                           'ORDER BY occurred_at DESC LIMIT 5', (json.dumps(own),))] if own else []
-        query = related_query(row['title'], titles)
+        newest = db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
+                            'ORDER BY occurred_at DESC LIMIT 5', (json.dumps(own),)).fetchall() if own else []
+        titles = [r['title'] for r in newest]
+        if app.config.get('related_area'):  # every mailbox of the area, and the words of the newest message (related_lines)
+            accounts = sorted(i for i, a in areas.items() if a == area)
+            query = related_query(row['title'], [*titles, *(r['body'] for r in newest[:1])], RELATED_ASKED)
+        else:
+            query = related_query(row['title'], titles)
         found = search(db, accounts, query, PREP_FILES * 2) if accounts and query else []
     if not found:
         return ''
@@ -594,7 +600,11 @@ def prep_lines(app, suggestion_id):
     with app.store.connect() as db:
         verdict = knowledge.held_check(db, side).verdict
         # an email's area is its mailbox's, unless its thread was judged the owner's own life (then Personal)
-        rows = {i: r for i, r in rows.items() if areas.get(r['account_id']) == area or (side == 'personal' and verdict(r) == 'personal')}
+        wide = app.config.get('related_area')  # then only this area's own mailboxes, and through the gate of related_lines
+        rows = {i: r for i, r in rows.items() if areas.get(r['account_id']) == area or (not wide and side == 'personal' and verdict(r) == 'personal')}
+        if wide:
+            check = event_store.start_check(db, app.config, side, suggestion_id)
+            rows = {i: r for i, r in rows.items() if not check(r)}
         found = allowed(db, app.config, rows, found, side)
     mark = lambda text: ai_text.untrusted(text, 'email')  # noqa: E731
 

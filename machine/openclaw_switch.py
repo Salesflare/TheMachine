@@ -23,13 +23,12 @@ import timeutil
 import voice_input
 from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states
 from machine.config import ROOT
+from machine.runs import going
 
 LAYER = 4
 WORK = {  # what our own engine has to do here, by its name in `own_loop_kinds`, as the owner knows it
     'preparation': 'Do it and to-do chats', 'review': 'looking through new messages', 'profile': 'learning about you',
     'routine': 'routines', 'skills': 'Find my skills', 'once': 'short questions to the AI', 'batch_review': 'sorting new messages'}
-RUNNING = (('preparations', 'status', "'starting','running'"), ('review_runs', 'status', "'starting','running','recovering'"),
-           ('profile_runs', 'status', "'starting','running'"), ('routine_runs', 'state', "'running'"))
 TALK_DAYS = 30
 SHOWN = 6  # names in one sentence
 AGENT = 'main'  # OpenClaw's agent that The Machine uses
@@ -261,7 +260,7 @@ def talk(config, db, now):
 
 
 def running(db):
-    if any(db.execute(f'SELECT 1 FROM {table} WHERE {column} IN ({states}) LIMIT 1').fetchone() for table, column, states in RUNNING):
+    if db.execute("SELECT 1 FROM preparations WHERE status IN ('starting','running') LIMIT 1").fetchone() or any(going.background(db).values()):
         return ['Work is going on right now. Try again when it is done.']
     return []
 
