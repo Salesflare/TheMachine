@@ -1,4 +1,4 @@
-"""Routine templates and mail cleanup (machine/routines/templates.py, mail_cleanup.py, mail_cleanup_app.py, docs/help/routines.md
+"""Routine templates and mail cleanup (machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/app/mail_cleanup.py, docs/help/routines.md
 "Templates"): Newsletter cleanup and Spam cleanup are added with one tap, run without a turn when there is nothing to
 read, make at most one quiet to-do with a choice per item, and change nothing until the owner confirms there. Each
 item is done only with what the Machine may already do: never a new permission. Made-up mail only; nothing is sent."""
@@ -12,8 +12,8 @@ from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('cleanup_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import mail_cleanup as mc  # noqa: E402
-import mail_cleanup_app  # noqa: E402
+from machine.routines import mail_cleanup as mc  # noqa: E402
+from machine.app import mail_cleanup as mail_cleanup_app  # noqa: E402
 from machine.routines import templates as routine_templates  # noqa: E402
 from machine.routines import core as routines  # noqa: E402
 from machine.store import event_versions  # noqa: E402
@@ -205,7 +205,7 @@ class Cleanup(unittest.TestCase):
         self.sent, self.n = [], 0
         self.asked, self.reply = [], '{"spam": []}'
         self.app.cleanup_spam_model = lambda prompt: self.asked.append(prompt) or self.reply  # the spam pass's one model call
-        self.cleanup = self.app.template('newsletters')  # Newsletter and Spam cleanup's template (mail_cleanup_app.py)
+        self.cleanup = self.app.template('newsletters')  # Newsletter and Spam cleanup's template (machine/app/mail_cleanup.py)
 
     def gateway(self, request):
         self.sent.append(request)

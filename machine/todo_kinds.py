@@ -61,8 +61,8 @@ class TodoKind:
 
 # In the order the core paths asked before: the owner's decision checked cleanup, then Subscriptions, then the digest.
 KINDS = (
-    # A routine template's cleanup (mail_cleanup.py: newsletters, spam): Keep or Unsubscribe, Spam or Not spam, per item
-    TodoKind('cleanup', 'mail_cleanup', test='is_cleanup', table='mail_cleanup_items', quiet=True, reading=True, close_only=True,
+    # A routine template's cleanup (machine/routines/mail_cleanup.py: newsletters, spam): Keep or Unsubscribe, Spam or Not spam, per item
+    TodoKind('cleanup', 'machine.routines.mail_cleanup', test='is_cleanup', table='mail_cleanup_items', quiet=True, reading=True, close_only=True,
              refused=lambda: i18n.t('Pick for each one on the to-do, then confirm.'),
              reads='SELECT * FROM mail_cleanup_items WHERE suggestion_id IN (SELECT value FROM json_each(?))', read_as='have', read_dict=True),
     # Subscriptions and trials (machine/routines/subscriptions.py): Keep or Cancel per subscription. Cancel only drafts; the owner sends it.

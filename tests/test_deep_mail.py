@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import imap_mail  # noqa: E402
+from machine.sources import imap_mail  # noqa: E402
 import ms_graph  # noqa: E402
 from machine.sources import gmail  # noqa: E402
 

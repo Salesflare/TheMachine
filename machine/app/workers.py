@@ -22,7 +22,7 @@ from machine.skills import learned_renames
 import help_chat
 import model_service
 import help_topics
-import imap_mail
+from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
 from machine.app import reconnect_asks

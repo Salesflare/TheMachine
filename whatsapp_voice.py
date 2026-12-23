@@ -38,7 +38,7 @@ from pathlib import Path
 
 import file_text
 import i18n
-import mail_attachments
+from machine.sources import mail_attachments
 import models
 import run_stamp
 import sources

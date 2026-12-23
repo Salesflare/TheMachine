@@ -7,7 +7,7 @@ While its words are the template's own and it has no script steps (own), its run
 turn on its words (machine.app.routines.routine_template_run): Newsletter cleanup is plain code, no model; Spam cleanup runs every
 hour (HOURLY): plain code lists the mail by unknown senders that is new since its last run, and only when there is any
 does one small model call (no tools, no agent) read just those. Each ends in at most one to-do with a
-choice per item (mail_cleanup.py), and nothing changes until the owner confirms there. Birthdays is plain code too
+choice per item (machine/routines/mail_cleanup.py), and nothing changes until the owner confirms there. Birthdays is plain code too
 (machine/routines/birthdays.py, machine/app/birthdays.py): a to-do per close contact with a birthday today, its greeting drafted on their usual
 channel and sent only when the owner says so. Daily digest (machine/routines/reading_digest.py, machine/app/reading_digest.py): plain code lists
 the new unread newsletters, and only when there are any does one small model call pick the few worth reading, for the
@@ -36,7 +36,7 @@ each an ordinary quiet to-do with its pages as sources. A rename alone keeps thi
 
 Once the owner edits its words (or adds script steps), it runs as a normal routine on them: a read-only turn each run.
 Its origin still names the template, so Templates shows it as added. An edited Newsletter or Spam cleanup still sees
-the mail its template would list and may pick from it (mail_cleanup_app.routine_cleanup_lines): its picks become the same
+the mail its template would list and may pick from it (machine.app.mail_cleanup.routine_cleanup_lines): its picks become the same
 cleanup to-do, one choice per item. An edited Birthdays ends like any routine, in its result and at most one draft.
 Back to the template in Edit (routine_edit back) puts the template's words back, drops script steps and runs its code
 again.
@@ -104,7 +104,7 @@ TEMPLATES = {
                           'what you know about me. Only what could lead to a decision or an action, never news to read. Make a '
                           'to-do for each, with a short why and its sources.'},
 }
-CLEANUP = ('newsletters', 'spam')  # an edited one may still end in the cleanup to-do (mail_cleanup_app.routine_cleanup_lines)
+CLEANUP = ('newsletters', 'spam')  # an edited one may still end in the cleanup to-do (machine.app.mail_cleanup.routine_cleanup_lines)
 FLAGS = {'revisit': 'what_changed'}  # a template behind a config key, off unless it is true (docs/configuration.md)
 
 

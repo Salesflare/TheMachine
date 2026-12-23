@@ -21,7 +21,7 @@ What it read joins the message (`with_photo`): the message's text gets the descr
 the review, search, a to-do's chat and the Graph read it like the rest of the message, and it follows the
 message's sharing (Work or Personal, Fleets). A one-time code in a photo is left out, like one in a message.
 
-At rest like an email attachment (mail_attachments.py, SECURITY.md "Message contents at rest"): the file sealed with
+At rest like an email attachment (machine/sources/mail_attachments.py, SECURITY.md "Message contents at rest"): the file sealed with
 the message key when message protection is on (message_seal.FILE_MAGIC), in whatsapp-photos/ next to the database
 (mode 700, one file per photo named by its ID), and what it read sealed in the database (message_seal.DERIVED).
 It is kept as long as its message: a photo whose message was deleted (deleted for everyone, or left out since) goes,
@@ -50,7 +50,7 @@ import enrichment
 import file_text
 from machine.graph import core as graph
 import i18n
-import mail_attachments
+from machine.sources import mail_attachments
 import message_seal
 import portable
 import run_stamp
