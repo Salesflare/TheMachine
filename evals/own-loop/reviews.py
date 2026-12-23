@@ -142,7 +142,11 @@ def one(A, run, a, machine, work, service, again):
         made = [r for i, r in rows.items() if i not in cards.values()]
         checks = second_look.REASONS.items()  # what the app asked back at the finish, and whether its settings had that on
         asked = [reason for name, _, _, refused in log.calls if name == 'finish_analysis' and refused for reason, words in checks if f'- {words}: ' in refused]
-        return {'asked': asked, 'can_ask': feature_flags.on(app.store.own_config(), 'review_who_next'), 'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
+        key_of = {v: k for k, v in ids.items()}
+        promised = [{**{k: args.get(k) for k in ('direction', 'who', 'what', 'due')}, 'message': key_of.get(int(args['event_id']))}
+                    for name, args, _, refused in log.calls if name == 'promise' and refused is None and not args.get('id') and str(args.get('event_id')).isdigit()]
+        order = [key_of.get(e['id']) for name, _, result, refused in log.calls if name == 'begin_analysis' and refused is None for e in result.get('events') or []]
+        return {'promised': promised, 'order': order, 'asked': asked, 'can_ask': feature_flags.on(app.store.own_config(), 'review_who_next'), 'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
                      'actions': [c[0] for c in log.calls], 'refused': [f'{c[0]}: {c[3]}'[:200] for c in log.calls if c[3]], 'items': items}
 
 

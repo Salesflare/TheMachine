@@ -230,3 +230,24 @@ different in kind with a model that thinks? It is no verdict on quality: too few
   more than once; missed, wrong and needless of ours are each at most 5 more than OpenClaw's, of 160 items; ours takes no more input tokens and is no slower than
   OpenClaw's. Anything else is looked into before a switch, and named.
 - **Money:** a stop at 7 dollars at list price for the reviews; usefulness is not judged. When it runs short, repeats go.
+
+## Two changes for both engines, each measured on its own, fixed on 2026-12-23 before their first run
+
+Both come from reading the second blind round, so the 64 mailboxes used here (q01 to q32 and r01 to r32) are open. They can show that a change does what it should
+and does no harm; they are no blind proof.
+
+- **A conversation in one piece.** The app lists a batch by how likely each message is to bring a to-do, so a question can stand far from its answer. In the second
+  blind round our engine made a needless to-do for 9 of 24 questions answered later whose messages stood apart, and for 2 of 42 whose messages stood together
+  (OpenClaw's 1 and 3). The messages of one conversation now stand together, oldest first, where the likeliest of them stood, at most 12 of them.
+- **Promises made in passing.** Both engines miss many promises that are one line beside another matter. One sentence says that such a line is recorded as well.
+  The review's prompt is at its size limit, so as many characters went out of the same paragraph (examples and doubled words); the two are measured together.
+- **Runs:** GPT-6 Luna without reasoning, the newest engine branch with pull request 3750. Ours: two reviews of each of the 64 mailboxes, as it is, with the order only, with the
+  sentence only: 384. OpenClaw: two of each of q01 to q32 in the same three ways: 192. All three ways in one afternoon on one server.
+- **The order is kept** unless it does harm. Harm: any message left unread; missed or wrong more than 2 in 100 items higher than as it is, on either engine; input tokens more than 3% higher. It
+  *helps* only when needless to-dos for answered questions whose messages stood apart fall by half or more on our engine. It is reported as not shown otherwise.
+- **The sentence is kept** when, on both engines together, promises missed fall by at least 10 in 100, and the low end of the 90% range (mailboxes drawn again) is above 0;
+  false ones grow by at most one for every five more found; needless to-dos grow by at most 1 in 100 items; nothing is left unread; input tokens grow by at most 3%.
+- **A false promise:** a new one recorded on a message for which its writer named none in that direction, and that two models who don't see the engine or the way both call no
+  promise by the app's own definition. Those they disagree on are counted apart.
+- **Tried once.** The sentence is not reworded on these mailboxes after its result.
+- **Money:** a stop at 12 dollars at list price for all of it.
