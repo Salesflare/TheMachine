@@ -4,6 +4,7 @@ import json
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -39,6 +40,11 @@ class Purpose(unittest.TestCase):
             self.assertEqual(start(1), (None, None))  # off
             self.app.config['own_loop_terra'] = True
             self.assertEqual(start(2), ('gpt-6.1-terra', None))
+            for used, model in ((15.9, 'gpt-6.1-terra'), (16.0, None)):  # near the month's end of Included AI: the main model again
+                self.app.included_budget_seen = (0, {'used': used, 'drafts_used': 1.0, 'cap': 20.0, 'resets_at': time.time() + 9e5})
+                self.assertEqual(start(8), (model, None), used)
+            self.app.included_budget_seen[1]['resets_at'] = 0  # a new month
+            self.assertEqual(start(9), ('gpt-6.1-terra', None))
             self.assertEqual(start(3, provider='included', model='gpt-6-luna'), ('gpt-6-luna', None))  # picked for this chat
             self.assertEqual(start(4, kind='review', background=True), (None, None))
             takes[0] = False

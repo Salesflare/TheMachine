@@ -52,7 +52,7 @@ from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
 from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
-from machine.store import action_effects, ahead_rank, open_drafts, runtime_items
+from machine.store import action_effects, ahead_budget, ahead_rank, open_drafts, runtime_items
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
 from machine.store.machine_cards import parked_redo
@@ -1323,11 +1323,13 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def own_model(self, loop, request):
         """A start as our own engine gets it. `own_loop_terra`, off: with Included AI, a run the owner asked for goes on the model of the drafts made
-        ahead, only while our engine takes it: through OpenClaw the same run costs several times as much. A model picked for the chat stays."""
+        ahead, only while our engine takes it: through OpenClaw the same run costs several times as much, and while
+        its month has room for it (ahead_budget.better_room). A model picked for the chat stays."""
         if (not loop or request.get('action')!='start' or request.get('model') or request.get('kind','preparation')!='preparation'
                 or not feature_flags.on(self.config,'own_loop_terra')):return request
         swap=job_model(self.config,'drafts')
         if not swap or swap[0]!=INCLUDED or not included(self.config):return request
+        if not ahead_budget.better_room(getattr(self,'included_budget_seen',(None,None))[1],time.time()):return request
         better={**request,'provider':swap[0],'model':swap[1]}
         return better if loop.takes(better) else request
 
