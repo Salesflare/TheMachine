@@ -519,14 +519,14 @@ class WorkersApp:
         """What our own engine's memory_search finds, kept current in small steps (machine/search/recall_index.py), so no run
         waits for it: each minute, sooner while more waits. Nothing while `own_loop` is off. Vectors wait for all that holds
         history back, and five minutes when the embedding server doesn't answer: words are found meanwhile."""
-        from machine.engine.tools import memory
-        from machine.search import recall_index
         wait, rest = 5, 0
         while not self.stop.wait(wait):
             wait = 60
             try:
                 if not feature_flags.on(self.config, 'own_loop'):
                     continue
+                from machine.engine.tools import memory  # only with the flag: an app that has it off loads none of it
+                from machine.search import recall_index
                 on, conversations = memory.reach(self.config)
                 settings = embeddings.settings(self.config) if time.monotonic() >= rest and not self.history_hold() else None
                 with embeddings.background():
