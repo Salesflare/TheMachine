@@ -22,7 +22,7 @@ import todo_areas
 from machine.browser import (browser_lease_script, browser_link, browser_wait, preparation_steps, run_tab,
                              same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, signin_rejected, signin_step, SIGNIN_WATCH,
                              same_browser, site_language, task_page, task_tabs)
-from machine import browser_control, browser_exit
+from machine import browser_control, browser_exit, browser_person
 from machine.config import BROWSER_LEASE, LOG
 from machine.sources import mail_attachments
 import next_actions
@@ -58,7 +58,11 @@ class BrowserApp:
                'browser_login_check': 'browser_login_action', 'browser_logins': 'browser_login_action',
                'browser_login_refused': 'browser_login_action', 'browser_login_borrow': 'browser_login_action',
                'browser_login_forget': 'browser_login_action', 'browser_login_rename': 'browser_login_action',
-               'browser_login_import': 'browser_login_import_action'}
+               'browser_login_import': 'browser_login_import_action', 'browser_turn': 'browser_turn_action'}
+
+    def browser_turn_action(self, name, args, owner_dashboard=False):
+        """Whether the owner is clicking or typing in the browser's live view, so a run's browser call waits."""
+        return {'theirs': True, 'why': browser_person.WAITS} if browser_person.TURNS.asked() else {'theirs': False}
 
     def browser_login_import_action(self, name, args, owner_dashboard=False):
         """Bringing sign-ins in from a password manager (machine/setup/login_import.py): an export file, the manager's export page in
