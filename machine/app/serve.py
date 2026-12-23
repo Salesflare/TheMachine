@@ -21,7 +21,7 @@ from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.model_usage import node_bin
 import preparation_state
-from machine.store import review_requeue
+from machine.store import kinds_held, review_requeue
 from machine.store.views import DONE_FIRST
 from machine.faults import watch_faults
 from machine.web import loopback
@@ -229,9 +229,10 @@ class ServeApp:
             threading.Thread(target=self.protection_waiter, daemon=True).start()
 
     def late_indexes(self):
-        """An index an update brings on a table that can be large: made while pages are answered."""
+        """What an update brings that reads a table that can be large: made while pages are answered."""
         try:
             preparation_state.calls_index(self.store.connect)
+            kinds_held.fill(self.store.connect)
         except sqlite3.Error as error:  # a busy or full disk: the next start makes it
             LOG.warning('index not made error=%s', type(error).__name__)
 

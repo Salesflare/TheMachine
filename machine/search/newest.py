@@ -11,6 +11,7 @@ import itertools
 import json
 
 from machine.sources import browser_history
+from machine.store import kinds_held
 
 FEW = 5000  # matches put in order at once; a word that more messages have is common enough to walk from the newest
 READ = 50  # full rows per read
@@ -26,6 +27,8 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
     """The messages of these accounts, in order, one at a time: stop reading and the rest is never looked at. match: an
     FTS expression (message_seal.match), None for no words. current: from when a meeting is still to come."""
     accounts, bounds, args = list(dict.fromkeys(accounts)), '', []
+    if kinds:
+        accounts = kinds_held.accounts(db, accounts, kinds)
     if since:
         bounds, args = bounds + ' AND occurred_at>=?', [*args, since]
     if days:
@@ -76,13 +79,13 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
 
 def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=False):
     """The ids of the first `limit` messages of these kinds, newest first or oldest first, by time alone (after: from
-    then on, before: until then). The same walk, from either end. A kind these accounts hardly have or don't have: past
+    then on, before: until then). The same walk, from either end. A kind these accounts hardly have among others: past
     LOOKED messages (more on a large store) one query sorts all of that kind, which reads every message of the accounts."""
-    way = 'ASC' if oldest else 'DESC'
+    way, accounts = 'ASC' if oldest else 'DESC', kinds_held.accounts(db, dict.fromkeys(accounts), kinds)
     bounds = (' AND occurred_at>=?' if after else '') + (' AND occurred_at<?' if before else '')
     args = [v for v in (after, before) if v]
     walks = [db.execute(f'SELECT occurred_at,id FROM events WHERE account_id=?{bounds} ORDER BY occurred_at {way},id {way}', (a, *args))
-             for a in dict.fromkeys(accounts)]
+             for a in accounts]
     walk = heapq.merge(*(map(tuple, w) for w in walks), reverse=not oldest)
     held = f"deleted=0 AND kind IN ({','.join('?' * len(kinds))})"
     most = max(LOOKED, (db.execute('SELECT max(id) FROM events').fetchone()[0] or 0) // LOOKED_SHARE)
