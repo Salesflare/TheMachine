@@ -15,7 +15,7 @@ its domain is the owner's own): those stay and are named in the result (kept), s
   and their Do it jobs' attachments folders, the job folders The Machine made for Claude Code and Codex
   (agent-jobs/<id>) and Change prompt receipts (off the disk too, so no export takes them), and their own secrets
   when no other account uses them (Claude Code's and Codex's own session transcripts in their home folders stay);
-- run detail kept for good (experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
+- run detail kept for good (machine/runs/experience.py): those cards' Do it tool calls, the first-pass verdicts and memory-use
   lines of what goes, the tool calls tied to its messages (experience.forget_messages), and the evidence of every run
   that ended;
 - what the Work Fleet left allowed (grant_history.forget_work) and the owner's kept decisions on its seat requests
@@ -44,9 +44,9 @@ import time
 import unicodedata
 from pathlib import Path
 
-import change_log
+from machine.runs import change_log
 import deletion_reach
-import experience
+from machine.runs import experience
 from machine.fleet import left_accounts
 from machine.fleet import log as fleet_log
 import grant_history
@@ -414,7 +414,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
                 counts['drafts'] += sum(r[0] for r in _chunks(db, f'SELECT COUNT(*) FROM {name} WHERE suggestion_id IN ({{}})', cards))
         if 'graph_nodes' in tables:
             counts['graph'] = db.execute('SELECT COUNT(*) FROM graph_nodes').fetchone()[0]
-        # Run detail kept for good (experience.py), which no clock clears: the tool calls of the to-dos that go (they
+        # Run detail kept for good (machine/runs/experience.py), which no clock clears: the tool calls of the to-dos that go (they
         # have only a job id), what is tied to the messages that go (also tool calls of to-dos that stay, and rows whose
         # text carries one of them), the memory-use lines of the notes that go, and the
         # evidence of every run that ended, which may have read the company's messages. Found before the rows that link

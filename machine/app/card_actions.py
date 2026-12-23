@@ -42,7 +42,7 @@ from machine.store import decision_rows, done_checks, message_view, outcomes, se
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
 import recurring
-import result_files
+from machine.runs import result_files
 import routine_changes
 from machine.skills import core as skills
 import task_invites
@@ -281,7 +281,7 @@ class CardActionsApp:
             hand_back.keep(unsaved,args.get('job_id'),args,next_actions.WAITING_KINDS)
             raise
         unsaved.pop(args.get('job_id'),None)
-        # the files this result links, as records that outlive the workspace (result_files.py); a held save's once it lands
+        # the files this result links, as records that outlive the workspace (machine/runs/result_files.py); a held save's once it lands
         if saved.get('status')!='held':self.store.keep_result_files(args.get('suggestion_id'),args.get('job_id'),'saved',self.config,(args.get('body'),args.get('reply')))
         return saved
 

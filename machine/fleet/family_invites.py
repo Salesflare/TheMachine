@@ -24,7 +24,7 @@ import json
 import re
 import urllib.parse
 
-import activity_log
+from machine.runs import activity_log
 import timeutil
 from i18n import t
 from machine.owner_error import OwnerError

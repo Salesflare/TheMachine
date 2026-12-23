@@ -356,9 +356,9 @@ class WorkersApp:
 
     def run_import_worker(self):
         """Once after the update: the runs from before The Machine kept its own record get their start, replies and
-        models from OpenClaw's store (run_import.py), in paced batches beside the service's own work, from where it
+        models from OpenClaw's store (machine/runs/run_import.py), in paced batches beside the service's own work, from where it
         stopped. Begins ten minutes after the start; an error is tried again in an hour. Never stops the service."""
-        import run_import
+        from machine.runs import run_import
         wait = 600
         while not self.stop.wait(wait):
             wait = 3600
@@ -373,10 +373,10 @@ class WorkersApp:
                 return
 
     def result_files_worker(self):
-        """Once after the update: the Do it result files every to-do links, as records (result_files.py), read-only
+        """Once after the update: the Do it result files every to-do links, as records (machine/runs/result_files.py), read-only
         from the workspace, in paced batches. Begins fifteen minutes after the start; an error is tried again in an
         hour. Never stops the service."""
-        import result_files
+        from machine.runs import result_files
         from machine.store import views
         wait = 900
         while not self.stop.wait(wait):

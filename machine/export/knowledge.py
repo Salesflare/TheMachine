@@ -250,7 +250,7 @@ class StoreReader:
                 for f in rows if not _forgotten(f['merged_into'], gone)]
 
     def stamps(self, table):
-        """{row id: {run_id, run_attempt, written_side, side_by}} of a table's rows, the columns it has (run_stamp.py,
+        """{row id: {run_id, run_attempt, written_side, side_by}} of a table's rows, the columns it has (machine/runs/run_stamp.py,
         row_sides.py); {} on a database from before them."""
         if table not in STAMPED:
             raise ValueError(table)
@@ -261,7 +261,7 @@ class StoreReader:
             return {r['id']: dict(r) for r in db.execute(f"SELECT id,{','.join(have)} FROM {table}")}
 
     def runs(self, run_ids):
-        """The runs these ids name (run_record.py): kind, code version, times, status, each model try and the fixed
+        """The runs these ids name (machine/runs/run_record.py): kind, code version, times, status, each model try and the fixed
         prompt parts it was given (run_inputs kind instructions, prompt_parts). Content-free but for the prompt text (a rule file as on disk can carry the owner's own edits)."""
         if not run_ids:
             return [], {}
@@ -750,7 +750,7 @@ def collect(reader, options=Options(), now=None):
 
 
 def _run_of(row):
-    """The run and try that wrote a row (run_stamp.py), as `run` and `attempt`: None for one written outside a run or
+    """The run and try that wrote a row (machine/runs/run_stamp.py), as `run` and `attempt`: None for one written outside a run or
     before runs were stamped."""
     return {'run': row.get('run_id'), 'attempt': row.get('run_attempt')}
 

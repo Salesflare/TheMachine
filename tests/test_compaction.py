@@ -21,8 +21,8 @@ from machine.export import inventory
 import message_seal
 import preparation_state
 import retention
-import run_record
-import run_stamp
+from machine.runs import run_record
+from machine.runs import run_stamp
 import work_removal
 
 NOW = dt.datetime(2026, 11, 28, 4, 0, tzinfo=dt.timezone.utc)

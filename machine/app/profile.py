@@ -135,7 +135,7 @@ class ProfileApp:
         if path.read_text(encoding='utf-8') != before:  # changed while this one was made: theirs stays
             raise OwnerError('USER.md changed since. Reload to see it.')
         workspace = path.parent
-        self.store.note_notes_files(workspace, self.config)  # the version this edit replaces (note_history.py)
+        self.store.note_notes_files(workspace, self.config)  # the version this edit replaces (machine/runs/note_history.py)
         onboarding.write_private(path, changed)
         self.store.note_notes_files(workspace, self.config, 'owner')  # and theirs
         LOG.info('profile line %s', 'edited' if text else 'removed')

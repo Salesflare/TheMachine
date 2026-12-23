@@ -20,11 +20,11 @@ comes back. A voice the owner wrote or edited themselves is never changed by the
 what the owner changed since."""
 from __future__ import annotations
 
-import change_log
+from machine.runs import change_log
 import datetime as dt
 import json
 import re
-import run_stamp
+from machine.runs import run_stamp
 import timeutil
 from machine.owner_error import OwnerError
 

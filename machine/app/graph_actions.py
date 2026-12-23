@@ -34,7 +34,7 @@ from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
 from machine import mail_senders, speed_days
-import note_history
+from machine.runs import note_history
 from machine.people import person_summary
 import signal_store
 import telegram_store
@@ -58,7 +58,7 @@ from machine.store import browsing_refs, proposals
 from machine import own_addresses
 from machine.people import person_birthday
 from machine.projects import split as project_split
-import result_files
+from machine.runs import result_files
 from machine.projects import spread as project_spread
 from machine.projects import success as project_success
 from sources import gog_read, SourceError

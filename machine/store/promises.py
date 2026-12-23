@@ -9,7 +9,7 @@ import sqlite3
 import uuid
 
 import bounces
-import change_log
+from machine.runs import change_log
 import follow_ups
 from machine.graph import core as graph
 import i18n
@@ -29,7 +29,7 @@ SAID_AGAIN = ('Not saved: the owner said Not needed to this task from that messa
               'else, save only that other task, on its own.')
 from machine.text import _address, encoded, mail_people, unquoted, without_forward
 from machine.learning import memory_use
-import run_stamp
+from machine.runs import run_stamp
 import todo_areas
 from timeutil import days_since, local_tz, now
 from machine import kinds, todo_states
@@ -745,7 +745,7 @@ class PromisesStore:
                                 "run_id,run_attempt) VALUES(?,?,?,?,?,?,?,?,'open',?,?,?,?,?,?,?,?) ON CONFLICT(event_id,direction,who,what) DO NOTHING",
                                 (direction, who, what, due, check_at, event['id'], event['account_id'], encoded({**watch, 'promise': True}) if watch else None, stamp, stamp,
                                  int(direction == 'mine' and args.get('owner_step') is True), unverified, encoded(refund) if refund else None, area,
-                                 *run_stamp.stamp(db)))  # the review that read it (run_stamp.py)
+                                 *run_stamp.stamp(db)))  # the review that read it (machine/runs/run_stamp.py)
             card = cursor.rowcount and direction == 'mine' and refund is None and owed_unsure_card(db, dict(event))
             if card:
                 # The sent reply of a to-do kept open after an edit (keep_owed, UNSURE) promises this: the promise is that
@@ -833,7 +833,7 @@ class PromisesStore:
         it is checked follow, with a line in its history and the newer message as a source. One that is a to-do now
         moves that to-do too: its date, the newer message first in its sources, and someone else's goes out of sight
         until the morning after the new date (the check it would have had). by: who moved it, for the date and note it
-        replaces (change_log.py). Returns the new check_at."""
+        replaces (machine/runs/change_log.py). Returns the new check_at."""
         check_at = promise_check_at(row['direction'], due, row['made_at'], digest_at)
         if row['direction'] == 'theirs':
             check_at = before_blocked(db, row['event_id'], check_at, digest_at)

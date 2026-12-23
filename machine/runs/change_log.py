@@ -11,7 +11,7 @@ it, when and on what evidence.
   rest like the rows they come from (message_seal.DERIVED).
 - `actor`: who wrote the new value, in the writer's own word (`owner`, `review`, `agent`, a connector's name).
   `why`: what kind of change (WHY). `event_id`: the message the new value rests on; `old_event_id`: the one the old
-  value rested on. `run_id`, `run_attempt`: the run and try that wrote it (run_stamp.py), when there is one.
+  value rested on. `run_id`, `run_attempt`: the run and try that wrote it (machine/runs/run_stamp.py), when there is one.
 
 A value written where none was is not a change (the row itself says when it came). The same value again from the same
 writer is not one either; the same value confirmed by another (the owner's ✓ on a review's role) is.
@@ -176,7 +176,7 @@ def keep(db, table, before, new, at, actor, why=None, event_id=None, column=None
     if why not in WHY:
         raise ValueError(why)
     node, other = _node(table, [before.get(k) for k in keys])
-    import run_stamp  # here, not on import: enrichment and crm import this module early
+    from machine.runs import run_stamp  # here, not on import: enrichment and crm import this module early
     run_id, attempt = run_stamp.stamp(db)
     ensure(db)  # a database the Graph's setup hasn't run on yet (a repair, a test's own tables)
     db.execute('INSERT INTO changes(at,tbl,node_id,other_id,field,old,new,old_row,actor,why,event_id,old_event_id,run_id,run_attempt) '

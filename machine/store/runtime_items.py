@@ -1,12 +1,12 @@
 """What a to-do's session holds, item by item in the engine's own shapes (engine/src/model.rs: message, call, result), so it can go on with another model, in The Machine's own database: the next run in the
-same session (the owner's note in its chat, a continued task) continues from here. Not run_record.py, which keeps what
+same session (the owner's note in its chat, a continued task) continues from here. Not machine/runs/run_record.py, which keeps what
 a person reads of a run and stays for good: this is the working copy, sealed at rest (message_seal.DERIVED), and goes
 KEEP_DAYS after its last turn once its to-do is closed (retention.py). No model reasoning is kept. Items folded into a
 summary stay, marked.
 
 What is taken out of it: `cleaned`, always, whatever `journal_scrub` says for the record.
 
-The owner's deletes reach it with the rest of a run's detail (experience.py). A session goes whole as soon as one item
+The owner's deletes reach it with the rest of a run's detail (machine/runs/experience.py). A session goes whole as soon as one item
 in it must go: the ones after it can repeat what it said, and a half conversation is none the model can go on with. The
 next run in that to-do is told that its earlier work is not there (machine/engine/runner.py)."""
 from __future__ import annotations

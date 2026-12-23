@@ -6,7 +6,7 @@ it back."""
 import json
 import unittest
 
-import experience
+from machine.runs import experience
 from machine.learning import loop as learning_loop
 from machine.export import inventory
 from machine.store.facts import fact_outdated, fact_weight

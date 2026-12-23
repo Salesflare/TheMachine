@@ -8,7 +8,7 @@ import math
 import re
 import unicodedata
 
-import change_log
+from machine.runs import change_log
 from machine.people import contact_facts
 from machine.search import embeddings
 from machine.people import fact_links
@@ -18,8 +18,8 @@ from machine.text import quoted_in
 from machine.store import row_sides
 from machine.store.voices import EVENT_CHANNELS, card_channels, voice_channel
 from machine.learning import memory_use
-import run_record
-import run_stamp
+from machine.runs import run_record
+from machine.runs import run_stamp
 from timeutil import now
 import todo_areas
 from machine.owner_error import OwnerError

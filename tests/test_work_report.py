@@ -57,7 +57,7 @@ class WorkReport(unittest.TestCase):
         self.db.execute("INSERT INTO review_runs VALUES('a','ok','2026-11-27T10:00:00+00:00',NULL)")
         try:
             report = activity_report(self.db, 'UTC', NOW)
-        except sqlite3.OperationalError:  # activity.py's own tables are not made here
+        except sqlite3.OperationalError:  # machine/runs/activity.py's own tables are not made here
             self.skipTest('activity tables')
         self.assertEqual(report['work']['reviews']['ok'], 1)
 

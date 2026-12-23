@@ -37,7 +37,7 @@ import threading
 import time
 import urllib.parse
 
-import activity_log
+from machine.runs import activity_log
 from machine.ai import events as ai_events
 from machine.fleet import core as fleet
 import grant_history
@@ -1465,7 +1465,7 @@ def connections(db):
             for r in rows]
 
 
-# What each line says in Settings, Activity (activity_log.py): the call, in the owner's words
+# What each line says in Settings, Activity (machine/runs/activity_log.py): the call, in the owner's words
 TOOL_WORDS = {'get_started': 'Checked how setup is going', 'list_connections': 'Read the connections', 'connect_source': 'Gave a link to connect a source', 'decline_suggestion': 'Kept your no to a suggestion', 'propose_routine': 'Proposed a routine', 'propose_setting': 'Proposed a setting', 'search_notes': 'Searched notes', 'get_note': 'Read a note', 'list_todos': 'Read the to-dos', 'get_todo': 'Read a to-do', 'list_promises': 'Read the promises', 'list_events': 'Read the calendar',
               'search_graph': 'Searched the Graph', 'get_graph_record': 'Read a Graph record', 'get_team_brief': 'Read the team briefs',
               'list_skills': 'Listed skills', 'get_skill': 'Read a skill', 'prompts/list': 'Listed skills', 'prompts/get': 'Read a skill',
@@ -1492,7 +1492,7 @@ TODO_TOOLS = ('get_todo', 'create_todo', 'create_draft', 'undo_change', 'send_dr
 
 
 def activity_lines(db, limit):
-    """Every call of every connected AI, refused ones too, newest first, as lines of Settings, Activity (activity_log.py,
+    """Every call of every connected AI, refused ones too, newest first, as lines of Settings, Activity (machine/runs/activity_log.py,
     kind 'ai', actor the connection: an AI connection's own activity is that list filtered to it). A Graph change carries
     its Undo (the line's 'undo': the dashboard action ai_undo with its write's id); an undone one says so.
 

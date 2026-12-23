@@ -1,7 +1,7 @@
 """Run stamps: a row The Machine's AI writes names the run and the try that wrote it, and that run names the model, the
 code version and the fixed prompt text it ran on (docs/intelligence.md, "Run stamps").
 
-The run itself is run_record.py's: `runs` (kind, session, code version, status) and `run_attempts` (one row per model
+The run itself is machine/runs/run_record.py's: `runs` (kind, session, code version, status) and `run_attempts` (one row per model
 try: what was asked, what the runner reported, a failure code). This module adds what makes a stamp resolve:
 
 - `prompt_parts`: each fixed prompt text, kept once under its hash (the first 16 hex characters of its SHA-256, the
@@ -47,7 +47,7 @@ import re
 import sqlite3
 import uuid
 
-import run_record
+from machine.runs import run_record
 
 LOG = logging.getLogger('personal-assistant')
 

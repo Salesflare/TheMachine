@@ -1180,7 +1180,7 @@ CHANGE_WRITES = re.compile(r'\b(?:(?:INSERT\s+OR\s+REPLACE|REPLACE)\s+INTO|UPDAT
 def _writes_kept(sql, match):
     """The write `match` (CHANGE_WRITES) is about: a row of a TABLES table, or a kept column of a COLUMNS one (an update
     that sets it, or a whole-row replace; a SET built in code counts too)."""
-    import change_log
+    from machine.runs import change_log
     table = match.group(1) or match.group(2)
     if table in change_log.TABLES:
         return True
@@ -1194,7 +1194,7 @@ def _writes_kept(sql, match):
 
 
 class ChangesKept(unittest.TestCase):
-    """Log before overwrite (change_log.py): every function that replaces, updates or deletes a row of a table in
+    """Log before overwrite (machine/runs/change_log.py): every function that replaces, updates or deletes a row of a table in
     change_log.TABLES, or updates a kept column of one in change_log.COLUMNS, also calls change_log (keep, replace,
     change, forget...), or says in one line why it is not a change (`# not a change: ...` on the statement's line or
     just above it). A new writer fails here."""
@@ -1202,10 +1202,10 @@ class ChangesKept(unittest.TestCase):
     LATER = set()
 
     def test_no_writer_replaces_a_kept_value_without_keeping_it(self):
-        import change_log
+        from machine.runs import change_log
         bare, kept, exempt, later = [], 0, 0, set()
         for path in python_files(tests=False):
-            if path == 'change_log.py':
+            if path == 'machine/runs/change_log.py':
                 continue
             text = (ROOT / path).read_text(encoding='utf-8')
             if not any(t in text for t in (*change_log.TABLES, *change_log.COLUMNS)):
@@ -1341,7 +1341,7 @@ class JournalScrub(unittest.TestCase):
     SKIP = {'tests', 'evals', 'node_modules', '.git', '.venv', '__pycache__'}
 
     def test_every_kept_store_is_covered(self):
-        import experience
+        from machine.runs import experience
         import journal_scrub
         self.assertEqual(sorted(journal_scrub.STORES), sorted(experience.STORES), 'say in journal_scrub.STORES how a new kept store is scrubbed')
 
