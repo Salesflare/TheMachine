@@ -7,14 +7,14 @@ code: message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: e6a930cff78b7865
+translated: 62cc22a181888392
 ---
 ## 概要
 
 - 自分専用のMachineです。ホスティング版はEUのクラウドで動作し、共有されません。自分のコンピューターで動かすこともできます。
 - メールを読むことはありません。メッセージは暗号化して保存され、サポートツールから開くこともできません。
 - 承認なしに送信されることはありません。メールを読んで下書きを作成しますが、送信するかどうかは自分で決められます。[実行](do-it.md)をご覧ください。
-- AIの学習には使いません。AIモデルの学習は行いません。プロバイダーは、自分のアカウントとプロバイダーの利用規約に基づいて動作します。Included AIを選ぶと、EU内のMicrosoft Azure OpenAIで動作します。
+- AIの学習には使いません。AIモデルの学習は行いません。プロバイダーは、自分のアカウントとプロバイダーの利用規約に基づいて動作します。Included AIを選ぶと、Microsoft Azure OpenAIで動作します。リクエストはEU外で処理されることもあります。
 - オフにしない限り、チームの学びを共有します。ときどき、個人情報を含まない一般的なヒントを少し共有します。共有前に確認できます。[学びを共有する](share-learnings.md)をご覧ください。
 - オフにしない限り、エラーレポートを送信します。問題が発生したとき、エラーの種類とコード内の場所を送信します。メッセージ、名前、住所は送信しません。[エラーレポート](error-reports.md)をご覧ください。
 - ホスティング版Machineの利用状況：実行した操作（開いたToDoや送信したメールなど）の1日ごとの件数、The Machineを最後に使った時刻とToDoを最後に処理した時刻、ダッシュボードの表示速度（読み込み時間のみ。スマートフォンかコンピューターか、アプリかブラウザーかも記録します）。操作の内容は記録しません。

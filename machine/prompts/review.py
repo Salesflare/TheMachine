@@ -112,7 +112,7 @@ def source_notes(services):
 # to save what is useful, a review wrote threads that needed the owner off as "no to-do" when it finished (2026-12-22)
 DECIDE_EACH = ('When you have read the batch and before the first save, decide for each email thread or chat in it whether the owner needs a '
                'to-do: a new one, an update of an open one (card_id), or none, which is normal, and whether it holds a promise. Then save every one you decided on, promises too. ')
-# Who acts next on a thread without a to-do: finish_analysis asks once about those where it is the owner (no_todo_open)
+# Who acts next on a thread without a to-do: finish_analysis asks once about those where it is the owner (review_second_look)
 NEXT_KEY = ', "next"'
 NEXT_RULE = (' next is who acts next on it: "owner", "other" or "nobody"; when an open to-do already says all of it, that to-do\'s '
              'suggestion_id instead. A thread where the owner still has to act gets a to-do, not a no_todo line.')

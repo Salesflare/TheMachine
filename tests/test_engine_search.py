@@ -170,11 +170,12 @@ class Search(Case):
         self.assertIn('did not work', self.ask(None, self.provider([])))
 
     def test_a_provider_that_hangs_is_ended_with_what_it_started(self):
-        run, began = self.provider({}, 37.125), time.monotonic()
+        seconds = f'37.{os.getpid()}'  # its own number: CI's slots see each other's processes
+        run, began = self.provider({}, seconds), time.monotonic()
         with mock.patch.object(search, 'SECONDS', 1):
             self.assertIn('no answer in 1 seconds', self.ask(None, run))
         self.assertLess(time.monotonic() - began, 10)
-        self.assertFalse([p for p in Path('/proc').glob('[0-9]*/cmdline') if _reads(p) == b'sleep\x0037.125\x00'])
+        self.assertFalse([p for p in Path('/proc').glob('[0-9]*/cmdline') if _reads(p) == f'sleep\0{seconds}\0'.encode()])
 
     def test_a_run_without_it(self):
         self.settings({})

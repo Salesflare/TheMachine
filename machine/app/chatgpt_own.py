@@ -12,7 +12,7 @@ from machine.owner_error import OwnerError
 # What the two choices mean, kept in the record of what the person agreed to
 ASKED = 'The Machine sends what you ask it straight to ChatGPT, on your plan.'
 BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.'
-OVER = {'declined', 'canceled', 'expired'}  # they stopped it themselves: nothing went wrong
+OVER = {'canceled', 'signed_in', 'no_plan'}  # nothing to explain
 
 
 class ChatGPTOwnApp:
@@ -29,7 +29,7 @@ class ChatGPTOwnApp:
         attempt = self.__dict__.get('_chatgpt_attempt')
         ended = self.__dict__.get('_chatgpt_ended')
         return {**view, 'waiting': bool(attempt and not attempt.done.is_set()), 'limited': chatgpt_plan.limited(self.config),
-                'problem': ended if ended and ended not in OVER | {'signed_in', 'no_plan'} else None}
+                'problem': ended if ended not in OVER else None}
 
     def chatgpt_own_action(self, name, args, owner_dashboard=False):
         """{'do': 'sign_in', 'background', 'another'} -> {'url'}: OpenAI's page, to open in the browser; 'cancel'; 'background'

@@ -5,11 +5,11 @@ summary: MistralのAPIキーを使って、MachineでMistralのモデルを実�
 covers: mistral
 code: docs/models.md, dashboard/settings-models.js
 site: Other AI services, Save key, Keys, Remove
-translated: 0d1449e0fa408542
+translated: 0479f4cb460cb2a1
 ---
 ## 用途
 
-MistralはヨーロッパのAIプロバイダーです。MistralのAPIキーを設定すると、MachineでMistralのモデルを使って読み込みや下書きの作成ができます。AIモデルのトレーニングは行いません。リクエストはお客様のアカウントとMistralの利用規約に基づき、直接Mistralに送信されます。代わりにIncluded AIを選ぶと、EU内のMicrosoft Azure OpenAIで実行されます。
+MistralはヨーロッパのAIプロバイダーです。MistralのAPIキーを設定すると、MachineでMistralのモデルを使って読み込みや下書きの作成ができます。AIモデルのトレーニングは行いません。リクエストはお客様のアカウントとMistralの利用規約に基づき、直接Mistralに送信されます。代わりにIncluded AIを選ぶと、Microsoft Azure OpenAIで実行されます。リクエストはEU外で処理されることもあります。
 
 ## APIキーを作成する
 

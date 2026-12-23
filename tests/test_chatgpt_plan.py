@@ -77,6 +77,7 @@ class Plan(unittest.TestCase):
         self.assertFalse({'originator', 'openai-beta', 'session_id', 'chatgpt-account-id'} & names)
         self.assertEqual(headers['User-agent'] if 'User-agent' in headers else headers['User-Agent'], 'the-machine')
         self.assertTrue(headers['Authorization'].startswith('Bearer access-secret-'))
+        self.assertEqual({k.lower(): v for k, v in headers.items()}['session-id'], json.loads(raw)['prompt_cache_key'])  # the cache works only with it
         self.run_turn(purpose='one_turn')
         self.assertEqual(len(self.sent(LIST)), 1)  # the model list is kept
         self.assertEqual(json.loads(self.sent()[1][0])['prompt_cache_key'], body['prompt_cache_key'])

@@ -8,6 +8,7 @@ import threading
 import time
 import weakref
 
+from machine import peak_work
 from machine.config import LOG
 from message_seal import Connection
 
@@ -236,7 +237,8 @@ class StepCpu:
     def step(self, part):
         began = time.thread_time()
         try:
-            yield
+            with peak_work.mark(self.worker):
+                yield
         finally:
             if threading.get_ident() == self.thread:
                 self.parts[part] = self.parts.get(part, 0.0) + time.thread_time() - began

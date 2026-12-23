@@ -323,7 +323,7 @@ class StatusApp:
             recent = self.status_recent(done, early=early) if early or answering() else None
             built = recent[0] if recent else self.status_kept(done)
         with phase('status_live'):
-            result = self.status_fresh(built)
+            result = self.status_fresh(built, str(args.get('agent') or ''))
         if recent and early:
             result['_kept'] = recent[1]
         return result
@@ -513,14 +513,15 @@ class StatusApp:
             self.status_quality_count()
         return self.__dict__['_status_quality']
 
-    def status_fresh(self, built):
+    def status_fresh(self, built, agent=''):
         """The kept status with what changes without the database or config: the workers' and model's state in memory,
         reviews and checks running, the heartbeat, the quality figures, what only the owner can fix (files outside the database) and the
-        skills and agents in use."""
+        skills and agents in use. agent: the page's User-Agent (phone_app.settle_open)."""
         result = dict(built)
         result['quality'] = self.status_quality()  # counted after the build (quality_later)
         result['browser_link'] = browser_link(self.config)  # the sign-in dialog's way out to the browser itself
         from machine.sources import phone_app
+        result['connectors'] = phone_app.settle_open(result.get('connectors') or [], agent)
         checked = (result.get('review_health') or {}).get('model_check')
         result['needs_you'] = needs_you(self.config, checked) + phone_app.access_off_items(result.get('connectors') or [])
         result['model_usage'] = getattr(self, 'model_usage', None)

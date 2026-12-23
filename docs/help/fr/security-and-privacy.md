@@ -7,14 +7,14 @@ code: message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: e6a930cff78b7865
+translated: 62cc22a181888392
 ---
 ## En bref
 
 - Votre Machine, rien qu’à vous : une Machine hébergée fonctionne dans le cloud de l’UE et n’est partagée avec personne. Vous pouvez aussi l’utiliser sur votre propre ordinateur.
 - Nous ne lisons pas vos e-mails : les messages sont stockés sous forme chiffrée et nos outils d’assistance ne peuvent pas les ouvrir.
 - Rien n’est envoyé sans votre accord : The Machine lit et rédige des brouillons, mais c’est vous qui décidez de ce qui est envoyé. Voir [Faire](do-it.md).
-- Vos données ne servent pas à entraîner l’IA : nous n’entraînons pas de modèles d’IA. Votre fournisseur utilise votre compte et applique ses conditions. Si vous choisissez l’IA incluse, elle fonctionne sur Microsoft Azure OpenAI dans l’UE.
+- Vos données ne servent pas à entraîner l’IA : nous n’entraînons pas de modèles d’IA. Votre fournisseur utilise votre compte et applique ses conditions. Si vous choisissez l’IA incluse, elle fonctionne sur Microsoft Azure OpenAI. Les requêtes peuvent aussi être traitées hors de l’UE.
 - Les apprentissages de l’équipe, sauf si vous les désactivez : de temps en temps, quelques conseils généraux, rien de personnel, vérifiés avant leur envoi. Voir [Partager les apprentissages](share-learnings.md).
 - Les rapports d’erreur, sauf si vous les désactivez : en cas de problème, le type d’erreur et l’endroit où il s’est produit dans le code. Jamais vos messages, noms ou adresses. Voir [Rapports d’erreur](error-reports.md).
 - Les statistiques d’utilisation d’une Machine hébergée : le nombre quotidien de vos actions (comme les tâches ouvertes ou les e-mails envoyés), jamais leur contenu, l’heure de votre dernière utilisation de The Machine et de votre dernière tâche traitée, ainsi que la vitesse d’ouverture de votre tableau de bord (temps de chargement uniquement, sur téléphone ou ordinateur, dans l’application ou le navigateur).
