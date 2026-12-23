@@ -1982,6 +1982,7 @@
   "one": "Done, except {} to unsubscribe by hand.",
   "other": "Done, except {} to unsubscribe by hand."
  },
+ "Done, now that the skill is saved": "Done, now that the skill is saved",
  "Done.": "Done.",
  "Done. Their Machine gets it next.": "Done. Their Machine gets it next.",
  "Done. Waiting for them to tap Book it.": "Done. Waiting for them to tap Book it.",
@@ -6749,6 +6750,7 @@
  "Service status": "Service status",
  "Set": "Set",
  "Set \"embeddings\" in the config first (see README, Related signals).": "Set \"embeddings\" in the config first (see README, Related signals).",
+ "Set as {}": "Set as {}",
  "Set aside": "Set aside",
  "Set aside as outdated: {}": "Set aside as outdated: {}",
  "Set aside. I look for another one.": "Set aside. I look for another one.",
@@ -9270,6 +9272,7 @@
  "Who handles shared emails": "Who handles shared emails",
  "Who handles what": "Who handles what",
  "Who is answering {}?": "Who is answering {}?",
+ "Who is “{}”?": "Who is “{}”?",
  "Who joined, asked for a hosted Machine, had one started, or left.": "Who joined, asked for a hosted Machine, had one started, or left.",
  "Who knows someone": "Who knows someone",
  "Who knows someone at": "Who knows someone at",
