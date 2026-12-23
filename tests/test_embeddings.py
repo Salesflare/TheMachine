@@ -58,6 +58,43 @@ class Embeddings(unittest.TestCase):
         with self.store.connect() as db:
             return {r['event_id']: dict(r) for r in db.execute('SELECT * FROM event_vectors')}
 
+    def test_what_waits_for_a_vector_is_found_without_reading_every_message(self):
+        """Once all had one, every look still read each message and vector there is: gigabytes, every few minutes."""
+        def looks():
+            with self.store.connect() as db:
+                return [[r['id'] for r in emb.pending(db, SETTINGS, limit, newest, history)]
+                        for limit in (2, 50) for newest in (True, False) for history in (False, True)]
+        self.store.commit_page('work', {}, [event(f'h{n}', f'Old {n}', 'The hotel booking') for n in range(6)])
+        with self.store.connect() as db:
+            db.execute("UPDATE events SET history=1,occurred_at='2026-01-0'||substr(source_id,2) WHERE source_id LIKE 'h%' AND source_id<>'h0'")
+        emb.embed_pending(self.store.connect, SETTINGS, 3)
+        emb.embed_pending(self.store.connect, SETTINGS, 2, history=True)
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET version=version+1 WHERE id=(SELECT max(event_id) FROM event_vectors)')
+        before = looks()
+        self.assertTrue(all(before))
+        emb.left_indexes(self.store.connect)
+        emb.left_indexes(self.store.connect)  # made once
+        self.assertEqual(looks(), before)
+        with self.store.connect() as db:
+            asked = []
+            db.set_trace_callback(asked.append)
+            for history in (False, True):
+                emb.pending(db, SETTINGS, 8, history=history)
+            db.set_trace_callback(None)
+            for sql in [q for q in asked if 'event_vector_skips' in q]:
+                plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql)]
+                self.assertTrue([p for p in plan if 'COVERING INDEX events_to_embed' in p], plan)
+                self.assertTrue([p for p in plan if 'COVERING INDEX event_vectors_current' in p], plan)
+                self.assertFalse([p for p in plan if p.startswith('SCAN')], plan)
+
+    def test_those_indexes_are_made_only_with_search_by_meaning_on(self):
+        for settings in (None, SETTINGS):
+            self.app.config['embeddings'] = settings
+            self.app.late_indexes()
+            with self.store.connect() as db:
+                self.assertEqual([emb.has_index(db, name) for name in emb.LEFT_INDEXES], [bool(settings)] * 2)
+
     def test_notes_taken_off_a_meeting_leave_no_vector_nor_do_those_from_before(self):
         text = 'Ann: the invoice comes first. ' * 200
         self.store.commit_page('work', {}, [event(s, 'Board', text, kind=k) for s, k in (('n', 'meeting.notes'), ('t', 'meeting.transcript'), ('kept', 'meeting.notes'))])
