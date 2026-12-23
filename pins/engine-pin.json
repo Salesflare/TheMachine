@@ -1,11 +1,8 @@
 {
   "repository": "Salesflare/TheMachine",
-  "tag": "engine-077f7b33a113",
-  "source": "077f7b33a1137b35c40ed4cc37eefc48eb1a0f5237fabad635ed37c7e00da12e",
+  "tag": "engine-021b79e365bd",
+  "source": "021b79e365bdfe35a0f84595a3d50ef3354198a9e147ca8740c8d0d1f4ec412c",
   "sha256": {
-    "darwin_amd64": "fb88dd71d7117162caefda67224ee9c67ddb781501e1fede591c18c3c0468d3f",
-    "darwin_arm64": "d4a6740c9bcef64f6ee794b3de522ad54c49899300364b20d4897849b664b98d",
-    "linux_amd64": "2d0dd4d32ddcbd2a59a915ce98f0955580aef890359a443e24bb9981471dd7c4",
-    "linux_arm64": "7e2c525601b9082ea30d985ec267aaf3e009775933192496d8e833d9d461d6e9"
+    "linux_amd64": "f3c0073adecd07bab185e434dc335db989a01cffecea53bd3cd7bda282e85034"
   }
 }
