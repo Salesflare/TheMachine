@@ -53,9 +53,50 @@ def history_rows(rows, owner, reader):
     return out
 
 
+class Rules:
+    """What, besides the message itself, decides who counts on it: people deleted for good, rooms, warm-up traffic, and
+    who the owner's word or work is on. One reading for a full build and a touched one (machine/graph/lists.py)."""
+
+    def __init__(self, db, owner):
+        self.owner = owner
+        self.kept = owner_kept(db)  # whoever the owner's word or work is on stays a person, whatever their mail looks like
+        self.warmup = hidden(db)  # addresses there are a warm-up tool's traffic: nobody in the graph
+        self.rooms = resources(db)  # meeting rooms and other things booked on invites: never people
+        self.people_kept = not_resources(db)
+        # A room by its address, or by the name kept for it (graph_names): its person leaves the graph at this build
+        named_rooms = {r[0] for r in db.execute('SELECT node_id,name FROM graph_names') if str(r[0]).startswith('email:') and room_like('', r[1])}
+        self.rooms |= {i for i in named_rooms if i not in self.people_kept}
+        self.gone = forgotten(db)  # people the owner deleted permanently: never added again
+        folded = set(self_records(db, owner))  # into About you at this build's publish: read as done, never joining anyone
+        if folded:
+            self.gone = (lambda forgot: lambda identifier: identifier in folded or forgot(identifier))(self.gone)
+
+    def left_out(self, identifier, name):
+        return (self.gone(identifier) or identifier in self.rooms or identifier.startswith('email:') and (
+            identifier.rsplit('@', 1)[1] in self.warmup or identifier not in self.people_kept and room_like(identifier[6:], name)))
+
+    def on(self, event_id, kind, m, wrote_to):
+        """(who is on it as touches() gives them, why its sender is a mailing's or '', what else it says): the sender
+        comes first when why says so. wrote_to: the addresses the owner wrote to."""
+        facts = {}
+        if kind == 'gmail.message':
+            sender = next((a for _, a in addresses(m.get('from'))[:1]), None)
+            if sender and not mail_senders.owner_sent(m, self.owner.mail_primaries):
+                facts['sender'] = facts['from'] = 'email:' + sender
+            if sender and (m.get('list_unsubscribe') or m.get('list_id') or automated(m)):
+                facts['sender'], facts['listed'] = 'email:' + sender, True
+        found = [t for t in touches(kind, m, self.owner, wrote_to) if not self.left_out(*t[:2])]
+        why = ''
+        if kind == 'gmail.message' and found and found[0][3] in ('them', 'seen') and not {event_id, found[0][0]} & self.kept:
+            why = mass_mail(m, found[0][0][6:], found[0][1], org_from_name(found[0][1], found[0][0].rsplit('@', 1)[1]), wrote_to)
+        if kind == 'linkedin.message' and isinstance(m.get('headline'), str) and m['headline'].strip() and not m.get('group'):
+            facts['headline'] = True
+        return found, why, facts
+
+
 def read_identities(db, signals, old, owner, current, config, past):
     unsubscribes = list_unsubscribes(db, signals, owner, [r[0] for r in old if r[5]])
-    kept = owner_kept(db)  # whoever the owner's word or work is on stays a person, whatever their mail looks like
+    rules = Rules(db, owner)
     tz = owner_tz(config)
     today = fade_day(current, tz)
     mailings = mail_senders.Hidden(FLOOR, lambda at: at.astimezone(tz).date(), units,  # the senders it leaves out
@@ -65,17 +106,6 @@ def read_identities(db, signals, old, owner, current, config, past):
     for event_id, to in itertools.chain(sent, ((r[0], r[6]) for r in old)):
         if to is not None and event_id not in unsubscribes:
             wrote_to.update(to)
-
-    warmup = hidden(db)  # addresses there are a warm-up tool's traffic: nobody in the graph
-    rooms = resources(db)  # meeting rooms and other things booked on invites: never people
-    people_kept = not_resources(db)
-    # A room by its address, or by the name kept for it (graph_names): its person leaves the graph at this build
-    named_rooms = {r[0] for r in db.execute('SELECT node_id,name FROM graph_names') if str(r[0]).startswith('email:') and room_like('', r[1])}
-    rooms |= {i for i in named_rooms if i not in people_kept}
-    gone = forgotten(db)  # people the owner deleted permanently: never added again
-    folded = set(self_records(db, owner))  # into About you at this build's publish: read as done, never joining anyone
-    if folded:
-        gone = (lambda forgot: lambda identifier: identifier in folded or forgot(identifier))(gone)
 
     # Who: identifiers per signal, joined into people.
     seen_message_ids = set()
@@ -117,23 +147,22 @@ def read_identities(db, signals, old, owner, current, config, past):
                     latest(paying_names, addr.rsplit('@', 1)[1], billed, (at, event_id))
         if event_id in unsubscribes:
             continue
-        if kind == 'gmail.message' and (m.get('list_unsubscribe') or m.get('list_id') or automated(m)):
-            listed |= {'email:' + a for _, a in addresses(m.get('from'))[:1]}
-        found = [same(t, t) for t in touches(kind, m, owner, wrote_to) if not (t[0].startswith('email:') and t[0].rsplit('@', 1)[1] in warmup) and t[0] not in rooms and not gone(t[0])
-                 and not (t[0].startswith('email:') and t[0] not in people_kept and room_like(t[0][6:], t[1]))]
-        if kind == 'gmail.message' and found and found[0][3] in ('them', 'seen') and not {event_id, found[0][0]} & kept and (why := mass_mail(
-                m, found[0][0][6:], found[0][1], org_from_name(found[0][1], found[0][0].rsplit('@', 1)[1]), wrote_to)):
+        found, why, facts = rules.on(event_id, kind, m, wrote_to)
+        if facts.get('listed'):
+            listed.add(facts['sender'])
+        found = [same(t, t) for t in found]
+        if why:
             found = mailings.add(found, why, at)  # a mailing: its sender is no person, until the owner writes to them or shows them
         if not found:
             continue
-        if kind == 'linkedin.message' and isinstance(m.get('headline'), str) and m['headline'].strip() and not m.get('group'):
+        if facts.get('headline'):
             headlines.add('li:' + str(m['conversation_id']))
         per_event[event_id] = (kind, at, account_id, {k: m[k] for k in LATER if k in m} if event_id in past else m, found)
         (called if kind == 'android.call' else elsewhere).update(t[0] for t in found)
         keys.see(event_id, account_id, kind, m, found, *thread_key(kind, m))
         if kind == 'gmail.message' and found[0][3] in ('them', 'seen') and found[0][0].startswith('email:') and event_id not in past:
             senders[found[0][0]].append((at, event_id))
-        if kind == 'gmail.message' and found[0][3] in ('them', 'seen') and at <= current and addresses(m.get('from'))[0][1] == found[0][0][6:]:
+        if kind == 'gmail.message' and found[0][3] in ('them', 'seen') and at <= current and facts.get('from') == found[0][0]:
             last = wrote.setdefault(found[0][0], [at, None])
             last[0] = max(last[0], at)
             if m.get(verified_sender.KEY) is True:
@@ -150,5 +179,5 @@ def read_identities(db, signals, old, owner, current, config, past):
                 latest(x_names, identifier, m['screen_name'], (at, event_id))
     mailings.settle()
     x_names, crm_names, paying_names = ({k: v for k, (_, v) in store.items()} for store in (x_names, crm_names, paying_names))
-    return (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs,
+    return (rules.kept, mailings, listed, rules.warmup, rules.gone, per_event, names, x_names, crm_names, paying_names, said_orgs,
             appears, owner_events, headlines, keys, senders, wrote, called - elsewhere)

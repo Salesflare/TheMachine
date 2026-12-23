@@ -53,3 +53,30 @@ tries (#2565, #2617) still walked all history and improved repeat builds by abou
 | 0 | The full rebuild's formulas: integer weight units, sorted float sums, `Hidden` per day; the equality harness. No stored totals. | The Graph differs from main only in a listed way the owner approves; build time within noise. |
 | 1 | The smallest stage that gives a real repeat-build gain, with its own spec. | Phase 0's harness, and a measured repeat-build win. |
 | 2+ | Further stages, one PR each, until repeat builds no longer walk all history. Signals last. | The same. |
+
+## Phase 1 and on: only what was touched
+
+A build after new mail redoes the people that mail touches, and writes their rows only. Everyone else's rows stand.
+
+1. **What changed.** Triggers list the messages that came, changed or went (`graph_touched`). Meetings that began since
+   the last build and messages that left the horizon count as changed. The counters (`setup.GRAPH_INPUTS`) say which
+   other tables changed: one this phase doesn't follow yet means a full build.
+2. **Who is on a message** (`graph_on`): a person's number, the day, the message, the weight and the role, as the full
+   build's own reader decides them. A mail that is left out (a mailing, a bulk sender) keeps a row for its sender with
+   no weight: when the owner writes to them, those mails are read again. Addresses and names are in one place only
+   (`graph_who`), sealed, found by a keyed mark. Forgetting someone wipes that text; the mark stays, so they never
+   come back.
+3. **Which people.** Those on a changed message before or after it, plus everyone they are or could be joined with: the
+   same full name, a pair in one message or conversation, the same profile, a chat and an address with one first name.
+   Names are found by keyed marks too. The joins run on that group with the full build's own code.
+4. **Their rows.** Contact per day comes from `graph_on`; the passes that make a person, an organization, a link and a
+   question run on that group. An organization adds up its members' stored totals (whole numbers, so exact).
+5. **Publish** writes the group's rows and takes away the ones it no longer has.
+
+**When the list can't be trusted** (the first build, a missing trigger or counter, another owner identity or setting, a
+newer version of the reader, a failed check), the build is a full one. So is the first one after 04:00: it fades every
+score, and compares every row with what the touched builds left. A row that differs is repaired, counted in the log,
+and the lists are made again.
+
+**Order never decides.** The full build breaks ties by the rows themselves (the most used name, then alphabetically;
+joins by reason, then by address), not by the order messages are read in. A touched build reads them in another order.

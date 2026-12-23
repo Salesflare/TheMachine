@@ -40,6 +40,12 @@ LIST_ID = re.compile(r'<([^<>\s]+)>\s*$')
 email_first = lambda identifier: (not identifier.startswith('email:'), identifier)
 
 
+def list_address(m):
+    """A mailing list's own address, as its List-Id says it (dots for the @), else ''."""
+    listed = str(m.get('list_id') or '').strip().lower()
+    return (LIST_ID.search(listed).group(1) if LIST_ID.search(listed) else listed).strip('.')
+
+
 class Keys:
     """One build's join keys. owner: graph.Owner (its names are never a person's); plain_name, account_side and
     freemail come from machine/graph/core.py, which imports this module."""
@@ -56,8 +62,7 @@ class Keys:
 
     def see(self, event_id, account_id, kind, m, found, key, exact):
         """One signal's identities (graph.touches) and its conversation (graph.thread_key)."""
-        listed = str(m.get('list_id') or '').strip().lower()
-        listed = (LIST_ID.search(listed).group(1) if LIST_ID.search(listed) else listed).strip('.')
+        listed = list_address(m)
         side = 'work' if kind.startswith(CRM_KINDS) else self.side_of_account.get(account_id)
         here = collections.defaultdict(set)  # full name -> this message's identifiers under it
         for identifier, name, _, _ in found:

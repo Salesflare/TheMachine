@@ -630,6 +630,10 @@ class Sealer:
         """A short keyed hash of a text, to match it again without keeping it (an email file's key, attachment_passages.py)."""
         return self._word(str(text))
 
+    def mark_key(self):
+        """The key of the Graph's own marks (machine/graph/lists.py): a person or conversation found again by it, never read from it."""
+        return hashlib.blake2b(key=self._index, person=b'mc1-graph', digest_size=32).digest()
+
     def _word(self, word):
         return base64.b32encode(hashlib.blake2b(word.encode(), key=self._index, digest_size=8).digest()).decode().rstrip('=').lower()
 
