@@ -249,7 +249,7 @@ real calls at its own address (`CHECKED` in `machine/engine/route.py`, each with
 - A Claude sign-in, and a ChatGPT sign-in OpenClaw keeps, unless its calls go [through OpenClaw](#through-openclaw)
 - Every other Gemini or OpenRouter model, Mistral, Ollama, and any other address of your own
 
-A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback.
+A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback. While the main model's usage limit is reached and such a fallback works, new runs start in OpenClaw at once, and a to-do that was waiting for the limit's reset goes on there. When the AI service doesn't answer, the to-do waits and tries again without using up its own retries, or goes on with that fallback.
 To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
 your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes three
 calls on your plan, with made-up messages; one of them looks on the web.
@@ -263,7 +263,8 @@ engine never see a token. No agent, session or tool of OpenClaw's starts, and no
 
 - **When it can't:** before a run starts the app asks whether this OpenClaw can do it. If it can't (it is down, or a version without
   the helpers the route uses), the whole run is OpenClaw's, as without the setting. A run that already began is never moved over.
-- **Limits and sign-outs** end a run with the same message as a run in OpenClaw.
+- **Limits and sign-outs** end a run with the same message as a run in OpenClaw. After a used-up plan the work waits until the time OpenAI named,
+  then goes on in the same conversation.
 - **Thinking level max** stays with OpenClaw.
 
 Once a Machine's runs, chats and channels have all left OpenClaw, it can run lean: only the sign-in and these calls. `machine/openclaw_lean.py` has the settings (scheduled jobs, memory search and its own web page off, and only the small plugin in `openclaw-plugin/route/`). On a server with 4 GB it took 966 MB five minutes after its start, the whole one 1,388 (measured on 2026-12-23). Nothing switches it on by itself.
@@ -376,6 +377,10 @@ when it resets.
   a failure: its signals go back to wait, the next review starts at the reset the provider named (its clock time when
   it gives one), and nothing goes to the error reports. A run that ended rate limited, or failed with no reason of its
   own, while the plan's usage reads full counts as that limit too: it waits for the reset and keeps its automatic retry.
+- A to-do that stopped at the limit goes on before the reset once new work may go again: a fallback or Included AI took
+  over, the main model is another one, or the limit was raised. After a start of the app the limit isn't known, so the
+  first ones find out. They go one per round, at most `preparation_concurrency` at once. One with a model picked for its
+  chat still waits when only a fallback works. A wait of 30 minutes or less, with no reset known, just runs out.
 
 **Pacing.** Background work paces itself on those windows (`model_budget.py`). With a fallback in
 `agents.defaults.model.fallbacks` on another provider (a custom provider, an API key, another plan), OpenClaw moves to
