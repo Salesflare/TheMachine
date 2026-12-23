@@ -213,7 +213,7 @@ def main(argv=None, config=None, side=None, key_source=None, prove=None):
 
 
 ASKS = 'The Machine uses your ChatGPT plan for what you ask it.'
-BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares.'
+BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.'
 
 
 def own_sign_in(config, args, browse=None):

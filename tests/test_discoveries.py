@@ -13,7 +13,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 from machine.routines import discoveries  # noqa: E402
 from machine.app import discoveries as discoveries_app  # noqa: E402
-import graph  # noqa: E402
+from machine.graph import core as graph  # noqa: E402
 from machine.routines import templates as routine_templates  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
 from machine import openclaw_cli, todo_states  # noqa: E402

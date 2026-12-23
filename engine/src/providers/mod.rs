@@ -23,6 +23,7 @@ use stream::{Format, Streamed};
 pub struct Route {
     base_url: String,
     key: String,
+    sees: bool, // the model takes pictures in a tool's answer, says the app (machine/engine/tools/documents.py)
     headers: Vec<(String, String)>, // more of them; without a key, one of these has it
     model: String,
     window: u64,
@@ -54,6 +55,7 @@ impl Route {
         Route {
             base_url: text("base_url").trim_end_matches('/').to_string(),
             key: text("key"),
+            sees: route["sees"].as_bool() == Some(true),
             headers: route["headers"].as_object().into_iter().flatten().filter_map(|(name, value)| Some((name.clone(), value.as_str()?.to_string()))).collect(),
             model: text("model"),
             window: route["window"].as_u64().unwrap_or(200_000),
@@ -120,6 +122,14 @@ fn nine(id: &str) -> String {
         return id.to_string();
     }
     format!("{:09x}", hash(id) & 0xf_ffff_ffff)
+}
+
+/// A tool's answer as this route can have it: its words and the pictures that go along. `takes`: a tool's answer can hold
+/// them here and the model sees them. One left out is said so: a run can move here from a model that was shown it.
+fn given<'a>(output: &str, images: &'a [String], takes: bool) -> (String, Vec<&'a String>) {
+    let shown: Vec<_> = images.iter().filter(|image| takes && picture(image).is_some()).collect();
+    let left_out = if shown.len() < images.len() { "\n[You can't be shown the picture here. Don't guess what is in it.]" } else { "" };
+    (format!("{output}{left_out}"), shown)
 }
 
 /// A picture (`data:image/png;base64,...`) as its kind and its base64.

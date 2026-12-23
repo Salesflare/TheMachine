@@ -106,7 +106,15 @@ impl Responses {
                 }
                 call
             }
-            What::Result { call, output } => json!({"type": "function_call_output", "call_id": super::id(call), "output": output}),
+            What::Result { call, output, images } => {
+                let (text, images) = super::given(output, images, self.route.sees);
+                let output = if images.is_empty() {
+                    json!(text)
+                } else {
+                    [json!({"type": "input_text", "text": text})].into_iter().chain(images.iter().map(|image| json!({"type": "input_image", "image_url": image}))).collect()
+                };
+                json!({"type": "function_call_output", "call_id": super::id(call), "output": output})
+            }
             What::Thought => item.own(&self.route.of)?.clone(),
         })
     }

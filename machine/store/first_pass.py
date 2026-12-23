@@ -175,7 +175,7 @@ def _has(db, table):
 
 
 FILE_MAIL = re.compile(r'(?i)@(?:[\w-]+\.)*sharepointonline\.com$')  # Microsoft's mails about files, written for the person they name
-ADDRESS = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+ADDRESS = re.compile(r'(?:(?<![\w.+-])[\w.+-]+|[\w.+-]{1,64})@[\w-]+(?:\.[\w-]+)+')
 
 
 def sender(row):

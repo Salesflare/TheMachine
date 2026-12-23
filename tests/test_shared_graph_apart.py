@@ -1,4 +1,4 @@
-"""The Shared Graph's collect in a process of its own (shared_graph_apart): the child hands back exactly what collecting
+"""The Shared Graph's collect in a process of its own (machine.shared_graph.apart): the child hands back exactly what collecting
 in the server's process gives, on a plain and on a protected (sealed) store; where no child can run, or it fails, the
 caller collects in-process; and the pipe carries plain values only."""
 import datetime as dt
@@ -14,7 +14,7 @@ import test_graph as tg
 import assistant as a
 from machine.fleet import network_crypto as nc
 from machine.shared_graph import core as sg
-import shared_graph_apart as apart
+from machine.shared_graph import apart
 from machine.shared_graph import since
 import timeutil
 from machine import openclaw_cli
@@ -62,6 +62,17 @@ class Apart(unittest.TestCase):
         self.assertIsNotNone(apart_, 'the child ran')
         self.assertEqual(sg.canon([[r, t, s, f, sorted(h)] for r, t, s, f, h in apart_]),
                          sg.canon([[r, t, s, f, sorted(h)] for r, t, s, f, h in here]))
+
+    def test_a_service_from_before_the_update_starts_it_by_its_old_path(self):
+        start = subprocess.Popen
+
+        def by_old_path(args, **options):
+            self.assertEqual(args[1:], ['-m', 'machine.shared_graph.apart'])
+            return start([args[0], str(Path(__file__).resolve().parent.parent / 'shared_graph_apart.py')], **options)
+        with mock.patch.object(subprocess, 'Popen', side_effect=by_old_path) as started:
+            there = apart.run(self.store, self.scope, KEYS, SECRET, self.kept, self.grants)
+        self.assertEqual(len(there), 1 + len(self.grants))
+        started.assert_called_once()
 
     def test_the_child_also_says_which_tables_it_read_and_the_people_it_looked_at(self):
         found, read, looked = apart.run(self.store, self.scope, KEYS, SECRET, self.kept, self.grants, reads=True)

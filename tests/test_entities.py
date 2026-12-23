@@ -11,8 +11,8 @@ from unittest import mock
 import test_graph as tg
 
 import crm
-import graph
-import graph_joins
+from machine.graph import core as graph
+from machine.graph import join_keys as graph_joins
 import machine.main as machine_main
 from machine.store import core, entities
 from machine.shared_graph import core as shared_graph
@@ -225,7 +225,7 @@ class OwnersWord(Base):
         self.assertEqual(self.entity(ANN), one)
         self.assertNotIn(split, (None, one))
         self.assertEqual(self.assertions(), [('split', one, split, 'not_same', 'owner')])
-        with self.store.connect() as db:  # Keep private went to both parts, as before (graph_joins.keep_private): by node, not by entity
+        with self.store.connect() as db:  # Keep private went to both parts, as before (machine.graph.join_keys.keep_private): by node, not by entity
             self.assertEqual({r[0] for r in db.execute('SELECT node_id FROM share_private')}, {ANN, ANN_SLACK})
         for hour in (2, 3):  # the name rule would join them again on every build: the owner's word wins
             self.build(NOW + dt.timedelta(hours=hour))

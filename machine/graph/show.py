@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 
 import enrichment
-import graph
+from machine.graph import core as graph
 
 
 def show_person_edit(db, node_id, changed):

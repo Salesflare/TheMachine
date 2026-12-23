@@ -31,7 +31,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'tests'))
 
-import graph  # noqa: E402
+from machine.graph import core as graph  # noqa: E402
 from pinned import pinned  # noqa: E402
 from machine.knowledge import core as brain  # noqa: E402
 import person_summary  # noqa: E402
@@ -310,7 +310,7 @@ class KnowledgeExport(unittest.TestCase):
         self.assertEqual(knowledge.FACT_SORTS, machine_store_facts.FACT_SORTS)
         self.assertEqual(set(machine_store_facts.FACT_KINDS), {'fact', 'draft'}, 'a new kind of fact: export it (facts or rules) in collect()')
         self.assertEqual(set(brain.KINDS), set(knowledge.KIND_FOLDERS))
-        build = [ROOT / 'graph.py', *sorted((ROOT / 'machine' / 'graph').glob('*.py'))]  # the build and its passes
+        build = sorted((ROOT / 'machine' / 'graph').glob('*.py'))  # the build and its passes
         built = set(re.findall(r"links\.append\(\([^\n]*?'([a-z_]+)', round", ''.join(p.read_text() for p in build)))
         self.assertTrue(built and built <= set(knowledge.LINKS), f'link kinds without a label: {built - set(knowledge.LINKS)}')
         self.assertEqual(set(skills.STATUSES) - set(knowledge.SKILL_STATUSES), {'proposed', 'incoming'})

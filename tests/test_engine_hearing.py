@@ -29,6 +29,18 @@ class Hearing(Settings):
         self.plan(background=True, fresh=True)
         self.assertIsNone(hearing.by(self.config))
 
+    def test_azure_with_a_model_the_owner_listed(self):
+        def entry(model, name='azure-openai', address='https://x.openai.azure.com/openai/v1'):
+            self.openclaw(name + '/gpt-6-luna', providers={name: {'api': 'azure-openai-responses' if name != 'included' else 'openai-responses', 'baseUrl': address,
+                                                                  'apiKey': self.ref, 'models': [{'id': 'gpt-6-luna'}, {'id': model}]}})
+            return hearing.by(self.config)
+        way, calls = entry('gpt-transcribe'), []
+        self.assertEqual(hearing.written(way, b'x', opener=lambda call, timeout: calls.append(call) or io.BytesIO(b'{"text": "Hallo"}')), 'Hallo')
+        self.assertEqual((way.model, calls[0].get_header('Api-key'), calls[0].get_header('Authorization')), ('gpt-transcribe', 'file-key', None))
+        self.assertIsNone(entry('gpt-6.1-terra'))
+        self.assertIsNone(entry('gpt-transcribe', address='https://x.example/v1'))
+        self.assertIsNone(entry('gpt-transcribe', 'included', 'https://x.example/ai/v1'))
+
     def test_the_clip_goes_as_a_form(self):
         self.openclaw('openai/gpt-6-luna', profiles={'a': ('openai', 'api_key')})
         calls, clip = [], bytes(range(256)) * 4

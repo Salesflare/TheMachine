@@ -21,7 +21,7 @@ class ComposeEmail(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.store = machine_main.Store(Path(self.temp.name) / 'events.sqlite')
-        with self.store.connect() as db:  # as graph.py stores people: Sam's address from their messages, Dana's added in Edit
+        with self.store.connect() as db:  # as machine/graph/core.py stores people: Sam's address from their messages, Dana's added in Edit
             for node, name, email, by, side, accounts in (('p_sam', 'Sam Lee', 'sam@client.example', 'messages', 'work', ['work']),
                                                           ('p_dana', 'Dana Roe', 'dana@family.example', 'owner', 'personal', ['home'])):
                 db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,1,1,?)",

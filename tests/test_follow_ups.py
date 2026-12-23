@@ -11,7 +11,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import follow_ups
-import graph
+from machine.graph import core as graph
 import model_budget
 import test_ux as ux
 import timeutil

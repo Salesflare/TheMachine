@@ -5,7 +5,7 @@ import datetime as dt
 import json
 import sqlite3
 
-import graph
+from machine.graph import core as graph
 from machine import stamps
 import timeutil
 

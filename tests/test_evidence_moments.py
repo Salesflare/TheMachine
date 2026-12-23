@@ -14,7 +14,7 @@ from machine.sources import slack as slack_source
 from machine.store import evidence_moments, review as store_review
 import datetime as dt
 import follow_ups
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 import timeutil
 

@@ -19,6 +19,40 @@ class WatchFaceTest(unittest.TestCase):
         for _, body in branches:
             self.assertLessEqual(body.count('<PartAnimatedImage'), 1, body[:200])
 
+    def test_always_on_shows_the_mood_of_the_lit_robot(self):
+        """Always-on once drew the same awake robot whatever the mood, also while the lit one slept: each mood's branch
+        has its lit robot and its own still, at the same place and size, and only one of the two shows in each mode."""
+        slot = re.search(r'<ComplicationSlot slotId="0".*?</ComplicationSlot>', self.xml, re.S).group(0)
+        self.assertEqual(re.findall(r'expression="(\w+)"', re.sub(r'<Parameter[^>]*>', '', slot)), ['needsYou', 'preparing', 'allDone'])
+        branches = re.findall(r'<(Compare|Default)\b[^>]*>(.*?)</\1>', slot, re.S)
+        moods = [('robot_calm_hello', 'calm'), ('robot_busy_idle', 'busy'), ('robot_happy_hello', 'happy'), ('robot_sleepy_idle', 'sleepy')]
+        self.assertEqual(len(branches), len(moods))
+        for (_, body), (lit, mood) in zip(branches, moods):
+            branch = ET.fromstring(f'<b>{body}</b>')
+            shown = {'lit': [], 'ambient': []}
+            for group in branch:  # the branch's own groups, each switched by a mode Variant
+                variant = group.find('Variant')
+                self.assertEqual((variant.get('mode'), variant.get('target')), ('AMBIENT', 'alpha'))
+                images = [(i.get('resource'), tuple(part.get(k) for k in ('x', 'y', 'width', 'height')))
+                          for part in group.iter() for i in part if i.tag in ('Image', 'AnimatedImage')]
+                if group.get('alpha', '255') != '0':
+                    shown['lit'] += images
+                if variant.get('value') != '0':
+                    shown['ambient'] += images
+                    self.assertFalse(list(group.iter('PartAnimatedImage')))
+            place = ('22', '12', '150', '150')
+            self.assertEqual(shown, {'lit': [(lit, place)], 'ambient': [(f'robot_ambient_{mood}', place)]})
+            self.assertEqual('[COMPLICATION.TEXT]' in body, mood == 'calm')  # the to-do count, only there
+
+    def test_always_on_without_any_data_still_has_a_robot(self):
+        """Before the app's first answer the slot draws nothing: a still behind it shows, and each mood's own covers it."""
+        behind = self.xml.index('<Group name="ambient_no_data" x="150" y="212" width="150" height="150" alpha="0">')
+        self.assertLess(behind, self.xml.index('<ComplicationSlot slotId="0"'))
+        cover = ('<PartDraw x="22" y="12" width="150" height="150"><Rectangle x="0" y="0" width="150" height="150">'
+                 '<Fill color="#ff000000" /></Rectangle></PartDraw><PartImage x="22" y="12" width="150" height="150">'
+                 '<Image resource="robot_ambient_')
+        self.assertEqual(self.xml.count(cover), 4)
+
     def test_robot_images_exist(self):
         names = set(re.findall(r'resource="(robot_[a-z_]+)"', self.xml))
         self.assertTrue(names)

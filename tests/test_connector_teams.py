@@ -9,7 +9,7 @@ import types
 import unittest
 from unittest import mock
 
-import graph
+from machine.graph import core as graph
 import ms_graph
 from connectors import teams
 from machine.sources.connectors import CONNECTOR_HELPERS

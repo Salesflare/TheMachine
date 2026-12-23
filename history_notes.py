@@ -94,7 +94,7 @@ import email.utils as email_utils
 from machine.search import embeddings
 from machine.people import fact_links
 import learning_loop
-from graph import FREEMAIL, SOMEONE_ON_SLACK, slack_dm_user, slack_ids_in, slack_names, slack_text_named
+from machine.graph.core import FREEMAIL, SOMEONE_ON_SLACK, slack_dm_user, slack_ids_in, slack_names, slack_text_named
 from machine import reactions
 from machine.kinds import CHAT, KINDS as EVENT_KINDS, MAIL
 from machine.store.message_view import in_group
@@ -1376,7 +1376,7 @@ EVERYONE = {'everyone', 'everybody', 'all', 'anyone', 'any client', 'all clients
 def told_widely(to, own_domains):
     """Who the owner said it to shows it is how they work, not a thing between them and one person: their own colleagues
     only. Several outside recipients show nothing: they may all be one customer."""
-    domains = [a.rsplit('@', 1)[-1].lower() for a in re.findall(r'[\w.+-]+@[\w.-]+', str(to or ''))]
+    domains = [a.rsplit('@', 1)[-1].lower() for a in re.findall(r'(?:(?<![\w.+-])[\w.+-]+|[\w.+-]{1,64})@[\w.-]+', str(to or ''))]
     return bool(domains) and all(d in own_domains for d in domains)
 
 
@@ -1636,7 +1636,7 @@ def node_of(db, about, to, who=None):
         best = [n for s, n in scores if scores and s and s == scores[0][0]]
         if one(best):
             return one(best)
-    for address in re.findall(r'[\w.+-]+@[\w.-]+', str(to or '') + ' ' + name):
+    for address in re.findall(r'(?:(?<![\w.+-])[\w.+-]+|[\w.+-]{1,64})@[\w.-]+', str(to or '') + ' ' + name):
         for node in ('email:' + address.lower(), 'org:' + address.lower().rsplit('@', 1)[-1]):
             if db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (node,)).fetchone():
                 return node

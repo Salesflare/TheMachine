@@ -345,7 +345,7 @@ class ReviewWorker(unittest.TestCase):
 
 
     def test_a_board_waiting_to_be_sorted_starts_a_review_within_minutes_without_a_full_batch(self):
-        import graph
+        from machine.graph import core as graph
         self.app.config['review_worker'].update(min_signals=40, gap_seconds=600, max_wait_minutes=60)
         with patch_everywhere(a,'now',return_value=T.isoformat()):
             self.store.commit_page('work',{},[{'account_id':'work','source_id':'two','kind':'gmail.message','occurred_at':T.isoformat(),'title':'Hi','body':'Text','metadata':{},'deleted':False}])

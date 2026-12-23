@@ -93,7 +93,7 @@ async fn main() {
                     let _ = run.hears.send(match kind {
                         "tell" => run::Told::Words(text("text")),
                         "route" => run::Told::Route(told["route"].is_object().then(|| told["route"].clone())),
-                        _ => run::Told::Result(text("call"), text("output"), match told["end"].as_bool() { Some(true) => run::Ends::Yes, Some(false) => run::Ends::No, None => run::Ends::Free }),
+                        _ => run::Told::Result(text("call"), text("output"), told["images"].as_array().into_iter().flatten().filter_map(|i| i.as_str().map(str::to_string)).collect(), match told["end"].as_bool() { Some(true) => run::Ends::Yes, Some(false) => run::Ends::No, None => run::Ends::Free }),
                     });
                 }
             }

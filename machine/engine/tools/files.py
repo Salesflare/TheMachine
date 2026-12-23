@@ -1,5 +1,5 @@
 """read, ls, write and edit: files and folders on this computer, with the names a run has in OpenClaw. The gate decided on
-the path; it is opened exactly as the gate read it (policy.Policy.at). The work is in file_work.py.
+the path; it is opened exactly as the gate read it (policy.Policy.at). The work is in file_work.py, and documents and pictures in documents.py.
 
 The app's service has a /tmp of its own; commands, the browser and the owner have the real one. A path in there is done
 by a small program outside the app, held as a command is (commands.py)."""
@@ -12,7 +12,7 @@ import sys
 import threading
 from pathlib import Path
 
-from machine.engine.tools import commands, file_work, policy
+from machine.engine.tools import commands, documents, file_work, policy
 from machine.engine.tools.file_work import BYTES, LINES, NAMES
 
 SECONDS = 30  # a network drive that hangs never holds the run longer
@@ -20,7 +20,7 @@ OWN = ('/tmp', '/var/tmp')  # what PrivateTmp gives a service of its own
 
 _PATH = {'type': 'string', 'description': 'absolute, ~/ or from the workspace'}
 TOOLS = [
-    {'name': 'read', 'description': f'Read a text file: at most {LINES} lines or {BYTES // 1000} KB at a time; the last line says how to go on.',
+    {'name': 'read', 'description': f'Read a file: text, PDF, Word, Excel, PowerPoint or a picture. At most {LINES} lines or {BYTES // 1000} KB at a time; the last line says how to go on.',
      'parameters': {'type': 'object', 'required': ['path'], 'properties': {
          'path': _PATH,
          'offset': {'type': 'integer', 'description': 'first line, from 1'}, 'limit': {'type': 'integer', 'description': 'lines'},
@@ -55,8 +55,12 @@ def do(run, name, params):
         raise ValueError('Which file? Give path.')
     full = policy.load(run.config_path, run.config).at(path)
     if _elsewhere(full):
-        return _outside(name, full, params)
-    return _within(SECONDS, run, full, lambda: file_work.act(name, full, params))
+        return _shown(run, full, _outside(name, full, params), params)
+    return _within(SECONDS, run, full, lambda: _shown(run, full, file_work.act(name, full, params), params))
+
+
+def _shown(run, full, said, params):
+    return documents.show(run, full, said, *file_work.asked(params)) if isinstance(said, dict) else said
 
 
 def _elsewhere(full):

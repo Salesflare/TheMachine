@@ -52,7 +52,7 @@ import activity_log
 import crm
 import enrichment
 import grant_history
-import graph
+from machine.graph import core as graph
 import i18n
 import timeutil
 from machine import feature_flags

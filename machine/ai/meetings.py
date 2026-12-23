@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 
-import graph
+from machine.graph import core as graph
 import meeting_notes
 from machine.sources.calendar import calendar_owned
 

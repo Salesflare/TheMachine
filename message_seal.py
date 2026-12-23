@@ -141,7 +141,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'skill_hints': ('why',),  # why a run wants a skill, in its own words (machine/skills/core.py)
            # a review a teammate was asked for: the draft, their answer and its steps (machine/fleet/reviews.py); the retired follow-up splits
            'fleet_reviews': ('sent', 'reply', 'history'), 'fleet_splits': ('title', 'parts'),
-           'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (graph.py)
+           'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (machine/graph/core.py)
            'agent_relayed': ('progress',),  # the job's progress line as last told (agent_remote.py)
            'record_changes': ('old', 'new'),  # a custom field's value before and after (machine/people/crm_sync.py)
            'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (change_log.py)
@@ -233,8 +233,11 @@ def problems(database):
     """What the owner has to fix about the key, as [(id, text, fix)] (assistant doctor and the dashboard's Needs you).
     Without the key the messages are lost for good, so it goes in every backup of the database."""
     path = Path(database).expanduser()
-    sealed, has_key = state(path)
     key, out = key_path(path), []
+    has_key = key.is_file()
+    # Whether the messages are sealed says something only without a plain key file. Each status poll asks, and reading it
+    # opens the database anew: its whole schema, then every trigger.
+    sealed = state(path)[0] if not has_key or in_keyring(path) else None
     if in_keyring(path):
         out += _keyring_problems(path, sealed, has_key)
     elif sealed and not has_key and held_elsewhere(path):

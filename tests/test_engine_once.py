@@ -48,6 +48,16 @@ class OnceTest(test_own_loop.Base):
         with self.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)  # nothing is kept
 
+    def test_included_ai_hears_what_it_is_for(self):
+        """model_service names it; a turn without a name says nothing."""
+        heard = []
+        fake = FakeModel(*[lambda handler, body: heard.append(handler.headers.get('X-Machine-Purpose')) or [says('Yes.')]] * 3)
+        config = self.app(fake).config
+        with mock.patch.object(once.host, 'of', lambda config: self.engine):
+            for purpose in ('first_pass', 'a_new_one', None):
+                self.assertEqual(model_service.run(config, 'Which?', purpose=purpose), 'Yes.')
+        self.assertEqual(heard, ['review', 'other', None])
+
     def test_what_is_left_to_the_other_ways(self):
         fake = FakeModel([says('x')])
         for more in ({'model': 'openai/gpt-6.2-sol'}, {'thinking': 'high'}):

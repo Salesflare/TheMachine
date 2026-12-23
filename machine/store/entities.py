@@ -62,7 +62,7 @@ import json
 import secrets
 import time
 
-import graph_publish
+from machine.graph import publish as graph_publish
 from machine.store import graph_promises
 
 FLAG = 'entity_ids'
@@ -279,7 +279,7 @@ def _first_events(found, signals, links):
 def assign(db, nodes, now, joined=None, gone=None, signals=None, links=None):
     """Give each person and organization of a build's nodes its entity, in the build's write transaction, after its
     publish. joined: {node id: [(a, b, why)]}, the build's joins (machine/graph/joins.py). gone: graph.forgotten(db).
-    signals: {identifier: the ids of the signals it is on} (graph_joins.Keys.signals) and links: the build's links,
+    signals: {identifier: the ids of the signals it is on} (machine.graph.join_keys.Keys.signals) and links: the build's links,
     for each new row's event_id. Writes only what changed: a second run over the same nodes writes nothing. Returns
     {'entities', 'new', 'joins', 'splits', 'ms'}."""
     started = time.perf_counter()

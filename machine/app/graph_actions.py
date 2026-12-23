@@ -1,4 +1,4 @@
-"""The Graph's and the CRM's actions in the service (graph.py and crm.py do the work): the agent's and the dashboard's
+"""The Graph's and the CRM's actions in the service (machine/graph/core.py and crm.py do the work): the agent's and the dashboard's
 graph calls (graph_action), finding and listing people, organizations and projects, About you and the CRM actions
 (crm_action). Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import base64
@@ -24,12 +24,12 @@ from machine.fleet import core as fleet
 from machine.people import forgotten_people
 import gap_note
 import gbrain
-import graph
-import graph_apart
+from machine.graph import core as graph
+from machine.graph import apart as graph_apart
 from machine.graph import setup as graph_setup
-import graph_board_reviews
-import graph_show
-import graph_updates
+from machine.graph import board_reviews as graph_board_reviews
+from machine.graph import show as graph_show
+from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
 import mail_senders
@@ -683,7 +683,7 @@ class GraphActionsApp:
             if name == 'hidden_senders':  # mailings the Graph left out (mail_senders.py)
                 return mail_senders.hidden_page(db, cursor, limit)
             found = graph.with_fleet(db, graph.page(db, name, sort, cursor, limit, filters), self.graph_fleet_marks(db))
-            if name in graph.PAGED:  # a row The Machine updated today has a quiet mark (graph_updates.py)
+            if name in graph.PAGED:  # a row The Machine updated today has a quiet mark (machine/graph/updates.py)
                 try:
                     marked = graph_updates.updated(db)
                 except (sqlite3.Error, ValueError):
@@ -777,7 +777,7 @@ class GraphActionsApp:
             return doc_links.for_record(db, node, self.config)
 
     def graph_build(self, lock_last=True, apart=False, keep=False):
-        """apart: in a process of its own (graph_apart.py), as the graph worker builds, so page requests don't wait on it
+        """apart: in a process of its own (machine/graph/apart.py), as the graph worker builds, so page requests don't wait on it
         for Python; in this one where no child can run. keep: no build while nothing it reads changed since the last one
         here (graph_setup.unchanged: the database's change counters, the config and the owner's Fleets), for up to
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""

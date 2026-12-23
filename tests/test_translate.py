@@ -17,7 +17,7 @@ ARTICLE = '''---
 title: Projects
 area: graph
 summary: What is going on, on boards.
-code: graph.py
+code: machine/graph/core.py
 order: 4
 ---
 Your Machine names projects. Open **Settings** to change it.
@@ -271,7 +271,7 @@ class Help(unittest.TestCase):
         self.assertEqual(T.help_state('nl', self.help / 'projects.md', self.help), 'missing')
         self.assertEqual(T.run_help(['nl'], folder=self.help, ask=self.answer()), 0)
         text = (self.help / 'nl' / 'projects.md').read_text(encoding='utf-8')
-        self.assertTrue(text.startswith('---\ntitle: Projecten\narea: graph\nsummary: Wat er speelt.\ncode: graph.py\norder: 4\n'
+        self.assertTrue(text.startswith('---\ntitle: Projecten\narea: graph\nsummary: Wat er speelt.\ncode: machine/graph/core.py\norder: 4\n'
                                         f'translated: {T.stamp(self.help / "projects.md")}\n---\nJe Machine'), text)
         self.assertIn('`assistant projects`', text, 'code is put back as it was')
         self.assertEqual(T.help_state('nl', self.help / 'projects.md', self.help), 'current')
@@ -282,10 +282,10 @@ class Help(unittest.TestCase):
 
     def test_an_empty_front_matter_value_is_written_without_a_trailing_space(self):
         # "covers: " broke the site's whitespace check, which copies these files byte for byte
-        (self.help / 'projects.md').write_text(ARTICLE.replace('code: graph.py', 'covers:\ncode: graph.py'), encoding='utf-8')
+        (self.help / 'projects.md').write_text(ARTICLE.replace('code: machine/graph/core.py', 'covers:\ncode: machine/graph/core.py'), encoding='utf-8')
         self.assertEqual(T.run_help(['nl'], folder=self.help, ask=self.answer()), 0)
         text = (self.help / 'nl' / 'projects.md').read_text(encoding='utf-8')
-        self.assertIn('\ncovers:\ncode: graph.py\n', text)
+        self.assertIn('\ncovers:\ncode: machine/graph/core.py\n', text)
         self.assertEqual([line for line in text.split('\n---\n')[0].split('\n') if line != line.rstrip()], [])
 
     def test_an_answer_that_loses_structure_is_left_out(self):

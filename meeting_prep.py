@@ -79,7 +79,7 @@ import unicodedata
 
 from machine.meetings import calendar_busy
 import earlier_notes
-import graph
+from machine.graph import core as graph
 import mail_senders
 import timeutil
 from machine import kinds, model_reply, todo_states
@@ -466,7 +466,7 @@ def _sent(meta, owner_emails):
         return True
     if partner := graph.slack_dm_user(meta):  # a Slack direct message: not the other person, so the owner
         return bool(meta.get('user_id')) and not meta.get('bot_id') and meta['user_id'] != partner
-    found = re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', str(meta.get('from') or '').lower())
+    found = re.findall(r'(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+', str(meta.get('from') or '').lower())
     return bool(found) and found[0] in owner_emails
 
 

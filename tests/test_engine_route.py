@@ -14,9 +14,10 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
-from machine.engine import host, runner  # noqa: E402
+from machine.engine import host, kinds, runner  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
 from machine.engine.route import after, route  # noqa: E402
+from machine.engine.tools import policy  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 import test_engine_providers as speaks  # noqa: E402
 
@@ -73,9 +74,16 @@ class Checked(Settings):
                 self.assertLessEqual(datetime.date.fromisoformat(day.partition(',')[0]), datetime.date.today())
                 self.assertGreater(len(outcome), 20)
 
+    def test_the_docs_name_them(self):
+        told = (ROOT / 'docs/models.md').read_text().partition('## Which providers run in our own engine')[2].partition('\n## ')[0]
+        for name in routes.CHECKED:
+            provider, _, family = name.partition(' ')
+            with self.subTest(name=name):
+                self.assertIn(f'`{family}' if '-' in family else {'included': 'Included AI', 'azure': 'Azure', 'anthropic': 'Anthropic'}[provider], told)
+
     def test_only_those_run_here(self):
         self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
-        self.assertEqual({p for p, model in self.ALL.items() if route(self.config, p, model)}, {'openai', 'anthropic'})
+        self.assertEqual({p for p, model in self.ALL.items() if route(self.config, p, model)}, {'anthropic'})
         self.assertEqual({p for p, model in self.ALL.items() if routes.way_to(self.config, p, model)}, set(self.ALL))
         with mock.patch.dict(routes.CHECKED, {'mistral': 'a test'}):
             self.assertTrue(route(self.config, 'mistral', 'mistral-large-latest'))
@@ -110,14 +118,30 @@ class Checked(Settings):
         self.assertIsNone(route(self.config))
 
     def test_a_run_never_goes_on_with_another(self):
-        self.openclaw('anthropic/claude-haiku-5-5', ['google/gemini-3-pro', 'openai/gpt-6-luna'], profiles={p: (p, 'api_key') for p in self.ALL})
-        self.assertEqual(after(self.config, [route(self.config)], 'usage_limited').provider, 'openai')
+        self.openclaw('anthropic/claude-haiku-5-5', ['openai/gpt-6-luna', 'google/gemini-3.8-flash'], profiles={p: (p, 'api_key') for p in self.ALL})
+        self.assertEqual(after(self.config, [route(self.config)], 'usage_limited').provider, 'google')
 
     def test_whether_openclaw_has_a_fallback_that_does_not_run_here(self):
-        for fallbacks, there in [([], False), (['openai/gpt-6-luna'], False), (['openai/gpt-6-luna', 'google/gemini-3-pro'], True), (['claude-cli/claude-opus-5-6'], True)]:
+        for fallbacks, there in [([], False), (['google/gemini-3.8-flash'], False), (['google/gemini-3.8-flash', 'openai/gpt-6-luna'], True), (['claude-cli/claude-opus-5-6'], True)]:
             with self.subTest(fallbacks=fallbacks):
                 self.openclaw('included/m', fallbacks, profiles={p: (p, 'api_key') for p in self.ALL})
                 self.assertEqual([routes.more_there(self.config, background) for background in (True, False)], [there, there])
+
+    def test_only_included_ai_hears_what_a_call_is_for(self):
+        plain = routes.Route('https://cloud.example/ai/v1', 'k', 'm', 'included', headers={'a': 'b'})
+        self.assertEqual(plain.for_work('review').headers, {'a': 'b', 'X-Machine-Purpose': 'review'})
+        self.assertEqual(plain.headers, {'a': 'b'})  # the runner compares it as it was
+        for word in (None, '', 'Review', 'two words', 'a\nb', 'x' * 31, 7):
+            self.assertIs(plain.for_work(word), plain)
+        others = [routes.Route(address, 'k', 'm', name, api=api) for name, (api, address, _) in routes.PROVIDERS.items()]
+        for other in (*others, routes.Route('https://x.openai.azure.com/openai/v1', 'k', 'm', 'azure'), routes.Route('https://mine.example/v1', 'k', 'm', 'mine'),
+                      routes.Route('https://chatgpt.com/x', 'k', 'm', 'openai', api='chatgpt')):
+            self.assertIs(other.for_work('review'), other)
+
+    def test_every_kind_of_run_has_its_word(self):
+        """From here, or of a to-do's run from the app: by the names of the table of what each kind may do (tools/policy.py)."""
+        self.assertEqual({*runner.WORK, 'preparation'}, set(policy.RULES))
+        self.assertLessEqual({name for name, kind in kinds.KINDS.items() if kind.session}, {*runner.WORK, 'preparation'})
 
     def test_who_looks_on_the_web(self):
         self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
@@ -128,7 +152,7 @@ class Open(Settings):
     """As when every way had been checked: what each of them is."""
     def setUp(self):
         super().setUp()
-        self.enterContext(mock.patch.object(routes.Route, 'kind', lambda way: 'openai'))
+        self.enterContext(mock.patch.object(routes.Route, 'kind', lambda way: 'anthropic'))
 
 
 class Route(Open):
@@ -139,7 +163,7 @@ class Route(Open):
                 provider, _, model = ref.partition('/')
                 self.openclaw(ref, profiles={provider + ':key': (provider, 'api_key')})
                 way = route(self.config)
-                self.assertEqual((way.api, way.base_url, way.model, way.key, way.effort), (api, address, model, KEY + provider, None))
+                self.assertEqual((way.api, way.base_url, way.model, way.key), (api, address, model, KEY + provider))
                 self.assertNotIn(KEY, repr(way))
 
     def test_no_way_around_a_sign_in(self):
@@ -161,6 +185,23 @@ class Route(Open):
         self.assertEqual((way.api, way.base_url, way.key), ('chatgpt', 'https://api.openai.com/v1', 'token'))
         own.background = True
         self.assertEqual(route(self.config).key, 'token')
+
+    def test_the_plan_thinks_as_much_as_in_openclaw(self):
+        self.plan(background=True, fresh=True)
+
+        def effort(**defaults):
+            self.openclaw('openai/gpt-6.2-sol')
+            path = self.folder / 'openclaw.json'
+            found = json.loads(path.read_text())
+            found['agents']['defaults'].update(defaults)
+            path.write_text(json.dumps(found))
+            way = routes.signed_in(self.config, 'gpt-6.2-sol', True)
+            return way and way.told()['effort']
+        self.assertEqual(effort(thinkingDefault='low'), 'low')
+        self.assertEqual(effort(), 'medium')  # OpenClaw's own default
+        self.assertEqual(effort(thinkingDefault='low', models={'openai/gpt-6.2-sol': {'params': {'thinking': 'high'}}}), 'high')
+        self.assertEqual(effort(thinkingDefault='off'), 'none')
+        self.assertIsNone(effort(thinkingDefault='max'))  # which effort that is depends on the model: OpenClaw knows
 
     def test_a_key_in_openclaws_environment(self):
         self.openclaw('google/gemini-3-pro')

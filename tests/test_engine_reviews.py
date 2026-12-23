@@ -1,10 +1,12 @@
 """A review of new signals in our own engine, through the app's own step (App.review_step) with a scripted model: what it is
 told, what it may do, how it ends, goes on after a restart, and when it is OpenClaw's."""
+import dataclasses
 import datetime as dt
 import json
 import time
 import types
 import unittest
+import unittest.mock
 
 import test_own_loop
 from machine import main
@@ -25,7 +27,7 @@ def claimed(body):
 class Reviews(test_own_loop.Base):
     def machine(self, fake, **config):
         """The real app with one new mail, its next review an agent run."""
-        given = self.app(fake, **config).config
+        given = self.app(fake, **{'own_loop_kinds': ['review'], **config}).config
         app = object.__new__(main.App)
         app.store = main.Store(self.folder / 'events.sqlite')
         app.config = {**given, 'accounts': [{'id': 'work', 'kind': 'gmail'}], 'database': str(self.folder / 'events.sqlite'), 'engine': self.program,
@@ -160,6 +162,7 @@ class Reviews(test_own_loop.Base):
         self.assertFalse(ask(gbrain={'on': True, 'consent_at': '2026-11-04'}))
         self.assertTrue(ask(own_loop_kinds=['review', 'once']))
         self.assertFalse(ask(own_loop_kinds=['once']))
+        self.assertFalse(ask(own_loop_kinds=None))  # not named: OpenClaw's
         # after one of ours that failed, one goes to OpenClaw; after that one, ours again
         with app.store.connect() as db:
             runtime_items.open_run(db, 'ours', 'ours', 'review', None, None, main.now(), True)
@@ -179,12 +182,105 @@ class Reviews(test_own_loop.Base):
         self.assertTrue(once.takes(config, 'included/fake-model'))
         some = {**config, 'own_loop_kinds': ['review']}
         self.assertFalse(once.takes(some, 'included/fake-model'))
-        for named, purpose, ours in ((['batch_review'], 'batch_review', True), (['batch_review'], 'first_pass', False), (['batch_review'], None, False), (['once'], 'first_pass', True),
+        for named, purpose, ours in ((['batch_review'], 'batch_review', True), (['batch_review'], 'first_pass', False), (['batch_review'], None, False), (['once'], 'first_pass', True), (['once'], 'batch_review', False), (None, 'first_pass', True), (None, None, True), (None, 'batch_review', False),
                                      (['review'], 'review', False), (['no_such_kind'], 'batch_review', False), ([], 'batch_review', False), ('review', 'batch_review', False)):
             with self.subTest(named=named, purpose=purpose):
                 self.assertEqual(once.takes({**config, 'own_loop_kinds': named}, 'included/fake-model', purpose), ours)
         self.assertFalse(runner.Runner(self.app(fake, own_loop_kinds=['review']), self.engine).takes(start))
         self.assertTrue(runner.Runner(self.app(fake, own_loop_kinds=['preparation']), self.engine).takes(start))
+
+    def finishes(self, handler, body, **args):
+        return [calls('finish_analysis', 9, **{'analysis_id': claimed(body)['analysis_id'], 'summary': 'Nothing', 'reviewed_ids': [], **args})]
+
+    def asked_open(self, fake):
+        """How often the model was sent the words on what is open."""
+        begins = kinds.REVIEW_OPEN.split('{', 1)[0]
+        return [json.dumps(body['input'], ensure_ascii=False).count(begins) for body in fake.asked]
+
+    BEGIN = [calls('begin_analysis', 1, account_ids=['work'], limit=120)]
+
+    def test_it_stops_without_a_finish(self):
+        """Told once what is still open, in the same run; then it finishes."""
+        fake = FakeModel(self.BEGIN, [says('Done.')], self.finishes)
+        app = self.machine(fake)
+        self.assertEqual(self.review(app), 'ok')
+        self.assertEqual(self.asked_open(fake), [0, 0, 1])
+        event = self.rows(app, 'SELECT id FROM events')[0][0]
+        self.assertIn(f'these event ids: {event}.', json.dumps(fake.asked[-1]['input'], ensure_ascii=False))
+        self.assertEqual(self.rows(app, 'SELECT status FROM analyses'), [('complete',)])
+        self.assertEqual(self.rows(app, 'SELECT status,error,resumed FROM runtime_runs'), [('ok', None, 0)])
+
+    def test_its_only_finish_was_refused(self):
+        fake = FakeModel(self.BEGIN, lambda handler, body: self.finishes(handler, body, reviewed_ids=[999999]), [says('Done.')], self.finishes)
+        app = self.machine(fake)
+        self.assertEqual(self.review(app), 'ok')
+        self.assertEqual(self.asked_open(fake), [0, 0, 0, 1])
+        self.assertEqual(self.rows(app, 'SELECT status FROM analyses'), [('complete',)])
+
+    def test_it_stops_twice(self):
+        """Failed, with its own code: the claim goes back, nothing in it is reviewed, and the next review is OpenClaw's."""
+        fake = FakeModel(self.BEGIN, [says('Done.')], [says('Done.')])
+        app = self.machine(fake)
+        self.assertEqual(self.review(app), 'error')
+        self.assertEqual(self.asked_open(fake), [0, 0, 1])
+        self.assertEqual(self.rows(app, 'SELECT status,error FROM runtime_runs'), [('error', 'review_not_finished')])
+        self.assertEqual(self.rows(app, 'SELECT status,error FROM review_runs'), [('error', 'review_not_finished')])
+        self.assertEqual(self.rows(app, 'SELECT status,last_error FROM analyses'), [('retryable', 'review_not_finished')])
+        self.assertEqual(self.rows(app, 'SELECT count(*) FROM events WHERE analyzed_version<version'), [(1,)])
+        self.assertFalse(runner.Runner(app, self.engine).takes({**START, 'job_id': 'next'}))
+
+    def test_nothing_is_said_after_a_clean_end(self):
+        for script in ((self.BEGIN, self.finishes), ([says('Nothing new.')],)):  # finished; or it never claimed any
+            with self.subTest(calls=len(script)):
+                fake = FakeModel(*script)
+                self.assertEqual(self.review(self.machine(fake)), 'ok')
+                self.assertEqual(self.asked_open(fake), [0] * len(script))
+
+    def test_no_rounds_left(self):
+        """The step it is told in is one of its own: a review that used them all has failed."""
+        short = dataclasses.replace(kinds.KINDS['review'], rounds=2)
+        with unittest.mock.patch.dict(kinds.KINDS, review=short):
+            fake = FakeModel(self.BEGIN, [says('Done.')])
+            app = self.machine(fake)
+            self.assertEqual(self.review(app), 'error')
+        self.assertEqual(self.asked_open(fake), [0, 0])
+
+    def after_a_restart(self, *said):
+        """A review whose app ended after these items of it: how it ends in the app that comes after, and its model."""
+        fake = FakeModel(self.finishes)
+        app = self.machine(fake)
+        app.preparation_gateway = lambda request: {'status': 'admitted'}
+        app.review_step(app.preparation_gateway)
+        job = self.rows(app, 'SELECT run_id FROM review_runs')[0][0]
+        claim = app.store.begin_analysis(['work'], 120, REVIEW_SESSION_PREFIX + job, job)
+        ours = runner.Runner(app)
+        self.addCleanup(ours.engine.close)
+        with app.store.connect() as db:
+            runtime_items.open_run(db, job, job, 'review', None, None, main.now(), True)
+            words = finish.left_open(kinds.KINDS['review'], db, job)
+        message = lambda role, text: {'type': 'message', 'role': role, 'text': text or words}
+        runtime_items.Record(app.store.connect, job, job, main.now).add([
+            message('user', 'Review'), {'type': 'call', 'id': 'call_1', 'name': 'assistant_signals', 'arguments': calls('begin_analysis', 1, account_ids=['work'])['arguments']},
+            {'type': 'result', 'call': 'call_1', 'output': json.dumps(claim)}, *(message(*one) for one in said)])
+        for _ in range(400):
+            got = ours.handle({'kind': 'review', 'action': 'status', 'job_id': job})
+            if got['status'] != 'pending':
+                break
+            time.sleep(0.02)
+        return got, fake
+
+    def test_a_restart_in_between(self):
+        for name, said, status, asked in (('stopped, not told yet', [('assistant', 'Done.')], 'ok', 1),
+                                          ('told, not answered yet', [('assistant', 'Done.'), ('user', '')], 'ok', 1),
+                                          ('told, and stopped again', [('assistant', 'Done.'), ('user', ''), ('assistant', 'Done.')], 'error', 0)):
+            with self.subTest(name):
+                got, fake = self.after_a_restart(*said)
+                self.assertEqual((got['status'], len(fake.asked)), (status, asked))
+                self.assertEqual(got.get('error'), 'review_not_finished' if status == 'error' else None)
+
+    def test_only_a_review_must_end(self):
+        self.assertEqual({name for name, kind in kinds.KINDS.items() if kind.must_end}, {'review'})
+        self.assertTrue(all(kind.ends_with for kind in kinds.KINDS.values() if kind.must_end))
 
     def test_stopped_for_its_time(self):
         fake = FakeModel(lambda handler, body: time.sleep(5))

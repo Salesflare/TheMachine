@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import chat_groups
-import graph
+from machine.graph import core as graph
 import machine.main as machine_main
 from machine.owner_error import OwnerError
 from machine.sending.whatsapp_send import WhatsAppTransport, mention_wire

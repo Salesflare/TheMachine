@@ -44,7 +44,7 @@ const CLOSENESS_UI={close:'Close (a closeness)',regular:'Regular (a closeness)',
 const personSubEnds=p=>[[p.profile?.title,p.role?t(cap(p.role)):CLOSENESS_UI[p.closeness]?t(CLOSENESS_UI[p.closeness]):cap(p.closeness)],[p.usual_gap_days?(Math.round(p.usual_gap_days)<=1?t('usually daily'):t('usually every {} days',Math.round(p.usual_gap_days))):'',p.next_meeting?t('meeting {}',day(p.next_meeting)):'']],personLast=p=>p.seen_only?'last seen {}':'last contact {}',
  personSubText=p=>{const [a,z]=personSubEnds(p);return [...a,p.last_at&&t(personLast(p),sinceWhen(p.last_at)),...z].filter(Boolean).join(' · ')},
  personSub=p=>{const [a,z]=personSubEnds(p);return html`${[...a,p.last_at&&htmlT(personLast(p),sinceTime(p.last_at)),...z].filter(Boolean).map((x,i)=>html`${i?' · ':''}${x}`)}`};
-// What The Machine updated today (graph_updates.py): a quiet dot on each row it changed, and one line on top of each
+// What The Machine updated today (machine/graph/updates.py): a quiet dot on each row it changed, and one line on top of each
 // list that opens what changed. A name there opens its page with Recent changes open. Nothing moves or counts up.
 let graphToday=null;
 const TODAY_LINE={people:['Updated {} person today','Updated {} people today'],orgs:['Updated {} organization today','Updated {} organizations today'],projects:['Updated {} project today','Updated {} projects today']};
@@ -114,7 +114,7 @@ $('#people-view').addEventListener('click',e=>{const t=e.target.closest('[data-g
  if(t)graphKeep(pane,'tab',t.dataset.graphList);if(o)graphKeep(pane,'sort',o.dataset.graphSort);graphTabsPaint(pane);if(o)document.querySelector(`[data-graph-panel="${pane}"] .graph-sort summary`)?.focus()});
 document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.graph-sort[open]'))if(!d.contains(e.target))d.open=false});
 const graphSection=(title,note,items)=>items?.length?html`<div class="section-head"><h2>${title}</h2><span class="count">${items.length}</span>${note?html`<p>${note}</p>`:''}</div><div class="graph-list">${items.map(graphItem)}</div>`:'';
-// Why two people look like one (graph.py likely_same): its parts, each in the language
+// Why two people look like one (machine/graph/core.py likely_same): its parts, each in the language
 const sameWhy=w=>String(w||'').split(', ').map(x=>{const m=/^both at (.+)$/.exec(x);return m?t('both at {}',m[1]):t(x)}).join(', ');
 const fleetGroups=n=>[...new Set((n.fleet?.in||[]).map(x=>({work:'Fleet',family:'Family',friends:'Friend'})[x.kind]||x.label))].join(' · ');
 const fleetLine=n=>[n.fleet?.machine?'Has a Machine':'',...(n.fleet?.in||[]).map(x=>x.kind==='work'&&x.fleet_name?`${x.label} (${x.fleet_name})`:x.label)].filter(Boolean).join(' · ');

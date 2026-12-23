@@ -36,7 +36,7 @@ from machine.people import crm_fields
 from machine.fleet import companies
 from machine.fleet import learnings as fleet_learnings
 from machine.fleet import trust as ft
-import graph
+from machine.graph import core as graph
 from i18n import t
 from machine import stamps
 from machine.kinds import of

@@ -7,7 +7,7 @@ import json
 
 import leaddelta_people
 import lookalike
-from graph import Union, linkedin_key, person_name, plain_name, signature_pairs
+from machine.graph.core import Union, linkedin_key, person_name, plain_name, signature_pairs
 from machine.graph import chat_proof
 
 
@@ -43,7 +43,7 @@ def join_identities(db, per_event, gone, names, keys, senders, booking_links=())
         top = names[identifier].most_common(1)
         return top[0][0] if top else None
     # Strong evidence, never a name alone: the same full name on two identities in one message (someone writing from
-    # work with their own address in CC) or one conversation (never through a shared address: graph_joins.py), ...
+    # work with their own address in CC) or one conversation (never through a shared address: machine/graph/join_keys.py), ...
     for one, other, where in keys.together():
         union.join(one, other, where)
     keys.named_on = None  # together() is its only reader: the name groups go before the passes after this one, and a later read fails

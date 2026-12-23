@@ -20,7 +20,7 @@ SLOW_REQUEST_SECONDS = 5.0
 SLOW_WRITE_SECONDS = 2.0
 SLOW_WRITE_WINDOW = 600
 STEP_CPU_SECONDS = 600  # how often a worker's loop says where its CPU went (StepCpu)
-_SLOW_WRITES, _SLOW_WRITE_LOCK = {}, threading.Lock()  # code location -> (last warning, suppressed count)
+_SLOW_WRITES, _SLOW_WRITE_LOCK = {}, threading.Lock()  # code location -> (last warning, suppressed count, their longest hold)
 _WRITE = re.compile(r'^\s*(?:BEGIN\s+(?:IMMEDIATE|EXCLUSIVE)\b|'
                     r'(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s+OR\s+\w+)?|DELETE\s+FROM)'
                     r'\s+(?!\s|temp\s*\.))', re.IGNORECASE)
@@ -60,13 +60,13 @@ class StoreConnection(Connection):
                 return
             cpu = time.thread_time() - cpu
             with _SLOW_WRITE_LOCK:
-                last, skipped = _SLOW_WRITES.get(caller, (-SLOW_WRITE_WINDOW, 0))
+                last, skipped, longest = _SLOW_WRITES.get(caller, (-SLOW_WRITE_WINDOW, 0, 0.0))
                 if ended - last < SLOW_WRITE_WINDOW:
-                    _SLOW_WRITES[caller] = last, skipped + 1
+                    _SLOW_WRITES[caller] = last, skipped + 1, max(longest, ended - started)
                     return
-                _SLOW_WRITES[caller] = ended, 0
-            LOG.warning('slow database write holder=%s thread=%s held=%.3fs cpu=%.3fs suppressed=%d',
-                        caller.co_name, threading.current_thread().name, ended - started, cpu, skipped)
+                _SLOW_WRITES[caller] = ended, 0, 0.0
+            LOG.warning('slow database write holder=%s thread=%s held=%.3fs cpu=%.3fs suppressed=%d longest=%.3fs',
+                        caller.co_name, threading.current_thread().name, ended - started, cpu, skipped, longest)
 
     def _write_started(self, sql):
         if not self._writer and self.in_transaction and _WRITE.match(sql):

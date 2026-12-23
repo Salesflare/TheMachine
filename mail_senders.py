@@ -1,6 +1,6 @@
-"""Who sent a mail, for the Graph (graph.py): an address that is a system's, never a person (bulk, relay), mail a
+"""Who sent a mail, for the Graph (machine/graph/core.py): an address that is a system's, never a person (bulk, relay), mail a
 program sent (automated), the unsubscribes a mail app sends, a mailing's sender (mass_mail, unless the owner's word or
-work is on them: owner_kept), who a message went to (recipients, to_people) and the addresses in a header. graph.py imports these names, so graph.bulk and
+work is on them: owner_kept), who a message went to (recipients, to_people) and the addresses in a header. machine/graph/core.py imports these names, so graph.bulk and
 graph.relay still work."""
 import email.utils
 import functools
@@ -82,8 +82,8 @@ def _addresses(text):
     return tuple((name.strip().strip('"'), addr.strip().lower()) for name, addr in email.utils.getaddresses([text]) if '@' in addr)
 
 
-QUOTED_NAME = re.compile(r'"(?:[^"\\]|\\.)*"')
-ANGLE_ADDRESS = re.compile(r'<\s*([^\s<>"\',;]+@[^\s<>"\',;]+?)\s*>')
+QUOTED_NAME = re.compile(r'"(?:[^"\\]|\\.)*("?)')  # its last mark is empty when it never closes
+ANGLE_ADDRESS = re.compile(r'<\s*((?=[^\s<>"\',;]+@[^\s<>"\',;])[^\s<>"\',;]+)\s*>')
 
 
 def header_address(value):
@@ -94,8 +94,8 @@ def header_address(value):
     first = next((a for _, a in addresses(text)), '')
     if first and first in text.lower() and not re.search(r'[\s<>",;()\[\]]', first):  # "A @ B" is a name, not a@b
         return first
-    angled = ANGLE_ADDRESS.findall(QUOTED_NAME.sub(' ', text))
-    found = angled[-1:] or re.findall(r'[^\s<>"\',;()\[\]]+@[^\s<>"\',;()\[\]]+', text)
+    angled = ANGLE_ADDRESS.findall(QUOTED_NAME.sub(lambda m: ' ' if m[1] else m[0], text))
+    found = angled[-1:] or re.findall(r'(?<![^\s<>"\',;()\[\]])[^\s<>"\',;()\[\]]+@[^\s<>"\',;()\[\]]+', text)
     return found[0].lower().removeprefix('mailto:') if found else ''
 
 
@@ -194,7 +194,7 @@ def person_shaped(name):
 
 
 # A shared inbox: an organization's address that whoever is on duty answers (info@, klantenservice@, bookings@), in the
-# languages the app speaks. graph.py reads it together with the name the mail came with and what the address sent
+# languages the app speaks. machine/graph/core.py reads it together with the name the mail came with and what the address sent
 # (shared_inbox), never from the word alone.
 SHARED_WORDS = frozenset('''info infos contact contacts hello hallo hi hey support help helpdesk service services customerservice customercare care
     klantenservice klantendienst kundenservice kundendienst servicio atencion atencionalcliente atendimento assistenza sav serviceclient serviceclients
@@ -313,15 +313,20 @@ class Hidden:
             self.found[identifier][4] = self.faded(days)
         self.days, self.latest, self.named = {}, {}, {}
 
-    def publish(self, db, nodes):
-        """Keep the list of the ones nobody's a person by: another mail (or the owner) may have made them one anyway."""
+    def hidden(self, nodes):
+        """The ones nobody's a person by, as mail_hidden's rows: another mail (or the owner) may have made them one anyway."""
         people = set()
         for n in nodes:
             info = n[9] if isinstance(n[9], dict) else json.loads(n[9] or '{}')
             people |= {n[0], *(info.get('identifiers') or ())}
-        db.execute('DELETE FROM mail_hidden')
-        db.executemany('INSERT INTO mail_hidden(identifier,name,why,mails,last_at) VALUES(?,?,?,?,?)',
-                       [(i, *row[:4]) for i, row in self.found.items() if i not in people and row[4] >= self.floor])
+        return [(i, *row[:4]) for i, row in self.found.items() if i not in people and row[4] >= self.floor]
+
+    def publish(self, db, rows):
+        """Keep the list (hidden): only the rows that changed."""
+        have = {r[0]: tuple(r) for r in db.execute('SELECT identifier,name,why,mails,last_at FROM mail_hidden')}
+        db.executemany('DELETE FROM mail_hidden WHERE identifier=?', [(i,) for i in have.keys() - {row[0] for row in rows}])
+        db.executemany('INSERT OR REPLACE INTO mail_hidden(identifier,name,why,mails,last_at) VALUES(?,?,?,?,?)',
+                       [row for row in rows if have.get(row[0]) != row])
 
 
 def hidden_count(db):
@@ -352,7 +357,7 @@ def show(db, identifier, now):
 
 
 def shared_inbox(group, name, domain, listed, kept, company, registrable):
-    """Whether someone is an organization's shared inbox, not a person (graph.py): every identifier an email address at
+    """Whether someone is an organization's shared inbox, not a person (machine/graph/core.py): every identifier an email address at
     the organization's domain shaped like a shared inbox (shared_address), and either no person's full name on it
     ("Klantenservice", "INFO", "Wes", the company's name: company, as graph.org_from_name read it, or no name) or
     mailings sent from it (listed: List-Unsubscribe, List-Id, Precedence bulk), a shop's newsletter in someone's name.

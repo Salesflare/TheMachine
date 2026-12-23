@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -170,6 +171,12 @@ class StandInTest(unittest.TestCase):
         self.assertEqual((job_id(items), job_id(items[:1])), ('b' * 32, 'a' * 32))
 
 
+def free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
 class CompareTest(unittest.TestCase):
     def arm(self, name, *more):
         relay = ScriptedRelay()
@@ -179,7 +186,7 @@ class CompareTest(unittest.TestCase):
             env = {'PATH': os.environ['PATH'], 'LANG': 'C.UTF-8', 'HOME': folder, 'TMPDIR': folder, 'PYTHONWARNINGS': 'ignore', 'PYTHONFAULTHANDLER': '1', 'TZ': 'Europe/Brussels'}
             out = Path(folder) / 'out.json'
             ran = subprocess.run([sys.executable, str(ROOT / 'evals/own-loop/run.py'), '--arm', name, '--relay', f'http://127.0.0.1:{relay.server.server_port}', '--home', folder + '/home',
-                                  '--openclaw', OPENCLAW or folder, '--node', shutil.which('node') or 'node', '--only', 'a01,d01', '--out', str(out), *more],
+                                  '--openclaw', OPENCLAW or folder, '--node', shutil.which('node') or 'node', '--port', str(free_port()), '--only', 'a01,d01', '--out', str(out), *more],
                                  env=env, capture_output=True, text=True, timeout=600)
             logs = [Path(folder) / 'home' / name for name in ('gateway.log', 'engine.log')]
             told = ran.stdout[-3000:] + ''.join('\nError trace: ' + line for line in ran.stderr[-6000:].splitlines()[-12:]) + ''.join(log.read_text(errors='replace')[-3000:] for log in logs if log.exists())
@@ -207,7 +214,7 @@ class CompareTest(unittest.TestCase):
             self.skipTest('no Rust here')
         self.speed('--engine', program)
         rows, calls = self.arm('own', '--engine', program)
-        self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
+        self.assertTrue(all(c['names'] == ['assistant_signals', 'read'] for c in calls))
 
     def test_pi(self):
         package = PI
@@ -220,7 +227,7 @@ class CompareTest(unittest.TestCase):
             package = folder.name + '/node_modules/@earendil-works/pi-coding-agent'
         self.speed('--pi', package)
         rows, calls = self.arm('pi', '--pi', package)
-        self.assertTrue(all(c['names'] == ['assistant_signals'] for c in calls))
+        self.assertTrue(all(c['names'] == ['assistant_signals', 'read'] for c in calls))
 
     @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
     def test_openclaw_with_the_same_tool(self):

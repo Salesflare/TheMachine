@@ -273,7 +273,9 @@ class Reuse(unittest.TestCase):
         self.assertIsNone(self.reuse())
 
     def test_a_change_to_how_tests_run_is_always_tested(self):
-        for path in ('.github/workflows/ci.yml', '.github/workflows/new.yml', 'scripts/ci_runs.py', 'scripts/test.py', 'scripts/test_select.py'):
+        # names put together here: the selection takes a whole file name for a use of that file
+        scripts = [f'scripts/{name}.py' for name in ('ci_runs', 'test', 'test_select', 'test_shards', 'test_impact')]
+        for path in ('.github/workflows/ci.yml', '.github/workflows/new.yml', *scripts):
             self.assertIsNone(self.reuse(changed=('machine/app.py', path)), path)
 
     def test_the_command_reuses_nothing_when_anything_goes_wrong(self):
@@ -424,8 +426,9 @@ class Workflow(unittest.TestCase):
     def test_the_priority_pool_keeps_prs_off_its_slots_and_falls_back(self):
         plan = self.job('plan')
         expression = ' '.join(re.search(r'\$\{\{ (.*?) \}\}', plan[plan.index('runs-on:'):], re.S)[1].split())
-        for job in ('tests', 'gate', 'impact'):
+        for job in ('tests', 'impact'):
             self.assertIn('runs-on: *linux-runner', self.job(job))
+        closing = ' '.join(re.search(r'runs-on: >-\s+\$\{\{ (.*?) \}\}', self.job('gate'), re.S)[1].split())
         self.assertIn('runs-on: &linux-runner', plan)
         shared, priority = ['self-hosted', 'linux', 'themachine-ci'], ['self-hosted', 'linux', 'themachine-ci-main']
         for event, ref, head, own, schedule, lane in (
@@ -451,6 +454,33 @@ class Workflow(unittest.TestCase):
                 self.assertEqual(self.evaluate(expression, context), priority if lane == priority else 'ubuntu-24.04')
                 del context['vars.CI_PR_RUNNER']
                 self.assertEqual(self.evaluate(expression, context), lane)
+                self.assertEqual(self.evaluate(closing, context), lane)
+
+        # a round's pull request, and the closing check of any of ours, take any free slot; a fork's never does, whatever
+        # its branch is called
+        ours, anywhere = 'Salesflare/TheMachine', ['self-hosted', 'linux', 'x64']
+        for repo, head, shards, check in (
+            (ours, 'batch/round-9', anywhere, anywhere),
+            (ours, 'topic', shared, anywhere),
+            (ours, 'my-batch/round-9', shared, anywhere),
+            (ours, 'contrib/batch/round-9', 'ubuntu-24.04', 'ubuntu-24.04'),
+            ('someone/TheMachine', 'batch/round-9', shared, shared),
+            ('Salesflare/TheMachine-fork', 'batch/round-9', shared, shared),
+            ('someone/TheMachine', 'topic', shared, shared),
+            ('someone/TheMachine', 'contrib/new', 'ubuntu-24.04', 'ubuntu-24.04'),
+            (None, 'batch/round-9', shared, shared),  # the fork is gone
+        ):
+            for lanes in ({}, {'vars.CI_PRIORITY_RUNNER': json.dumps(priority)}, {'vars.CI_PRIORITY_RUNNER': json.dumps(anywhere)}):
+                with self.subTest(repo=repo, head=head, lanes=lanes):
+                    context = {'github.event_name': 'pull_request', 'github.head_ref': head, 'inputs.own_runner': None,
+                               'github.event.pull_request.head.repo.full_name': repo, **lanes}
+                    self.assertEqual(self.evaluate(expression, context), shards)
+                    self.assertEqual(self.evaluate(closing, context), check)
+                    context['vars.CI_PR_RUNNER'] = '"ubuntu-24.04"'  # an outage of our servers
+                    self.assertEqual((self.evaluate(expression, context), self.evaluate(closing, context)), ('ubuntu-24.04',) * 2)
+        # nothing else of a pull request names a reserved slot
+        self.assertEqual(len(re.findall(r'"x64"', self.WORKFLOW)), 2)
+        self.assertNotIn('themachine-ci-main', self.WORKFLOW)
 
     def test_group_selection_and_guards_use_the_whole_group_diff(self):
         plan, tests = self.job('plan'), self.job('tests')

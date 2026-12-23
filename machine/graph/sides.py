@@ -3,7 +3,7 @@ from, the sharing review's calls on their threads, and the projects they're on."
 
 import collections
 
-from graph import WORK_VERDICTS, account_side, thread_key
+from machine.graph.core import WORK_VERDICTS, account_side, thread_key
 
 
 def read_sides(config, db, spread, per_event, projects, direct_people):

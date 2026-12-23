@@ -69,6 +69,40 @@ class DaysAhead(unittest.TestCase):
             with self.subTest(words):
                 self.assertEqual([d.day for d in days_ahead.about([(words, sent, 1)], today)], days)
 
+    def test_the_times_a_message_names_are_worked_out(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-14T09:00:00+00:00', '2026-12-14T11:30:00+00:00', 'Board'), meeting('c2', 'work-cal', '2026-12-14T15:00:00+00:00', '2026-12-14T15:30:00+00:00', 'Bank')])
+        sent, today = dt.datetime(2026, 12, 9, 15), NOW.date()
+        with self.store.connect() as db:
+            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], (), None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
+            self.assertIn('10:00-12:30 taken (private); 16:00-16:30 taken (private); so 11:00 is taken until 12:30<', read('Monday at 11:00, or 2 pm?').replace('</', '<'))
+            for words, says in (('I am off on Monday. Could you take my demo at 11:00?', 'so 11:00 is taken until 12:30'), ('Lundi à 9 h 30 ?', 'so 09:30 is open until 10:00'), ('Maandag om 10u?', 'so 10:00 is taken'),
+                                ('Montag um 16.30 Uhr?', 'so 16:30 is open<'), ('Monday at 2 pm?', 'so 14:00 is open until 16:00')):
+                with self.subTest(words):
+                    self.assertIn(says, read(words).replace('</', '<'))
+            for words in ('Monday from 14:00 to 16:00?', 'Monday between 9:00 and 13:00', 'Maandag om half 10 uur?', 'Monday?', 'Monday, it takes 2 hours'):
+                self.assertNotIn('so ', read(words))
+        self.assertEqual(days_ahead.times_named([('Friday at 9:00 or Monday at 11:00?', sent, 1)], today), {})  # whose time is whose can't be told
+        two = 'Friday at 9:00 is fine.\nMonday at 11:00 as well.'
+        self.assertEqual(days_ahead.times_named([(two, sent, 1)], today), {dt.date(2026, 12, 11): {dt.time(9): ('Friday at 9:00 is fine.', two)}, dt.date(2026, 12, 14): {dt.time(11): ('Monday at 11:00 as well.', two)}})
+
+    def test_a_time_in_another_zone_is_counted_over(self):
+        self.calendars([meeting('c1', 'work-cal', '2026-12-14T09:00:00+00:00', '2026-12-14T10:00:00+00:00', 'Tax adviser')])
+        sent, today = dt.datetime(2026, 12, 9, 15), NOW.date()
+        with self.store.connect() as db:
+            read = lambda words: days_ahead.block(db, self.app.config, NOW, BRUSSELS, [dt.date(2026, 12, 14)], (), None, days_ahead.times_named([(words, sent, 1)], today))  # noqa: E731
+            for words, says in (('The people in Toronto propose Monday the 14th at 10:00 their time.', '10:00, if that is Toronto time, is 16:00 for the owner, open'),
+                                ('Monday at 4am ET?', '04:00, if that is ET time, is 10:00 for the owner, taken'), ('Montag um 9:15 Uhr Londoner Zeit?', '09:15, if that is London time, is 10:15 for the owner, taken'), ('Monday 9:15 (GMT) works', '09:15, if that is GMT time, is 10:15 for the owner, taken'),
+                                ('Monday 20:00 in Los Angeles?', '20:00, if that is Los Angeles time, is 05:00 for the owner on Tue 2026-12-15')):
+                with self.subTest(words):
+                    self.assertIn(says, read(words))
+                    self.assertNotIn('so ', read(words))
+            self.assertIn('so 10:00 is taken until 11:00', read('Monday at 10:00 in Paris?'))  # the same clock
+            for words in ('Monday at 10:00, Tokyo and New York join', 'Monday at 10:00, says Tokyo', 'Monday at 10:00?\nSam, Sales, New York'):
+                self.assertNotIn('so ', read(words))  # never counted as the owner's own time
+            for words in ('Monday at 10:00, Tokyo and New York join', 'Monday at 10:00?\nSam, Sales, New York'):
+                self.assertNotIn('if that is', read(words))  # two places: whose clock can't be told
+        self.assertEqual(days_ahead.zone_named('Merry Christmas from Victoria', NOW), None)
+
     def test_tomorrow_in_an_older_message(self):
         sent, today = dt.datetime(2026, 12, 8, 22, 10), dt.date(2026, 12, 10)
         said = lambda words, at=sent: days_ahead.meant([(words, at, 7)], today)  # noqa: E731
