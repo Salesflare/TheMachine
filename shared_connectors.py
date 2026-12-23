@@ -89,6 +89,18 @@ def received(account):
     return bool(shared) and not (isinstance(shared, dict) and shared.get('origin'))
 
 
+TEAMMATES_ACCOUNT = 'A teammate connected this account and shares it with the owner: what happens in it is the team\'s (Whose it is)'
+
+
+def mark_received(accounts, views):
+    """Says on each Stripe signal of an account a teammate shares that it is theirs: the review otherwise takes money
+    trouble in a connected payment account as the owner's own (WHOSE_WORK, machine/prompts/review.py)."""
+    theirs = {a.get('id') for a in accounts if isinstance(a, dict) and a.get('service') == 'stripe' and received(a)}
+    for view in views:
+        if view.get('account_id') in theirs:
+            view['teammates_account'] = TEAMMATES_ACCOUNT
+
+
 def covered_by(accounts, account):
     """The id of the owner's own connection that reads the same workspace (Intercom) or Stripe account as this one from a
     Fleet share, else None. A covered share rests: no sync of its own, so one workspace never comes in twice (double
