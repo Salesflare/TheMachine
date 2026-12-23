@@ -19,6 +19,6 @@
 #inbox[data-extras^=row]:not([data-extras~=kept]) .kept-rows,
 #inbox[data-extras^=row]:not([data-extras~=reset]) .reset-nudge,
 #inbox[data-extras^=row]:not([data-extras~=just]) #section-just-done,
-#inbox[data-extras^=row]:not([data-extras~=just]) #section-just-done~article:not(.fu-sending,.section-head~.section-head~*),
+#inbox[data-extras^=row]:not([data-extras~=just]) #section-just-done~article:not(.fu-sending,.section-head~.section-head~article),
 #inbox[data-extras^=row]:not([data-extras~=digest]) .ad-entry,
 #inbox[data-extras^=row]:not([data-extras~=look]) .first-look-note{display:none}

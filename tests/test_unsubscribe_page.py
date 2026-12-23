@@ -21,7 +21,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import mail_cleanup_app  # noqa: E402
+from machine.app import mail_cleanup as mail_cleanup_app  # noqa: E402
 from machine.routines import unsubscribe_page as up  # noqa: E402
 
 CHROME = os.environ.get('CHROMIUM_PATH') or shutil.which('chromium') or shutil.which('google-chrome-stable') or shutil.which('chromium-browser')

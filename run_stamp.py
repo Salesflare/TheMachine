@@ -100,15 +100,16 @@ def rule_part(path):
         return None
 
 
-def fixed_parts(kind):
+def fixed_parts(kind, message=''):
     """The fixed parts a run of this kind is given: a signal review its instructions (machine/prompts/review.py) and
     AGENTS.md, which the plugin puts in front of it; a to-do's run PREPARATION.md, which the plugin puts in front of it.
-    The rule files as the release has them (the plugin passes a review the lines meant for reviews); [] for other kinds."""
+    message: what it was started with, which
+    says which wording of the instructions it got. The rule files as the release has them (the plugin passes a review the lines meant for reviews); [] for other kinds."""
     from machine.config import RULE_FILES
     rules = {Path(path).name: path for path in RULE_FILES}
     if kind == 'review':
-        from machine.prompts.review import instructions
-        return [('review.instructions', instructions()), rule_part(rules['AGENTS.md'])]
+        from machine.prompts.review import DECIDE_EACH, instructions
+        return [('review.instructions', instructions(who_next=DECIDE_EACH in message)), rule_part(rules['AGENTS.md'])]
     if kind == 'preparation':
         return [rule_part(rules['PREPARATION.md'])]
     return []
@@ -120,7 +121,7 @@ def started(db, request, receipt, at):
     if request.get('action') != 'start' or (receipt or {}).get('status') != 'admitted':
         return 0
     try:
-        parts = fixed_parts(request.get('kind') or 'preparation')
+        parts = fixed_parts(request.get('kind') or 'preparation', str(request.get('message') or ''))
     except (ImportError, KeyError) as error:
         LOG.error('run stamp error=%s at=parts', type(error).__name__)
         return 0

@@ -25,7 +25,7 @@ import json
 import re
 
 import i18n
-import mail_cleanup
+from machine.routines import mail_cleanup
 from machine.store.review_wait import People, mail_wait
 from machine import todo_states
 from machine.owner_error import OwnerError

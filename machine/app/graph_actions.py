@@ -26,6 +26,7 @@ import gap_note
 import gbrain
 from machine.graph import core as graph
 from machine.graph import apart as graph_apart
+from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
 from machine.graph import show as graph_show
@@ -790,7 +791,9 @@ class GraphActionsApp:
             with self.store.connect() as db:
                 if graph_setup.unchanged(db, kept[1]):
                     return {'skipped': True}
-        self.graph_mark = None
+        self.graph_mark = self.graph_kept = None
+        with self.store.connect() as db:
+            graph_resume.clear(db)  # stopped from here on: the next start builds
         # each try in a child of its own, which reads config.json's owner itself: the same tries as here
         built = graph_setup.build(None, *args, True, lock_last, run=lambda locked: graph_apart.run(
             self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved)) if apart else None
@@ -800,7 +803,16 @@ class GraphActionsApp:
                 built = graph.build(db, *args, history=True, lock_last=lock_last, saved=saved)
         # the owner the published try built from: never the one from before its retries
         self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
+        # for the next start (machine/graph/resume.py), saved by the worker; only a child says which code it ran
+        self.graph_kept = (args[1], self.graph_mark[0], self.graph_mark[1], built.pop('code', None)) if self.graph_mark else None
         return built
+
+    def graph_resumed(self):
+        """Seconds a start may wait for its first build (graph_resume.left), 0 to build now."""
+        saved = getattr(self, 'config_path', None)
+        with self.store.connect() as db:
+            return graph_resume.left(db, lambda: _inputs((self.config, None, self.fleet_addresses(), self.fleet_circles()),
+                                                         graph_setup.owner_config(self.config, saved)[1]), now(), GRAPH_EVERY_SECONDS)
 
     def graph_event_lines(self, event_ids, keep_order=False):
         """One line per signal, newest first (keep_order: in the order given): "<id> (<account>) <what, from whom, when> ·
@@ -978,7 +990,7 @@ class GraphActionsApp:
     def graph_worker(self):
         """Rebuilds the people and projects graph every half hour (GRAPH_EVERY_SECONDS), at once after an owner's edit
         (graph_dirty), within a minute of a change to their Fleets or, on a new install, of new signals, and every minute
-        while history comes in."""
+        while history comes in. After a restart with nothing edited or updated, the first one waits for the last one's half hour."""
         wait, built, seen, published, again = 30, 0.0, None, time.monotonic(), False
         self.graph_worker_on = True  # graph_later hands its rebuilds here
         while not self.stop.is_set():
@@ -991,6 +1003,15 @@ class GraphActionsApp:
                 fresh = self.graph_freshness()
             except Exception:
                 fresh = seen
+            if seen is None and not dirty:
+                try:
+                    left = self.graph_resumed()
+                except Exception as error:  # noqa: BLE001 - it builds, as without a record
+                    left = 0
+                    LOG.warning('graph resume error=%s', type(error).__name__)
+                if left:
+                    built, seen, wait = time.monotonic() - (GRAPH_EVERY_SECONDS - left), fresh, GRAPH_EVERY_SECONDS
+                    continue
             if not dirty and time.monotonic() - built < wait and fresh == seen:
                 continue
             # for the log: the first one here, a try after edits met on the way, a change that asked for it (graph_dirty), the
@@ -1020,6 +1041,10 @@ class GraphActionsApp:
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60
+                elif self.__dict__.get('graph_kept') and not self.graph_dirty.is_set():
+                    with contextlib.suppress(Exception), self.store.connect() as db:  # without it the next start builds
+                        graph_resume.save(db, *self.graph_kept)
+                    self.graph_kept = None
             except (graph.Outdated, graph_apart.Busy):
                 if gbrain:
                     self.gbrain_after_build = True

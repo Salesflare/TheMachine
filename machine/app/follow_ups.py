@@ -31,6 +31,7 @@ import own_addresses
 from machine.skills import core as skills
 from sources import MICROSOFT_SERVICES, SourceError
 from timeutil import WORK_HOURS, days_since, in_hours, local_tz, now
+import todo_areas
 from machine import todo_states
 from machine.kinds import TO_PERSON
 from machine.owner_error import OwnerError
@@ -585,7 +586,9 @@ class FollowUpsApp:
         return '\n\n' + follow_ups.change_note([{**k, 'path': str(root / k['slug'] / 'SKILL.md')} for k in on])
 
     def promise_action(self, name, args, owner_dashboard=False):
-        return self.store.promise(args, self.config.get('digest_at', '08:30'))
+        args, company_note = todo_areas.company_meant(args, self.config.get('accounts') or [])
+        saved = self.store.promise(args, self.config.get('digest_at', '08:30'))
+        return {**saved, 'company': company_note} if company_note and isinstance(saved, dict) else saved
 
     def follow_up_change_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:

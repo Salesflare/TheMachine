@@ -3,7 +3,7 @@ title: Other email (IMAP)
 area: connections
 summary: Mail from any provider with IMAP, like iCloud, Yahoo, Fastmail, Telenet or your own domain.
 covers: connector:imap
-code: imap_mail.py, machine/sending/smtp_mail.py, machine/sources/imap_presets.py, machine/sources/imap_setup.py
+code: machine/sources/imap_mail.py, machine/sending/smtp_mail.py, machine/sources/imap_presets.py, machine/sources/imap_setup.py
 order: 13
 ---
 ## What it reads

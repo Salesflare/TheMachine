@@ -9,7 +9,7 @@ payment the review sorted as a notification is no newsletter (notifications). Ma
 info@) counts under its original sender and is never unsubscribed through the list (relay_ways).
 
 Nothing changes until the owner picks Keep or Unsubscribe (Not spam or Spam) per item and confirms on the to-do. Then
-each item is done with what this Machine may already do, never with more permission (mail_cleanup_app.py):
+each item is done with what this Machine may already do, never with more permission (machine/app/mail_cleanup.py):
 unsubscribe by the list's one-click link (RFC 8058, an HTTPS POST to a public address) or by its mailto address from
 the owner's mailbox when sending is on, else on the list's page in this Machine's own browser (machine/routines/unsubscribe_page.py),
 else the to-do offers that page to open, with why; spam is moved to Junk (Outlook,
@@ -387,6 +387,17 @@ def newsletter_count(db, accounts, since, *, visible=None):
 _BY_OWNER = "(json_extract({0}.metadata,'$.from_me') IN (1,'true') OR instr(json_extract({0}.metadata,'$.labels'),'\"SENT\"')>0)"
 
 
+# What Known asks, each with its values: 'to' an identifier the owner wrote to, 'shown' one they said is a person, 'in' a
+# thread (account, MAIL_KINDS, thread id) they sent mail in
+_KNOWN = {
+    'to': 'SELECT 1 FROM graph_identifiers i JOIN graph_events g ON g.node_id=i.node_id JOIN events e '
+          f'ON e.id=g.event_id WHERE i.identifier=? AND e.deleted=0 AND {_BY_OWNER.format("e")} LIMIT 1',
+    'shown': 'SELECT 1 FROM mail_shown WHERE identifier=? LIMIT 1',
+    'in': f"SELECT 1 FROM events e WHERE e.account_id=? AND e.kind IN ({','.join('?' * len(MAIL_KINDS))}) "
+          f"AND e.deleted=0 AND json_extract(e.metadata,'$.thread_id')=? AND {_BY_OWNER.format('e')} LIMIT 1",
+}
+
+
 class Known:
     """Who the owner wrote to and the threads they wrote in, read once per run. Getting mail from someone, or the Graph
     having them from it, is not knowing them: only a message the owner sent to them (any channel, on their person in the
@@ -395,25 +406,23 @@ class Known:
     def __init__(self, db):
         self.db, self.cache = db, {}
 
-    def _one(self, key, sql, args):
+    def _one(self, asked, *values):
+        """Whether what `asked` names in _KNOWN has a row for these values."""
+        key = (asked, *values)
         if key not in self.cache:
             try:
-                self.cache[key] = bool(self.db.execute(sql, args).fetchone())
+                self.cache[key] = bool(self.db.execute(_KNOWN[asked], values).fetchone())
             except Exception:  # a table this database doesn't have yet
                 self.cache[key] = False
         return self.cache[key]
 
     def wrote_to(self, address):
         identifier = 'email:' + address
-        return self._one(('to', address), 'SELECT 1 FROM graph_identifiers i JOIN graph_events g ON g.node_id=i.node_id JOIN events e '
-                         f'ON e.id=g.event_id WHERE i.identifier=? AND e.deleted=0 AND {_BY_OWNER.format("e")} LIMIT 1', (identifier,)) \
-            or self._one(('shown', address), 'SELECT 1 FROM mail_shown WHERE identifier=? LIMIT 1', (identifier,))
+        return self._one('to', identifier) or self._one('shown', identifier)
 
     def wrote_in(self, account, thread):
         """The owner sent mail in this thread: a reply in it is a conversation."""
-        return bool(thread) and self._one(('in', account, thread), f"SELECT 1 FROM events e WHERE e.account_id=? AND e.kind IN ({','.join('?' * len(MAIL_KINDS))}) "
-                                          f"AND e.deleted=0 AND json_extract(e.metadata,'$.thread_id')=? AND {_BY_OWNER.format('e')} LIMIT 1",
-                                          (account, *MAIL_KINDS, thread))
+        return bool(thread) and self._one('in', account, *MAIL_KINDS, thread)
 
 
 def known_senders(db, addresses):
@@ -677,7 +686,7 @@ def view(db, suggestion_id, metas, have=None):
             items.append({'n': n, 'from': item.get('from') or '', 'address': item.get('address') or '', 'title': item.get('title') or '',
                           'event': item.get('event') if item.get('event') in kept else None,  # its mail, to read in the viewer while still kept
                           'count': item.get('count') or 1, 'why': item.get('why') or '', 'state': row['state'], 'how': row['how'],
-                          'plan': item.get('how'),  # what the pick will do, read when the run made it (mail_cleanup_app.py)
+                          'plan': item.get('how'),  # what the pick will do, read when the run made it (machine/app/mail_cleanup.py)
                           'pick': item.get('pick') if row['state'] == 'open' else None,  # picked already: Spam before (spam_candidates)
                           'link': row['link'] if row['state'] == 'yours' else None})
         return {'kind': m['cleanup'], 'items': items}

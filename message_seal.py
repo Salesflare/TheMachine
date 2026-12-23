@@ -61,7 +61,7 @@ MAGIC = b'\x00\xffMC1\x00'
 # A value compressed (zlib) before it was sealed: an old tool call's body, compacted at night (retention.compact).
 # It opens as any sealed value does, to the same text, byte for byte, so every reader takes both forms.
 PACKED_MAGIC = b'\x00\xffMZ1\x00'
-FILE_MAGIC = b'\x00\xffMF1\x00'  # a sealed file: an email attachment kept on disk (mail_attachments.py)
+FILE_MAGIC = b'\x00\xffMF1\x00'  # a sealed file: an email attachment kept on disk (machine/sources/mail_attachments.py)
 NONCE, TAG = 16, 16
 # Opened values kept per key: up to 4 KB each (a body or a long draft is opened each time), 2048 of each kind
 KEEP_OPENED = (4096, 2048)
@@ -132,7 +132,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'routine_runs': ('result', 'why', 'trial', 'steps', 'recipe', 'data'),
            'routine_changes': ('instructions',),  # a routine's new words, offered on one of its to-dos (routine_changes.py)
            'purchases': ('title', 'variant', 'link', 'status_link'), 'reorder_todos': ('shown',),  # an item bought, as its order mail names it (machine/routines/reorder.py); matched in SQL by its plain key, item
-           'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (mail_cleanup.py)
+           'mail_cleanup_items': ('link',),  # a list's unsubscribe page, left for the owner to open (machine/routines/mail_cleanup.py)
            'trip_pending': ('text',),  # a booking mail's text the history walk read, waiting for the model (trip_notes.py)
            'digest_items': ('feedback', 'topic'),  # More or Less like this on a Daily digest's pick, and what the pick is about (machine/routines/reading_digest.py)
            'discover_topics': ('topic',), 'discover_finds': ('title',),  # what Discoveries looked up, from the owner's to-dos and projects, and its finds (machine/routines/discoveries.py)

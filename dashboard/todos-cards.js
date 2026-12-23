@@ -83,7 +83,7 @@ if(v==='teams_work_only')return 'Teams needs a work or school account';
 if(/google_signin_expired/.test(what))return name?t('Google sign-in for {} expired',name):t('Google sign-in for this account expired');
 if(/microsoft_signin_pending|microsoft_broker_busy/.test(v))return 'Microsoft is still setting up access; it retries by itself';
 if(/microsoft_signin_expired/.test(what))return name?t('Microsoft sign-in for {} expired',name):t('Microsoft sign-in for this account expired');
-// Any other mailbox over IMAP (imap_mail.py): what its mail server answered, in words
+// Any other mailbox over IMAP (machine/sources/imap_mail.py): what its mail server answered, in words
 if(/^imap_auth_failed/.test(v))return 'The mail server refused the password';
 // Calendars over CalDAV, a calendar link or Exchange Server (machine/sources/caldav_calendar.py, machine/sources/ics_feed.py, machine/sources/ews_calendar.py)
 if(/^(caldav|ews)_auth_failed/.test(v))return 'The calendar server refused the password';

@@ -5,7 +5,7 @@ it, and opened a history row three times."""
 import json
 
 import message_seal
-import verified_sender
+from machine.sources import verified_sender
 from machine.graph.identities import LATER
 
 # All a build reads of a mail's metadata: the passes in machine/graph/, mail_senders.py and own_addresses.py.

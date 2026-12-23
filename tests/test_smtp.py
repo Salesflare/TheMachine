@@ -13,7 +13,7 @@ import threading
 import unittest
 from unittest import mock
 
-import imap_mail
+from machine.sources import imap_mail
 import next_actions
 from machine.sending import smtp_mail
 import sources

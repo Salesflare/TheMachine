@@ -382,7 +382,7 @@ class LiveRemoval(unittest.TestCase):
 
     def test_cached_access_tokens_and_imap_login_trouble_go_with_the_account(self):
         import google_api
-        import imap_mail
+        from machine.sources import imap_mail
         from machine.sources.connectors import load_connector
         home = {'id': 'home', 'service': 'gmail', 'transport': 'broker', 'email': 'owner@example.com'}
         meet = {'id': 'meet', 'service': 'zoom', 'transport': 'broker', 'email': 'owner@example.com'}

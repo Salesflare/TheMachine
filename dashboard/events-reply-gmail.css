@@ -45,7 +45,7 @@
 @media(max-width:560px){.mg-msg>:not(.mg-top){margin-left:0}}:root:not([data-theme=light]) .mg-msg>.email-body:has(iframe){margin-left:0}
 #send-thread .email-text p{margin:0 0 10px}
 .mg-meta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:.82rem}
-.mg-meta[hidden]{display:none}.mg-meta div{display:contents}.mg-meta dt{color:var(--faint)}.mg-meta dd{margin:0;overflow-wrap:anywhere}
+.mg-meta div{display:contents}.mg-meta dt{color:var(--faint)}.mg-meta dd{margin:0;overflow-wrap:anywhere}
 .mg-files{display:flex;flex-wrap:wrap;gap:8px}
 .mg-file{position:relative;width:min(240px,100%);overflow:hidden;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
 .mg-file>a:first-child{display:flex;flex-direction:column;color:var(--text);text-decoration:none}
@@ -67,7 +67,7 @@
 #send-dialog.reply-mail:not(.mail-read) .snooze-heading>button:last-child::before{content:'';width:22px;height:22px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10 3 5 8l5 5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #send-dialog:has(#send-thread) .snooze-heading .reply-clip{width:36px;height:36px;margin-left:auto;border-radius:50%}
 #send-dialog:has(#send-thread) .snooze-heading .reply-clip svg{width:21px;height:21px}
-#send-dialog:has(#send-thread) .snooze-heading .reply-clip~*{margin-left:0}
+#send-dialog:not(#_):where(.gm-on) .snooze-heading .reply-clip~button{margin-left:0}
 #send-dialog.reply-mail:has(#send-thread) .send-top{border-top:0}
 .mg-menu{position:fixed;z-index:5;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}
 .mg-menu button{display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:36px;padding:0 14px;border:0;border-radius:6px;background:none;color:var(--text);font-size:.9rem;text-align:left;white-space:nowrap}
