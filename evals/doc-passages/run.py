@@ -197,7 +197,7 @@ def wired(app, arm, query, title):
 def run_wired(store, cases, by_doc, settings=None):
     """The three wired paths, each scored like the arms: answer in what the model gets, the right document in its first
     PREP_NOTES, size (characters / 4) and time."""
-    import memory_use
+    from machine.learning import memory_use
     memory_use.note = lambda *a, **k: None  # the use log is the store's, not measured here
     app, out = wired_app(store, settings), {}
     for arm in ('prep', 'ask', 'ai'):

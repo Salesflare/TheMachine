@@ -85,8 +85,8 @@ GRAPH_SHARED = (
     "CREATE TRIGGER IF NOT EXISTS stamp_graph_shared_delete AFTER DELETE ON graph_nodes BEGIN "
     "UPDATE data_stamps SET n=n+1 WHERE name='graph_shared'; END",
 )
-# graph_scores: the same rows' strength to three decimals alone, the score a shared record carries. It fades with time,
-# so some move on every build: the publish then puts the new scores on the records it has (shared_graph.rescored).
+# graph_scores: the same rows' strength to three decimals alone, which nothing the team gets comes from. It fades with
+# time, so some moves on every build: the publish keeps the records it has (machine/shared_graph/since.py).
 GRAPH_SCORES = (
     "CREATE TRIGGER IF NOT EXISTS stamp_graph_scores_update AFTER UPDATE ON graph_nodes WHEN "
     "round(old.strength,3) IS NOT round(new.strength,3) BEGIN UPDATE data_stamps SET n=n+1 WHERE name='graph_scores'; END",
@@ -174,6 +174,27 @@ def mail_moved(db):
     made = db.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='stamp_mail_moved_update'").fetchone()
     path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     return (path, n) if n is not None and made and path else None
+
+
+# events_moved: what changes how many messages a connection has other than a new one at the end: one deleted, moved to
+# another connection or into the history, or put in under an earlier id. For machine/store/event_counts.py, which counts
+# new ones on. Not a count but another random number each time: a backup put back while the service runs could bring a
+# count to the same number over other messages.
+_MOVED = "BEGIN UPDATE data_stamps SET n=random() WHERE name='events_moved'; END"
+EVENTS_MOVED = (
+    f'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_insert AFTER INSERT ON events WHEN new.id<(SELECT max(id) FROM events) {_MOVED}',
+    'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_update AFTER UPDATE OF id,account_id,history ON events WHEN old.id IS NOT new.id '
+    f'OR old.account_id IS NOT new.account_id OR old.history IS NOT new.history {_MOVED}',
+    f'CREATE TRIGGER IF NOT EXISTS stamp_events_moved_delete AFTER DELETE ON events {_MOVED}',
+)
+
+
+def watch_events_moved(db):
+    """events_moved's counter and triggers, once."""
+    db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
+    db.execute("INSERT OR IGNORE INTO data_stamps(name,n) VALUES('events_moved',random())")
+    for sql in EVENTS_MOVED:
+        db.execute(sql)
 
 
 # activity_opened: activity_seen as the status reads it, the owner's opens of a to-do (still_needed.last_touch). The

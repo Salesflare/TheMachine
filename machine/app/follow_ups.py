@@ -23,7 +23,7 @@ from machine.store import cards as waiting_cards, decision_rows, thread_rows
 from machine.store.evidence_moments import Moments, conversation_of
 from machine.store.review import own_message
 from machine.text import _address
-import memory_use
+from machine.learning import memory_use
 import model_budget
 import models
 import next_actions
@@ -542,7 +542,7 @@ class FollowUpsApp:
             return ''
         fitting, others = found
         text = follow_ups.prep_skill_note(fitting, others, room)
-        if text and memory_use.collecting():  # which skills it holds, for the use log (memory_use.py)
+        if text and memory_use.collecting():  # which skills it holds, for the use log (machine/learning/memory_use.py)
             for k in fitting:  # in full, or as a line that says to read it first
                 memory_use.note('skill', k['slug'], str(k.get('body') or '').strip() if '\n<<<\n' in text else k['path'], 'match', source='owner')
             for k in others:  # the others that are on, as a short index

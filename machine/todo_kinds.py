@@ -85,7 +85,7 @@ KINDS = (
     TodoKind('reorder', 'machine.routines.reorder', test='is_reorder', metas=False, table='reorder_todos', quiet=True, close_only=True,
              refused=lambda: i18n.t('Open it at the store from the to-do.')),
     # A goal proposal (machine/routines/goals.py): Yes, Edit or Not a goal, then how important and what success looks like, on the to-do.
-    # Quiet: it waits in the list. It closes by itself once the goal is answered (goals_app.goal_action).
+    # Quiet: it waits in the list. It closes by itself once the goal is answered (machine.app.goals.goal_action).
     TodoKind('goal', 'machine.routines.goals', test='is_goal', view='todo_view', metas=False, table='goals', quiet=True, close_only=True, keyed=True,
              refused=lambda: i18n.t('Answer it on the to-do.')),
     # An experiment on a goal (machine/experiments/ledger.py): what would change and how it is judged, read live, and the

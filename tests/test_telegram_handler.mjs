@@ -28,7 +28,7 @@ source=source.replace("import { registerFastBrowser } from './fast-browser.ts';"
 source=source.replace("import { registerPurpose } from './purpose.ts';",`import { registerPurpose } from ${JSON.stringify(new URL('../openclaw-plugin/purpose.ts',import.meta.url).pathname)};`);
 source=source.replace("import { savedReply } from './saved-reply.ts';",`import { savedReply } from ${JSON.stringify(new URL('../openclaw-plugin/saved-reply.ts',import.meta.url).pathname)};`);
 source=source.replace("import { registerSecretRedaction } from './secret-redaction.ts';",'const registerSecretRedaction=()=>{};');
-source=source.replace("import { registerReviewRecovery, currentReviewRun } from './review-recovery.ts';",'const registerReviewRecovery=()=>{};const currentReviewRun=key=>globalThis.fixtureRuns?.[key];');
+source=source.replace("import { registerReviewRecovery, currentReviewRun, currentContext } from './review-recovery.ts';",'const registerReviewRecovery=()=>{};const currentContext=()=>undefined;const currentReviewRun=key=>globalThis.fixtureRuns?.[key];');
 source=source.replace("import { definePluginEntry } from 'openclaw/plugin-sdk/plugin-entry';",'const definePluginEntry=v=>v;').replace('export default definePluginEntry','globalThis.fixturePlugin=definePluginEntry');
 const fixturePath=join(fixtureDir,'handler.ts');await writeFile(fixturePath,source);
 const id='aaaaaaaaaaaaaaaa';let handler, beforeDispatch, promptBuild, toolFactory, toolFactories={}, choices=[], edits=[], replies=[];
@@ -269,7 +269,7 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
    await assert.rejects(toolFactory({agentId:'main',sessionKey}).execute('t',{action:'prepare',args:{suggestion_id:'s1',body:'Sent.',send_now}}),/Only the owner sends/,sessionKey);
  assert.equal(calls.length,3);globalThis.fixtureCall=saved;delete globalThis.fixtureRuns;
 }
-// A review's suggest names its session and run (run_stamp.py), never ones the model gives; the owner's chat names none.
+// A review's suggest names its session and run (machine/runs/run_stamp.py), never ones the model gives; the owner's chat names none.
 {
  const saved=globalThis.fixtureCall,calls=[];const run='e'.repeat(32),key='agent:main:assistant-review-signals-'+run;
  globalThis.fixtureRuns={[key]:run};globalThis.fixtureCall=async(action,args)=>{calls.push([action,args]);return {id:'s1'};};
@@ -304,7 +304,7 @@ const handled=await beforeDispatch({content:'I fixed it already',timestamp:17916
  assert.deepEqual(calls.pop(),['remember_fact',{text:'The office moved to Ghent.',_owner_chat:true}]);
  for(const c of [review,todo]){
   await toolFactory(c).execute('t',{action:'remember_fact',args:{text:'The office moved to Ghent.',_owner_chat:true,decision_id:'n1'}});
-  assert.deepEqual(calls.pop(),['remember_fact',{text:'The office moved to Ghent.',decision_id:'n1',_session:c.sessionKey}]);  // a spoofed mark is dropped; its session names its run (run_stamp.py)
+  assert.deepEqual(calls.pop(),['remember_fact',{text:'The office moved to Ghent.',decision_id:'n1',_session:c.sessionKey}]);  // a spoofed mark is dropped; its session names its run (machine/runs/run_stamp.py)
  }
  await toolFactory(own).execute('t',{action:'status',args:{_owner_chat:true}});assert.deepEqual(calls.pop(),['status',{}]);
  assert.equal(toolFactory({...own,nativeChannelId:'1000002'}),null);  // someone else's Telegram chat has no such tool

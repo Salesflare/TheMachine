@@ -8,8 +8,8 @@ import json
 import sqlite3
 
 from machine.graph import core as graph
+from machine import answer_size
 from machine.store.review import REVIEW_PAGE_CHARS
-from machine.text import encoded
 
 BOARD_PROJECTS = 1000  # read per board, so a project this claim is about is found however long the board is
 BOARD_LOOKUP = 300  # one whole board on request, most recently moved first
@@ -117,13 +117,14 @@ def lookup(db, name=None):
             **({'more': len(board['projects']) - len(shown)} if len(board['projects']) > len(shown) else {})}
 
 
-def fit(result, limit=REVIEW_PAGE_CHARS):
+def fit(result, limit=None):
     """Keep a claim reply under the page size. The signals stay; what goes is named in left_out with how to get it."""
+    limit = answer_size.room(REVIEW_PAGE_CHARS) if limit is None else limit
     if any(b.get('others') for b in result.get('boards') or []):
         result['boards_note'] = BOARDS_NOTE
     left = []
     for part, how in LEFT_OUT:
-        if len(encoded(result)) <= limit:
+        if answer_size.size(result) <= limit:
             return result
         if part == 'board projects':
             trimmed = False
@@ -143,7 +144,7 @@ def fit(result, limit=REVIEW_PAGE_CHARS):
         left.append(how)
         result['left_out'] = 'Left out to keep this reply whole: ' + '; '.join(left) + '.'
     views, moved = result.get('events') or [], []
-    while len(views) > 1 and len(encoded(result)) > limit:  # only when a page itself is too long: the last signals wait
+    while len(views) > 1 and answer_size.size(result) > limit:  # only when a page itself is too long: the last signals wait
         moved.insert(0, views.pop()['id'])
         result['left_out'] = ('Left out to keep this reply whole: ' + '; '.join([*left, f'signals {moved} of this page (read them with events, their '
                                                                                            'account and event_ids, before finishing)']) + '.')

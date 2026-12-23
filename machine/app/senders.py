@@ -17,7 +17,7 @@ import json
 import sqlite3
 
 from machine.graph import core as graph
-import memory_use
+from machine.learning import memory_use
 from machine.people import person_summary
 
 SENDER_CHARS = 1600  # the whole block, its first line included: about 400 tokens a review

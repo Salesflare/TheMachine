@@ -12,7 +12,7 @@ import uuid
 import bounces
 import chat_files
 import enrichment
-import experience
+from machine.runs import experience
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
 from machine.projects import org_checks as project_org_checks
@@ -29,7 +29,7 @@ from machine.sources.calendar import all_day_span, calendar_owned, calendar_owne
 from machine.sources.gateway import add_review_evidence
 from machine.sources.gmail import MAIL_KINDS
 from machine.sources.slack import slack_named, slack_named_out
-from machine.store import evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_last_look, review_saves, review_second_look, review_split, review_wait, review_whys, todo_likely
+from machine.store import evidence_moments, first_pass, graph_identifiers, message_view, review_catch_up, review_delivery, review_last_look, review_saves, review_second_look, review_split, review_wait, review_whys, todo_likely
 from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.text import UNREADABLE, _address, clamp, encoded, mail_people
 from machine import own_addresses
@@ -39,7 +39,7 @@ from machine.projects import success as project_success
 from machine.shared_graph import core as shared_graph
 from shared_connectors import payment_accounts, received
 from timeutil import in_hours, is_work_day, local_tz, now
-from machine import feature_flags, kinds, services, todo_states
+from machine import answer_size, feature_flags, kinds, services, todo_states
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -259,8 +259,8 @@ def conversation_view(row, newer):
     return view
 
 
-# OpenClaw cuts a live tool result at 64,000 characters, so review replies are paged below that (with room for the
-# escaping a Code Mode result adds); fuller pages mean fewer model steps, each resending the whole context.
+# OpenClaw cuts a live tool result at 64,000 characters, so review replies are paged below that; fuller pages mean fewer
+# model steps, each resending the whole context. For a model that gets less at a time: machine/answer_size.py.
 # Bookkeeping metadata is left out.
 REVIEW_PAGE_CHARS = 48000
 
@@ -452,11 +452,12 @@ def untrusted_note(view, compact, source):
     return {**view, 'title': mark(view['title']), 'body': mark(view['body'])}, meta
 
 
-def review_pages(views, budget=REVIEW_PAGE_CHARS - 4000):
+def review_pages(views):
+    budget = answer_size.room(REVIEW_PAGE_CHARS - 4000)
     pages = [[]]
     size = 0
     for view in views:
-        length = len(encoded(view)) + 1
+        length = answer_size.size(view) + 1
         if pages[-1] and size + length > budget:
             pages.append([])
             size = 0
@@ -874,6 +875,29 @@ class ReviewStore:
                        (reason, reason, now(), int(terminal), owner_session, owner_run))
         return {'recorded': True}
 
+    def review_given(self, analysis_id, result):
+        """The messages an answer to a review brought (review_delivery); analysis_id None: the review that runs."""
+        ids = [e['id'] for e in result.get('events') or () if isinstance(e.get('id'), int)]
+        if ids:
+            with self.connect() as db:
+                review_delivery.note(db, analysis_id, ids, answer_size.size(result))
+
+    def answers_cut(self, owner_session, owner_run, kept):
+        """OpenClaw cut an answer of this run after all, to `kept` characters: what came in one that long is unreviewed
+        again. Their to-dos stay, and the next review finds them."""
+        owner_run = service_run(owner_session, owner_run)
+        with self.connect() as db:
+            begin_review_write(db)
+            back = review_delivery.cut(db, owner_session, owner_run, int(kept))
+            self.unread_again(db, [event_id for event_id, _ in back])
+        LOG.warning('review answers came back cut kept=%s messages=%s', int(kept), len(back))
+        return {'unread': len(back)}
+
+    @staticmethod
+    def unread_again(db, event_ids):
+        """These messages, read before, go back to the review."""
+        db.executemany('UPDATE events SET analyzed_version=version-1,deferrals=0 WHERE id=? AND analyzed_version=version', [(i,) for i in event_ids])
+
     def slack_named_out(self, value):
         """An action's result as an agent reads it, Slack members by name (slack_named_out)."""
         try:
@@ -963,6 +987,7 @@ class ReviewStore:
                     LOG.warning('review set aside a signal its runs kept failing on failures=%s', active['failures'])
                     return SETTLED
                 else:
+                    rows = rows[:answer_size.batch(len(rows))]  # a one-shot review's claim, handed over: the rest waits for the next review
                     items, pages = self.review_claim(rows)
                     if not self.claim_lock(db, held, active, rows):
                         return CHANGED
@@ -1688,8 +1713,9 @@ class ReviewStore:
         payment_accounts(self.accounts, views)
         row_offset = int(row_offset)
         if row_offset < 0 or row_offset > len(views):
-            raise ValueError('Use a valid row_offset')
-        subpages = review_pages(views[row_offset:], REVIEW_PAGE_CHARS - 4000)
+            raise ValueError(f'This page has {len(views)} messages, so no row_offset {row_offset}. A next_row_offset goes with the call that gave it: '
+                             'for one from events, call events again with the same event_ids and that row_offset.')
+        subpages = review_pages(views[row_offset:])
         shown = subpages[0]
         result = {'events': shown, 'total': len(views), 'row_offset': row_offset,
                   'remaining_event_ids': [v['id'] for v in views[row_offset + len(shown):]],
@@ -1758,6 +1784,16 @@ class ReviewStore:
             if looks_back:
                 no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
                 reviewed |= review_second_look.judged(items, no_todo)
+            # read is what an answer brought: asked about once, then left unreviewed, which is not the review's choice to wait
+            unread = review_delivery.missing(db, analysis_id, items, reviewed) if released_ids is None else {}
+            if unread and not any(i.get('asked_pages') for i in items):
+                for item in items:
+                    item['asked_pages'] = True
+                db.execute('UPDATE analyses SET items=? WHERE id=?', (encoded(items), analysis_id))
+                db.commit()
+                raise NotFinished(review_delivery.question(analysis_id, unread))
+            released |= set(unread)
+            reviewed -= set(unread)
             # a message whose to-do save failed is not reviewed: deferred, so a later review tries it again
             since = (timeutil.clock() - dt.timedelta(hours=review_saves.FAILED_HOURS)).isoformat()
             not_saved = review_saves.take(db, [i['id'] for i in items], since) & reviewed
@@ -1874,6 +1910,7 @@ class ReviewStore:
             except (sqlite3.Error, ValueError, TypeError) as error:
                 LOG.warning('link cards error=%s', type(error).__name__)
             self.project_blockers(db)
+            review_delivery.forget(db)
             proposals.no_todo(db, analysis_id, items, no_todo, replies)  # each line whole, with the version it judged
             db.execute("UPDATE analyses SET status='complete',finished_at=?,summary=?,items=?,whys=? WHERE id=?",
                        (now(), summary[:4000], encoded(items), review_whys.text(whys), analysis_id))

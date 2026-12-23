@@ -2,7 +2,7 @@
 Telegram, Signal, LinkedIn, X and email. Made-up Machines (cases.json, written apart by a separate writer and frozen
 before the first run), each message labeled: a lasting rule of the key (rule:rX), an older value a newer rule changed
 (old:rX), a one-off, nothing, or someone else's words. Each Machine is loaded into a fresh store and every connection
-gets its first pass through the app's own history_notes.run; --main FILE runs another history_notes.py (main's) on
+gets its first pass through the app's own history_notes.run; --main FILE runs another machine/learning/history_notes.py (main's) on
 the same store as the baseline. Nothing is sent anywhere but the model.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/learning-channels/run.py --model <model> [--main old.py]
@@ -27,7 +27,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
 import chat_groups  # noqa: E402
-import history_notes  # noqa: E402
+from machine.learning import history_notes  # noqa: E402
 from machine.main import Store  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 10, 12, tzinfo=dt.timezone.utc)
@@ -186,7 +186,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--model', required=True)
     p.add_argument('--cases', default='cases.json')
-    p.add_argument('--main', help="another history_notes.py (main's) as the baseline")
+    p.add_argument('--main', help="another machine/learning/history_notes.py (main's) as the baseline")
     p.add_argument('--only', help='cases by name, comma separated (a tuning set; the rest held out)')
     p.add_argument('--out')
     p.add_argument('--legacy', action='store_true', help='WhatsApp rows as kept before display_text was marked, plus the owner reacting to every other message')

@@ -21,7 +21,7 @@ from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.model_usage import node_bin
 import preparation_state
-from machine.store import review_requeue
+from machine.store import kinds_held, review_requeue
 from machine.store.views import DONE_FIRST
 from machine.faults import watch_faults
 from machine.web import loopback
@@ -34,8 +34,11 @@ import work_removal
 # Compressed pages and scripts kept (packed_page): a page, its main script and each LAZY group's file, twice over (a
 # coding or two, a page or two), about 0.8 MB each time. Counted from LAZY: a fixed number fell one short when a group
 # was added, and since the least recently used goes first, a load then pushed out each file just before it was asked for.
-FIRST_LIST = 10  # seconds the workers wait at most for the first to-do list after a start (App.first_list)
 PACKED_KEEP = 2 * (len(dashboard_parts.LAZY) + 2)
+
+FIRST_LIST = 10  # seconds what carries out a press waits at most for the first to-do list after a start (App.first_list)
+FIRST_LIST_SLOW = 5  # seconds: a first list that took longer is in the log
+WHOLE_LIST = 60  # and everything else (App.start_workers)
 
 # How long a busy thread keeps Python's one lock while another waits for it. A request gives the lock back at each of its
 # hundreds of database reads and then waited out a whole turn of a busy background thread (Python's own: 5 ms), so a
@@ -158,9 +161,21 @@ class ServeApp:
 
     def start_workers(self, reply_workers, accounts, fleet):
         """What works in the background, after the to-do list for the first page. On a thread of its own, so a page is
-        answered meanwhile: with many accounts the starts alone took 5 s, beside everything that had started already."""
+        answered meanwhile: with many accounts the starts alone took 5 s, beside everything that had started already.
+        What sends and runs what the owner pressed waits FIRST_LIST seconds for that list at most. The rest waits longer:
+        started beside a list that was not ready yet, it made a list of some ten seconds take over a minute."""
         self.presses_resume()  # a press the last stop cut off (presses.py)
-        self.first_list()
+        began = time.monotonic()
+        made = self.first_list()
+        threading.Thread(target=self.delivery_worker, daemon=True).start()
+        threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
+        threading.Thread(target=self.action_worker, daemon=True).start()
+        for lane in self.reply_wakes:
+            name = 'approved-replies' if lane is True else 'approved-' + lane
+            worker = threading.Thread(target=self.reply_worker, args=(lane,), daemon=True, name=name)
+            worker.start()
+            reply_workers.append(worker)
+        self.list_wait(made, began + WHOLE_LIST)
         threading.Thread(target=self.late_indexes, name='late-indexes', daemon=True).start()
         self.watch_first_look()
         for account in accounts:
@@ -173,18 +188,10 @@ class ServeApp:
         if coding_chats.account_ids(self.config):
             threading.Thread(target=coding_chats.collect, args=(self,), name='coding-chats', daemon=True).start()
         threading.Thread(target=self.live_arrival_worker, name='live-arrival', daemon=True).start()  # chats within seconds
-        threading.Thread(target=self.delivery_worker, daemon=True).start()
         threading.Thread(target=self.preparation_worker, daemon=True).start()
-        threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
         threading.Thread(target=self.whatsapp_photo_worker, name='whatsapp-photos', daemon=True).start()
         threading.Thread(target=self.voice_warm_worker, name='voice-warm', daemon=True).start()
-        threading.Thread(target=self.action_worker, daemon=True).start()
         threading.Thread(target=self.follow_worker, name='follow', daemon=True).start()
-        for lane in self.reply_wakes:
-            name = 'approved-replies' if lane is True else 'approved-' + lane
-            worker = threading.Thread(target=self.reply_worker, args=(lane,), daemon=True, name=name)
-            worker.start()
-            reply_workers.append(worker)
         # each routine template's part of the start, never stopping it (an older Import birthdays from Facebook to-do: the
         # friends nobody in the Graph has, read once in the background)
         self.routine_templates_start()
@@ -208,8 +215,8 @@ class ServeApp:
         threading.Thread(target=self.retention_worker, daemon=True).start()
         threading.Thread(target=self.grant_sweep_worker, name='grant-sweep', daemon=True).start()  # sign-ins no connection uses
         threading.Thread(target=self.plain_keys_worker, name='plain-keys', daemon=True).start()  # once (machine/store/plain_keys.py)
-        threading.Thread(target=self.run_import_worker, name='run-import', daemon=True).start()  # once (run_import.py)
-        threading.Thread(target=self.result_files_worker, name='result-files', daemon=True).start()  # once (result_files.py)
+        threading.Thread(target=self.run_import_worker, name='run-import', daemon=True).start()  # once (machine/runs/run_import.py)
+        threading.Thread(target=self.result_files_worker, name='result-files', daemon=True).start()  # once (machine/runs/result_files.py)
         threading.Thread(target=self.history_worker, name='history', daemon=True).start()  # older messages, as history (machine/app/history.py)
         self.meeting_write_resume()  # The Machine's meeting notes that were going when the service stopped
         self.gbrain_start()  # GBrain (gbrain.py): only when the owner turned it on
@@ -229,17 +236,19 @@ class ServeApp:
             threading.Thread(target=self.protection_waiter, daemon=True).start()
 
     def late_indexes(self):
-        """An index an update brings on a table that can be large: made while pages are answered."""
+        """What an update brings that reads a table that can be large: made while pages are answered."""
         try:
             preparation_state.calls_index(self.store.connect)
+            kinds_held.fill(self.store.connect)
         except sqlite3.Error as error:  # a busy or full disk: the next start makes it
             LOG.warning('index not made error=%s', type(error).__name__)
 
     def first_list(self):
         """The to-do list for the first page, made before the workers start: right after a restart every open page asks for
         it, and beside some fifty threads that all begin at once it took 10 to 30 s on a Machine with a lot of data,
-        where alone it takes one or two. The workers wait for it FIRST_LIST seconds at most."""
+        where alone it takes a few. Waits for it FIRST_LIST seconds at most; the event it returns is set once it is made."""
         def make():
+            began, cpu = time.monotonic(), time.thread_time()
             try:
                 self.status_kept(DONE_FIRST)
                 self.status_quality()  # and the figures that go with the first answer
@@ -247,8 +256,14 @@ class ServeApp:
                 LOG.error('first to-do list error=%s', type(error).__name__)
             finally:
                 made.set()
+                if time.monotonic() - began > FIRST_LIST_SLOW:
+                    LOG.info('first to-do list slow seconds=%.1f cpu=%.1f', time.monotonic() - began, time.thread_time() - cpu)
         made, end = threading.Event(), time.monotonic() + FIRST_LIST
         threading.Thread(target=make, name='first-list', daemon=True).start()
+        self.list_wait(made, end)
+        return made
+
+    def list_wait(self, made, end):
         while not made.wait(0.2) and time.monotonic() < end and not self.stop.is_set():
             pass
 

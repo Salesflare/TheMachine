@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from machine.graph import core as graph
-from history_notes import slack_unquoted
+from machine.learning.history_notes import slack_unquoted
 from machine.text import unquoted
 import machine.app.sync as slack_sync
 import machine.main as machine_main

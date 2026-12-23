@@ -4,7 +4,7 @@ words marked, and nothing written from messages with Messages off."""
 import datetime as dt
 import json
 
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine.people import person_summary
 from machine.shared_graph import core as shared_graph
 from machine.store import facts as fact_store

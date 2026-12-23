@@ -268,9 +268,9 @@ def _mail(db, accounts, start, limit=MAX_MAIL):
     if not accounts:
         return []
     out = []
-    for r in db.execute(f"SELECT id,account_id,title,body,metadata,occurred_at FROM events WHERE kind IN ({','.join('?' * len(mail_cleanup.MAIL_KINDS))}) "
-                        f"AND account_id IN ({','.join('?' * len(accounts))}) AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC LIMIT ?",
-                        (*mail_cleanup.MAIL_KINDS, *accounts, start, limit)):
+    for r in db.execute("SELECT id,account_id,title,body,metadata,occurred_at FROM events WHERE kind IN (SELECT value FROM json_each(?)) "
+                        "AND account_id IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? ORDER BY occurred_at DESC LIMIT ?",
+                        (json.dumps(mail_cleanup.MAIL_KINDS), json.dumps(accounts), start, limit)):
         m = _meta(r['metadata'])
         if m.get('from_me') or set(m.get('labels') or ()) & {'SENT', 'DRAFT', 'SPAM', 'TRASH'}:
             continue
@@ -596,7 +596,7 @@ def view(db, suggestion_id, metas):
             continue
         rows = m.get('rows') or []
         ids = [r.get('event') for r in rows if isinstance(r, dict) and isinstance(r.get('event'), int)]
-        kept = {r[0] for r in db.execute(f"SELECT id FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0", ids)} if ids else set()
+        kept = {r[0] for r in db.execute("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0", (json.dumps(ids),))} if ids else set()
         out = []
         for n, row in enumerate(rows):
             if n not in picks or not isinstance(row, dict):

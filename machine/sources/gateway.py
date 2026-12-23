@@ -107,7 +107,7 @@ def delivery_candidates(config, account, state):
             if refs:
                 rows = db.execute(
                     "SELECT id,status,failed_at FROM delivery_queue_entries WHERE queue_name='outbound-prepared-v1' "
-                    f"AND status IN ('pending','failed') AND id IN ({','.join('?' for _ in refs)})", tuple(refs)).fetchall()
+                    "AND status IN ('pending','failed') AND id IN (SELECT value FROM json_each(?))", (json.dumps(list(refs)),)).fetchall()
                 refs = {key: refs[key] for key, _, _ in rows}
                 for key, status, at in rows:
                     if status == 'failed' and at is not None:
@@ -370,8 +370,8 @@ def sync_gateway(store, config, account, source=None, scan_logs=None, read_faile
         if deliveries:
             with store.connect() as db:
                 existing = {r[0] for r in db.execute(
-                    f"SELECT source_id FROM events WHERE account_id=? AND source_id IN ({','.join('?' for _ in deliveries)})",
-                    (account['id'], *(d['source_id'] for d in deliveries)))}
+                    'SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
+                    (account['id'], json.dumps([d['source_id'] for d in deliveries])))}
             new = [d for d in deliveries if d['source_id'] not in existing]
             # The inbound audit can land after the send failed. Keep the journal alert in health until the
             # proof is complete, so an early review cannot consume the only chance to surface the missed reply.

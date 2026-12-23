@@ -52,7 +52,7 @@ class Newest(unittest.TestCase):
             at = NOW + dt.timedelta(minutes=rnd.randrange(-525600, 86400 if kind == 'calendar.event' else 0) // 30 * 30)
             events.append({'account_id': rnd.choice(('a', 'b', 'c')), 'source_id': f's{n}', 'kind': kind, 'occurred_at': at.isoformat(),
                            'title': f'Message {n}', 'body': ' '.join(w for w, share in zip(words, shares) if rnd.random() < share) or 'other',
-                           'metadata': {}, 'deleted': False})
+                           'metadata': {'from': f'Person {n % 7} <p{n % 7}@a.example>', 'to': f'q{n % 5}@B.example'} if n % 11 else {}, 'deleted': False})
         for account in ('a', 'b', 'c'):
             store.commit_page(account, {}, [e for e in events if e['account_id'] == account])
         with store.connect() as db:
@@ -74,6 +74,49 @@ class Newest(unittest.TestCase):
                             self.assertEqual([r['id'] for r in newest.rows(db, accounts, NOW.isoformat(), **asked)],
                                              sorted_all(db, accounts, NOW.isoformat(), **asked))
 
+    def test_the_first_ones_from_either_end(self):
+        """filter_messages by time, channel and account: what sorting every message of those kinds gave."""
+        store = self.store(1500)
+        day = lambda n: (NOW + dt.timedelta(days=n)).isoformat()
+        with store.connect() as db:
+            for stretch, walked in ((newest.STRETCH, newest.LOOKED), (20, 10 ** 6), (20, 60)):
+                with mock.patch.multiple(newest, STRETCH=stretch, STRETCH_MOST=stretch * 4, LOOKED=walked):
+                    for accounts, kinds, oldest, limit, after, before in itertools.product(
+                            (['a', 'b', 'c'], ['b'], ['nobody']), (list(KINDS), ['slack.message'], ['teams.message'], ['teams.message', 'calendar.event']),
+                            (False, True), (1, 200, 5000), (None, '', day(-90), day(400)), (None, '', day(-30), day(-800))):
+                        sql = ('SELECT id FROM events WHERE deleted=0 AND account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?))'
+                               + ' AND occurred_at>=?' * bool(after) + ' AND occurred_at<?' * bool(before)
+                               + (' ORDER BY occurred_at,id' if oldest else ' ORDER BY occurred_at DESC,id DESC') + ' LIMIT ?')
+                        wanted = [r[0] for r in db.execute(sql, (json.dumps(accounts), json.dumps(kinds), *(v for v in (after, before) if v), limit))]
+                        with self.subTest(walked=walked, accounts=accounts, kinds=kinds, oldest=oldest, limit=limit, after=after, before=before):
+                            self.assertEqual(newest.first_ids(db, accounts, kinds, limit, after=after, before=before, oldest=oldest), wanted)
+
+    def test_by_a_name_by_ids_and_by_words(self):
+        """What filter_messages narrows with, alone and together, against one query with all of it."""
+        store = self.store(900)
+        with store.connect() as db:
+            some = set(range(1, 900, 3))
+            for walked, who, among, words, oldest, before, accounts in itertools.product(
+                    (newest.LOOKED, 60), (None, 'p3@a', 'nobody', ''), (None, some, set()), (None, 'garden', 'nowhere'),
+                    (False, True), ('', (NOW - dt.timedelta(days=60)).isoformat()), (['a', 'b', 'c'], ['b'])):
+                match = message_seal.match(db, words.split(), ' AND ') if words else None
+                sql, args = 'SELECT id,occurred_at FROM events WHERE deleted=0 AND account_id IN (SELECT value FROM json_each(?)) AND kind<>?', [json.dumps(accounts), KINDS[1]]
+                if who is not None:
+                    sql, args = sql + " AND (instr(lower(json_extract(metadata,'$.from')),?) OR instr(lower(json_extract(metadata,'$.to')),?))", [*args, who, who]
+                if match is not None:
+                    sql, args = sql + ' AND id IN (SELECT rowid FROM event_search WHERE event_search MATCH ?)', [*args, match]
+                rows = [r for r in db.execute(sql, args) if (among is None or r['id'] in among) and (not before or r['occurred_at'] < before)]
+                wanted = [r['id'] for r in sorted(rows, key=lambda r: (r['occurred_at'], r['id']), reverse=not oldest)][:30]
+                with self.subTest(walked=walked, who=who, among=among and len(among), words=words, oldest=oldest, before=before, accounts=accounts), \
+                        mock.patch.multiple(newest, STRETCH=20, LOOKED=walked):
+                    self.assertEqual(newest.first_ids(db, accounts, [KINDS[0], *KINDS[2:]], 30, before=before, oldest=oldest, who=who, among=among, match=match), wanted)
+
+    def test_the_walk_searches_the_time_index_between_its_bounds(self):
+        with self.store(50).connect() as db:
+            for walk in (newest.WALK_NEWEST, newest.WALK_OLDEST):
+                plan = [r['detail'] for r in db.execute('EXPLAIN QUERY PLAN ' + walk, {'account': 'a', 'after': None, 'before': None})]
+                self.assertEqual(plan, ['SEARCH events USING COVERING INDEX events_account_time (account_id=? AND occurred_at>? AND occurred_at<?)'])
+
     def test_the_list_itself(self):
         store = self.store(600)
         with store.connect() as db:
@@ -91,13 +134,16 @@ class Newest(unittest.TestCase):
                 return 0
             with store.connect() as db:
                 db.set_progress_handler(tick, 10)
-                list(itertools.islice(newest.rows(db, ['a', 'b', 'c'], NOW.isoformat(), **{
-                    'match': message_seal.match(db, list(asked), ' AND ') if asked else None}), 40))
+                if asked[:1] == ('first',):
+                    newest.first_ids(db, ['a', 'b', 'c'], KINDS, 40, oldest=asked[1])
+                else:
+                    list(itertools.islice(newest.rows(db, ['a', 'b', 'c'], NOW.isoformat(), **{
+                        'match': message_seal.match(db, list(asked), ' AND ') if asked else None}), 40))
                 db.set_progress_handler(None, 0)
             return count[0]
         with mock.patch.multiple(newest, FEW=100, STRETCH=100):
             small, big = self.store(1500), self.store(6000)
-            for words in ((), ('budget',)):
+            for words in ((), ('budget',), ('first', False), ('first', True)):
                 self.assertLess(steps(big, *words), 1.6 * steps(small, *words), words)
 
 

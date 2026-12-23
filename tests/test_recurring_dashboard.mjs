@@ -5,7 +5,7 @@ const {chromium}=await import('./browser.mjs');
 
 // Recurring to-dos on the dashboard (dashboard/todos-repeat.js): one short line on a repeating to-do (with "missed 1"),
 // Repeat… under …, Skip this one in the Repeat box, the Repeat box (a rhythm, Custom… and Stop repeating), Repeats in New to-do,
-// "repeat this every month" in the to-do's chat, and the one-time "Make this a recurring to-do?". Nothing is sent.
+// "repeat this every month" in the chat of a to-do that repeats, and the one-time "Make this a recurring to-do?". Nothing is sent.
 const dashboard=await dashboardPage();
 const now=new Date().toISOString(),posts=[],R1='a1'.repeat(8),P1='b2'.repeat(8);
 // Monday 2 November 2026: the first Monday of its month
@@ -83,12 +83,18 @@ try{
   await page.locator('#nc-add').click();await page.locator('#new-card').waitFor({state:'hidden'});
   assert.deepEqual(sent('card_new').at(-1).repeat,{unit:'day',n:1});
   assert.equal(sent('card_new').filter(p=>p.text==='Back up the laptop').length,1);
-  // Its chat: "repeat this every month" sets it at once and is not sent on as a chat message
+  // The chat of one that doesn't repeat: the words go to the chat, which decides whose work it is (machine/app/routine_chat.py)
   await page.locator('#task-'+P1+' .card-foot a.card-chat-link').click();const input=page.locator('#chat-input');await input.waitFor();
+  const kept=sent('card_repeat').length;await input.fill('repeat this every week');
+  await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&(r.request().postData()||'').includes('every week')),input.press('Enter')]);
+  assert.ok(posts.some(p=>p.action!=='card_repeat'&&JSON.stringify(p).includes('every week')),'sent on to the chat');assert.equal(sent('card_repeat').length,kept);
+  // One that repeats: "repeat this every month" changes it at once and is not sent on as a chat message
+  cards[1].repeats={series:'s2',rule:{unit:'week',n:1},anchor:'2026-11-02',due:'2026-11-02',missed:0,next:'2026-11-09'};
+  await page.goto('about:blank');await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-'+P1+' .chip.repeat').waitFor();await page.locator('#task-'+P1+' .card-foot a.card-chat-link').click();await input.waitFor();
   const before=sent('card_repeat').length;await input.fill('repeat this every month');await input.press('Enter');
   await page.waitForFunction(n=>true,before);await page.getByText('Repeats monthly on day 2.').first().waitFor();
   assert.equal(sent('card_repeat').at(-1).words,'repeat this every month');assert.deepEqual(posts.filter(p=>p.action!=='card_repeat'&&JSON.stringify(p).includes('every month')),[],'not sent on as a chat message');await page.waitForFunction(()=>document.querySelector('#chat-input').value==='',null,{timeout:5000}).catch(()=>{});assert.equal(await input.inputValue(),'');
-  await context.close();
+  delete cards[1].repeats;await context.close();
  }
  assert.deepEqual(errors,[]);
  console.log('recurring dashboard ok');

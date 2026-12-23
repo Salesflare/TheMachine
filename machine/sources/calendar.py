@@ -279,8 +279,8 @@ def calendar_write_events(db, ids, owner=()):
     if not ids:
         return {}
     found = {}
-    for row in db.execute("SELECT id,account_id,source_id,title,metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND id IN ("
-                          + ','.join('?' for _ in ids) + ')', ids):
+    for row in db.execute("SELECT id,account_id,source_id,title,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
+                          'AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)):
         m = json.loads(row['metadata'])
         start, end, all_day = calendar_edit_times(m)
         if start and end:

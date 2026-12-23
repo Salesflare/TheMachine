@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from unittest.mock import patch
 
-import attachment_passages
+from machine.search import attachment_passages
 from machine.search import embeddings
 import follow_ups
 from machine.graph import core as graph

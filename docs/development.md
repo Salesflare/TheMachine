@@ -128,6 +128,10 @@ node tests/click-speed.mjs --baseline                        # make these median
 
 `tests/test_click_speed_dashboard.mjs` fails when a click is clearly slower than `tests/click-speed-baseline.json`: more than twice its baseline and 60 ms over it, after scaling to how fast the computer is at that moment (a fixed piece of work timed alongside). On a busy computer, use `--compare`: both pages are slowed alike.
 
+## Work that grows with the store
+
+A page or background step should read what it shows or what changed, not everything stored. `tests/test_growth.py` runs every page, reading action, model tool and background step on two made-up stores, one five times the other, and counts SQLite's own steps, so a busy computer doesn't change the answer. It fails when something new does more work on the larger one, and when something on its `KNOWN` list no longer does: take that one off. Never add to the list to get a change through. It counts work and doesn't check answers: a change that makes something read less also needs a test that the answer is the same on a store with sealed messages. A new page, tool or step goes into `tests/growth/operations.py`; [tests/growth/README.md](../tests/growth/README.md) finds the statement behind the growth.
+
 ## Fast browser speed
 
 Each fast browser step (`openclaw-plugin/fast-browser.ts`) returns `timings`: its rounds, model calls (retries too), wasted rounds (only a wait, a control the page didn't offer, or actions that changed nothing), the time spent reading the page, in the step model and in actions, per round and in all, and the tokens. The Gateway log gets one line per step with the same numbers, never the goal or the page.

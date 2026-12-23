@@ -387,7 +387,7 @@ class StatusApp:
         with self.store.connect() as db:
             touched |= {r[0] for r in db.execute('SELECT DISTINCT suggestion_id FROM decisions WHERE rowid>?', (last['decided'],))}
             cards, gone = self.store.cards_since(db, result['suggestions'], last['open'], touched, last['done'])
-            counts = self.store.press_parts(db)
+            counts = self.store.press_parts(db, newest=last['done'] is not None)
         self.status_cards(cards, more=True)
         made = {c['id']: c for c in cards}
         shown = [made.pop(c['id'], c) for c in result['suggestions'] if c['id'] not in gone]
@@ -613,6 +613,7 @@ class StatusApp:
         except Exception as error:  # noqa: BLE001 - the dashboard shows without it
             LOG.error('model pause error=%s', type(error).__name__); result['model_pause'] = None
         result['review_pause'] = self.review_pause()
+        result['included_over'] = self.included_over()  # Included AI used up, their own AI does the work: the banner's line
         try:  # To-dos' line offering a usage limit reset while work is held back
             result['reset_nudge'] = self.reset_nudge()
         except Exception as error:  # noqa: BLE001 - the dashboard shows without it
@@ -715,7 +716,7 @@ class StatusApp:
         return connectors
 
     def status_built(self, done):
-        result = self.store.snapshot(self.config['accounts'], connectors=False, **({'done': done} if done is not None else {}))
+        result = self.store.snapshot(self.config['accounts'], connectors=False, **({'done': done, 'newest': True} if done is not None else {}))
         result['manage_url'] = self.status_manage_url()
         result['account_url'] = fleet.account_url(self.config)  # the CP Account page, when linked to one (Settings, Account ↗)
         group = getattr(self, 'fleet', None)  # The Machine in Slack's row in Connections (docs/slack-bot.md#adding-it)

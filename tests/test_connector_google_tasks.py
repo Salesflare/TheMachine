@@ -10,7 +10,7 @@ import urllib.parse
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import activity_log
+from machine.runs import activity_log
 import google_api
 from connectors import google_tasks
 from machine.cards import asked_snooze_time

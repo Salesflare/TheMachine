@@ -107,10 +107,9 @@ def exchanges(db, node_id, now, owner_slack=(), work=()):
     None with none. work: the owner's Work account ids; their messages count as contact, but 'latest' and 'last_mine'
     (what the model reads, and an unanswered message) come only from the others, as a nudge is Personal."""
     since = (now - dt.timedelta(days=LOOK_DAYS)).isoformat()
-    marks = ','.join('?' * len(birthdays.CHANNELS))
-    rows = db.execute(f'SELECT e.id,e.account_id,e.kind,e.occurred_at,e.body,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id '
-                      f'WHERE g.node_id=? AND g.direct=1 AND e.deleted=0 AND e.occurred_at>=? AND e.kind IN ({marks}) ORDER BY e.occurred_at',
-                      (node_id, since, *birthdays.CHANNELS)).fetchall()
+    rows = db.execute('SELECT e.id,e.account_id,e.kind,e.occurred_at,e.body,e.metadata FROM graph_events g JOIN events e ON e.id=g.event_id '
+                      'WHERE g.node_id=? AND g.direct=1 AND e.deleted=0 AND e.occurred_at>=? AND e.kind IN (SELECT value FROM json_each(?)) ORDER BY e.occurred_at',
+                      (node_id, since, json.dumps(birthdays.CHANNELS))).fetchall()
     mine, theirs, kept = set(), set(), []
     for row in rows:
         try:

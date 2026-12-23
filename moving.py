@@ -587,7 +587,7 @@ def export(config_path, out_dir, passphrase=None, workspace=None, openclaw_home=
         with sealed.open('wb') as output:
             proc = _archive_process('seal', passphrase or code, node_bin(config), stdin=subprocess.PIPE, stdout=output)
         try:
-            with tarfile.open(fileobj=proc.stdin, mode='w|gz') as archive:
+            with tarfile.open(fileobj=proc.stdin, mode='w|gz', compresslevel=6) as archive:  # 9, the default, takes three times as long for 1% less
                 _add_bytes(archive, 'README.txt', readme(manifest).encode())
                 for kind, path, entry in items:
                     if not reachable(kind, path, entry, unreadable):

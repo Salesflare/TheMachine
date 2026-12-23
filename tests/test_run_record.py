@@ -1,4 +1,4 @@
-"""The Machine's own record of a run (run_record.py, own_transcript): a to-do's run leaves its start, the owner's chat
+"""The Machine's own record of a run (machine/runs/run_record.py, own_transcript): a to-do's run leaves its start, the owner's chat
 messages, the replies and its attempts in the database, so the conversation reads back with the Gateway gone; unknown
 stays unknown and a fallback is a second attempt; hidden reasoning is never stored; seeded secrets reach no stored
 value; an older run, an older plugin and the flag off all keep working; deletes reach the rows. A temporary store with
@@ -13,8 +13,8 @@ import unittest
 from unittest.mock import patch
 
 import machine.main as machine_main
-import memory_use
-import run_record
+from machine.learning import memory_use
+from machine.runs import run_record
 import timeutil
 
 TOKEN = 'ghp_' + 'a1B2' * 9

@@ -9,7 +9,7 @@ import threading
 import agent_jobs
 from machine.app.agents import AgentsApp
 from machine.app.ai_access import AiApp
-from calendar_app import CalendarApp
+from machine.app.calendar import CalendarApp
 import chat_model
 import check_now
 from machine.app.corrections import CorrectionsApp
@@ -139,16 +139,17 @@ from machine.app.discoveries import DiscoverTemplate
 from machine.app.birthdays import Birthdays
 from machine.app.birthdays_facebook import BirthdaysFacebook
 from machine.app.bring_in import BringInApp
-from goals_app import GoalsApp
+from machine.app.goals import GoalsApp
 from machine.app.history_notes import HistoryNotesApp
 from machine.app.memory_import import MemoryImportApp
-from missed_work_app import MissedWorkApp
+from machine.app.missed_work import MissedWorkApp
 import next_actions
 from machine.app.learned_skills import LearnedSkillsApp
 from machine.app.note_pages import NotesApp
 import notify
 from machine.app.recurring import RecurringApp
 from machine.routines import templates as routine_templates
+from machine.app.routine_chat import RoutineChatApp
 from machine.app.routines import RoutinesApp
 from machine.shared_graph.app import SharedGraphApp
 from machine.skills import core as skills
@@ -156,7 +157,7 @@ from machine.app.skills import SkillsApp
 from sources import credential, owner_credential
 from machine.app.support import SupportApp
 from timeutil import now, set_timezone, set_work_hours, zone_name
-from whatsapp_images_app import WhatsAppImagesApp
+from machine.app.whatsapp_images import WhatsAppImagesApp
 
 LAYER = 4
 
@@ -168,7 +169,7 @@ class Store(CardsStore, DecisionsStore, DoneMilestonesStore, DoneTallyStore, Eve
 
 # App's domain mixins (<domain>_app.py): each holds a domain's App methods and the actions it handles (its ACTIONS).
 APP_MIXINS = (SupportApp, CalendarApp, SkillsApp, AgentsApp, GBrainApp, SharedGraphApp, RecurringApp, CorrectionsApp, AiApp, MeetApp, MissedWorkApp, BringInApp, HistoryNotesApp,
-              MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, GoalsApp, AiAsksApp)
+              MemoryImportApp, WhatsAppImagesApp, CheckNowApp, SetupCardApp, HistoryApp, RoutinesApp, RoutineChatApp, GoalsApp, AiAsksApp)
 # App's mixins in machine/app/: methods moved out of App as is (docs/code-map.md)
 APP_MIXINS += (FollowUpsApp, GraphActionsApp, KnowledgeExportApp, MeetingWritesApp, ModelPacingApp, PromiseChecksApp, SignaturesApp, SummariesApp,
                VoiceApp)
