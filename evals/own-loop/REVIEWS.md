@@ -164,3 +164,24 @@ the review sent the same finish without them: 1.30 million input tokens in all.
 - **Run:** our engine only, three reviews of each mailbox, against our 96 of the blind round.
 - **Kept when:** the tokens after the question are at most 32 thousand per review over all 96 (they were 45), nothing is left unread, missed is at most 30 (it was 26),
   wrong at most 54 (it was 49) and needless at most 31 (it was 27).
+
+## The second blind round on 32 new mailboxes, fixed on 2026-12-23 before its first run
+
+- **Mailboxes:** 32 new ones (r01 to r32), by two new writers who saw a brief and the six examples of `evals/review-batch` only, frozen before the
+  first run. Their counts and the start of FROZEN's SHA-256 are written here before the start. Nobody who works on the engine or the check reads them until the round is over.
+- **The owner's notes and papers:** about 12 of the mailboxes have 2 to 5 of them (`memory/`, `documents/`), in the workspace as on a Machine, with 2 or 3 items
+  that can only be judged or done well with one. Both sides search the notes by words, as a hosted Machine of the default size does, and no review starts before a word of
+  each note under `memory/` is found. Papers under `documents/` are not searched on either side; they can be listed and read.
+- **The friendly rule.** The app's own rule asks for a small "Reply to <name>" when a friend catches up. The writers mark those messages `friendly`, before
+  any output exists. A new to-do for one counts as neither right nor wrong and not as needless, for both sides, and is counted apart per side. Anything
+  else done with such a message (a change to an open to-do) counts as before.
+- **Sides, model, repeats:** as in the first blind round: ours against OpenClaw 2026.11.33, the same app, the check on for both, GPT-6 Luna without
+  reasoning, three reviews of each mailbox a side, 192 reviews, started together on one server.
+- **Passed** when all marks of the first blind round hold, unchanged: none left unread by us; missed at most 2 in 100 more as measured and at most 10
+  at the high end; wrong and needless at most 10 at the high end; promises missed at most 15; usefulness at most 0.4 lower; input tokens at most 70% of
+  OpenClaw's; no slower on average; every review could be asked. Anything else is a fail, named by its mark.
+- **When only the needless mark fails:** nothing is tuned. The difference per mailbox is reported for both sides.
+- **Beside the marks:** friendly replies per side; items that need a note or paper: how many were right, and how often either side looked; tokens and
+  seconds after the question.
+- **Money:** a stop at 6 dollars at list price, judging included. When it runs short, repeats go and mailboxes stay.
+- No early look: until the last review only counts of finished ones. A review broken by the server or a 429 is done again on both sides, a bad answer never.
