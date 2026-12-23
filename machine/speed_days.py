@@ -7,6 +7,8 @@ seconds only, never a path, a title, a name or content. A self-hosted Machine ke
 - slow_list, slow_other: requests over SLOW_REQUEST_SECONDS, the to-do list and every other.
 - graph: Graph builds. context, first_call: how long a to-do's run gathered what it starts with, and how long it then
   took until its first tool call.
+- review_20, review_60, review_120: reviews that finished their batch, by how many messages it held (up to 20, up to 60,
+  more), and how long each took.
 - cpu: the CPU seconds of the workers that log them (timing.StepCpu); n is how many ten-minute spans.
 
 note() only counts in memory, so nothing it times waits for the database; keep() writes it every few minutes."""
@@ -22,7 +24,7 @@ from timeutil import clock
 
 LAYER = 0
 DAYS, KEEP_DAYS = 7, 8
-WHAT = ('slow_list', 'slow_other', 'graph', 'context', 'first_call', 'cpu')
+WHAT = ('slow_list', 'slow_other', 'graph', 'context', 'first_call', 'cpu', 'review_20', 'review_60', 'review_120')
 SIZES = ((100_000, 'small'), (300_000, 'medium'))  # under this many messages; above: large
 _lock, _waiting = threading.Lock(), collections.defaultdict(list)
 
@@ -31,6 +33,12 @@ def note(what, seconds, day=None):
     if what in WHAT and isinstance(seconds, (int, float)) and seconds >= 0:
         with _lock:
             _waiting[day or clock().astimezone(dt.timezone.utc).date().isoformat(), what].append(float(seconds))
+
+
+def review(messages, seconds):
+    """One finished review, in its size class only."""
+    if messages > 0:
+        note('review_20' if messages <= 20 else 'review_60' if messages <= 60 else 'review_120', seconds)
 
 
 def ensure(db):

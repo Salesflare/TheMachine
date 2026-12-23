@@ -70,6 +70,13 @@ class SpeedDays(unittest.TestCase):
         speed_days.keep(self.store.connect)
         self.assertEqual([d['n'] for d in self.report()['days']], [1])
 
+    def test_a_review_counts_in_its_size_class_only(self):
+        with patch.object(speed_days, 'clock', return_value=speed_days.dt.datetime.fromisoformat(NOW)):
+            for messages, seconds in ((0, 5), (1, 10), (20, 20), (21, 30), (60, 40), (61, 50), (240, 60)):
+                speed_days.review(messages, seconds)
+        speed_days.keep(self.store.connect)
+        self.assertEqual({d['what']: (d['n'], d['seconds']) for d in self.report()['days']}, {'review_20': (2, 30), 'review_60': (2, 70), 'review_120': (2, 110)})
+
     def test_only_known_kinds_and_plain_seconds(self):
         for what, seconds in (('/api/action sam@client.example', 6), ('graph', -1), ('graph', None)):
             speed_days.note(what, seconds, DAY)

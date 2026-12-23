@@ -43,6 +43,20 @@ class ReviewWorker(unittest.TestCase):
         self.assertEqual(self.step(runner,T+dt.timedelta(minutes=11)),'admitted')
         self.assertNotEqual(runner.requests[-1]['job_id'],start['job_id'])
 
+    def test_a_finished_review_counts_by_the_size_of_its_batch_and_an_empty_one_does_not(self):
+        runner=Runner('admitted','ok','admitted','ok')
+        with patch('machine.speed_days.note') as noted:
+            self.step(runner,T)
+            session,run='agent:main:assistant-review-signals-'+runner.requests[0]['job_id'],runner.requests[0]['job_id']
+            claim=self.store.begin_analysis(['work'],120,session,run)
+            self.store.finish_analysis(claim['analysis_id'],'Read',session,run)
+            self.step(runner,T+dt.timedelta(minutes=2))
+            self.assertEqual([c.args for c in noted.call_args_list if c.args[0].startswith('review')],[('review_20',120.0)])
+            self.store.commit_page('work',{},[{'account_id':'work','source_id':'two','kind':'gmail.message','occurred_at':a.now(),'title':'Hi','body':'Text','metadata':{},'deleted':False}])
+            self.step(runner,T+dt.timedelta(minutes=30));self.step(runner,T+dt.timedelta(minutes=31))  # ended without a batch
+            self.assertEqual(len(runner.requests),4)
+            self.assertEqual(len([c for c in noted.call_args_list if c.args[0].startswith('review')]),1)
+
     def test_runs_that_claim_nothing_back_off_instead_of_starting_again_at_once(self):
         # A model that couldn't reach its tools ended each review with "Done.": ok, nothing claimed. While the first
         # review dug on (no gap) it started again every minute, about 100k tokens a run.

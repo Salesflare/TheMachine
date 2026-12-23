@@ -69,6 +69,7 @@ from machine import answer_size
 from machine import chatgpt_plan
 from machine import feature_flags
 from machine import night_pause
+from machine import speed_days
 from machine import todo_states
 from machine.app import review_loop, review_status
 from timeutil import now
@@ -896,6 +897,13 @@ class ReviewApp:
                 self.review_note_failed(error)
         return result
 
+    def review_sized(self, run):
+        """How many messages this run's finished batches held, as a size class for the daily numbers (speed_days.py)."""
+        with self.store.connect() as db:
+            messages = db.execute("SELECT coalesce(sum(json_array_length(items)),0) FROM analyses WHERE owner_session=? AND status='complete'",
+                                  (REVIEW_SESSION_PREFIX + run['run_id'],)).fetchone()[0]
+        speed_days.review(messages, (dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(run['started_at'])).total_seconds())
+
     def review_note_failed(self, error):
         """A failure in what a run's end only notes or reads: its type and a fixed place, never its words."""
         self.store.record_error('review', type(error).__name__, 'review end note failed', 'machine/app/review.py', 'review_step')
@@ -975,6 +983,7 @@ class ReviewApp:
                 # its run's record (machine/runs/run_stamp.py): the model of each try as OpenClaw kept them, then why the last one
                 # failed; after the run's end is saved, like the reports below
                 notes.append(lambda: self.review_stamp(run['run_id'], error))
+                notes.append(lambda: self.review_sized(run))
                 # Terminal runtime proof makes its unfinished claim immediately
                 # transferable. No event is marked reviewed by this recovery. A failure that may be the batch's own
                 # counts on it: from review_split.SPLIT_AFTER on, the next run takes half of it (machine/store/review_split.py).
