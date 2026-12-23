@@ -16,8 +16,11 @@ import importlib.util
 import json
 import os
 import random
+import re
 import signal
+import shutil
 import statistics
+import subprocess
 import sys
 import tempfile
 import time
@@ -64,6 +67,37 @@ def covered(calls, ids, card):
                for args in last for n in (args.get('no_todo') if isinstance(args.get('no_todo'), list) else ()))
 
 
+def put_notes(a, app, machine, work):
+    """The owner's notes and papers where a Machine keeps them, those of the mailbox before gone, and both sides' search brought up to date:
+    it must find a word of each note before the review begins."""
+    place = work / 'workspace'
+    for name in ('memory', 'documents'):
+        shutil.rmtree(place / name, ignore_errors=True)
+    given = machine.get('notes', [])
+    for note in given:
+        (place / note['path']).parent.mkdir(exist_ok=True)
+        (place / note['path']).write_text(note['text'])
+    wanted = {n['path']: max(set(re.findall(r'[^\W\d_]{6,}', n['text'])), key=lambda w: (len(w), w)) for n in given if n['path'].startswith('memory/')}
+    if a.arm == 'own':
+        from machine.search import recall_index
+        while recall_index.step(app.store.connect, place, False):
+            pass
+
+        def found(word):
+            with app.store.connect() as db:
+                return json.dumps(recall_index.search(db, place, word, ('memory',), 6), default=str, ensure_ascii=False)
+    else:
+        def cli(*args):
+            return subprocess.run([a.node, str(Path(a.openclaw) / 'dist/index.js'), 'memory', *args], capture_output=True, text=True, timeout=240, cwd=work).stdout
+        cli('index', '--force')
+
+        def found(word):
+            return cli('search', word, '--json')
+    lost = [path for path, word in wanted.items() if path not in found(word)]
+    if lost:
+        raise SystemExit(f"{machine['machine']}: the search does not find {len(lost)} of {len(wanted)} notes")
+
+
 def one(A, run, a, machine, work, service, again):
     with tempfile.TemporaryDirectory(dir=work) as folder:
         app, ids, cards = rb.seed(A, machine, folder, batch=a.kind == 'batched', owner_md=True)
@@ -72,6 +106,7 @@ def one(A, run, a, machine, work, service, again):
                           openclaw_package_dir=a.openclaw, node=a.node, port=service.port, credentials={'api-token': str(work / 'data/api-token')}, app_dir=str(run.ROOT))
         app.status_helper = a.arm == 'openclaw'
         (work / 'data/config.json').write_text(json.dumps(app.config))
+        put_notes(a, app, machine, work)
         log = rb.Log(app)
         service.app = app
         run.post(a.relay + '/label', {'label': f"{a.tag or a.arm}:{a.kind}:{machine['machine']}:{again}"})
@@ -97,8 +132,9 @@ def one(A, run, a, machine, work, service, again):
             missed = want != 'none' and s['did'] == 'none' and not right
             promised = missed and want == 'todo' and item.get('promise') == 'owner' and 'mine' in s['promises']  # REVIEWS.md, the promise rule
             right = right or promised
-            items.append({'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': missed and not promised, 'missed_before': missed, 'plain': repeats_it, 'covered': named,
-                          'wrong': s['did'] != 'none' and not right, 'promise': bool(needs), 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
+            friendly = bool(item.get('friendly')) and s['did'] == 'todo'  # REVIEWS.md, the friendly rule: neither right nor wrong
+            items.append({'friendly': friendly, 'needs': item.get('needs'), 'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': missed and not promised, 'missed_before': missed, 'plain': repeats_it, 'covered': named,
+                          'wrong': s['did'] != 'none' and not right and not friendly, 'promise': bool(needs), 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
         from machine import feature_flags
         from machine.store import review_second_look as second_look
         made = [r for i, r in rows.items() if i not in cards.values()]
@@ -133,7 +169,7 @@ def judged(runs, base):
 
 
 def needless(item):
-    return item['want'] == 'none' and item['got'] != 'none'
+    return item['want'] == 'none' and item['got'] != 'none' and not item.get('friendly')
 
 
 def by_mailbox(rows, value):
@@ -166,7 +202,8 @@ def fixed(given, without):
 
 def total(rows):
     items = [i for r in rows for i in r['items']]
-    return {'reviews': len(rows), 'items': len(items), 'right': sum(i['right'] for i in items), 'missed': sum(i['missed'] for i in items), 'missed as counted before': sum(i.get('missed_before', i['missed']) for i in items), 'wrong': sum(i['wrong'] for i in items), 'needless to-dos': sum(needless(i) for i in items),
+    return {'reviews': len(rows), 'items': len(items), 'right': sum(i['right'] for i in items), 'missed': sum(i['missed'] for i in items), 'missed as counted before': sum(i.get('missed_before', i['missed']) for i in items), 'wrong': sum(i['wrong'] for i in items), 'needless to-dos': sum(needless(i) for i in items), 'friendly replies (neither)': sum(bool(i.get('friendly')) for i in items),
+            'right where a note or file is needed': sum(i['right'] for i in items if i.get('needs')), 'items that need one': sum(bool(i.get('needs')) for i in items),
             'promises_missed': sum(i['promise_missed'] for i in items), 'to-dos made': sum(r.get('made', 0) for r in rows), 'left': sum(r['left'] for r in rows), 'not_ok': sum(r['status'] != 'ok' for r in rows)}
 
 
