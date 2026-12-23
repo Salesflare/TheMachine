@@ -28,12 +28,17 @@ WALK_OLDEST = ("SELECT occurred_at,id FROM events WHERE account_id=:account AND 
                "AND occurred_at<coalesce(:before,'~') ORDER BY occurred_at,id")
 OF_KINDS = ('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(:ids)) AND deleted=0 '
             'AND kind IN (SELECT value FROM json_each(:kinds))')
-SORT_NEWEST = ("SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
-               "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') "
-               "AND occurred_at<coalesce(:before,'~') ORDER BY occurred_at DESC,id DESC LIMIT :limit")
-SORT_OLDEST = ("SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
-               "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') "
-               "AND occurred_at<coalesce(:before,'~') ORDER BY occurred_at,id LIMIT :limit")
+# Past the walk: without days as one read of the table, which an index only makes a jump for every message
+SORT_NEWEST = ('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 '
+               'AND kind IN (SELECT value FROM json_each(:kinds)) ORDER BY occurred_at DESC,id DESC LIMIT :limit')
+SORT_OLDEST = ('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 '
+               'AND kind IN (SELECT value FROM json_each(:kinds)) ORDER BY occurred_at,id LIMIT :limit')
+SORT_DAYS_NEWEST = ("SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
+                    "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') "
+                    "AND occurred_at<coalesce(:before,'~') ORDER BY occurred_at DESC,id DESC LIMIT :limit")
+SORT_DAYS_OLDEST = ("SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
+                    "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') "
+                    "AND occurred_at<coalesce(:before,'~') ORDER BY occurred_at,id LIMIT :limit")
 
 
 def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
@@ -100,7 +105,8 @@ def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=Fal
     found, walked, size = [], 0, STRETCH
     while len(found) < limit and (stretch := [i for _, i in itertools.islice(walk, size)]):
         if walked >= most:
-            return [r[0] for r in db.execute(SORT_OLDEST if oldest else SORT_NEWEST, asked)]
+            newest, first = (SORT_DAYS_NEWEST, SORT_DAYS_OLDEST) if after or before else (SORT_NEWEST, SORT_OLDEST)
+            return [r[0] for r in db.execute(first if oldest else newest, asked)]
         keep = {r[0] for r in db.execute(OF_KINDS, {'ids': json.dumps(stretch), 'kinds': asked['kinds']})}
         found += [i for i in stretch if i in keep]
         size, walked = min(size * 2, STRETCH_MOST), walked + len(stretch)
