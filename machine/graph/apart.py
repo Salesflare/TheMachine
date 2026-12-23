@@ -74,6 +74,8 @@ def _child(store, request):
         return None
     for line in found.get('slow_writes') or ():
         LOG.warning('%s', line)
+    for line in found.get('errors') or ():
+        LOG.error('%s', line)
     return found
 
 
@@ -93,16 +95,18 @@ def _connect(path, key, protected):
 
 
 class SlowWrites(logging.Handler):
-    """The child's own "slow database write" lines (machine/timing.py): it has no log, so the server writes them (run)."""
+    """The child's own "slow database write" lines (machine/timing.py) and errors: it has no log, so the server writes them (_child)."""
 
     def __init__(self):
         super().__init__()
-        self.lines = []
+        self.lines, self.errors = [], []
 
     def emit(self, record):
         line = record.getMessage()
         if line.startswith('slow database write '):
             self.lines.append(line)
+        elif record.levelno >= logging.ERROR:
+            self.errors.append(line)
 
 
 def build(db, request):
@@ -133,7 +137,7 @@ def work(request):
             found = build(db, request)
     finally:
         LOG.removeHandler(slow)
-    return {**found, 'slow_writes': slow.lines}
+    return {**found, 'slow_writes': slow.lines, 'errors': slow.errors}
 
 
 def main():

@@ -9,6 +9,7 @@ The mark: the change counters (machine/stamps.py) of every table a build reads, 
 publish's writes added. While they are all the same, nothing a build reads changed: the graph worker skips its next
 timed build (unchanged, App.graph_build keep). tests/test_graph_skip.py traces a build to keep GRAPH_INPUTS whole."""
 import json
+import logging
 import sqlite3
 
 from machine.graph import core as graph
@@ -75,7 +76,7 @@ def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None
     computing with reads_only and lifts it after. saved: config.json's path: each try builds from the owner identities
     it reads there (IDENTITY) and publishes only when they are the same right before its publish, locked or not, so a
     sign-in any writer removed never comes back. run(locked): one try elsewhere (a child of its own, machine/graph/apart.py:
-    it reads config.json itself), None when it can't. lists: graph._build's. The summary's identity: the digest the published try built from."""
+    it reads config.json itself), None when it can't. lists: graph._build's; a try that fails with them is made once more without. The summary's identity: the digest the published try built from."""
     tries = graph.BUILD_TRIES if tries is None else tries
     last = tries + (1 if lock_last or not tries else 0)
     for i in range(last):
@@ -84,8 +85,17 @@ def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None
             if run is not None:
                 return run(locked)
             built_from, digest = owner_config(config, saved)
-            built = graph._build(db, built_from, now, team, kin, locked=locked, history=history, lists=lists,
-                                 still=None if saved is None else lambda: owner_config(config, saved)[1] == digest)
+            one = lambda lists: graph._build(db, built_from, now, team, kin, locked=locked, history=history, lists=lists,
+                                             still=None if saved is None else lambda: owner_config(config, saved)[1] == digest)
+            try:
+                built = one(lists)
+            except graph.Outdated:
+                raise
+            except Exception as error:  # noqa: BLE001 - the lists could not be written (a full disk) or read: rolled back, and the messages say the same
+                if locked or lists is not True:
+                    raise
+                logging.getLogger('personal-assistant').error('graph build with the lists failed, made again from the messages error=%s', type(error).__name__)
+                built = one(False)
             return {**built, 'identity': digest}
         except graph.Outdated:
             if i == last - 1:

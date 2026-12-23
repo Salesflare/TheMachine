@@ -5,9 +5,9 @@ Not read yet: graph_touched has every message that came, changed or went (trigge
 ids still to read (as machine/store/mail_met.py has them). Recent messages go first: they say which addresses are the
 owner's, and that decides how all others count. Each piece is a short transaction of its own, so a stop at any moment
 loses nothing, and a message read twice only replaces its own rows. When what the rows depend on besides the messages
-changes (made_with), everything is to be read again, over the rows that are there. The lists are used once nothing is
+changes (made_with), everything is to be read again, over the rows that are there: they say which addresses are the
+owner's. Someone deleted for good empties them (core.delete_person). The lists are used once nothing is
 left (ready); until then every build reads the messages."""
-import array
 import collections
 import contextlib
 import hashlib
@@ -86,14 +86,22 @@ def owner_of(db, config, found):
 
 def made_with(db, it):
     """What besides the messages decides the lists' rows, as one digest: how they are read (lists.VERSION), who the owner
-    is and their accounts, who never counts (rooms, warm-up traffic) and the apps whose chats come from the phone. Whom the
-    owner's word is on and who was deleted for good change more often: those are followed (_kept, _gone)."""
+    is and their accounts, their time zone (a day's bounds), who never counts (rooms, warm-up traffic, someone deleted for
+    good or folded into About you) and the apps whose chats come from the phone. Whom the owner's word is on changes more
+    often: that is followed (_kept)."""
     owner, rules, plain = it.owner, it.rules, lambda values: sorted(map(str, values))
-    said = [lists.VERSION, sorted((k, plain(v) if isinstance(v, (set, frozenset)) else str(v)) for k, v in vars(owner).items()
+    said = [lists.VERSION, str(it.tz), _gone(db), plain(graph.self_records(db, owner)),
+            sorted((k, plain(v) if isinstance(v, (set, frozenset)) else str(v)) for k, v in vars(owner).items()
                                   if isinstance(v, (set, frozenset, str, tuple))),
             *map(plain, (rules.warmup, rules.rooms, rules.people_kept, it.apps, it.evidence.mine)),
             sorted((str(i), str(a.get('email')), str(a.get('service'))) for i, a in it.evidence.accounts.items())]
     return hashlib.blake2b(json.dumps(said).encode(), digest_size=16).hexdigest()
+
+
+def _gone(db):
+    """Who was deleted for good, as one digest."""
+    rows = db.execute('SELECT * FROM forgotten_people').fetchall() if graph._table(db, 'forgotten_people') else []
+    return hashlib.blake2b(repr(sorted(repr(tuple(r)) for r in rows)).encode(), digest_size=16).hexdigest()
 
 
 def _lists(db, config, now):
@@ -135,56 +143,6 @@ def _kept(db, it):
     db.executemany('INSERT INTO graph_kept(mark,event_id) VALUES(?,?)', [(mark, now[mark]) for mark in now.keys() - had.keys()])
 
 
-def _gone(db, it, state):
-    """Someone deleted for good (or folded into About you): nothing here tells who they were from then on, and the messages
-    they were on are read again without them. One back again: nothing here says where they were on, so everything is read
-    again."""
-    rows = db.execute('SELECT * FROM forgotten_people').fetchall() if graph._table(db, 'forgotten_people') else []
-    now = sorted(hashlib.blake2b(repr(r).encode(), digest_size=8).hexdigest() for r in (*map(tuple, rows), *graph.self_records(db, it.owner)))
-    had = state.get('gone', [])
-    if now == had:
-        return
-    if set(had) - set(now):
-        _everything(db)
-    _wipe(db, it.rules.gone, state)
-    state['gone'] = now
-    lists.set_state(db, state)
-
-
-def forget(db, gone):
-    """Someone deleted for good, in that transaction: their text in the lists goes with them. gone: core.forgotten(db)."""
-    if graph._table(db, 'graph_lists') and (state := lists.state(db)) and _own_key(db):
-        _wipe(db, gone, state)
-        lists.set_state(db, state)
-
-
-def _wipe(db, gone, state):
-    """Who is gone and the names only they had: nothing tells them from the lists any more, by text or mark, from this
-    transaction on. Their messages are to be read again without them."""
-    sealer = getattr(db, 'sealer', None)
-    out = [(n, mark) for n, mark, who in db.execute('SELECT n,mark,who FROM graph_who WHERE who IS NOT NULL').fetchall()
-           if lists.is_gone(sealer.open(who) if sealer else who, gone)]
-    if not out:
-        return
-    numbers = [n for n, _ in out]
-    _touch(db, numbers, '1')
-    db.executemany('INSERT OR IGNORE INTO graph_touched SELECT event_id FROM graph_says WHERE key=?', [(n,) for n in numbers])
-    asked = set(numbers)
-    for event_id, own in db.execute('SELECT event_id,own FROM graph_message WHERE own IS NOT NULL').fetchall():
-        if not asked.isdisjoint(array.array('i', own)):
-            db.execute('INSERT OR IGNORE INTO graph_touched VALUES(?)', (event_id,))
-    db.executemany('DELETE FROM graph_kept WHERE mark=?', [(mark,) for _, mark in out])
-    numbers += lists.names_of(db, numbers)
-    lists.wipe(db, numbers)
-    state['unused'] = sorted({*state.get('unused', ()), *numbers})
-
-
-def _unused(db, state):
-    """The names only someone deleted for good had, once their messages are read again: gone too."""
-    lists.drop_unused(db, state.pop('unused'))
-    lists.set_state(db, state)
-
-
 def _next(db):
     """The next piece: the messages that changed, then a range of history. Taken off what is left, in the caller's transaction."""
     ids = [r[0] for r in db.execute('SELECT event_id FROM graph_touched ORDER BY event_id LIMIT ?', (PIECE,))]
@@ -211,13 +169,14 @@ def _own_key(db):
 def step(db, config, now):
     """One piece, in the caller's transaction. True when there may be more."""
     ensure(db)
-    if not _own_key(db):
+    gone = _gone(db)
+    if not _own_key(db) or lists.state(db).get('gone', gone) != gone:
         empty(db)
     it, wanted = _lists(db, config, now)
     state = lists.state(db)
     if state.get('with') != wanted:
         _everything(db)
-        state = {**state, 'with': wanted, 'since': it.since, 'key': it.who.mark('key')}
+        state = {**state, 'with': wanted, 'since': it.since, 'key': it.who.mark('key'), 'gone': gone}
         state.pop('published', None)
         lists.set_state(db, state)
     elif state['since'] != it.since:  # history reaches further back than when it was read, or less far
@@ -226,12 +185,9 @@ def step(db, config, now):
         state['since'] = it.since
         lists.set_state(db, state)
     _kept(db, it)
-    _gone(db, it, state)
     ids = _next(db)
     if ids:
         it.apply(ids)
-    elif state.get('unused'):
-        _unused(db, state)
     return bool(ids)
 
 
@@ -271,6 +227,8 @@ def catch_up(connect, config, now, pieces=200):
     after so many pieces): the build reads the messages."""
     with connect() as db:
         if not ready(db, config, now):
+            if not wanted(db):  # made with other settings, or under another key: filled again from here on
+                _everything(db)
             return False
         due(db, now)
     try:
@@ -312,7 +270,7 @@ def check_due(db, day):
 
 def check(db, build, mark, day):
     """Right after a build from the lists (mark: its own): the same build from the messages, which writes whatever the lists
-    had wrong. {table: rows} of what differed ({} when nothing did), and then the lists are made again from the start; None
+    had wrong, who is one person with whom included. {table: rows} of what differed ({} when nothing did), and then the lists are made again from the start; None
     when something came in meanwhile: nothing to compare. build(lists): a build."""
     if not setup.unchanged(db, mark):
         return None
@@ -349,7 +307,8 @@ def _checked(db, differs, day, **more):
 
 def check_part(db, config, now, day, seconds=CHECK_SECONDS):
     """For a Machine a whole build from the messages is too much for: some seconds of reading messages again and of adding
-    people up again, each going on where the last day stopped. What check gives; None when the lists are not up to date."""
+    people up again, each going on where the last day stopped. What the passes make of them (who is one person, the scores) is
+    not compared: only check and compare do that. What check gives; None when the lists are not up to date."""
     if not catch_up(on(db), config, now):
         return None
     end, at, differs = time.monotonic() + seconds, dict(lists.state(db).get('part') or {}), collections.Counter()

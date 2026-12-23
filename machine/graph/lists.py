@@ -126,39 +126,6 @@ class Who:
                     self.texts[n], self.numbers[text] = text, n
 
 
-def is_gone(text, gone):
-    """Whether a text of graph_who is someone gone, also where their address stands as a name (own_addresses 'received')."""
-    name = text.removeprefix('name:')
-    return gone(text) if name == text else '@' in name and gone('email:' + name)
-
-
-def wipe(db, numbers):
-    """Nothing tells who these numbers were: no text, and a random mark for the keyed one."""
-    db.executemany('UPDATE graph_who SET who=NULL,mark=random() WHERE n=?', [(n,) for n in numbers])
-
-
-# where a number may stand, besides the totals (made of these)
-USES = ('SELECT n FROM graph_on WHERE n', 'SELECT name FROM graph_on WHERE name', 'SELECT address FROM graph_own WHERE address', 'SELECT name FROM graph_own WHERE name',
-        'SELECT key FROM graph_says WHERE key', 'SELECT value FROM graph_says WHERE value')
-
-
-def names_of(db, numbers):
-    """The names only these people have."""
-    asked = json.dumps(numbers)
-    pairs = (('graph_on', 'n', 'name'), ('graph_own', 'address', 'name'), ('graph_says', 'key', 'value'))
-    names = {r[0] for table, who, name in pairs for r in db.execute(
-        f'SELECT DISTINCT {name} FROM {table} WHERE {name} AND {who} IN (SELECT value FROM json_each(?))', (asked,))}
-    return names - {r[0] for table, who, name in pairs for r in db.execute(
-        f'SELECT DISTINCT {name} FROM {table} WHERE {name} IN (SELECT value FROM json_each(?)) AND {who} NOT IN (SELECT value FROM json_each(?))', (json.dumps(sorted(names)), asked))}
-
-
-def drop_unused(db, numbers):
-    """Of these numbers, the ones that are on no message any more."""
-    asked = json.dumps(numbers)
-    used = {r[0] for sql in USES for r in db.execute(f'{sql} IN (SELECT value FROM json_each(?))', (asked,))}
-    db.executemany('DELETE FROM graph_who WHERE n=?', [(n,) for n in numbers if n not in used])
-
-
 def chunks(values, size=5000):
     values = list(values)
     return (values[i:i + size] for i in range(0, len(values), size))

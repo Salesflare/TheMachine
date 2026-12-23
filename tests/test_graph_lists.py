@@ -18,7 +18,7 @@ import timeutil  # noqa: E402
 import work_removal  # noqa: E402
 from machine.app import graph_actions  # noqa: E402
 from machine.app.graph_actions import GraphActionsApp  # noqa: E402
-from machine.graph import apart, core as graph, fill, lists, setup  # noqa: E402
+from machine.graph import apart, core as graph, fill, gather, lists, setup  # noqa: E402
 
 NOW = g.NOW.isoformat()
 DAY = '2026-12-23'
@@ -144,6 +144,120 @@ class Filling(Base):
         self.assertIn('late.example', str(want))
 
 
+    def test_a_list_that_can_not_be_written_or_read_never_fails_a_build(self):
+        self.fill()
+        full = sqlite3.OperationalError('database or disk is full')
+        for where, name, error in ((fill, 'due', full), (lists.Lists, 'apply', full), (gather.Gathered, 'contact', KeyError('x'))):
+            with self.subTest(fails=name):
+                g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), 'New Person <new.person@late.example>', g.OWNER)])
+                want = self.from_messages()
+                with mock.patch.object(where, name, side_effect=error), self.assertLogs('personal-assistant', 'ERROR') as log:
+                    self.assertFalse(g.build(self.store)['from_lists'])
+                self.assertNotIn('late.example', str(log.output))
+                self.assertSame(want)
+                want = self.from_messages()
+                self.assertTrue(g.build(self.store)['from_lists'])  # nothing half done stayed
+                self.assertSame(want)
+
+    def test_a_childs_failure_with_the_lists_reaches_the_log(self):
+        self.fill()
+        with self.store.connect() as db:
+            db.execute('DROP TABLE graph_talks')
+            db.execute('CREATE TABLE graph_talks(other)')
+        want = self.from_messages()
+        with self.assertLogs('personal-assistant', 'ERROR') as log:
+            built = apart.run(self.store, g.CONFIG, NOW, set(), {}, history=True, lock_last=True)
+        self.assertRegex('\n'.join(log.output), 'graph build with the lists failed.*error=OperationalError')
+        self.assertFalse(built['from_lists'])
+        self.assertSame(want)
+
+    def test_a_failure_that_is_not_the_lists_still_fails_the_build(self):
+        self.fill()
+        with mock.patch('machine.graph.relations.relation_links', side_effect=RuntimeError), self.assertRaises(RuntimeError):
+            g.build(self.store)
+
+    def test_other_settings_fill_them_again(self):
+        self.fill()
+        elsewhere = {'timezone': 'America/New_York'}, {'owner_emails': ['sam.other@acme.example'], 'accounts': [*g.CONFIG['accounts'], {'id': 'work2', 'email': 'sam.two@acme.com'}]}
+        for change in elsewhere:
+            with self.subTest(change=list(change)), mock.patch.dict(g.CONFIG, change):
+                want = self.from_messages()
+                self.assertFalse(g.build(self.store)['from_lists'])
+                self.assertSame(want)
+                with self.store.connect() as db:
+                    self.assertTrue(fill.wanted(db))
+                self.fill()
+                want = self.from_messages()
+                self.assertTrue(g.build(self.store)['from_lists'])
+                self.assertSame(want)
+
+
+class Merged(Base):
+    """Who is one person, by both readers."""
+    n = 40
+
+    def label(self, db, source_id, project):
+        db.execute("INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) SELECT id,?,'owner',? FROM events WHERE source_id=?", (project, NOW, source_id))
+
+    def one_name(self):
+        """A work contact and a personal chat of the same name; a project's mail in the contact's thread, where nobody counts any more."""
+        name, at = 'Nora Field', self.rows.when(1, 2)
+        spam = self.rows.mail(at, 'Someone Else <someone@other.example>', g.OWNER, labels=('SPAM',), thread='shared')
+        mail = self.rows.mail(at, f'{name} <nora.field@fieldwork.example>', g.OWNER, thread='shared')
+        chat = self.rows.said('whatsapp.message', at, 'phone', chat_id='32499000111@s.whatsapp.net', chat_name=name, from_me=False)
+        for row in (spam, mail, chat):
+            g.put(self.store, {}, [row])
+        with self.store.connect() as db:
+            db.execute('INSERT INTO projects(name,created_at) VALUES(?,?)', ('Garden', NOW))
+            project = db.execute('SELECT max(id) FROM projects').fetchone()[0]
+            self.label(db, spam['source_id'], project)
+            self.label(db, chat['source_id'], project)
+
+    def whole(self, how='compare'):
+        """A build from the messages, and then the check of the lists against it."""
+        with self.store.connect() as db:
+            db.commit()
+            db.isolation_level = None
+            again = lambda lists: graph.build(db, g.CONFIG, NOW, history=True, lock_last=False, tries=1, lists=lists)
+            mark = again(how == 'full')['mark']
+            return fill.compare(db, again, mark) if how == 'compare' else fill.check(db, again, mark, DAY)
+
+    def test_a_project_message_where_nobody_counts_joins_nobody(self):
+        self.one_name()
+        self.fill()
+        want = self.from_messages()
+        self.assertEqual(sum('Nora Field' in row for row in want['graph_nodes']), 2)
+        self.assertTrue(g.build(self.store)['from_lists'])
+        self.assertSame(want)
+        self.assertEqual(self.whole(), {})
+
+    def test_the_whole_check_finds_a_merge_only_the_lists_make(self):
+        self.one_name()
+        self.fill()
+        for how in ('compare', 'full'):
+            with self.subTest(how=how), mock.patch.object(gather.Keys, 'on_projects', lambda *_: {1}):
+                self.fill()
+                self.assertGreater(self.whole(how).get('graph_nodes', 0), 0)
+
+    def test_on_projects_at_random(self):
+        for seed in range(4):
+            rnd = random.Random(seed)
+            with self.store.connect() as db:
+                db.execute('DELETE FROM event_projects')
+                for n in range(12):
+                    db.execute('INSERT INTO projects(name,created_at) VALUES(?,?)', (f'Project {seed} {n}', NOW))
+                ids = [r[0] for r in db.execute('SELECT id FROM projects ORDER BY id DESC LIMIT 12')]
+                for (event,) in db.execute('SELECT id FROM events').fetchall():
+                    if rnd.random() < 0.3:
+                        db.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,'review',?)", (event, rnd.choice(ids), NOW))
+            g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 20), g.fmt(rnd.randrange(60)), g.OWNER, labels=(rnd.choice(('SPAM', 'TRASH', 'INBOX')),),
+                                                  thread=f'm{rnd.randrange(20)}') for _ in range(40)])
+            self.fill()
+            want = self.from_messages()
+            self.assertTrue(g.build(self.store)['from_lists'])
+            self.assertSame(want)
+
+
 class Checked(Base):
     def test_what_differs_is_put_right_counted_and_the_lists_are_made_again(self):
         self.fill()
@@ -224,8 +338,6 @@ class Switch(Base):
         self.app = mock.Mock(store=self.store, config=g.CONFIG, config_path=self.path, spec=['store', 'config', 'config_path', 'graph_fill_room'])
         self.app.graph_fill_room = True
         self.app.fleet_addresses, self.app.fleet_circles = set, dict
-        self.app.graph_gives_way = lambda: self.small
-        self.small = False
 
     def set(self, value):
         self.path.write_text(json.dumps({**{k: v for k, v in g.CONFIG.items() if k in setup.IDENTITY}, **({} if value is None else {'graph_lists': value})}))
@@ -251,29 +363,50 @@ class Switch(Base):
         self.fill()
         self.set('compare')
         with self.assertLogs('personal-assistant', 'INFO') as log:
-            GraphActionsApp.graph_check(self.app, self.build()['mark'], {})
+            GraphActionsApp.graph_check(self.app, self.build()['mark'], {}, NOW)
         self.assertIn('graph lists checked how=compare equal', '\n'.join(log.output))
         with self.store.connect() as db:
             db.execute('UPDATE graph_days SET units=units*3')
         want = g.outputs(self.store)
         with self.assertLogs('personal-assistant', 'ERROR') as log:
-            GraphActionsApp.graph_check(self.app, self.build()['mark'], {})
+            GraphActionsApp.graph_check(self.app, self.build()['mark'], {}, NOW)
         self.assertRegex(log.output[-1], r'how=compare .*graph_nodes=\d+')
         self.assertSame(want)
 
     def test_on_a_small_machine_neither_filling_nor_checking_runs_beside_a_run(self):
         self.set('on')
         self.works_on_a_todo('running')
-        self.small = True
-        with mock.patch.object(apart, '_child') as child:
+        with mock.patch.object(graph_actions.openclaw_cli, 'SLOTS', 1), mock.patch.object(apart, '_child') as child:
             GraphActionsApp.graph_fill(self.app)
-            GraphActionsApp.graph_check(self.app, {}, {})
+            GraphActionsApp.graph_check(self.app, {}, {}, NOW)
         child.assert_not_called()
         self.assertIsNone(apart.fill(self.store, g.CONFIG, NOW, 60, yields=True))  # one that starts just after: the child stops
         with self.store.connect() as db:
             self.assertTrue(fill.wanted(db))
         self.works_on_a_todo('ok')
         self.assertIs(apart.fill(self.store, g.CONFIG, NOW, 60, yields=True), True)
+
+    def test_filling_gives_way_on_every_machine(self):
+        self.set('on')
+        with mock.patch.object(graph_actions.openclaw_cli, 'SLOTS', 3), mock.patch.object(apart, '_child', return_value={}) as child:
+            GraphActionsApp.graph_fill(self.app)
+            self.assertTrue(child.call_args.args[1]['yields'])
+            child.reset_mock()
+            self.works_on_a_todo('running')
+            GraphActionsApp.graph_fill(self.app)
+            child.assert_not_called()
+
+    def test_the_check_is_of_the_builds_own_moment(self):
+        """A meeting that begins between the two is no difference."""
+        begins = g.NOW + g.dt.timedelta(seconds=1)
+        g.put(self.store, {}, [self.rows.meeting(begins, [3])])
+        self.fill()
+        self.set('compare')
+        built = self.build()
+        timeutil.pin(g.NOW + g.dt.timedelta(seconds=5))
+        with self.assertLogs('personal-assistant', 'INFO') as log:
+            GraphActionsApp.graph_check(self.app, built['mark'], built, self.app.graph_mark[3])
+        self.assertIn('how=compare equal', '\n'.join(log.output))
 
     def test_nothing_is_filled_without_room_on_the_disk(self):
         self.set('on')
@@ -290,7 +423,7 @@ class Switch(Base):
         built = self.build()
         for memory, how in ((64 * 10 ** 9, 'full'), (10 ** 6, 'part'), (None, 'part')):
             with mock.patch.object(graph_actions.openclaw_cli, 'memory_bytes', return_value=memory), mock.patch.object(apart, '_child', return_value={}) as child:
-                GraphActionsApp.graph_check(self.app, built['mark'], built)
+                GraphActionsApp.graph_check(self.app, built['mark'], built, NOW)
             self.assertEqual(child.call_args.args[1]['how'], how)
 
 
@@ -338,7 +471,27 @@ class Gone(Base):
         self.assertSame(want)
         with self.store.connect() as db:
             self.assertFalse(theirs & self.numbers(db))
-            self.assertEqual(db.execute('SELECT count(*) FROM graph_who WHERE who IS NULL').fetchone()[0], 0)
+
+    def test_a_deleted_chat_and_an_earlier_name_leave_nothing_whatever_the_switch(self):
+        chat = lambda name: {**self.rows.said('whatsapp.message', self.rows.when(1, 2), 'phone', chat_id='32499000222@s.whatsapp.net', chat_name=name, from_me=False), 'source_id': 'w1'}
+        g.put(self.store, {}, [chat('Zelda Marrow')])
+        self.fill()
+        g.put(self.store, {}, [chat('Zelda Quill')])
+        self.fill()
+        g.build(self.store)
+        self.assertIn('name:Zelda Marrow', self.all_text())
+        with self.store.connect() as db:
+            mark = lists.Who(db).mark
+            talk = db.execute("SELECT talk FROM graph_message WHERE event_id=(SELECT id FROM events WHERE source_id='w1')").fetchone()[0]
+            theirs = {talk, *map(mark, ('wa:32499000222', 'name:Zelda Marrow', 'name:Zelda Quill'))}
+            self.assertTrue(theirs & self.numbers(db))
+            graph.delete_person(db, 'wa:32499000222', g.CONFIG, NOW)
+            self.assertFalse(theirs & self.numbers(db))  # in the same transaction, and nothing else runs with the switch off
+        self.assertFalse([t for t in self.all_text() if 'Zelda' in t])
+        self.fill()
+        self.assertFalse([t for t in self.all_text() if 'Zelda' in t])
+        with self.store.connect() as db:
+            self.assertFalse(theirs & self.numbers(db))
 
     @staticmethod
     def numbers(db):

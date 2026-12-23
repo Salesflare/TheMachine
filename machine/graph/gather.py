@@ -181,7 +181,8 @@ class Gathered:
         """The messages with a project that are theirs, or in a conversation of theirs."""
         if self._labelled is None:  # once for everyone: {person's number: those messages}
             self._labelled, talks = collections.defaultdict(set), collections.defaultdict(set)
-            for e, talk, account in self._message('m.event_id,m.talk,m.account', labelled):
+            counted = f'EXISTS(SELECT 1 FROM graph_on o WHERE o.event_id=m.event_id AND o.bits&{COUNTS})'  # one with nobody on it (moved to Spam) says nothing of its conversation
+            for e, talk, account in self._message('m.event_id,m.talk,m.account', labelled, counted):
                 talks[talk, account].add(e)
             for (talk, account), events in talks.items():
                 for (n,) in self.db.execute('SELECT DISTINCT o.n FROM graph_message m JOIN graph_on o ON o.event_id=m.event_id WHERE m.talk=? AND m.account IS ? '

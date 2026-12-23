@@ -799,21 +799,18 @@ class GraphActionsApp:
                 db.isolation_level = None  # graph.build runs its own transaction
                 built = graph.build(db, *args, history=True, lock_last=lock_last, saved=saved, lists=lists)
         # the owner the published try built from: never the one from before its retries
-        self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic()) if isinstance(built, dict) else None
+        self.graph_mark = (_inputs(args, built.get('identity')), built.get('mark'), time.monotonic(), args[1]) if isinstance(built, dict) else None
         # for the next start (machine/graph/resume.py), saved by the worker; only a child says which code it ran
         self.graph_kept = (args[1], self.graph_mark[0], self.graph_mark[1], built.pop('code', None)) if self.graph_mark else None
         return built
 
-    def graph_gives_way(self):
-        """Whether background work on the Graph stops for a Do it or a review: on a Machine with room for one heavy thing at a time."""
-        return openclaw_cli.SLOTS == 1
-
-    def graph_check(self, mark, built):
+    def graph_check(self, mark, built, at):
         """After a timed build: the lists builds read, held against the messages. Once a day, and not in the busy hours of the
-        night; after each one with graph_lists on compare. mark, built: that build's. Only counts are logged, never whose."""
+        night; after each one with graph_lists on compare. mark, built, at: that build's, and its now: a meeting begun since is no
+        difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose."""
         saved, day = getattr(self, 'config_path', None), None
         try:
-            mode, gives_way = graph_fill.mode(self.config, saved), self.graph_gives_way()
+            mode, gives_way = graph_fill.mode(self.config, saved), openclaw_cli.SLOTS == 1
             local = graph.parse_time(now()).astimezone(local_tz())
             with self.store.connect() as db:
                 due, messages = graph_fill.check_due(db, day := local.date().isoformat())
@@ -828,7 +825,7 @@ class GraphActionsApp:
                 how = 'full' if fits else 'part'
                 if fits and not built.get('from_lists'):
                     return  # the next one
-            differs = graph_apart.check(self.store, self.config, now(), self.fleet_addresses(), self.fleet_circles(), mark, day, how, saved=saved, yields=gives_way)
+            differs = graph_apart.check(self.store, self.config, at, self.fleet_addresses(), self.fleet_circles(), mark, day, how, saved=saved, yields=gives_way)
             if differs is not None:
                 LOG.log(logging.ERROR if differs else logging.INFO, 'graph lists checked how=%s %s', how,
                         ' '.join(f'{table}={n}' for table, n in sorted(differs.items())) or 'equal')
@@ -839,21 +836,20 @@ class GraphActionsApp:
 
     def graph_fill(self):
         """Between two builds: some seconds of filling what builds read who is on each message from, while any is left. Only
-        with room on the disk for a database twice as large (free_disk): the lists are about half of it."""
+        with room on the disk for a database twice as large (free_disk): the lists are about half of it. Never beside a Do it or a review."""
         saved = getattr(self, 'config_path', None)
         try:
             if graph_fill.mode(self.config, saved) == 'off':
                 return
-            gives_way = self.graph_gives_way()
             with self.store.connect() as db:
-                if not graph_fill.wanted(db) or gives_way and apart.running(db):
+                if not graph_fill.wanted(db) or apart.running(db):
                     return
             room = free_disk(self.store.path)
             if room != self.__dict__.get('graph_fill_room', True):
                 LOG.warning('graph fill %s', 'goes on' if room else 'waits reason=disk')
             self.graph_fill_room = room
             if room:
-                graph_apart.fill(self.store, self.config, now(), GRAPH_FILL_SECONDS, saved=saved, yields=gives_way)
+                graph_apart.fill(self.store, self.config, now(), GRAPH_FILL_SECONDS, saved=saved, yields=True)
         except (graph_apart.Busy, graph_apart.Stopped):
             pass  # the next round
         except Exception as error:  # noqa: BLE001 - builds read the messages until it is done
@@ -1096,8 +1092,8 @@ class GraphActionsApp:
                     gbrain = False
                     with contextlib.suppress(Exception):  # GBrain is optional; the fix stands without it
                         self.gbrain_start()
-                if why == 'timed' and (mark := self.__dict__.get('graph_mark')):
-                    self.graph_check(mark[1], summary)
+                if why == 'timed' and not summary.get('skipped') and (mark := self.__dict__.get('graph_mark')):
+                    self.graph_check(mark[1], summary, mark[3])
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60

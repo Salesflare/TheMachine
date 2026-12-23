@@ -3857,7 +3857,6 @@ def delete_person(db, node_id, config, now):
     origins, last = _messages_of(db, owner, forgotten(db, keys))
     forgotten_people.remember(db, keys, now)
     gone = forgotten(db)
-    fill.forget(db, gone)
     origins.update(_messages_of(db, owner, gone, last)[0])
     dropped = list(origins)
     found = experience.messages(db, dropped)  # what ties kept run detail to their messages, read before they go
@@ -3868,6 +3867,7 @@ def delete_person(db, node_id, config, now):
     for table, column in (('event_vectors', 'event_id'), ('event_passages', 'event_id'), ('event_vector_skips', 'event_id'), ('event_projects', 'event_id'), ('graph_events', 'event_id'), ('event_versions', 'event_id'), ('proposal_evidence', 'event_id'), ('events', 'id')):
         if _table(db, table):
             db.executemany(f'DELETE FROM {table} WHERE {column}=?', [(i,) for i in dropped])
+    fill.empty(db)  # what the Graph's builds read: a mail of a group that stays has them too, and names they had before; made again without them
     if dropped and _table(db, 'analyses'):
         gone_events = set(dropped)
         held = list_refs.keys(db, 'analyses', 'items', dropped)  # the receipts that hold one, by its side table

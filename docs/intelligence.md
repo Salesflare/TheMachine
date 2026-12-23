@@ -22,7 +22,7 @@ A living map of who you deal with and what's going on, across every account.
   builds, and until they are complete a build reads the messages as before. Once a day a timed build is held against one
   that reads everything, or against a part of the messages on a Machine too small for that. If any row differs, the full
   one counts, the log says how many rows of which kind, and the lists are made again. `graph_lists` in config.json turns
-  them off (`off`) or only compares (`compare`). Deleting someone permanently takes their name and address out of the lists in the same moment.
+  them off (`off`) or only compares (`compare`). Deleting someone permanently empties the lists in the same moment; they are filled again without them.
 - A timed rebuild is skipped while nothing it reads changed since the last one (the change counters of its tables,
   the settings and your Fleets), for an hour at most. A build computes without the write lock and takes it only for a
   setup step that changed something and for the publish. A build computed before another build's publish or your
