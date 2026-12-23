@@ -5,7 +5,7 @@
 // browser's own speech recognition (it never waits on a download); with On this Machine picked, the recording waits.
 // Each tap also has the Machine load the engine in use (warm) while the owner talks, so Done doesn't wait for it.
 // This browser, for the Machine: it has one conversation at a time, so one a reload or a crash left open ends by itself
-function talkClient(){let id='';try{id=localStorage.getItem('talk-client')||'';if(!id)localStorage.setItem('talk-client',id=crypto.randomUUID().replaceAll('-',''))}catch{}return id}
+function talkClient(){let id='';try{id=localStorage.getItem('talk-client')||'';if(!id)localStorage.setItem('talk-client',id=crypto.randomUUID().replace(/-/g,''))}catch{}return id}
 async function micPrep(){if(micPrepped){micPost('voice_status',{warm:true}).then(s=>{if(s.use)micUse=s.use}).catch(()=>{});return}
  micPrepped=true;try{const s=await micPost('voice_status',{warm:true});if(s.demo)micDemo=true;micUse=s.use||''}catch{micPrepped=false}}
 const micSR=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
