@@ -38,7 +38,7 @@ from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
 from machine.model_usage import node_bin
-from machine.store import plain_keys, review_missed
+from machine.store import event_counts, plain_keys, review_missed
 from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
@@ -848,6 +848,7 @@ class WorkersApp:
             self.task_sync_step()  # the owner's tasks in a task app that matter now, and what they did there (machine/app/task_sync.py)
             self.store.close_looks_done()
             speed_days.keep(self.store.connect)  # how fast its own work went, for the health report
+            event_counts.save(self.store.connect)  # the messages counted, for the next start's first list
 
     def thread_snooze_step(self,gmail=None):
         """Archive a replied thread under a label, then return it to the inbox when due."""

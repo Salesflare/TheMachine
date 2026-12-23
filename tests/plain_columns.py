@@ -42,7 +42,7 @@ deliveries.shown_drafts
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload
 calendar_writes.result card_moves.area card_moves.accounts_before card_moves.area_before chat_files.mime chat_models.thinking
 chat_stops.via checkpoints.last_success crm_fields.type data_stamps.name decisions.actor decisions.surface draft_seen.digest
-email_bounce_events.via email_bounce_cc_scan.flagged event_vector_skips.reason
+event_counts_saved.message event_counts_saved.counts email_bounce_events.via email_bounce_cc_scan.flagged event_vector_skips.reason
 facts.merged_into facts.side facts.written_side events.side proposal_revisions.side fact_search_config.k fact_search_config.v family_invite_log.what fault_versions.fingerprint
 faults.fingerprint faults.origin first_pass.verdict first_pass.what fleet_briefs.every fleet_claims.offer
 fleet_learn_removed.fp fleet_learn_seen.fp fleet_learn_used.fp fleet_learn_vectors.fp fleet_learnings.fp fleet_log.scope fleet_notices.reason

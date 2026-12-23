@@ -45,7 +45,7 @@ from machine.sources.exclusions import calendar_title_excluded, email_subject_ex
 from machine.store import coverage_spans, event_versions, history as history_store
 from machine.store.profile import QUALITY_TABLES
 from machine.store import ahead_hold, ai_asks, decision_rows, inbox_areas, inbox_state, review_whys, send_later, thread_snoozes, todo_moves
-from machine.store import action_outcomes, browsing_refs, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, schema_version
+from machine.store import action_outcomes, browsing_refs, event_counts, kinds_held, list_refs, mail_met, mail_spacing, proposals, row_sides, schema_version
 from machine.search import recall_index
 from machine.store import runtime_items, todo_context, tool_server_use
 from machine.store.views import CARD_TABLES
@@ -780,6 +780,7 @@ class StoreCore:
             stamps.watch(db, ('graph_nodes', 'person_roles', 'identity_names', 'slack_members', *QUALITY_TABLES, *graph_boards.ORG_TABLES,
                               *CARD_TABLES))  # and the to-dos' views (views.CARDS)
             stamps.watch_events_moved(db)  # each connection's messages, counted on (event_counts.py)
+            event_counts.ensure(db)
             if 'project' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
                 db.execute('ALTER TABLE suggestions ADD COLUMN project TEXT')
             # Who set a to-do's project: 'review' (or NULL, from before 2026-10-27), 'auto' (graph.link_cards: its thread or

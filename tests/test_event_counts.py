@@ -53,6 +53,76 @@ class EventCounts(unittest.TestCase):
                 self.check(db, n)
         self.assertEqual(self.whole, [])
 
+    def start(self):
+        """As after a start: nothing in memory, only what the database holds."""
+        event_counts._KEPT.clear()
+
+    def test_the_first_list_after_a_start_counts_on_from_what_was_saved(self):
+        with self.store.connect() as db:
+            for n in range(20):
+                self.add(db, 'ab'[n % 2], n % 3 == 0)
+        with self.store.connect() as db:
+            self.check(db)
+        event_counts.save(self.store.connect)
+        with self.store.connect() as db:
+            self.add(db, 'c')
+        self.whole.clear()
+        self.start()
+        with self.store.connect() as db:
+            self.check(db)
+        self.assertEqual(self.whole, [], 'counted all again')
+        for change in ('DELETE FROM events WHERE id=3', "UPDATE events SET account_id='c' WHERE id=4", 'UPDATE events SET history=1-history WHERE id=5'):
+            with self.store.connect() as db:
+                db.execute(change)
+            self.start()
+            with self.store.connect() as db:
+                self.check(db, change)
+        self.assertEqual(len(self.whole), 3)
+
+    def test_what_changed_while_the_counter_was_gone_is_counted_again(self):
+        """An older version put back, or the events table made anew: its triggers are away for a while."""
+        with self.store.connect() as db:
+            for _ in range(5):
+                self.add(db)
+        with self.store.connect() as db:
+            self.check(db)
+        event_counts.save(self.store.connect)
+        with self.store.connect() as db:
+            db.execute('DROP TRIGGER stamp_events_moved_delete')
+            db.execute('DELETE FROM events WHERE id=2')
+        self.start()
+        self.store = machine_main.Store(self.path)
+        with self.store.connect() as db:
+            self.check(db)
+
+    def test_a_saved_count_that_cannot_be_read_is_counted_again(self):
+        with self.store.connect() as db:
+            self.add(db)
+        with self.store.connect() as db:
+            self.check(db)
+        event_counts.save(self.store.connect)
+        for harm in ("UPDATE event_counts_saved SET counts='{'", "UPDATE event_counts_saved SET counts='[1]'", 'DELETE FROM event_counts_saved', 'DROP TABLE event_counts_saved'):
+            with self.store.connect() as db:
+                db.execute(harm)
+            self.start()
+            with self.store.connect() as db:
+                self.check(db, harm)
+
+    def test_it_is_saved_again_only_when_it_says_enough_more(self):
+        saved = lambda: [tuple(r) for r in sqlite3.connect(self.path).execute('SELECT moved,last FROM event_counts_saved')]
+        event_counts.save(self.store.connect)
+        self.assertEqual(saved(), [])  # nothing counted yet
+        lasts = []
+        with patch.object(event_counts, 'SAVE_EVERY', 3):
+            for _ in range(7):
+                with self.store.connect() as db:
+                    self.add(db)
+                with self.store.connect() as db:
+                    self.check(db)
+                event_counts.save(self.store.connect)
+                lasts.append(saved()[0][1])
+        self.assertEqual(lasts, [1, 1, 1, 4, 4, 4, 7])
+
     def test_whatever_happens_the_numbers_are_the_counted_ones(self):
         pick, seen = random.Random(7), collections.Counter()
         reader = sqlite3.connect(self.path); self.addCleanup(reader.close)
@@ -82,6 +152,10 @@ class EventCounts(unittest.TestCase):
                     self.check(db, 'inside its own changes')
                 if what == 'undone':
                     self.add(db); self.check(db); db.rollback()
+            if pick.random() < .3:
+                event_counts.save(self.store.connect)
+            if pick.random() < .5:
+                self.start()
             self.check(reader, (step, what))
         self.assertGreater(min(seen.values()), 5)
         self.assertEqual(len(seen), 8)
@@ -93,8 +167,9 @@ class EventCounts(unittest.TestCase):
         with self.store.connect() as db:
             for _ in range(10):
                 self.add(db)
-        for way, moves, first, then in itertools.product(('same file', 'another file'), (0, 1), (0, 5), (0, 5, 8)):
+        for way, moves, first, then, started in itertools.product(('same file', 'another file'), (0, 1), (0, 5), (0, 5, 8), (False, True)):
             other.unlink(missing_ok=True)
+            event_counts.save(self.store.connect)  # the backup has a saved count too
             with contextlib.closing(sqlite3.connect(self.path)) as live, contextlib.closing(sqlite3.connect(other)) as copy:
                 live.backup(copy)
             self.change(first, moves and 'DELETE FROM events WHERE id=(SELECT min(id) FROM events)', (way, moves, first, then))
@@ -107,6 +182,8 @@ class EventCounts(unittest.TestCase):
                 for end in ('-wal', '-shm'):
                     Path(str(self.path) + end).unlink(missing_ok=True)
                 os.replace(shutil.copy2(other, str(other) + '.in'), self.path)
+            if started:
+                self.start()
             self.change(then, moves and 'UPDATE events SET history=1 WHERE id=(SELECT min(id) FROM events WHERE history=0)', (way, moves, first, then, 'after'))
 
     def change(self, new, moved, said):

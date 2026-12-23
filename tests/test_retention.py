@@ -69,6 +69,23 @@ class Database(unittest.TestCase):
         app.config, app.store = {}, self.store
         self.assertEqual(app.started_at()[:10], ago(45)[:10])
 
+    def test_when_it_started_is_the_earliest_of_all_whichever_account_or_table_has_it(self):
+        def found():
+            app = machine_main.App.__new__(machine_main.App)
+            app.config, app.store = {}, self.store
+            return app.started_at()
+        self.assertIsNone(found())
+        with self.connect() as db:
+            for n, (account, days) in enumerate((('b', 20), ('b', 3), ('a', 9), ('a', 12), ('c', 31), ('c', 30), ('', 25))):
+                db.execute("INSERT INTO sync_activity(id,account_id,at,status) VALUES(?,?,?,'success')", (str(n), account, ago(days)))
+        self.assertEqual(found(), ago(31))
+        with self.connect() as db:
+            db.execute("DELETE FROM sync_activity WHERE account_id='c'")
+        self.assertEqual(found(), ago(25))  # an account without a name counts too
+        with self.connect() as db:
+            db.execute("INSERT INTO sync_daily(day,account_id) VALUES(?,'z')", (ago(40)[:10],))
+        self.assertEqual(found(), ago(40)[:10])
+
     def preparation(self, suggestion, status, job, started, finished, calls_at):
         with self.connect() as db:
             db.execute("INSERT INTO suggestions(id,dedupe_key,account_ids,event_ids,title,body,status,created_at) "
