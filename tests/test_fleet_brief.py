@@ -151,17 +151,18 @@ class Brief(unittest.TestCase):
         self.assertEqual([q['domain'] for q in facts['quiet']], ['quiet.example'])
 
     def test_a_private_message_changes_nothing_in_the_facts(self):
-        had = self.facts()
-        node = lambda i: next(dict(r) for r in self.rows('SELECT * FROM graph_nodes') if r['id'] == i)  # noqa: E731
-        self.assertEqual(node('email:lou@quiet.example')['quiet'], 1)
-        private = [reply('home', 1, a, 't' + a, f'<p-{a}>') for a in ('lou@quiet.example', 'robin@vendor.example')]
-        for e in private:
-            self.store.commit_page('home', {}, [e])
-        with self.store.connect() as db:
-            db.isolation_level = None
-            graph.build(db, CONFIG, NOW.isoformat())
-        self.assertEqual(node('email:lou@quiet.example')['quiet'], 0)  # in the owner's own Graph they are in touch
-        self.assertEqual(self.facts(), had)
+        def built(*events):
+            for e in events:
+                self.store.commit_page(e['account_id'], {}, [e])
+            with self.store.connect() as db:
+                db.isolation_level = None
+                graph.build(db, CONFIG, NOW.isoformat())
+            return self.facts(), next(r['quiet'] for r in self.rows('SELECT id,quiet FROM graph_nodes') if r['id'] == 'email:lou@quiet.example')
+        had, quiet = built()
+        self.assertEqual((quiet, [q['domain'] for q in had['quiet']]), (1, ['quiet.example']))
+        now, quiet = built(*(reply('home', 1, a, 't' + a, f'<p-{a}>') for a in ('lou@quiet.example', 'robin@vendor.example')))
+        self.assertEqual(quiet, 0)  # in the owner's own Graph they are in touch
+        self.assertEqual(now, had)
 
     def rows(self, sql):
         with self.store.connect() as db:
