@@ -88,21 +88,21 @@ try{
   assert.ok(await fits(page),tag);await shot(page,`model-included-used-up-${tag}`);
   // Used up with an AI of their own: that one does the work until the reset, one press stops it or starts it
   const over=(state,more={})=>view({used:9.96,own:true,used_up:state!=='on'&&state!=='back',over:{state,name:'ChatGPT',...more}});
-  const note=box.locator('.limit-note'),day=await page.evaluate(m=>pauseWhen(m),month);
+  const note=box.locator('.limit-note'),noted=async()=>(await note.innerText()).replace(/\s+/g,' '),day=await page.evaluate(m=>pauseWhen(m),month);
   ai=over('on');await open('hosted');await box.locator('.usage.full').waitFor();
-  assert.equal(await note.innerText(),`Included AI is used up until ${day}. Your ChatGPT is doing the work until then. Stop using ChatGPT`);
+  assert.equal(await noted(),`Included AI is used up until ${day}. Your ChatGPT is doing the work until then. Stop using ChatGPT`);
   assert.equal(await box.locator('form').count(),0);assert.ok(await fits(page),tag);await shot(page,`model-over-on-${tag}`);
   calls.length=0;await note.locator('button').click();await box.getByText('Switching to Included AI…').waitFor();assert.deepEqual(calls,[{source:'over',on:false}]);
   ai=over('off');await open('hosted');await note.waitFor();
-  assert.equal(await note.innerText(),`Included AI is used up until ${day}. Use your ChatGPT`);await shot(page,`model-over-off-${tag}`);
+  assert.equal(await noted(),`Included AI is used up until ${day}. Use your ChatGPT`);await shot(page,`model-over-off-${tag}`);
   calls.length=0;await note.locator('button').click();await note.getByText('Switching to your ChatGPT…').waitFor();assert.deepEqual(calls,[{source:'over',on:true}]);
   ai=over('failed',{why:'rate_limit'});await open('hosted');await note.waitFor();
-  assert.equal(await note.innerText(),`Included AI is used up until ${day}. Your AI is at its usage limit. Try again`);await shot(page,`model-over-failed-${tag}`);
+  assert.equal(await noted(),`Included AI is used up until ${day}. Your AI is at its usage limit. Try again`);await shot(page,`model-over-failed-${tag}`);
   ai=over('on',{name:'your own AI'});await open('hosted');await note.waitFor();
-  assert.ok((await note.innerText()).endsWith('Your own AI is doing the work until then. Stop using your own AI'));
+  assert.ok((await noted()).endsWith('Your own AI is doing the work until then. Stop using your own AI'));
   // Beforehand: from 80% that it will, nothing sooner
   ai=view({used:8.4,own:true,over:{state:'ready',name:'Claude'}});await open('hosted');await note.waitFor();
-  assert.equal(await note.innerText(),`When Included AI is used up, your Claude takes over until ${day}.`);await shot(page,`model-over-soon-${tag}`);
+  assert.equal(await noted(),`When Included AI is used up, your Claude takes over until ${day}.`);await shot(page,`model-over-soon-${tag}`);
   ai=view({own:true,over:{state:'ready',name:'Claude'}});await open('hosted');await box.locator('.usage').waitFor();assert.equal(await note.count(),0);
   // Your own picked, but the switch didn't finish, so Included AI still runs: its month and a used-up month still show
   // with why it didn't finish (the account's `why`) and Try again, which asks for their own once more
