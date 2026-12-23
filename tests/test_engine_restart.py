@@ -37,7 +37,7 @@ class App:
 
     def __init__(self, folder, slow=0.4, purpose=None):
         self.folder, self.slow, self.store, self.purpose = Path(folder), slow, self, purpose
-        self.config = {'own_loop': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder)}
+        self.config = {'own_loop': True, 'own_loop_browser': True, 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder)}
 
     def connect(self):
         @contextlib.contextmanager
@@ -69,7 +69,7 @@ def whole_app(folder, engine, slow=0.3):
     """The real app around a run (its store, its worker's step, its actions), each action written to a file."""
     app = object.__new__(machine_main.App)
     app.store = machine_main.Store(Path(folder) / 'events.sqlite')
-    app.config = {'accounts': [{'id': 'work', 'kind': 'gmail'}], 'database': str(Path(folder) / 'events.sqlite'), 'own_loop': True, 'engine': engine,
+    app.config = {'accounts': [{'id': 'work', 'kind': 'gmail'}], 'database': str(Path(folder) / 'events.sqlite'), 'own_loop': True, 'own_loop_browser': True, 'engine': engine,
                   'openclaw_config': str(Path(folder) / 'openclaw.json'), 'openclaw_workspace': str(folder)}
     (Path(folder) / 'skills-catalog.json').write_text('{"skills": []}')
     real = app.action

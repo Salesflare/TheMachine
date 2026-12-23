@@ -197,6 +197,8 @@ mod tests {
         let thought = heard.item(json!({"type": "reasoning", "id": "rs_1", "summary": [], "encrypted_content": "x"})).unwrap();
         assert_eq!(this.sent(&thought), Some(json!({"type": "reasoning", "summary": [], "encrypted_content": "x"})));
         assert_eq!(other.sent(&thought), None);
+        let elsewhere = Route::read(&json!({"model": "a", "base_url": "https://example.org/v1"}), "responses");
+        assert_eq!(Responses { route: elsewhere, plan: false }.sent(&thought), None); // the same model at another provider: it can't open them
         let call = heard.item(json!({"type": "function_call", "id": "fc_1", "call_id": "c1", "name": "n", "arguments": "{}"})).unwrap();
         assert_eq!(Item::read(&call.json()), Some(call.clone()));
         assert_eq!(other.sent(&call), this.sent(&call));

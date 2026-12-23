@@ -41,6 +41,7 @@ import next_actions
 from machine.store import decision_rows, done_checks, message_view, outcomes, send_later
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
+from machine.engine import sessions as own_sessions
 import recurring
 from machine.runs import result_files
 import routine_changes
@@ -343,6 +344,7 @@ class CardActionsApp:
         problems+=doc_writes.wording(next_actions.actions(action),[args.get('body'),args.get('needs'),args.get('title')])
         with self.store.connect() as db:  # a file it says it made, and didn't
             problems+=result_files.unwritten(db,WORKSPACE,args['suggestion_id'],(args.get('body'),args.get('reply')))
+            problems+=own_sessions.nothing_done(db,args.get('job_id'))
         if problems and args.get('checked') is not True:
             # The run fixes these itself; checked:true saves anyway when one is deliberate.
             raise OwnerError('Check before saving: '+'; '.join(problems)+'. Fix and save again, or add checked:true if this is intended.')

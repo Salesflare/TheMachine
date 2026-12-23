@@ -406,6 +406,7 @@ def metadata_page(row, offset):
 # Told back to the agent (model-facing, like READ_IDS), never shown on the dashboard
 READ_IDS = 'event_ids is a list of event ids, as numbers: [123, 456]'
 READ_QUERY = 'query is words to search for, as text'
+READ_OFFSET = 'body_offset and metadata_offset are one number, for one event id at a time: event_ids:[123], body_offset:1500'
 
 
 def read_args(args):
@@ -424,6 +425,12 @@ def read_args(args):
         args['query'] = ' '.join(query)
     elif query is not None and not isinstance(query, str):
         raise ValueError(READ_QUERY)
+    for name in ('body_offset', 'metadata_offset', 'row_offset'):
+        given = args.get(name)
+        if isinstance(given, dict) and len(given) == 1 and [str(i) for i in args.get('event_ids') or []] == [str(k) for k in given]:
+            given = args[name] = next(iter(given.values()))  # {"126": 1500} for the one message asked: a review sent it so
+        if given is not None and not (type(given) is int or isinstance(given, str) and given.strip().isdigit()):
+            raise ValueError(READ_OFFSET)
     return args
 
 

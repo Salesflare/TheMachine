@@ -77,6 +77,15 @@ class Skills(Case):
         for name, file in self.files(said.skills).items():
             self.assertIn(f'The steps of {name}.', tools.call(run_of(tools=('read',)), 'c', 'read', json.dumps({'path': file})))
 
+    def test_how_to_use_openclaws_own_browser_is_left_out(self):
+        row = {'name': 'browser-automation', 'source': 'openclaw-extra'}
+        self.put(STATE + '/plugin-skills/browser-automation', 'browser-automation')
+        self.listed(row)
+        self.assertEqual(self.of().skills, '')
+        mine = self.put(PLACES[0][1] + '/browser-automation', 'browser-automation')  # one the owner wrote under that name stays
+        self.listed({**row, 'source': 'openclaw-workspace'})
+        self.assertEqual(self.files(self.of().skills), {'browser-automation': str(mine)})
+
     def test_only_what_openclaw_offers_and_not_what_the_app_names(self):
         for name in ('off', 'there'):
             self.put(f'{PLACES[0][1]}/{name}', name)
@@ -152,7 +161,7 @@ class Skills(Case):
         said = self.of()
         files = self.files(said.skills)
         self.assertEqual(said.keeps(['read']), [])
-        self.assertEqual(sorted(files), sorted(r['name'] for r in rows if r['modelVisible']))
+        self.assertEqual(sorted(files), sorted(r['name'] for r in rows if r['modelVisible'] and r['name'] != skill_list.ITS_BROWSER))
         self.assertTrue({'s-0', 's-1', 's-2', 's-4', 's-5', 'twice'} <= set(files) and not {'s-3', 'for-people', 'needs'} & set(files))
         for name in ('s-1', 's-5', 'twice', next(r['name'] for r in rows if r['modelVisible'] and r['bundled'])):
             self.assertEqual(os.path.realpath(files[name]), os.path.realpath(ask('info', name)['filePath']), name)
@@ -168,8 +177,9 @@ class Skills(Case):
 
     def test_nothing_waits_for_the_list_once_openclaw_is_off(self):
         preparation = kinds.KINDS['preparation']
+        self.openclaw({'gateway': {'auth': {'token': 'made-up'}}})  # its setup writes one: without it nobody can ask who has the browser
         for off, kept in ((None, True), (False, True), ('', True), (True, False), ('lean', False)):
-            self.config['openclaw_off'] = off
+            self.config.update(openclaw_off=off, own_loop_browser=True)
             found = self.of()
             self.assertEqual((bool(found.keeps(preparation.tools)), found.skills), (kept, ''), off)
         # The Machine's own don't come from that list: the app names them in the to-do's message, and `read` opens them

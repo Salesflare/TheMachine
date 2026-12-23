@@ -318,6 +318,30 @@ Each chat or email send attempt logs one `chat send job=` line. The job ID match
 
 The browser helper also logs its own timing. For the bundled LinkedIn reply path, `write_lock_ms` measures the browser lock, `tab_ms` includes finding or opening the reply tab, and `reused_tab=1` identifies warm samples. `evaluate_ms` includes the browser transport; `identity_ms` and `post_ms` measure the two provider calls inside it. Match the records by job ID.
 
+## Without OpenClaw
+
+`assistant openclaw off` stops OpenClaw's Gateway on this Machine for good, which frees its memory; The Machine's own engine does the AI work. It is
+refused, with the reasons, while anything here still needs OpenClaw: work the engine doesn't do yet, a model, sign-in or search provider it can't use, a
+browser that only OpenClaw can start (one you start yourself, a second profile for LinkedIn or X, or no Chrome found), scheduled jobs, chats or agents of your
+own in OpenClaw, a phone that sends its notifications through it, a to-do that The Machine gave to OpenClaw, or work that is going on. A scheduled job that a to-do made is offered under
+Routines > Suggested: adding it there turns the job in OpenClaw off. `assistant openclaw status` shows the reasons, and what works
+on but does less without OpenClaw, such as how much of a ChatGPT plan is used; `off` asks for `--yes` for that. A switch that was cut off halfway
+is finished by the same command again; `status` says so, and what really runs. Nothing of OpenClaw's is removed or
+changed, and The Machine still reads its model settings from there. `assistant openclaw back` starts the
+Gateway again, and The Machine uses it once it answers. Linux with systemd only.
+
+On a computer of your own The Machine then starts the assistant's browser itself: the same Chrome profile, so the same sign-ins, for runs and for reading
+and sending on LinkedIn and X (`machine/reader_browser.py`). It does so only once the Gateway has really stopped and nobody else has the profile, and closes
+a Chrome it started when no page is open in it any more. `assistant openclaw back` closes that browser first; if it doesn't close, OpenClaw stays off and the
+command says so. A Chrome that hangs is never killed: close it yourself.
+On Linux it runs in a systemd unit of its own (`the-machine-browser-*.service`), so an update or restart of The Machine leaves it open.
+
+`assistant openclaw lean` is for a Machine whose ChatGPT plan is signed in through OpenClaw. The Gateway keeps running with almost nothing in it, only
+for the model calls of The Machine's own engine, which takes much less memory. It is refused for the same reasons, except that sign-in, and also
+while OpenClaw starts the browser. OpenClaw's own
+settings are kept next to `openclaw.json` (`openclaw.json.before-lean`), and `assistant openclaw back` or `off` puts them back; what you changed in
+`openclaw.json` meanwhile stays. `assistant openclaw status` says when `lean` is possible and `off` isn't. How much of the plan is used shows in Settings as before: the app asks the Gateway for it directly.
+
 ## Known limitations
 
 - **Change prompt and OpenClaw versions.** The native Telegram reply prompt (`openclaw-plugin/change-prompt.ts`) uses the Telegram extension API and a bridge for three client helpers. It resolves them from the installed build's export table, without a version pin or hardcoded content hashes, so it avoids a hardcoded build hash; compatibility still needs checking after updates. CI loads the real transport modules of 2026.11.33 and of the latest release. If a release removes or renames a helper, Change falls back to a plain prompt before sending (replies still work); an uncertain send never triggers that fallback. The Gateway SDK entry points used elsewhere (`plugin-sdk/gateway-runtime`, `system-event-runtime`, `plugin-entry`) are public but experimental; check them when upgrading OpenClaw.

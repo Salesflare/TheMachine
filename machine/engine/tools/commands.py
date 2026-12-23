@@ -32,7 +32,7 @@ from machine.engine.tools import owner_settings, policy
 
 LOG = logging.getLogger(__name__)
 SECONDS = 1800         # a command that names no limit of its own
-WAIT = 120             # how long a call waits before it hands the command back, still running
+WAIT = 90              # how long a call waits before it hands the command back, still running: well inside the 120 s after which the engine ends the run
 QUICK = 100            # the limit of a command in a run that only reads: its call waits for the end, and the engine gives up on a silent app after 120 s
 SHOWN = (8_000, 20_000)  # bytes of its output the model gets: the first and the last
 KEPT = 64 << 20        # bytes of output kept in all; the rest is dropped, and said

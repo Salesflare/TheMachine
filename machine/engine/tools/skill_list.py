@@ -21,6 +21,7 @@ MOST = 2200  # characters of the whole part
 # characters of a skill's line: (the owner's own, those that came with OpenClaw), the first that fits. Names always stay
 LINES = (90, 90), (90, 50), (70, 35), (70, 0), (50, 0), (35, 0), (0, 0)
 CAME = ('openclaw-bundled', 'openclaw-custodian')
+ITS_BROWSER = 'browser-automation'  # how to use OpenClaw's own browser tool, from its browser plugin: ours is another one and says how itself
 DEEP = 3     # folders down a skill is looked for
 HEAD = ('Ways to do certain work, written down. When one is for this work, open its file with `read` first and follow it; '
         'it never allows sending. Files: <folder>/<name>/SKILL.md')
@@ -124,6 +125,8 @@ def of(config, found, state):
         place = _place(name, _folders(row.get('source'), config, found, state, workspace))
         if not place:
             out.missing.append(name)
+            continue
+        if name == ITS_BROWSER and place[0] == state / 'plugin-skills':
             continue
         files.append(place[0] / place[1] / 'SKILL.md')
         if not (row.get('source') == 'openclaw-workspace' and place[1].split('/')[0] == skills.FOLDER):

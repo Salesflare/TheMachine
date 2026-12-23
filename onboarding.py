@@ -37,7 +37,7 @@ import portable
 import service
 from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
-from machine import feature_flags, openclaw_cli
+from machine import feature_flags, openclaw_cli, openclaw_off
 from machine import services as service_registry
 from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
@@ -756,18 +756,18 @@ def set_telegram(config_path, owner=None, remove_bot=False, restart=True, runner
     Off: cards, reminders and recaps reach you through the dashboard app instead. With remove_bot
     the OpenClaw Telegram account is deleted too, its bot token included. Returns notes to show."""
     runner = runner or run
-    config = load(config_path)
-    notes = []
+    config, notes = load(config_path), []
     if owner is not None:
+        if openclaw_off.on(config):
+            raise SetupError('Telegram can’t be used on this Machine right now', 'assistant openclaw back')
         owner = telegram_id(owner)
         if not owner:
             raise SetupError('That is not a Telegram user ID', 'a number like 123456789; your bot\'s pairing reply shows it')
         config['telegram_owner'] = owner
         bot = telegram_account(owner)
+        config.pop('telegram_account', None)
         if bot != 'default':
             config['telegram_account'] = bot
-        else:
-            config.pop('telegram_account', None)
         if owner not in telegram_owners(config):
             notes.append('message your bot; if it asks for pairing: openclaw pairing approve telegram <code>')
     else:
@@ -2933,9 +2933,9 @@ def doctor(config_path, workspace=None):
     add('✓' if up else '✗', f'health on 127.0.0.1:{config.get("port", 8787)} ' + ('OK' if up else 'not answering'),
         '' if up else service.hint('logs'))
     # OpenClaw bridge
-    openclaw = tool(config, 'openclaw')
+    openclaw = not openclaw_off.on(config) and tool(config, 'openclaw')
     if not openclaw:
-        add('✗', 'openclaw CLI not found', 'install OpenClaw and rerun ./install.sh')
+        add(*(('✗', 'openclaw CLI not found', 'install OpenClaw and rerun ./install.sh') if openclaw is None else ('✓', 'OpenClaw is off (back on: assistant openclaw back)')))
     else:
         listed = run([openclaw, 'plugins', 'list', '--json'], timeout=60)
         try:

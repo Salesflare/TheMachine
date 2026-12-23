@@ -60,6 +60,25 @@ class HandOver(test_engine_told_to_save.ToldToSave):
             app.config['openclaw_off'] = off
             self.assertTrue(app.own_loop().takes(start))
 
+    def test_a_result_of_a_run_that_did_nothing_is_not_taken(self):
+        """OpenClaw's model said it made what it was handed the to-do for, and had used no tool: told so, once."""
+        app = self.todo([hands_over(needs='a job in its schedule', notes=NOTES)])
+        self.over(app)
+        with app.store.connect() as db:
+            job, session = db.execute('SELECT job_id,session_job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()
+            db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES(?,?,?,'running','2999-01-01')", (job, self.sid, session))
+            db.execute("UPDATE preparations SET status='running' WHERE suggestion_id=?", (self.sid,))
+            db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,'a','assistant_signals','{}','2999-01-01')", (job,))
+        save = {'suggestion_id': self.sid, 'job_id': job, 'body': 'Created and verified the job.', 'outcome': 'done'}
+        with self.assertRaisesRegex(ValueError, 'used no tool for it'):
+            app.action('prepare', save)
+        with app.store.connect() as db:
+            self.assertEqual(sessions.nothing_done(db, None), [])
+            db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,'b','automations','{}','2999-01-01')", (job,))
+        app.action('prepare', save)
+        with app.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()[0], 'done')
+
     def test_nothing_is_done_after_it(self):
         """A call asked for in the same answer, and a command that still runs: OpenClaw starts with neither going on."""
         late = self.folder / 'late'
@@ -112,7 +131,19 @@ class HandOver(test_engine_told_to_save.ToldToSave):
         self.assertIn(hand_over.NAME, [t['name'] for t in tools_for(KINDS['preparation'], there)])
         self.assertNotIn(hand_over.NAME, [t['name'] for t in tools_for(KINDS['review'], there)])
         about = lambda: next(t['description'] for t in tools_for(KINDS['preparation'], there) if t['name'] == hand_over.NAME)  # noqa: E731
+        self.assertIn('make a picture', about())
+        self.assertNotIn('work in a browser', about())  # it has that here
+        there.unmapped['gateway.tls'] = ('browser',)  # held back here only
         self.assertIn('work in a browser', about())
+        self.assertNotIn('browser', [t['name'] for t in tools_for(KINDS['preparation'], there)])
+        self.assertEqual(there.keeps(KINDS['preparation'].tools), [])
+        self.assertEqual(there.keeps(KINDS['routine'].tools), ['gateway.tls'])  # it can't hand over
+        for setting, tools in (('tools.exec.mode', ('exec', 'process')), ('tools.web.fetch.newLimit', ('web_fetch',)), ('sandbox.mode', None)):
+            with mock.patch.dict(there.unmapped, {setting: tools}):
+                self.assertEqual(there.keeps(KINDS['preparation'].tools), [setting])
+        there.openclaw = False  # nobody to hand it to
+        self.assertEqual(there.keeps(KINDS['preparation'].tools), ['gateway.tls'])
+        there.openclaw = True
         there.closed.add('browser')  # by the owner, so OpenClaw has none either
         self.assertNotIn('work in a browser', about())
         self.assertEqual(there.keeps(KINDS['preparation'].tools), [])

@@ -1,0 +1,14 @@
+{
+  "id": "the-machine-route",
+  "name": "The Machine model route",
+  "description": "Makes The Machine's own model calls on the sign-in OpenClaw keeps; no tools, chats or runs.",
+  "version": "0.1.0",
+  "activation": {
+    "onStartup": true
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}
