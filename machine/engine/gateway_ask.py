@@ -66,8 +66,10 @@ def line(config, port, wait):
         return said['payload']
     try:
         heard(lambda m: m.get('event') == 'connect.challenge')
-        asked('connect', {'minProtocol': PROTOCOL, 'maxProtocol': PROTOCOL, 'role': 'operator', 'scopes': ['operator.admin'], 'caps': [], 'auth': opens,
-                          'client': {'id': 'gateway-client', 'version': '1', 'platform': os.name, 'mode': 'backend'}})  # as model-run-service.mjs
+        hello = asked('connect', {'minProtocol': PROTOCOL, 'maxProtocol': PROTOCOL, 'role': 'operator', 'scopes': ['operator.admin'], 'caps': [], 'auth': opens,
+                                  'client': {'id': 'gateway-client', 'version': '1', 'platform': os.name, 'mode': 'backend'}})  # as model-run-service.mjs
+        can = (hello.get('features') or {}).get('methods')
+        asked.can = can if isinstance(can, list) else []  # what it answers, by its own word
         yield asked
     finally:
         socket.close()
