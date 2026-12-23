@@ -783,6 +783,7 @@ class Start(unittest.TestCase):
         self.folder = self.home / 'browser/openclaw/user-data'
         self.folder.mkdir(parents=True)
         self.place = browser_start.Place('http://127.0.0.1:9', self.folder, chrome='/bin/false')
+        self.service = self.enterContext(mock.patch.object(browser_start.agent_jobs, 'can_detach', return_value=False))
 
     def test_the_same_browser_as_openclaws(self):
         config, folder = {}, mock.patch.dict(os.environ, {'OPENCLAW_STATE_DIR': str(self.home)})
@@ -839,6 +840,19 @@ class Start(unittest.TestCase):
             self.assertTrue(browser_start.ready(place, config=off))
             popen.assert_called_once()
             run.assert_not_called()
+
+    def test_in_a_service_it_gets_a_unit_of_its_own(self):
+        self.service.return_value = True
+        with mock.patch.object(browser_start.subprocess, 'run', return_value=SimpleNamespace(returncode=0)) as run, mock.patch.object(browser_start.subprocess, 'Popen') as popen, \
+                mock.patch.dict(os.environ, {'DISPLAY': ':9', 'SOME_API_KEY': 'made-up'}):
+            browser_start.begin(['/x/chrome', '--a'])
+            line = run.call_args[0][0]
+            self.assertEqual((line[0], line[-3:]), ('systemd-run', ['--', '/x/chrome', '--a']))
+            self.assertIn('--setenv=DISPLAY', line)
+            self.assertFalse([part for part in line if 'BindsTo' in part or 'PrivateTmp' in part or 'KEY' in part])  # it outlives the app, sees the real /tmp
+            run.return_value.returncode = 1
+            self.assertRaises(browser_start.Unsure, browser_start.begin, ['/x/chrome'])
+            popen.assert_not_called()
 
     def test_openclaw_gets_the_profile_only_once_it_is_free(self):
         with mock.patch.object(browser_start, 'answers', return_value=True), mock.patch.object(browser_start, 'stop') as stop:

@@ -329,6 +329,7 @@ On a computer of your own The Machine then starts the assistant's browser itself
 and sending on LinkedIn and X (`machine/reader_browser.py`). It does so only once the Gateway has really stopped and nobody else has the profile, and closes
 a Chrome it started when no page is open in it any more. `assistant openclaw back` closes that browser first; if it doesn't close, OpenClaw stays off and the
 command says so. A Chrome that hangs is never killed: close it yourself.
+On Linux it runs in a systemd unit of its own (`the-machine-browser-*.service`), so an update or restart of The Machine leaves it open.
 
 `assistant openclaw lean` is for a Machine whose ChatGPT plan is signed in through OpenClaw. The Gateway keeps running with almost nothing in it, only
 for the model calls of The Machine's own engine, which takes much less memory. It is refused for the same reasons, except that sign-in, and also

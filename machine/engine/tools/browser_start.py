@@ -18,6 +18,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
+import agent_jobs
 import portable
 from browser_login import browser_cdp
 from machine import openclaw_cli, openclaw_gateway, openclaw_off
@@ -31,6 +32,7 @@ UP = 20          # seconds for Chrome to answer
 FLAGS = ('--no-first-run', '--no-default-browser-check', '--disable-sync', '--disable-background-networking', '--disable-component-update',
          '--disable-features=Translate,MediaRouter', '--disable-session-crashed-bubble', '--hide-crash-restore-bubble', '--password-store=basic')  # as OpenClaw's
 CHROMES = ('google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+SCREEN = ('DISPLAY', 'WAYLAND_DISPLAY', 'XAUTHORITY', 'XDG_SESSION_TYPE')  # what a window needs, of the app's own environment
 LOOPBACK = ('127.0.0.1', 'localhost', '::1')
 
 
@@ -121,15 +123,32 @@ def ready(where, openclaw=None, config=None):
         portable.lock(lock, blocking=False)
         if held(where.folder):
             raise Unsure('Another Chrome has the assistant’s browser profile, or that can’t be told.')
-        subprocess.Popen([chrome, f'--remote-debugging-port={urllib.parse.urlsplit(where.base).port}', f'--user-data-dir={where.folder}', *FLAGS,
-                          *(('--headless=new', '--disable-gpu') if where.headless else ()), 'about:blank'],
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **portable.new_group())
+        begin([chrome, f'--remote-debugging-port={urllib.parse.urlsplit(where.base).port}', f'--user-data-dir={where.folder}', *FLAGS,
+               *(('--headless=new', '--disable-gpu') if where.headless else ()), 'about:blank'])
         if wait(where.base):
             return True
         raise Unsure('Chrome did not start in time.')
     if wait(where.base):  # another run of ours is starting it
         return False
     raise Unsure('Chrome did not start in time.')
+
+
+def begin(line):
+    """Chrome started so that it doesn't end with us. Where the app is a systemd service, that takes a unit of its own: in the app's,
+    a restart kills Chrome before it has written its sign-ins, and its downloads land in a /tmp only the app sees."""
+    if not agent_jobs.can_detach():
+        subprocess.Popen(line, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **portable.new_group())
+        return
+    try:
+        started = subprocess.run(['systemd-run', '--user', '--quiet', '--collect', f'--unit=the-machine-browser-{os.urandom(4).hex()}.service',
+                                  '--description=The Machine: the assistant’s browser', '--service-type=exec', '--property=TimeoutStopSec=20',
+                                  '--property=StandardOutput=null', '--property=StandardError=null',
+                                  *(f'--setenv={name}' for name in SCREEN if os.environ.get(name)), '--', *line],
+                                 stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        raise Unsure('Chrome did not start.') from None
+    if started.returncode:
+        raise Unsure('Chrome did not start.')
 
 
 def wait(base):
