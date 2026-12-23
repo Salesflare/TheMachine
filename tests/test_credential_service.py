@@ -513,7 +513,7 @@ class StatusTest(unittest.TestCase):
         with unittest.mock.patch.object(app_status.credentials_health, 'report', lambda config: {'state': 'signed_out'}):
             app_status._service.update(at=0.0)
             item = app_status.chatgpt_signin_item({}, 'https://example.invalid/manage')
-        self.assertEqual((item['id'], item['url'], item['stay']), ('chatgpt-signed-out', 'https://example.invalid/manage#model', True))
+        self.assertEqual((item['id'], item['url'], item['stay']), ('chatgpt-signed-out', 'https://example.invalid/manage?step=model#model', True))
 
     def test_a_broken_report_never_breaks_the_dashboard(self):
         with unittest.mock.patch.object(app_status.credentials_health, 'report', unittest.mock.Mock(side_effect=OSError)):
