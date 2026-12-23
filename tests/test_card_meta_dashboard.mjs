@@ -41,7 +41,7 @@ try{
   assert.equal(await c.locator('.meta span.chip.scope').innerText(),'Personal');
   // A chat the Graph has nobody for: its name, with no page to open, cut on one line when long
   const e=page.locator('#task-e1 .meta .chip.who');assert.equal(await e.count(),1);
-  assert.deepEqual(await e.evaluate(n=>[n.tagName,n.querySelectorAll('a,img').length,n.textContent.trim(),n.scrollWidth<=n.clientWidth+1,n.offsetHeight<30]),['SPAN',0,'Alexandra Montgomery-Featherstonehaugh Example',true,true]);
+  assert.deepEqual(await e.evaluate(n=>[n.tagName,n.querySelectorAll('a,img').length,n.textContent.trim(),n.offsetWidth<220,n.offsetHeight<30]),['SPAN',0,'Alexandra Montgomery-Featherstonehaugh Example',true,true]);
   // ...all under Details, reachable by its button (aria-controls)
   const fields=async x=>{await x.locator('.details-toggle').click();const panel=await x.locator('.details-toggle').getAttribute('aria-controls');
    assert.equal(await page.locator('#'+panel).isVisible(),true);return x.locator('.card-fields>div').evaluateAll(d=>Object.fromEntries(d.map(r=>[r.querySelector('dt').textContent,r.querySelector('dd').textContent])))};
