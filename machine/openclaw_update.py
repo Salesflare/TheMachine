@@ -12,8 +12,8 @@ owner runs the same command; what the agent does there, it does itself (pause, P
   database, and the app starts new turns), and what still runs is ended the way OpenClaw ends it from its own chat
   (`sessions.abort`, drain). Then a copy of OpenClaw's databases and config (KEPT), then `openclaw update --channel
   stable --tag <version>` in the memory scope the agent passes (its repair and `doctor --fix` too), with
-  time for the data it has (budget). An OpenClaw from the long-term line (2026.11.33 and later patches) puts itself on the extended-stable channel, which refuses
-  --tag alone. However the update ended (done, failed, out of time), the version and the Gateway's health after it
+  time for the data it has (budget). An OpenClaw from the long-term line (2026.11.33 and later patches) puts itself
+  on the extended-stable channel, which refuses --tag alone. However the update ended (done, failed, out of time), the version and the Gateway's health after it
   decide: the new one healthy, after `doctor --fix` if needed, else back.
 - back: the version, databases and config from before the last update again (back_to). Chats, jobs and OpenClaw
   settings since are gone; the sign-ins stay as they are now (a refresh token works once: openclaw_side.carry_signins),
