@@ -78,7 +78,7 @@ class Brief(unittest.TestCase):
                   mail('work', 1, 'Friend <friend@gmail.com>', 'owner@acme.example'),
                   mail('home', 1, 'Dana Roe <dana@family.example>', 'owner@gmail.com'),  # personal: never shared
                   mail('work', 60, 'Lou <lou@quiet.example>', 'owner@acme.example'),
-                  *(reply('work', n, 'lou@quiet.example', f'tq{n}', f'<rq{n}@acme.example>') for n in (59, 62, 66)),
+                  *(reply('work', n, 'lou@quiet.example', f'tq{n}', f'<rq{n}@acme.example>') for n in (57, 63, 66)),  # days apart: a day before the clocks go back can hold two of them
                   # noise: a one-off vendor and a receipt nobody ever wrote back to, from addresses that look like people
                   mail('work', 3, 'Robin from Vendor <robin@vendor.example>', 'owner@acme.example', message_id='<pitch@vendor.example>'),
                   mail('work', 2, 'Billing <billing@receipts.example>', 'owner@acme.example', message_id='<receipt@receipts.example>'),

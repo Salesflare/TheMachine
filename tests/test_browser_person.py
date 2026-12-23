@@ -50,8 +50,8 @@ class Chrome:
             if b'pgrade: websocket' not in head:
                 conn.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}')
                 return conn.close()
-            conn.sendall(b'HTTP/1.1 101 WebSocket Protocol Handshake\r\nUpgrade: WebSocket\r\nConnection: Upgrade\r\n\r\n')
             self.conn = self.conn or conn
+            conn.sendall(b'HTTP/1.1 101 WebSocket Protocol Handshake\r\nUpgrade: WebSocket\r\nConnection: Upgrade\r\n\r\n')
             reads, whole = conn.makefile('rb'), b''
             while frame := bv.ws_read(reads.read):
                 whole += frame[2]
@@ -330,6 +330,16 @@ class TheRunWaits(Base):
                 with socket.create_connection(('127.0.0.1', self.port), 5) as sock:
                     sock.sendall(f'GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nConnection: close\r\n\r\n'.encode())
                     self.assertIn(f' {status} '.encode(), sock.recv(200))
+
+
+class AnAnswerIsNotedFirst(Base):
+    def test_an_action_right_after_the_reading_is_not_sent_back_to_read_again(self):
+        run, noted = self.run_(), self.turns.answered
+        self.view('click')
+        time.sleep(0.7)
+        with mock.patch.object(self.turns, 'answered', lambda *a: (time.sleep(0.2), noted(*a))):
+            run.call(READ)
+            self.assertNotIn('error', run.call(PRESS))
 
 
 class ThePersonsKeys(Base):
