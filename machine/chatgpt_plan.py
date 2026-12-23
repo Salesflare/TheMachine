@@ -105,6 +105,10 @@ def request(config, text, model, thinking, purpose, client_id, without=()):
 def _send(url, token, body, timeout, opener):
     headers = {'Authorization': f'Bearer {token}', 'User-Agent': AGENT, 'Accept': 'text/event-stream' if body else 'application/json',
                **({'Content-Type': 'application/json'} if body else {})}
+    if body and body.get('prompt_cache_key'):
+        # The plan reuses the start of a prompt only within a session named here; the key alone did nothing (our own calls on
+        # 2026-12-23: 0 of 5 follow-ups without it, all with it; not in OpenAI's docs)
+        headers['session-id'] = body['prompt_cache_key']
     call = urllib.request.Request(url, data=json.dumps(body, ensure_ascii=False).encode() if body else None, headers=headers)
     return (opener or own_chatgpt.send)(call, timeout=timeout)
 
