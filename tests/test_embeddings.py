@@ -150,7 +150,7 @@ class Embeddings(unittest.TestCase):
         @contextlib.contextmanager
         def connect():
             with self.store.connect() as db:
-                db.set_trace_callback(lambda sql: seen.append(sql) if 'FROM event_vectors v' in sql else None)
+                db.set_trace_callback(lambda sql: seen.append(sql) if 'FROM event_vectors v' in sql or 'w CROSS JOIN event_vectors v' in sql else None)
                 yield db
                 db.set_trace_callback(None)
         emb.related(connect, SETTINGS, ['work', 'home'], [self.ids('work', '1')])
@@ -166,13 +166,14 @@ class Embeddings(unittest.TestCase):
         with self.store.connect() as db:
             plan = ' | '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql))
         self.assertRegex(plan, r'^SCAN v \| SEARCH e USING INTEGER PRIMARY KEY')
-        from machine.graph import core as graph  # the graph build's vectors: the same order
+        from machine.graph import core as graph  # the graph build's vectors: only the ones asked for, by id
         seen.clear()
         with connect() as db:
-            graph.load_vectors(db, set())
+            self.assertEqual(set(graph.load_vectors(db, {self.ids('work', '1')})), {self.ids('work', '1')})
         sql, = seen
         with self.store.connect() as db:
-            self.assertRegex(' | '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql)), r'^SCAN v \| SEARCH e USING INTEGER PRIMARY KEY')
+            self.assertRegex(' | '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql)),
+                             r'^SCAN w VIRTUAL TABLE .*SEARCH v USING INTEGER PRIMARY KEY .*SEARCH e USING INTEGER PRIMARY KEY')
 
     def test_related_action_returns_the_events_shape_with_similarity(self):
         self.embed_all()
