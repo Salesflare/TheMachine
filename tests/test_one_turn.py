@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import help_chat
+import meeting_titles
 from machine import chatgpt_plan
 from machine.app import days_ahead
 import machine.main as machine_main
@@ -83,14 +84,20 @@ class OneTurn(unittest.TestCase):
         with self.store.connect() as db:  # the save is on record; nothing went out
             self.assertEqual(db.execute("SELECT count(*) FROM preparation_calls WHERE job_id=?", (run['job_id'],)).fetchone()[0], 1)
 
-    def test_it_reads_the_calendar_of_the_days_the_messages_name(self):
-        settled = "unless the owner's calendar below already settles it"
-        listed = "\n\nThe owner's calendar on the days this is about, in their own time:\n- Fri 2026-11-27: nothing planned"
-        for lines, shown in ((listed, True), ('', False)):
-            with self.subTest(shown), patch.object(days_ahead, 'lines', lambda *a, **k: lines):
+    def test_it_reads_when_the_owner_is_taken_on_the_days_the_messages_name_and_never_with_what(self):
+        settled, never = "a day the owner's calendar below lists and that settles it", 'never that or what else is planned'
+        sides = []
+        for calendar, said, shown in ((True, 'Does Friday the 27th work for a short call?', True), (True, 'Does next week work?', True), (False, 'Does next week work?', False)):
+            with self.subTest(said=said, calendar=calendar):
                 self.setUp()
-                self.assertEqual(self.do(self.todo(body='Does Friday the 27th work for a short call?')), [])  # done in the one turn
-                self.assertEqual(('- Fri 2026-11-27: nothing planned' in self.asked[0], settled in self.asked[0]), (shown, shown))
+                body = meeting_titles.mark('- Fri 2026-11-27: 14:00-15:00 taken (private)')
+                dates = '\n\nWeeks by the calendar (Monday first): "next week" is Mon 2026-11-30 to Sun 2026-12-06.'
+                block = f'\n\n{days_ahead.CALENDAR}, in their own time:\n{body}' if calendar else ''
+                with patch.object(days_ahead, 'lines', lambda app, shown, side, *a: sides.append(side) or dates + block):
+                    self.assertEqual(self.do(self.todo(body=said)), [])  # done in the one turn
+                self.assertIn('Weeks by the calendar', self.asked[0])  # dates alone are no calendar
+                self.assertEqual((settled in self.asked[0], never in self.asked[0], '14:00-15:00 taken' in self.asked[0]), (shown,) * 3)
+        self.assertEqual(sides[1::2], [None] * 3)  # the turn's own lines: no side, so no titles
 
     def test_the_timing_line_says_which_way_a_run_went(self):
         with self.assertLogs(level='INFO') as log:
