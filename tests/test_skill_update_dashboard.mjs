@@ -83,6 +83,7 @@ try{
   assert.equal(await dialog.locator('del').textContent(),changes.before[1][1]);
   const heads=merged.match(/^#+ .+$/gm);assert.equal(new Set(heads).size,heads.length,'no heading twice in the After');
   assert.equal(posts.filter(p=>p.action==='decide').length,0,'nothing applied before Update skill');
+  await dialog.evaluate(d=>Promise.all(d.getAnimations().map(a=>a.finished)));  // on a phone it slides in
   const box=await dialog.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width,'the dialog fits '+width);
   if(shots)await page.screenshot({path:`${shots}/${tag}-update-dialog.png`});
   await dialog.locator('#skill-update-cancel').click();
