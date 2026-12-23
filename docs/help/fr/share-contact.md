@@ -1,27 +1,27 @@
 ---
 title: Partager un contact
 area: graph
-summary: Envoyez les coordonnées d’une personne ou les vôtres à un collègue, un ami ou un membre de votre famille. Choisissez les informations à partager et prévisualisez-les avant l’envoi.
+summary: Envoyez les coordonnées d’une personne ou les vôtres à un collègue, un ami ou un membre de votre Fleet Famille. Choisissez les informations à partager et vérifiez-les avant l’envoi.
 covers: share-contact
-code: contact_share.py, machine/fleet/core.py, dashboard.html
+code: machine/people/contact_share.py, machine/fleet/core.py, dashboard.html
 order: 6
-translated: 3412568666fd5510
+translated: ce30b3d96546ca42
 ---
 ## Partager les coordonnées d’une personne
 
-Sur la page d’une personne, ouvrez **⋯** et choisissez **Partager le contact…**. Choisissez le destinataire : un collègue de votre Fleet Travail, un ami ou un membre de votre famille. Vous ne pouvez envoyer les coordonnées qu’à une personne à la fois.
+Sur la page d’une personne, ouvrez **⋯** et choisissez **Partager le contact…**. Choisissez le destinataire : un collègue de votre Fleet Travail, un ami ou un membre de votre Fleet Famille. Vous pouvez envoyer les coordonnées à une seule personne à la fois.
 
-Cochez les informations à partager : le nom est toujours inclus, puis vous pouvez ajouter ses adresses e-mail et numéros de téléphone, son organisation et son rôle. Vous pouvez aussi ajouter une courte note dans **Pourquoi vous devriez vous parler**.
+Cochez les informations à partager : le nom est toujours inclus, puis vous pouvez choisir ses adresses e-mail et numéros de téléphone, son organisation et son poste. Vous pouvez aussi ajouter une courte note dans **Pourquoi vous devriez vous parler**.
 
-## Prévisualiser avant l’envoi
+## Vérifier avant l’envoi
 
-**Aperçu** affiche exactement ce que l’autre personne recevra. Rien n’est envoyé tant que vous n’avez pas appuyé sur **Envoyer**. Si vous modifiez quoi que ce soit, vous devrez vérifier à nouveau l’aperçu.
+**Aperçu** montre exactement ce que l’autre personne recevra. Rien n’est envoyé avant que vous appuyiez sur **Envoyer**. Si vous modifiez quoi que ce soit, vous devrez vérifier l’aperçu à nouveau.
 
-Rien n’est jamais partagé automatiquement. Les informations sont chiffrées de bout en bout pour la Machine de l’autre personne, comme tout ce qui se trouve sur [The Machine Network](fleet.md).
+Aucun partage ne se fait automatiquement. Les coordonnées sont chiffrées de bout en bout pour la Machine de l’autre personne, comme tout ce qui se trouve sur [The Machine Network](fleet.md).
 
 ## Contacts personnels
 
-Pour partager les coordonnées d’une personne marquée comme personnelle ou que vous gardez privée vis-à-vis de votre équipe, vous devez cocher une case supplémentaire avant **Aperçu** : « Les partager quand même ». Si vous ne la cochez pas, rien n’est envoyé.
+Pour une personne marquée comme personnelle ou que vous gardez privée de votre équipe, vous devez cocher une case supplémentaire avant **Aperçu** : « La partager quand même ». Si vous ne la cochez pas, rien n’est envoyé.
 
 ## Partager vos propres coordonnées
 
@@ -29,8 +29,8 @@ Dans **À propos de vous**, choisissez **Partager mes coordonnées**. Sélection
 
 ## Quand quelqu’un partage ses coordonnées avec vous
 
-Elles apparaissent sous **Partagés avec vous**, en haut de la section Personnes, avec le nom de l’expéditeur et sa note. Choisissez **Ajouter** pour les ajouter à votre Graph, ou **Écarter**.
+Les coordonnées apparaissent dans **Partagés avec vous**, en haut de la section People, avec le nom de la personne qui les a envoyées et sa note. Choisissez **Ajouter** pour les ajouter à votre Graph, ou **Écarter**.
 
-- Si vous connaissez déjà cette personne (même adresse e-mail ou même numéro), Ajouter ne fait qu’ajouter les nouvelles informations. Son nom, son rôle et son rattachement restent les vôtres.
-- Si les coordonnées viennent d’un collègue, la personne est ajoutée comme contact Travail, avec la mention « Partagé par » suivie de son nom. Si elles viennent d’un ami ou d’un membre de votre famille, il s’agit d’une suggestion à ajouter, et vous choisissez son rattachement comme pour toute autre personne.
-- L’expéditeur voit si vous avez ajouté la personne, mais ne voit rien d’autre de votre Graph.
+- Si cette personne est déjà dans votre Graph (même adresse e-mail ou même numéro), Ajouter ajoute uniquement les nouvelles informations. Son nom, son poste et sa catégorie restent les vôtres.
+- Les coordonnées d’un collègue sont ajoutées comme contact professionnel, avec la mention « Partagé par » suivie de son nom. Celles d’un ami ou d’un membre de votre Fleet Famille sont proposées à l’ajout, et leur catégorie est définie comme pour n’importe quelle autre personne.
+- La personne qui a envoyé les coordonnées voit si vous les avez ajoutées, mais ne voit rien d’autre de votre Graph.

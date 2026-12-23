@@ -12,7 +12,7 @@ has it written down, and deletes the folder right after, whatever happened. Only
 
 Written down by OpenClaw's own transcription (`openclaw infer audio transcribe`, the route voice input falls back to):
 the audio provider the Machine already has in OpenClaw (an OpenAI key, or a ChatGPT sign-in whose plan allows audio),
-picked by OpenClaw itself. No new provider, no new key. A Machine without one that runs on Included AI sends the clip
+picked by OpenClaw itself. No new provider, no new key. A Machine on Included AI sends the clip
 to its control plane instead (`included`, flag FLAG), which has Azure write it down and keeps nothing of it. A Machine
 with neither (`way`) leaves its voice notes as they were. The call runs at a lower priority (voice_input.lowered), never while a review or a preparation
 runs, and waits while background work is paused (background_pause).
@@ -329,11 +329,12 @@ class NotNow(openclaw_cli.SlotBusy):
 
 
 def way(config, run=openclaw_cli.try_run):
-    """What writes voice notes down here: 'openclaw' (an audio provider of the owner's own comes first), 'included', or
-    None. Raises openclaw_cli.SlotBusy as ready does."""
-    if ready(config, run):
-        return 'openclaw'
-    return 'included' if feature_flags.on(config, FLAG) and models.included(config) and _included_url(config) else None
+    """What writes voice notes down here: 'included' on Included AI, else 'openclaw' when it has an audio provider, or
+    None. Raises openclaw_cli.SlotBusy as ready does. OpenClaw isn't asked on Included AI: it lists OpenAI as configured
+    there with no key or sign-in at all, then writes nothing down (OpenClaw 2026.11.33, on a real Machine)."""
+    if feature_flags.on(config, FLAG) and models.included(config) and _included_url(config):
+        return 'included'
+    return 'openclaw' if ready(config, run) else None
 
 
 def _included_url(config):

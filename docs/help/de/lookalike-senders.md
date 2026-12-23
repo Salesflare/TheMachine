@@ -1,29 +1,29 @@
 ---
-title: Täuschend ähnliche Absender
+title: Absender mit ähnlicher Adresse
 area: security
-summary: Mails von einer Adresse, die jemanden nachahmt, mit dem du zu tun hast, werden bei der zugehörigen Aufgabe markiert. Entwürfe gehen nie an diese Adresse.
+summary: Nachrichten von einer Adresse, die einer Person ähnelt, mit der du zu tun hast, werden bei der zugehörigen Aufgabe gekennzeichnet. Entwürfe gehen nie an diese Adresse.
 covers: lookalike-senders
-code: lookalike.py, dashboard/todos-cards.js
+code: machine/people/lookalike.py, dashboard/todos-cards.js
 order: 5
 keywords: phishing, fake address, spoof, scam, impersonation, lookalike domain, fraud
-translated: 15a6a5dafcfa807b
+translated: ba66ff211a6befc6
 ---
 ## Was erkannt wird
 
-Manche Betrugsversuche kommen von einer Adresse, die einer bekannten ähnelt: `examp1e.com` statt `example.com`, `example-billing.com`, mit einem Buchstaben Unterschied oder mit zwei vertauschten Buchstaben. The Machine vergleicht die Domain jedes Absenders mit den Domains, mit denen du bereits zu tun hast.
+Manche Betrugsversuche kommen von einer Adresse, die einer bekannten ähnelt: etwa `examp1e.com` statt `example.com`, `example-billing.com`, mit einem abweichenden Buchstaben oder zwei vertauschten Buchstaben. The Machine vergleicht die Domain jedes Absenders mit den Domains von Absendern, mit denen du bereits zu tun hast.
 
-Von zwei ähnlich aussehenden Absendern ist derjenige der echte, an den du geschrieben hast, den du getroffen oder selbst eingerichtet hast, auch wenn der andere zuerst geschrieben hat. Wenn keiner von beiden dadurch hervorsticht, gilt der neuere als täuschend ähnlicher Absender.
+Wenn zwei Adressen ähnlich aussehen, gilt die als echt, an die du schon geschrieben hast, deren Inhaber du getroffen hast oder die du selbst eingerichtet hast, selbst wenn die andere zuerst geschrieben hat. Wenn keine von beiden so hervorsticht, gilt die neuere als ähnlich aussehende Adresse.
 
-Derselbe Name mit einer anderen Endung, etwa `example.nl` neben `example.com`, steht für dieselbe Organisation und ist kein täuschend ähnlicher Absender. Kostenlose Maildienste wie gmail.com zählen nie dazu.
+Derselbe Name mit einer anderen Domain-Endung, etwa `example.nl` neben `example.com`, gehört zur selben Organisation und gilt nicht als ähnlich aussehender Absender. Kostenlose Maildienste wie gmail.com zählen nie.
 
 ## Bei einer Aufgabe
 
-Eine Aufgabe zu einer solchen Nachricht sagt es klar, zum Beispiel: „Das ist nicht Alex. Die Nachricht kam von examp1e.com, nicht von example.com.“ Der Absender wird als reine Adresse angezeigt, ohne Bild und ohne Link zur imitierten Person.
+Eine Aufgabe zu so einer Nachricht sagt es ganz klar, etwa: „Das ist nicht Alex. Die Nachricht kam von examp1e.com, nicht von example.com.“ Der Absender wird als bloße Adresse angezeigt, ohne Bild und ohne Link zur imitierten Person.
 
 ## Was The Machine nicht tut
 
-- The Machine weist einem täuschend ähnlichen Absender nie eine Rolle in deinem Graph zu und macht seine Domain nie zur Organisation eines Projekts.
-- The Machine führt ihn nie mit der imitierten Person zusammen, auch dann nicht, wenn er in derselben Unterhaltung unter demselben Namen schreibt, und schlägt ihn nie unter **Gleiche Person?** vor.
-- Eine von The Machine vorbereitete Antwort geht an die gespeicherte Adresse, nicht an die täuschend ähnliche.
+- Sie weist einem ähnlich aussehenden Absender niemals eine Rolle in deinem Graph zu und macht seine Domain niemals zur Organisation eines Projekts.
+- Sie führt den Absender niemals mit der Person zusammen, die er nachahmt, auch nicht, wenn beide unter demselben Namen in derselben Unterhaltung schreiben, und schlägt ihn niemals unter **Gleiche Person?** vor.
+- Ein Antwortentwurf, den sie vorbereitet, geht an die gespeicherte Adresse, nicht an die ähnlich aussehende.
 
-Deine Entscheidung hat immer Vorrang: Du kannst dem Absender trotzdem eine Rolle zuweisen, ihn mit jemandem zusammenführen oder an jede beliebige Adresse schreiben.
+Deine eigene Entscheidung gilt immer: Du kannst dem Absender trotzdem eine Rolle zuweisen, ihn mit einer Person zusammenführen oder an jede beliebige Adresse schreiben.

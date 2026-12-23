@@ -122,9 +122,9 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   "/path/to/claude"` in config.json uses another binary.
 - WhatsApp voice notes (under Read photos and voice notes) go to OpenClaw's own speech-to-text
   (`openclaw infer audio transcribe`, no model named), so whatever audio provider the Machine has answers: an OpenAI
-  key or ChatGPT sign-in, a Google or Deepgram key. Without one, a Machine on Included AI with `whatsapp_voice_included`
-  on sends the clip to its control plane (`POST /ai/v1/audio/transcriptions`), which passes it to Azure OpenAI and keeps
-  nothing of it. With neither they wait, and stay "Sent audio".
+  key or ChatGPT sign-in, a Google or Deepgram key. A Machine on Included AI with `whatsapp_voice_included`
+  on always sends the clip to its control plane (`POST /ai/v1/audio/transcriptions`), which passes it to Azure OpenAI and keeps
+  nothing of it. With neither route they wait, and stay "Sent audio".
 - Photos (Read photos on WhatsApp, a second-hand listing's photo) go to OpenClaw's own image routing first
   (`openclaw infer image describe`), then, when the model they fall back to is Claude on Claude Code, through the same
   print mode with the photo inside the message (`claude_print.image`): still no tools, so Claude Code opens no file.
