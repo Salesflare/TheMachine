@@ -11,12 +11,13 @@ import threading
 import time
 from pathlib import Path
 
+import model_fallback
 import run_record
 import timeutil
 from machine import feature_flags, openclaw_off
 from machine.engine import checks, claude_program, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
-from machine.engine.route import after, more_there, reads_pictures, route
+from machine.engine.route import after, more_there, next_way, reads_pictures, route
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
 from machine.store import model_use, runtime_items
 
@@ -120,7 +121,14 @@ class Runner:
         kept = owner_settings.of(self.app.config, way, kind.skills).keeps(kind.tools)
         if kept:
             LOG.info('run stays with OpenClaw settings=%s', ', '.join(kept))
-        return not kept and not self.better_there(request)
+        return not kept and not self.limited(request, way) and not self.better_there(request)
+
+    def limited(self, request, way):
+        """Whether its model's usage limit is reached while a fallback that runs only in OpenClaw carries the work: there from
+        the start, where one here would be refused and wait for the reset."""
+        over = getattr(self.app, 'limit_fallback', lambda: None)()
+        return bool(over) and not openclaw_off.on(self.app.config) and way.provider == model_fallback.configured(self.app.config)[0].partition('/')[0] \
+            and next_way(self.app.config, over, self.background(request)) is None
 
     def better_there(self, request):
         """Whether this goes on in a session that was handed to OpenClaw (tools/hand_over.py), or whose last run here ended because its
@@ -526,7 +534,9 @@ class Runner:
             status = 'timed_out'  # as helpers/preparation-run.mjs: a review is stopped for its time only, and its tries count that
         failed = {'timed_out': 'runtime_timeout', 'aborted': 'runtime_aborted', 'lost': 'runtime_lost', 'error': run.done.get('error') or 'runtime_error'}.get(status)
         return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {}),
-                **({'reason': failed} if failed == 'auth_failed' else {}), **({'retry_at': run.done['retry_at']} if run.done.get('retry_at') else {})}  # as OpenClaw's receipt: the owner's sign-in, not a bug
+                # as OpenClaw's receipt: the owner's sign-in or the AI service, not a bug and none of the to-do's own tries
+                **({'reason': failed} if failed in ('auth_failed', 'provider_error') else {}), **({'retry_at': run.done['retry_at']} if run.done.get('retry_at') else {}),
+                **({'fallback_left': True} if failed == 'usage_limited' and more_there(self.app.config, run.background) else {})}
 
     def halt(self, job):
         """The owner's Stop, at once: its steps do nothing more from here on. stop() then ends it."""
