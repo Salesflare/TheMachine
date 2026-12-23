@@ -320,6 +320,28 @@ With The Machine's own ChatGPT sign-in and the yes for background work, the app 
   OpenClaw's, of 320 items; no more input tokens (up to 2% is chance) and no slower. Anything else is named and looked into before a switch.
 - **Not like for like:** OpenClaw's calls go to a plain address here, not over its own ChatGPT route.
 
+**Result of step 1 (2026-12-23, 64 reviews, $1.71 and $0.45 judging): nothing different in kind.** Every review ended ok and none left a message.
+
+| 320 items a side | Ours | OpenClaw |
+|---|---|---|
+| Missed | 3 | 4 |
+| Wrong | 20 | 19 |
+| Needless | 10 | 11 |
+| Promises missed, of 60 | 13 | 11 |
+| Usefulness (1 to 5) | 4.34 | 4.29 |
+| Input tokens | 237,303 | 237,117 |
+| Seconds a review | 11.2 | 12.1 |
+
+The marks printed by `--compare` say "not passed: tokens", because they allow no token more; ours is 0.08% higher and the rule above allows 2%.
+
+**Step 2, its size and marks, fixed on 2026-12-23 after step 1 and before its first run.** Step 1 answered how good the results are. Left open is whether OpenAI's own ChatGPT address takes these
+requests and answers the same way. So only our engine, 24 reviews: one of each of the 16 mailboxes as a one-shot review, and one of each of eight (r04, r08 to r32) with lookups.
+
+- **Passed** when every review ends ok with nothing left but what the app holds back after a refused to-do, no call is refused by OpenAI for its shape, and missed, wrong and needless are each at most
+  4 more than the average of one pass through Azure over the same mailboxes, for each kind apart.
+- **Reported, no mark:** input, cached and output tokens, seconds, and the weekly use before and after. Eight reviews are too few to say anything finer about quality.
+- **Stops:** 2 million input tokens, 75% of the week, 90% of any other limit, the first 429. It waits while one of the plan owner's own Do its runs.
+
 ## The owner's notes next to the messages (flag `review_notes`), fixed on 2026-12-23 before its first run
 
 Neither engine ever opened a note by itself. With the flag the app finds the few lines that look related, by words, and gives them with the messages (`machine/app/review_notes.py`).
