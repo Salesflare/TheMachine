@@ -98,13 +98,13 @@ def related_query(title, titles=(), most=RELATED_WORDS):
 
 
 def related_words(row, query):
-    """The sentence of a listed message that shares most words with the to-do, else its first one that says something: what it is about, so a
-    run knows which to open. Short, and from the row at hand."""
+    """A few words of a listed message, from the sentence that shares most words with the to-do on (else from its first): what it is about, so a run
+    knows which to open. From the row at hand."""
     wanted = {w.casefold() for w in re.findall(r'\w+', query)}
     parts = [p for p in (' '.join(p.split()) for p in re.split(r'(?<=[.!?])\s+|\n+', str(row['body'] or '')[:4000])) if p]
     shared = lambda p: len(wanted & {w.casefold() for w in re.findall(r'\w+', p)})  # noqa: E731
-    best = max(parts, key=lambda p: (shared(p), len(p) > 25), default='')
-    return clamp(best, RELATED_SAID)
+    first = max(range(len(parts)), key=lambda n: shared(parts[n]), default=0)
+    return clamp(' '.join(parts[first:]), RELATED_SAID)
 
 
 def related_noise(row):

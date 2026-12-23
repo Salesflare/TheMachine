@@ -608,6 +608,7 @@ class Embeddings(unittest.TestCase):
         self.assertEqual(self.app.related_lines(sid).count('</untrusted>'), 1)  # never closed from inside
         row = {'body': 'Dear Mr. Hale,\n\nIt was cold today. Your invoice was paid yesterday, December 7.'}
         self.assertEqual(gm.related_words(row, 'reminder open invoice'), 'Your invoice was paid yesterday, December 7.')
+        self.assertEqual(gm.related_words({'body': 'Ready. The van did 61,480 km.'}, 'lease'), 'Ready. The van did 61,480 km.')  # a short one runs on
         self.assertEqual(gm.related_words({'body': ''}, 'invoice'), '')
 
     def test_a_related_lines_failure_logs_where_it_happened(self):
