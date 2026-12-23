@@ -68,7 +68,7 @@ class Files(Case):
         listed = follow_ups.prep_skill_note([], [{'name': 'short-intro', 'slug': 'short-intro', 'description': 'How they introduce people', 'path': str(path)}])
         self.assertIn(str(path.parent.parent), listed)
         self.assertIn('(short-intro)', listed)
-        for kind in policy.RULES:
+        for kind in [name for name, rule in policy.RULES.items() if rule.tools is None or 'read' in rule.tools]:  # Find my skills only picks from the app's list
             for place in (str(path), '~/.openclaw/workspace/skills/the-machine/short-intro/SKILL.md', 'skills/the-machine/short-intro/SKILL.md'):
                 with self.subTest(kind, place=place):
                     said = self.ask('read', kind, path=place)
