@@ -458,7 +458,7 @@ class BetweenRuntimes(test_own_loop.Base):
 
     def test_pictures_of_before_are_told_as_not_shown(self):
         with self.connect() as db:
-            chat_files.ensure(db)
+            chat_files.initialize(db)
             add = lambda decision, mime: db.execute("INSERT INTO chat_files VALUES(?,'todo',?,'a',?,1,'')", (uuid.uuid4().hex, decision, mime))  # noqa: E731
             for decision, mime in ((None, 'image/png'), ('card:todo', 'image/png'), ('d1', 'application/pdf')):
                 add(decision, mime)
