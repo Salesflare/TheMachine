@@ -1264,8 +1264,9 @@ def _pass(conn, data, cdp_port, upgrade=False):
         _clients.add(client)
     turns, run, lock = browser_person.TURNS, None, threading.Lock()
     try:
-        out.settimeout(None)
-        conn.settimeout(None)
+        for sock in (out, conn):
+            sock.settimeout(None)
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         if upgrade:
             run = turns.joined()
             head, data = data.split(b'\r\n\r\n', 1)
@@ -1303,13 +1304,14 @@ def _pass(conn, data, cdp_port, upgrade=False):
             while (head := _head_of(buffered.read)):  # a picture or a file goes on in pieces, never kept whole
                 left = head[1]
                 with lock:
-                    dst.sendall(head[0])
                     piece = first = buffered.read(min(left, 65536))
-                    while piece:
+                    dst.sendall(head[0] + piece)  # in one go: a small second piece waits 40 ms for the first to be confirmed
+                    left -= len(piece)
+                    client.touch()
+                    while left and (piece := buffered.read(min(left, 65536))):
                         dst.sendall(piece)
                         client.touch()
                         left -= len(piece)
-                        piece = buffered.read(min(left, 65536))
                 if left:
                     return
                 if (answer := ANSWER_ID.match(first)):
