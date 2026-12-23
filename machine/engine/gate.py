@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from machine.engine import sessions
 from machine.engine.tools import addresses, policy
 from machine.engine.tools.signals import ACTIONS, HOST, NAME, READS, TOOL  # noqa: F401 - what the engine's own tests compare with the plugin
 
@@ -47,7 +48,7 @@ def seen(run):
         read.prompt(*run.told)
         for item in getattr(run, 'before', ()):
             if item.get('type') == 'message' and item.get('role') == 'user':
-                read.prompt(item.get('text'))
+                read.prompt(sessions.without_own(item.get('text')))
             elif item.get('type') == 'call':
                 asked[item.get('id')] = item
             elif item.get('type') == 'result' and item.get('call') in asked:

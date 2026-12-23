@@ -117,8 +117,9 @@ def of(config, found, state):
         return out
     workspace = Path((config or {}).get('openclaw_workspace') or state / 'workspace').expanduser()
     groups, files = {}, []
+    entries = (found.get('skills') or {}).get('entries') or {}
     for name, row in sorted(rows.items()):
-        if row.get('modelVisible') is not True:
+        if row.get('modelVisible') is not True or (entries.get(row.get('skillKey') or name) or {}).get('enabled') is False:  # off since that list was made
             continue
         place = _place(name, _folders(row.get('source'), config, found, state, workspace))
         if not place:
@@ -127,7 +128,7 @@ def of(config, found, state):
         files.append(place[0] / place[1] / 'SKILL.md')
         if not (row.get('source') == 'openclaw-workspace' and place[1].split('/')[0] == skills.FOLDER):
             groups.setdefault((row.get('source') in CAME, str(place[0])), []).append((name, place[1], row.get('description')))
-    for key, entry in ((found.get('skills') or {}).get('entries') or {}).items():
+    for key, entry in entries.items():
         if isinstance(entry, dict) and entry.get('enabled') is not False and (entry.get('env') or entry.get('apiKey')):
             if rows[key].get('modelVisible') is True if key in rows else any(_keyed(file, key) for file in files):  # not one that is gone
                 out.doubts[f'skills.entries.{key} has a key of its own'] = ('exec',)

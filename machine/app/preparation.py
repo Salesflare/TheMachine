@@ -1386,6 +1386,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         loop=self.own_loop()  # `own_loop`, off: a to-do's run in our own engine instead of OpenClaw (machine/engine)
         ours=self.own_model(loop,payload)  # OpenClaw gets the start without it
         receipt=loop.handle(ours) if loop and loop.takes(ours) else None
+        if receipt is None and not loop:receipt=own_sessions.left_behind(self.store.connect,request)  # off since: OpenClaw doesn't know that run
         if receipt is None:ours=payload
         if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
             payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)

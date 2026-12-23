@@ -118,6 +118,8 @@ def _read(out, found):
         if len(more) > 1:  # which of the two counts is OpenClaw's to say
             out.unmapped['tools.alsoAllow'] = None
         out.rules.append(_one_of([*PROFILES[profile], *(more[0] if more else ())]))
+    if 'bundle-mcp' in (_part(found, 'plugins').get('deny') or ()):  # OpenClaw's plugin for them
+        out.rules.append(lambda tool: '__' not in tool)
     out.tool_servers = sorted(name for name, server in _part(_part(found, 'mcp'), 'servers').items() if isinstance(server, dict) and server.get('enabled') is not False)
     if _part(found, 'browser').get('enabled') is False:
         out.closed.add('browser')

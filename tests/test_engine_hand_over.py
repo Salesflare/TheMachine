@@ -6,8 +6,9 @@ from unittest import mock
 
 import test_engine_told_to_save
 from machine.engine import runner, sessions
-from machine.engine.tools import hand_over, owner_settings, tools_for
+from machine.engine.tools import commands, hand_over, owner_settings, tools_for
 from machine.engine.kinds import KINDS
+from machine.store import runtime_items
 from test_own_loop import calls, says
 
 NOTES = 'Read event 7: 900 euro. Made /tmp/plan.txt. Left: the picture.'
@@ -43,10 +44,55 @@ class HandOver(test_engine_told_to_save.ToldToSave):
         self.assertIn(NOTES, sent)
         self.assertIn('it needs: a picture', sent)
         self.assertTrue(sent.endswith('\n\nDo it'))
+        self.assertEqual(sessions.without_own(sent).strip(), 'Do it')  # no address in the notes counts as one it read
+        # a long message leaves room for the notes, which go before what was said
+        long = {**start, 'message': 'x' * 1500}
+        self.assertIn(NOTES, sessions.back(app.store.connect, long, 1500 + 800)['message'])
+        # a first try in OpenClaw that did nothing doesn't lose them; one that worked has them in its session
+        with app.store.connect() as db:
+            db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES('tried',?,?,'error','2999-01-01')", (self.sid, now['session_job_id']))
+        self.assertIn(NOTES, sessions.back(app.store.connect, start, 100_000)['message'])
+        with app.store.connect() as db:
+            db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES('tried','c','read','{}','2999-01-01')")
+        self.assertNotIn(NOTES, sessions.back(app.store.connect, start, 100_000)['message'])
         # with OpenClaw off there is nobody else to do it
         for off in (True, 'lean'):  # lean: it only makes our model calls
             app.config['openclaw_off'] = off
             self.assertTrue(app.own_loop().takes(start))
+
+    def test_nothing_is_done_after_it(self):
+        """A call asked for in the same answer, and a command that still runs: OpenClaw starts with neither going on."""
+        late = self.folder / 'late'
+        run = {**calls('events', 1), 'name': 'exec', 'arguments': json.dumps({'command': f'sleep 30; touch {late}', 'background': True})}
+        also = {**calls('events', 3), 'name': 'exec', 'arguments': json.dumps({'command': f'touch {late}'})}
+        app = self.todo([run], [hands_over(needs='a picture', notes=NOTES), also], [says('Never asked.')])
+        self.assertEqual(self.over(app)['status'], 'queued')
+        self.assertEqual((commands.running(), late.exists()), ([], False))
+
+    def test_a_command_that_does_not_end_is_for_the_owner(self):
+        with mock.patch.object(commands, 'ended', return_value=False):
+            app = self.todo([hands_over(needs='a picture', notes=NOTES)])
+            row = self.over(app)
+        self.assertEqual((row['auto_retries'], self.ran(app)), (0, [('lost',)]))
+        self.assertNotEqual(row['status'], 'queued')
+
+    def test_our_engine_switched_off_while_it_ran(self):
+        """The app starts again with the flag off: it answers for that run itself, and OpenClaw is never asked about it."""
+        app = self.todo([hands_over(needs='a picture', notes=NOTES)])
+        self.over(app)
+        ask = lambda job, action='status': sessions.left_behind(app.store.connect, {'action': action, 'job_id': job})  # noqa: E731
+        with app.store.connect() as db:
+            job, = db.execute('SELECT id FROM runtime_runs').fetchone()
+            for name in ('busy', 'still', 'ended'):
+                runtime_items.open_run(db, name, name, 'preparation', 'p', 'm', '2026-01-01')
+            db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES('busy','c','exec','{}','2026-01-01')")
+            runtime_items.mark(db, 'ended', status='ok')
+        self.assertEqual(ask(job)['error'], sessions.HANDED_OVER)
+        self.assertEqual([ask(n)['status'] for n in ('busy', 'still', 'ended')], ['lost', 'lost', 'ok'])
+        with app.store.connect() as db:
+            self.assertEqual([sessions.unsure(db, n) for n in ('busy', 'still')], [True, False])
+        self.assertIsNone(ask('never ours'))
+        self.assertIsNone(ask('busy', 'start'))
 
     def test_without_notes_it_goes_on_here(self):
         app = self.todo([hands_over(needs='a picture', notes=' ')], self.saves)

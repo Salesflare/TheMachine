@@ -24,7 +24,7 @@ import time
 from pathlib import Path
 
 import agent_jobs
-from machine.engine.tools import policy
+from machine.engine.tools import owner_settings, policy
 
 LOG = logging.getLogger(__name__)
 SECONDS = 1800         # a command that names no limit of its own
@@ -88,6 +88,20 @@ def over(run, blocked=False):
             _sessions.pop(run.session, None)
 
 
+def ended(run, seconds=20):
+    """Ends this run's commands and waits for it: whether they are gone."""
+    with _lock:
+        mine = [one for one in _sessions.get(run.session, {}).values() if one.job == run.job]
+    for one in mine:
+        one.end()
+    until = time.monotonic() + seconds
+    while any(one.busy() for one in mine):
+        if time.monotonic() > until:
+            return False
+        time.sleep(0.1)
+    return True
+
+
 def forget(session):
     """The session is deleted: its commands end, and a run still working in it gets no new one. Never raises."""
     with _lock:
@@ -120,6 +134,8 @@ def _exec(run, going, params):
     folder = allowed.at(next((v for v in (params.get('cwd'), params.get('workdir')) if isinstance(v, str) and v), allowed.workspace))
     if not os.path.isdir(folder):
         raise ValueError(f'There is no folder {folder}: give another workdir.')
+    if owner_settings.of(run.config, getattr(run, 'way', None), False).off('exec'):  # as it is now: the run's own answer is from its start
+        raise ValueError('The owner changed what commands may do here, so this one was not started. Go on without it.')
     background = params.get('background') is True
     with _lock:
         if run.stopped or getattr(run, 'times', {}).get('request', 0) < _gone.get(run.session, 0):
