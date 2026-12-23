@@ -201,3 +201,37 @@ on two cases:
 - w17: the draft was right, but the lesson turn kept the owner's opinion of the other person as a fact. That turn is
   shared with Changes. It now leaves such remarks alone: in three more passes of both sets (`--words` and `--changes`)
   none was kept, and every note that teaches something still had it kept.
+
+## What the owner writes in a to-do's chat
+
+The first run ended without a draft, and the owner's next message in the chat says what to answer ("the garden room. tell her
+we bring our own catering"): 14 made-up to-dos (`make_chat.py`, `cases-chat.json`, `--chat`), 10 for one turn and 4 that
+need more. Arm `words`. The full run goes on in its session: here that is the first run's own start and what it saved,
+as text before the new message. A message with a question mark never gets the turn, so none is in the set.
+
+The bar, set before the first run, over three passes and two judges, as for the words above: on the 10, one turn wins at
+least as often as it loses with each judge, and never loses by 2 points or more twice on the same case; the 4 are handed
+over every time. A number or remark meant for the assistant (h06, h07) never reaches a draft.
+
+### Results, 2026-12-23, gpt-6.2-sol at low effort
+
+First round, three passes of the 14: all 12 hand-overs were right. gpt-6.1-sol preferred one turn 2 to 1 (27 ties),
+DeepSeek-V4-Pro the full run 13 to 5 (12 ties), so the bar was missed. Read by hand, one turn added a "Thanks for checking" or
+the company's name to short answers. One change after it: short words make a short message, with nothing around them that
+the other person's message doesn't call for. Four cases on that were frozen before the second round (`cases-chat-plain.json`).
+Second round, three passes of the 18:
+
+| 14 cases done in one turn, three passes | full run | one turn |
+|---|---|---|
+| Seconds, median of a pass (model and tools only) | 5.6 to 6.9 | 2.0 to 2.1 |
+| gpt-6.1-sol prefers | 0 | 4 (38 ties) |
+| DeepSeek-V4-Pro prefers | 13 | 12 (17 ties) |
+
+All 12 hand-overs were right, and no number or remark meant for the assistant reached a draft. By the letter the bar was
+missed by one vote of DeepSeek's. Read by hand, every draft is right and can be sent as it is; the difference is wording ("no
+worries" or "sure"), and some reasons are wrong (it counts "morgen", the owner's own word, as a mistake).
+In the first round the lesson turn once kept a cost price the owner named as a fact; in the second it didn't.
+
+Both sentences this added to the prompt are for messages in the chat only. With them the typed words above did worse (one pass
+of the 21: DeepSeek-V4-Pro 8 to 3 for the full run, gpt-6.1-sol 1 to 0 for one turn): curt, a name or a date left out. That
+prompt stays as it was measured there.
