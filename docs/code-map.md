@@ -297,7 +297,9 @@ moving Inbox messages. `next_actions.ThreadSnooze` still dispatches between Outl
     identities, joins, strength, projects, decisions, sides, people, organizations, same person, organization and
     project nodes, relations, rows. `machine/graph/core.py` keeps the transactions and the publish. `tests/test_graph_golden.py`
     holds every `graph_*` row a sandbox build writes, so a change to a pass shows each row it changes.
-    `machine/graph/card_lead.py` is no pass: it orders a to-do's people (`graph.card_people`), who asked first.
+    `machine/graph/card_lead.py` is no pass: it says who a to-do is about and who is only background (`about`: its chip,
+    last-contact line, area, project and what Do it reads), who asked first. `machine/sources/phone_chats.py` reads who a
+    chat is with from the phone's notifications, for the build and for it.
     `machine/graph/describe.py` is none either: a sentence in the Graph's search as the list's filters (its prompt is
     `machine/prompts/graph_filter.py`, the dashboard's side `dashboard/graph-describe.js`), and the filters on job
     title, role, city and country.

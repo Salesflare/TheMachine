@@ -1983,7 +1983,9 @@ def card_people(db, event_ids, limit=3, first=None, unlinked=False, card=None, r
         apart, _, main = lead.about(db, ids, found, card, rows)
         found = [r for r in found if r['direct'] and r['id'] not in apart]
         if main is not None:
-            ids, first, chat = [main, *(i for i in ids if i != main)], rows[main], unlinked and lead.chat_name(rows[main])
+            ids, first = [main, *(i for i in ids if i != main)], rows[main]
+            known = any(r['event_id'] == main for r in found) or lead.card_lead(db, main, first)
+            chat = None if known or not unlinked else lead.chat_name(first)
         else:
             first = {}  # nobody's: no sender leads
     rows = lead.ordered(db, ids, found, first, unlinked)
@@ -1992,7 +1994,7 @@ def card_people(db, event_ids, limit=3, first=None, unlinked=False, card=None, r
                **({'photo': photo} if (photo := enrichment.node_picture(r['info'], 'photo')) else {}),
                **({'org': {'id': r['org_id'], 'name': r['org_name'], **({'logo': logo} if (logo := enrichment.node_picture(r['org_info'], 'logo')) else {})}}
                   if r['org_id'] and r['org_name'] else {})} for r in rows]
-    if chat and not any(r['event_id'] == ids[0] for r in rows):
+    if chat:
         people.insert(0, {'name': chat})
     # Also of those the chip leaves out (a meeting of the owner's own team: card_lead.ordered), so it ranks as before
     weight = max((r['strength'] + (2 if r['org_info'] and json.loads(r['org_info']).get('paying') else 0) for r in [*rows, *found]), default=0.0)

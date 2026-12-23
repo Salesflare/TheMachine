@@ -87,7 +87,7 @@ def settle(found):
 
 
 def identifier(c):
-    full = plain_name(c['name']) if c else None
+    full = plain_name(c['name']) if c and ' ' in c['name'].strip() else None  # "sam_lee" is a handle
     return f"app:{c['app']}:{full.replace(' ', '-')}" if full else None
 
 

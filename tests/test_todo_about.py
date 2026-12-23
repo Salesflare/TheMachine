@@ -27,7 +27,7 @@ def note(days_ago, title, text, package=MESSENGER, category='msg', **extra):
 def call(days_ago, *guests, title='Weekly call', **extra):
     n = next(tg.counter)
     return {'account_id': 'work', 'source_id': f'c{n}', 'kind': 'calendar.event', 'occurred_at': tg.at(days_ago), 'title': title, 'body': '', 'deleted': False,
-            'metadata': {'attendees': [{'email': e, 'displayName': who} for who, e in guests], 'recurring_event_id': 'r1', **extra}}
+            'metadata': {'attendees': [{'email': 'sam@acme.com', 'self': True}, *({'email': e, 'displayName': who} for who, e in guests)], 'recurring_event_id': 'r1', **extra}}
 
 
 BEN = ('Ben Colley', 'ben@partner.example')
@@ -141,7 +141,7 @@ class About(Base):
         ids, words = self.meet()
         with self.store.connect() as db:
             db.execute("INSERT INTO projects(id,name,created_at) VALUES(7,'Rollout',?)", (tg.at(5),))
-            db.execute('INSERT INTO event_projects(event_id,project_id,created_at) VALUES(?,7,?)', (ids[-1], tg.at(5)))
+            db.execute('INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,7,'owner',?)', (ids[-1], tg.at(5)))
             self.assertEqual(graph.card_project_guess(db, ids), 'Rollout')
             self.assertIsNone(graph.card_project_guess(db, ids, {'title': words[0], 'body': words[1]}))
 
