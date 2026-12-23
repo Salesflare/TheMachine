@@ -49,6 +49,7 @@ TABLES = (
     'bits INTEGER NOT NULL,account TEXT,talk INTEGER,exact INTEGER NOT NULL,copy INTEGER,own BLOB)',
     'CREATE INDEX IF NOT EXISTS graph_message_copy ON graph_message(copy) WHERE copy IS NOT NULL',
     'CREATE INDEX IF NOT EXISTS graph_message_talk ON graph_message(talk)',
+    'CREATE INDEX IF NOT EXISTS graph_message_at ON graph_message(at)',
     f'CREATE INDEX IF NOT EXISTS graph_message_coming ON graph_message(at) WHERE bits&{COMING}',
     'CREATE TABLE IF NOT EXISTS graph_on(n INTEGER NOT NULL,at INTEGER NOT NULL,event_id INTEGER NOT NULL,seq INTEGER NOT NULL,units INTEGER NOT NULL,'
     'role INTEGER NOT NULL,name INTEGER,bits INTEGER NOT NULL,why INTEGER NOT NULL,PRIMARY KEY(n,at,event_id,seq)) WITHOUT ROWID',

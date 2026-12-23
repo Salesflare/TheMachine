@@ -150,7 +150,7 @@ class HistoryGraph(unittest.TestCase):
         read as missing."""
         from machine.graph import identities
         root = Path(__file__).resolve().parent.parent
-        passes = ('joins.py', 'chat_proof.py', 'strength.py', 'sides.py')
+        passes = ('joins.py', 'chat_proof.py', 'strength.py', 'sides.py', 'messages.py')
         sources = [inspect.getsource(graph.thread_key), *((root / 'machine' / 'graph' / f).read_text() for f in passes)]
         named = set()
         for source in sources:
@@ -169,9 +169,8 @@ class HistoryGraph(unittest.TestCase):
         self.assertEqual(sorted(named - set(identities.LATER)), [])
         # and those passes are the only ones per_event goes to: a new one must be scanned too
         build = ast.parse(inspect.getsource(graph._build_in))
-        given = {n.func.id for n in ast.walk(build) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)
-                 and any(isinstance(a, ast.Name) and a.id == 'per_event' for a in n.args)}
-        self.assertEqual(given, {'join_identities', 'weigh_contact', 'read_sides'})
+        given = {getattr(n.func, 'id', None) or n.func.attr for n in ast.walk(build) if isinstance(n, ast.Call) and any(isinstance(a, ast.Name) and a.id == 'per_event' for a in n.args)}
+        self.assertEqual(given, {'Read', 'weigh_contact', 'Messages'})
 
     def test_a_history_row_reaches_the_later_passes_slim_and_the_graph_is_the_same_as_with_all_of_it(self):
         """After identities a history row holds only identities.LATER of its metadata and a signal all of it; and the
@@ -191,9 +190,9 @@ class HistoryGraph(unittest.TestCase):
         self.advance()
         seen, real = [], joins.join_identities
 
-        def spy(db, per_event, *args, **kwargs):
-            seen.append({e: m for e, (_, _, _, m, _) in per_event.items()})
-            return real(db, per_event, *args, **kwargs)
+        def spy(db, read, *args, **kwargs):
+            seen.append({e: m for e, (_, _, _, m, _) in read.per_event.items()})
+            return real(db, read, *args, **kwargs)
         with mock.patch.object(joins, 'join_identities', spy):
             self.build()
         slim = self.graph_tables()

@@ -445,8 +445,8 @@ class Lock(unittest.TestCase):
                            ('graph_events', "INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES('email:x@y.example',1,'2026-01-01',0,1)"),
                            ('graph_unnamed', "INSERT INTO graph_unnamed(key,event_ids,people,titles,size,last_at) VALUES(999,'[]','[]','[]',1,'2026-01-01')"),
                            ('graph_history_events', "INSERT INTO graph_history_events(node_id,event_id,at,direct) VALUES('email:x@y.example',1,'2026-01-01',1)")):
-            def compare(db):
-                real(db)
+            def compare(db, *some):
+                real(db, *some)
                 other = sqlite3.connect(self.path, timeout=0.3)
                 try:
                     other.execute(sql)
