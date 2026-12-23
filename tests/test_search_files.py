@@ -76,8 +76,9 @@ class Files(unittest.TestCase):
         self.assertTrue(self.ready())
         found = local.settings(self.config)
         self.assertEqual((found['model'], found['dims']), ('m-4bit', 256))
-        self.assertEqual(self.kept(), ['NOTICE.txt', 'checked.json', 'model', 'the'])  # what came in is gone
+        self.assertEqual(self.kept(), ['Gemma.txt', 'NOTICE.txt', 'checked.json', 'model', 'the'])  # what came in is gone
         self.assertEqual((Path(found['file']).with_name('NOTICE.txt')).read_text(), 'Its terms\n')
+        self.assertIn('Gemma Terms of Use', (Path(found['file']).with_name('Gemma-Terms.txt')).read_text())
         self.assertEqual((Path(found['file']).read_bytes() == MODEL[::-1], Path(found['program']).read_bytes() == PROGRAM), (True, True))
         self.assertTrue(self.ready())
         self.assertEqual(self.asked, [0])

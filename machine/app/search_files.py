@@ -17,10 +17,12 @@ import subprocess
 import urllib.error
 import urllib.request
 
+from machine.config import ROOT
 from machine.engine import release
 from machine.search import local
 
 LOG = logging.getLogger('personal-assistant')
+TERMS = ROOT / 'pins' / 'Gemma-Terms.txt'
 PIECE = 1 << 20
 ROOM = 2 * 1024 ** 3  # stays free on the disk once the model is in, as history keeps free (machine/app/history.py)
 
@@ -49,6 +51,7 @@ def ready(config, hold=lambda: None, fetch=None):
             return False
         _convert(program, came, file, model['converted'])
     file.with_name('NOTICE.txt').write_text(model['notice'] + '\n', encoding='utf-8')
+    shutil.copyfile(TERMS, file.with_name(TERMS.name))  # what its maker asks to keep beside it
     fresh = local.record(config, mark).with_suffix('.new')
     fresh.write_text(json.dumps({'program': str(program), 'file': str(file), 'model': model['name']}), encoding='utf-8')
     os.replace(fresh, local.record(config, mark))
