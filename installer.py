@@ -1115,6 +1115,9 @@ def node_packages_current(root=ROOT):
         return False
 
 
+BESIDE_SECONDS = 60  # compiling beside the running service (precompile): a second or so for what one release changed
+
+
 def install_node_packages(node, root=ROOT):
     """The pinned Node packages beside the app (package-lock.json: the Gateway's official client for card chat).
     npm ci only when they don't match the lock, with no install scripts. Not fatal: without them only the card
@@ -1130,11 +1133,17 @@ def install_node_packages(node, root=ROOT):
     return True
 
 
-def precompile(facts):
+def precompile(facts, beside=False):
     """The app's bytecode, so the service's first start reads it instead of compiling every module (about 6 of its
-    9 seconds on a busy machine). Not fatal: the service compiles what is missing itself."""
+    9 seconds on a busy machine). Not fatal: the service compiles what is missing itself. With the Python the service
+    runs on and in the folder it runs from (install_unit). beside: an update, while the version before still answers:
+    one core at a low priority, and only so long (BESIDE_SECONDS); what it got done counts."""
     python = facts.get('python') or service.python()
-    result = run([python, '-m', 'compileall', '-q', '-j', '0', '-x', r'/(tests|node_modules|\.git)/', str(ROOT)], timeout=300)
+    skip = '^' + re.escape(str(ROOT)) + r'/(.*/)?(tests|evals|sandbox|node_modules|\.git|\.venvs?)/'  # below the app only: it may itself live in a folder named so
+    first, jobs, limit = (['nice', '-n', '10'], '1', BESIDE_SECONDS) if beside else ([], '0', 300)
+    result = run([*first, python, '-m', 'compileall', '-q', '-j', jobs, '-x', skip, str(ROOT)], timeout=limit)
+    if beside and result.returncode:
+        say('  note: not everything was compiled ahead; the service does the rest as it starts')
     return result.returncode == 0
 
 
@@ -2473,6 +2482,8 @@ def main(argv=None):
     if args.activate:
         config = activate(paths)
     since = onboarding.now()
+    if not fresh and not args.no_start:
+        precompile(facts, beside=True)
     started, healthy, not_restarted = start_service(config, facts, paths, not args.no_start, args.health_timeout)
     if interactive and healthy:
         try:
