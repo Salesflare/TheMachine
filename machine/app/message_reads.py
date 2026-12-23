@@ -14,6 +14,7 @@ import follow_ups
 from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
 import message_seal
+from machine.search import newest
 from machine.store.review import note_source
 from machine.store import events as event_store
 from machine.store.review import own_message
@@ -210,6 +211,7 @@ class MessageReadsApp:
         if before:
             sql += ' AND occurred_at<?'
             values.append(before)
+        plain = len(values)  # what follows narrows to some messages
         first, said = None, {}
         with self.store.connect() as db:
             if args.get('person'):
@@ -240,7 +242,10 @@ class MessageReadsApp:
         if not ids or not kinds:
             return {'messages': [], 'note': UNTRUSTED}
         with self.store.connect() as db:
-            found = [r[0] for r in db.execute(sql + f' ORDER BY occurred_at {order},id {order} LIMIT ?', (*values, FILTER_SCAN))]
+            if len(values) == plain:  # by time, channel and account alone: read from that end, no further than needed
+                found = newest.first_ids(db, ids, kinds, FILTER_SCAN, after=after, before=before, oldest=order == 'ASC')
+            else:
+                found = [r[0] for r in db.execute(sql + f' ORDER BY occurred_at {order},id {order} LIMIT ?', (*values, FILTER_SCAN))]
         place = {i: n for n, i in enumerate(found)}
         rows = sorted(self.read_rows(ids, area, found, scope), key=lambda r: place[r['id']])
         if first:

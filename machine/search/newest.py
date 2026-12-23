@@ -16,6 +16,7 @@ FEW = 5000  # matches put in order at once; a word that more messages have is co
 READ = 50  # full rows per read
 STRETCH, STRETCH_MOST = 500, 8000  # messages the word index is asked about at a time, doubling
 WALKED = 15000  # looked at without filling the page (a rare kind, a word of long ago): one query finds the rest
+LOOKED, LOOKED_SHARE = 3500, 20  # the same for first_ids, which then starts over: this many, or one in 20 of all there are
 GAP = 256  # ids this far apart are asked about in one go: a stretch's ids lie together, as messages came in
 UPCOMING = "kind='calendar.event' AND occurred_at>=?"
 MATCHES = 'SELECT rowid FROM event_search WHERE event_search MATCH ?'
@@ -71,6 +72,29 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
                                          + 'AND occurred_at<=? AND (occurred_at,id)<(?,?) ORDER BY occurred_at DESC,id DESC',
                                          (narrow[0], *asked, *args, *narrow[1:], stretch[-1][0], *stretch[-1])))
             walked = float('-inf')  # and these match already
+
+
+def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=False):
+    """The ids of the first `limit` messages of these kinds, newest first or oldest first, by time alone (after: from
+    then on, before: until then). The same walk, from either end. A kind these accounts hardly have or don't have: past
+    LOOKED messages (more on a large store) one query sorts all of that kind, which reads every message of the accounts."""
+    way = 'ASC' if oldest else 'DESC'
+    bounds = (' AND occurred_at>=?' if after else '') + (' AND occurred_at<?' if before else '')
+    args = [v for v in (after, before) if v]
+    walks = [db.execute(f'SELECT occurred_at,id FROM events WHERE account_id=?{bounds} ORDER BY occurred_at {way},id {way}', (a, *args))
+             for a in dict.fromkeys(accounts)]
+    walk = heapq.merge(*(map(tuple, w) for w in walks), reverse=not oldest)
+    held = f"deleted=0 AND kind IN ({','.join('?' * len(kinds))})"
+    most = max(LOOKED, (db.execute('SELECT max(id) FROM events').fetchone()[0] or 0) // LOOKED_SHARE)
+    found, walked, size = [], 0, STRETCH
+    while len(found) < limit and (stretch := [i for _, i in itertools.islice(walk, size)]):
+        if walked >= most:
+            return [r[0] for r in db.execute(f"SELECT id FROM events WHERE account_id IN ({','.join('?' * len(accounts))}) AND {held}{bounds} "
+                                             f'ORDER BY occurred_at {way},id {way} LIMIT ?', (*accounts, *kinds, *args, limit))]
+        keep = {r[0] for r in db.execute(f'SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND {held}', (json.dumps(stretch), *kinds))}
+        found += [i for i in stretch if i in keep]
+        size, walked = min(size * 2, STRETCH_MOST), walked + len(stretch)
+    return found[:limit]
 
 
 def _matching(db, match, ids):

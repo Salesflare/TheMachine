@@ -74,6 +74,23 @@ class Newest(unittest.TestCase):
                             self.assertEqual([r['id'] for r in newest.rows(db, accounts, NOW.isoformat(), **asked)],
                                              sorted_all(db, accounts, NOW.isoformat(), **asked))
 
+    def test_the_first_ones_from_either_end(self):
+        """filter_messages by time, channel and account: what sorting every message of those kinds gave."""
+        store = self.store(1500)
+        day = lambda n: (NOW + dt.timedelta(days=n)).isoformat()
+        with store.connect() as db:
+            for stretch, walked in ((newest.STRETCH, newest.LOOKED), (20, 10 ** 6), (20, 60)):
+                with mock.patch.multiple(newest, STRETCH=stretch, STRETCH_MOST=stretch * 4, LOOKED=walked):
+                    for accounts, kinds, oldest, limit, after, before in itertools.product(
+                            (['a', 'b', 'c'], ['b'], ['nobody']), (list(KINDS), ['slack.message'], ['teams.message'], ['teams.message', 'calendar.event']),
+                            (False, True), (1, 200, 5000), (None, day(-90), day(400)), (None, day(-30), day(-800))):
+                        sql = ('SELECT id FROM events WHERE deleted=0 AND account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?))'
+                               + ' AND occurred_at>=?' * bool(after) + ' AND occurred_at<?' * bool(before)
+                               + (' ORDER BY occurred_at,id' if oldest else ' ORDER BY occurred_at DESC,id DESC') + ' LIMIT ?')
+                        wanted = [r[0] for r in db.execute(sql, (json.dumps(accounts), json.dumps(kinds), *(v for v in (after, before) if v), limit))]
+                        with self.subTest(walked=walked, accounts=accounts, kinds=kinds, oldest=oldest, limit=limit, after=after, before=before):
+                            self.assertEqual(newest.first_ids(db, accounts, kinds, limit, after=after, before=before, oldest=oldest), wanted)
+
     def test_the_list_itself(self):
         store = self.store(600)
         with store.connect() as db:
@@ -91,13 +108,16 @@ class Newest(unittest.TestCase):
                 return 0
             with store.connect() as db:
                 db.set_progress_handler(tick, 10)
-                list(itertools.islice(newest.rows(db, ['a', 'b', 'c'], NOW.isoformat(), **{
-                    'match': message_seal.match(db, list(asked), ' AND ') if asked else None}), 40))
+                if asked[:1] == ('first',):
+                    newest.first_ids(db, ['a', 'b', 'c'], KINDS, 40, oldest=asked[1])
+                else:
+                    list(itertools.islice(newest.rows(db, ['a', 'b', 'c'], NOW.isoformat(), **{
+                        'match': message_seal.match(db, list(asked), ' AND ') if asked else None}), 40))
                 db.set_progress_handler(None, 0)
             return count[0]
         with mock.patch.multiple(newest, FEW=100, STRETCH=100):
             small, big = self.store(1500), self.store(6000)
-            for words in ((), ('budget',)):
+            for words in ((), ('budget',), ('first', False), ('first', True)):
                 self.assertLess(steps(big, *words), 1.6 * steps(small, *words), words)
 
 
