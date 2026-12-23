@@ -58,7 +58,7 @@ class Routines(test_own_loop.Base):
         self.assertEqual(len(fake.asked), 2)  # no third call to hear "saved" back
         self.assertIn('one routine of the owner', fake.asked[0]['instructions'])
         self.assertIn('You are running a routine for the owner', json.dumps(fake.asked[0]['input']))
-        self.assertEqual({tool['name'] for tool in fake.asked[0]['tools']}, set(kinds.KINDS['routine'].tools))
+        self.assertEqual({tool['name'] for tool in fake.asked[0]['tools']}, set(kinds.KINDS['routine'].tools) - {'web_search'})  # no search service is set up here
 
     def test_a_run_that_reports_nothing_failed(self):
         app = self.machine(FakeModel([says('I looked and am done.')]))
