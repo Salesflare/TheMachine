@@ -68,6 +68,28 @@ Both made fewer needed to-dos, so neither is in the app. What is: a failed payme
 (`Store.only_trouble`), decided by the kind of event, with the prompt as it was. It does not cover other bad news: of 19 to-dos
 that closed by themselves on bad news in three rounds before it, one was about a payment.
 
+## News about another customer (2026-12-23)
+
+"Timo accepted Ashgrove's dispute" marked the to-do about Pinewood's dispute as handled. `fifth/` (three Machines, 16 items) has
+news about another customer, often with a similar name, next to real closes that arrive another way: a colleague, a second
+address of the same organization, a bank, a signing service, a courier. It was frozen before the check
+(`machine/store/whose_matter.py`) was written. Eight runs of each Machine, batched, gpt-6-luna, both engines together:
+
+| Round | Version | Someone else's to-do marked handled | Bad news marked handled | Good closes | Needed to-dos | Messages that need nothing with a new to-do |
+|---|---|---|---|---|---|---|
+| 1, five sets | before | 58 | 30/224 | 269/288 | 473/560 | 63/576 |
+| 1, five sets | first check | 8 | 10/224 | 261/288 | 487/560 | 67/576 |
+| 2, without second | before | 51 | 24/224 | 267/288 | 362/432 | 45/368 |
+| 2, without second | the check as it is | 1 | 8/224 | 267/288 | 374/432 | 45/368 |
+
+- After round 1 an equal amount at another Stripe customer stopped counting as a link (7 of the 8 left), and the refusal says that
+  what is settled for someone else needs no new to-do. So round 2 is not blind for the fifth set.
+- Every refusal in both rounds was read: none stopped a real close.
+- The needed to-dos differ as much between two runs of the same version, so that is no gain of the check.
+- Not caught: a to-do that is only about a colleague, and a wrong message named together with one that does belong to the to-do.
+- The table's Needless column takes one outcome per item, and "handled" hides a to-do made next to it; the last column here
+  counts the to-dos themselves.
+
 ## Run
 
 `run.py` says how; `--table OLD NEW` prints the table.
