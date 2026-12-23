@@ -641,8 +641,9 @@ class CardActionsApp:
         if later:
             if source!='dashboard':raise OwnerError('A message is scheduled in the dashboard')
             later=send_later.pick_time(later)
-        # Telegram: only the draft that message shows (its id and whether it was the review, from the plugin)
-        check=(lambda db:refuse_unseen(self.store,db,args['suggestion_id'],args['revision'],args.get('message_id'),args.get('review') is True)) if source=='telegram' else None
+        # Telegram: only the draft the tapped message shows. The review shows the very draft its Send is for. A plugin from before
+        # 2026-12-23 doesn't say which message was tapped; without card_send it puts no Send at once under a text of the app's
+        check=(lambda db:refuse_unseen(db,args['suggestion_id'],args['revision'],str(args['message_id']))) if source=='telegram' and args.get('message_id') and args.get('review') is not True else None
         result=self.store.confirm_action(args['suggestion_id'],args['revision'],args['approval_id'],source,args.get('recipients'),args.get('sender'),later=later,check=check)
         if not later:
             self.wake_approved_reply(args['suggestion_id'],args['revision'],args['approval_id'])
@@ -650,7 +651,7 @@ class CardActionsApp:
 
     def refresh_card_action(self, name, args, owner_dashboard=False):
         with self.store.connect() as db:
-            db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(args['suggestion_id'],))
+            db.execute('UPDATE deliveries SET needs_edit=1,edit_retry_at=NULL WHERE suggestion_id=?',(args['suggestion_id'],))  # a tap: now, also after edits that failed
         return {'queued':True}
 
     def chat_upload_action(self, name, args, owner_dashboard=False):

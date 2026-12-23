@@ -41,7 +41,6 @@ from machine.cards import (
     back_to_chase,
     blocker_questions,
     action_busy,
-    card_draft,
     card_recipients,
     group_sender,
     hiding_shown,
@@ -813,9 +812,6 @@ class ViewsStore(ConversationStore):
             if suggestion.get('status') in (todo_states.SNOOZED,todo_states.PREPARED) and (not pre or suggestion['id'] in pre['later']):
                 later=send_later.view(db,suggestion['id'])  # Send later: when it goes, with Send now, Change time and Cancel
                 if later:extra['send_later']=later
-            # The draft Telegram would show in full on the card (card_draft). Only a plugin from before 2026-12-23 reads it.
-            shown=card_draft({**suggestion,**extra})
-            if shown and shown['full']:extra['card_send']=shown['action']['revision']
         verb = next_actions.do_label(next_actions.todo_visible(extra.get('next_actions', ())))
         if verb != 'Do it':
             extra['do_label'] = verb
