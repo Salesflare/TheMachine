@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
-import {dashboardPage} from './dashboard-page.mjs';
+import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Talk on GPT-Live (dashboard/todos-chat-talk-gpt.js), against a stand-in for its session: the events it sends are the
@@ -13,7 +13,7 @@ const DRAFT={kind:'email',label:'Reply to Lotte',to:['lotte@example.com'],to_nam
 const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1],people:[{id:'p1',name:'Lotte'}],next_actions:[DRAFT]},
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]}];
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
-const actions=[];let focus=null,fallback=false,answer='queued',elsewhere=false,moved=false;
+const actions=[];let focus=null,fallback=false,answer='queued',early=false,elsewhere=false,moved=false;
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
@@ -28,11 +28,11 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    talk_line:()=>({ok:true}),talk_end:()=>({ok:true}),talk_alive:()=>({moved}),
    talk_tool:()=>({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
    talk_ask_send:()=>({question:QUESTION,revision:'r1',readout:READOUT,note:'The app asks it.'}),
-   talk_send:()=>a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
+   talk_send:()=>early?(early=false,{status:'ask_again',over:true,say:'Again.'}):a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
    card_chat:()=>({session:true,status:'done',active:false,items:[]}),
   }[r.action]?.()||{};
   res.end(JSON.stringify(out));return}
- if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(new URL('..'+(url.pathname==='/brand/avatar.png'?'/brand/app-icon-192.png':url.pathname),import.meta.url));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
+ if(/^\/brand\/[\w.-]+\.(png|webp|woff2|svg)$/.test(url.pathname)){try{const f=await readFile(brandFile(url.pathname));res.setHeader('Content-Type',{png:'image/png',webp:'image/webp',woff2:'font/woff2',svg:'image/svg+xml'}[url.pathname.split('.').pop()]);res.end(f)}catch{res.statusCode=404;res.end()}return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const SHOTS=process.env.SHOT_DIR;
@@ -63,7 +63,7 @@ try{
   const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const open=async()=>{actions.length=0;focus=null;answer='queued';await page.goto('http://127.0.0.1:'+server.address().port+'/#');if(phone)await page.evaluate(()=>drawerOpen());await page.waitForSelector('#side-talk:not([hidden])');await page.locator('#side-talk').click();await page.waitForFunction(()=>window.__dc?.readyState==='open')};
   const live=()=>page.waitForFunction(()=>document.querySelector('#talk-view .talk-live strong')?.textContent==='Live');
-  const shot=async n=>{if(SHOTS)await page.screenshot({path:`${SHOTS}/${n}-${w}-${scheme}.png`})};
+  const shot=async n=>{if(SHOTS)await screenshot(page,`${SHOTS}/${n}-${w}-${scheme}.png`)};
   const say=(...events)=>page.evaluate(x=>x.forEach(e=>__say(e)),events);
   const sent=(type)=>page.evaluate(type=>window.__dc.sent.filter(x=>!type||x.type===type),type);
   // Speech, in pieces of 200 ms on the session's clock
@@ -131,6 +131,16 @@ try{
   await speak('assistant','It’s for Lotte. Hi Lotte,',clock+400);await speak('user','Yes, wait, stop.',clock-300);await page.waitForFunction(()=>!talk.reading);
   assert.equal((await sent('session.instructions.append')).length,5);
   await work('send_answer');await done();assert.equal(actions.findLast(a=>a.action==='talk_send').args.clock,null);
+  // A yes that came before the question had ended: the page asks again by itself
+  await page.evaluate(()=>{talk.reading=null;talk.asked='r1';talk.askClock=talk.clock});early=true;const asks0=actions.filter(a=>a.action==='talk_ask_send').length;
+  assert.match((await work('send_answer')).question,/Lotte/);await done();assert.equal(actions.filter(a=>a.action==='talk_ask_send').length,asks0+1);
+  await speak('user','Leave it for now.',clock+500);await page.waitForFunction(()=>!talk.reading);await page.evaluate(()=>{talk.asked=null;talk.askClock=null});
+  // The voice breaks its question off at that yes: the question is asked once more
+  const told=async()=>(await sent('session.instructions.append')),n0=(await told()).length;await speak('user','Read it to me.',clock+500);await work('read_draft');await done();await until(async()=>(await told()).length===n0+1);
+  await speak('assistant','It’s for Lotte. Hi Lotte, Thursday after two works. See you then.',clock+400);await until(async()=>(await told()).length===n0+2);
+  await speak('assistant','Send this reply to',clock+400);await speak('user','Yes.',clock+200);await until(async()=>(await told()).length===n0+3);
+  assert.equal((await told()).at(-1).content,(await told()).at(-2).content);
+  await speak('user','Leave it for now.',clock+500);await page.waitForFunction(()=>!talk.reading);await page.evaluate(()=>{talk.asked=null;talk.askClock=null});
 
   // Both at once: the voice's sound is never touched, and each side's words grow into one block, in the order they began
   const levels=(mic,out,sound='voice')=>page.evaluate(([mic,out,sound])=>{window.__levels=[mic,out];__mic(mic?sound:'')},[mic,out,sound]);
@@ -166,19 +176,32 @@ try{
   const read=(...steps)=>page.evaluate(async steps=>{const v=talk;__mic('');window.__at||=Date.now();for(const [ms,mic,out] of steps){while(v.hearing)await new Promise(ok=>setTimeout(ok,5));window.__at+=ms;window.__levels=[mic,out];await gptHear(v)}},steps);
   const quiet=n=>Array.from({length:n},()=>[60,0,0]),asks=()=>page.evaluate(()=>{talk.askClock=talk.clock;talk.askText=talk.askSound=0;talk.overAt=talk.blind=0});
   const yes=async text=>{await speak('user',text,clock+500);await read([1000,0,0]);await until(()=>kept().text===text);return kept().from};
-  await page.evaluate(()=>clearInterval(talk.ear));await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);let over=clock;await read(...Array.from({length:20},()=>[60,0,.2]),...quiet(10));
+  await page.evaluate(()=>clearInterval(talk.ear));await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);let over=clock;await read(...Array.from({length:20},()=>[60,0,.2]),...quiet(20));
   assert.ok(await page.evaluate(()=>!gptUnheard(talk)));assert.ok(await yes('Yes, go.')>over);
+  // Its words take over a second to come: there sooner after the last sound, the yes began over the question, though no level showed it
+  await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);over=clock;await read(...Array.from({length:20},()=>[60,0,.2]),...quiet(10));assert.ok(await yes('Yes, soon.')<over);
+  // A yes so short that one reading catches it, over the question's last words: asked again. A soft tick isn't one
+  for(const [mic,counts] of [[.19,false],[.08,true]]){await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);over=clock;
+   await read(...Array.from({length:15},()=>[60,0,.2]),[60,mic,.2],...Array.from({length:4},()=>[60,0,.2]),...quiet(20));const said='Yes'+(counts?', do.':', go.');assert.equal(await yes(said)>over,counts,said)}
   // A page too slow to notice a short yes over the question doesn't take it for an answer: it asks again. Once the voice
   // has been quiet for long enough, a yes counts there too
   for(const [rest,counts] of [[300,false],[3000,true]]){await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);over=clock;
    await read([1000,0,.2],[1000,0,.2],[1000,0,.2],[rest,0,0]);const said='Yes'+(counts?', please.':'.');assert.equal(await yes(said)>over,counts,said)}
   await page.evaluate(()=>{talk.askClock=null;window.__skew=window.__at-window.__real();window.__at=0;const v=talk;v.ear=setInterval(()=>gptHear(v),60)});
 
+  // A to-do that comes in is a note at the next pause
+  await page.evaluate(()=>{talk.known.delete(talkNeeds()[0].id);talkNew(talk)});
+  await page.waitForFunction(()=>window.__dc.sent.some(x=>x.type==='session.commentary.append'&&/^New: /.test(x.content)),null,{timeout:20000});
+
   // Goodbye: no turn of the backend after it, and the session is closed so nothing goes on being paid for
   const creates=(await sent('response.create')).length;await speak('user','Bye!',clock+800);await work('end_talk');await speak('assistant','Bye, talk soon.',clock+200);
   assert.equal((await sent('response.create')).length,creates);
   await page.waitForFunction(()=>window.__dc.sent.at(-1).type==='session.close'&&window.__dc.readyState==='closed',null,{timeout:8000});
   await until(()=>actions.some(a=>a.action==='talk_end'));
+  // What went to the voice, for the log: when, the kind and the to-do, with no words of it
+  await until(()=>actions.some(a=>a.args?.sent?.some(x=>x[1]==='close')));const wire=actions.filter(a=>a.action==='talk_alive').flatMap(a=>a.args.sent||[]);
+  for(const kind of ['new','text','question'])assert.ok(wire.some(x=>x[1]===kind),kind+' in '+JSON.stringify(wire));
+  for(const [at,kind,id] of wire){assert.ok(Number.isInteger(at));assert.match(kind,/^[a-z_]+$/);assert.match(id,/^([a-f0-9]{16})?$/)}
 
   // It can't start: the Realtime session instead, without a word about it
   fallback=true;await open();await page.waitForFunction(()=>window.__dc.sent[0]?.type==='session.update');await live();fallback=false;

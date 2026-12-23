@@ -77,9 +77,9 @@ function talkTurnDone(items){const v=talk;if(!v||talk.state!=='live')return;if(!
 function talkChatSaid(v,id,said,request){const s=state.suggestions?.find(x=>x.id===id);
  if(!s||closed(s)||s.status==='snoozed'||v.told.has('quiet:'+id))return;
  const title=String(s.title||'').slice(0,200);
- if(said){v.told.delete('stop:'+id);talkTell(v,(v.notes.done||'{answer}').replace('{title}',title).replace('{answer}',said));return}
+ if(said){v.told.delete('stop:'+id);talkTell(v,(v.notes.done||'{answer}').replace('{title}',title).replace('{answer}',said),'done',id);return}
  if(v.told.has('stop:'+id))return;v.told.add('stop:'+id);
- talkTell(v,(v.notes.stopped||'').replace('{title}',title).replace('{request}',String(request||'').slice(0,300)))}
+ talkTell(v,(v.notes.stopped||'').replace('{title}',title).replace('{request}',String(request||'').slice(0,300)),'stopped',id)}
 // Seen on screen: a draft shown in full (on its to-do, in its chat or on Talk's card) for a moment is told to the Machine
 // (draft_seen) with the text it showed. A send by voice then only asks its question; a changed draft counts as new.
 // Cut short (Show more, Show all) isn't seen; a draft in its own scroll box is seen once scrolled from top to end.
@@ -93,12 +93,14 @@ function draftSeenBoxes(){const out=[],c=chatOpen();
 function draftSeenTick(){talkMore(document.querySelector('#talk-view .talk-about .chat-clamp'));if(document.hidden||!state.suggestions||window.MachineWearTalk)return;const now=Date.now(),H=innerHeight;
  for(const [box,id,rev,text] of draftSeenBoxes()){const s=state.suggestions.find(x=>x.id===id),a=s?.status==='prepared'&&(s.next_actions||[]).find(x=>x.revision===rev);
   if(!a||a.kind==='doc_write'||!Array.isArray(a.to))continue;const body=String(a.body??a.message??''),key=id+'|'+rev+'|'+body;if(draftSeen.done.has(key))continue;
+  // Every copy and file has to be on it: a yes sends those too
+  const all=(box.closest('article')||box).textContent,copies=k=>(a[k]||[]).map(String),files=(a.attachments||[]).map(f=>String(f.name||''));if([...copies('cc'),...copies('bcc'),...files].some(x=>!all.includes(x)))continue;
   const r=box.getBoundingClientRect(),el=text||box;if(!r.height||r.bottom<=0||r.top>=H||box.classList.contains('clamp')||box.closest('details:not([open])'))continue;
   const over=el.scrollHeight>el.clientHeight+2,scrolls=over&&/auto|scroll/.test(getComputedStyle(el).overflowY);if(over&&!scrolls)continue;
   let k=draftSeen.seen.get(key);if(!k)draftSeen.seen.set(key,k={top:false,end:false,ms:0,last:now,from:!scrolls,to:!scrolls});
   if(now-k.last<2000)k.ms+=now-k.last;k.last=now;if(r.top>=0)k.top=true;if(r.bottom<=H)k.end=true;
   if(scrolls){if(el.scrollTop<4)k.from=true;if(el.scrollTop+el.clientHeight>=el.scrollHeight-4)k.to=true}
-  if(k.top&&k.end&&k.from&&k.to&&k.ms>=1500){draftSeen.done.add(key);micPost('draft_seen',{suggestion_id:id,revision:rev,to:a.to.map(String),subject:String(a.subject||''),body}).catch(()=>{})}}}
+  if(k.top&&k.end&&k.from&&k.to&&k.ms>=1500){draftSeen.done.add(key);micPost('draft_seen',{suggestion_id:id,revision:rev,to:a.to.map(String),subject:String(a.subject||''),body,cc:copies('cc'),bcc:copies('bcc'),files}).catch(()=>{})}}}
 setInterval(draftSeenTick,500);
 async function undoSend(id,approval){await micPost('talk_undo',{suggestion_id:id,approval_id:approval});toast(t('Canceled. It won’t be sent.'))}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-voice-undo]');if(!b)return;e.preventDefault();b.disabled=true;

@@ -61,7 +61,7 @@ def seed(A, machine, folder, batch, owner_md=False):
     app = object.__new__(A.App)
     app.store = store
     app.quick_first_review = lambda db: 0  # a regular review, not a first look
-    boundary = {'work': 'work:' + owner['company'], 'home': 'personal', 'chat': 'personal', 'support': 'work:' + owner['company']}
+    boundary = {'work': 'work:' + owner['company'], 'home': 'personal', 'chat': 'personal', 'support': 'work:' + owner['company'], 'billing': 'work:' + owner['company']}
     app.config = {'accounts': [{'id': x['id'], 'service': x['service'], 'email': x.get('email', ''), 'boundary': boundary[x['id']], 'language': owner['language']}
                                for x in machine['accounts']],
                   'language': owner['language'], 'owner_name': owner['name'],

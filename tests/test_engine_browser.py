@@ -24,6 +24,7 @@ import engine_pages  # noqa: E402
 import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
+from machine import browser_person  # noqa: E402
 from machine.engine import gateway_ask, tools  # noqa: E402
 from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
 
@@ -449,6 +450,27 @@ class Pages(unittest.TestCase):
         self.do('snapshot')  # seen while it only looked
         self.controlled = False
         self.assertIn(words, self.act('press', key='Tab'))
+
+    def test_a_step_waits_while_the_owner_types_in_the_live_view(self):
+        """And then the page is read before anything is done: also in the middle of several steps."""
+        turns = browser_person.Turns()
+        with mock.patch.object(browser_person, 'TURNS', turns), mock.patch.object(browser_person, 'QUIET', 0.8):
+            self.open('/moving')
+            count = self.ref('Count')
+            turns.person('view', 'click')
+            began = time.monotonic()
+            said = self.act('click', ref=count)
+            self.assertGreater(time.monotonic() - began, 0.6)
+            self.assertIn('since you last read the page', said)
+            self.assertIn('Count"] 0', said)
+            self.assertIn('Count"] 1', self.act('click', ref=self.ref('Count')))
+            threading.Timer(0.5, turns.person, ('view', 'click')).start()
+            said = self.act('batch', actions=[{'kind': 'click', 'name': 'Count'}] + [{'kind': 'wait', 'timeMs': 700}, {'kind': 'click', 'name': 'Count'}] * 2)
+            self.assertIn(browser_person.AGAIN, said)
+            self.assertIn('Count"] 2', self.do('snapshot'))
+            with mock.patch.object(browser, 'THEIRS', 0.1):
+                turns.person('view', 'key')
+                self.assertIn(browser_person.WAITS, self.act('click', name='Count'))
 
     def test_a_download_that_takes_its_time(self):
         self.open('/files')

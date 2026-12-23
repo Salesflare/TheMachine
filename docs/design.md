@@ -82,10 +82,15 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
   transparency the bars turn solid and the blur goes; the wash stays, as it is a still background. The picked to-do has a thin olive line and a soft glow; keyboard focus adds a
   solid mint ring. `?look=current`, `glass-soft`, `glass` or `glass-earth` show earlier tries for now
   (`dashboard/base-looks.css`, kept on the device); `?look=default` goes back.
+- **At rest.** Hidden, behind another window or untouched for two minutes, the page stands still (`data-rest` on the
+  root, `dashboard/shell-tabs.js`): each step of an endless animation has the whole window drawn again, on a phone too.
+  Write `var(--endless)` where an animation would say `infinite`, a pulse in `steps(8)`, and start a script's own motion or stop it on the
+  `rest` event. Spinners, a recording's dot and the game go on. `tests/test_idle_page_dashboard.mjs` holds it to a few
+  frames a second.
 - **The holidays.** From December 14 until January 4, 2:00 on the device's own clock (`HOLIDAYS` in
   `dashboard/shell-core.js`), the wash keeps its lavender and strength with pine for sage and candle gold for gold, the
   mascot wears a Santa cap, a few small, slow flakes fall across the screen behind the cards and chips (none with reduced
-  motion, still while the page is hidden), and the greeting says Happy holidays. `?look=holiday` shows it
+  motion, still while the page is at rest), and the greeting says Happy holidays. `?look=holiday` shows it
   any day. Settings, General, This device, **Holiday look** turns it off there. The rest is
   `dashboard/base-holiday.css` and `.js`.
 - **Omarchy theme.** On a Machine that runs on Omarchy, the dashboard follows the Omarchy theme (Settings, General, This

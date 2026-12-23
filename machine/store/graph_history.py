@@ -62,14 +62,14 @@ def rows(db, horizon, stored=False):
         cursor = db.cursor()
         if stored:
             cursor.row_factory = None
-        return (tuple(r) for r in cursor.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)))
+        return (tuple(r) for r in cursor.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at,id', (max(start, horizon),)))
     path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     raw = db.cursor()
     raw.row_factory = None  # as stored: nothing is opened to tell whether a row changed
     with _opened_lock:
         kept = _opened.get(path, {}) if path else {}
     order, out, marks = [], {}, {}
-    for event_id, *row in raw.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at', (max(start, horizon),)):  # one row at a time
+    for event_id, *row in raw.execute(COLUMNS + 'occurred_at>=? ORDER BY occurred_at,id', (max(start, horizon),)):  # one row at a time
         mark = hashlib.blake2b(repr(row).encode(), digest_size=16).digest()
         order.append(event_id)
         hit = kept.get(event_id)

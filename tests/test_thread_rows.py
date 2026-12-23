@@ -11,6 +11,7 @@ from unittest import mock
 import machine.main as machine_main
 from machine.routines import triggers as routine_triggers
 from machine import timing
+from machine.app import action_runs, history as history_app
 from machine.app.follow_ups import newer_activity
 from machine.store import conversation, thread_rows
 
@@ -96,6 +97,42 @@ class StepCpuTests(unittest.TestCase):
             steps.begin()
             line = info.call_args[0]
             self.assertEqual(line[0] % line[1:], 'worker cpu worker=review seconds=600 rounds=2 cpu=4.0s parts=review:3.0,other:1.0')
+
+    def said(self, app, worker, part, spend):
+        """The parts on the worker's line after two rounds ten minutes apart; spend(cpu) goes in place of the step `part`."""
+        clock, cpu, rounds = [10_000.0], [0.0], [0]
+
+        class Two:
+            def wait(self, _seconds):
+                clock[0] += timing.STEP_CPU_SECONDS
+                rounds[0] += 1
+                return rounds[0] > 2
+        app.stop = Two()
+        setattr(app, part, lambda *_a, **_k: spend(cpu))
+        with mock.patch.object(timing.time, 'monotonic', lambda: clock[0]), mock.patch.object(timing.time, 'thread_time', lambda: cpu[0]), \
+                mock.patch.object(timing.LOG, 'info') as info:
+            getattr(app, worker + '_worker')()
+        lines = [c[0][0] % c[0][1:] for c in info.call_args_list if c[0][0].startswith('worker cpu')]
+        self.assertEqual(len(lines), 1)
+        self.assertIn(f'worker={worker} seconds=600 rounds=1 ', lines[0])
+        return lines[0].rpartition('parts=')[2]
+
+    def test_the_follow_and_history_workers_say_it_too(self):
+        def spend(cpu):
+            cpu[0] += 2
+            return False
+
+        class Follow(action_runs.ActionRunsApp):
+            pass
+        for name in ('owed', 'held', 'promise', 'handled', 'done_elsewhere', 'style', 'bounce', 'follow_up'):
+            setattr(Follow, name + '_step', lambda self: None)
+        self.assertEqual(self.said(Follow.__new__(Follow), 'follow', 'style_step', spend), 'style:2.0,other:0.0')
+
+        class History(history_app.HistoryApp):
+            history_wait = lambda self, current=None: None
+            history_gaps = lambda self, current: True
+        with mock.patch.object(history_app, 'lowest_priority'):
+            self.assertEqual(self.said(History.__new__(History), 'history', 'history_bounces', spend), 'bounces:2.0,other:0.0')
 
 
 if __name__ == '__main__':

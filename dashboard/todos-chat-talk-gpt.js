@@ -5,14 +5,15 @@
 const GPT_LINE=1200,GPT_REST=900;  // ms: a longer pause on its clock starts a new line; this long without a piece ends one
 // The words a listener makes while the other talks: they never stop a draft being read out
 const GPT_HMS=new Set(talkWords(`ok okay oke yes yep yeah right ja genau oui daccord si va bene sim да ага угу はい うん ええ 네 예 응 好 好的 对 是 是的 嗯 m mm mmm mhm hm hmm uh ah oh`));
-const gptSend=(v,m)=>{if(v.dc?.readyState==='open'){v.next=true;v.dc.send(JSON.stringify(m))}};
+// what: the kind of thing sent, for the service's log (talkAlive takes it along): when, the kind and the to-do, never the text
+const gptSend=(v,m,what,id=v.sid)=>{if(v.dc?.readyState==='open'){v.next=true;v.dc.send(JSON.stringify(m));if(what)v.wire.push([Date.now()-(v.t0||Date.now()),what,id||''])}};
 // The offer goes with this page's network addresses in it: there is one request, and nothing to add later
 const gptGathered=pc=>pc.iceGatheringState==='complete'?0:new Promise(ok=>{pc.addEventListener?.('icegatheringstatechange',()=>pc.iceGatheringState==='complete'&&ok());setTimeout(ok,1500)});
 // It couldn't start (no key, no answer, a backend it refuses): the Realtime session instead, on the same microphone
 function gptBack(v){if(talk!==v||!v.gpt)return;if(v.words){talkLost(v);return}v.gpt=false;v.bye=null;if(v.main)v.sid=null;v.state='start';clearInterval(v.tick);clearTimeout(v.late);const pc=v.pc,id=v.id;v.pc=v.dc=null;v.audio?.remove();
  try{pc?.close()}catch{}micPost('talk_end',{id}).catch(()=>{}).then(()=>{if(talk===v)talkConnect(v,true)})}
 // Closing: the session is told, so nothing goes on being paid for, and the connection stays just long enough for that
-function gptBye(v){const {pc,dc}=v;gptSend(v,{type:'session.close'});v.pc=v.dc=null;setTimeout(()=>{try{dc.close()}catch{}try{pc.close()}catch{}},400)}
+function gptBye(v){const {pc,dc}=v;gptSend(v,{type:'session.close'},'close');v.aliveAt=0;talkAlive(v);v.pc=v.dc=null;setTimeout(()=>{try{dc.close()}catch{}try{pc.close()}catch{}},400)}
 function gptEvent(v,e){const now=Date.now();
  if(e.type==='session.started'){clearTimeout(v.late);talkReady(v)}
  else if(e.type==='session.input_transcript.delta'){v.heardAt=now;gptWords(v,'user',e)}
@@ -46,13 +47,16 @@ const GPT_MIC=.06,gptSounds=v=>Date.now()-(v.soundAt||0)<150;
 const gptUnheard=v=>v.askClock!=null&&!!v.soundAt&&(!v.askText||v.askSound<v.askText/2);
 // Said over the voice, as far as this page can tell. A slow page reads the levels too rarely to know (v.blind): then
 // anything said within 2.5 seconds of the voice's last sound counts as over it, so the question is asked again.
-const gptOver=v=>{const now=Date.now();return now-(v.overAt||0)<2500||gptUnheard(v)||!!v.soundAt&&now-v.soundAt<2500&&(now-(v.blind||0)<2500||now-v.readAt>300)};
+// The owner's words come more than a second after they start to say them (1.1 to 1.35 s, measured): sooner than that after
+// the voice's last sound, they began over it, however softly. The session's own clock can't tell: it runs on the voice's
+// text, which is seconds ahead of its sound.
+const GPT_LAG=1050,gptOver=v=>{const now=Date.now();return now-(v.overAt||0)<2500||now-(v.soundAt||0)<GPT_LAG||gptUnheard(v)||!!v.soundAt&&now-v.soundAt<2500&&(now-(v.blind||0)<2500||now-v.readAt>300)};
 async function gptHear(v){if(talk!==v){clearInterval(v.ear);return}if(v.hearing)return;v.hearing=true;let mic=0,out=0;
  try{for(const s of (await v.pc.getStats()).values()){if(s.type==='media-source')mic=s.audioLevel||0;else if(s.type==='inbound-rtp')out=s.audioLevel||0}}catch{}
  v.hearing=false;if(talk!==v)return;const now=Date.now(),gap=now-(v.readAt||now),before=v.sounds;v.readAt=now;v.sounds=out>.01;if(gap>300)v.blind=now;
  if(v.sounds){if(before&&v.askText)v.askSound+=gap;v.soundAt=now}
- if(mic>GPT_MIC&&!v.muted){v.micOn=(v.micOn||0)+1;
-  if(v.micOn>1){if(now-(v.micAt||0)>500&&(gptSounds(v)||gptUnheard(v)))v.overAt=now;v.micAt=now}}
+ if(mic>GPT_MIC&&!v.muted){v.micOn=(v.micOn||0)+1;  // two readings, or one loud one: a short yes lasts a tenth of a second
+  if(v.micOn>1||mic>GPT_MIC*2){if(now-(v.micAt||0)>500&&(gptSounds(v)||gptUnheard(v)))v.overAt=now;v.micAt=now}}
  else v.micOn=0}
 // On screen a turn is one block per speaker. It grows while the other one talks too, and turns stand in the order they
 // began. A pause doesn't end one; the other's whole answer in between does, and for the voice
@@ -75,27 +79,31 @@ function gptLine(v,role){const l=v.open?.[role];if(!l)return;delete v.open[role]
 function gptFlush(v){for(const role of Object.keys(v.open||{}).sort((a,b)=>v.open[a].from-v.open[b].from))gptLine(v,role)}
 // The owner answered an open question: the Machine judges it now (talkAnswer, its own record and rules), not a backend turn
 // later, and after a clear yes the voice says so at once. The backend's send_answer gets that same result.
-async function gptJudge(v){await gptSettle(v);const r=await talkAnswer(v);if(r.tell&&talk===v){v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content:r.tell})}return r}
-async function gptAnswer(v){const judged=v.judging;v.judging=null;let r=await judged;if(!r||['no_answer','not_asked'].includes(r.status))r=await talkAnswer(v);else if(r.tell)return {status:r.status,note:r.told};delete r.tell;delete r.told;return r}
+async function gptJudge(v){await gptSettle(v);const r=await talkAnswer(v);if(r.tell&&talk===v){v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content:r.tell},'tell')}return r}
+async function gptAnswer(v){const judged=v.judging;v.judging=null;let r=await judged;if(!r||['no_answer','not_asked'].includes(r.status))r=await talkAnswer(v);else if(r.tell)return {status:r.status,note:r.told};
+ if(r.over){v.reading=null;return talkAskSend(v,v.askArgs)}  // a yes before the question had ended: only the question again, without waiting for them
+ delete r.tell;delete r.told;return r}
 // Before a tool runs: the owner's last words are all in, and kept (at most 2 seconds: they come as they are spoken)
 async function gptSettle(v){for(let i=0;i<20&&talk===v&&Date.now()-(v.heardAt||0)<400;i++)await new Promise(ok=>setTimeout(ok,100));gptFlush(v);await v.posting}
 function gptTick(v){gptState(v);for(const role of Object.keys(v.open||{}))if(Date.now()-v.open[role].at>GPT_REST)gptLine(v,role);}
 // Something to tell, in the voice's own words. At most 500 tokens go at once: what is longer is cut at a word
-function gptSay(v,text){let s=String(text||'');while(new TextEncoder().encode(s).length>1400)s=s.slice(0,-40).replace(/\s+\S*$/,'')||s.slice(0,-40);
- v.voiceAt=Date.now();if(s)gptSend(v,{type:'session.commentary.append',delegation_id:null,content:s})}
+function gptSay(v,text,what,id){let s=String(text||'');while(new TextEncoder().encode(s).length>1400)s=s.slice(0,-40).replace(/\s+\S*$/,'')||s.slice(0,-40);
+ v.voiceAt=Date.now();if(s)gptSend(v,{type:'session.commentary.append',delegation_id:null,content:s},what,id)}
 function gptOut(v,i,output,quiet){let {readout,...rest}=output||{};
  if(readout&&v.spoke!==i.spoke){readout=null;rest={note:v.notes.over}}
- gptSend(v,{type:'response.item.create',item:{type:'function_call_output',call_id:i.call_id,output:JSON.stringify(rest)}});
+ gptSend(v,{type:'response.item.create',item:{type:'function_call_output',call_id:i.call_id,output:JSON.stringify(rest)}},i.name);
  if(quiet)v.work=0;else gptSend(v,{type:'response.create'});if(readout?.length)gptRead(v,readout)}
 // A draft and its question, one part after the other: the next goes once the last words of the one before are said. The
 // question is last; from then on (v.askClock) the owner's words can answer it. Talked over, or when the voice stops before
 // the end of a text (most letter pairs of its last words, as a transcript can spell a number its own way), nothing is asked.
-async function gptRead(v,parts){const mine=v.reading={},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join('');v.askClock=null;
+async function gptRead(v,parts){const mine=v.reading={},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join(''),ask=()=>{v.askClock=v.clock||0;v.askText=v.askSound=0};let again=false;v.askClock=null;
  for(const [n,content] of parts.entries()){
-  if(n===parts.length-1){while(on()&&Date.now()-(v.soundAt||0)<400)await new Promise(ok=>setTimeout(ok,60));if(!on())return;gptLine(v,'assistant');v.askClock=v.clock||0;v.askText=v.askSound=0}  // the text before it has been heard
-  const end=flat(content.match(/<say>(.*)<\/say>/s)?.[1]).slice(-14),at=Date.now();v.readOut='';gptSend(v,{type:'session.instructions.append',delegation_id:null,content});
+  if(n===parts.length-1){while(on()&&Date.now()-(v.soundAt||0)<400)await new Promise(ok=>setTimeout(ok,60));if(!on())return;gptLine(v,'assistant');ask()}  // the text before it has been heard
+  const end=flat(content.match(/<say>(.*)<\/say>/s)?.[1]).slice(-14),at=Date.now();v.readOut='';gptSend(v,{type:'session.instructions.append',delegation_id:null,content},n===parts.length-1?'question':'text');
   while(on()){await new Promise(ok=>setTimeout(ok,60));const rest=Date.now()-(v.voiceAt||0),said=flat(v.readOut),tail=said.slice(-60);
    if(end&&said.endsWith(end)&&rest>150)break;
+   // The voice broke its question off at an early yes: it is asked once more, and only what is said after that can answer it
+   if(v.askClock!=null&&!again&&said&&rest>1500&&v.heardAt>at&&!/[?？]|か[。.]?\s*$/.test(v.readOut)){again=true;gptLine(v,'assistant');ask();v.readOut='';v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content},'question');continue}
    if((said?rest:Date.now()-at)>2000&&(!end||[...end].slice(1).filter((c,i)=>tail.includes(end[i]+c)).length>=(end.length-1)/2))break;
    if((said?rest:Date.now()-at)>6000){v.reading=v.asked=null;return}}
   if(!on())return}

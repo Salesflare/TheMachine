@@ -119,6 +119,13 @@ says a reply is over, so `talk_live.live_answer` goes by the session's own clock
 The page has the answer judged as soon as the owner has spoken (`gptJudge`) and tells the voice after a clear yes. The
 backend's `send_answer` then gets the same result.
 
+**What came in** (a new to-do, a finished chat, a sent message) is told in a note of its own (`gpt_live.NOTES`), once and at a
+pause. The voice's instructions say nothing about news: told to mention what came in, it once made some up during a reading.
+
+**In the log**, `talk live to the voice:` lists what the page sent it: seconds into the conversation, the kind (`new`, `text`,
+`question`, a tool's name for its answer) and the to-do's ID. Never the words. It goes along with `talk_alive`, every 10
+seconds and at the end.
+
 **Taking turns is the model's.** GPT-Live hears the owner while it talks, and decides itself when to start, wait and stop.
 The page never lowers, mutes or holds back its sound. What we give it is OpenAI's own wording for interruptions and patience,
 and one line of our own: a sentence that breaks off isn't finished, so it stays silent until the rest has come. Azure refuses
@@ -439,21 +446,27 @@ for a ready one why a yes can't do it.
 | A new doc or an edit | yes | read out with its before and after, then a yes |
 | Calendar: add, change, delete, invite | yes | the question says what, when and who; Undo |
 | Linear: status, assignee | yes | the question says it; Undo |
-| Linear: comment, new issue | yes | read out in full; Undo |
-| A last step The Machine takes (submit, pay, book) | yes | what is submitted is read out in full; no Undo, as with its button |
-| More work to start, Do it | yes | `do_it`, when they ask or say yes to the offer; it sends nothing |
+| Linear: comment, new issue | yes | read out in full, a new issue with its team and assignee; Undo |
+| More work to start, Do it | yes | `do_it`, when they ask or say yes to the offer; the same as its button |
 | Done, not needed, snooze, reopen, rename | yes | `todo_action`, at once, with `undo_last_action` |
 | Spam and newsletter picks | yes | read back in one question |
+| A last step The Machine takes (submit, pay, book) | screen | see below |
 | A fix to merge | screen | code changes to look through |
 | Hand off to a teammate | screen | a form: what the teammate gets to see |
 | A sign-in, a step in the browser, a link, a file to look at | screen | nothing a yes could do |
 
 - **Told instead of read.** An event or a status change is said in the owner's own language, so it isn't compared word for
-  word. `readback.facts` checks what must have been said before a yes counts: at least half of the title's words, the day,
-  the time it starts (`readback.times`: "3 pm", "half vier", "15:00"), when it ends if that isn't after half an hour or an
-  hour, and every guest (by name only when the owner knows that address).
-- **Several at once.** `all` puts a to-do's steps under one question that names each. More than six events are summed up:
-  how many, the first and the last with their dates, and everyone invited.
+  word. `readback.facts` checks what must have been said before a yes counts. For an event: at least half of the title's
+  words, the day and the month, the time it starts (`readback.times`: "3 pm", "half vier", "15:00"), at least half of the
+  place's words, every guest (by name only when the owner knows that address), and for one that is deleted, that it is.
+  When it ends must be said unless that is half an hour or an hour later, and never wrong. For Linear: the issue's number,
+  and the status or the assignee. What can't be checked by ear needs the screen (`talk_unsaid`).
+- **Several at once.** `all` puts a to-do's steps under one question that names each. What differs between them has to be
+  said in their order, so two events can't be mixed up. More than six events are summed up: how many, the first and the
+  last with their dates, and everyone invited. "Just that one" is a new choice (`NARROWED`), with a question of its own.
+- **A last step needs the screen.** To do it by voice, three things are needed first: the approved job has to leave the
+  prepared-ahead queue in the same transaction (else it runs with the rule not to submit), it has to run apart from other
+  steps under one yes and be followed until it is done, and snoozing or closing the to-do has to drop the approval.
 - **Sent already.** A message that went out is told as sent, to whom and when, whatever list the to-do is on. `read_draft`
   with `sent` reads it out. It is never called ready.
 - **Can't be sent by voice** (the to-do is snoozed or back on the list, the text is too long): `read_draft` still reads it,
@@ -496,8 +509,14 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    about 10 s), then posts `talk_send`. The service reads its own record: the voice's line that asked (it must name the
    recipient), then the owner's last line, which must be a clear yes in their languages (`talk_live.clear_answer`: only
    words from `talk_live.YES`, no negation, no question). "yes, but change the date" sends nothing. `no` drops the
-   question; `unclear` keeps it open and the voice asks again in a few words. The question expires after `ASK_SECONDS`
-   (3 minutes) and is dropped when the focus moves.
+   question. The question expires after `ASK_SECONDS` (3 minutes) and is dropped when the focus moves.
+   A yes answers only the question it directly follows (`asked_last`): when the voice said or asked anything else in
+   between ("Shall I read it again?"), it counts for nothing. An answer that isn't clear is asked again: on Realtime the
+   question stays open (`unclear`), and the voice's new one has to be about the same people or step; on GPT-Live it is
+   dropped (`ask_again`) and only a new `ask_to_send` opens it, without reading a draft again; after a yes that only came
+   too early (`over`), or when the voice broke its question off at it (`gptRead`), the page does that itself. On GPT-Live the page also
+   keeps a yes that began over the question from counting: by the microphone's level, and by when its words came, since
+   they take over a second to come (`gptOver`, `GPT_LAG`).
 4. **The send.** A yes for the pinned, unchanged draft goes through `confirm_action` with source `voice` and its own
    approval `voice:<id>`, held `UNDO_SECONDS` (10) through the job's `retry_at`, so pacing and the outbox's checks apply as
    for a tap. `talk_send` returns the seconds really left (`undo_ms`), so the voice ("Sending in 10 seconds. Say undo to
@@ -530,8 +549,9 @@ out, and only with its notifications on; while the send is held, a notification 
 the first lines, with Undo (`talk_undo`).
 
 **Seen on screen** (`draftSeenTick`): a draft that showed in full for 1.5 s (top and end on screen, not cut short by Show
-more, its own scroll box scrolled to the end) is posted as `draft_seen` with the text it showed. The Machine keeps it
-(`draft_seen` table) only when that text matches the current draft; a changed draft counts as unseen.
+more, its own scroll box scrolled to the end) is posted as `draft_seen` with the text it showed, when every Cc, Bcc and
+file name is on it too (Talk's card lists them under the subject). The Machine keeps it (`draft_seen` table) only when all
+of that matches the current draft; a changed draft counts as unseen.
 
 **Heard** means read out in this session: the voice's lines since the reading miss nothing that matters
 (`Talk.unheard`, `readback.missing`).

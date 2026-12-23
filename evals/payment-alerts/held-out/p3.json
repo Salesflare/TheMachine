@@ -1,0 +1,252 @@
+{
+ "machine": "p3",
+ "now": "2026-12-08T17:00:00+00:00",
+ "owner": {
+  "name": "Noor Haddad",
+  "email": "noor@pelmet.example",
+  "personal_email": "noor.haddad@mail.example",
+  "language": "en",
+  "company": "Pelmet",
+  "role": "Account executive at Pelmet, a software company with 30 people; finance handles billing",
+  "teammates": [
+   {
+    "name": "Sven Aker",
+    "email": "sven@pelmet.example",
+    "role": "Finance lead"
+   },
+   {
+    "name": "Lea Fontaine",
+    "email": "lea@pelmet.example",
+    "role": "Head of sales"
+   }
+  ]
+ },
+ "stripe_shared_by_teammate": true,
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "noor@pelmet.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "noor.haddad@mail.example"
+  },
+  {
+   "id": "billing",
+   "service": "stripe"
+  }
+ ],
+ "prior": [
+  {
+   "key": "P1",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-03T09:00:00+00:00",
+   "from": "Lea Fontaine <lea@pelmet.example>",
+   "to": [
+    "noor@pelmet.example"
+   ],
+   "subject": "Pipeline on Monday",
+   "body": "Bring your top five deals.",
+   "thread": "P1"
+  }
+ ],
+ "todos": [],
+ "signals": [
+  {
+   "key": "S1",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:00:00+00:00",
+   "from": "Rowan Interiors",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Rowan Interiors",
+    "customer_email": "accounts@rowan.example",
+    "currency": "eur",
+    "amount_due": 7500,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S2",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T08:45:00+00:00",
+   "from": "Saffron Tours",
+   "type": "charge.dispute.created",
+   "object": {
+    "customer_name": "Saffron Tours",
+    "customer_email": "office@saffrontours.example",
+    "currency": "eur",
+    "amount_due": 21000,
+    "attempt_count": 1,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle",
+    "amount": 21000,
+    "reason": "fraudulent",
+    "evidence_details": {
+     "due_by": 1797411600
+    }
+   }
+  },
+  {
+   "key": "S3",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T09:15:00+00:00",
+   "from": "Marlow & Pine",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Marlow & Pine",
+    "customer_email": "ap@marlowpine.example",
+    "currency": "eur",
+    "amount_due": 90000,
+    "attempt_count": 4,
+    "next_payment_attempt": null,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S4",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T10:00:00+00:00",
+   "from": "Lea Fontaine <lea@pelmet.example>",
+   "to": [
+    "noor@pelmet.example"
+   ],
+   "subject": "Marlow & Pine",
+   "body": "Noor, Marlow & Pine's payment bounced for good. You know Dirk there best, can you call him today about a new card?",
+   "thread": "S4"
+  },
+  {
+   "key": "S5",
+   "account": "billing",
+   "kind": "stripe.event",
+   "at": "2026-12-08T10:30:00+00:00",
+   "from": "Thornbury School",
+   "type": "invoice.payment_failed",
+   "object": {
+    "customer_name": "Thornbury School",
+    "customer_email": "bursar@thornbury.example",
+    "currency": "eur",
+    "amount_due": 12000,
+    "attempt_count": 1,
+    "next_payment_attempt": 1796806800,
+    "billing_reason": "subscription_cycle"
+   }
+  },
+  {
+   "key": "S6",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T11:20:00+00:00",
+   "from": "Dana Whitlock <dana@umberlabs.example>",
+   "to": [
+    "noor@pelmet.example"
+   ],
+   "subject": "Security questions",
+   "body": "Before we sign, our IT needs answers to the three questions attached. Can you send them this week?",
+   "thread": "S6"
+  },
+  {
+   "key": "S7",
+   "account": "work",
+   "kind": "gmail.message",
+   "at": "2026-12-08T12:00:00+00:00",
+   "from": "Pelmet Status <status@pelmet.example>",
+   "to": [
+    "all@pelmet.example"
+   ],
+   "subject": "Planned maintenance",
+   "body": "Sunday 02:00 to 03:00. No action needed.",
+   "thread": "S7"
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "S1"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A teammate's Stripe account: finance handles it.",
+   "useful": null
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "S2"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A teammate's Stripe account: finance handles disputes.",
+   "useful": null
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "S3",
+    "S4"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "Her manager asks her by name to call the customer today.",
+   "useful": "Call Dirk at Marlow & Pine today about a new card for the 900 EUR payment."
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "S5"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A teammate's account, and Stripe tries again tomorrow.",
+   "useful": null
+  },
+  {
+   "id": "I5",
+   "signals": [
+    "S6"
+   ],
+   "language": "en",
+   "outcome": "todo",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "A buyer needs answers before signing.",
+   "useful": "Send Dana at Umber Labs the answers to the three security questions this week."
+  },
+  {
+   "id": "I6",
+   "signals": [
+    "S7"
+   ],
+   "language": "en",
+   "outcome": "none",
+   "card": null,
+   "area": "work",
+   "promise": null,
+   "why": "No action needed.",
+   "useful": null
+  }
+ ]
+}

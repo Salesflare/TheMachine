@@ -1,0 +1,87 @@
+"""How fast this Machine's own work went, per UTC day, for the hosted health report (activity_report's `speed`): counts and
+seconds only, never a path, a title, a name or content. A self-hosted Machine keeps it to itself.
+
+    {'size': 'large', 'days': [{'day': '2026-12-23', 'what': 'graph', 'n': 12, 'seconds': 380, 'longest': 56, 'middle': 31}, ...]}
+
+- size: a rough class by the messages kept (SIZES), never how many: a large Machine is compared with other large ones.
+- slow_list, slow_other: requests over SLOW_REQUEST_SECONDS, the to-do list and every other.
+- graph: Graph builds. context, first_call: how long a to-do's run gathered what it starts with, and how long it then
+  took until its first tool call.
+- cpu: the CPU seconds of the workers that log them (timing.StepCpu); n is how many ten-minute spans.
+
+note() only counts in memory, so nothing it times waits for the database; keep() writes it every few minutes."""
+from __future__ import annotations
+
+import collections
+import datetime as dt
+import json
+import threading
+
+import load_speed
+from timeutil import clock
+
+LAYER = 0
+DAYS, KEEP_DAYS = 7, 8
+WHAT = ('slow_list', 'slow_other', 'graph', 'context', 'first_call', 'cpu')
+SIZES = ((100_000, 'small'), (300_000, 'medium'))  # under this many messages; above: large
+_lock, _waiting = threading.Lock(), collections.defaultdict(list)
+
+
+def note(what, seconds, day=None):
+    if what in WHAT and isinstance(seconds, (int, float)) and seconds >= 0:
+        with _lock:
+            _waiting[day or clock().astimezone(dt.timezone.utc).date().isoformat(), what].append(float(seconds))
+
+
+def ensure(db):
+    db.execute('CREATE TABLE IF NOT EXISTS speed_days(day TEXT NOT NULL,what TEXT NOT NULL,n INTEGER NOT NULL,seconds REAL NOT NULL,'
+               'longest REAL NOT NULL,bins TEXT NOT NULL,PRIMARY KEY(day,what))')
+
+
+def keep(connect):
+    """What was noted since the last time, into the database. Kept for the next time when it can't be written now."""
+    with _lock:
+        found = dict(_waiting)
+        _waiting.clear()
+    if not found:
+        return
+    try:
+        with connect() as db:
+            ensure(db)
+            db.execute('BEGIN IMMEDIATE')
+            for (day, what), took in found.items():
+                row = db.execute('SELECT bins FROM speed_days WHERE day=? AND what=?', (day, what)).fetchone()
+                bins = collections.Counter(json.loads(row[0]) if row else {})
+                bins.update(str(load_speed.step_of(s * 1000)) for s in took)
+                db.execute('INSERT INTO speed_days(day,what,n,seconds,longest,bins) VALUES(?,?,?,?,?,?) ON CONFLICT(day,what) DO UPDATE SET '
+                           'n=n+excluded.n,seconds=seconds+excluded.seconds,longest=max(longest,excluded.longest),bins=excluded.bins',
+                           (day, what, len(took), sum(took), max(took), json.dumps(bins, sort_keys=True)))
+            oldest = dt.date.fromisoformat(max(day for day, _ in found)) - dt.timedelta(days=KEEP_DAYS)
+            db.execute('DELETE FROM speed_days WHERE day<?', (oldest.isoformat(),))
+    except Exception:
+        with _lock:
+            for key, took in found.items():
+                _waiting[key][:0] = took
+        raise
+
+
+def size(db):
+    """The class of this Machine by its messages. The newest id says enough for a small one; else they are counted, no
+    further than the largest class begins."""
+    if (db.execute('SELECT max(id) FROM events').fetchone()[0] or 0) < SIZES[0][0]:
+        return SIZES[0][1]
+    n = db.execute('SELECT count(*) FROM (SELECT 1 FROM events LIMIT ?)', (SIZES[-1][0],)).fetchone()[0]
+    return next((name for under, name in SIZES if n < under), 'large')
+
+
+def report(db, current):
+    """`db`: a plain sqlite3 connection to the events database. current: ISO time. {} before anything was kept."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='speed_days'").fetchone():
+        return {}
+    today = dt.datetime.fromisoformat(current).astimezone(dt.timezone.utc).date()
+    rows = db.execute('SELECT day,what,n,seconds,longest,bins FROM speed_days WHERE day>=? ORDER BY day,what',
+                      ((today - dt.timedelta(days=DAYS - 1)).isoformat(),)).fetchall()
+    days = [{'day': day, 'what': what, 'n': n, 'seconds': round(seconds), 'longest': round(longest, 1),
+             'middle': round(min(load_speed.percentile(json.loads(bins), 0.5) / 1000, longest), 1)}
+            for day, what, n, seconds, longest, bins in rows if what in WHAT]
+    return {'size': size(db), 'days': days} if days else {}

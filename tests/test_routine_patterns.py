@@ -295,6 +295,26 @@ class Repeats(Base):
         self.assertEqual((c['rule'], c['why']), ({'unit': 'month', 'n': 3}, {'kind': 'reply', 'n': 4, 'to': 'books@accountant.example'}))
 
 
+    def test_only_mail_that_can_be_in_a_pattern_is_opened(self):
+        """Mail to someone written to once or twice, and mail from someone who writes once, is never opened: what a look
+        costs follows the patterns there are, not the mailbox."""
+        for day in MONDAYS[1:]:
+            self.mail(day, f'Weekly numbers {day}', to='team@acme.example')
+            self.mail(day, 'Shop news', labels=['INBOX'], list_id='<shop>', **{'from': 'Shop <news@shop.example>'})
+        for n in range(300):
+            day = TODAY - dt.timedelta(days=n % 250)
+            self.mail(day, 'Re: Hello', to=f'one{n}@mail.example', thread_id=f'o{n}')
+            self.mail(day, 'Hello', labels=['INBOX'], list_id='<once>', **{'from': f'Once <once{n}@mail.example>'})
+        opened, real = [], rp._opened
+
+        def counted(db, mails, sql):
+            opened.extend(m.id for m in mails)
+            return real(db, mails, sql)
+        with patch.object(rp, '_opened', counted):
+            self.assertEqual([c['kind'] for c in self.found()], ['sent'])
+        self.assertLess(len(opened), 30)
+
+
 class RepeatSorting(Base):
     """A repeat goes to the same sorting run: on its own side, at most one new suggestion a week, never again after No thanks."""
     gateway, starts, running, report = Sorting.gateway, Sorting.starts, Sorting.running, Sorting.report

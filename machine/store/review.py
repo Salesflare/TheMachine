@@ -37,7 +37,7 @@ from machine.store import outcomes
 from machine.store import proposals
 from machine.projects import success as project_success
 from machine.shared_graph import core as shared_graph
-from shared_connectors import received
+from shared_connectors import payment_accounts, received
 from timeutil import in_hours, is_work_day, local_tz, now
 from machine import feature_flags, kinds, services, todo_states
 from machine.owner_error import OwnerError
@@ -478,6 +478,17 @@ def not_in_batch(ids, items):
     ones were wrong, it sent the same list again until it gave up."""
     wrong = sorted({str(i)[:40] for i in ids} - {str(i['id']) for i in items}, key=lambda i: (len(i), i))
     return f": leave out {', '.join(wrong[:40])}, and finish again with the rest" if wrong else ': give them as numbers'
+
+
+def of_batch(ids, items, what):
+    """These ids without the ones from outside the batch: earlier messages the review read along the way. It used to be refused
+    and told to leave them out, which it did to the letter, for one more call with the whole conversation. Still refused: ids
+    given as text, which would drop messages it did judge."""
+    batch = {i['id'] for i in items}
+    kept = set(ids) & batch
+    if {str(i) for i in set(ids) - batch} & {str(i) for i in batch}:
+        raise OwnerError(f'{what} IDs must belong to this batch: give them as numbers')
+    return kept
 
 
 SERVICE_RUN_ID = re.compile(r'[a-f0-9]{32}')
@@ -1636,6 +1647,7 @@ class ReviewStore:
                                **({'waiting_card': waits[r['id']]} if r['id'] in waits else {}),
                                **hints.get(r['id'], {})} for r in rows]
         add_review_evidence(self.config, rows, views)
+        payment_accounts(self.accounts, views)
         pages = review_pages(views)
         page_of = {view['id']: n for n, page in enumerate(pages) for view in page}
         brief = {view['id'] for page in pages for view in page if view.get('title_only')}
@@ -1673,6 +1685,7 @@ class ReviewStore:
                   **({'waiting_card': waits[i]} if i in waits else {}), **hints.get(i, {})}
                  for i in ids if i in rows]
         add_review_evidence(self.config, rows.values(), views)
+        payment_accounts(self.accounts, views)
         row_offset = int(row_offset)
         if row_offset < 0 or row_offset > len(views):
             raise ValueError('Use a valid row_offset')
@@ -1739,8 +1752,9 @@ class ReviewStore:
             items = json.loads(row['items'])
             private = {r['id'] for r in private_evidence(db, [item['id'] for item in items])}
             reviewed = set(reviewed_ids) if reviewed_ids is not None else {i['id'] for i in items}
-            if not reviewed <= {i['id'] for i in items}:
-                raise OwnerError('Reviewed IDs must belong to this batch' + not_in_batch(reviewed, items))
+            given, reviewed = reviewed, of_batch(reviewed, items, 'Reviewed')
+            if given and not reviewed:  # none of them: more likely a wrong list than nothing judged
+                raise OwnerError('Reviewed IDs must belong to this batch' + not_in_batch(given, items))
             if looks_back:
                 no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
                 reviewed |= review_second_look.judged(items, no_todo)
@@ -1754,12 +1768,9 @@ class ReviewStore:
                 # Signals that belong to an ongoing piece of work, named for the people and projects graph.
                 if not isinstance(projects, dict) or not all(isinstance(v, list) for v in projects.values()):
                     raise ValueError('projects is {"Project name": [event_ids]}')
-                batch = {i['id'] for i in items}
-                for name, ids in projects.items():
-                    if not set(ids) <= batch:
-                        raise OwnerError('Project event IDs must belong to this batch' + not_in_batch({i for of in projects.values() for i in of}, items))
+                projects = {name: sorted(of_batch(ids, items, 'Project event')) for name, ids in projects.items()}
                 # through the catch-all guard: a thread with nobody on the project joins no catch-all (machine/projects/spread.py)
-                project_spread.label(db, {n: ids for n, ids in projects.items() if not (set(ids) & private)}, graph.Owner(self.own_config(), db), now())
+                project_spread.label(db, {n: ids for n, ids in projects.items() if ids and not set(ids) & private}, graph.Owner(self.own_config(), db), now())
             moved = []
             if stages is not None:
                 # Projects on a board moved by what a message in this batch means (graph.set_stage): the owner's own move wins

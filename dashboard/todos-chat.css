@@ -163,7 +163,7 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 .chat-diff ins{background:color-mix(in srgb,var(--c-accent) 22%,transparent);text-decoration:none;border-radius:3px}.chat-diff del{color:var(--muted);text-decoration:line-through}
 .chat-links{align-self:flex-start;display:flex;gap:14px;font-size:.88rem}
 .chat-note{align-self:center;text-align:center;margin:12px 0;font-size:var(--chat-meta);color:var(--chat-quiet)}
-.typing{display:inline-flex;gap:4px;padding:4px 0}.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:typing 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+.typing{display:inline-flex;gap:4px;padding:4px 0}.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:typing 1.2s var(--endless)}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 /* The step, why it waits and for how long, quiet beside the dots, on their center line */
 /* (as high with it as without, so nothing moves when it comes or changes; a long one wraps, the dots on its first line) */
 .chat-live-wait{display:flex;align-items:flex-start;gap:10px;min-width:0;min-height:calc(var(--chat-meta) * 1.5)}.chat-live-wait>.typing{flex:none;margin-top:calc((var(--chat-meta) * 1.5 - 14px) / 2)}
@@ -237,8 +237,9 @@ body.m-chat #fixed-notice,body.m-chat #banners:not(:has(>#limit-banner:not([hidd
 .chat-mic.chat-talk{-webkit-tap-highlight-color:transparent;background:var(--c-accent);color:var(--c-accent-ink,#fff)}.chat-talk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .talk{display:grid;gap:6px;margin:0 0 8px}
 .talk-bar{display:flex;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;padding:6px 6px 6px 14px;border:1px solid var(--c-line-strong);border-radius:24px;background:var(--surface)}
-.talk-live{flex:none;display:flex;align-items:baseline;gap:8px;font:500 .95rem/1.3 var(--sans);color:var(--text)}.talk-live.near .talk-time{color:var(--orange);font-weight:600}
-.talk-dot{transform:translateY(calc(5px - .364em));width:10px;height:10px;border-radius:50%;background:#d93025;animation:mic-pulse 1.4s ease-in-out infinite}.talk-dot.wait{background:var(--muted);animation:none}  /* its middle on the capitals' (Inter's are .727em tall) */
+.talk-live{flex:none;display:flex;align-items:center;gap:8px;font:500 .95rem/1.3 var(--sans);color:var(--text)}.talk-live.near .talk-time{color:var(--orange);font-weight:600}
+.talk-dot{width:10px;height:10px;border-radius:50%;background:#d93025;animation:mic-pulse 1.4s ease-in-out infinite}.talk-dot.wait{background:var(--muted);animation:none}
+.talk-live>:is(strong,.talk-time){text-box:trim-both cap alphabetic;transform:translateY(-.25px)}  /* the capitals' middle on the dot's and the buttons' */
 .talk-time{min-width:2.4em;font-variant-numeric:tabular-nums;color:var(--muted)}
 .talk-hint{flex:1;min-width:0;overflow:hidden;color:var(--muted);font:400 .9rem/1.3 var(--sans);text-overflow:ellipsis;white-space:nowrap}
 .talk-mute,.talk-end,.talk-again-btn{flex:none;width:auto;min-height:36px;margin:0;padding:4px 14px;border:1px solid var(--c-line-strong);border-radius:999px;background:none;box-shadow:none;color:var(--text);font:500 .88rem/1.2 var(--sans);white-space:nowrap;cursor:pointer}

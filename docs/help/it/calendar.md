@@ -136,7 +136,7 @@ Fai una domanda sulla riunione nella relativa chat o aggiungi quello che sai: Th
 
 Una volta attivata, se un briefing di Lavoro contiene informazioni precedenti e qualcosa da definire, seleziona **Esercitati con questa riunione**. Se vuoi, aggiungi un obiettivo. Scrivi o usa il microfono, controlla il testo, poi tocca **Rispondi**. Una simulazione ti pone fino a tre domande basate sul briefing e sulle tue risposte. Non sa cosa pensano i partecipanti. Se è disponibile una voce locale, può leggere le domande ad alta voce dopo che hai usato il microfono.
 
-Quando [Parla dal vivo](talk-live.md) è configurato, seleziona **Esercitati a voce** per provare ad alta voce. La controparte simulata parla per prima e reagisce a quello che dici, per un massimo di 10 minuti. Le sue battute sono contrassegnate come **Simulazione**. Nulla di ciò che dici viene conservato nella chat dell’attività.
+Quando [Conversazione dal vivo](talk-live.md) è configurato, seleziona **Esercitati a voce** per provare ad alta voce. La controparte simulata parla per prima e reagisce a quello che dici, per un massimo di 10 minuti. Le sue battute sono contrassegnate come **Simulazione**. Nulla di ciò che dici viene conservato nella chat dell’attività.
 
 Dopo aver risposto, seleziona **Ricevi feedback** per ricevere un’occasione mancata e una risposta migliore, se il briefing contiene abbastanza informazioni. L’esercitazione usa il tuo modello e le impostazioni di input vocale. Non può approvare nulla, inviare messaggi, fare promesse o insegnare a The Machine. Chiudi l’esercitazione per scartarla. Per conservare le modifiche, usa la chat normale.
 
