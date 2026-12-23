@@ -53,7 +53,7 @@ else makes it read again.
   own Sign in with ChatGPT docs only describe the Responses API, so a plan without audio gets a clear error and
   **Automatic** falls back to this Machine.
 
-On Included AI, with no audio provider of the owner's own, WhatsApp voice notes go through the control plane instead
+On Included AI, WhatsApp voice notes go through the control plane instead, whatever OpenClaw lists as configured
 (`whatsapp_voice.included`, flag `whatsapp_voice_included`, off by default). When it says not now (the month's voice share
 or the minute's limit), nothing is downloaded or asked until its Retry-After, at most an hour. Dictation never goes there:
 it stays on the Machine.

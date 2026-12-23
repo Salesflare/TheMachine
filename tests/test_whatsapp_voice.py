@@ -697,9 +697,10 @@ class IncludedTests(Voice):
         self.assertEqual(self.transcribed(), 0)
         self.assertEqual(list(self.base.rglob('*.ogg')), [])
 
-    def test_only_with_the_flag_on_included_ai_and_never_before_the_owners_own_provider(self):
+    def test_only_with_the_flag_on_included_ai_and_then_whatever_openclaw_lists(self):
         self.assertEqual(v.way(self.config, self.openclaw), 'included')
-        self.assertEqual(v.way(self.config, OpenClaw()), 'openclaw')
+        self.assertEqual(v.way(self.config, OpenClaw()), 'included')  # OpenClaw lists OpenAI as configured there without a key
+        self.assertEqual(v.way({**self.config, v.FLAG: False}, OpenClaw()), 'openclaw')
         self.assertIsNone(v.way({**self.config, v.FLAG: False}, self.openclaw))
         self.assertIsNone(v.way({**self.config, 'google_broker': {'url': 'http://app.example.com'}}, self.openclaw))
         with mock.patch.object(v.models, 'openclaw_model', lambda config: 'openai/gpt-6-luna'):
