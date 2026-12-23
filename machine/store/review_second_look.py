@@ -1,0 +1,133 @@
+"""One question before a review with tools ends (Store.second_look, flag review_who_next): the messages it was given and left
+without an answer, asked about once and all together. Every reason is read from what the review saved and wrote down, no words
+are judged and no model is called. It only asks: "nothing to do" is as good an answer, and the next finish is taken as it is."""
+import datetime as dt
+import json
+
+import timeutil
+from machine import todo_states
+from machine.sources.gmail import MAIL_KINDS
+from machine.store import review_saves, review_wait
+
+SHOWN = 12  # messages named per reason; the rest are not asked about
+WAITING = ('waiting', 'still_waiting')
+SAVED = ('SELECT 1 FROM ref_suggestion_events WHERE ref=?', 'SELECT 1 FROM promises WHERE event_id=?')
+
+# reason: what the review is told of it
+REASONS = {
+    'left_out': 'left out of reviewed_ids',
+    'not_saved': 'saving a to-do for it failed, and nothing was decided since',
+    'owner_next': 'no to-do, while your line says the owner acts next or names a to-do that is not open',
+    'no_answer': 'nothing saved and no line about it',
+    'open_todo': 'newer than an open to-do of the same conversation, which still says what it said before',
+}
+ASK = ('Not finished yet: one look back, asked once.\n{left}\nDecide each on what the message says. Nothing to do is as good an answer as a '
+       'to-do: then give it a no_todo line with who acts next, and leave it at that. Save only what the owner really needs: suggest for a new '
+       'matter; for an open to-do, suggest with its card_id when the message changes what is asked, card_id and waiting_on when the owner did '
+       'their part and someone else is next, or looks_handled when it is over. Then finish again, with every message you judged in reviewed_ids.')
+
+
+def _lines(no_todo):
+    return [n for n in no_todo if isinstance(n, dict) and str(n.get('event_id') or '').isdigit()] if isinstance(no_todo, list) else []
+
+
+def owner_next(db, batch, no_todo):
+    """The no_todo lines that can't stand as they are: next says the owner acts next, or names a to-do that isn't open, and the
+    message is on no to-do and no promise. {event_id: the line}; a line without next is left alone."""
+    found = {}
+    for line in _lines(no_todo):
+        event_id, who = int(line['event_id']), str(line.get('next') or '').strip()
+        if event_id not in batch or who.lower() in ('', 'other', 'nobody'):
+            continue
+        card = db.execute('SELECT status FROM suggestions WHERE id=?', (who,)).fetchone()
+        if not (card and card['status'] in todo_states.OPEN) and not any(db.execute(q, (event_id,)).fetchone() for q in SAVED):
+            found[event_id] = f"\"{' '.join(str(line.get('why') or '').split())[:200]}\" (next: {who[:60]})"
+    return found
+
+
+def decided(db, event_ids, no_todo):
+    """Those of these messages that got a promise or a no_todo line."""
+    said = {int(n['event_id']) for n in _lines(no_todo)}
+    return {i for i in event_ids if i in said or db.execute(SAVED[1], (i,)).fetchone()}
+
+
+def _meta(row):
+    try:
+        found = json.loads(row['metadata'] or '{}')
+    except (TypeError, ValueError):
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def _threads(rows):
+    """The batch's messages by conversation, oldest first; a message with no conversation of its own stands alone."""
+    found = {}
+    for row in sorted(rows, key=lambda r: r['occurred_at'] or ''):
+        m = _meta(row)
+        thread = m.get('thread_id') or m.get('conversation_id') or m.get('chat_id') or m.get('channel_id')
+        found.setdefault((row['account_id'], str(thread)) if thread else ('', row['id']), []).append(row)
+    return found.values()
+
+
+def _untouched(db, row):
+    """The open to-do (id, title) made from an earlier message of this mail thread, or None. A to-do that already waits on someone
+    has its own question (waiting_cards_unmoved); in a chat the next message is as often about something else."""
+    thread = _meta(row).get('thread_id')
+    if row['kind'] not in MAIL_KINDS or not thread:
+        return None
+    for card in db.execute("SELECT DISTINCT s.id,s.title,s.outcome,s.status FROM events e JOIN ref_suggestion_events j ON j.ref=e.id JOIN suggestions s ON s.id=j.suggestion_id "
+                           "WHERE e.account_id=? AND e.kind=? AND e.deleted=0 AND e.occurred_at<? AND json_extract(e.metadata,'$.thread_id')=? AND s.handled_hint IS NULL ORDER BY s.id",
+                           (row['account_id'], row['kind'], row['occurred_at'], thread)):
+        state = (json.loads(card['outcome'] or '{}') or {}).get('state')
+        if card['status'] in todo_states.OPEN and state not in WAITING:
+            return card['id'], str(card['title'] or '')[:80]
+    return None
+
+
+def left(db, items, reviewed_ids, no_todo, replies, since, hidden=()):
+    """{event_id: (reason, what the review is told)}. hidden: messages it may not be asked about."""
+    batch = {i['id'] for i in items if not i.get('excluded')} - set(hidden)
+    if not batch:
+        return {}
+    said = {int(n['event_id']): str(n.get('next') or '').strip() for n in _lines(no_todo)}
+    answered = {*said, *(int(r['event_id']) for r in _lines(replies))}
+    rows = {r['id']: r for r in db.execute(f"SELECT id,account_id,kind,title,occurred_at,metadata FROM events WHERE id IN ({','.join('?' * len(batch))}) AND deleted=0", sorted(batch))}
+    saved = {i for i in batch if any(db.execute(q, (i,)).fetchone() for q in SAVED)}
+    carded = {i for i in batch if db.execute(SAVED[0], (i,)).fetchone()}
+    found = {}
+
+    def ask(event_id, reason, more=''):
+        if event_id in rows:
+            found.setdefault(event_id, (reason, f"{event_id} \"{str(rows[event_id]['title'] or '')[:80]}\"" + (f': {more}' if more else '')))
+    for event_id, line in owner_next(db, batch, no_todo).items():
+        ask(event_id, 'owner_next', line)
+    for event_id in sorted(review_saves.failed_since(db, sorted(batch), since) - saved - answered):
+        ask(event_id, 'not_saved')
+    if reviewed_ids is not None:
+        for event_id in sorted(batch - set(reviewed_ids)):
+            ask(event_id, 'left_out')
+    for thread in _threads(rows.values()):
+        ids, last = {r['id'] for r in thread}, thread[-1]
+        if ids & set(found) or ids & carded:
+            continue
+        card = _untouched(db, last)
+        if card and (said.get(last['id']) != card[0] or 'SENT' in (_meta(last).get('labels') or ())):  # "it says all of it" can't be so once the owner wrote
+            ask(last['id'], 'open_todo', f'to-do {card[0]} "{card[1]}"')
+        elif not card and not ids & (saved | answered) and not review_wait.can_wait({**dict(last), 'deleted': 0}):  # not mail and notices machines send
+            ask(last['id'], 'no_answer')
+    return found
+
+
+def question(found):
+    """(the words, {event_id: reason} of those named)"""
+    parts, named = [], {}
+    for reason, means in REASONS.items():
+        ids = [i for i, (why, _) in found.items() if why == reason][:SHOWN]
+        named.update(dict.fromkeys(ids, reason))
+        if ids:
+            parts.append(f"- {means}: " + '; '.join(found[i][1] for i in ids))
+    return ASK.format(left='\n'.join(parts)), named
+
+
+def since():
+    return (timeutil.clock() - dt.timedelta(hours=review_saves.FAILED_HOURS)).isoformat()
