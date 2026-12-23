@@ -342,6 +342,24 @@ requests and answers the same way. So only our engine, 24 reviews: one of each o
 - **Reported, no mark:** input, cached and output tokens, seconds, and the weekly use before and after. Eight reviews are too few to say anything finer about quality.
 - **Stops:** 2 million input tokens, 75% of the week, 90% of any other limit, the first 429. It waits while one of the plan owner's own Do its runs.
 
+**Result of step 2 (2026-12-23, 24 reviews over a real ChatGPT plan, GPT-6.2 Sol at low): passed.** Every review ended ok with nothing left, and all 86 calls were accepted.
+
+| | One-shot, 16 reviews: plan | Azure, average pass | With lookups, 8 reviews: plan | Azure, average pass |
+|---|---|---|---|---|
+| Missed | 2 | 1.5 | 1 | 1 |
+| Wrong | 8 | 10 | 1 | 1.5 |
+| Needless | 5 | 5 | 0 | 0.5 |
+| Promises missed | 3 | 6.5 | 1 | 2 |
+| Input tokens | 118,657 | 118,652 | 1,507,075 | 1,181,196 |
+| of which cached | 0 | 0 | 1,303,541 | 1,033,785 |
+| Output tokens | 20,086 | 19,244 | 13,740 | 12,308 |
+| Seconds a review | 28.6 | 11.2 | 57.2 | 30.0 |
+
+- **The week** went from 41% to 42%, measured in whole points. A first try of five calls (36,717 input tokens) was thrown away before it; its week is not in this.
+- **Slower:** a review took about twice as long as through Azure. The address writes its answer more slowly (calculated from the one-shot reviews: some 45 against 110 tokens a second). OpenClaw uses the same
+  address on this sign-in, but was not measured on it here.
+- **More input with lookups** (70 calls against 58.5 a pass): one pass over eight mailboxes, so chance is not excluded.
+
 ## The third blind round: 32 new mailboxes with a history and a filled Graph, fixed on 2026-12-23 before its first run
 
 One-shot reviews, which most reviews are, were compared only on mailboxes that had been read before, and in every round until now the Graph was almost empty.
