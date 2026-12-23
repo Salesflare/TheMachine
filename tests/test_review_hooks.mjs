@@ -1,6 +1,6 @@
 import {H, W} from './test-env.mjs';
 import assert from 'node:assert/strict';
-import {registerReviewRecovery, processingOnlyReviewSummary, currentReviewRun, contextFile} from '../openclaw-plugin/review-recovery.ts';
+import {registerReviewRecovery, processingOnlyReviewSummary, currentReviewRun, currentContext, contextFile} from '../openclaw-plugin/review-recovery.ts';
 const hooks={},calls=[];
 let review=null;
 registerReviewRecovery({on(name,fn){hooks[name]=fn}},async(action,args)=>{
@@ -129,6 +129,11 @@ for(const toolName of ['exec','write','message'])assert.equal((await hooks.befor
 // the tool binds ownership from the run the prompt hook recorded for this session.
 assert.equal(await hooks.before_tool_call({toolName:'assistant_signals',params:{action:'begin_analysis',args:{account_ids:['work'],_review_run:'spoof'}}},ctx),undefined);
 assert.equal(currentReviewRun(ctx.sessionKey),'trusted-run');
+// The context of the model a run is on now, as OpenClaw says it: a fallback changes it, one without a size leaves none
+for (const [tokens,known] of [[500000,500000],[128000,128000],[undefined,undefined],['big',undefined],[272000,272000]]) {
+  hooks.model_call_started({contextTokenBudget:tokens},ctx);assert.equal(currentContext(ctx.sessionKey),known);
+}
+hooks.model_call_started({contextTokenBudget:1000,sessionKey:'agent:main:other'},{});assert.equal(currentContext('agent:main:other'),1000);
 review={id:'review-id',owner_run:'trusted-run',last_error:'ai_connection_reset'};
 { // An unfinished review to resume is this run's own: it stays in the message, the system context is unchanged
  const resumed=await hooks.before_prompt_build({},ctx);
