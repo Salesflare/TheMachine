@@ -442,7 +442,7 @@ SERVER_TEXT = {
     'machine/graph/chat_proof.py': ['ASKS'],
     'linkedin_sequences.py': ['WHY', 'PRESETS'],  # why someone stopped or a sequence paused; what a new one starts from
     'machine/graph/core.py': ['JOINED_WHY'],          # why two identities are one person, under Joined from
-    'crm.py': ['org_doubles'],           # why two organizations look like one
+    'machine/people/crm.py': ['org_doubles'],           # why two organizations look like one
     'machine/fleet/core.py': ['KIND_LABEL'],          # what a Fleet asks about, in a sentence and (capitalized) as a row's name
     'machine/fleet/family.py': ['LABELS'],
     # a source's codes in plain words (its read_as)

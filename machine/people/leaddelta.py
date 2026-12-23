@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 import re
 
-import crm
+from machine.people import crm
 import enrichment
 from machine.graph import core as graph
 import mail_senders

@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-import crm
+from machine.people import crm
 from machine.graph import core as graph
 import help_chat
 import machine.main as machine_main

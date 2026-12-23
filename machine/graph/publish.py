@@ -81,10 +81,18 @@ def differences(db, table, rows):
     for row in rows:
         row = tuple(_same(v) for v in row)
         new[row[:keyed]] = row
-    have = {tuple(r[:keyed]): tuple(r) for r in db.execute(select)}
-    changed = [row for key, row in new.items() if have.get(key) != row]
-    there = [row for row in changed if row[:keyed] in have] if table in UPDATES else []
-    return [key for key in have if key not in new], there, [row for row in changed if row[:keyed] not in have] if there else changed
+    gone, held = [], set()
+    for row in db.execute(select):  # a row at a time, and what stays as it is goes from `new`: never the whole table a second time
+        row = tuple(row)
+        key = row[:keyed]
+        if key not in new:
+            gone.append(key)
+        elif new[key] == row:
+            del new[key]
+        else:
+            held.add(key)
+    there = [row for key, row in new.items() if key in held] if table in UPDATES else []
+    return gone, there, [row for key, row in new.items() if key not in held] if there else list(new.values())
 
 
 def write(db, table, found):

@@ -762,7 +762,7 @@ class WorkersApp:
             self.error_reports_step()
             self.pacing_send()  # how often background work paced, counts only (pacing.py)
         self.apply_skill_clusters()  # a Create skill tapped on Telegram
-        self.summary_step()  # people's summaries, when their evidence changed (person_summary.py)
+        self.summary_step()  # people's summaries, when their evidence changed (machine/people/person_summary.py)
         self.about_step()  # project descriptions, when their evidence changed (machine/projects/about.py)
         self.stall_step()  # once a week: a next step for a few projects that went quiet with nothing on them (machine/projects/stall.py)
         self.opportunity_step()  # once a week, when turned on: work that only shows across separate threads (machine/routines/opportunities.py)

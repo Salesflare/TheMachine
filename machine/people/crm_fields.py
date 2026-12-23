@@ -163,7 +163,7 @@ def clean_value(field, value):
 
 def _ids(db, row):
     """The ids a record's fields and tags can be kept under: a person's identities, an organization's merged ones."""
-    import crm
+    from machine.people import crm
     ids = set(crm.group_of(row))
     if row['kind'] == 'org':
         ids |= {a for a, t in crm.aliases(db).items() if t == row['id']}
@@ -172,7 +172,7 @@ def _ids(db, row):
 
 def set_value(db, node_id, field_id, value, now=None, actor='owner'):
     """actor: who sets it, for the change kept (change_log.py): the owner, or `ai` for a connected AI."""
-    import crm
+    from machine.people import crm
     row = crm.node_row(db, node_id)
     f = db.execute('SELECT * FROM crm_fields WHERE id=?', (int(field_id or 0),)).fetchone()
     if not f or f['kind'] != row['kind']:
@@ -205,7 +205,7 @@ def clean_tag(tag):
 
 
 def tag(db, node_id, label, add=True, now=None):
-    import crm
+    from machine.people import crm
     row = crm.node_row(db, node_id)
     label = clean_tag(label)
     ids = _ids(db, row)
@@ -244,7 +244,7 @@ def tags_for(db, row):
 
 def state(db, node_id):
     """A record's custom field values and tags as kept now, for an exact Undo of a connected AI's change (machine/app/ai_access.py)."""
-    import crm
+    from machine.people import crm
     row = crm.node_row(db, node_id)
     within = json.dumps(_ids(db, row))
     return {'ids': json.loads(within),
@@ -256,7 +256,7 @@ def state(db, node_id):
 
 def restore(db, node_id, kept):
     """Put a record's values and tags back exactly as state() found them, and its node's tags with them."""
-    import crm
+    from machine.people import crm
     within = json.dumps(kept['ids'])
     back = {(str(v[0]), int(v[1])): v[2] for v in kept['values']}
     for before in db.execute('SELECT * FROM crm_values WHERE node_id IN (SELECT value FROM json_each(?))', (within,)).fetchall():

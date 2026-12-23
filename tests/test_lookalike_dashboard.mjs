@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Lookalike senders (lookalike.py): a to-do about a message from a domain that only looks like one the owner deals
+// Lookalike senders (machine/people/lookalike.py): a to-do about a message from a domain that only looks like one the owner deals
 // with says so plainly under its body: "This isn’t Sam Lee. It came from acme-corp.example, not acmecorp.example."
 // With nobody on record by that name, it names the domains only. Someone genuine: no line. Also in Dutch.
 // SHOTS=<folder> saves the to-dos at 390x844 and 1440x900, light and dark.

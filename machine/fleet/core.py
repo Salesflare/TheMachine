@@ -72,7 +72,7 @@ from machine.fleet import rounds as fleet_rounds
 from machine.fleet import family
 from machine.fleet import family_done
 from machine.fleet import family_questions
-import contact_share
+from machine.people import contact_share
 from machine.fleet import friends
 import discovery
 from machine.fleet import meet
@@ -190,7 +190,7 @@ KIND_RULES[family.DONE] = ('always', 'never')  # only who and when, for a to-do 
 # Skills (machine/skills/core.py): a teammate or friend shares a skill; the owner reads it and installs or declines it. Never by rule.
 for _kind in ('work', 'family', 'friends'):
     ASKS[_kind] = ASKS[_kind] + ('skill',)
-# A shared contact (contact_share.py): one teammate, friend or Family member gets a name and the fields picked; their
+# A shared contact (machine/people/contact_share.py): one teammate, friend or Family member gets a name and the fields picked; their
 # owner adds or dismisses it. Never by rule. Offered only where the Network says it carries them (the directory's asks).
 for _kind in ('work', 'family', 'friends'):
     ASKS[_kind] = ASKS[_kind] + (contact_share.KIND,)
@@ -2075,7 +2075,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return self.take_request(ask, teammate, fleet, kind, question, name)
         if kind == 'skill':  # a shared skill: kept for the owner to read (machine/skills/core.py), never installed by itself
             return self.take_skill(ask, teammate, fleet, name)
-        if kind == contact_share.KIND:  # a shared contact: kept for the owner's Add or Dismiss (contact_share.py)
+        if kind == contact_share.KIND:  # a shared contact: kept for the owner's Add or Dismiss (machine/people/contact_share.py)
             return self.take_contact(ask, teammate, fleet, name)
         if kind == 'connector':  # a Fleet admin's shared connector (shared_connectors.py): checked, never shown or asked
             return self.take_connector(ask)

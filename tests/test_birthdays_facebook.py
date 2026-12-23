@@ -199,7 +199,7 @@ class Read(unittest.TestCase):
         links = fb.pictures(result['items'], TODAY)
         self.assertEqual(set(links), set(self.friends(40)))
         self.assertEqual(links['Ada Arden'], 'https://scontent.test.fbcdn.net/v/u0.jpg?oe=1')
-        self.assertEqual(fb.pictures(fb.read(self.base, self.origin + '/events/birthdays/small/', self.FAST)['items'], TODAY), {})  # a data: image is no link
+        self.assertEqual(fb.pictures(fb.read(self.base, self.origin + '/events/birthdays/small/', self.STILL)['items'], TODAY), {})  # a data: image is no link
 
     def test_a_cold_start_with_months_still_missing_waits_out_its_quiet_start(self):
         result = fb.read(self.base, self.origin + '/events/birthdays/data/n120/chunk20/cold4000/slow2500/', {**self.FAST, 'idle': 2000})

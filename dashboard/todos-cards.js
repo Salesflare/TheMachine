@@ -196,7 +196,7 @@ const ownHM=v=>fmtHM(v,{timeZone:state?.hours?.timezone||undefined});
 // Why it sits ahead: the goal of its own area it moves forward (goals.helps), on the owner's own dashboard only
 const helpsLine=s=>closed(s)?'':s.care_goal?html`<p class="note gap-line care-of"><button type="button" class="link" data-goal-show="${s.care_goal.id}">${t('Part of: {}',s.care_goal.text)}</button></p>`:s.helps?html`<p class="note gap-line">${t('Helps: {}',s.helps)}</p>`:'';
 const clashLine=s=>s.clash&&!closed(s)?[s.clash,...s.clash.more||[]].map((c,i,l)=>i<3?html`<p class="note gap-line">${i<2?t('Clashes with {} ({})',c.title,ownHM(c.start)+'–'+ownHM(c.end)):t('+{} more',l.length-2)}</p>`:''):'';
-// Its message is from a domain that only looks like one the owner deals with (lookalike.py): it says so plainly.
+// Its message is from a domain that only looks like one the owner deals with (machine/people/lookalike.py): it says so plainly.
 // Domains stay whole on a phone: their hyphens don't break (U+2011).
 const lookalikeLine=s=>{const p=(s.people||[]).find(x=>x.lookalike?.from);if(!p)return '';const l=p.lookalike,d=x=>String(x).replace(/-/g,'‑');
  return html`<p class="note lookalike">${l.name?t('This isn’t {}. It came from {}, not {}.',l.name,d(l.from),d(l.domain)):t('Lookalike address: this came from {}, not {}.',d(l.from),d(l.domain))}</p>`};
@@ -358,7 +358,7 @@ const whoFirst=s=>{const p=(s.people||[])[0];if(!p?.id||!p.name)return null;let 
 const cardOrg=s=>{if(s.org_node?.id)return s.org_node;if(s.project_node?.org?.id)return s.project_node.org;const first=whoFirst(s);
  return s.scope==='work'&&!s.org_said&&first?.org?.id?first.org:null};
 const whoChip=s=>{const first=whoFirst(s);if(!first)return orgChip(s);
- // A lookalike sender (lookalike.py): their own address, no picture and no link, never the contact they imitate
+ // A lookalike sender (machine/people/lookalike.py): their own address, no picture and no link, never the contact they imitate
  if(first.lookalike)return html`<span class="chip scope who lookalike" translate="no">${first.lookalike.sender||first.name}</span>`;
  const short=String(first.name).split(' ')[0];return html`<a class="chip scope who" href="${graphHash(first.id)}" title="Open ${first.name}" aria-label="Open ${first.name}">${chipIcon('person',first)}<span class="who-full">${first.name}</span>${short!==first.name?html`<span class="who-short">${short}</span>`:''}</a>${orgChip(s,first)}`};
 const orgChip=(s,first)=>{const o=cardOrg(s);return o?.name&&o.name!==first?.name&&o.name.toLowerCase()!==String(s.project_node?.name||'').toLowerCase()?html`<a class="chip scope who org" href="${graphHash(o.id)}" title="Open ${o.name}" aria-label="Open ${o.name}">${chipIcon('org',o)}<span>${o.name}</span></a>`:''};

@@ -16,6 +16,7 @@ Both ways across the pipe are pickles of plain values only (machine.shared_graph
 from __future__ import annotations
 
 import contextlib
+import gc
 import logging
 import pickle
 import sqlite3
@@ -133,6 +134,7 @@ def work(request):
 def main():
     child_oom.raise_score()
     from machine.store import graph_history
+    gc.disable()  # it ends after one build: looking for cycles in millions of rows that all stay finds nothing and takes seconds
     graph_history.KEEP = False  # this process builds once and ends: history streams, nothing kept for a next build
     threading.current_thread().name = 'graph-build'  # in its slow write lines
     request = _loads(sys.stdin.buffer.read())

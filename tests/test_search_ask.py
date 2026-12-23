@@ -17,7 +17,7 @@ from machine.shared_graph import core as shared_graph  # noqa: E402
 from machine.app import ask_connections, ask_memory, connection_state, search_ask as app_ask  # noqa: E402
 from machine.search import embeddings
 import machine.actions as machine_actions
-import person_summary
+from machine.people import person_summary
 
 CONFIG = {'accounts': [{'id': 'work', 'email': 'sam@acme.example', 'scope': 'work'},
                        {'id': 'chat', 'service': 'whatsapp', 'email': 'Personal WhatsApp', 'scope': 'personal'}]}
