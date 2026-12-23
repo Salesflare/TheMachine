@@ -14,7 +14,7 @@ from pathlib import Path
 import run_record
 import timeutil
 from machine import feature_flags
-from machine.engine import checks, finish, host, kinds, sessions, tools
+from machine.engine import checks, claude_program, finish, host, kinds, sessions, tools
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, reads_pictures, route
 from machine.engine.tools import documents, owner_settings, policy
@@ -89,9 +89,9 @@ class Run:
 class Runner:
     """The runs of this app. app: action(name, args), store and config, as App has them. engine: the program (host.Host)."""
 
-    def __init__(self, app, engine=None, now=timeutil.clock):
+    def __init__(self, app, engine=None, now=timeutil.clock, claude=None):
         self.app, self.now, self.lock, self.runs = app, now, threading.Lock(), {}
-        self.engine = engine or host.of(app.config)
+        self.engine, self.claude = engine or host.of(app.config), claude or claude_program.of(app.config)
 
     def takes(self, request):
         """Whether this request is ours: a to-do's start while the flag is on, and whatever is about a run we started."""
@@ -149,6 +149,16 @@ class Runner:
         """Whether nobody asked for this run: so unless the request says it. A ChatGPT plan needs the owner's second yes for it."""
         return request.get('background') is not False
 
+    def engine_of(self, run):
+        """What this run's model is asked by: the owner's `claude` program on their Claude plan, else our engine."""
+        return self.claude if run.way and run.way.api == claude_program.API else self.engine
+
+    def wanted(self, run):
+        """Whether the owner still wants this run, right before its first word goes out. While a to-do's start is in hand, a Stop is in
+        the app's record alone (action_runs.py stop_stale_runs); once it runs, a Stop comes here."""
+        still = getattr(self.app, 'still_starting', None)
+        return not run.stopped and (still is None or run.kind.name != 'preparation' or run.resumed or bool(run.told_open) or still({'job_id': run.job}))
+
     def handle(self, request):
         return getattr(self, request['action'])(request)
 
@@ -202,7 +212,8 @@ class Runner:
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True}
         run.read = checks.given(told)
-        self.engine.start(run.job, told, lambda said: self.hear(run, said))
+        engine = self.engine_of(run)
+        engine.start(run.job, told, lambda said: self.hear(run, said), **({'wanted': lambda: self.wanted(run)} if engine is self.claude else {}))
         run.times.setdefault('handed', time.monotonic())
 
     def told(self, run, way):
@@ -309,7 +320,7 @@ class Runner:
                 self.ask(run, words, seconds, rounds)
                 LOG.info('engine run told what is still open')
                 if run.stopped:  # meanwhile, when the engine didn't have it
-                    self.engine.send({'type': 'stop', 'run': run.job})
+                    self.engine_of(run).send({'type': 'stop', 'run': run.job})
                 return None
             except (OSError, RuntimeError) as error:
                 LOG.error('engine run not finished error=%s', type(error).__name__)
@@ -344,7 +355,7 @@ class Runner:
             LOG.error('engine run given up error=%s', type(error).__name__)
             run.stopped = True
             run.end({'status': 'lost'})  # before the engine says it stopped, which would read as the owner's own stop
-            self.engine.send({'type': 'stop', 'run': run.job})
+            self.engine_of(run).send({'type': 'stop', 'run': run.job})
         finally:
             run.let_go()
 
@@ -397,7 +408,7 @@ class Runner:
             LOG.error('engine route failed error=%s', type(failed).__name__)
             way = None
         run.ways += [way] if way else []
-        self.engine.send({'type': 'route', 'run': run.job, 'route': way and self.told(run, way)})
+        self.engine_of(run).send({'type': 'route', 'run': run.job, 'route': way and self.told(run, way)})
 
     def app_stops(self):
         """Whether the app itself is being stopped: systemd ends all of a service's programs at the same moment, so an engine that
@@ -449,7 +460,7 @@ class Runner:
         end = finish.ends(run.kind, said['arguments'], output)
         run.blocked = finish.action(said['arguments']) == 'preparation_blocked' if end else run.blocked
         image = getattr(output, 'image', None)  # with a tool's words (documents.Seen): only their number is kept
-        self.engine.send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
+        self.engine_of(run).send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
 
     @staticmethod
     def save_held(run):
@@ -468,6 +479,7 @@ class Runner:
         """What the run said and used, for The Machine's own record (run_record.said), as the plugin reports it."""
         used = [a['usage'] for a in run.asked if a.get('usage')]  # of both engines, for a run that went on in a second one
         provider, model = (run.way.provider, run.way.model) if run.way else (None, None)
+        model = next((a['model'] for a in reversed(run.asked) if a.get('usage') and a.get('model')), model)  # the claude program went to another one itself
         tokens = [sum(u.get(k) or 0 for u in used) if used else done.get(of) for k, of in (('input', 'tokens_in'), ('output', 'tokens_out'))]
         if run.kind.name != 'preparation':  # nobody reads its words; of a review OpenClaw's own files say which model it was (run_stamp.models)
             with self.app.store.connect() as db:
@@ -496,6 +508,6 @@ class Runner:
                 runtime_items.mark(db, request['job_id'], status='aborted')  # and it isn't taken up again
         if run is not None and run.done is None:
             run.stopped = True
-            self.engine.send({'type': 'stop', 'run': request['job_id']})
+            self.engine_of(run).send({'type': 'stop', 'run': request['job_id']})
             run.over.wait(5)
         return self.status(request)

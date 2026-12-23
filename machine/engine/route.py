@@ -1,6 +1,7 @@
 """Which model a run uses, over which way, at which address and with which key: OpenClaw's own settings, read each time and
-never written. None: this model can't be reached from here. A Claude sign-in never can: that one only goes through the
-owner's own `claude` program. OpenClaw's own ChatGPT sign-in isn't used either; the owner's sign-in to this app is.
+never written. None: this model can't be reached from here. A Claude sign-in only goes through the owner's own
+`claude` program (claude_program.py), never through our engine. OpenClaw's own ChatGPT sign-in isn't used either; the
+owner's sign-in to this app is.
 
 Adding a provider that speaks a way the engine knows (engine/src/providers/mod.rs, WAYS) is one row in PROVIDERS. One with
 a way of its own is a file there first. Either way its work stays with OpenClaw until CHECKED says when it was tried for real."""
@@ -20,7 +21,7 @@ import chat_model
 import model_fallback
 import models
 from machine.credentials import openclaw_side
-from machine.engine import thinking
+from machine.engine import claude_program, thinking
 
 LOG = logging.getLogger('personal-assistant')
 WINDOW = 200_000  # tokens, for a model whose provider entry names none (OpenClaw's own default)
@@ -68,8 +69,8 @@ class Route:
 
     def kind(self):
         """Its name in CHECKED; '' for an address of the owner's own."""
-        if self.api == 'chatgpt':
-            return 'chatgpt'  # the owner's plan: not what an OpenAI key gets
+        if self.api in ('chatgpt', claude_program.API):
+            return self.api  # the owner's plan: not what a key gets
         if self.api == 'responses' and self.provider == 'included':
             return 'included'
         if self.api == 'responses' and (urllib.parse.urlsplit(self.base_url).hostname or '').endswith(AZURE):
@@ -210,8 +211,17 @@ def signed_in(config, model, background, refused=None, asked=None):
 
 def route(config, provider=None, model=None, background=True, asked=None):
     """The way there for a run: way_to(), when it was checked with real calls and knows the thinking level. None: OpenClaw does it."""
-    found = way_to(config, provider, model, background, asked)
+    found = on_claude(config, provider, model, asked) or way_to(config, provider, model, background, asked)
     return found if found and found.checked() and found.effort != thinking.ELSEWHERE else None
+
+
+def on_claude(config, provider, model, asked=None):
+    """The owner's Claude plan, through their own `claude` program: no key and no address here, that program has the sign-in."""
+    ref = f'{provider}/{model}' if provider and model else chat_model.main(config or {})[0]
+    provider, _, model = str(ref or '').split('@', 1)[0].partition('/')
+    if not model or not chat_model.claude_code(config or {}, f'{provider}/{model}') or not claude_program.program(config):
+        return None
+    return Route('', '', model, provider, effort=thinking.effort(config, provider, model, asked, 'messages'), api=claude_program.API)
 
 
 def way_to(config, provider=None, model=None, background=True, asked=None):
@@ -238,10 +248,16 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
 
 def more_there(config, background=True):
     """Whether OpenClaw has a fallback model that doesn't run here: then a run that ended here because its model gave no
-    answer is better tried again there."""
+    answer is better tried again there. A run on a Claude plan has none here: its program can't change to another."""
     main, refs = model_fallback.configured(config)
     refs = model_fallback.separate(main, refs, config) if background else refs
-    return any(route(config, *ref.split('/', 1), background) is None for ref in refs)
+    return bool(refs) and chat_model.claude_code(config or {}, main) or any(next_way(config, ref, background) is None for ref in refs)
+
+
+def next_way(config, ref, background, asked=None):
+    """The route of a fallback model for a run that is going in our engine: never a Claude plan, which is another program."""
+    way = route(config, *ref.split('/', 1), background, asked)
+    return way if way and way.api != claude_program.API else None
 
 
 def after(config, tried, error, background=True, asked=None):
@@ -264,7 +280,7 @@ def after(config, tried, error, background=True, asked=None):
         provider, _, model = ref.partition('/')
         if (provider, model) in had or (error in SAME_ACCOUNT and provider == failed.provider):
             continue
-        way = route(config, provider, model, background, asked)
+        way = next_way(config, ref, background, asked)
         if way:
             LOG.info('engine goes on with another model after=%s', error)
             return way
@@ -274,4 +290,4 @@ def after(config, tried, error, background=True, asked=None):
 def reads_pictures(config, way):
     """Whether the model reads pictures in a message: known from the owner's settings, or a key's own provider, whose models
     here all do. Not on a ChatGPT plan: never tried."""
-    return way.api != 'chatgpt' and (way.kind() in ('openai', 'anthropic') or models.takes_images(config, f'{way.provider}/{way.model}'))
+    return way.api != 'chatgpt' and (way.kind() in ('openai', 'anthropic', 'claude') or models.takes_images(config, f'{way.provider}/{way.model}'))
