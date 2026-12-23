@@ -1336,8 +1336,11 @@ class EventsStore:
                     'ORDER BY n.strength DESC', (json.dumps(ids),)).fetchall()
                 people = sorted({r['id'] for r in found if r['kind'] == 'person'})
                 # The open projects its people are on, and the ones its own signal was filed under
-                on_people = db.execute("SELECT l.a,'project:'||p.id,p.name FROM graph_links l JOIN projects p ON 'project:'||p.id=l.b "
-                                       "WHERE l.kind='project' AND p.closed_at IS NULL AND l.a IN (SELECT value FROM json_each(?)) ORDER BY p.id",
+                # each person's links to projects only, by the links' own key, then those projects: left to itself SQLite
+                # asked every project about every guest
+                on_people = db.execute("SELECT l.a,l.b,p.name FROM graph_links l CROSS JOIN projects p ON p.id=CAST(substr(l.b,9) AS INTEGER) "
+                                       "WHERE l.kind='project' AND p.closed_at IS NULL AND l.a IN (SELECT value FROM json_each(?)) "
+                                       "AND l.b>='project:' AND l.b<'project;' AND l.b='project:'||p.id ORDER BY p.id",
                                        (json.dumps(people),)).fetchall() if people else []
                 filed = db.execute("SELECT e.event_id,'project:'||p.id,p.name FROM event_projects e JOIN projects p ON p.id=e.project_id "
                                    'WHERE p.closed_at IS NULL AND e.event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()

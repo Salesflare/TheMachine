@@ -77,9 +77,9 @@ function talkTurnDone(items){const v=talk;if(!v||talk.state!=='live')return;if(!
 function talkChatSaid(v,id,said,request){const s=state.suggestions?.find(x=>x.id===id);
  if(!s||closed(s)||s.status==='snoozed'||v.told.has('quiet:'+id))return;
  const title=String(s.title||'').slice(0,200);
- if(said){v.told.delete('stop:'+id);talkTell(v,(v.notes.done||'{answer}').replace('{title}',title).replace('{answer}',said));return}
+ if(said){v.told.delete('stop:'+id);talkTell(v,(v.notes.done||'{answer}').replace('{title}',title).replace('{answer}',said),'done',id);return}
  if(v.told.has('stop:'+id))return;v.told.add('stop:'+id);
- talkTell(v,(v.notes.stopped||'').replace('{title}',title).replace('{request}',String(request||'').slice(0,300)))}
+ talkTell(v,(v.notes.stopped||'').replace('{title}',title).replace('{request}',String(request||'').slice(0,300)),'stopped',id)}
 // Seen on screen: a draft shown in full (on its to-do, in its chat or on Talk's card) for a moment is told to the Machine
 // (draft_seen) with the text it showed. A send by voice then only asks its question; a changed draft counts as new.
 // Cut short (Show more, Show all) isn't seen; a draft in its own scroll box is seen once scrolled from top to end.

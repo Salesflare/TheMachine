@@ -12,6 +12,8 @@ Events on your Stripe account that may need you: failed payments, disputes, canc
 
 A failed payment says what it was for (a first payment, a renewal) and when Stripe tries again. It doesn't say why the card was declined: Stripe's event leaves that out, so open it in Stripe for the reason.
 
+In a Stripe account you connected yourself, a failed payment becomes a to-do when Stripe won't try again, and a dispute when it needs an answer. Several small ones can come as one to-do. While Stripe still retries, or when a teammate already has it in hand, there should be none. In an account a teammate shares with you, it is theirs to act on.
+
 Your Machine reads new events every 15 minutes. To read them right away, press **Check now** on **To-dos**.
 
 ## What it can do
@@ -28,7 +30,7 @@ Sign in with Stripe, the easy way:
 
 On your own computer, you can paste a restricted key instead:
 
-1. In Stripe, create a restricted key with Read on Events, Customers and Account, and None on everything else.
+1. In Stripe, create a restricted key with Read on Events, Customers and Account, and None on everything else. Add Read on Charges to see which customer a dispute is from.
 2. Find your account ID (acct_...) under Settings, Business details.
 3. Open Stripe as above (or run `assistant connect stripe`), open **Or paste a restricted key**, paste the account ID and the key, then press **Connect**.
 

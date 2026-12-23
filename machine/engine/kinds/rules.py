@@ -22,7 +22,10 @@ NOT_HERE = (' If your turn goes on after it, end it with one word: Saved.', ' (p
 OTHERWISE = (("Otherwise close every tab you opened, also after an error (but after a last step that went through, leave its confirmation page open for the owner) "
               "before saving the result or blocker. Never close tabs you didn't open.",
               'The end of the run closes the tabs you only read in; those you worked in stay for the owner, so close one of those that nobody needs any more '
-              'before saving (never the confirmation of a last step that went through).'),)
+              'before saving (never the confirmation of a last step that went through).'),
+             # Terra promised a landlord that the owner would be there, only in our engine: 6 of 8 runs, 0 of 6 with this
+             ('never asks again for agreement already given.', 'never asks again for agreement already given. It never says the owner will be there, pays or was at fault '
+              'unless they or the evidence say so.'))
 
 
 # Parts of AGENTS.md for other work than a review, as the plugin leaves them out (review-recovery.ts NOT_FOR_REVIEWS)

@@ -1,5 +1,5 @@
 {
-  "first_load": 297900,
+  "first_load": 298300,
   "lazy": {
     "touch": 1300,
     "looks": 2300,
@@ -160,7 +160,7 @@
     "talk": 21200,
     "voice": 5700,
     "practice": 3150,
-    "whatsnew": 6780,
+    "whatsnew": 6880,
     "trynext": 2150
   },
   "apps": {

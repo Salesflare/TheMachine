@@ -759,6 +759,7 @@
  "you set it",
  "your Intercom admin",
  "{first_name}",
+ "{} IDs must belong to this batch: give them as numbers",
  "{} It is not sure whether this was done: check before you do it again.",
  "{} It may have been done: check before you do it again.",
  "{} added from your history${f.review?",

@@ -299,9 +299,9 @@ strong.nb{white-space:nowrap}
 .skills-new{margin:8px 0 0}.skill-form{display:grid;gap:10px;max-width:560px;margin-top:12px;border:1px solid var(--border);padding:16px 18px}
 .skill-form h3{margin:0}.skill-form label{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}.skill-form input,.skill-form textarea,.skill-form select{font:inherit;color:var(--text)}
 .skill-form textarea{min-height:200px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.84rem}
-.skill-form .fine,.skill-form p[role=status]{margin:0}#skill-error,#skill-share-error,#skill-read-error{color:var(--orange,#e8a33d)}
+.skill-form .fine,.skill-form p[role=status]{margin:0}#skill-error,#skill-share-error,#skill-look-error,#skill-update-error{color:var(--orange,#e8a33d)}
 .skill-body{white-space:pre-wrap;word-break:break-word;max-height:55vh;overflow:auto;border:1px solid var(--border);border-radius:var(--radius);padding:12px;font-size:.84rem;background:var(--surface)}
-#skill-read,#skill-look{max-width:min(680px,94vw)}
+#skill-look{width:100%;max-width:min(680px,94vw)}
 .skills-find{margin:0 0 10px}.skills-find input{width:100%;box-sizing:border-box}
 .skills-head{margin:18px 0 6px;font-size:.95rem}.skills-group>summary{cursor:pointer;margin:18px 0 6px;font-weight:600;font-size:.95rem}.skills-group>summary small{color:var(--muted);font-weight:400}
 .skills-list .skill-ready{color:var(--mint)}.skill-notes{margin:6px 0 10px;padding-left:18px;font-size:.88rem}.skill-notes li{margin:2px 0}.skill-notes .warn{color:var(--orange,#e8a33d)}

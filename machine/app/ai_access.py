@@ -38,7 +38,7 @@ from machine.people import crm_import
 from machine.search import embeddings
 from machine.fleet import core as fleet
 import follow_ups
-from machine.graph import core as graph
+from machine.graph import core as graph, labels
 from machine.graph import show as graph_show
 import i18n
 from machine.knowledge import core as knowledge
@@ -999,13 +999,15 @@ class AiApp:
         limit = clamp_int(args.get('limit'), 10, 25)
         with self.store.connect() as db:
             try:
-                hits = graph.find(db, query, GRAPH_COUNTED)
+                hits = labels.first(db, query, graph.find(db, query, GRAPH_COUNTED))
             except sqlite3.OperationalError:
                 hits = []  # no Graph yet
             found = [v for v in (graph.node_view(r) for r in hits) if self.ai_node_ok(v, want)]
             rules = self.ai_rules(db, connection, ids, want)
             shown = [{**self.ai_node(v), **ai_records.brief(db, v, rules)} for v in found[:limit]]
-        out = {'found': shown}
+            said = labels.hint(db, query, [r for r in hits if self.ai_node_ok(graph.node_view(r), want)],
+                               lambda r: self.ai_node_ok(graph.node_view(graph.resolve(db, r['id'])), want))
+        out = {'found': shown, **(said or {})}
         if len(hits) < GRAPH_COUNTED:
             out['total'] = len(found)
         if len(found) > limit:

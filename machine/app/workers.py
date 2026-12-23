@@ -41,7 +41,7 @@ from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, feature_flags, openclaw_off, peak_work, update_watch
+from machine import backup_watch, feature_flags, openclaw_off, peak_work, speed_days, update_watch
 import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -122,6 +122,9 @@ def outlook_photos_ask(db, account, missing, at):
 # the hosting agent's reviews on restarted the app 44 s into a first look (2026-11-04). The hosting agent checks this
 # list before it restarts the app for them.
 LIVE_CONFIG = ('delivery_enabled', 'review_worker', browser_history.PREPARE)
+# Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
+# writes these without a restart, and a run already going ends where it began.
+LIVE_ENGINE = ('own_loop', 'own_loop_terra', 'own_loop_kinds')
 
 # Accounts in config.json the running app takes without a restart (follow_config): a connect from the account page,
 # the dashboard or a terminal, a sign-in again, a Disconnect, Work or Personal, and the two abilities. The restart after
@@ -171,10 +174,10 @@ def live_changes(running, saved):
             or ((added or changed or removed) and covered(accounts) != covered(saved['accounts'])):
         return None
     keys, inside = {}, {}
-    if set(running) - set(saved) - set(LIVE_CONFIG):
+    if set(running) - set(saved) - {*LIVE_CONFIG, *LIVE_ENGINE}:
         return None  # a setting removed
     for key, value in saved.items():
-        if key == 'accounts' or key in LIVE_CONFIG:
+        if key == 'accounts' or key in LIVE_CONFIG or key in LIVE_ENGINE:
             continue
         if key not in running:
             keys[key] = value
@@ -822,6 +825,7 @@ class WorkersApp:
             self.store.close_done_linear()  # an issue Linear shows done
             self.task_sync_step()  # the owner's tasks in a task app that matter now, and what they did there (machine/app/task_sync.py)
             self.store.close_looks_done()
+            speed_days.keep(self.store.connect)  # how fast its own work went, for the health report
 
     def thread_snooze_step(self,gmail=None):
         """Archive a replied thread under a label, then return it to the inbox when due."""
@@ -928,6 +932,15 @@ class WorkersApp:
                     changed = True
             if changed:
                 LOG.info('settings applied without a restart: %s', ','.join(LIVE_CONFIG))
+            engine = [key for key in LIVE_ENGINE if isinstance(saved, dict) and saved.get(key) != self.config.get(key)]
+            for key in engine:
+                if key in saved:
+                    self.config[key] = saved[key]
+                else:
+                    self.config.pop(key, None)
+            if engine:
+                LOG.info('settings applied without a restart: %s', ','.join(engine))
+                changed = True
             found = live_changes(self.config, saved)
             if found and any(found[:3]):
                 if not self.swap_accounts(saved, *found):

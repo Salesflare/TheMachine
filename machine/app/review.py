@@ -22,6 +22,7 @@ from machine.projects import next as project_next
 from machine.projects import org_checks as project_org_checks
 import i18n
 import meeting_prep
+import meeting_titles
 import memory_use
 import model_check
 import run_stamp
@@ -41,7 +42,7 @@ from machine.app.graph_actions import account_services
 from machine.app.obsidian import marked, notes_out_of_run
 from machine.app.preparation import PROMPT_LIMIT
 from preparation_state import REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
-from machine.app.prep_reads import ALREADY_READ, RunReads, read_once
+from machine.app.prep_reads import ALREADY_READ, QUERY_NOT_APPLIED, RunReads, read_once
 from machine.app.recall import recall
 from machine.sources import browser_history, coding_chats
 from machine.app.senders import REPLY_CUT, REPLY_RESERVE
@@ -389,6 +390,7 @@ def metadata_page(row, offset):
 # Told back to the agent (model-facing, like READ_IDS), never shown on the dashboard
 READ_IDS = 'event_ids is a list of event ids, as numbers: [123, 456]'
 READ_QUERY = 'query is words to search for, as text'
+READ_OFFSET = 'body_offset and metadata_offset are one number, for one event id at a time: event_ids:[123], body_offset:1500'
 
 
 def read_args(args):
@@ -407,6 +409,12 @@ def read_args(args):
         args['query'] = ' '.join(query)
     elif query is not None and not isinstance(query, str):
         raise ValueError(READ_QUERY)
+    for name in ('body_offset', 'metadata_offset', 'row_offset'):
+        given = args.get(name)
+        if isinstance(given, dict) and len(given) == 1 and [str(i) for i in args.get('event_ids') or []] == [str(k) for k in given]:
+            given = args[name] = next(iter(given.values()))  # {"126": 1500} for the one message asked: a review sent it so
+        if given is not None and not (type(given) is int or isinstance(given, str) and given.strip().isdigit()):
+            raise ValueError(READ_OFFSET)
     return args
 
 
@@ -1312,6 +1320,25 @@ class ReviewApp:
     def review_accounts(self):
         return [a['id'] for a in self.config['accounts']] + coding_chats.account_ids(self.config, getattr(self, 'store', None))
 
+    def meetings_for_run(self, rows, args):
+        """What a search found, for a Work to-do's run: a meeting its start wouldn't name is only a time (meeting_titles.private_rows).
+        Any other reader's, and a Personal to-do's, stay as they are."""
+        run = args.get('_prep_run')
+        if not run or not any(r['kind'] == 'calendar.event' for r in rows):
+            return rows
+        with self.store.connect() as db:
+            todo = db.execute('SELECT suggestion_id FROM preparations WHERE job_id=? UNION SELECT suggestion_id FROM preparation_runs WHERE job_id=?', (str(run), str(run))).fetchone()
+        return self.meetings_for_todo(rows, todo[0]) if todo else rows
+
+    def meetings_for_todo(self, rows, suggestion_id):
+        """meetings_for_run, by the to-do: also for its start's own list (related_lines)."""
+        side = self.lookup_side(suggestion_id) if any(r['kind'] == 'calendar.event' for r in rows) else None
+        if not side or side[2] != 'work':
+            return rows
+        with self.store.connect() as db:
+            own = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()[0]
+            return meeting_titles.private_rows(db, rows, side, set(json.loads(own or '[]')))
+
     def events_action(self, name, args, owner_dashboard=False):
         # reading signals (events, related) and starting a review (begin_analysis), on explicit accounts only; never
         # Browser history stays out of the general events and related tools (browser_history.readable).
@@ -1320,7 +1347,8 @@ class ReviewApp:
         if name in ('events', 'related'):
             args = read_args(args)
         by_id = args.get('event_ids') is not None
-        if name == 'events' and args.get('event_ids') and args.get('query') and not args.get('mailbox'):
+        by_id_only = name == 'events' and bool(args.get('event_ids') and args.get('query')) and not args.get('mailbox')
+        if by_id_only:
             args = {**args, 'query': ''}  # ids are read as they are: words on top hid messages that are there and called them unavailable
         accounts = browser_history.readable(self.config['accounts'])
         if not any(args.get(k) for k in ('_prep_run', '_routine_session')):
@@ -1350,6 +1378,7 @@ class ReviewApp:
                                            min(int(args.get('limit') or 8), embeddings.MAX_LIMIT), args.get('exclude_event_ids') or ())
             score = dict(found)
             rows = marked(sorted(self.store.events(selected, event_ids=list(score)), key=lambda r: list(score).index(r['id'])), args.get('_prep_run'), owner=owner_dashboard)
+            rows = self.meetings_for_run(rows, args)
             rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             rows, known = read_once(self.run_reads, args, rows, embeddings.starts(found))  # a to-do's run: what it read whole already is a note
             result = event_page(rows, int(args.get('body_offset') or 0), int(args.get('row_offset') or 0), starts=embeddings.starts(found),
@@ -1407,6 +1436,7 @@ class ReviewApp:
             if kinds is not None and not (isinstance(kinds, list) and all(isinstance(k, str) and re.fullmatch(r'[a-z_]+\.[a-z_]+', k) for k in kinds)):
                 raise ValueError('kinds is a list of event kinds')
             rows = marked(self.store.events(selected, args.get('query', ''), args.get('limit', 40), event_ids=args.get('event_ids'), kinds=kinds), args.get('_prep_run'), owner=owner_dashboard)
+            rows = self.meetings_for_run(rows, args)
             rows = coding_chats.reviewable(rows) if args.get('_review_read') else rows  # a review never reads an uploaded note
             if args.get('semantic') and args.get('event_ids') is not None:
                 rows.sort(key=lambda r: args['event_ids'].index(r['id']) if r['id'] in args['event_ids'] else 0)
@@ -1423,6 +1453,8 @@ class ReviewApp:
                                 owner_ids=self.store.owner_user_ids)
             if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})
+            if by_id_only:
+                result['query_not_applied'] = QUERY_NOT_APPLIED
             if len(encoded(result)) > REVIEW_PAGE_CHARS:
                 raise ValueError('Request a smaller list of event_ids')
             return self.read_marked(args, result, known)
