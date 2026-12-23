@@ -263,8 +263,6 @@ engine never see a token. No agent, session or tool of OpenClaw's starts, and no
   the helpers the route uses), the whole run is OpenClaw's, as without the setting. A run that already began is never moved over.
 - **Limits and sign-outs** end a run with the same message as a run in OpenClaw.
 - **Thinking level max** stays with OpenClaw.
-- **How much of the plan is used:** the route remembers what the last answer said about it and gives it when the app asks
-  whether it can do a run (`usage`: per window the percentage, its length in minutes and its end). No extra call.
 
 Once a Machine's runs, chats and channels have all left OpenClaw, it can run lean: only the sign-in and these calls. `machine/openclaw_lean.py` has the settings (scheduled jobs, memory search and its own web page off, and only the small plugin in `openclaw-plugin/route/`). On a server with 4 GB that took about 740 MB instead of 1,374 (measured twice, idle). Nothing switches it on by itself.
 

@@ -11,7 +11,7 @@ const folder = await mkdtemp(join(tmpdir(), 'model-route-test-'));
 const config = join(folder, 'config.json');
 process.env.ASSISTANT_CONFIG = config;
 try {
-  const {PATH, ours, split, filled, failure, item, modelRoute, registerModelRoute, usage} = await import('../openclaw-plugin/route/model-route.ts');
+  const {PATH, ours, split, filled, failure, item, modelRoute, registerModelRoute} = await import('../openclaw-plugin/route/model-route.ts');
   const key = 'k'.repeat(64), database = join(folder, 'events.sqlite');
   const setConfig = extra => writeFile(config, JSON.stringify({database, ...extra}));
   await writeFile(join(folder, 'model-route.key'), key + '\n');
@@ -45,7 +45,6 @@ try {
 
   // Whether this OpenClaw can do it
   assert.deepEqual([(await call(request('GET'))).status, asked.length], [200, 0]);
-  assert.deepEqual(JSON.parse((await call(request('GET'))).text), {ok: true});
   assert.equal((await call(request('GET'), async () => null)).status, 501);
   for (const body of [undefined, 'not json', {}, {model: ''}]) assert.equal((await call(request('POST', body))).status, 400);
 
@@ -64,16 +63,8 @@ try {
   assert.ok(!res.text.includes('token-of-openclaw'));
   assert.equal(asked[0].modelRef, 'openai/gpt-6.1-sol');
   assert.deepEqual([asked[1].context.systemPrompt, asked[1].options.sessionId, asked[1].options.reasoning, asked[1].options.apiKey], ['Be short.', 'cache-1', 'high', 'token-of-openclaw']);
-  // How much of the plan is used, as that answer's heads said: told with the next GET, and kept when an answer says nothing
-  const {options} = asked[1];
-  options.onResponse({status: 200, headers: {'x-codex-primary-used-percent': '12.5', 'x-codex-primary-window-minutes': '300', 'x-codex-primary-reset-at': '1800000000', 'x-codex-secondary-used-percent': '3'}});
-  options.onResponse({status: 200, headers: {}});
-  options.onResponse(undefined);
-  assert.deepEqual(JSON.parse((await call(request('GET'))).text).usage.windows, [{percent: 12.5, minutes: 300, resets_at: 1800000000}, {percent: 3, minutes: null, resets_at: null}]);
-  assert.equal(usage({'x-codex-primary-used-percent': '0', 'x-codex-primary-window-minutes': '0'}), null);
-  assert.deepEqual(usage({'x-codex-primary-used-percent': '1', 'x-codex-primary-reset-after-seconds': '60'}, 1000000), {at: 1000, windows: [{percent: 1, minutes: null, resets_at: 1060}]});
   // What goes out: ours word for word, in OpenClaw's own request
-  const sent = options.onPayload({model: 'm', store: false, stream: true, input: [{role: 'developer', content: 'Be short.'}, {role: 'user', content: '.'}], text: {verbosity: 'low'}, reasoning: {effort: 'high'}});
+  const sent = asked[1].options.onPayload({model: 'm', store: false, stream: true, input: [{role: 'developer', content: 'Be short.'}, {role: 'user', content: '.'}], text: {verbosity: 'low'}, reasoning: {effort: 'high'}});
   assert.deepEqual(sent.input, [{role: 'developer', content: 'Be short.'}, ASK.input[1]]);
   assert.deepEqual([sent.tools, sent.include, sent.reasoning, sent.text, sent.store], [ASK.tools, ASK.include, {effort: 'high', summary: 'auto'}, {verbosity: 'low'}, false]);
   assert.deepEqual(filled({instructions: 'Be short.', input: [{role: 'user', content: '.'}]}, ASK).input, [ASK.input[1]]);  // where they are a field of their own

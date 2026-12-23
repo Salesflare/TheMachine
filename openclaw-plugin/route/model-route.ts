@@ -97,19 +97,6 @@ export function item(part: any): any {
   return null;
 }
 
-let used: any = null;  // what the plan's last answer said, until OpenClaw restarts
-
-/** How much of the ChatGPT plan is used, as the heads of an answer say it: per window the percentage, its length and its end. */
-export function usage(heads: any, now = Date.now()): any {
-  const number = (name: string) => { const value = heads?.[`x-codex-${name}`]; return value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value); };
-  const windows = ['primary', 'secondary'].flatMap(name => {
-    const percent = number(`${name}-used-percent`), after = number(`${name}-reset-after-seconds`);
-    return percent === null || number(`${name}-window-minutes`) === 0 ? [] :  // no length: a plan without that window
-      [{percent, minutes: number(`${name}-window-minutes`), resets_at: number(`${name}-reset-at`) ?? (after === null ? null : Math.round(now / 1000 + after))}];
-  });
-  return windows.length ? {at: Math.round(now / 1000), windows} : null;
-}
-
 export async function modelRoute(api: any, req: any, res: any, sdk: () => Promise<Sdk | null> = helpers): Promise<boolean> {
   const answer = (status: number, body: any, heads: any = {}) => {
     if (!res.headersSent) { res.writeHead(status, {'Content-Type': 'application/json', ...heads}); res.end(JSON.stringify(body)); }
@@ -119,7 +106,7 @@ export async function modelRoute(api: any, req: any, res: any, sdk: () => Promis
   if (found?.own_loop_through_openclaw !== true || !ours(req, found)) return answer(404, {error: {message: 'Not found'}});
   const use = await sdk();
   if (!use) return answer(501, {error: {message: 'route_not_supported'}});
-  if (req.method === 'GET') return answer(200, {ok: true, ...(used ? {usage: used} : {})});
+  if (req.method === 'GET') return answer(200, {ok: true});
   const ask = req.method === 'POST' ? await read(req) : null;
   if (!ask || typeof ask.model !== 'string' || !ask.model) return answer(400, {error: {message: 'Not a request'}});
   const stop = new AbortController();
@@ -132,8 +119,7 @@ export async function modelRoute(api: any, req: any, res: any, sdk: () => Promis
     const {instructions} = split(ask);
     const events = use.stream(prepared.model, {...(instructions ? {systemPrompt: instructions} : {}), messages: [{role: 'user', content: '.', timestamp: Date.now()}]}, {
       apiKey: prepared.auth?.apiKey, signal: stop.signal, transport: 'sse', reasoning: ask.reasoning?.effort === 'none' ? 'off' : ask.reasoning?.effort,
-      ...(ask.prompt_cache_key ? {sessionId: String(ask.prompt_cache_key)} : {}), onPayload: (body: any) => filled(body, ask),
-      onResponse: (got: any) => { used = usage(got?.headers) || used; }});
+      ...(ask.prompt_cache_key ? {sessionId: String(ask.prompt_cache_key)} : {}), onPayload: (body: any) => filled(body, ask)});
     const send = (event: any) => {
       if (!res.headersSent) res.writeHead(200, {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store'});
       res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
