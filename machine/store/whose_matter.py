@@ -56,10 +56,11 @@ class Side:
                 self.numbers |= numbers(f"{r['title']}\n{r['body']}")
 
     def add(self, db, identifier, name, owner):
-        domain = own_addresses.email_domain(identifier[6:]) if identifier.startswith('email:') else ''
         node = db.execute("SELECT n.id,n.name,o.id org,o.name org_name FROM graph_nodes n LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') "
                           "WHERE n.id=? OR n.id=(SELECT node_id FROM graph_identifiers WHERE identifier=? LIMIT 1) LIMIT 1", (identifier, identifier)).fetchone()
         who = {identifier} | ({node['id']} if node else set())
+        address = next((i for i in sorted(who) if i.startswith('email:')), '')  # a colleague on Slack is one by their address in the Graph
+        domain = own_addresses.email_domain(address[6:]) if address else ''
         if domain and domain in owner.domains:
             self.colleagues |= who
             return

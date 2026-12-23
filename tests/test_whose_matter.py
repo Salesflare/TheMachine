@@ -210,6 +210,20 @@ class WhoseMatter(unittest.TestCase):
                 self.assertFalse(db.execute("SELECT count(*) FROM sqlite_master WHERE name='review_save_failures'").fetchone()[0]
                                  and db.execute('SELECT count(*) FROM review_save_failures').fetchone()[0])
 
+    def test_a_colleague_on_slack_still_updates_the_todo(self):
+        app = self.shop()
+        asked = self.mail(app, 'm1', 'Lin <lin@alder.example>', 'Our order', 'When does it ship?')
+        note = self.signal(app, {'account_id': 'chat', 'source_id': 's1', 'kind': 'slack.message', 'title': 'Bo in #orders', 'body': 'It leaves on Friday after all.',
+                                 'metadata': {'channel_id': 'C1', 'ts': '1.1', 'user_id': 'U7', 'user_name': 'Bo'}})
+        old = self.suggest(app, 'Tell Lin when it ships', [asked])['id']
+        with app.store.connect() as db:
+            card = db.execute('SELECT * FROM suggestions WHERE id=?', (old,)).fetchone()
+            sender = next(i for i, *_ in a.graph.touches('slack.message', {'channel_id': 'C1', 'ts': '1.1', 'user_id': 'U7', 'user_name': 'Bo'}, a.graph.Owner(app.config, db), set()))
+            self.assertEqual(whose_matter.apart(db, card, [note], app.config), [note])  # nobody knows who that is
+            db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES('email:bo@shop.example','person','Bo',1,1,'{}')")
+            db.execute("INSERT INTO graph_identifiers(identifier,node_id) VALUES(?,'email:bo@shop.example')", (sender,))
+            self.assertEqual(whose_matter.apart(db, card, [note], app.config), [])
+
     def test_every_real_update_of_the_frozen_sets_still_updates(self):
         for protect in (False, True):
             for m in SETS:
