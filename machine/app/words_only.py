@@ -67,7 +67,7 @@ class WordsOnlyApp:
             model = small_model(self.config)
             asks = bool(model and model[0].rpartition('/')[2] in CALIBRATED)
             if asks:  # claimed before the question: never a second one for this run
-                asks = db.execute('UPDATE preparation_runs SET words_asked=? WHERE job_id=? AND words_asked IS NULL', (now(), job)).rowcount == 1
+                asks = preparation_state.claim_words(db, job, now())
         text = '\n'.join(str(x) for x in (args.get('body'), args.get('reply'), outcome.get('needs') and 'Needs: ' + outcome['needs']) if x)
         todo = '\n'.join([card['title'], card['body'] or ''] + (['Then they said: ' + turn['feedback']] if turn else []))
         back = asks and self.words_only_ask(words_only_prompt(todo, text), model)

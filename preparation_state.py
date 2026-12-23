@@ -342,6 +342,11 @@ def prepared_ahead(db, run):
     return (kind == 'ahead' and not basis.get('resumed')) or (bool(run['early']) and kind not in OWNER_ASKED)
 
 
+def claim_words(db, job_id, stamp):
+    """Take the run's one question about its result in words alone (machine/app/words_only.py); False when it was asked."""
+    return db.execute('UPDATE preparation_runs SET words_asked=? WHERE job_id=? AND words_asked IS NULL', (stamp, job_id)).rowcount == 1
+
+
 def note_saved(db, job_id, stamp):
     """The run saved its result or blocker and ends by itself now. Kept on the run: its preparation's row moves on to
     the next one, sometimes in the same second (action_runs.stop_stale_runs)."""
