@@ -25,7 +25,7 @@ import machine.browser as app_browser  # noqa: E402
 from machine import browser_control  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
 from machine.engine import gateway_ask, tools  # noqa: E402
-from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings  # noqa: E402
+from machine.engine.tools import browser, browser_chrome, browser_files, browser_owner, browser_start, commands, owner_settings, policy  # noqa: E402
 
 NODE = shutil.which('node')
 
@@ -344,6 +344,17 @@ class Pages(unittest.TestCase):
         self.assertIn('A download began: report.csv', self.do('download', ref=self.ref('Get the report')))
         self.assertIn('No download began.', self.do('download', ref=self.ref('Add a file')))
 
+    def test_a_pdf_that_a_tab_shows_can_be_kept(self):
+        with mock.patch.object(browser.shutil, 'which', lambda name: None):  # no OpenClaw here: Chrome is told where
+            said = self.open('/paper.pdf')
+        self.assertIn('This tab shows a file, application/pdf', said)
+        self.b.commands = True  # it has a tool that reads files
+        kept = re.search(r'A download began: paper.pdf, saved as (\S+) \(read shows its words\)', self.do('download'))
+        self.assertTrue(kept, self.said)
+        self.assertEqual(Path(kept[1]).read_bytes(), engine_pages.PAPER.encode())
+        self.open('/plain')
+        self.assertIn('needs the ref of what to click', self.do('download'))
+
     def test_a_picture(self):
         self.open('/plain')
         self.assertTrue((self.do('screenshot').image or b'').startswith(b'\xff\xd8'), self.said)
@@ -411,7 +422,7 @@ class Pages(unittest.TestCase):
 
     def test_a_download_that_takes_its_time(self):
         self.open('/files')
-        item = {'name': 'big.zip', 'guid': 'made-up-0009', 'at': time.time(), 'size': None, 'state': 'inProgress'}
+        item = {'name': 'big.zip', 'guid': 'made-up-0009', 'since': time.time(), 'size': None, 'state': 'inProgress'}
         self.b.tab.downloads = [item]
         self.assertIn('still coming in', ' '.join(self.b.downloads(self.b.tab, 0.1)))
         threading.Timer(0.5, lambda: ((self.files / item['guid']).write_bytes(b'zip'), item.update(state='completed', size=3))).start()
@@ -475,6 +486,30 @@ class Pages(unittest.TestCase):
             self.assertIn('Another to-do has the browser.', self.gated(run, action='open', url=self.origin + '/plain'))
             self.assertIsNone(getattr(run, 'browser', None))
             self.assertIsNone(browser.over(run))
+
+    def test_a_routine_looks_only(self):
+        here = mock.patch.object(self.place, 'policy', {'allowedHostnames': ['127.0.0.1']})  # it runs no commands, so this computer itself stays closed to it
+        with here, mock.patch.object(tools, 'MODULES', [browser]), mock.patch.object(browser_start, 'place', lambda config: self.place):
+            run = self.run_of('routine')
+            tool, = tools.tools_for(run.kind)
+            has = tool['parameters']['properties']
+            for action in has['action']['enum']:
+                self.assertTrue(policy.browser_looks({'action': action, 'kind': 'wait'}), action)
+            for kind in has['kind']['enum']:
+                self.assertTrue(policy.browser_looks({'action': 'act', 'kind': kind, 'key': 'End'}), kind)
+            for name in has:  # it hears of nothing that is refused
+                self.assertTrue(policy.browser_looks({'action': 'act', 'kind': 'wait', name: {'action': 'act', 'kind': 'wait', 'url': 'https://example.com'}.get(name, 1)}), name)
+            self.assertIn('# Plain page', self.gated(run, action='open', url=self.origin + '/plain'))
+            self.assertNotIn('error', self.gated(run, action='act', kind='press', key='PageDown'))
+            self.assertIn('# The next page', self.gated(run, action='open', ref=self.ref_in(run, 'next page')))
+            for args in ({'kind': 'click', 'ref': self.ref_in(run, 'Back to plain')}, {'kind': 'press', 'key': 'Enter'}, {'kind': 'type', 'ref': 'e1', 'text': 'x'}, {'kind': 'evaluate', 'fn': '() => 1'}):
+                self.assertIn('never posts, sends or changes', self.gated(run, action='act', **args))
+            browser.over(run).join(20)
+            left = [url for _, url in browser_start.browser_cdp.pages(self.place.base)]
+            self.assertFalse([url for url in left if self.origin in url], left)
+
+    def ref_in(self, run, name):
+        return re.search(r'\[(e\d+) [^\]]*' + re.escape(name), self.gated(run, action='snapshot'))[1]
 
     def test_following_links_and_scrolling_is_reading(self):
         self.open('/plain')
@@ -737,7 +772,7 @@ class Pages(unittest.TestCase):
         self.assertEqual(same.read_text(), '1,2\na,b\n')
 
     def test_a_download_that_openclaw_s_connection_keeps(self):
-        item = {'name': '../My report.pdf', 'guid': 'made-up-0001', 'at': time.time(), 'size': 4, 'state': 'completed'}
+        item = {'name': '../My report.pdf', 'guid': 'made-up-0001', 'since': time.time(), 'size': 4, 'state': 'completed'}
         folder = self.home / 'playwright-artifacts-x'
         folder.mkdir()
         (folder / item['guid']).write_bytes(b'%PDF')
@@ -747,6 +782,23 @@ class Pages(unittest.TestCase):
             self.assertIsNone(self.b.saved({**item, 'size': 5}))
             (self.files / 'My report.pdf').write_bytes(b'%PDF')
             self.assertIsNone(self.b.saved({**item, 'guid': 'made-up-0002'}))
+
+    def test_a_download_where_chrome_saves_by_itself(self):
+        """On a hosted Machine nobody told Chrome where: only a file that came since the step, and no other like it, is this one."""
+        there, since = self.home / 'chrome-saves', time.time()
+        there.mkdir()
+        keep = lambda name='bill.pdf', size=4, since=since: browser_files.keep(str(self.files), 'made-up-0003', name, size, since, downloads=str(there))
+        (there / 'bill.pdf').write_bytes(b'%PDF')
+        self.assertIsNone(keep(since=time.time() + 5))  # the owner's own, from before
+        self.assertIsNone(keep(size=5))
+        self.assertIsNone(keep(size=None))
+        self.assertIsNone(keep(name='../bill.pdf'))
+        found = Path(keep())
+        self.assertEqual((found.parent, found.read_bytes(), (there / 'bill.pdf').exists()), (self.files, b'%PDF', True))
+        (there / 'bill.pdf').rename(there / 'bill (1).pdf')
+        self.assertTrue(keep())
+        (there / 'bill.pdf').write_bytes(b'%PDF')
+        self.assertIsNone(keep())  # two of them: which one isn't clear
 
     def test_a_page_only_read_stays_when_the_run_says_so(self):
         self.do('open', url=self.origin + '/plain', keep=True)

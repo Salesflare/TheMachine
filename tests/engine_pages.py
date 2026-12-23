@@ -74,6 +74,10 @@ PAGES = {
 }
 
 
+PAPER = ('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
+         '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n')
+
+
 class Site(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = urllib.parse.urlsplit(self.path)
@@ -100,6 +104,8 @@ class Site(http.server.BaseHTTPRequestHandler):
             kind, text = 'text/plain', 'Ghent,Genk,Geel'
         elif path.path == '/report.csv':
             kind, text, extra = 'text/csv', 'a,b\n1,2\n', (('Content-Disposition', 'attachment; filename="report.csv"'),)
+        elif path.path == '/paper.pdf':  # shown in the tab itself
+            kind, text = 'application/pdf', PAPER
         elif path.path == '/slow':
             time.sleep(1.5)
             text = PAGES['/next']

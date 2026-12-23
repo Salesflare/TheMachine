@@ -27,7 +27,7 @@ INSTEAD = {
     'skills': dict.fromkeys(('file_fetch', 'dir_list', 'dir_fetch'), DEVICE),
     'routine': {**dict.fromkeys(('file_fetch', 'dir_list', 'dir_fetch'), DEVICE), **dict.fromkeys(('bash', 'exec_command', 'local_shell', 'shell', 'shell_command'), 'other names of exec')}}
 # Not ours yet, and nothing hands it over: such a kind goes on for nobody while its line is here. Take it out with the branch that brings the tool
-MISSING = {'routine': {'browser'}}
+MISSING = {}
 # What a Gateway may offer that the one in our tests doesn't: these need a provider, a browser or a device
 ELSEWHERE = ('web_search', 'x_search', 'code_execution', 'image_generate', 'music_generate', 'video_generate', 'view_image', 'pdf', 'browser', 'assistant_browser_step', 'computer', 'cron')
 

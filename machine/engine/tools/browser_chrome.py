@@ -59,6 +59,7 @@ class Tab:
     def __init__(self, target, session, name):
         self.target, self.session, self.name, self.main = target, session, name, target
         self.worlds, self.children, self.dialog, self.downloads = {}, {}, None, []
+        self.since = time.time()  # when the run's last step on it began
         self.loads, self.asked, self.refs, self.lines, self.offset, self.url, self.title = 0, set(), {}, None, 0, '', ''
         self.refs_of = -1   # the page (loads) that `refs` are of
         self.keep = False   # to stay open for the owner
@@ -128,7 +129,7 @@ class Chrome:
                 tab.loads += 1
                 tab.asked.clear()
         elif method == 'Page.downloadWillBegin':
-            tab.downloads.append({'name': str(params.get('suggestedFilename') or 'a file')[:200], 'at': time.time(), 'guid': str(params.get('guid')), 'state': None, 'size': None})
+            tab.downloads.append({'name': str(params.get('suggestedFilename') or 'a file')[:200], 'since': tab.since, 'guid': str(params.get('guid')), 'state': None, 'size': None})
         elif method == 'Page.downloadProgress':
             for item in tab.downloads:
                 if item['guid'] == params.get('guid'):
@@ -660,6 +661,18 @@ class Chrome:
             raise
         except Trouble:
             return False
+
+    def shows_file(self, tab):
+        """The kind of file a tab shows instead of a page, like application/pdf; '' for a page."""
+        try:
+            kind = str(self.run(tab, tab.main, tab.session, '() => document.contentType', timeout=3) or '')
+        except Trouble:
+            return ''
+        return '' if re.search(r'html|xml|^text/|json', kind) else kind[:60]
+
+    def keep_file(self, tab):
+        """The file this tab shows as a download, asked for as the page itself would, with its sign-in."""
+        self.run(tab, tab.main, tab.session, "() => { const a = document.createElement('a'); a.href = location.href; a.download = ''; a.click(); }")
 
     def evaluate(self, tab, function, ref=None, timeout=20):
         """The run's own script, in the page itself (not in our world)."""
