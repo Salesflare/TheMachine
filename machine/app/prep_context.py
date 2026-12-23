@@ -29,7 +29,7 @@ import github_route
 from machine.search import embeddings
 from machine.learning import memory_use
 from machine.app.recall import recall
-from machine.sources.connectors import doc_write_prompt
+from machine.sources.connectors import calendar_prompt, doc_write_prompt
 from machine.config import LOG
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -140,6 +140,7 @@ class PrepContextApp:
 
     def make_ready(self, suggestion_id):
         """Read the slow parts of this to-do's start now, one after the other, unless they are ready already."""
+        self.programs_ready()
         key = self.ready_key(suggestion_id)
         if not key or len(self.ready_parts(suggestion_id)) == len(READY):
             return False
@@ -149,8 +150,6 @@ class PrepContextApp:
             ready['kept'].move_to_end(suggestion_id)
             while len(ready['kept']) > READY_KEPT:
                 ready['kept'].popitem(last=False)
-        github_route.access(self.config, told=True)  # and what the start says about GitHub and docs, which ask programs
-        doc_write_prompt(self.config)
         memory = recall(self, 'preparation', {'todo': suggestion_id})
         with round_connections(), embeddings.background():  # any search someone waits on goes first
             for block in READY:
@@ -162,6 +161,16 @@ class PrepContextApp:
                     continue
                 entry['parts'][block] = (out, items, self.message_versions(items))
         return True
+
+    def programs_ready(self):
+        """What every start says that programs answer (GitHub, docs, calendars) or a month of calls does (tool servers):
+        asked as the service starts and as a to-do is opened, also when its own parts are ready already, so the press finds an answer."""
+        github_route.access(self.config, told=True)
+        for ask in (lambda: doc_write_prompt(self.config), lambda: calendar_prompt(self.config), self.servers_ready):
+            try:
+                ask()
+            except Exception as error:  # noqa: BLE001 - the start asks itself then
+                LOG.info('start answer not ready error=%s', type(error).__name__)
 
     def ready_parts(self, suggestion_id):
         """{block: (text, its items)} of what was read ahead for this to-do and is still true."""

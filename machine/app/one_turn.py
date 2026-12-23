@@ -19,6 +19,7 @@ Nothing is ever sent from here. It works on every model route (model_service).""
 import datetime as dt
 import json
 import sqlite3
+import threading
 import time
 
 import ai_access
@@ -38,7 +39,8 @@ from machine.config import LOG
 from machine.kinds import KINDS, SENDS
 from machine.owner_error import OwnerError
 from machine.prompts import bias, one_turn as prompts
-from machine.store import open_drafts
+from machine.store import open_drafts, voices
+from machine.store.voices import NOTE_KINDS
 from machine.store.decisions import HANDED_BACK
 from models import openclaw_model
 from timeutil import local_tz, now
@@ -50,7 +52,7 @@ READS = ('sources', 'brief', 'records', 'newer', 'team', 'related', 'notes', 'fi
 IGNORES = ('area', 'evidence', 'learn', 'hint', 'skill_reads', 'tool_servers', 'files_late',  # how to use tools it doesn't have
            'status', 'no_history')  # its own card and no feedback, which it checks itself (one_turn_ask)
 TOLD = ('history', 'draft', 'skills', 'inline')  # told in its own way, with more room (one_turn_start.py; only with lookups)
-CONFIG = 'one_turn_replies'
+CONFIG, CHANGES, NOTE_CHARS = 'one_turn_replies', 'one_turn_changes', 2000
 # What a run that goes on from an earlier one is called in its timing line, by its decision's id
 STEPS = {'newer': 'handed_back', 'slack-continue': 'slack_read', 'slack-unread': 'slack_read', 'after': 'after_step'}
 SPECIAL = ('finish', 'next_step', 'scheduled_check', 'ai_answer', 'redo', 'redo_fix', 'owner_step')  # a step the owner confirmed, a check they planned, their answer to an AI, a redo
@@ -108,8 +110,9 @@ class OneTurnApp:
             if not more and db.execute(f"SELECT 1 FROM decisions WHERE suggestion_id=? AND feedback!='' AND source IN ({','.join('?' * len(OWNER_SOURCES))}) LIMIT 1",
                                        (job['suggestion_id'], *OWNER_SOURCES)).fetchone():
                 return 'feedback'  # the owner said something about it: the full run reads and answers that
-            if db.execute("SELECT 1 FROM decisions WHERE id=? AND choice='other'", (job.get('decision_id'),)).fetchone():
-                return 'change'  # a Change: what it teaches for later is the full run's to keep (note_kind, remember_fact)
+            note = self.one_turn_note(db, job) if more else None
+            if not note and db.execute("SELECT 1 FROM decisions WHERE id=? AND choice='other'", (job.get('decision_id'),)).fetchone():
+                return 'change'  # a Change of what is there (one_turn_change.py), or an answer to a question: what it teaches is the full run's to keep
             todo = db.execute('SELECT title,body FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
             rows = db.execute('SELECT id,kind,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC',
                               (json.dumps(sorted(whole)),)).fetchall()
@@ -141,11 +144,25 @@ class OneTurnApp:
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
             options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
-            calendar=days_ahead.CALENDAR in days, lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files))
+            calendar=days_ahead.CALENDAR in days, lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files), note=note or '')
         if len(text) > start.limit:
             return 'too_long'  # never longer than a full run's first message
         request['_one_turn_reads'] = list(views)
+        if note:
+            job['one_turn_note'] = True
         return text, targets, model
+
+    def one_turn_note(self, db, job):
+        """What the owner typed on a to-do that has nothing on it yet ("tell them Friday works"): their words for the
+        first draft, else None. With a draft there it is a Change; an answer to a question or a file with it is a full run's."""
+        if self.config.get(CHANGES) is not True:
+            return None
+        row = db.execute(f"SELECT d.feedback,s.next_action FROM decisions d JOIN suggestions s ON s.id=d.suggestion_id WHERE d.id=? AND d.choice='other' AND trim(d.feedback)!='' "
+                         f"AND d.source IN ({','.join('?' * len(OWNER_SOURCES))}) AND NOT EXISTS(SELECT 1 FROM decision_asks WHERE decision_id=d.id) "
+                         'AND NOT EXISTS(SELECT 1 FROM chat_files WHERE decision_id=d.id)', (job.get('decision_id'), *OWNER_SOURCES)).fetchone()
+        if not row or len(row['feedback']) > NOTE_CHARS or row['next_action'] and next_actions.actions(row['next_action']):
+            return None
+        return row['feedback'].strip()
 
     def one_turn_again(self, job):
         """A held one-turn reply that came back because its people wrote meanwhile (Store.hand_back_held): the ids of what
@@ -209,6 +226,8 @@ class OneTurnApp:
                 saved = self.one_turn_save(job, request, start, answer, targets)
                 timed.update(path='one_turn', turns=turns, model=took)
                 self.one_turn_end(job, request, model, usage)
+                if job.get('one_turn_note'):  # what their words teach for later: a small turn after it, that nobody waits for
+                    threading.Thread(target=self.change_lesson, args=(job['decision_id'], ''), name='change-turn', daemon=True).start()
                 LOG.info('one turn reply job=%s result=%s turns=%s turn=%.1fs all=%.1fs', job['job_id'], saved.get('status'), turns, took, time.monotonic() - begun)
                 return True
         except one_turn_lookup.SideMoved:
@@ -221,6 +240,8 @@ class OneTurnApp:
             why = 'save_refused' if isinstance(error, ValueError) else type(error).__name__
         finally:
             self.one_turn_shown.pop(job['job_id'], None)
+        if job.get('one_turn_note'):
+            self.change_untagged(job)
         timed['why'] = why
         LOG.info('one turn handed over job=%s why=%s after=%.1fs', job['job_id'], why, time.monotonic() - begun)
         if open_drafts.mine(job.get('decision_id')):
@@ -281,6 +302,7 @@ class OneTurnApp:
 
     def one_turn_call(self, job, text, model, thinking, usage):
         """The turn, on whatever route the owner's model has (model_service). A stand-in in tests: self.one_turn_model."""
+        self.model_asked(job['job_id'])
         self.one_turn_shown[job['job_id']] = ''  # its page says it is thinking, until there is a draft to show
         stand_in = getattr(self, 'one_turn_model', None)
         if stand_in:
@@ -304,11 +326,14 @@ class OneTurnApp:
         return prompts.so_far(self.one_turn_shown.get(job_id))
 
     @staticmethod
-    def one_turn_result(answer, targets):
+    def one_turn_result(answer, targets, note=False):
         """The save's arguments for the turn's answer: where the draft goes comes from the message it answers, never from the turn."""
         if answer[0] == 'done':
-            return {'outcome': 'already_done', 'body': answer[1]}
+            return {'outcome': 'already_done', 'body': answer[1], **({'note_kind': 'continue', 'reply': answer[1]} if note else {})}
         _, draft, details = answer
+        said = ' '.join(str(details.get('reply') or '').split())
+        if note and (not said or details.get('kind') not in NOTE_KINDS):
+            raise ValueError('note_unanswered')
         found = targets.get(details['reply_to'])
         if not found:
             raise ValueError('reply_to_unlisted')
@@ -321,11 +346,14 @@ class OneTurnApp:
             action['still_owed'] = {k: str(owed[k]) for k in ('what', 'due') if owed.get(k)}
         needs = ' '.join(str(details.get('needs') or '').split()) or 'check the draft and send it'
         return {'outcome': 'needs_you', 'needs': needs, 'needs_first': False, 'body': ' '.join(str(details['body']).split()), 'next_actions': [action],
-                **({'response_options': options} if isinstance(options, dict) and options else {})}
+                **({'response_options': options} if isinstance(options, dict) and options else {}), **({'reply': said[:1000], 'note_kind': details['kind']} if note else {})}
 
     def one_turn_save(self, job, request, start, answer, targets):
         """Admit the run as the Gateway's would be, then save as its prepare call does, journaled."""
-        args = {'suggestion_id': job['suggestion_id'], 'job_id': job['job_id'], **self.one_turn_result(answer, targets)}
+        args = {'suggestion_id': job['suggestion_id'], 'job_id': job['job_id'], **self.one_turn_result(answer, targets, bool(job.get('one_turn_note')))}
+        if args.get('note_kind'):  # before the save: a stop between the two would leave the note as learned from (one_turn_change.change_save)
+            with self.store.connect() as db:
+                voices.lesson_pending(db, job['decision_id'], job['suggestion_id'], args['note_kind'])
         reads = request.get('_one_turn_reads') or ()
         self.run_reads.mark(job['job_id'], reads)
         self.handled_told(job['job_id'], [v['id'] for v in reads if v['id'] in set(start.newer)])

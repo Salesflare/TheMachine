@@ -176,6 +176,55 @@ class Change(unittest.TestCase):
         self.change('MORE: the delivery day')
         self.assertIn('And the delivery day too please.', self.asked[0])
 
+    def test_what_came_since_elsewhere_is_read_as_a_lookup_would(self):
+        """A meeting or a chat with them on the to-do's own side is read too (inline_block, side), not a reason for the full run."""
+        from machine.app import one_turn_change
+        sides, real = [], one_turn_change.inline_block
+        with patch.object(one_turn_change, 'inline_block', side_effect=lambda *a, **k: sides.append(k.get('side')) or real(*a, **k)):
+            self.change('MORE: x')
+        self.assertEqual(sides, [self.app.lookup_side(self.sid)])
+        self.assertTrue(sides[0])
+
+
+SAID = {'reply': 'It says Friday works.', 'kind': 'fact'}
+
+
+class FirstWords(unittest.TestCase):
+    """What the owner types on a to-do that has no draft yet is written in one turn, as a Do it's plain reply is."""
+
+    def setUp(self):
+        lookup.Lookups.setUp(self)
+        self.app.config['one_turn_changes'] = True
+        self.lessons = []
+        self.app.lesson_model = lambda text: self.lessons.append(text) or '{"save": []}'
+
+    model, change, row, now, kind = lookup.Lookups.model, Change.change, Change.row, Change.now, Change.kind
+
+    def test_their_words_are_the_reply(self):
+        self.assertEqual(self.change(draft('Friday works.', **SAID), said='friday', id='typed-1'), [])
+        self.assertIn('friday', self.asked[0])
+        self.assertIn('comes before the title and body', self.asked[0])
+        self.assertEqual(self.now()['body'], 'Friday works.')
+        self.assertEqual(self.kind('typed-1'), ('fact', 'assistant'))
+        self.assertEqual(len(self.lessons), 1)
+
+    def test_a_draft_that_doesnt_answer_them_is_the_full_runs(self):
+        self.assertEqual(len(self.change(draft('Friday works.'), said='friday', id='typed-1')), 1)
+        self.assertEqual(self.kind('typed-1'), ())
+        self.assertEqual(self.lessons, [])
+
+    def test_more_than_a_reply_is_the_full_runs(self):
+        self.assertEqual(len(self.change('MORE: a file to find', said='find the contract and attach it', id='typed-1')), 1)
+        self.assertEqual(self.kind('typed-1'), ())
+
+    def test_what_it_is_not_asked_for(self):
+        for config, said, id in (({'one_turn_changes': False}, 'friday', 'typed-1'), ({}, 'friday', 'chat-1'), ({}, 'x' * 2001, 'typed-2')):
+            with self.subTest(config=config, id=id):
+                self.app.config['one_turn_changes'] = True
+                self.app.config.update(config)
+                self.change(draft('Friday works.', **SAID), said=said, id=id)
+                self.assertEqual(self.asked, [])
+
 
 class Words(unittest.TestCase):
     def test_parse(self):

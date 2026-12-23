@@ -823,7 +823,7 @@ class CardsStore:
                     alike = same_matter_cards(db, event_ids, project)
                     seen = {c['id'] for c in alike}  # and those from the same meeting's notes, by another way (machine/meetings/meeting_mail.py)
                     alike += [c for c in meeting_mail.same_meeting_cards(db, event_ids) if c['id'] not in seen]
-                    alike = [c for c in alike if self.may_update(db, c['id'], event_ids)]
+                    alike = [c for c in alike if self.may_update(db, c['id'], event_ids, project)]
                     if alike:
                         raise ValueError('Not saved yet. These open cards share people or the project with this signal: '
                                          + '; '.join(f"{c['id']} \"{c['title']}\" ({c['status']})" for c in alike)
@@ -949,11 +949,11 @@ class CardsStore:
                 'note': 'The existing card was updated and now waits under Waiting on others. It comes back when a new message arrives'
                         + (' without a reminder.' if no_reminder else ', or at returns_at so the owner can chase them.')}
 
-    def may_update(self, db, card_id, event_ids):
+    def may_update(self, db, card_id, event_ids, project=None):
         """Whether these messages may update this to-do: never one about someone else (whose_matter.apart)."""
         card = db.execute('SELECT * FROM suggestions WHERE id=?', (card_id,)).fetchone()
         try:
-            return not whose_matter.apart(db, card, event_ids, self.config)
+            return not whose_matter.apart(db, card, event_ids, self.config, project)
         except ValueError:  # several customers, this one among them: the review says which
             return True
 
