@@ -127,6 +127,8 @@ class Held:
         run, real = self.start(), os.path.isdir
 
         def slow(path):
+            if os.path.realpath(path) != os.path.realpath(self.work):  # another look, for a program or a setting
+                return real(path)
             run.done = {'status': 'failed'}
             tools.close(run)
             return real(path)
