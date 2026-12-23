@@ -302,7 +302,9 @@ Most reviews are one or more calls with everything in the prompt, no lookups. Tw
 | Messages left for the next review | 6 | 4 | | ours 0 |
 
 - **Every mark holds but the last.** The messages left are ones the app itself keeps for the next review, on both sides: it refused a to-do (something newer had come in, or a wait without a to-do), and the
-  follow-ups ran out. The mark was set without knowing that. It is not counted as passed here.
+  follow-ups ran out. The mark was set without knowing that, and was not met.
+- **Decided after the round (coordinator, 2026-12-23): one-shot reviews count as passed all the same.** The app itself holds those messages back after a refused to-do, on both sides, and the next
+  review reads them. This is a decision, not a mark that was met.
 - **The hand-over: passed** after the repeat. All 32 of ours went from one-shot to a review with lookups in the same run and ended ok; the to-do of the long mail was right in 31 of 32, as OpenClaw's. One message
   forgotten in all 32. Missed and wrong over both runs: 23 and 22, OpenClaw's 24 and 34. Input tokens 15.4M against 22.8M; 52 against 62 seconds.
 
