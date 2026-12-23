@@ -19,7 +19,7 @@ import models
 from machine import feature_flags
 from machine.config import LOG
 from machine.engine import host, kinds
-from machine.engine.route import route, settings
+from machine.engine.route import reads_pictures, route, settings
 
 FLAG = 'own_loop'
 LATE = 5  # seconds after the engine's own limit, for its last line to come
@@ -27,11 +27,6 @@ LATE = 5  # seconds after the engine's own limit, for its last line to come
 
 def takes(config, model=None, purpose=None):
     return feature_flags.on(config, FLAG) and kinds.on(config, 'once', purpose) and '/' in str(model or models.openclaw_model(config) or '')
-
-
-def sees(config, found):
-    """Whether the model reads pictures: known from the owner's settings, or a key's own provider, whose models here all do."""
-    return found.kind() in ('openai', 'anthropic') or models.takes_images(config, f'{found.provider}/{found.model}')
 
 
 def way(config, model, thinking, images=(), search=False):
@@ -45,7 +40,7 @@ def way(config, model, thinking, images=(), search=False):
         raise model_direct.Down('sign_in')  # the plan has its own way for these, asked before this one (machine/chatgpt_plan.py)
     if thinking not in (None, '', 'off'):
         raise model_direct.Down('level')
-    if images and not sees(config, found):
+    if images and not reads_pictures(config, found):
         raise model_direct.Down('images')
     if search and not found.searches():
         raise model_direct.Down('search')

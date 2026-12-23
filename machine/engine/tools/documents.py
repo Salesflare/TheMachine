@@ -8,7 +8,7 @@ import io
 
 import attachment_passages
 import file_text
-import models
+from machine.engine.route import reads_pictures
 from machine.engine.tools import file_work
 
 LAYER = 3
@@ -47,7 +47,17 @@ def _picture(run, full, kind, data):
 
 def sees(config, way):
     """Whether the model of this route is known to read pictures, and gets them in a tool's answer."""
-    return bool(way) and way.api in APIS and (way.kind() in ('openai', 'anthropic') or models.takes_images(config, f'{way.provider}/{way.model}'))
+    return bool(way) and way.api in APIS and reads_pictures(config, way)
+
+
+def attached(request):
+    """The pictures the owner added to what started this run (chat_files.for_run), as the engine takes them."""
+    return [f"data:{one['mimeType']};base64,{one['content']}" for one in request.get('attachments') or ()]
+
+
+def fit(request):
+    """Whether every provider takes them as they are."""
+    return all(len(one['content']) * 3 // 4 <= PICTURE for one in request.get('attachments') or ())
 
 
 def url(data):

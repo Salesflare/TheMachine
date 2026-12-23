@@ -6,6 +6,8 @@ import unittest
 from unittest import mock
 
 import message_seal
+import models
+from machine.engine import runner
 from machine.engine.tools import documents, file_work
 from test_file_text import two_pages
 import test_own_loop
@@ -21,11 +23,13 @@ def reads(path, n=1):
 
 
 class Whole(test_own_loop.Base):
+    engine_run = test_own_loop.LoopTest.engine_run
+
     def setUp(self):
         super().setUp()
         (self.folder / 'photo.png').write_bytes(PNG)
         (self.folder / 'invoice.pdf').write_bytes(two_pages())
-        sees = mock.patch.object(documents.models, 'takes_images', lambda config, ref: True)
+        sees = mock.patch.object(models, 'takes_images', lambda config, ref: True)
         sees.start()
         self.addCleanup(sees.stop)
 
@@ -56,6 +60,40 @@ class Whole(test_own_loop.Base):
         self.assertEqual((SENT in after, GONE in after), (False, True))
         (self.folder / 'photo.png').write_bytes(PNG + b'x' * 3_000_000)
         self.assertEqual(self.go(FakeModel([reads('photo.png')], [says('A lamp.')]), job='d' * 32).folds, 0)
+
+    def attached(self, fake, data=PNG, sees=True):
+        """A start with a picture the owner added to it; None: not for this engine."""
+        runs = runner.Runner(self.app(fake), self.engine)
+        start = {'action': 'start', 'job_id': self.job, 'session_job_id': self.job, 'message': 'What is this? (also in this message as an image)',
+                 'attachments': [{'type': 'image', 'mimeType': 'image/png', 'fileName': 'photo.png', 'content': base64.b64encode(data).decode()}]}
+        with mock.patch.object(models, 'takes_images', lambda config, ref: sees):
+            if not runs.takes(start):
+                return None
+            runs.handle(start)
+            return self.wait(runs)
+
+    def test_a_picture_that_came_with_the_start(self):
+        """The model has it in every call of its run; it isn't kept, and the session's next run is told so."""
+        first, second = FakeModel([calls('events', 1)], [says('A lamp.')]), FakeModel([says('Again.')])
+        self.assertEqual(self.attached(first)['status'], 'ok')
+        self.assertEqual([SENT in json.dumps(body) for body in first.asked], [True, True])
+        self.assertEqual([part['type'] for part in first.asked[0]['input'][-1]['content']], ['input_text', 'input_image'])
+        self.assertNotIn(SENT[:60], self.kept())
+        self.go(second, 'And now?', 'c' * 32)
+        sent = json.dumps(second.asked[0])
+        self.assertEqual((SENT in sent, GONE in sent, 'What is this?' in sent), (False, True, True))
+
+    def test_a_picture_this_model_cant_be_shown(self):
+        self.assertIsNone(self.attached(FakeModel(), sees=False))
+        self.assertIsNone(self.attached(FakeModel(), data=PNG + b'x' * documents.PICTURE))
+
+    def test_a_next_model_that_cant_see_it_is_told_so(self):
+        for api in ('responses', 'messages', 'completions', 'ollama'):
+            with self.subTest(api=api):
+                fake = FakeModel([says('No.')])
+                self.engine_run(fake, route={**fake.route.told(), 'api': api, 'pictures': False}, images=['data:image/png;base64,' + SENT])
+                sent = json.dumps(fake.asked[0])
+                self.assertEqual((SENT in sent, "You can't be shown the picture here" in sent), (False, True))
 
     def test_without_a_picture_nothing_differs(self):
         bodies = []

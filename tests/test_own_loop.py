@@ -593,7 +593,7 @@ class RunnerTest(Base):
         self.assertFalse(runner.Runner(self.app(fake, own_loop=False), self.engine).takes(start))
         runs = runner.Runner(self.app(fake), self.engine)
         self.assertFalse(runs.takes({**start, 'kind': 'routine'}))
-        self.assertFalse(runs.takes({**start, 'attachments': [{}]}))
+        self.assertFalse(runs.takes({**start, 'attachments': [{'type': 'image', 'mimeType': 'image/png', 'fileName': 'a.png', 'content': 'AAAA'}]}))  # a model not known to read pictures
         self.assertFalse(runs.takes({**start, 'provider': 'openai', 'model': 'gpt-6.2-sol'}))
         self.assertFalse(runs.takes({'action': 'status', 'job_id': 'e' * 32}))
         self.assertIsNone(route({'openclaw_config': str(self.folder / 'none.json')}))

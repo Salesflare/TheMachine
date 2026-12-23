@@ -18,6 +18,7 @@ from pathlib import Path
 
 import chat_model
 import model_fallback
+import models
 from machine.credentials import openclaw_side
 from machine.engine import thinking
 
@@ -268,3 +269,9 @@ def after(config, tried, error, background=True, asked=None):
             LOG.info('engine goes on with another model after=%s', error)
             return way
     return None
+
+
+def reads_pictures(config, way):
+    """Whether the model reads pictures in a message: known from the owner's settings, or a key's own provider, whose models
+    here all do. Not on a ChatGPT plan: never tried."""
+    return way.api != 'chatgpt' and (way.kind() in ('openai', 'anthropic') or models.takes_images(config, f'{way.provider}/{way.model}'))
