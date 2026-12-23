@@ -328,7 +328,7 @@ Gateway again, and The Machine uses it once it answers. Linux with systemd only.
 `assistant openclaw lean` is for a Machine whose ChatGPT plan is signed in through OpenClaw. The Gateway keeps running with almost nothing in it, only
 for the model calls of The Machine's own engine, which takes much less memory. It is refused for the same reasons, except that sign-in. OpenClaw's own
 settings are kept next to `openclaw.json` (`openclaw.json.before-lean`), and `assistant openclaw back` or `off` puts them back; what you changed in
-`openclaw.json` meanwhile stays.
+`openclaw.json` meanwhile stays. How much of the plan is used shows in Settings as before: the app asks the Gateway for it directly.
 
 ## Known limitations
 
