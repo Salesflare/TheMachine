@@ -63,11 +63,11 @@ from machine.runs import run_record
 from machine.runs import run_stamp
 from machine.runs import note_history
 from machine.runs import result_files
-import result_search
+from machine.search import result_search
 import message_seal
 from machine.knowledge import note_pages
 from machine.search import passages
-import attachment_passages
+from machine.search import attachment_passages
 import trip_notes
 import pacing
 from machine.people import leaddelta as leaddelta_people
@@ -745,7 +745,7 @@ class StoreCore:
             db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
-            attachment_passages.ensure(db)  # email files' parts (attachment_passages.py): new tables, filled in history's gaps
+            attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
             follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
             bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
@@ -763,7 +763,7 @@ class StoreCore:
             run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (machine/runs/run_stamp.py): a new table, empty
             note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (machine/runs/note_history.py): a new table, empty
             result_files.ensure(db)  # Do it result files kept as records (machine/runs/result_files.py): a new table, empty
-            result_search.ensure(db)  # their parts, found by later work (result_search.py): new tables, filled a batch at a time
+            result_search.ensure(db)  # their parts, found by later work (machine/search/result_search.py): new tables, filled a batch at a time
             linkedin_sequences.ensure(db)  # LinkedIn sequences (linkedin_sequences.py): their tables, sent texts sealed; the welcome's moved in
             chat_groups.ensure(db)  # a chat group's own picture and members from its source (chat_groups.py): a new table, empty
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL

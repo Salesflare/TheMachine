@@ -1,4 +1,4 @@
-"""Does a later to-do's preparation find what an earlier to-do's Do it run concluded (result_search.py)? README.md has
+"""Does a later to-do's preparation find what an earlier to-do's Do it run concluded (machine/search/result_search.py)? README.md has
 the set and the bar.
 
     python3 evals/result-search/run.py [--split heldout|dev|all] [--out FILE]
@@ -20,7 +20,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
 import machine.main as machine_main  # noqa: E402
-import result_search  # noqa: E402
+from machine.search import result_search  # noqa: E402
 from machine.app.obsidian import PREP_NOTES_CHARS  # noqa: E402
 from machine.app import ask_memory, recall  # noqa: E402
 

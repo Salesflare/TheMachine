@@ -240,7 +240,7 @@ def split(blocks, limit=DOC_CHARS):
         text = ' '.join(str(block.get('text') or '').split())
         if not text or used >= limit or len(out) >= MAX_PASSAGES:
             continue
-        if block.get('file') != file:  # one email's next file (attachment_passages.py): its own headings from the start
+        if block.get('file') != file:  # one email's next file (machine/search/attachment_passages.py): its own headings from the start
             flush()
             stack, file = [], block.get('file')
         level = int(block.get('heading') or 0)
@@ -306,7 +306,7 @@ def blocks_of(kind, title, body, given=None):
 
 def parts(title, blocks, sealer=None):
     """[(seq, head, spot, text, hwords, words)] of a document's blocks, as a passage table stores them: sealed and
-    with hashed index words when `sealer` is given. Also result_search.py's."""
+    with hashed index words when `sealer` is given. Also machine/search/result_search.py's."""
     seal = sealer.seal if sealer else (lambda v: v)
     title = ' '.join(str(title or '').split())[:HEAD_CHARS]
     rows = []
@@ -333,7 +333,7 @@ REWORD = ('SELECT id,head,text FROM doc_passages', 'UPDATE doc_passages SET hwor
 
 def reword(db, sealer=None, statements=REWORD):
     """The index's words made anew from the passages' text (message protection turned on or off): hashed with the key,
-    or plain. statements: another index of the same shape, its owner's own REWORD (result_search.py's)."""
+    or plain. statements: another index of the same shape, its owner's own REWORD (machine/search/result_search.py's)."""
     read, write, rebuild = statements
     last = 0
     while rows := db.execute(f'{read} WHERE id>? ORDER BY id LIMIT 500', (last,)).fetchall():  # a part at a time: all of it is every document's text
@@ -438,7 +438,7 @@ def spot(value):
 
 def ranked(rows, asked, key, linked=(), near=None, per_doc=PER_DOC, limit=6):
     """[(score, row)] best first of BM25's rows (each with rank, head, text, title, occurred_at, seq and the document's
-    `key`), reranked in code (the module's note), at most `per_doc` parts of one document. Also result_search.py's."""
+    `key`), reranked in code (the module's note), at most `per_doc` parts of one document. Also machine/search/result_search.py's."""
     if not rows:
         return []
     best = max(-r['rank'] for r in rows) or 1.0

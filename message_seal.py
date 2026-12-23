@@ -182,7 +182,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            # a document's or note's parts and where each is (machine/search/passages.py); the words its index matches are hashed instead
            'doc_passages': ('head', 'spot', 'text'),
            'recall_files': ('path',),  # which note files memory_search finds (machine/search/recall_index.py): a name can name someone
-           'result_passages': ('head', 'spot', 'text')}  # a kept Do it result's parts (result_search.py), the same way
+           'result_passages': ('head', 'spot', 'text')}  # a kept Do it result's parts (machine/search/result_search.py), the same way
 DERIVED_JSON = (('action_jobs', 'payload', frozenset({'kind'})), ('scheduled_sends', 'payload', frozenset({'kind'})),
                 ('action_jobs', 'basis', frozenset({'kind'})),
                 ('suggestions', 'next_action', frozenset({'kind'})), ('proposal_revisions', 'next_action', frozenset({'kind'})),
@@ -628,7 +628,7 @@ class Sealer:
         return ' '.join(self._word(w) for w in WORD.findall(folded))
 
     def key_hash(self, text):
-        """A short keyed hash of a text, to match it again without keeping it (an email file's key, attachment_passages.py)."""
+        """A short keyed hash of a text, to match it again without keeping it (an email file's key, machine/search/attachment_passages.py)."""
         return self._word(str(text))
 
     def mark_key(self):
@@ -1039,13 +1039,13 @@ def _protect(db):
 
 
 def _reword(db, sealer):
-    """The passage indexes' words (machine/search/passages.py, result_search.py), hashed with the key or plain again."""
+    """The passage indexes' words (machine/search/passages.py, machine/search/result_search.py), hashed with the key or plain again."""
     tables = _tables(db)
     if 'doc_passages' in tables:
         from machine.search import passages  # noqa: PLC0415 - it imports this module
         passages.reword(db, sealer)
     if 'result_passages' in tables:
-        import result_search  # noqa: PLC0415 - it imports passages, which imports this module
+        from machine.search import result_search  # noqa: PLC0415 - it imports passages, which imports this module
         result_search.reword(db, sealer)
     if 'recall_files' in tables:
         from machine.search import recall_index  # noqa: PLC0415 - it imports passages, which imports this module
