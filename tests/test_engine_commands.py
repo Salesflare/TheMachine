@@ -162,7 +162,7 @@ class Held:
         chat.stopped = True
         self.ends(chat, 'aborted')
         self.there(asked)
-        chat.stopped = False
+        chat.stopped, chat.done = False, None  # as a next run
         self.assertIn('Ended, as asked', self.ask(chat, 'process', action='kill', sessionId=name))
         self.gone(lambda: self.alive(asked))
         self.there(left)

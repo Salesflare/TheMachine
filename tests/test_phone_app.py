@@ -13,7 +13,9 @@ import types
 import unittest
 from unittest import mock
 
+from machine import names
 from machine.app.phone_notifications import PhoneNotificationsApp
+from machine.app.status import StatusApp
 import machine.main as machine_main
 from machine.owner_error import OwnerError
 from machine.sources import connectors, phone_app
@@ -25,6 +27,7 @@ NOW = '2026-11-30T12:00:00+00:00'
 AT_MS = 1_796_040_000_000  # 2026-11-30T11:20:00Z
 ACCOUNT = {'id': 'phone', 'service': 'android', 'transport': phone_app.TRANSPORT, 'boundary': 'personal:phone'}
 CONFIG = {'accounts': [ACCOUNT]}
+APP = 'Mozilla/5.0 (Linux; Android 16; {}; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 TheMachineApp/1'
 
 
 def note(key='k1', title='Sam Lee', text='Lunch at noon?', package='com.example.chat', at=AT_MS, **extra):
@@ -208,6 +211,51 @@ class PhoneApp(unittest.TestCase):
         with pinned('2026-11-30T21:00:00+00:00'):
             self.accept(batch())
         self.assertIsNone(needs('2026-11-30T21:05:00+00:00'))
+
+    def quiet_card(self):
+        """The Android card two days after the phone's last check-in."""
+        with pinned(NOW):
+            self.accept(batch())
+        with pinned('2026-12-02T12:00:00+00:00'):
+            phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+            card = self.card()
+        self.addCleanup(phone_app._OPEN.clear)
+        phone_app._OPEN.clear()
+        self.assertEqual(card['error'], 'android_offline')
+        return card
+
+    def test_a_phone_never_shows_its_id_as_its_name(self):
+        self.assertEqual(self.quiet_card()['display_name'], 'Android phone')
+        self.assertEqual(names.account_name({'id': 'phone-2', 'service': 'android'}, (), 'phone-2'), 'Android phone')
+
+    def test_the_phone_the_app_is_open_on_is_not_called_not_connected(self):
+        card, on, other = self.quiet_card(), APP.format('Moto G Build/X1'), APP.format('Pixel 9 Build/X1')
+        see = lambda agent, at: phone_app.settle_open([card], agent, lambda: at)[0]
+        desktop = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36'
+        browser = on.replace(' TheMachineApp/1', '')  # the phone's own browser: not the app
+        for agent in ('', desktop, browser, other):
+            self.assertEqual(see(agent, 1000)['error'], 'android_offline', agent)
+        opened = see(on, 1000)
+        self.assertEqual((opened['error'], opened['silent_since'], opened['phone_waiting']), (None, None, True))
+        self.assertIsNone(see(desktop, 1000 + phone_app.OPEN_SECONDS - 1)['error'])  # just seen: its check-in is on its way
+        self.assertEqual(see(desktop, 1000 + phone_app.OPEN_SECONDS)['error'], 'android_offline')
+        self.assertIsNone(see(on, 9000)['error'])  # still open there: never asked to open what is open
+        self.assertIsNone(see(APP.format('K'), 90000)['error'])  # a model kept back: the only phone there is
+
+    def test_with_several_phones_the_quiet_one_is_named_and_only_its_own_app_hides_it(self):
+        with pinned(NOW):
+            _, token = phone_app.register(self.store, 'Pixel 9')
+            self.accept(batch(), token=token)
+        card = self.quiet_card()
+        see = lambda agent: phone_app.settle_open([card], agent, lambda: 1000)[0]
+        self.assertEqual(see(APP.format('Moto G Build/X1'))['silent_phone'], 'Pixel 9')
+        self.assertIsNone(see(APP.format('Pixel 9 Build/X1'))['error'])
+
+    def test_the_status_knows_which_phone_asks(self):
+        card, seen = self.quiet_card(), []
+        app = types.SimpleNamespace(status_kept=lambda done: {}, status_fresh=lambda built, agent: seen.append(agent) or {})
+        StatusApp.status_action(app, 'status', {'full': True, 'agent': APP.format('Moto G')})
+        self.assertEqual(phone_app.settle_open([card], seen[0], lambda: 1000)[0]['error'], None)
 
     def test_a_notification_posted_then_removed_stays_one_version(self):
         with pinned('2026-11-30T11:20:00+00:00'):

@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-from machine import child_oom, openclaw_cli
+from machine import child_oom, openclaw_cli, peak_work
 from machine.shared_graph.apart import Busy, Killed, Stopped, _dumps, _loads, _set_state, _state, stopped  # noqa: F401 (Busy, Killed, Stopped: for callers)
 
 LOG = logging.getLogger('personal-assistant')
@@ -40,7 +40,7 @@ def run(store, config, now, team, kin, history, lock_last, tries=None, saved=Non
     path, key = getattr(store, 'path', None), getattr(store, '_seal_key', None)
     if path is None or (getattr(store, 'sealer', None) and not key):
         return None
-    with openclaw_cli.slot(wait=False):
+    with openclaw_cli.slot(wait=False), peak_work.mark('graph'):
         try:
             request = _dumps({'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False)), 'config': config,
                               'now': now, 'team': set(team or ()), 'kin': kin, 'history': history, 'lock_last': lock_last, 'state': _state(),

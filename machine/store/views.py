@@ -1312,7 +1312,7 @@ class ViewsStore(ConversationStore):
                     from machine.sources import phone_app, phone_calls
                     live, calls = phone_app.phones(db, account['id']), phone_calls.received(db, account['id'])
                     # its calls (phone_calls.py) on this same card, counted apart from its notifications
-                    channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined', 'calls')}
+                    channel_health = {'transport':'app-feed', 'app':'The Machine', 'phones':[{k: p[k] for k in ('id', 'label', 'last_seen', 'access_off', 'declined', 'calls', 'away')}
                                                                                             for p in live],
                                       **({'phone_waiting': True} if phone_app.waiting(live) else {}), **({'calls': calls} if calls else {})}
             if account.get('transport') == 'extension':  # the extension's browsers, each with Remove (browser_history.browsers)
