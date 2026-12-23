@@ -14,6 +14,7 @@ spec = importlib.util.spec_from_file_location('notes_assistant', Path(__file__).
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 import meeting_notes  # noqa: E402
+import meeting_titles  # noqa: E402
 from machine.sending import calendar_writes  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
@@ -82,7 +83,7 @@ class MeetingNotes(unittest.TestCase):
         self.assertEqual([m['title'] for m in everything], ['Standup', 'Board meeting Q4', 'Dinner'])
         saved = self.app.action('meeting_notes', {'event_id': found['meetings'][0]['event_id'], 'text': TRANSCRIPT,
                                                   '_notes_session': 'agent:main:assistant-review-preparation-abc123'})
-        self.assertEqual((saved['title'], saved['chars']), ('Board meeting Q4', len(TRANSCRIPT.strip())))
+        self.assertEqual((saved['title'], saved['chars']), (meeting_titles.PRIVATE, len(TRANSCRIPT.strip())))  # this run's to-do isn't known here: no title (test_days_ahead.py has the ones it may read)
         row = self.notes_row()
         self.assertEqual((row['account_id'], row['title'], row['occurred_at']), ('cal', 'Board meeting Q4', '2026-10-28T13:00:00+00:00'))
         self.assertEqual(row['analyzed_version'], 0)  # the next review reads them, like Zoom's notes
