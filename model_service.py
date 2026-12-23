@@ -408,7 +408,7 @@ def _turn(config, text, model, thinking, timeout, usage, purpose, on_text, asked
         way.append('engine')
         start = time.monotonic()
         try:
-            return once.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose, on_text=on_text)
+            return once.run(config, text, model, thinking, timeout=timeout, usage=usage, purpose=purpose, on_text=on_text, work=work)
         except model_direct.Down:
             timeout = float(timeout) - (time.monotonic() - start)
             if timeout < CLI_MIN_SECONDS:

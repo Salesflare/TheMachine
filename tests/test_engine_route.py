@@ -126,6 +126,17 @@ class Checked(Settings):
                 self.openclaw('included/m', fallbacks, profiles={p: (p, 'api_key') for p in self.ALL})
                 self.assertEqual([routes.more_there(self.config, background) for background in (True, False)], [there, there])
 
+    def test_only_included_ai_hears_what_a_call_is_for(self):
+        plain = routes.Route('https://cloud.example/ai/v1', 'k', 'm', 'included', headers={'a': 'b'})
+        self.assertEqual(plain.for_work('review').headers, {'a': 'b', 'X-Machine-Purpose': 'review'})
+        self.assertEqual(plain.headers, {'a': 'b'})  # the runner compares it as it was
+        for word in (None, '', 'Review', 'two words', 'a\nb', 'x' * 31, 7):
+            self.assertIs(plain.for_work(word), plain)
+        others = [routes.Route(address, 'k', 'm', name, api=api) for name, (api, address, _) in routes.PROVIDERS.items()]
+        for other in (*others, routes.Route('https://x.openai.azure.com/openai/v1', 'k', 'm', 'azure'), routes.Route('https://mine.example/v1', 'k', 'm', 'mine'),
+                      routes.Route('https://chatgpt.com/x', 'k', 'm', 'openai', api='chatgpt')):
+            self.assertIs(other.for_work('review'), other)
+
     def test_who_looks_on_the_web(self):
         self.openclaw('openai/gpt-6-luna', profiles={p: (p, 'api_key') for p in self.ALL})
         self.assertEqual({p for p, model in self.ALL.items() if routes.way_to(self.config, p, model).searches()}, {'anthropic'})

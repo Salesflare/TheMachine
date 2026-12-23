@@ -84,6 +84,13 @@ class Route:
         """Whether it may look on the web itself, for a start that says `search`."""
         return self.kind() + ' search' in CHECKED
 
+    def for_work(self, work):
+        """This route with what its calls are for, one of the fixed words the cloud counts (docs: openclaw-plugin/purpose.ts), on
+        Included AI only: no other provider hears it."""
+        if self.kind() != 'included' or not re.fullmatch('[a-z_]{1,30}', str(work or '')):
+            return self
+        return dataclasses.replace(self, headers={**self.headers, 'X-Machine-Purpose': work})
+
     def told(self):
         """As the engine gets it. The key goes over the pipe only."""
         return {'api': self.api, 'base_url': self.base_url, 'key': self.key, 'headers': self.headers, 'model': self.model, 'window': self.window, 'effort': self.effort}

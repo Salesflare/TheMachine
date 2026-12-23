@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
 # How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
 NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
+WORK = {'signals': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
 RECENT = dt.timedelta(minutes=30)  # a run cut off longer ago isn't taken up again: what it was looking at has changed
 
 
@@ -52,6 +53,7 @@ class Run:
         self.before = ()  # the session's items from before this run; after a restart, all there are
         self.ways, self.background = [], True  # its models so far, the last one its own now; and whether nobody asked for it
         self.kept, self.message, self.connect = None, '', None
+        self.work = WORK.get(kind.name)
         self.switched = None  # what the owner switched off in OpenClaw (tools/owner_settings.py), as it was at the start
         self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
@@ -136,6 +138,7 @@ class Runner:
             return {'run_id': job, 'status': 'admitted'}
         run = self.run(job, session, kind, (request['message'], request.get('browsing_context') or ''))
         run.background, way = self.background(request), self.route(request)
+        run.work = run.work or request.get('purpose')
         if way is None:  # its sign-in ended since takes()
             return None
         run.ways.append(way)
@@ -164,7 +167,7 @@ class Runner:
         """The engine goes on with what is kept of this run's session, and this message."""
         way, kind, session = run.way, run.kind, run.session
         run.switched = run.switched or owner_settings.of(self.app.config, run.way)
-        told = {'route': way.told(), 'session': session,
+        told = {'route': way.for_work(run.work).told(), 'session': session,
                 'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message,
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': kind.seconds, 'rounds': kind.rounds,
@@ -214,6 +217,7 @@ class Runner:
             if row['resumed'] or not items or run.way is None or self.now() - dt.datetime.fromisoformat(at) > RECENT:
                 return None
             run.kept.add([{'type': 'result', 'call': call, 'output': output} for call, output in ended.items()])
+            run.work = run.work or self.work(job)
             try:
                 self.again(run)
             except (OSError, RuntimeError):
@@ -221,6 +225,13 @@ class Runner:
             threading.Thread(target=self.follow, args=(run,), name='engine-run', daemon=True).start()
         self.runs[job] = run
         return run
+
+    def work(self, job):
+        """What a run taken up again is for, as the app works it out again; None when it can't: never a guess."""
+        try:
+            return self.app.action('run_purpose', {'job_id': job}).get('purpose')
+        except Exception as error:  # noqa: BLE001 - only a count hangs on it, never the run
+            LOG.warning('run purpose unknown error=%s', type(error).__name__)
 
     @staticmethod
     def answered(run, items):
@@ -307,7 +318,7 @@ class Runner:
             LOG.error('engine route failed error=%s', type(failed).__name__)
             way = None
         run.ways += [way] if way else []
-        self.engine.send({'type': 'route', 'run': run.job, 'route': way and way.told()})
+        self.engine.send({'type': 'route', 'run': run.job, 'route': way and way.for_work(run.work).told()})
 
     def went_on(self, run):
         """The engine ended, not the app: what became of each call is known here, so the run can always go on. Returns

@@ -442,7 +442,7 @@ def by_our_engine(config, prompt, path, model, timeout, purpose, seen=None):
     used = []
     try:
         data = Path(path).read_bytes()
-        said = once.run(config, prompt, ref, timeout=timeout, usage=used, purpose=purpose, images=[(data, enrichment.image_type(data) or 'image/jpeg')])
+        said = once.run(config, prompt, ref, timeout=timeout, usage=used, purpose=purpose, work='other', images=[(data, enrichment.image_type(data) or 'image/jpeg')])
     except (model_direct.Down, OSError):
         return None
     except help_chat.Unavailable:
