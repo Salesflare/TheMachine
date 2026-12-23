@@ -11,6 +11,7 @@
     "converted": {
       "sha256": "551cfbae9e2327f721ce24e73ce991db8dc4166aa802d5140936131d6fc494ad",
       "bytes": 265339712
-    }
+    },
+    "notice": "Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms\nThe model file here is EmbeddingGemma 300M as ggml-org publishes it, changed on this computer: converted into the file The Machine's search program reads."
   }
 }

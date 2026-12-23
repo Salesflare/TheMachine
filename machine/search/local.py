@@ -17,6 +17,11 @@ PIN = ROOT / 'pins' / 'search-pin.json'
 DIMS = 256
 
 
+def wanted(config):
+    """The flag is on, and there is no `embeddings` block: any, also an empty one or one that is off, is the owner's word."""
+    return feature_flags.on(config, FLAG) and 'embeddings' not in config and bool(config.get('database'))
+
+
 def pin():
     """(what the signed release names, the mark of exactly that)."""
     text = PIN.read_bytes()
@@ -32,8 +37,8 @@ def record(config, mark):
 
 
 def settings(config):
-    """{'program', 'file', 'model', 'dims'}, or None: the flag is off, or not everything is here yet."""
-    if not feature_flags.on(config, FLAG) or not config.get('database'):
+    """{'program', 'file', 'model', 'dims'}, or None: not wanted, or not everything is here yet."""
+    if not wanted(config):
         return None
     try:
         found = json.loads(record(config, pin()[1]).read_text(encoding='utf-8'))

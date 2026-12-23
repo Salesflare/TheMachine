@@ -10,7 +10,7 @@ name: Engine
 on:
   push:
     branches: [main, 'engine-build/**', 'search-build/**']
-    paths: ['engine/**', 'search-core/**', '.github/workflows/engine.yml']
+    paths: ['engine/**', 'search-core/**', 'scripts/engine_build.sh', 'scripts/engine_pin.py', '.github/workflows/engine.yml']
   workflow_dispatch:
 
 permissions:

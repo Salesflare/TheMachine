@@ -48,6 +48,7 @@ def ready(config, hold=lambda: None, fetch=None):
         if not came.exists() and not _model(came, model, hold, fetch or _open) or hold():
             return False
         _convert(program, came, file, model['converted'])
+    file.with_name('NOTICE.txt').write_text(model['notice'] + '\n', encoding='utf-8')
     fresh = local.record(config, mark).with_suffix('.new')
     fresh.write_text(json.dumps({'program': str(program), 'file': str(file), 'model': model['name']}), encoding='utf-8')
     os.replace(fresh, local.record(config, mark))

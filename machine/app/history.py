@@ -31,7 +31,6 @@ from machine.meetings import bookings
 import bounces
 import check_now
 import doc_pages
-from machine import feature_flags
 from machine.search import embeddings, local
 from machine.graph import core as graph
 import trip_notes
@@ -779,7 +778,7 @@ class HistoryApp:
     def search_files_step(self):
         """With `meaning_search` on and no embedding server set up: a step towards its program and model
         (machine/app/search_files.py). Seconds until the next pass, or None when there is nothing to fetch."""
-        if self.config.get('embeddings') or not feature_flags.on(self.config, local.FLAG) or time.monotonic() < self.__dict__.get('search_files_rest', 0):
+        if not local.wanted(self.config) or time.monotonic() < self.__dict__.get('search_files_rest', 0):
             return None
         from machine.app import search_files  # only with the flag: an app that has it off loads none of it
         said = self.__dict__.get('search_files_said')

@@ -47,7 +47,7 @@ class Files(unittest.TestCase):
             patched.start(); self.addCleanup(patched.stop)
 
     def pin(self, model=MODEL, **more):
-        named = model if isinstance(model, dict) else {'name': 'm-4bit', 'url': 'https://models.invalid/m', 'sha256': summed(model), 'bytes': len(model), 'converted': {'sha256': summed(model[::-1]), 'bytes': len(model)}}
+        named = model if isinstance(model, dict) else {'name': 'm-4bit', 'url': 'https://models.invalid/m', 'sha256': summed(model), 'bytes': len(model), 'converted': {'sha256': summed(model[::-1]), 'bytes': len(model)}, 'notice': 'Its terms'}
         (self.home / 'pin.json').write_text(json.dumps({'repository': 'r', 'tag': 'search-one', 'source': 's', 'sha256': {'linux_amd64': summed(PROGRAM)}, 'model': named} | more))
 
     def fetch(self, sent=MODEL, whole=False):
@@ -76,7 +76,8 @@ class Files(unittest.TestCase):
         self.assertTrue(self.ready())
         found = local.settings(self.config)
         self.assertEqual((found['model'], found['dims']), ('m-4bit', 256))
-        self.assertEqual(self.kept(), ['checked.json', 'model', 'the'])  # what came in is gone
+        self.assertEqual(self.kept(), ['NOTICE.txt', 'checked.json', 'model', 'the'])  # what came in is gone
+        self.assertEqual((Path(found['file']).with_name('NOTICE.txt')).read_text(), 'Its terms\n')
         self.assertEqual((Path(found['file']).read_bytes() == MODEL[::-1], Path(found['program']).read_bytes() == PROGRAM), (True, True))
         self.assertTrue(self.ready())
         self.assertEqual(self.asked, [0])
@@ -144,6 +145,13 @@ class Pins(unittest.TestCase):
             file.write_text('#!/bin/sh\necho \'{"type": "unfit"}\'\n')
             self.assertTrue(engine_pin.main(['try', str(file)]))  # the engine fits every processor it is built for
 
+    def test_the_model_named_says_what_its_terms_ask(self):
+        model = json.loads((Path(__file__).resolve().parent.parent / 'pins/search-pin.json').read_text())['model']
+        self.assertIn('Gemma is provided under and subject to the Gemma Terms of Use found at gemma.ai/resources/terms', model['notice'])
+        self.assertIn('changed', model['notice'])
+        self.assertRegex(model['url'], r'^https://huggingface\.co/ggml-org/[^/]+/resolve/[0-9a-f]{40}/')  # one version, never the newest
+        self.assertTrue(all(len(sums['sha256']) == 64 and sums['bytes'] for sums in (model, model['converted'])))
+
     def test_pinning_the_program_keeps_the_model(self):
         with tempfile.TemporaryDirectory() as folder:
             file, pin = Path(folder) / 'program', Path(folder) / 'pin.json'
@@ -162,7 +170,7 @@ class MakesWay(unittest.TestCase):
         temp = tempfile.TemporaryDirectory(); self.addCleanup(temp.cleanup)
         self.store = machine_main.Store(Path(temp.name) / 'events.sqlite')
         self.app = machine_main.App.__new__(machine_main.App)
-        self.app.config, self.app.store, self.app.stop = {'accounts': [], **ON}, self.store, threading.Event()
+        self.app.config, self.app.store, self.app.stop = {'accounts': [], 'database': str(self.store.path), **ON}, self.store, threading.Event()
         memory = patch.object(history, 'free_memory', return_value=True)
         self.memory = memory.start(); self.addCleanup(memory.stop)
 
@@ -203,8 +211,9 @@ class MakesWay(unittest.TestCase):
                 db.execute('DELETE FROM events')
 
     def test_without_the_flag_nothing_is_fetched_or_loaded(self):
-        self.app.config = {'accounts': []}
-        self.assertIsNone(self.app.search_files_step())
+        for config in ({}, {**ON, 'embeddings': {}}, {**ON, 'embeddings': {'enabled': False}}, {**ON, 'embeddings': {'url': 'http://127.0.0.1:9'}}):
+            self.app.config = {'accounts': [], 'database': str(self.store.path), **config}
+            self.assertIsNone(self.app.search_files_step(), config)
         said = subprocess.run([sys.executable, '-W', 'ignore', '-c', "import sys, assistant; print('machine.app.search_files' in sys.modules)"],
                               cwd=Path(__file__).resolve().parent.parent, capture_output=True, text=True, check=True).stdout
         self.assertEqual(said.strip(), 'False')
