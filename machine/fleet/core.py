@@ -57,6 +57,7 @@ import urllib.request
 import grant_history
 from machine.graph import core as graph
 from machine.fleet import companies
+from machine.fleet.contact import NODE_EVENTS, took_part, work_contact
 from machine.fleet.brief import BRIEF_SHOWN, QUIET_MIN_DAYS, assemble_brief, brief_items, brief_text, gmail_search, settled
 from machine import kinds as event_kinds
 from machine import stamps
@@ -710,10 +711,6 @@ def _freemail_only(row):
     return not found or all(e.rsplit('@', 1)[1] in graph.FREEMAIL for e in found)
 
 
-# A node's signals and its history (machine/store/graph_history.py): who knows someone counts both, under the same rules
-NODE_EVENTS = '(SELECT node_id,event_id FROM graph_events UNION ALL SELECT node_id,event_id FROM graph_history_events)'
-
-
 def _work_last(db, node_id, accounts):
     """The last contact with someone in a work account, else None (then they're never mentioned)."""
     if not accounts:
@@ -732,32 +729,6 @@ def _shared_last(db, node_id, accounts, ok):
         if ok(row):
             return row['occurred_at']
     return None
-
-
-def _work_contact(db, node_id, accounts, ok, mine, today):
-    """(whether the owner works with someone, the day they went quiet since or None), from the messages and meetings in the
-    work accounts that may count (ok) alone, newest first and only as many as that takes: a private chat with them
-    never says anything here. Quiet as the Graph has it (machine/graph/people.py): silent far longer than usual."""
-    days, wrote, engaged, now_ = [], set(), False, (today + dt.timedelta(days=1)).isoformat()
-    for row in db.execute(f'SELECT e.id,e.occurred_at,e.account_id,e.kind,e.metadata FROM {NODE_EVENTS} g JOIN events e ON e.id=g.event_id WHERE g.node_id=? '
-                          f'AND e.deleted=0 AND e.account_id IN ({",".join("?" * len(accounts))}) ORDER BY e.occurred_at DESC LIMIT 200', (node_id, *accounts)):
-        if not ok(row):
-            continue
-        took = took_part(row['kind'], json.loads(row['metadata'] or '{}'), mine)
-        engaged = engaged or took
-        if row['occurred_at'] >= now_:
-            continue  # a meeting to come
-        day = dt.date.fromisoformat(row['occurred_at'][:10])
-        if not days or days[-1] != day:
-            days.append(day)
-        if took and row['kind'] != 'calendar.event':
-            wrote.add(day)
-        if engaged and ((today - days[0]).days <= QUIET_MIN_DAYS or len(days) > 8 and len(wrote) > 1):
-            break
-    gaps = sorted((a - b).days for a, b in zip(days[:9], days[1:9]))
-    since = (today - days[0]).days if days else 0
-    quiet = len(gaps) >= 3 and len(wrote) > 1 and max(QUIET_MIN_DAYS, 3 * gaps[len(gaps) // 2]) < since < 365
-    return engaged, days[0].isoformat() if quiet else None
 
 
 def _person(db, address):
@@ -1023,25 +994,6 @@ def _short(secret, *parts):
     return _hash(secret, *parts)[:32]
 
 
-def took_part(kind, m, mine, slack=()):
-    """Whether the owner took part in one signal themselves: wrote it, is at the meeting, or wrote in a shared-inbox
-    conversation. Mail that only came in (a newsletter, a CC), an automated one, someone else's group or channel
-    message and a support conversation a teammate handled don't. slack: the owner's own Slack user ids."""
-    if kind == 'gmail.message':
-        sender = (graph.addresses(m.get('from')) or [('', '')])[0][1]
-        return ('SENT' in set(m.get('labels') or ()) or sender in mine) and not graph.automated(m)
-    if kind == 'calendar.event':
-        return m.get('status') != 'cancelled' and any(
-            isinstance(a, dict) and (a.get('self') or str(a.get('email') or '').lower() in mine) and a.get('responseStatus') != 'declined'
-            for a in m.get('attendees') or ())
-    if kind in ('intercom.conversation', 'fleet.intercom'):
-        wrote = m.get('admin_emails') if isinstance(m.get('admin_emails'), dict) else {}
-        return bool({str(v).lower() for v in wrote.values()} & mine)
-    if kind == 'slack.message':
-        return m.get('from_me') is True or bool(m.get('user_id')) and m.get('user_id') in slack
-    return m.get('from_me') is True
-
-
 def _thread_marks(secret, kind, m, account_id, source_id):
     """(thread, marks): the thread a signal is in on this Machine, and hashes another Machine finds for the same
     thread. Mail: its Message-ID and the one it answers (the same in every mailbox it reached); else the
@@ -1081,7 +1033,7 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
     def works_with(row):
         """Someone the owner works with, by what may count here (_work_contact), and no automated sender (_engaged)."""
         if row['id'] not in contact:
-            contact[row['id']] = _work_contact(db, row['id'], accounts, ok, mine, today) if _engaged(row) else (False, None)
+            contact[row['id']] = work_contact(db, row['id'], accounts, ok, mine, today) if _engaged(row) else (False, None)
         return contact[row['id']][0]
 
     def domains(node_id):
