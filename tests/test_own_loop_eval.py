@@ -219,6 +219,7 @@ class CompareTest(unittest.TestCase):
         self.speed('--engine', program)
         rows, calls = self.arm('own', '--engine', program)
         self.assertTrue(all(c['names'] == ['assistant_signals', 'read'] for c in calls))
+        self.assertTrue(all(row['tools'] == sorted(calls[0]['names']) for row in rows))  # the results say what the model was really offered
 
     def test_pi(self):
         package = PI
@@ -239,7 +240,8 @@ class CompareTest(unittest.TestCase):
 
     @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
     def test_openclaw_with_every_tool(self):
-        _, calls = self.arm('openclaw', '--tools', 'full')
+        rows, calls = self.arm('openclaw', '--tools', 'full')
+        self.assertEqual({row['tools'] for row in rows}, {'full'})
         self.assertNotIn('assistant_signals', calls[0]['names'])
 
     @unittest.skipUnless(OPENCLAW, 'no OpenClaw here')
