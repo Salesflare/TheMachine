@@ -500,6 +500,10 @@ const assistantInstructions = () => contextFile('AGENTS', 'Assistant instruction
 // an awaited command (commandLimit), is on OpenClaw's own exec, which Codex turns don't have.
 const sessionRuns = new Map<string, string>();
 export const currentReviewRun = (sessionKey: string) => sessionRuns.get(sessionKey);
+// The context, in tokens, OpenClaw gives the model a session's run is on now: a fallback is another model with another
+// size. The service makes its answers to fit it (machine/answer_size.py).
+const sessionContext = new Map<string, number>();
+export const currentContext = (sessionKey: string) => sessionContext.get(sessionKey);
 
 // One slow command must not hold a background run. With awaitResults (in Code Mode, every command of a cell that has it)
 // OpenClaw never hands the command to the background, and its own default limit is 1800 seconds, longer than the run's
@@ -714,6 +718,13 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
   const reviewRun = (ctx: any) => background(ctx) &&
     runs.get(ctx.runId)?.session === ctx.sessionKey &&
     (eligible(ctx) || runs.get(ctx.runId)?.reviewTouched);
+  api.on('model_call_started', (event: any, ctx: any) => {
+    const key = ctx.sessionKey || event.sessionKey, tokens = event.contextTokenBudget ?? ctx.contextTokenBudget;
+    if (!key) return;
+    sessionContext.delete(key);  // the newest last, and no size left from a model it isn't on any more
+    if (Number.isSafeInteger(tokens) && tokens > 0) sessionContext.set(key, tokens);
+    if (sessionContext.size > 100) sessionContext.delete(sessionContext.keys().next().value!);
+  });
   api.on('model_call_ended', async (event: any, ctx: any) => {
     // How long each model call of a to-do's run took, for the run's timing line (machine/app/run_timing.py): numbers only
     const job_id = ctx.runId || event.runId;

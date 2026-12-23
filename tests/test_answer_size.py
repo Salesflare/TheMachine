@@ -21,7 +21,7 @@ def config(*models, main='x/a', fallbacks=(), **defaults):
 
 
 class Cut(unittest.TestCase):
-    def test_the_cut_follows_the_smallest_model_a_run_can_get(self):
+    def test_the_cut_follows_the_main_agents_model_and_its_fallbacks(self):
         big, small = {'contextWindow': 1_050_000, 'contextTokens': 500_000}, {'contextWindow': 40_000}
         self.assertEqual(answer_size.cut_for(config(('x/a', big))), 64_000)
         self.assertEqual(answer_size.cut_for(config(('x/a', {}))), 32_000)  # no size written, as Included AI had
@@ -31,10 +31,45 @@ class Cut(unittest.TestCase):
         self.assertEqual(answer_size.cut_for(config(('x/a', small))), 16_000)
         self.assertEqual(answer_size.cut_for(config(('x/a', {'contextWindow': 8_000}))), 9_600)
         self.assertEqual(answer_size.cut_for(config(('x/a', big), ('y/b', small), fallbacks=['y/b'])), 16_000)
-        self.assertEqual(answer_size.cut_for(config(('x/a', big), models={'x/a': {}, 'y/c': {}})), 32_000)
         self.assertEqual(answer_size.cut_for(config(('x/a', big), contextTokens=120_000)), 32_000)
-        self.assertEqual(answer_size.cut_for(config(main='claude-cli/claude-opus-5-5', fallbacks=['x/a'])), 32_000)
-        self.assertEqual(answer_size.cut_for(config(main='claude-cli/claude-opus-5-5', fallbacks=['claude-cli/claude-haiku-5'])), 64_000)
+        self.assertEqual(answer_size.cut_for(config(main='claude-cli/claude-opus-5-5', fallbacks=['x/a'])), 64_000)  # cuts nothing
+
+    def test_what_else_the_config_lists_makes_no_answer_shorter(self):
+        # as on a Machine with a long list: a big main model and fallback, small helpers, allowed ones without a size
+        given = config(('x/main', {'contextWindow': 1_050_000, 'contextTokens': 500_000}), ('y/twin', {'contextWindow': 272_000}),
+                       *((f'z/helper{n}', {'contextWindow': 32_768}) for n in range(3)), main='x/main', fallbacks=['y/twin'],
+                       models={'x/main': {}, 'y/twin': {}, 'z/helper0': {}, 'w/unsized': {}, 'w/other': {}, 'v/*': {}})
+        given['agents']['entries'] = {'summary': {'model': 'z/helper1'}, 'old': {'model': {'primary': 'w/unsized', 'fallbacks': ['z/helper2']}, 'contextTokens': 20_000}}
+        self.assertEqual(answer_size.cut_for(given), 64_000)
+        with Bound(answer_size.cut_for(given)):
+            self.assertEqual(answer_size.batch(120), 120)
+        for own, cut in (({'model': 'z/helper1'}, 16_000), ({'model': {'primary': 'y/twin', 'fallbacks': []}}, 64_000), ({'contextTokens': 120_000}, 32_000)):
+            given['agents']['entries']['main'] = own  # the main agent's own word goes before the defaults
+            self.assertEqual(answer_size.cut_for(given), cut, own)
+        del given['agents']['entries']
+        given['agents']['list'] = [{'id': 'summary', 'model': 'z/helper1'}, {'id': 'main', 'model': 'y/twin'}]
+        self.assertEqual(answer_size.cut_for(given), 64_000)
+
+    def test_a_model_without_a_written_size_has_the_one_openclaw_knows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            of = Path(folder) / 'dist/extensions/x'
+            of.mkdir(parents=True)
+            (of / 'openclaw.plugin.json').write_text(json.dumps({'modelCatalog': {'providers': {'x': {'models': [
+                {'id': 'a', 'contextWindow': 1_050_000, 'contextTokens': 272_000}, {'id': 'b', 'contextWindow': 64_000}, {'id': 'c'}]}}}}))
+            for name, written, cut in (('a', {}, 64_000), ('b', {}, 16_000), ('c', {}, 32_000), ('d', {}, 32_000), ('b', {'contextWindow': 400_000}, 64_000)):
+                self.assertEqual(answer_size.cut_for(config((f'x/{name}', written), main=f'x/{name}'), folder), cut, name)
+            self.assertEqual(answer_size.cut_for(config(main='../x/a'), folder), 32_000)
+
+    def test_the_size_the_run_has_now_goes_before_the_config(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'openclaw.json'
+            path.write_text(json.dumps(config(('x/a', {'contextWindow': 40_000}))))
+            own = {'openclaw_config': str(path)}
+            for context, batch in ((500_000, 120), (200_000, 120), (128_000, 60), (None, 30), ('big', 30), (True, 30), (0, 30)):
+                args = {'limit': 120, **({} if context is None else {'_context': context})}
+                with self.subTest(context=context), answer_size.passed_on(own, args):
+                    self.assertEqual(args, {'limit': 120})  # never an argument of the action
+                    self.assertEqual(answer_size.batch(120), batch)
 
     def test_the_config_is_read_again_when_it_changes_and_a_missing_one_is_the_safe_size(self):
         with tempfile.TemporaryDirectory() as folder:

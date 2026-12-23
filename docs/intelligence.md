@@ -1436,7 +1436,9 @@ where a tool result is cut. Each line is logged as a `record` read of that revie
 **Whole answers** (`machine/answer_size.py`). OpenClaw drops the middle of a tool answer that is too long for its model:
 over 64,000 characters with a context of 200,000 tokens or more, over 32,000 from 100,000 or when the model's size isn't
 in `openclaw.json`, over 16,000 below, with a Chinese, Japanese or Korean character counted as four or more. The app
-sizes each page for the smallest model a run can get, so what doesn't fit comes as a next page, never as a gap. A review
+sizes each page for the model the run is on, so what doesn't fit comes as a next page, never as a gap. OpenClaw says with
+each model call how much context that model has, and the plugin passes it on; when it doesn't, the main agent's model and its
+own fallbacks count, by their size in `openclaw.json` or else in OpenClaw's own catalog. Other models in the config don't. A review
 closes only the messages an answer brought it (`machine/store/review_delivery.py`): one on a page it never read is asked
 about once and then stays unreviewed. Should an answer still come back cut, the messages in it are unreviewed again, once.
 Such a model also gets fewer messages in one review: 60 instead of 120 below 200,000 tokens, 30 below 100,000, so that
