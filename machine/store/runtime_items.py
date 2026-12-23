@@ -16,6 +16,7 @@ import json
 import re
 
 import journal_scrub
+from machine.config import LOG
 from machine.store import model_use
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS runtime_items(
@@ -169,13 +170,14 @@ def came_back(db):
     """Once at each start: all sessions go when a release that doesn't know them ran since they were kept (somebody went back
     to an older one, and updated again). What the owner deleted there never reached them. Every release writes which version
     ran last (preparation_version, machine/app/preparation.py retry_after_update); one with our engine writes VERSION beside it,
-    in the same statement. So the two only differ after a release that wrote the first alone. Returns how many rows went."""
-    ran, ours = (db.execute('SELECT detail FROM milestones WHERE name=?', (name,)).fetchone() for name in ('preparation_version', VERSION))
-    if not ran or ours and ours[0] == ran[0]:
-        return 0
-    gone = _go(db, db.execute('SELECT DISTINCT session FROM runtime_items').fetchall())
-    db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) SELECT ?,at,detail FROM milestones WHERE name='preparation_version'", (VERSION,))
-    return gone
+    in the same statement. So the two only differ after a release that wrote the first alone. Returns whether they did: then the store makes them
+    the same again (machine/store/core.py)."""
+    # In one statement: a backup opens the database too, maybe right while an update writes both
+    if not db.execute("SELECT 1 FROM milestones r LEFT JOIN milestones o ON o.name=? WHERE r.name='preparation_version' AND o.detail IS NOT r.detail", (VERSION,)).fetchone():
+        return False
+    if gone := _go(db, db.execute('SELECT DISTINCT session FROM runtime_items').fetchall()):
+        LOG.info('engine sessions emptied after an older release rows=%s', gone)
+    return True
 
 
 def forget(db, ids):
