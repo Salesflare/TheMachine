@@ -16,7 +16,7 @@ import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
 timeutil.pin(g.NOW)
 import machine.main as machine_main  # noqa: E402
-from machine.graph import core, fill, gather, setup  # noqa: E402
+from machine.graph import core, fill, setup  # noqa: E402
 
 path = next(p for p in (folder / 'events.sqlite', folder / 'store' / 'events.sqlite') if p.exists())
 store = machine_main.Store(path)
@@ -51,16 +51,12 @@ if what == 'fill':
         out['longest piece'], out['pieces'] = max(out.get('longest piece', 0), round(time.perf_counter() - begun, 3)), out.get('pieces', 0) + 1
         if not more:
             break
-elif what == 'lists':
-    out['ready'] = fill.catch_up(store.connect, g.CONFIG, now)
-    out['catch up'], out['peak then'] = since(start), peak()
 with store.connect() as db:
     if what != 'fill':
         begun = clock()
         try:
-            it = gather.Gathered(db) if what == 'lists' else None
-            done = core._build_in(db, g.CONFIG, now, (), None, False, True, gathered=it)
-            out['only changed rows'] = bool(it and it.some_rows)
+            done = core._build_in(db, g.CONFIG, now, (), None, False, True, None, what == 'lists')
+            out['from lists'] = done['from_lists']
         finally:
             setup.end(db, ())
         out.update(build=since(begun), passes=done['passes_ms'], people=done['people'])

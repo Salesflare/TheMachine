@@ -146,6 +146,14 @@ def compare(db, same_rows, nodes, links, unnamed_rows, some=False):
 COMPARED = (*TABLES, 'graph_history_events')
 
 
+def found(db, compared):
+    """{table: how many rows a publish of what was compared changes}: counts only, for the daily check (machine/graph/fill.py)."""
+    out = {table: sum(map(len, rows)) for table, rows in compared.items()}
+    for table, gone, new in (('graph_events', 'gone_graph_events', 'new_graph_events'), ('graph_history_events', 'gone_history_events', 'new_history_events')):
+        out[table] = db.execute(f'SELECT (SELECT count(*) FROM temp.{gone})+(SELECT count(*) FROM temp.{new})').fetchone()[0]
+    return {table: n for table, n in out.items() if n}
+
+
 def holds(before, now):
     """Nobody changed a compared table between the snapshot and the lock: its counters (machine/graph/setup.py counters)."""
     return before is not None and now is not None and all(before.get(t) is not None and before[t] == now.get(t) for t in COMPARED)

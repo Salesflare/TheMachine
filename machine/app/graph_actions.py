@@ -25,7 +25,7 @@ from machine.people import forgotten_people
 import gap_note
 import gbrain
 from machine.graph import card_lead, core as graph
-from machine.graph import apart as graph_apart, labels
+from machine.graph import apart as graph_apart, fill as graph_fill, labels
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
@@ -69,6 +69,7 @@ from machine.owner_error import OwnerError
 
 GRAPH_CHECK_SECONDS = 60  # how often the graph worker looks for a change to the owner's Fleets or a first import's signals
 GRAPH_EVERY_SECONDS = 1800  # the timed rebuild; new profiles and messages wait for it, edits never do (graph_dirty)
+GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (machine/graph/fill.py)
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
 GRAPH_SLOW_MS = 10_000    # a build that takes this long logs its passes' times (slow_build_line)
@@ -782,7 +783,7 @@ class GraphActionsApp:
         with self.store.connect() as db:
             return doc_links.for_record(db, node, self.config)
 
-    def graph_build(self, lock_last=True, apart=False, keep=False):
+    def graph_build(self, lock_last=True, apart=False, keep=False, check=None):
         """apart: in a process of its own (machine/graph/apart.py), as the graph worker builds, so page requests don't wait on it
         for Python; in this one where no child can run. keep: no build while nothing it reads changed since the last one
         here (graph_setup.unchanged: the database's change counters, the config and the owner's Fleets), for up to
@@ -800,7 +801,7 @@ class GraphActionsApp:
             graph_resume.clear(db)  # stopped from here on: the next start builds
         # each try in a child of its own, which reads config.json's owner itself: the same tries as here
         built = graph_setup.build(None, *args, True, lock_last, run=lambda locked: graph_apart.run(
-            self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved)) if apart else None
+            self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved, check=check)) if apart else None
         if built is None:
             with self.store.connect() as db:
                 db.isolation_level = None  # graph.build runs its own transaction
@@ -810,6 +811,23 @@ class GraphActionsApp:
         # for the next start (machine/graph/resume.py), saved by the worker; only a child says which code it ran
         self.graph_kept = (args[1], self.graph_mark[0], self.graph_mark[1], built.pop('code', None)) if self.graph_mark else None
         return built
+
+    def graph_check_day(self):
+        """Today, when a timed build may be held against a full one (machine/graph/fill.py check), None in the busy hours of the night."""
+        local = graph.parse_time(now()).astimezone(local_tz())
+        return None if local.hour < 5 else local.date().isoformat()
+
+    def graph_fill(self):
+        """Between two builds: some seconds of filling what builds read who is on each message from, while any is left."""
+        try:
+            with self.store.connect() as db:
+                if not graph_fill.wanted(db):
+                    return
+            graph_apart.fill(self.store, self.config, now(), GRAPH_FILL_SECONDS, saved=getattr(self, 'config_path', None))
+        except (graph_apart.Busy, graph_apart.Stopped):
+            pass  # the next round
+        except Exception as error:  # noqa: BLE001 - builds read the messages until it is done
+            LOG.error('graph fill error=%s', type(error).__name__)
 
     def graph_resumed(self):
         """Seconds a start may wait for its first build (graph_resume.left), 0 to build now."""
@@ -1019,6 +1037,7 @@ class GraphActionsApp:
                     built, seen, wait = time.monotonic() - (GRAPH_EVERY_SECONDS - left), fresh, GRAPH_EVERY_SECONDS
                     continue
             if not dirty and time.monotonic() - built < wait and fresh == seen:
+                self.graph_fill()
                 continue
             # for the log: the first one here, a try after edits met on the way, a change that asked for it (graph_dirty), the
             # Fleets or a new install's signals, a slice of history taken in, or the half hour
@@ -1036,7 +1055,8 @@ class GraphActionsApp:
                 # A build that keeps meeting edits tries again in a few seconds instead of holding the write lock for a
                 # whole build (every request that writes waited); only after half an hour without one does it hold it.
                 # A timed rebuild with nothing changed since the last one is skipped (keep); an edit's (dirty) never is
-                summary = self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True, keep=not dirty and not gbrain)
+                summary = self.graph_build(lock_last=time.monotonic() - published > GRAPH_LOCK_AFTER, apart=True, keep=not dirty and not gbrain,
+                                           check=self.graph_check_day() if why == 'timed' else None)
                 if build_ms(summary):
                     speed_days.note('graph', build_ms(summary) / 1000)
                 line = slow_build_line(summary, why=why)
@@ -1046,6 +1066,8 @@ class GraphActionsApp:
                     gbrain = False
                     with contextlib.suppress(Exception):  # GBrain is optional; the fix stands without it
                         self.gbrain_start()
+                if summary and summary.get('differs'):  # how many rows of each kind, never whose: the full build's are in place already
+                    LOG.error('graph lists differ %s', ' '.join(f'{table}={n}' for table, n in sorted(summary['differs'].items())))
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60

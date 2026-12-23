@@ -7,6 +7,7 @@ owner's, and that decides how all others count. Each piece is a short transactio
 loses nothing, and a message read twice only replaces its own rows. When what the rows depend on besides the messages
 changes (made_with), everything is to be read again, over the rows that are there. The lists are used once nothing is
 left (ready); until then every build reads the messages."""
+import contextlib
 import hashlib
 import json
 import time
@@ -18,6 +19,22 @@ from machine.graph.lists import ASKS, COMING, GATE, LIVE
 PIECE = 500  # messages in one transaction: about a tenth of a second
 END = 2 ** 62  # past every message id
 STEP_SECONDS = 5
+
+
+@contextlib.contextmanager
+def _piece(db):
+    db.execute('BEGIN IMMEDIATE')
+    try:
+        yield db
+        db.execute('COMMIT')
+    finally:
+        if db.in_transaction:
+            db.execute('ROLLBACK')
+
+
+def on(db):
+    """connect, for some and catch_up, on a connection that keeps its own transactions (a build's)."""
+    return lambda: _piece(db)
 
 
 def owner_of(db, config, found):
@@ -91,14 +108,28 @@ def _gone(db, it, state):
         return
     if set(had) - set(now):
         _everything(db)
+    _wipe(db, it.rules.gone, state)
+    state['gone'] = now
+    lists.set_state(db, state)
+
+
+def forget(db, gone):
+    """Someone deleted for good, in that transaction: their text in the lists goes with them. gone: core.forgotten(db)."""
+    if graph._table(db, 'graph_lists') and (state := lists.state(db)) and _own_key(db):
+        _wipe(db, gone, state)
+        lists.set_state(db, state)
+
+
+def _wipe(db, gone, state):
+    """The text of who is gone (their other names in chats too), and what is to be read again without them."""
+    sealer = getattr(db, 'sealer', None)
     out = [n for n, who in db.execute('SELECT n,who FROM graph_who WHERE who IS NOT NULL').fetchall()
-           if not (text := it.who.sealer.open(who) if it.who.sealer else who).startswith('name:') and it.rules.gone(text)]
+           if not (text := sealer.open(who) if sealer else who).startswith('name:') and gone(text)]
     _touch(db, out, '1')
     names = {r[0] for c in lists.chunks(out) for r in db.execute('SELECT name FROM graph_on WHERE name IS NOT NULL AND n IN (SELECT value FROM json_each(?)) '
                                                                 'UNION SELECT name FROM graph_own WHERE name AND address IN (SELECT value FROM json_each(?))', (json.dumps(c),) * 2)}
     db.executemany('UPDATE graph_who SET who=NULL WHERE n=?', [(n,) for n in out])
-    state.update(gone=now, names=sorted({*state.get('names', ()), *names}))
-    lists.set_state(db, state)
+    state['names'] = sorted({*state.get('names', ()), *names})
 
 
 def _unused(db, state):
@@ -195,7 +226,6 @@ def catch_up(connect, config, now, pieces=200):
     """Before a build: the lists as the messages are now. False when they can't be used (never filled, or not up to date
     after so many pieces): the build reads the messages."""
     with connect() as db:
-        lists.ensure(db)
         if not ready(db, config, now):
             return False
         due(db, now)
@@ -204,3 +234,30 @@ def catch_up(connect, config, now, pieces=200):
             if not step(db, config, now):
                 return ready(db, config, now)
     return False
+
+
+def wanted(db):
+    """Whether there is anything left to fill, in a moment: what the server asks before it starts a process for it."""
+    return not graph._table(db, 'graph_lists') or not lists.state(db) or db.execute('SELECT 1 FROM graph_left LIMIT 1').fetchone() is not None
+
+
+def check(db, build, built, day):
+    """Once a day, right after a build from the lists: the same build from the messages, which writes whatever the lists had
+    wrong. {table: rows} of what differed ({} when nothing did), and then the lists are made again from the start; None
+    when something came in meanwhile, or it was done today: nothing to compare. build(): the build from the messages."""
+    if not built.get('from_lists') or not setup.unchanged(db, built.get('mark')) or lists.state(db).get('checked') == day:
+        return None
+    before = (setup.counters(db) or {}).get('events_shared')
+    try:
+        again = build()
+    except graph.Outdated:
+        return None
+    differs = again['wrote']
+    if differs is None or before != (setup.counters(db) or {}).get('events_shared'):
+        return None
+    with _piece(db):
+        if differs:
+            lists.empty(db)
+        else:
+            lists.set_state(db, {**lists.state(db), 'checked': day})
+    return differs

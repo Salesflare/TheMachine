@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 os.chdir(ROOT)
-from machine.graph import core, fill, gather, setup  # noqa: E402
+from machine.graph import core, fill, setup  # noqa: E402
 
 TABLES = ('graph_nodes', 'graph_links', 'graph_events', 'graph_history_events', 'graph_same', 'graph_unnamed', 'graph_probable', 'mail_hidden', 'graph_history')
 seen, real, busy = collections.Counter(), core._build_in, []
@@ -38,16 +38,17 @@ def refill(db, config, now):
     assert fill.ready(db, config, now), 'filled and still not ready'
 
 
-def build(db, config, now, team, kin, **how):
+def build(db, config, now, team, kin, lists=False):
     """One more build, history included (the lists always have it), with what it leaves behind cleared like setup.build does."""
     setup.end(db, ())
     try:
-        real(db, config, now, team, kin, False, True, **how)
+        done = real(db, config, now, team, kin, False, True, None, lists)
+        assert done['from_lists'] == lists, 'not from the lists'
     finally:
         setup.end(db, ())
 
 
-def both(db, config, now, team, kin, locked, history=False, still=None):
+def both(db, config, now, team, kin, locked, history=False, still=None, lists=False):
     out = real(db, config, now, team, kin, locked, history, still)
     if busy or locked and db.in_transaction:
         return out
@@ -55,16 +56,15 @@ def both(db, config, now, team, kin, locked, history=False, still=None):
     try:
         build(db, config, now, team, kin)
         want = rows(db)
-        gathered = None
-        if os.environ.get('GRAPH_BOTH') != 'again':
+        from_lists = os.environ.get('GRAPH_BOTH') != 'again'
+        if from_lists:
             refill(db, config, now)
-            gathered = gather.Gathered(db)
             seen['read from the lists'] += 1
             for (what, n) in db.execute('SELECT what,count(*) FROM graph_says GROUP BY 1').fetchall():
                 seen['says ' + what] += n
             if os.environ.get('GRAPH_BOTH') == 'break':  # does this check notice? One person's days doubled
                 db.execute('UPDATE graph_days SET units=units*2 WHERE n=(SELECT min(n) FROM graph_days)')
-        build(db, config, now, team, kin, gathered=gathered)
+        build(db, config, now, team, kin, from_lists)
         have = rows(db)
         bad = [(t, k, want[t].get(k), have.get(t, {}).get(k)) for t in want for k in {*want[t], *have.get(t, {})} if want[t].get(k) != have.get(t, {}).get(k)]
         seen['differs' if bad else 'equal'] += 1

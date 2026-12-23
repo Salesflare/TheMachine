@@ -69,13 +69,13 @@ def prepare(db, config, signals, team, now, locked, fence=None, still=None, foun
 IDENTITY = ('accounts', 'owner_emails', 'not_owner_emails', 'owner_phones', 'owner_name')
 
 
-def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None, run=None):
+def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None, run=None, lists=True):
     """graph.build's tries: BUILD_TRIES (tries) computed from a read snapshot, then one under the write lock throughout
     (unless lock_last=False: Outdated). The connection carries no authorizer of its own: an unlocked try guards its
     computing with reads_only and lifts it after. saved: config.json's path: each try builds from the owner identities
     it reads there (IDENTITY) and publishes only when they are the same right before its publish, locked or not, so a
     sign-in any writer removed never comes back. run(locked): one try elsewhere (a child of its own, machine/graph/apart.py:
-    it reads config.json itself), None when it can't. The summary's identity: the digest the published try built from."""
+    it reads config.json itself), None when it can't. lists: graph._build's. The summary's identity: the digest the published try built from."""
     tries = graph.BUILD_TRIES if tries is None else tries
     last = tries + (1 if lock_last or not tries else 0)
     for i in range(last):
@@ -84,7 +84,7 @@ def build(db, config, now, team, kin, history, lock_last, tries=None, saved=None
             if run is not None:
                 return run(locked)
             built_from, digest = owner_config(config, saved)
-            built = graph._build(db, built_from, now, team, kin, locked=locked, history=history,
+            built = graph._build(db, built_from, now, team, kin, locked=locked, history=history, lists=lists,
                                  still=None if saved is None else lambda: owner_config(config, saved)[1] == digest)
             return {**built, 'identity': digest}
         except graph.Outdated:

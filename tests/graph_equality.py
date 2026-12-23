@@ -238,11 +238,11 @@ def make(folder, kind, n, live=None, seed=7):
     return store, rows
 
 
-def build(store, now=NOW):
+def build(store, now=NOW, lists=True):
     from machine.graph import core as graph
     with store.connect() as db:
         db.commit()  # graph.build opens its own transaction
-        graph.build(db, CONFIG, now.isoformat(), history=True)
+        return graph.build(db, CONFIG, now.isoformat(), history=True, lists=lists)
 
 
 def outputs(store):

@@ -33,18 +33,34 @@ LOG = logging.getLogger('personal-assistant')
 TIMEOUT = 1800  # seconds: a child that takes longer is stopped (its transaction ends with it), and this build runs in-process
 
 
-def run(store, config, now, team, kin, history, lock_last, tries=None, saved=None):
+def run(store, config, now, team, kin, history, lock_last, tries=None, saved=None, check=None):
     """graph.build's summary from a child process; raises graph.Outdated where the build would or Busy if there is
-    no slot; None when the caller should build in-process."""
+    no slot; None when the caller should build in-process. check: today, to hold the build against one from the messages
+    after it, once a day (fill.check): what differed is the summary's 'differs'."""
     from machine.graph import core as graph
+    found = _child(store, {'config': config, 'now': now, 'team': set(team or ()), 'kin': kin, 'history': history, 'lock_last': lock_last,
+                           'tries': tries, 'saved': None if saved is None else str(saved), 'check': check})
+    if found is None:
+        return None
+    if found.get('outdated'):
+        raise graph.Outdated()
+    return found.get('built')
+
+
+def fill(store, config, now, seconds, saved=None):
+    """What a build reads who is on each message from (machine/graph/fill.py), filled for so many seconds in a child process.
+    True when nothing is left, None when no child can run: then a build reads the messages, as before. Raises Busy, Stopped."""
+    return (_child(store, {'config': config, 'now': now, 'fill': seconds, 'saved': None if saved is None else str(saved)}) or {}).get('filled')
+
+
+def _child(store, request):
+    """What work() says to this request in a child process, None when none can run or it failed."""
     path, key = getattr(store, 'path', None), getattr(store, '_seal_key', None)
     if path is None or (getattr(store, 'sealer', None) and not key):
         return None
     with openclaw_cli.slot(wait=False), peak_work.mark('graph'):
         try:
-            request = _dumps({'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False)), 'config': config,
-                              'now': now, 'team': set(team or ()), 'kin': kin, 'history': history, 'lock_last': lock_last, 'state': _state(),
-                              'tries': tries, 'saved': None if saved is None else str(saved)})
+            request = _dumps({**request, 'path': str(path), 'key': key, 'protected': bool(getattr(store, 'protected', False)), 'state': _state()})
         except (pickle.PicklingError, TypeError, RuntimeError, AttributeError) as error:  # a setting changing meanwhile
             LOG.info('graph build in-process reason=%s', type(error).__name__)
             return None
@@ -77,9 +93,7 @@ def run(store, config, now, team, kin, history, lock_last, tries=None, saved=Non
         return None
     for line in found.get('slow_writes') or ():
         LOG.warning('%s', line)
-    if found.get('outdated'):
-        raise graph.Outdated()
-    return found.get('built')
+    return found
 
 
 def _connect(path, key, protected):
@@ -112,12 +126,18 @@ class SlowWrites(logging.Handler):
 
 def build(db, request):
     """The child's work: the same build the graph worker runs. {'built': summary} or {'outdated': True}."""
-    from machine.graph import core as graph
+    from machine.graph import core as graph, fill, setup
+    if request.get('fill'):
+        return {'filled': fill.some(fill.on(db), setup.owner_config(request['config'], request.get('saved'))[0], request['now'], request['fill'])}
+    what = (db, request['config'], request['now'], request['team'], request['kin'])
     try:
-        return {'built': graph.build(db, request['config'], request['now'], request['team'], request['kin'], history=request['history'],
-                                     lock_last=request['lock_last'], tries=request.get('tries'), saved=request.get('saved'))}
+        built = graph.build(*what, history=request['history'], lock_last=request['lock_last'], tries=request.get('tries'), saved=request.get('saved'))
     except graph.Outdated:
         return {'outdated': True}
+    if request.get('check'):
+        built['differs'] = fill.check(db, lambda: graph.build(*what, history=True, lock_last=False, tries=1, saved=request.get('saved'), lists=False),
+                                      built, request['check'])
+    return {'built': built}
 
 
 def work(request):

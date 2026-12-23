@@ -15,9 +15,9 @@ os.environ['HOME'] = str(folder)
 import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
 timeutil.pin(g.NOW)
-from machine.graph import core, fill, gather, setup  # noqa: E402
+from machine.graph import core, fill  # noqa: E402
 
-rnd, some, filled, ids = random.Random(seed), [], [], '--ids' in sys.argv
+rnd, filled, from_lists, ids = random.Random(seed), [], [], '--ids' in sys.argv
 ACCOUNTS = [{'id': 'phone', 'service': 'whatsapp', 'email': 'WhatsApp'}, {'id': 'li', 'service': 'linkedin', 'email': 'LinkedIn'},
             {'id': 'team', 'service': 'slack', 'email': 'Slack', 'boundary': 'work:Example'}, {'id': 'x', 'service': 'x', 'email': 'X'}]
 if '--accounts' in sys.argv:
@@ -40,13 +40,8 @@ def kept():
             if rnd.random() < 0.3:
                 g.build(store)
         assert fill.catch_up(store.connect, g.CONFIG, now), 'filled and still not ready'
-    with store.connect() as db:
-        try:
-            it = gather.Gathered(db)
-            core._build_in(db, g.CONFIG, g.NOW.isoformat(), (), None, False, True, gathered=it)
-            some.append(it.some_rows)
-        finally:
-            setup.end(db, ())
+    done = g.build(store)
+    from_lists.append(done['from_lists'])
 
 
 def label():
@@ -115,7 +110,7 @@ for step in range(steps + 1):
     fresh = g.scratch(store, folder / 'scratch', emptied=kind != 'm' and not ids)
     try:
         kept()
-        g.build(fresh)
+        g.build(fresh, lists=False)
         found = g.differences(g.outputs(store), g.outputs(fresh))
     except Exception:  # noqa: BLE001
         found = [('error', [' '.join(traceback.format_exc()[-420:].split())], [])]
@@ -137,4 +132,4 @@ for step in range(steps + 1):
             break
     else:
         print('equal', step, what)
-print('differ', bad, 'only changed rows in', sum(some), 'of', len(some), 'filled', len(filled), 'times')
+print('differ', bad, 'filled', len(filled), 'times, from the lists', sum(from_lists))

@@ -798,11 +798,11 @@ class Outdated(Exception):
     computed without writing: build tries again."""
 
 
-def build(db, config, now, team=(), kin=None, history=False, lock_last=True, **tries):
+def build(db, config, now, team=(), kin=None, history=False, lock_last=True, **how):
     """Publish one coherent graph: concurrent edits are never overwritten by an older build (graph_edits). The tries,
     the config each one builds from and what the connection must be: machine/graph/setup.py build."""
     from machine.graph import setup  # a cycle at import time (setup imports graph)
-    return setup.build(db, config, now, team, kin, history, lock_last, **tries)
+    return setup.build(db, config, now, team, kin, history, lock_last, **how)
 
 
 def _watch(db):
@@ -863,20 +863,21 @@ def _drop_unusable_profiles(db):
             db.execute("UPDATE org_profiles SET status='none',profile=NULL WHERE domain=? AND status='found'", (r['domain'],))
 
 
-def _build(db, config, now, team=(), kin=None, locked=True, history=False, still=None):
+def _build(db, config, now, team=(), kin=None, locked=True, history=False, still=None, lists=True):
     """Recompute graph_nodes, graph_links and graph_events. Returns a short summary. locked: in one write transaction
-    throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated)."""
+    throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated). lists: from
+    the lists of who is on each message (machine/graph/fill.py) once they are ready; False reads every message."""
     from machine.graph import setup  # a cycle at import time (setup imports graph)
     temps = set(setup.temp_tables(db))
     try:
         if locked:
             db.execute('BEGIN IMMEDIATE')
-        return _build_in(db, config, now, team, kin, locked, history, still)
+        return _build_in(db, config, now, team, kin, locked, history, still, lists)
     finally:
         setup.end(db, temps)
 
 
-def _build_in(db, config, now, team, kin, locked, history=False, still=None, gathered=None):
+def _build_in(db, config, now, team, kin, locked, history=False, still=None, lists=False):
     from machine.graph.identities import history_rows, read_identities
     from machine.graph.reading import Reader
     from machine.graph import chat_proof
@@ -893,13 +894,15 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
     from machine.graph.relations import relation_links
     from machine.graph.rows import event_and_unnamed_rows
     from machine.graph.laps import Laps
-    from machine.graph import kept as graph_kept, setup
+    from machine.graph import fill, gather, kept as graph_kept, setup
     started = timeutil.clock()
     lap = Laps()
     current = parse_time(now)
     tz = owner_tz(config)
     horizon = (current - dt.timedelta(days=HORIZON_DAYS)).isoformat()
     signals_at, fence = setup.before_signals(db, locked)  # the mark never counts, nor the publish misses, what came meanwhile
+    # brought up to date after the mark and the fence were read: what comes from here on, this build may have or not, and the next one runs
+    gathered = gather.Gathered(db) if lists and history and not locked and fill.catch_up(fill.on(db), config, now) else None
     signals = None if gathered else _signals(db, horizon, config)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
     # projects and unnamed work stay from signals
@@ -990,6 +993,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
         db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
         db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
     private = graph_joins.private_parts(db, union, kept)  # Keep private follows a person this build tells apart
+    wrote = graph_publish.found(db, compared) if holds else None
     graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
     stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, private)
@@ -1009,7 +1013,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, gat
     return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
             'links': len(links), 'signals': read, 'history': gathered.past if gathered else len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
             'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking', 'leaddelta')), 'took_ms': took,
-            'passes_ms': lap.ms, **({'entities': stable} if stable else {})}
+            'passes_ms': lap.ms, 'from_lists': bool(gathered), 'wrote': wrote, **({'entities': stable} if stable else {})}
 
 
 # Reading.
@@ -3796,6 +3800,7 @@ def delete_person(db, node_id, config, now):
     if not row:
         raise ValueError('Unknown person')
     info = json.loads(row['info'] or '{}')
+    from machine.graph import fill  # noqa: PLC0415 - a cycle at import time (it imports graph)
     ids = sorted({str(i) for i in info.get('identifiers') or ()} | {row['id']})
     for r in db.execute('SELECT a,b FROM graph_merges WHERE same=1').fetchall():  # aliases joined by hand
         if r['a'] in ids or r['b'] in ids:
@@ -3810,6 +3815,7 @@ def delete_person(db, node_id, config, now):
     needles = sorted(full | set(emails))
     forgotten_people.remember(db, set(ids).union(*map(name_keys, names)), now)
     gone = forgotten(db)
+    fill.forget(db, gone)
     owner = Owner(config or {}, db)
     # Messages they sent, or only between them and the owner.
     dropped, origins = [], {}

@@ -6,7 +6,7 @@ import json
 import math
 import types
 
-from machine.graph import chat_proof, core as graph, join_keys, lists, setup
+from machine.graph import chat_proof, core as graph, fill, join_keys, lists, setup
 from machine.graph.identities import Rules, count_name
 from machine.graph.lists import ALONE, CHECKED, COMING, COUNTS, FIRST, HEADLINE, HIDDEN, LIVE, MAIL, MEETING, ONCE, SENDER, WORK_LIKE, WROTE
 from machine.graph.strength import PAIR_UNIT
@@ -102,6 +102,8 @@ class Gathered:
         self.rules = Rules(db, owner)
         self.it = it = lists.Lists(db, owner, self.rules, config, current)
         self.who, self.current, self.tz, self.owner = it.who, current, it.tz, owner
+        if lists.state(db).get('with') != fill.made_with(db, it):
+            raise graph.Outdated()  # an address of the owner's was found just now (setup.prepare): their messages count another way
         self.some, self.cap = Some(db, self.only), units(graph.DAY_CAP)
         self._identities(config)
         return (self.rules.kept, self.mailings, self.listed, self.rules.warmup, self.rules.gone, None, self.names, self.x_names, self.crm_names,
