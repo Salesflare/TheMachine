@@ -752,8 +752,9 @@ class Pages(unittest.TestCase):
 class Gateway(threading.Thread):
     """A made-up one: says hello, lets the made-up token in, and gives `answer` to who asks for control (None: nothing at all)."""
 
-    def __init__(self, answer, token='made-up'):
+    def __init__(self, answer, token='made-up', hello=None):
         super().__init__(daemon=True)
+        self.hello = hello or {}
         self.answer, self.token, self.asked, self.server = answer, token, [], socket.create_server(('127.0.0.1', 0))
         self.port = self.server.getsockname()[1]
         self.start()
@@ -777,7 +778,7 @@ class Gateway(threading.Thread):
                 tell({'type': 'event', 'event': 'tick', 'payload': {}})
                 if said['method'] == 'connect':
                     good = said['params']['auth'] == {'token': self.token}
-                    tell({'type': 'res', 'id': said['id'], 'ok': good, 'payload': {}})
+                    tell({'type': 'res', 'id': said['id'], 'ok': good, 'payload': self.hello})
                 elif self.answer is not None:
                     tell({'type': 'res', 'id': said['id'], **self.answer})
 
@@ -842,6 +843,17 @@ class WhoHasControl(unittest.TestCase):
         gateway = Gateway(answer, **more)
         self.addCleanup(gateway.server.close)
         return gateway
+
+    def test_a_gateway_without_a_browser_has_no_panel(self):
+        """Only by its own word: a lean one's settings leave the plugin out, but their `browser` block still loads it."""
+        unknown = {'ok': False, 'error': {'code': 'INVALID_REQUEST', 'message': 'unknown method: browser.request'}}
+        for methods, seen in ((['connect', 'chat.send'], False), (['connect', 'browser.request'], None), ([], None), (None, None), ('chat.send', None)):
+            gateway = self.gateway(unknown, hello={'features': {'methods': methods}})
+            self.assertIs(self.owner(gateway.port)(), seen, methods)
+        lean = {'gateway': {'auth': {'token': 'made-up'}}, 'browser': {'enabled': True}, 'plugins': {'allow': ['openai']}}
+        (self.home / 'openclaw.json').write_text(json.dumps(lean))
+        gateway = self.gateway({'ok': True, 'payload': {'controlled': True}}, hello={'features': {'methods': ['connect', 'browser.request']}})
+        self.assertIs(self.owner(gateway.port, openclaw_off='lean')(), True)
 
     def test_the_gateway_is_asked(self):
         gateway = self.gateway({'ok': True, 'payload': {'controlled': False}})
