@@ -388,6 +388,7 @@
  "code says its repo, branch, commit and patch",
  "codex mcp add the-machine --url {}",
  "command is a list of words (argv), at most {}",
+ "company: leave it out; {}",
  "company: one of the owner's companies: {}",
  "connect: the source to connect, as Connections names it (slack, gmail, outlook, whatsapp…)",
  "connect: {} is connected already. Read it through that connection{}, never the browser.",
