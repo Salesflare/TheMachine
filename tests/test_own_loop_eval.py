@@ -22,6 +22,8 @@ import test_engine_tool_lists  # noqa: E402
 OPENCLAW = os.environ.get('OPENCLAW_PACKAGE_DIR')
 PI = os.environ.get('PI_PACKAGE_DIR')
 PI_VERSION = '1.11.0'
+SHORT = {'An assistant did a to-do. The result below': 'No.',  # what the app asks the small model as a run saves: machine/prompts/words_only.py
+         'An assistant is about to send its owner this reply': 'TRUE'}  # and machine/app/routine_chat.py
 
 
 def job_id(items):
@@ -61,8 +63,9 @@ class ScriptedRelay:
                     return self.wfile.write(data)
                 items = body['input']
                 if not body.get('tools'):
-                    relay.short.append(json.dumps(items))
-                    return self.say(body, {'type': 'message', 'id': f'msg_short_{len(relay.short)}', 'status': 'completed', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': 'No.', 'annotations': []}]})
+                    asked = next((known for known in SHORT if known in json.dumps(items)), json.dumps(items))
+                    relay.short.append(asked)
+                    return self.say(body, {'type': 'message', 'id': f'msg_short_{len(relay.short)}', 'status': 'completed', 'role': 'assistant', 'content': [{'type': 'output_text', 'text': SHORT.get(asked, 'No.'), 'annotations': []}]})
                 start = max(n for n, i in enumerate(items) if i.get('role') == 'user')
                 done = sum(1 for i in items[start:] if i.get('type') == 'function_call_output')
                 relay.calls.append({'label': relay.label, 'at': time.monotonic(), 'chars': len(json.dumps(body)), 'instructions': len(body.get('instructions') or ''),
@@ -223,8 +226,9 @@ class CompareTest(unittest.TestCase):
             print('ok   call', {k: v for k, v in call.items() if k not in ('at', 'names', 'offered')}, len(call['names']), 'tools')
         print(f'ok   {len(relay.short)} short calls')
         self.assertEqual(relay.wrong, [], told)
-        self.assertTrue(all('An assistant did a to-do. The result below' in said for said in relay.short), relay.short)  # machine/prompts/words_only.py asks; nothing else does here
-        self.assertLessEqual(len(relay.short), 3)  # once a run
+        self.assertEqual([said for said in relay.short if said not in SHORT], [])
+        for known in SHORT:  # at most once a run, of the three; on a busy server one comes only after the next run began
+            self.assertLessEqual(relay.short.count(known), 3, relay.short)
         self.assertEqual(len(rows), 2, told)
         for row in rows:
             for result in row['results']:
