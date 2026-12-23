@@ -448,6 +448,7 @@ def make_handler(app):
             '/api/invitees': 'get_api_invitees',
             '/api/fleet': 'get_api_fleet',
             '/api/promise': 'get_api_promise',
+            '/api/deliveries': 'get_api_deliveries',
             '/api/graph/follow-ups': 'get_api_graph_follow_ups',
             '/api/graph/list': 'get_api_graph_list',
             '/api/cards/done': 'get_api_graph_list',
@@ -807,6 +808,13 @@ def make_handler(app):
                 except (fleet.Off, ValueError, OSError):
                     pass
                 self.output(200, app.fleet_view())
+
+        def get_api_deliveries(self, path):
+            # Connections, Checks: the deliveries past the newest ones in the status
+            try:
+                self.output(200, app.store.deliveries_page(urllib.parse.parse_qs(path.query).get('cursor', [''])[0]))
+            except (ValueError, OverflowError):
+                self.output(400, {'error': 'Not a list'})
 
         def get_api_promise(self, path):
             # a promise's own page: read-only

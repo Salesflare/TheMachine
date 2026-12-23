@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RENDER = ROOT / 'dashboard' / 'shell-render.js'
+RENDER = ROOT / 'dashboard' / 'connections-deliveries.js'
 CATALOGS = sorted(p for p in (ROOT / 'i18n').glob('*.json') if p.name != 'not-ui.json')  # each language, new ones too
 # Statuses written through a variable, not a literal: store/cards.py (previewed, not_sent, queued) and
 # delivery/deliver.py (sent, queued, uncertain).

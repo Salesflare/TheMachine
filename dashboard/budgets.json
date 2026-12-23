@@ -23,6 +23,7 @@
     "connections": 32750,
     "connlink": 1300,
     "asklink": 2000,
+    "deliveries": 1150,
     "digest": 3000,
     "docwrite": 650,
     "filewrite": 1200,
