@@ -46,15 +46,26 @@ class ReadArgs(unittest.TestCase):
         for more in ({}, {'semantic': True}):
             found = self.events(event_ids=self.ids, query='the daily update of last week', **more)
             self.assertEqual((sorted(e['id'] for e in found['events']), found['unavailable_event_ids']), (self.ids, []))
+            self.assertIn('it was not used', found['query_not_applied'])  # so nobody takes them for the ones that match
+        for one in ({'event_ids': self.ids}, {'query': 'invoice'}):
+            self.assertNotIn('query_not_applied', self.events(**one))
         self.assertEqual(self.events(event_ids=[999], query='invoice')['unavailable_event_ids'], [999])
 
     def test_a_query_sent_as_a_list_of_words_searches_them(self):
         self.assertEqual([e['title'] for e in self.events(query=['invoice', 'october'])['events']], ['Invoice for October'])
 
+    def test_an_offset_named_by_its_message_is_that_message_s(self):
+        plain = self.events(event_ids=self.ids[:1], body_offset=3)
+        for sent in ({str(self.ids[0]): 3}, '3'):
+            self.assertEqual(self.events(event_ids=self.ids[:1], body_offset=sent), plain)
+
     def test_a_shape_it_cannot_read_is_told_back_in_words(self):
         for sent in ([[self.ids[0]]], {'id': self.ids[0]}, ['first'], [True]):
             with self.subTest(sent=sent), self.assertRaisesRegex(ValueError, READ_IDS.replace('[', r'\[').replace(']', r'\]')):
                 self.events(event_ids=sent)
+        for sent in ({'1': 5, '2': 9}, {str(self.ids[1]): 5}, 'later', [5]):
+            with self.subTest(sent=sent), self.assertRaisesRegex(ValueError, 'one number, for one event id at a time'):
+                self.events(event_ids=self.ids[:1], body_offset=sent)
         with self.assertRaisesRegex(ValueError, 'query is words'):
             self.events(query={'text': 'invoice'})
         with self.assertRaisesRegex(ValueError, READ_IDS.replace('[', r'\[').replace(']', r'\]')):

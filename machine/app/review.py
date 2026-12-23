@@ -41,7 +41,7 @@ from machine.app.graph_actions import account_services
 from machine.app.obsidian import marked, notes_out_of_run
 from machine.app.preparation import PROMPT_LIMIT
 from preparation_state import REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
-from machine.app.prep_reads import ALREADY_READ, RunReads, read_once
+from machine.app.prep_reads import ALREADY_READ, QUERY_NOT_APPLIED, RunReads, read_once
 from machine.app.recall import recall
 from machine.sources import browser_history, coding_chats
 from machine.app.senders import REPLY_CUT, REPLY_RESERVE
@@ -389,6 +389,7 @@ def metadata_page(row, offset):
 # Told back to the agent (model-facing, like READ_IDS), never shown on the dashboard
 READ_IDS = 'event_ids is a list of event ids, as numbers: [123, 456]'
 READ_QUERY = 'query is words to search for, as text'
+READ_OFFSET = 'body_offset and metadata_offset are one number, for one event id at a time: event_ids:[123], body_offset:1500'
 
 
 def read_args(args):
@@ -407,6 +408,12 @@ def read_args(args):
         args['query'] = ' '.join(query)
     elif query is not None and not isinstance(query, str):
         raise ValueError(READ_QUERY)
+    for name in ('body_offset', 'metadata_offset', 'row_offset'):
+        given = args.get(name)
+        if isinstance(given, dict) and len(given) == 1 and [str(i) for i in args.get('event_ids') or []] == [str(k) for k in given]:
+            given = args[name] = next(iter(given.values()))  # {"126": 1500} for the one message asked: a review sent it so
+        if given is not None and not (type(given) is int or isinstance(given, str) and given.strip().isdigit()):
+            raise ValueError(READ_OFFSET)
     return args
 
 
@@ -1320,7 +1327,8 @@ class ReviewApp:
         if name in ('events', 'related'):
             args = read_args(args)
         by_id = args.get('event_ids') is not None
-        if name == 'events' and args.get('event_ids') and args.get('query') and not args.get('mailbox'):
+        by_id_only = name == 'events' and bool(args.get('event_ids') and args.get('query')) and not args.get('mailbox')
+        if by_id_only:
             args = {**args, 'query': ''}  # ids are read as they are: words on top hid messages that are there and called them unavailable
         accounts = browser_history.readable(self.config['accounts'])
         if not any(args.get(k) for k in ('_prep_run', '_routine_session')):
@@ -1423,6 +1431,8 @@ class ReviewApp:
                                 owner_ids=self.store.owner_user_ids)
             if by_id:  # not for a search: that would name ids this reader can't see
                 result['unavailable_event_ids'] = sorted(set(args['event_ids']) - {r['id'] for r in rows})
+            if by_id_only:
+                result['query_not_applied'] = QUERY_NOT_APPLIED
             if len(encoded(result)) > REVIEW_PAGE_CHARS:
                 raise ValueError('Request a smaller list of event_ids')
             return self.read_marked(args, result, known)

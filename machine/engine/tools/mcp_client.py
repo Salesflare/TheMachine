@@ -22,6 +22,7 @@ import portable
 LAYER = 3
 PROTOCOL, VERSION = '2025-06-18', '1'
 CONNECT, REQUEST = 30, 60   # seconds, unless the server's settings say otherwise; as in OpenClaw
+LONGEST = 100               # of one tool call, whatever they say: the engine ends a run it hears nothing of for 120 s
 TOOLS, PAGES = 500, 20      # of one server's list
 LINE = 8_000_000            # characters of one message; a longer one ends the connection
 PLAIN = ('HOME', 'LOGNAME', 'PATH', 'SHELL', 'TERM', 'USER', 'LANG', 'LC_ALL', 'TMPDIR', 'APPDATA', 'LOCALAPPDATA', 'HOMEDRIVE', 'HOMEPATH', 'PATHEXT', 'SYSTEMDRIVE', 'SYSTEMROOT',
@@ -73,7 +74,7 @@ class Connection:
         return found[:TOOLS]
 
     def call(self, tool, arguments, stopped=lambda: False):
-        return self.ask('tools/call', {'name': tool, 'arguments': arguments}, time.monotonic() + self.seconds('requestTimeoutMs', REQUEST), stopped)
+        return self.ask('tools/call', {'name': tool, 'arguments': arguments}, time.monotonic() + min(self.seconds('requestTimeoutMs', REQUEST), LONGEST), stopped)
 
     def ask(self, method, params, until, stopped=lambda: False):
         """The result of one request."""
