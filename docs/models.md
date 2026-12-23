@@ -226,7 +226,7 @@ model there. One-shot calls and reviews of new signals only do when [`own_loop_k
 (`["preparation", "once", "review"]`), a review with the tools our plugin lets it have. A review
 stays with OpenClaw while GBrain is on, and the review after one of ours that failed goes there once. The background runs that learn about the
 owner (profile, roles, voices) run here only when it names `profile`, and routines only when it
-names `routine`: with web search, web pages and `gh` or `git` commands that only read, but no browser yet, and never while GBrain is on.
+names `routine`: with web search, web pages, the browser to look only and `gh` or `git` commands that only read, and never while GBrain is on.
 `own_loop` turns them all off.
 
 ## Which providers run in our own engine

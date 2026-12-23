@@ -377,6 +377,24 @@ class Pages(unittest.TestCase):
             self.assertIsNone(getattr(run, 'browser', None))
             self.assertIsNone(browser.over(run))
 
+    def test_a_run_that_only_looks_is_offered_what_it_may(self):
+        with mock.patch.object(tools, 'MODULES', [browser]), mock.patch.object(browser_start, 'place', lambda config: self.place):
+            run = self.run_of('routine')
+            given = tools.tools_for(run.kind)[0]['parameters']['properties']
+            self.assertIn('# Plain page', self.gated(run, action='open', url=self.origin + '/plain'))
+            args = {'hover': {'ref': self.found(run, 'next page')}, 'scrollIntoView': {'ref': self.found(run, 'next page')}, 'press': {'key': 'PageDown'}, 'wait': {'timeMs': 10}}
+            for kind in given['kind']['enum']:
+                self.assertNotIn('never posts', self.gated(run, action='act', kind=kind, **args[kind]))
+            for action in set(given['action']['enum']) - {'act', 'open', 'screenshot'}:
+                self.assertNotIn('never posts', self.gated(run, action=action, **({'url': self.origin + '/plain'} if action == 'navigate' else {})))
+            self.assertFalse(run.browser.tab.acted)
+            browser.over(run).join(20)
+            self.assertEqual(set(given) & {'text', 'submit', 'fn', 'fields', 'values', 'paths', 'actions'}, set())
+            self.assertEqual(browser.tools('preparation'), [browser.TOOL])
+
+    def found(self, run, words):
+        return next(m[1] for line in run.browser.tab.lines for m in [re.search(r'\[(e\d+) [^\[]*?' + words, line)] if m)
+
     def test_following_links_and_scrolling_is_reading(self):
         self.open('/plain')
         self.act('press', key='PageDown')
