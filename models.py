@@ -251,6 +251,17 @@ def included(config):
     return (openclaw_model(config) or '').partition('/')[0] == INCLUDED
 
 
+def included_beside(config):
+    """Whether Included AI is set up here while another model is the main one: it stands in at a limit of theirs, or theirs
+    stands in while its month is used up (the account's budget says which: included_budget's `over`)."""
+    path = Path(config.get('openclaw_config') or Path.home() / '.openclaw' / 'openclaw.json')
+    try:
+        providers = json.loads(path.read_text()).get('models', {}).get('providers', {})
+    except (OSError, ValueError, AttributeError):
+        return False
+    return isinstance(providers, dict) and INCLUDED in providers and not included(config)
+
+
 def job_model(config, job):
     """(provider, model) for one kind of work in JOBS, or None: the model it ran on before (background_model, else the
     main model). The owner's own choice first (`job_models` in config.json, e.g. {"drafts": "openai/gpt-6.1-sol"}),
