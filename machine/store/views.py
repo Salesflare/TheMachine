@@ -158,6 +158,7 @@ def status_tables(db):
     return sorted(STATUS_NARROW.get(r[0], r[0]) for r in rows if r[0] not in STATUS_QUIET and r[0] != 'data_stamps'
                   and not r[0].startswith('sqlite_') and not str(r[1] or '').upper().startswith('CREATE VIRTUAL')
                   and not r[0].startswith(virtual))
+DELIVERIES_SHOWN = 30  # the deliveries the dashboard's status gets, and each older page of them (deliveries_page)
 DONE_FIRST = 30  # the done to-dos the dashboard's status gets: its Done list's first page (dashboard donePager)
 
 
@@ -1163,11 +1164,12 @@ class ViewsStore(ConversationStore):
                 self.card_views(db, [card], jobs=jobs)
             return {'suggestions': [card], 'decisions': decisions}
 
-    def snapshot(self, accounts, done=100, lean=False, connectors=True):
+    def snapshot(self, accounts, done=100, lean=False, connectors=True, newest=False):
         """The status. lean: without the dashboard's heaviest parts (promises, recent review runs, the quality report,
         the missed-work audit), for an agent's compact status (compact_status), which never reads them: a review asks
         for it on a busy Machine, where the whole status took longer than the tool's 30 seconds. connectors=False: an
-        empty list for them and no quality report (the dashboard's status makes both apart: connector_views, quality_later)."""
+        empty list for them and no quality report (the dashboard's status makes both apart: connector_views, quality_later).
+        newest: press_parts'."""
         promises = [] if lean else self.promises()
         with self.connect() as db:
             result = {table: [dict(r) for r in db.execute('SELECT ' + what + ' FROM ' + table + ' ORDER BY ' + column + ' DESC LIMIT 100')]
@@ -1217,7 +1219,7 @@ class ViewsStore(ConversationStore):
             recent = self.done_shown([(r['id'], r['closed_at']) for r in closed], done)
             result['suggestions'] = [dict(r) for r in db.execute(f"SELECT * FROM suggestions WHERE status NOT IN {todo_states.sql(todo_states.CLOSED)} OR id IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC", (json.dumps(list(recent)),))]
             self.listed_cards(db, result['suggestions'], recent, self.card_views)
-            result.update(self.press_parts(db, closed))
+            result.update(self.press_parts(db, closed, newest))
             result['clear_pace'] = clear_pace.seconds(db)  # seconds per action, the owner's own: To-dos' time to clear
             result['areas'] = todo_areas.areas(accounts)  # where a to-do can move (More, Move to)
             try:  # Connections, Disconnected lately (mail_grants.py receipts): one row per account, named (names.py)
@@ -1275,14 +1277,33 @@ class ViewsStore(ConversationStore):
             if x['id'] in following:
                 x['follow_up'] = following[x['id']]
 
-    def press_parts(self, db, closed=None):
-        """The status's parts beside the to-dos that say what a press on one did. closed: done_rows, when already read."""
+    def deliveries_page(self, cursor):
+        """The deliveries older than the ones a page has: cursor is the deliveries_next it got them with."""
+        with self.connect() as db:
+            return self._deliveries(db, cursor)
+
+    @staticmethod
+    def _deliveries(db, cursor=''):
+        """DELIVERIES_SHOWN deliveries, the newest or those after a cursor, with their to-do's title; how many there are;
+        and where the next ones start (None: these are the last). By time and row, not by count: one sent meanwhile
+        moves none out of sight."""
+        at, _, row = str(cursor or '').rpartition('|')
+        after, args = (' WHERE (d.updated_at,d.rowid)<(?,?)', (at, int(row))) if cursor else ('', ())
+        rows = [dict(r) for r in db.execute('SELECT d.rowid row,d.suggestion_id,d.status,d.updated_at,d.error,d.needs_edit,s.title FROM deliveries d '
+                                            f'LEFT JOIN suggestions s ON s.id=d.suggestion_id{after} ORDER BY d.updated_at DESC,d.rowid DESC LIMIT ?', (*args, DELIVERIES_SHOWN + 1))]
+        more, rows = len(rows) > DELIVERIES_SHOWN, rows[:DELIVERIES_SHOWN]
+        ends = [f"{r['updated_at']}|{r.pop('row')}" for r in rows]
+        return {'deliveries': rows, 'deliveries_count': db.execute('SELECT count(*) FROM deliveries').fetchone()[0], 'deliveries_next': ends[-1] if more else None}
+
+    def press_parts(self, db, closed=None, newest=False):
+        """The status's parts beside the to-dos that say what a press on one did. closed: done_rows, when already read.
+        newest: the dashboard's: of the deliveries, which are one per to-do ever made, the first page (deliveries_page)."""
         return {
             # How many cards are done or dismissed, per scope: the Done lists' counts; they load the rest a page at a time
             'done_counts': self.done_counts(db, closed),
             'suggestion_counts': {r['status']: r['count'] for r in db.execute('SELECT status,count(*) count FROM suggestions GROUP BY status')},
             # Newest first: the dashboard shows the top few and says when each happened.
-            'deliveries': [dict(r) for r in db.execute('SELECT * FROM deliveries ORDER BY updated_at DESC,rowid DESC')],
+            **(self._deliveries(db) if newest else {'deliveries': [dict(r) for r in db.execute('SELECT * FROM deliveries ORDER BY updated_at DESC,rowid DESC')]}),
             # Follow-ups going out spaced, per board: "Sending 3 of 8…", then "Sent 8" (follow_ups.progress)
             'follow_up_progress': follow_ups.progress(db, now()),
             'recurring_offer': recurring.offer_view(db),  # "Make this a recurring to-do?", once (recurring.py)
