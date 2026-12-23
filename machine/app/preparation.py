@@ -1249,6 +1249,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             try:start.add('team',memory.text('team'),start_message.TEAM,lambda:memory.drop('team'))
             except Exception as error:LOG.error('fleet lines error=%s',type(error).__name__)
         try:start.add('related',memory.text('related'),start_message.RELATED,lambda:memory.drop('related'))  # by meaning, or by words without it
+        except prep_context.RelatedLate as late:self.related_later(job,start,late)  # it comes with the run's next read
         except Exception as error:LOG.error('related error=%s at=%s',type(error).__name__,fault_where(error))
         notes=''
         try:notes=memory.text('notes');start.add('notes',notes,start_message.RELATED,lambda:memory.drop('notes'))  # the owner's Obsidian notes (ObsidianApp.note_lines)

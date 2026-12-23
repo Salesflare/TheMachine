@@ -359,6 +359,7 @@ class App(*APP_MIXINS):
             result = getattr(self, self.ACTION_HANDLERS[name])(name, args, owner_dashboard)
             if not owner_dashboard and (args.get('_prep_run') or args.get('job_id')):
                 prep_reads.record_reply(self.store, name, args, result)
+                result = self.late_related(name, args, result)  # what its start went without (prep_context.py)
             return result
         if name in self.TEMPLATE_ACTIONS:  # an action on a routine template's to-do (ROUTINE_TEMPLATES)
             cls = self.TEMPLATE_ACTIONS[name]
