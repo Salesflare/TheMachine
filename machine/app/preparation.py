@@ -1166,7 +1166,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         self.store.note_rule_files(RULE_FILES)
         self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (machine/runs/note_history.py)
         memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool)  # what was learned that this card needs, not all of it
-        try:style=self.store.style_text(job['suggestion_id'])  # here, while the pool reads the others
+        try:
+            style=self.ready_style(job['suggestion_id'])  # read ahead, else here, while the pool reads the others
+            if style is None:style=self.store.style_text(job['suggestion_id'])
         except Exception as error:  # a draft without the owner's voice beats no preparation
             LOG.error('style context error=%s',type(error).__name__);style=''
         start.mark('style')
