@@ -22,7 +22,7 @@ REASONS = {
     'open_todo': 'newer than an open to-do of the same conversation, which still says what it said before',
 }
 ASK = ('Not finished yet: one look back, asked once.\n{left}\nDecide each on what the message says. Nothing to do is as good an answer as a '
-       'to-do: then give it a no_todo line with who acts next, and leave it at that. Save only what the owner really needs, all of it in one answer: suggest for a new '
+       'to-do: then give it a no_todo line with who acts next, and leave it at that. Save only what the owner really needs: suggest for a new '
        'matter; for an open to-do, suggest with its card_id when the message changes what is asked, card_id and waiting_on when the owner did '
        'their part and someone else is next, or looks_handled when it is over. Then finish again, with every message you judged in reviewed_ids.')
 

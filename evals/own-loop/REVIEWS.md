@@ -165,6 +165,11 @@ the review sent the same finish without them: 1.30 million input tokens in all.
 - **Kept when:** the tokens after the question are at most 32 thousand per review over all 96 (they were 45), nothing is left unread, missed is at most 30 (it was 26),
   wrong at most 54 (it was 49) and needless at most 31 (it was 27).
 
+**Result (2026-12-23, 96 reviews, $0.55): not kept.** After the question 40 thousand tokens per review over all 96 (45 before, 32 was the limit), missed 31 (30 was the limit;
+26 before, the 90% range of the difference -4 to +14), wrong 49, needless 19, none left unread. Both changes are out of the branch the next round runs on. What each did: calls after a
+refusal for messages outside the batch went from 54 to 6 (13.5 to 1.6 thousand tokens per review); saving everything in one answer hardly happened more,
+since most reviews have one thing to save after the question, and a save and a finish are two calls.
+
 ## The second blind round on 32 new mailboxes, fixed on 2026-12-23 before its first run
 
 - **Mailboxes:** 32 new ones (r01 to r32), by two new writers who saw a brief and the six examples of `evals/review-batch` only, frozen before the
