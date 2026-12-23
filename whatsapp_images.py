@@ -49,6 +49,7 @@ import claude_print
 import enrichment
 import file_text
 from machine.graph import core as graph
+import i18n
 import mail_attachments
 import message_seal
 import portable
@@ -263,7 +264,10 @@ def listed(body):
     """A message's text for a list people read: what its photo shows on one line, not the Machine's whole reading."""
     own, _, said = str(body or '').partition('\n\n' + MARK)
     shows = re.search(r'(?m)^Shows: (.+)$', said)
-    return own + ('\n\n' + 'Photo: ' + shows[1] if shows else '') if said or _ else own
+    if not shows:
+        return own
+    own = re.sub(r'^Sent image(?:\n|$)', '', own).strip()  # Photo: says that
+    return (own + '\n\n' if own else '') + i18n.t('Photo') + ': ' + shows[1]
 
 
 def with_photo(event, row):

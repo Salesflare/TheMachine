@@ -31,6 +31,8 @@ from machine.sources.slack import slack_named, slack_plain
 from machine.sources import coding_chats
 from machine.store import message_view, review_wait, review_whys
 import timeutil
+import whatsapp_images
+import whatsapp_voice
 
 REST_SECONDS = 60             # after a check ends, a new press within this long shows it instead of starting another
 READ_WAIT = 180               # the sources' reads, at most this long
@@ -186,6 +188,8 @@ def _who_and_what(row, meta):
     group, title, body = source_group(row['kind']), _snippet(row['title'], 1000), _snippet(row['body'])
     if row['kind'] == 'slack.message':
         title, body = _snippet(slack_plain(row['title']), 1000), _snippet(slack_plain(row['body']))
+    if row['kind'] == 'whatsapp.message':  # what a photo shows and a voice note says, never the marker they're kept under
+        body = _snippet(whatsapp_voice.listed(whatsapp_images.listed(row['body']), meta))
     if row['kind'] in ('intercom.conversation', 'fleet.intercom'):  # its words turn by turn, never a part's raw time and type
         body = _snippet(' · '.join(t['body'] for t in message_view.intercom_turns(meta, row['body'], row['occurred_at'])))
     if group == 'notification':
