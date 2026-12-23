@@ -63,7 +63,7 @@ class ResultFiles(unittest.TestCase):
         def wrong(text, space=self.space):
             with self.store.connect() as db:
                 return result_files.unwritten(db, space, self.sid, (text, None))
-        for fine in ('No file.', '[Plan](memory/assistant/plan.md)', '`memory/assistant/plan.md`, see **memory/assistant/plan.md**.',
+        for fine in ('No file.', '[Plan](memory/assistant/plan.md)', '[memory/assistant/plan.md](memory/assistant/plan.md)', '`memory/assistant/plan.md`, see **memory/assistant/plan.md**.',
                      '[Part](memory/assistant/plan.md#part-2)', '[Mine](memory/assistant/my%20plan.md)', 'All in memory/assistant/'):
             self.assertEqual(wrong(fine), [], fine)
         self.assertEqual(len(wrong('[Plan](memory/assistant/gone.md) and again memory/assistant/gone.md')), 1)

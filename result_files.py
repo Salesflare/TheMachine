@@ -103,7 +103,7 @@ def links(texts):
     found = []
     for text in texts:
         for match in RESULT_FILE.findall(str(text or '')):
-            path = match.rstrip('.,;]')
+            path = match.split('](')[0].rstrip('.,;]')  # [memory/assistant/a.md](memory/assistant/a.md)
             if '..' not in path.split('/') and path not in found:
                 found.append(path)
     return found[:FILES_PER_TODO]
