@@ -142,6 +142,14 @@ assert.equal(guard.action,'revise');assert.equal(guard.retry.maxAttempts,2);
 assert.ok(guard.retry.instruction.includes('End with exactly the line Done.'));assert.ok(!guard.retry.instruction.includes('NO_REPLY'));
 await hooks.agent_end({success:true},ctx);
 assert.equal(calls.at(-1).args.terminal,true);assert.equal(calls.at(-1).args.reason,'review_not_finished');
+// An answer OpenClaw cut before the model saw it: its messages count as unread again, before the claim is closed
+const result=(text)=>({role:'toolResult',toolName:'assistant_signals',content:[{type:'text',text}]});
+const note='[... 7416 more characters truncated; rerun with narrower args if needed]';
+await hooks.agent_end({success:true,messages:[result('whole'),result('x'.repeat(3000)+note),result('y'.repeat(2000)+note)]},ctx);
+assert.equal(calls.at(-2).action,'answers_cut');assert.equal(calls.at(-2).args.kept,2000+note.length);assert.equal(calls.at(-2).args.owner_run,ctx.runId);
+assert.equal(calls.at(-1).action,'review_failed');
+const uncut=calls.length;await hooks.agent_end({success:true,messages:[result('a mail that quotes '+note+' and goes on'),{role:'user',content:note}]},ctx);
+assert.equal(calls.length,uncut+1);
 review=null;assert.equal(await hooks.before_agent_finalize({},ctx),undefined);
 const before=calls.length;await hooks.model_call_ended({outcome:'error'}, main);assert.equal(calls.length,before);
 console.log('Review hooks: private scope, host-bound run, retry hint, redacted error and bounded finish guard passed.');
