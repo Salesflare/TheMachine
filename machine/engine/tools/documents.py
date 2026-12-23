@@ -15,7 +15,7 @@ LAYER = 3
 PDF_CHARS = 400_000  # of a PDF's text; of an Office file the reader keeps FILE_CHARS
 PICTURE = 3_700_000  # bytes: Anthropic takes 5 MB of base64 for one
 PICTURES = 15_000_000  # bytes of all pictures of one run: they go along with each of its model calls
-APIS = ('responses', 'messages')  # the ways that take a picture in a tool's answer; `chatgpt` was never tried
+APIS = ('responses', 'messages', 'claude')  # the ways that take a picture in a tool's answer; `chatgpt` was never tried
 NAMES = {'pdf': 'PDF', 'word': 'Word file', 'sheet': 'workbook', 'slides': 'presentation'}
 
 
@@ -47,7 +47,7 @@ def _picture(run, full, kind, data):
 
 def sees(config, way):
     """Whether the model of this route is known to read pictures, and gets them in a tool's answer."""
-    return bool(way) and way.api in APIS and (way.kind() in ('openai', 'anthropic') or models.takes_images(config, f'{way.provider}/{way.model}'))
+    return bool(way) and way.api in APIS and (way.kind() in ('openai', 'anthropic', 'claude') or models.takes_images(config, f'{way.provider}/{way.model}'))
 
 
 def url(data):

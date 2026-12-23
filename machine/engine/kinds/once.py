@@ -41,8 +41,8 @@ def way(config, model, thinking, images=(), search=False):
     found = route(config, *ref.split('/', 1), asked=thinking)
     if found is None:
         raise model_direct.Down('route')
-    if found.api == 'chatgpt':
-        raise model_direct.Down('sign_in')  # the plan has its own way for these, asked before this one (machine/chatgpt_plan.py)
+    if found.api in ('chatgpt', 'claude'):
+        raise model_direct.Down('sign_in')  # a plan has its own way for these (machine/chatgpt_plan.py, claude_print.py)
     if thinking not in (None, '', 'off'):
         raise model_direct.Down('level')
     if images and not sees(config, found):
