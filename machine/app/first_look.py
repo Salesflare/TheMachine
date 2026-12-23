@@ -46,6 +46,20 @@ FIRST_DIG_CARDS, FIRST_DIG_USAGE, FIRST_DIG_SIGNALS = 3, 60, 300
 # On Included AI a first look with too few to-dos reads the week on to this many: a batch of 40 costs about half a cent
 # there, and stopping early is what a new owner notices. Someone's own API key keeps FIRST_DIG_SIGNALS: it is their bill.
 FIRST_DIG_SIGNALS_INCLUDED = 1000
+# What went differently in a first look's batches, counted per code in the health report (look_reasons): a message too long
+# to show whole, a call cut off for time and asked again in halves, a batch that ended unfinished, a run a limit refused
+# (usage), a run that failed otherwise (error)
+LOOK_REASON = 'first_look_batch:'
+LOOK_REASONS = ('too_long', 'cut', 'unfinished', 'usage', 'error')
+
+
+def look_reasons(marks, runs, unfinished):
+    """{code: count} of LOOK_REASONS, without the ones that didn't happen. marks: the milestones, {name: (at, detail)};
+    runs: the error code of each of its runs, or None; unfinished: how many of its batches ended unfinished."""
+    found = {code: int((marks.get(LOOK_REASON + code) or (0, 0))[1]) for code in LOOK_REASONS}
+    limits = sum(error in ('rate_limited', 'usage_limited') for error in runs)
+    found.update(unfinished=unfinished, usage=limits, error=sum(bool(error) for error in runs) - limits)
+    return {code: count for code, count in found.items() if count}
 # The dashboard's bar while it digs (App.first_dig_live): one count over the whole week. The count is what its batches
 # saved; between two saves only the bar moves, a signal's width at a time at the pace this install's first batches took
 # (this many seconds per signal before one finished)
@@ -604,6 +618,12 @@ class FirstLookApp:
     def note_dig_start(self, db):
         """Where the 5-hour window stood when the first review started, so first_dig_spent counts only its own share."""
         db.execute("INSERT OR IGNORE INTO milestones(name,at,detail) VALUES('first_dig',?,?)", (now(), encoded(self.short_window() or {})))
+
+    def note_look_reason(self, code):
+        """Counts a LOOK_REASONS code that happened in a batch of the first look, for first_cards_report: never content."""
+        with self.store.connect() as db:
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES(?,?,'1') ON CONFLICT(name) DO UPDATE SET detail=CAST(detail AS INTEGER)+1",
+                       (LOOK_REASON + code, now()))
 
     def first_dig_spent(self, db, start):
         """The first review used its share: FIRST_DIG_USAGE percent of the 5-hour window since it started (all of the

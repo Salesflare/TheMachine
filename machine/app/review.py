@@ -32,6 +32,7 @@ from machine.app.first_look import (
     FIRST_DIG_HOURS,
     first_look_batch,
     FIRST_LOOK_NEXT_SIGNALS,
+    look_reasons,
     FIRST_LOOK_RETRY_SECONDS,
     QUICK_LOOK_HOURS,
     QUICK_LOOK_SIGNALS,
@@ -453,6 +454,10 @@ def first_cards_report(db, accounts=(), current=None):
         cards = sum(rows('SELECT count(*) FROM suggestions WHERE created_at>=? AND created_at<=?', (r[2], r[3] or current.isoformat()))[0][0] for r in part)
         out[name] = {'started_at': part[0][2], 'finished_at': part[-1][3], 'status': part[-1][1], 'reason': part[-1][4],
                      'tries': len(part), 'planned': part[-1][6], 'cards': cards}
+    ids = [r[0] for r in runs]
+    unfinished = rows(f"SELECT count(*) FROM analyses WHERE last_error=? AND owner_run IN ({','.join('?' * len(ids))})", (review_loop.UNFINISHED, *ids))[0][0]
+    if reasons := look_reasons(marks, [r[4] for r in runs], unfinished):
+        out['batch_reasons'] = reasons
     if marks.get('first_dig_done'):
         out['dig'] = marks['first_dig_done'][1]  # why the first review stopped digging: cards, covered or usage (App.first_dig)
     first = rows('SELECT min(created_at),count(*) FROM suggestions')[0]

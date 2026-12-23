@@ -432,6 +432,20 @@ class FirstReviewDig(unittest.TestCase):
             minutes += 3
             self.review(minutes)
         self.assertEqual(self.dig(minutes), {'done': 'covered'})  # all 225 read, not stopped at 180
+        with self.store.connect() as db:
+            self.assertEqual(a.first_cards_report(db, self.app.config['accounts'])['batch_reasons'], {'unfinished': 1})
+
+    def test_the_report_counts_what_went_differently_as_fixed_codes(self):
+        from machine.app.first_look import LOOK_REASONS, look_reasons
+        self.app.note_look_reason('too_long')
+        self.app.note_look_reason('too_long')
+        self.app.note_look_reason('cut')
+        with self.store.connect() as db:
+            marks = {name: (at, detail) for name, at, detail in db.execute('SELECT name,at,detail FROM milestones')}
+        found = look_reasons(marks, [None, 'usage_limited', 'rate_limited', 'runtime_error'], 1)
+        self.assertEqual(found, {'too_long': 2, 'cut': 1, 'unfinished': 1, 'usage': 2, 'error': 1})
+        self.assertEqual(tuple(found), LOOK_REASONS)
+        self.assertEqual(look_reasons({}, [None], 0), {})
 
     def test_a_first_look_ended_on_refused_runs_digs_again_once_the_ai_answers(self):
         # 2026-12-06: before refused runs stopped counting, a key that refused every turn ended the first look as
