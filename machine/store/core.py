@@ -751,8 +751,8 @@ class StoreCore:
             memory_use.ensure(db)  # what prompts read of what was learned (memory_use.py): a new table, empty
             run_record.ensure(db)  # The Machine's own record of runs and their conversation (run_record.py): new tables, empty
             runtime_items.ensure(db)  # a to-do session of our own engine (machine/store/runtime_items.py): a new table, empty while own_loop is off
-            if gone := runtime_items.came_back(db):
-                LOG.info('engine sessions emptied after an older release rows=%s', gone)
+            if runtime_items.came_back(db):
+                db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) SELECT ?,at,detail FROM milestones WHERE name='preparation_version'", (runtime_items.VERSION,))
             recall_index.ensure(db)  # notes and conversations as our own engine's memory_search finds them (machine/search/recall_index.py): new tables, empty while own_loop is off
             run_stamp.ensure(db)  # the fixed prompt text runs were given, once each (run_stamp.py): a new table, empty
             note_history.ensure(db)  # earlier versions of USER.md and MEMORY.md (note_history.py): a new table, empty
