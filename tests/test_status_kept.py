@@ -509,11 +509,11 @@ class OwnerActionMarks(unittest.TestCase):
         marking = patch.object(a.App, 'status_written', lambda app, about=None: self.about.append(about) or self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
         self.port = served.serve(self, a)
 
-    def post(self, headers, action='whats_new_seen'):
+    def post(self, headers, action='whats_new_seen', args=None):
         import http.client
         import json
         conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
-        conn.request('POST', '/api/action', json.dumps({'action': action, 'args': {}}), {'Content-Type': 'application/json', **headers})
+        conn.request('POST', '/api/action', json.dumps({'action': action, 'args': args or {}}), {'Content-Type': 'application/json', **headers})
         response = conn.getresponse(); response.read(); conn.close()
         return response.status
 
@@ -536,6 +536,9 @@ class OwnerActionMarks(unittest.TestCase):
         with patch.object(self.app, 'action', return_value={}):
             self.post(headers, 'card_new')
         self.assertEqual(self.about[-2:], ['', ''], 'its to-do is found by itself')
+        with patch.object(self.app, 'action', return_value={}):
+            self.post(headers, args={'suggestion_id': ''})
+        self.assertEqual(self.about[-2:], [None, None], 'an empty to-do names none: the whole list')
         self.marks[2:] = []
         self.post({'Authorization': 'Bearer test-token'})
         self.assertEqual(len(self.marks), 2)

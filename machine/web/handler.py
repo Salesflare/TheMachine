@@ -1585,7 +1585,7 @@ def make_handler(app):
                     if request['action'] == 'push_subscribe':  # whether it can be the desktop app's computer
                         request['args']['computer'] = desk.computer(self.headers.get('User-Agent'))
                 marks_status = dashboard and request['action'] not in PAGES_OWN + LOOKS_UP
-                about = ('' if request['action'] in TODOS_ONLY else request['args'].get('suggestion_id')) if marks_status else None
+                about = ('' if request['action'] in TODOS_ONLY else request['args'].get('suggestion_id') or None) if marks_status else None
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
                     app.status_written(about)
                 try:
