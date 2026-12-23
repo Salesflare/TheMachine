@@ -66,10 +66,10 @@ document.querySelectorAll('.refresh-tap').forEach(e=>{e.addEventListener('click'
 // image whose pose has one blinks (SHUT; data-blink names it for the image's first pose), also one drawn later or that
 // changes pose (the all-clear robot follows the check): the frame is looked up at each blink. Sleepy and the other moods
 // have none (their eyes are shut already, or the face is the point).
-// Each mascot (sidebar, phone top bar, over the cards, the empty states) on its own timer, never two at once. Not with reduced motion, in a hidden tab, while busy (refreshing) or mid-move (a hop, glance or wave below).
+// Each mascot (sidebar, phone top bar, over the cards, the empty states) on its own timer, never two at once. Not with reduced motion, at rest (shell-tabs.js), while busy (refreshing) or mid-move (a hop, glance or wave below).
 (()=>{const still=matchMedia('(prefers-reduced-motion: reduce)'),seen=new Map(),ready=new Map();let until=0;
  const SHUT={'brand/avatar.png':'brand/avatar-blink.png','brand/wave.webp':'brand/wave-blink.webp','brand/wave-look.webp':'brand/wave-blink.webp'};
- const off=()=>still.matches||document.hidden;
+ const off=()=>still.matches||document.documentElement.hasAttribute('data-rest');
  // busy, or out of sight (a closed drawer)
  const busy=el=>{if(el.classList.contains('busy')||el.matches('.m-hop,.m-look,.m-wave')||el.closest('[data-blink-off]'))return true;const r=el.getBoundingClientRect();return !r.width||r.bottom<=0||r.top>=innerHeight||r.right<=0||r.left>=innerWidth};
  // A frame is used once it has loaded (no empty flash); one that can't load is left out
@@ -89,7 +89,7 @@ document.querySelectorAll('.refresh-tap').forEach(e=>{e.addEventListener('click'
   s.t=setTimeout(()=>{shut(el,false);if(!twice||off())return plan(el);s.t=setTimeout(()=>{if(off()||busy(el)||!shut(el,true))return plan(el);s.t=setTimeout(()=>{shut(el,false);plan(el)},150)},130)},150)};
  const add=el=>{if(seen.has(el))return;const src=el.getAttribute('src');seen.set(el,{first:src,open:src,shut:'',t:0});const f=frameOf(el,seen.get(el),src);if(f)load(f);plan(el,true)};
  const all=()=>{for(const [el,s] of seen){if(off()){clearTimeout(s.t);if(el.isConnected)shut(el,false)}else plan(el,true)}};
- document.addEventListener('visibilitychange',all);still.addEventListener('change',all);
+ addEventListener('rest',all);still.addEventListener('change',all);
  // Any robot image: one in another pose now may change into one with a frame later
  const scan=()=>document.querySelectorAll('img[data-blink],img[src^="brand/"]:not([src^="brand/app-icon"])').forEach(add);
  let queued=false;scan();new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(()=>{queued=false;scan()})}}).observe(document.body,{childList:true,subtree:true})})();
@@ -121,7 +121,7 @@ document.querySelectorAll('.refresh-tap').forEach(e=>{e.addEventListener('click'
  new MutationObserver(()=>{if(!t&&!queued){queued=true;queueMicrotask(()=>{queued=false;wake()})}}).observe(document.body,{childList:true,subtree:true});wake()})();$('#toast').onclick=async e=>{const f=e.target.closest('[data-fit-undo]');if(f){f.disabled=true;try{const y=scrollY;await graphPost('board_fit',{board_id:+f.dataset.fitBoard,undo:f.dataset.fitUndo});toast('Undone.');fitsOpen.add(+f.dataset.fitBoard);fitsGoing.clear();graphMineBoards=null;if(!$('#people').hidden){await graphPeople('',true);scrollTo({top:y})}}catch(err){errCaught(err);toast(err.message,true)}return}const u=e.target.closest('[data-unmerge]');if(u){u.disabled=true;try{await graphPost('graph_same_all',{undo:u.dataset.unmerge});toast('Split again.');if(!$('#people').hidden)await graphPeople(graphNode,true)}catch(err){errCaught(err);toast(err.message,true)}return}const un=e.target.closest('[data-unsnooze]');if(un&&lazyIn('snooze')){un.disabled=true;try{await unsnooze(un.dataset.unsnooze)}catch(err){errCaught(err);toast(err.message,true)}return}const b=e.target.closest('[data-undo]');if(!b)return;b.disabled=true;const ids=b.dataset.undo.split(',');
  try{if(ids.length===1)await saveDecision(ids[0],'undo');else{for(const id of ids)await decidePost(id,{choice:'undo',feedback:'',decision_id:crypto.randomUUID()});await refresh();toast('Reopened.')}}catch(e){errCaught(e);toast(e.message,true)}};
 document.addEventListener('toggle',e=>{const id=e.target.dataset?.tech;if(id)e.target.open?openTech.add(id):openTech.delete(id)},true);
-setInterval(()=>document.querySelectorAll('.elapsed[data-since]').forEach(x=>x.textContent=elapsed(x.dataset.since)),1000);
+setInterval(()=>{if(!document.hidden)document.querySelectorAll('.elapsed[data-since]').forEach(x=>x.textContent=elapsed(x.dataset.since))},1000);
 // Each running to-do's line, asked again 2 s after the last answer (never two asks at once on a slow Machine)
 const progressOnce=async()=>{if(document.hidden)return;for(const id of [...new Set([...document.querySelectorAll('[data-steps],[data-peek]')].map(n=>n.dataset.steps||n.dataset.peek))].slice(0,3)){const list=document.querySelector(`[data-steps="${CSS.escape(id)}"]`);try{const p=await inTime(signal=>request('api/progress?id='+encodeURIComponent(id),{signal}));if(!['starting','running'].includes(p.status)){peeks.delete(id);liveDrafts.delete(id);paintPeek(id);refresh();return}steps.set(id,p.steps);if(p.draft)liveDrafts.set(id,p.draft);else liveDrafts.delete(id);const draft=document.querySelector(`[data-live-draft="${CSS.escape(id)}"]`);if(draft)putIfChanged(draft,htmlNodes(liveDraft(id)));if(p.peek)peeks.set(id,{image:null,...peeks.get(id),on:true});else if(peeks.has(id)){peeks.get(id).on=false;paintPeek(id)}if(list)putIfChanged(list,htmlNodes(stepItems(p.steps)));const slot=document.querySelector(`[data-browser="${CSS.escape(id)}"]`);if(slot)putIfChanged(slot,htmlNodes(browserLink(id,p.browser)))}catch{}}};
 (function progressLoop(){setTimeout(()=>progressOnce().catch(()=>{}).finally(progressLoop),2000)})();
