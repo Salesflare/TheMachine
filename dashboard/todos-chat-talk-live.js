@@ -113,10 +113,10 @@ function talkDid(v,id,act,s){if(act==='reopen'||act==='unsnooze')v.told.delete('
 function talkDrop(v,id){if(v.relay?.sid===id)v.relay=null;if(v.sid===id)v.queue=[];v.told.add('quiet:'+id)}
 // A snooze by voice, for any time the owner says: minutes from now, or a local time the Machine reads in the owner's
 // time zone (a time without an offset is theirs, never UTC), or a preset. The time said back is local there too.
-function talkSnoozeWhen(args){const m=Math.round(Number(args.snooze_minutes)),until=String(args.snooze_until||'').trim();
- if(m>0)return {snoozed_until:new Date(Date.now()+Math.min(m,525600)*60000).toISOString()};
+function talkSnoozeWhen(args){const m=Math.round(Number(args.snooze_minutes)),until=String(args.snooze_until||'').trim(),named=['2h','tomorrow','3d','1w'].includes(args.snooze);
  if(until)return {snoozed_until:until};
- return {snooze_option:['2h','tomorrow','3d','1w'].includes(args.snooze)?args.snooze:'tomorrow'}}
+ if(m>(named?1:0))return {snoozed_until:new Date(Date.now()+Math.min(m,525600)*60000).toISOString()};  // a model that fills in every field puts 1 next to "tomorrow"
+ return {snooze_option:named?args.snooze:'tomorrow'}}
 const talkZone=()=>state?.hours?.timezone||Intl.DateTimeFormat().resolvedOptions().timeZone;
 function talkLocal(v){const tz=talkZone(),d=new Date(v);try{return d.toLocaleString('en-US',{timeZone:tz,weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}catch{return d.toLocaleString('en-US')}}
 async function talkDo(v,args){const id=String(args.id||v.sid||''),act=String(args.action||''),s=state.suggestions?.find(x=>x.id===id);

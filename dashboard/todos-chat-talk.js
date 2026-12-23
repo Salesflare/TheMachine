@@ -45,7 +45,6 @@ function talkViewShow(){const sec=$('#talk-view');if(sec.hidden)talkBack=!$('#se
 function talkFit(){const sec=$('#talk-view');if(!sec||sec.hidden)return;const log=sec.querySelector('.talk-log'),end=!log||talkAtEnd(log);
  const vh=visualViewport?.height||innerHeight,m=getComputedStyle(sec.parentElement),below=(parseFloat(m.paddingBottom)||0)+(parseFloat(m.marginBottom)||0);
  sec.style.setProperty('--talk-h',Math.max(300,Math.floor(vh-(sec.getBoundingClientRect().top+scrollY)))+'px');sec.style.marginBottom=-below+'px';  // the bar at the window's foot, nothing empty under it
-
  if(log&&end)log.scrollTop=log.scrollHeight;talkMore(sec.querySelector('.talk-about .chat-clamp'))}
 const talkAtEnd=el=>el.scrollTop+el.clientHeight>=el.scrollHeight-40;
 // The card's draft scrolls inside it: a fade at its bottom while there is more below. Read to its end, it stays there
