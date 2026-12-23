@@ -195,3 +195,22 @@ since most reviews have one thing to save after the question, and a save and a f
   seconds after the question.
 - **Money:** a stop at 6 dollars at list price, judging included. When it runs short, repeats go and mailboxes stay.
 - No early look: until the last review only counts of finished ones. A review broken by the server or a 429 is done again on both sides, a bad answer never.
+
+**Result (2026-12-23, 192 reviews, all ended ok, $2.83 with judging): PASSED, every mark held.**
+
+| Mark | Ours | OpenClaw | Difference, 90% range | Limit |
+|---|---|---|---|---|
+| Left unread | 0 | 0 | | ours 0 |
+| Missed to-dos | 41 | 44 | -0.5 points, -1.9 to +0.8 | +2 measured, +10 high end |
+| Wrong | 79 | 75 | +0.4 points, -0.8 to +1.6 | +10 high end |
+| Needless to-dos | 37 | 28 | +2.4 points, +0.5 to +4.3 | +10 high end |
+| Promises missed | 87 of 183 | 76 of 183 | +6.0 points, +0.7 to +11.3 | +15 high end |
+| Usefulness (1 to 5) | 3.91 | 3.90 | 0.01 better | 0.4 lower |
+| Input tokens | 34.6M | 57.7M | 60% | 70% |
+| Seconds a review | 50.0 | 55.9 | | no slower |
+
+- **Worse than OpenClaw, within the limits:** needless to-dos, as in the first blind round (+3.0 then), and promises. The promises are all of the kind another person makes to the
+  owner (76 against 65 missed of 123); of the owner's own, both missed 11 of 60. Both sides miss many.
+- **The notes and papers are not tested by this.** Neither side opened one in any of its 36 reviews of mailboxes that have them, though both could. Items that need one: 67 against 65 of 105 right.
+- **Friendly replies,** counted apart: 36 against 29.
+- **Asked back:** 68 against 71 of 96 reviews; 36 against 77 thousand tokens after the question per review over all 96.
