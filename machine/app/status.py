@@ -323,7 +323,7 @@ class StatusApp:
         early = args.get('recent')
         with phase('status_cache'):
             recent = self.status_recent(done, early=early) if early or answering() else None
-            built = recent[0] if recent else self.status_after_press(done) or self.status_kept(done)
+            built = recent[0] if recent else answering() and self.status_after_press(done) or self.status_kept(done)
         with phase('status_live'):
             result = self.status_fresh(built, str(args.get('agent') or ''))
         if recent and early:
@@ -356,10 +356,10 @@ class StatusApp:
         kept one with the to-dos that changed since made again (status_patched), while the build goes on for the next
         poll. With a lot of data on a busy computer each such poll, of every open page, waited for a whole build begun
         after the press, up to 50 s. None: nothing kept from a moment ago, a changed config, an action that isn't about
-        one to-do, or no request: they wait for the build (status_kept), as what they changed is not in the to-dos."""
+        one to-do: they wait for the build (status_kept), as what they changed is not in the to-dos."""
         kept = self.__dict__.get('_status_kept')
         last, whole = (kept or {}).get('each', {}).get(done), self.__dict__.get('_status_whole', float('-inf'))
-        if not answering() or not last or time.monotonic() - last['started'] >= STATUS_RECENT or last['checked'] <= whole \
+        if not last or time.monotonic() - last['started'] >= STATUS_RECENT or last['checked'] <= whole \
                 or last['mark'][0][2] != self.status_config():
             return None
         written = self._status_written
