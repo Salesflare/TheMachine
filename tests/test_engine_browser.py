@@ -471,6 +471,35 @@ class Pages(unittest.TestCase):
             with mock.patch.object(browser, 'THEIRS', 0.1):
                 turns.person('view', 'key')
                 self.assertIn(browser_person.WAITS, self.act('click', name='Count'))
+        self.assertLess(browser.THEIRS, 90)  # the engine ends a run it hears nothing of for 120 s (SILENT in engine/src/run.rs)
+
+    def test_the_owner_begins_in_the_middle_of_a_call(self):
+        """A run that was told twice that the browser waits gave its to-do up (December 2026): the call waits itself."""
+        turns = browser_person.Turns()
+        with mock.patch.object(browser_person, 'TURNS', turns), mock.patch.object(browser_person, 'QUIET', 0.6):
+            self.open('/moving')
+            count = self.ref('Count')
+            real, again = self.b.chrome.read, [2]
+
+            def read(*args, **more):  # the switch's no, twice
+                if again[0]:
+                    again[0] -= 1
+                    turns.person('view', 'click')
+                    raise browser_chrome.Trouble(browser_person.WAITS)
+                return real(*args, **more)
+            with mock.patch.object(self.b.chrome, 'read', read):
+                began = time.monotonic()
+                said = self.do('snapshot')
+                self.assertGreater(time.monotonic() - began, 1)
+                self.assertIn('Count"] 0', said)
+                self.assertNotIn('it waits', said)
+                again[0] = 1
+                said = self.act('click', ref=count)  # pressed, and then the page was read
+                self.assertIn('in the middle of this step', said)
+                self.assertIn('Count"] 1', said)
+                again[0] = 9
+                with mock.patch.object(browser, 'THEIRS', 1):
+                    self.assertIn('no reason to stop', self.do('snapshot'))
 
     def test_a_download_that_takes_its_time(self):
         self.open('/files')
