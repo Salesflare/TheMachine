@@ -135,6 +135,8 @@ class ToldToSave(test_engine_slack_wait.SlackWait):
             self.assertEqual(text.count(words), 1)  # still there word for word, or it would no longer be left out
             self.assertNotIn(words, rules.fitting(text, {'assistant_signals', 'read', 'exec', 'browser'}))
         self.assertIn('- Save last: the run ends with its saved result or blocker.', rules.fitting(text, set()))
+        for there, here in rules.OTHERWISE:  # each is still in the file, so what we say instead is told
+            self.assertEqual((text.count(there), rules.fitting(text, {'browser'}).count(here)), (1, 1))
 
 
 if __name__ == '__main__':
