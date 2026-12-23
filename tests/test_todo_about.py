@@ -114,15 +114,30 @@ class About(Base):
                         tg.mail(1, 'Cy Moss <cy@third.example>', 'sam@acme.com'))
         self.assertEqual(self.names('Send Lena and Marco the deck', 'Both asked for it.', ids), ['Lena Ortiz', 'Marco Bell'])
 
+    def test_whoever_wrote_their_own_message_stays_without_being_named(self):
+        ids = self.seen(tg.mail(2, 'Alex Reed <alex@client.example>', 'sam@acme.com'), tg.mail(1, 'Rosa Lind <rosa@other.example>', 'sam@acme.com'), call(0, BEN))
+        self.assertEqual(self.names('Send both clients the rollout checklist', 'They asked for it.', ids), ['Alex Reed', 'Rosa Lind'])
+        chat = self.seen(tg.chat(1, '00000000031', 'Kai Moss'))
+        self.assertEqual(self.names('Send the checklist', 'It is ready.', ids[:1] + chat), ['Alex Reed', 'Kai Moss'])
+
+    def test_who_the_title_names_in_full_goes_before_whoever_wrote_last(self):
+        ids = self.seen(note(0, 'Marco Bell', 'the price is fine'), tg.mail(2, 'Lena Ortiz <lena@client.example>', 'sam@acme.com'))
+        self.assertEqual(self.names('Send Lena Ortiz the revised quote', 'The price is confirmed.', ids), ['Lena Ortiz', 'Marco Bell'])
+        self.assertEqual(self.names('Send the revised quote', 'The price is confirmed.', ids), ['Marco Bell', 'Lena Ortiz'])
+        self.assertEqual(self.names('Answer Marco on the quote for Lena Ortiz', 'He asked.', ids), ['Marco Bell', 'Lena Ortiz'])
+        copied = self.seen(tg.mail(1, 'Marco Bell <marco@other.example>', 'sam@acme.com, Lena Ortiz <lena@client.example>', thread='q'))
+        self.assertEqual(self.names('Send Lena Ortiz the final quote', 'It is confirmed.', copied)[0], 'Lena Ortiz')
+
     def test_a_group_chat_shows_who_asked_or_the_groups_name(self):
-        group = [note(1, 'Team lunch', f'{who}: {text}') for who, text in (('Ana Friend', 'who books?'), ('Kai Moss', 'not me'), ('Ana', 'ok'))]
+        group = [note(1, 'Team lunch', f'{who}: {text}') for who, text in (('Ana Friend', 'who books?'), ('Kai Moss', 'not me'), ('Ana', 'ok'), ('Ana Friend', 'fine'))]
         ids = self.seen(*group, call(0, BEN))
         self.assertEqual(self.names('Book the table', 'The group asked.', ids[:1] + ids[-1:]), ['Ana Friend'])
-        self.assertEqual(self.names('Book the wine', 'The group asked.', ids[2:]), ['Team lunch'])
+        self.assertEqual(self.names('Book the wine', 'The group asked.', [ids[2], ids[-1]]), ['Team lunch'])
         self.assertEqual(set(self.people()) - {'email:ben@partner.example'}, {'app:messenger:ana-friend', 'app:messenger:kai-moss'})  # never the group
 
     def test_a_forwarded_third_person_counts_only_when_named(self):
-        ids = self.seen(tg.mail(2, 'Lena Ortiz <lena@client.example>', 'sam@acme.com', thread='fwd'), tg.mail(3, 'Marco Bell <marco@other.example>', 'sam@acme.com'))
+        ids = self.seen(tg.mail(2, 'Lena Ortiz <lena@client.example>', 'sam@acme.com', thread='fwd'),
+                        tg.mail(3, 'Sam <sam@acme.com>', 'Marco Bell <marco@other.example>', ('SENT',)))  # what she forwarded: the owner's own mail to him
         self.assertEqual(self.names('Answer Lena on the contract', 'She forwarded a note.', ids), ['Lena Ortiz'])
         self.assertEqual(self.names('Answer on the contract', 'Lena forwarded what Marco wrote; he needs a date.', ids), ['Lena Ortiz', 'Marco Bell'])
 
@@ -210,14 +225,37 @@ class PhoneChats(Base):
         self.build()
         self.assertTrue(self.node('app:messenger:ana-friend')['seen_only'])
 
+    def test_words_before_a_colon_are_a_sender_only_when_something_says_so(self):
+        def read(*rows, known=()):
+            found = [phone_chats.chat({'package_name': MESSENGER, 'transport': 'machine_app'}, f'{a} - {b}') for a, b in rows]
+            phone_chats.settle(found, lambda names: [n for n in names if n in known])
+            return [(c['name'], c['group']) for c in found]
+        ask = ('Ana Friend', 'Quick question: can we meet at 5?')
+        self.assertEqual(read(ask), [('', False)])  # with nothing to tell: nobody
+        self.assertEqual(read(ask, ('Ana Friend', 'or 6')), [('Ana Friend', False)] * 2)  # her own words
+        self.assertEqual(read(('Team lunch', 'Kai Moss: hi'), known=['Kai Moss']), [('Kai Moss', True)])
+        self.assertEqual(read(('Team lunch', 'Kai Moss: hi'), ('Team lunch', 'Kai Moss: ho'), ('Team lunch', 'Ana Friend: hey')),
+                         [('Kai Moss', True)] * 2 + [('Ana Friend', True)])
+        ids = self.seen(note(1, *ask))
+        row = self.card('Answer on the time', 'She asked.', ids)
+        self.assertEqual((row['people'], self.people()), ([{'name': 'Ana Friend'}], {}))
+        self.add(note(0, 'Ana Friend', 'or 6'))
+        self.build()
+        self.assertEqual(set(self.people()), {'app:messenger:ana-friend'})
+
+    def test_a_name_two_known_people_have_links_to_neither(self):
+        self.add(tg.chat(3, '00000000021', 'Ana Friend'), tg.mail(3, 'Ana Friend <ana@client.example>', 'sam@acme.com'), note(1, 'Ana Friend', 'hi'))
+        self.build()
+        self.assertEqual(set(self.people()), {'wa:00000000021', 'email:ana@client.example', 'app:messenger:ana-friend'})
+
     def test_a_group_is_told_by_most_of_its_messages_in_any_order(self):
-        rows = [('Team lunch', 'Ana Friend: who books?'), ('Team lunch', 'Kai sent a photo'), ('Ana Friend', 'Note: bring shoes'), ('Ana Friend', 'ok'), ('Ana Friend', 'bye')]
+        rows = [('Team lunch', 'Ana Friend: who books?'), ('Team lunch', 'Ana Friend: anyone?'), ('Team lunch', 'Kai sent a photo'), ('Ana Friend', 'Note: bring shoes'), ('Ana Friend', 'ok'), ('Ana Friend', 'bye')]
         for order in (rows, rows[::-1]):
             found = [phone_chats.chat({'package_name': MESSENGER, 'transport': 'machine_app'}, f'{a} - {b}') for a, b in order]
             phone_chats.settle(found)
             self.assertEqual({(c['chat'], bool(c['group'] and not c['name'])) for c in found if 'photo' in str(order) and c['chat'] == 'Team lunch'},
                              {('Team lunch', True), ('Team lunch', False)})
-            self.assertEqual(sum(c['name'] == 'Ana Friend' and not c['group'] for c in found), 2)
+            self.assertEqual(sum(c['name'] == 'Ana Friend' and not c['group'] for c in found), 3)  # "Note: bring shoes" is hers
 
     def test_an_app_with_its_own_connection_is_left_to_that(self):
         self.assertNotIn('com.whatsapp', phone_chats.apps(CONFIG))

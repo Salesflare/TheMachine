@@ -207,6 +207,8 @@ class Keys:
             ids = lambda side: set().union(*(union.members[union.find(i)] for i in group if sides[i] == side))
             both = {'work', 'personal'} <= set(sides.values()) and not self.agree(db, ids('work'), ids('personal'))
             for other in group[1:]:
+                if other.startswith('app:') and len({union.find(i) for i in group if not i.startswith('app:')}) > 1:
+                    break  # the Graph knows two people by that name: which one the chat is with, only the owner can say
                 first = next((i for i in group if sides[i] and sides[i] == sides[other]), None) if both else group[0]
                 if first and first != other:
                     union.join(first, other, 'name')

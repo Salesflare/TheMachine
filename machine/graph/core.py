@@ -845,8 +845,14 @@ def _signals(db, horizon, config=None):
                 m = phone_chats.read(kind, m, *reader.text(title, body))
                 chats += [m[phone_chats.KEY]] if phone_chats.KEY in m else []
             signals.append((event_id, reader.same(account_id, account_id), reader.same(kind, kind), parse_time(at), reader.small(kind, m)))
-    phone_chats.settle(chats)
+    phone_chats.settle(chats, lambda names: _known_names(db, names))
     return signals
+
+
+def _known_names(db, names):
+    """Which of these names a person of the Graph has, not counting those only the phone's notifications show."""
+    return [r[0] for r in db.execute("SELECT DISTINCT n.name FROM json_each(?) w JOIN graph_nodes n ON n.name=w.value COLLATE NOCASE "
+                                     "WHERE n.kind='person' AND n.id NOT LIKE 'app:%'", (json.dumps(names),))]
 
 
 def _drop_unusable_profiles(db):
@@ -1989,6 +1995,7 @@ def card_people(db, event_ids, limit=3, first=None, unlinked=False, card=None, r
         else:
             first = {}  # nobody's: no sender leads
     rows = lead.ordered(db, ids, found, first, unlinked)
+    rows = lead.titled_first(rows, card) if card else rows
     people = [{'id': r['id'], 'name': (EMAIL_ONLY.fullmatch(r['name'] or '') and address_shown('email:' + r['name'].lower())) or handle_shown(r['name']), 'role': json.loads(r['info']).get('role'),
                **({'lookalike': like, **({'name': like['sender']} if like.get('sender') else {})} if (like := json.loads(r['info']).get('lookalike')) else {}), 'paying': bool(r['org_info'] and json.loads(r['org_info']).get('paying')),
                **({'photo': photo} if (photo := enrichment.node_picture(r['info'], 'photo')) else {}),

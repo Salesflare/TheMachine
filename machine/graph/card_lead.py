@@ -2,9 +2,11 @@
 
 - its main source is the first of its events that is somebody's: a message a person wrote, or the meeting that raised it
   (its first event, or one whose guest the title names). A meeting of the owner's own team is nobody's, and one gives way
-  to a message whose person or chat the title names: a call that only says when never leads "Confirm where to meet Sam";
-- it is about the people on that source, on the same thread or chat, and any other whose name is in the to-do. Someone
-  only on a meeting counts by the title alone: "after your call with Ben" in the text is a time, not a person;
+  to a message whose person or chat the title names: a call that only says when never leads "Confirm where to meet Sam".
+  Someone the title names in full goes before anybody it doesn't name, whoever wrote last;
+- it is about the people on that source, on the same thread or chat, whoever wrote the owner another message it rests on,
+  and any other whose name is in the to-do. Someone only on a meeting counts by the title alone: "after your call with
+  Ben" in the text is a time, not a person;
 - everybody else is background: Do it still hears of them as that (graph.context_lines), nothing else names them.
 
 By structure and names only, worked out when read: no word lists, nothing stored, so older to-dos follow it too.
@@ -19,7 +21,7 @@ import sqlite3
 import unicodedata
 
 from machine import folding, kinds
-from machine.graph.core import addresses, relayed, resolve, thread_key
+from machine.graph.core import MESSAGE_KINDS, addresses, relayed, resolve, thread_key
 from machine.mail_senders import automated, bulk
 from machine.people_names import address_shown, handle_shown
 from machine.sources import phone_chats
@@ -100,6 +102,16 @@ def _wrote(db, row):
                                        for i in lead_identifiers(kind, m))
 
 
+def _writers(db, row, there):
+    """Who wrote this message to the owner, of the people on it (there): nobody for a meeting, a notice or their own."""
+    m = row['metadata']
+    if (row['kind'] not in (*MESSAGE_KINDS, phone_chats.KIND) or m.get('from_me') is True or 'SENT' in (m.get('labels') or ())
+            or not m.get(phone_chats.KEY, {}).get('said', True) or not _wrote(db, row)):
+        return set()
+    found = {n['id'] for i in lead_identifiers(row['kind'], m) if (n := resolve(db, i))}
+    return found or (set(there) if len(there) == 1 else set())  # a kind whose message names its sender only in the Graph
+
+
 def _thread(row):
     """What makes two messages one conversation: their thread or chat, a phone notification's by its app and chat name."""
     chat = row['metadata'].get(phone_chats.KEY)
@@ -111,6 +123,19 @@ def _named(name, text, first_too):
     plain = lambda value: re.findall(r'\w+', folding.ACCENTS.sub('', unicodedata.normalize('NFKD', str(value or ''))))  # noqa: E731
     said, own = f" {' '.join(plain(text))} ", plain(name)
     return bool(own) and (f" {' '.join(own)} " in said or first_too and len(own[0]) > 1 and f' {own[0]} ' in said)
+
+
+def in_full(name, title):
+    """Whether the title has this whole name, more than a first name."""
+    return ' ' in str(name or '').strip() and _named(name, title, False)
+
+
+def titled_first(people, card):
+    """A to-do's people with whoever its title names in full first, when it doesn't name the one who leads."""
+    title = words(card)[0]
+    if not people or _named(_shown(people[0]['name']), title, True):
+        return people
+    return sorted(people, key=lambda r: not in_full(_shown(r['name']), title))
 
 
 def _shown(name):
@@ -156,13 +181,15 @@ def about(db, ids, links, card, rows=None):
         return bool(on.get(i)) or _wrote(db, rows[i])
     candidates = [i for i in judged if i in rows and matter(i)]
     main = next(iter(candidates), raised if raised is not None and rows[raised]['kind'] in MEETINGS else None)  # the team's own meeting, with nothing else
-    if main is not None and rows[main]['kind'] in MEETINGS and main not in titled:
-        main = next((i for i in candidates if i in titled and rows[i]['kind'] not in MEETINGS), main)
+    if main is not None and main not in titled:
+        meeting = lambda i: rows[i]['kind'] in MEETINGS  # noqa: E731
+        fits = titled if meeting(main) else {i for i in titled if any(in_full(everyone[n], title) for n in on.get(i, ())) or in_full(chat_name(rows[i]), title)}
+        main = next((i for i in sorted(candidates, key=meeting) if i in fits and not (meeting(i) and meeting(main))), main)
     thread = main is not None and _thread(rows[main])
     core = {i for i in rows if i == main or rows[i]['kind'] == 'owner.card' or thread and _thread(rows[i]) == thread}
     core |= {i for i in judged if i not in rows}  # gone from the store: nothing to judge it by
     met = {i for i in rows if rows[i]['kind'] in MEETINGS}
-    kept, seen = set(), {}
+    kept, seen = set().union(*(_writers(db, rows[i], on.get(i, ())) for i in rows)), {}
     for r in links:
         seen.setdefault(r['id'], set()).add(r['event_id'])
     for node, events in seen.items():

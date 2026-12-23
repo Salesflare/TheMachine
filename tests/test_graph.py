@@ -908,7 +908,7 @@ class Graph(unittest.TestCase):
         self.store.owner_user_ids = set()
         self.app.action('promise', {'direction': 'theirs', 'event_id': bob_id, 'who': 'Bob Other', 'what': 'sign the contract', 'due': '2026-10-20'})
         self.app.action('promise', {'direction': 'mine', 'event_id': ask_id, 'who': 'Ann Example', 'what': 'send the deck'})
-        task = self.store.suggest('ann-1', 'Answer Ann', 'Ann asked about pricing, Bob sent the contract.', [ask_id, bob_id], project='Acme deal')
+        task = self.store.suggest('ann-1', 'Answer Ann', 'Ann asked about pricing.', [ask_id, bob_id], project='Acme deal')
         self.build()
         lines = self.app.graph_lines(task['id']).split('\n')
         project = next(line for line in lines if line.startswith('- Project Acme deal: '))

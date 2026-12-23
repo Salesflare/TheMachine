@@ -1,8 +1,9 @@
 """Chats this Machine sees only through the phone's notifications (Messenger, Instagram, texts): who one is with.
 
 A notification says no more than a name and words, so that is all this reads, by its shape and never by its words:
-- its title is the other person, or the group with the sender before the words ("Sam Lee: hi") or after its name
-  ("Team lunch: Sam Lee");
+- its title is the other person, or the group with the sender after its name ("Team lunch: Sam Lee") or before the words
+  ("Sam Lee: hi"). Before the words it can as well be the message itself ("Quick question: can we meet?"), so it is a
+  sender only when the chat has that name again or the Graph knows somebody by it (settle), else nobody;
 - only a full name is somebody (app:<app>:<name>): a first name or a handle is anyone's. The Graph joins it to a person it
   knows by its usual rules (machine/graph/join_keys.py: the same full name, one person carrying it per channel, a work
   contact and a personal chat only when more agrees), else it stays a chat of its own the owner can Merge;
@@ -11,6 +12,7 @@ A notification says no more than a name and words, so that is all this reads, by
 - a text's sender is a person only when the Graph knows them by another channel (strangers): shops text too.
 What it can't tell: the owner's answers (never in a notification), two people with one name in one app, and a page or
 shop that writes under a name of two words. An app with its own connection on is left to that (apps)."""
+import collections
 import re
 
 import abilities
@@ -40,7 +42,8 @@ def fold(text):
 
 def chat(m, title, body=''):
     """{'app', 'chat': its name, 'name': who wrote, 'group', 'said': whether they wrote it} of a notification, or None
-    when it is no chat message."""
+    when it is no chat message. 'maybe': a name before the words that only the rest of the chat can tell (settle); 'name'
+    is empty until then."""
     app = APPS.get(m.get('package_name'))
     # Android's own word when the app gives one; Instagram posts likes and follows too, so it needs that word
     if not app or m.get('category') not in ('msg', None, '') or app == 'instagram' and not m.get('category'):
@@ -51,16 +54,17 @@ def chat(m, title, body=''):
     name, text = ' '.join(name.split()), ' '.join(text.split())
     if not name or not text or fold(name) == fold(PHONE_CHATS[app]) or not re.search(r'[^\W\d_]{2}', name):
         return None
-    group, sender = False, name
+    group, sender, maybe = False, name, None
     if ': ' in name:
         name, sender = name.split(': ', 1)
         group = True
     elif said := SENDER.fullmatch(text):
-        text = said[2]
         if fold(said[1]) != fold(name):
-            group, sender = True, said[1]
+            maybe = said[1]
+        else:
+            text = said[2]
     about = fold(text).startswith(fold(sender).split()[0] + ' ') if fold(sender) else True
-    return {'app': app, 'chat': name, 'name': sender, 'group': group, 'said': not about}
+    return {'app': app, 'chat': name, 'name': '' if maybe else sender, 'group': group, 'said': not about, **({'maybe': maybe} if maybe else {})}
 
 
 def read(kind, m, title, body=''):
@@ -74,16 +78,28 @@ def of(event):
     return read(event['kind'], event['metadata'], event.get('title'), event.get('body'))
 
 
-def settle(found):
-    """found: every chat() of one build. A chat is a group when most of its messages name a sender, also on the ones
-    that don't ("Sam sent a photo" in "Team lunch"): its name is then nobody's."""
-    votes = {}
+def settle(found, known=lambda names: ()):
+    """found: every chat() of one build, or of one chat. A name before the words is a sender when its chat has it on
+    another message too, or known(names) has it (the people the Graph knows). A chat is a group when most of its messages
+    name a sender, also on the ones that don't ("Sam sent a photo" in "Team lunch"): its name is then nobody's, and
+    every name before the words a sender's. In a chat with one person those words are theirs; with nothing to tell, nobody's."""
+    where = lambda c: (c['app'], fold(c['chat']))  # noqa: E731
+    again = collections.Counter((where(c), fold(c['maybe'])) for c in found if c.get('maybe'))
+    once = {c['maybe'] for c in found if c.get('maybe') and again[where(c), fold(c['maybe'])] == 1}
+    sure = {fold(n) for n in known(sorted(once))} if once else set()
+    named, alone = collections.Counter(), collections.Counter()  # per chat: the messages with a sender, and without
     for c in found:
-        votes.setdefault((c['app'], fold(c['chat'])), []).append(c['group'])
+        if c['group'] or c.get('maybe') and (again[where(c), fold(c['maybe'])] > 1 or fold(c['maybe']) in sure):
+            named[where(c)] += 1
+        elif not c.get('maybe'):
+            alone[where(c)] += 1
     for c in found:
-        said = votes[(c['app'], fold(c['chat']))]
-        if not c['group'] and sum(said) * 2 >= len(said):
-            c.update(group=True, name='')
+        chat, maybe = where(c), c.pop('maybe', None)
+        if named[chat] and named[chat] >= alone[chat]:
+            if not c['group']:
+                c.update(group=True, name=maybe or '')
+        elif maybe and alone[chat]:
+            c['name'] = c['chat']
 
 
 def identifier(c):
@@ -93,8 +109,11 @@ def identifier(c):
 
 def touches(m, weights):
     """The Graph's (identifier, name, weight, role) for a chat's message (graph.touches): the person who wrote it, seen
-    only in a group or when the line is about them."""
+    only in a group or when the line is about them. One read on its own (before settle) may be from either name, so it
+    says both: a person the owner deleted is recognized by either."""
     c = m.get(KEY)
+    if c and c.get('maybe'):
+        return [(who, name, 0.1, 'seen') for name in (c['chat'], c['maybe']) if (who := identifier({**c, 'name': name}))]
     who = identifier(c)
     if not who:
         return []
