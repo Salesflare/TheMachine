@@ -406,6 +406,8 @@ around a review, not how good it is: the rounds on this page do that. Rehearsed 
   - afterwards the database, settings and notes are as they were, and no message of the test is left.
 - **Found in the rehearsal:** OpenClaw 2026.11.33 drops the middle of a tool answer over 32,000 characters when a model's context is under 200,000 tokens or not written in its config, as for Included AI.
   The app gives up to 48,000, so an ask in the middle of a long mail was not seen (3 of 3). Our engine cuts nothing. None of the calls recorded in the rounds blind1, blind2, sollow1 and asis-q was cut.
+- **Changed before the start (2026-12-23):** this build reads the switch again within a minute without a restart, so the step with the switch turns it off halfway and on again without one. The rehearsals restarted
+  the app there. A review that is under way may finish in our engine or go to OpenClaw; its messages are reviewed once either way.
 - **Stop:** 5 million input tokens in all (about 0.50 dollar at list price without cached ones), or 18:45.
 
 ## The owner's notes next to the messages (flag `review_notes`), fixed on 2026-12-23 before its first run
