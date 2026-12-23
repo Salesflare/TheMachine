@@ -47,7 +47,8 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `source-notes/` | How to read each connector, one file per service; a review or Do it run gets only the notes for the sources this Machine has connected |
 | `install.sh`, `installer.py` | Install, upgrade and uninstall |
 | `config.example.json` | Every configuration key with example values |
-| `machine/search/embeddings.py` | Optional related signals by meaning, through a local embedding server |
+| `machine/search/embeddings.py` | Optional related signals by meaning, through a local embedding server or the search program |
+| `search-core/` | The search program (Rust, `meaning_search`): makes the vectors of search by meaning on this computer, in a little memory, and its model file from the published one |
 | `machine/search/compare_orders.py` | Counts which of two orders of search is better on real use, numbers only |
 | `machine/graph/core.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
 | `machine/knowledge/core.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |

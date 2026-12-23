@@ -41,8 +41,6 @@ import os
 import re
 import secrets
 import sqlite3
-import struct
-import sys
 import unicodedata
 
 import change_log
@@ -63,6 +61,7 @@ import openclaw_records
 from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 from machine.people import person_summary
 from machine import services as service_registry, stamps, todo_states
+from machine.search import embeddings
 from machine.graph_lookups import not_resources, resources, slack_names, SOURCE_NAMES  # noqa: F401 (handed out as graph.<name> too)
 from machine.kinds import BROWSING, KINDS, of
 from machine.store import browsing_refs
@@ -755,9 +754,9 @@ def load_vectors(db, event_ids, settings=None):
     namespace = (settings.get('model', ''), int(settings.get('dims', 256))) if settings is not None else next(((r[2], r[3]) for r in rows if r[0] in event_ids), None)
     out = {}
     for eid, blob, model, dims in rows:
-        if eid not in event_ids or (model, dims) != namespace or dims < 1 or len(blob) != dims * 4:
+        if eid not in event_ids or (model, dims) != namespace or dims < 1 or embeddings.dims_of(blob) != dims:
             continue
-        vector = array.array('f', blob if sys.byteorder == 'little' else struct.pack('>%df' % dims, *struct.unpack('<%df' % dims, blob)))
+        vector = array.array('f', embeddings.floats(blob))
         if math.isfinite(sum(vector)):  # a float32 sum never overflows: finite only when every value is (a NaN or inf carries through)
             out[eid] = vector  # 4 bytes a value, not a float object each: a year of signals' vectors in ~15 MB, not ~120
     return out

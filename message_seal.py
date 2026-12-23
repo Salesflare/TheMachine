@@ -62,6 +62,7 @@ MAGIC = b'\x00\xffMC1\x00'
 # It opens as any sealed value does, to the same text, byte for byte, so every reader takes both forms.
 PACKED_MAGIC = b'\x00\xffMZ1\x00'
 FILE_MAGIC = b'\x00\xffMF1\x00'  # a sealed file: an email attachment kept on disk (machine/sources/mail_attachments.py)
+VECTOR_MAGIC = b'\x00\xffMV1\x00'  # a sealed vector (machine/search/embeddings.py stored): opens to bytes, not to a str
 NONCE, TAG = 16, 16
 # Opened values kept per key: up to 4 KB each (a body or a long draft is opened each time), 2048 of each kind
 KEEP_OPENED = (4096, 2048)
@@ -551,6 +552,19 @@ class Sealer:
             raise SealError('A sealed attachment did not open: wrong key or a damaged file')
         return (int.from_bytes(sealed, 'little') ^ int.from_bytes(self._stream(nonce, len(sealed)), 'little')).to_bytes(len(sealed), 'little')
 
+    def seal_vector(self, data):
+        nonce = os.urandom(NONCE)
+        sealed = self._xor(nonce, data)
+        return VECTOR_MAGIC + nonce + sealed + self._tag(nonce, sealed, VECTOR_MAGIC)
+
+    def open_vector(self, value):
+        """Its bytes. Not kept (KEEP_OPENED): a search reads some hundreds, other ones each time."""
+        at = len(VECTOR_MAGIC)
+        nonce, sealed, tag = value[at:at + NONCE], value[at + NONCE:-TAG], value[-TAG:]
+        if len(value) < at + NONCE + TAG or not hmac.compare_digest(tag, self._tag(nonce, sealed, VECTOR_MAGIC)):
+            raise SealError('A sealed vector did not open: wrong key or a damaged database')
+        return self._xor(nonce, sealed)
+
     def seal_inbox(self, text):
         """Text waiting in android_inbox (INBOX), as the Gateway's plugin seals it: The Machine app's uploads
         (machine/sources/phone_app.py), and tests."""
@@ -613,7 +627,8 @@ class Sealer:
 
     def open_any(self, value):
         if type(value) is bytes:
-            return self.open(value)
+            # a plain vector's length is a multiple of four, or one more, so none is taken for a sealed one
+            return self.open_vector(value) if len(value) % 4 == 3 and value.startswith(VECTOR_MAGIC) else self.open(value)
         if type(value) is str:
             return self.open_json(value)
         return value
@@ -1024,8 +1039,12 @@ def _protect(db):
 
 
 def _reword(db, sealer):
-    """The passage indexes' words (machine/search/passages.py, result_search.py), hashed with the key or plain again."""
+    """The passage indexes' words (machine/search/passages.py, result_search.py), hashed with the key or plain again, and
+    the vectors that are sealed where messages are (machine/search/embeddings.py)."""
     tables = _tables(db)
+    if 'event_vectors' in tables:
+        from machine.search import embeddings  # noqa: PLC0415 - it imports this module
+        embeddings.reseal(db, sealer)
     if 'doc_passages' in tables:
         from machine.search import passages  # noqa: PLC0415 - it imports this module
         passages.reword(db, sealer)
