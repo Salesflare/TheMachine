@@ -130,13 +130,30 @@ def stripe_customer(row):
     return {str(x) for x in (m.get('customer_id') or m.get('from'), m.get('source_url')) if x}
 
 
-def apart(db, card, event_ids, config):
+def shared_project(db, card, event_ids, config, project):
+    """Whether the project the review names for these messages ties them to this to-do: it is the to-do's own, and not one
+    named after somebody the to-do is about (another customer filed under the first one's project is still another)."""
+    if not project or ' '.join(str(project).split()).lower() != str(card['project'] or '').lower():
+        return False
+    old, news = sides(db, card, event_ids, config)
+    return not (named(old.names, news.names, project) or called(old.orgs, project))
+
+
+def sides(db, card, event_ids, config):
+    """Who a to-do's own messages are about, and who these are: (Side, Side)."""
+    owner = graph.Owner(config, db)
+    return tuple(Side(db, db.execute('SELECT account_id,kind,title,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                     (json.dumps([int(i) for i in ids]),)).fetchall(), owner)
+                 for ids in (json.loads(card['event_ids'] or '[]'), event_ids))
+
+
+def apart(db, card, event_ids, config, project=None):
     """The messages of these that are new to this to-do, when they are about someone else: they get a to-do of their own,
     and this one stays as it reads. [] when they may update it.
 
     A Stripe event updates only a to-do that already rests on an event of the same Stripe customer; with no such event on
     it, whose it is isn't known, and it is left alone. Any other message is judged by someone_else, but for a colleague
-    who names nobody: the review read what they mean. What the owner added themselves fills in their own to-do."""
+    who names nobody, and for a project the review says they share: it read what they mean. What the owner added themselves fills in their own to-do."""
     held = set(map(int, json.loads(card['event_ids'] or '[]')))
     added = [int(i) for i in event_ids if int(i) not in held]
     read = lambda ids: db.execute('SELECT kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)).fetchall()
@@ -144,7 +161,7 @@ def apart(db, card, event_ids, config):
         return []
     customers = [stripe_customer(r) for r in read(added) if r['kind'] == 'stripe.event']
     if not customers:
-        return added if someone_else(db, card, added, config, colleagues=False) else []
+        return added if someone_else(db, card, added, config, colleagues=False) and not shared_project(db, card, added, config, project) else []
     known = set().union(*(stripe_customer(r) for r in read(held) if r['kind'] == 'stripe.event'))
     same = [bool(c & known) for c in customers]
     if any(same) and not all(same):
@@ -156,7 +173,5 @@ def apart(db, card, event_ids, config):
 def words_of_old(db, card, event_ids, config, text):
     """Whether a to-do's words are still this to-do's: they name someone it is about, and nobody these messages are from
     or about. A to-do of their own with those words would name the wrong customer."""
-    read = lambda ids: db.execute('SELECT account_id,kind,title,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()
-    owner = graph.Owner(config, db)
-    old, news = Side(db, read(json.loads(card['event_ids'] or '[]')), owner), Side(db, read(event_ids), owner)
+    old, news = sides(db, card, event_ids, config)
     return (named(old.names, news.names, text) or called(old.orgs, text)) and not (named(news.names, old.names, text) or called(news.orgs, text))
