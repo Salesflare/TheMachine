@@ -137,6 +137,13 @@ class Needs(Here):
         self.write_settings()
         self.one('sandbox.mode')
 
+    def test_a_setting_that_only_goes_unnoticed_while_openclaw_can_take_over(self):
+        held = owner_settings.Settings()
+        held.openclaw = True
+        with mock.patch.object(owner_settings, 'of', return_value=held), \
+                mock.patch.object(owner_settings.Settings, 'keeps', lambda settings, names: [] if settings.openclaw else ['browser.ssrfPolicy.mode']):
+            self.one('browser.ssrfPolicy.mode')
+
     def test_their_own_jobs_but_not_the_ones_of_a_plugin_or_switched_off(self):
         self.jobs(('a', '[managed-by=memory]', 1), ('b', '', 0))
         self.assertEqual(openclaw_switch.needs(self.config), [])

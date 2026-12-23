@@ -82,12 +82,20 @@ def engine(config, lean=False):
     out += [f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.' for ref, way in ways.items()
             if way is None or way.kind() == 'openclaw' and not lean]  # that one goes over OpenClaw's own sign-in
     kept = {setting for way in ways.values() if way for kind in kinds.KINDS.values() if kind.session
-            for setting in owner_settings.of(config, way, kind.skills).keeps(kind.tools)}
+            for setting in kept_from(config, way, kind)}
     if any(owner_settings.of(config, way).search == 'provider' for way in ways.values() if way):
         out.append('Web searches go through a search provider that is set up in OpenClaw.')
     if kept:  # as the runner decides for each run (Runner.takes)
         out.append('Your OpenClaw settings have something the own engine doesn’t follow yet: ' + ', '.join(sorted(kept)) + '.')
     return out
+
+
+def kept_from(config, way, kind):
+    """The owner's settings that would keep these runs from our engine once OpenClaw is off, so with nobody to hand a to-do to."""
+    from machine.engine.tools import owner_settings
+    settings = owner_settings.of(config, way, kind.skills)
+    settings.openclaw = False
+    return settings.keeps(kind.tools)
 
 
 def does(config, kinds, name):
