@@ -86,7 +86,7 @@ try{
   // The chat of one that doesn't repeat: the words go to the chat, which decides whose work it is (machine/app/routine_chat.py)
   await page.locator('#task-'+P1+' .card-foot a.card-chat-link').click();const input=page.locator('#chat-input');await input.waitFor();
   const kept=sent('card_repeat').length;await input.fill('repeat this every week');
-  await Promise.all([page.waitForRequest(r=>r.method()==='POST'&&(r.postData()||'').includes('every week')),input.press('Enter')]);
+  await Promise.all([page.waitForResponse(r=>r.request().method()==='POST'&&(r.request().postData()||'').includes('every week')),input.press('Enter')]);
   assert.ok(posts.some(p=>p.action!=='card_repeat'&&JSON.stringify(p).includes('every week')),'sent on to the chat');assert.equal(sent('card_repeat').length,kept);
   // One that repeats: "repeat this every month" changes it at once and is not sent on as a chat message
   cards[1].repeats={series:'s2',rule:{unit:'week',n:1},anchor:'2026-11-02',due:'2026-11-02',missed:0,next:'2026-11-09'};
