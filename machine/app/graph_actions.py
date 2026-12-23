@@ -19,7 +19,7 @@ import crm_fixes
 from machine.people import crm_import
 import doc_links
 from machine.search import embeddings
-from machine.search.embeddings import related_query
+from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
 import enrichment
 from machine.fleet import core as fleet
@@ -35,7 +35,7 @@ from machine.graph import show as graph_show
 from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
-from machine import apart, mail_senders, openclaw_cli, speed_days
+from machine import ai_text, apart, mail_senders, openclaw_cli, speed_days
 from machine.runs import note_history
 from machine.people import person_summary
 import signal_store
@@ -51,13 +51,13 @@ from machine.store.cards import source_line, source_text
 from machine.store.facts import FILLER, fact_words, merge_originals, NEGATIONS, replaced_facts
 from machine.sources import browser_history
 from machine.sources.gmail import machine_notice, MAIL_KINDS
-from machine.store.review import bulk_kind, own_message
+from machine.store.review import bulk_kind, own_message, review_view
 from machine.store.views import address_names
 from machine.text import clamp
 from machine.web.handler import event_glance
 import meeting_notes
 from machine.learning import memory_use
-from machine.store import browsing_refs, proposals
+from machine.store import browsing_refs, events as event_store, proposals
 from machine import own_addresses
 from machine.people import person_birthday
 from machine.projects import split as project_split
@@ -80,6 +80,19 @@ GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try ho
 GRAPH_SLOW_MS = 10_000    # a build that takes this long logs its passes' times (slow_build_line)
 GRAPH_KEEP_SECONDS = 3600  # the graph worker skips a build with nothing changed (graph_setup.unchanged) for this long at most
 RELATED_TITLES = 3         # evidence titles (newest first) those words come from
+RELATED_AGE = 30           # with related_area, a message this many days old counts for half: what settles a question is mostly recent
+RELATED_SAID = 90          # characters of a listed message's own words
+RELATED_OLDER = 2          # places kept for the best matches whatever their age
+
+
+def related_words(row, query):
+    """A few words of a listed message, from the sentence that shares most words with the to-do on (else from its first): what it is about, so a run
+    knows which to open. From the row at hand, and only what events would show of it (review_view: an alert's log lines stay out)."""
+    wanted = {w.casefold() for w in re.findall(r'\w+', query)}
+    parts = [p for p in (' '.join(p.split()) for p in re.split(r'(?<=[.!?])\s+', review_view(row, 4000)['body'])) if p]
+    shared = lambda p: len(wanted & {w.casefold() for w in re.findall(r'\w+', p)})  # noqa: E731
+    first = max(range(len(parts)), key=lambda n: shared(parts[n]), default=0)
+    return clamp(' '.join(parts[first:]), RELATED_SAID)
 
 
 def related_noise(row):
@@ -1166,39 +1179,69 @@ class GraphActionsApp:
         if not row:return ''
         accounts,ids=json.loads(row['account_ids'] or '[]'),json.loads(row['event_ids'] or '[]')
         if not accounts or not ids:return ''
-        found,semantic=self.related(accounts,ids,'',limit,signals_only=True)  # a preparation: never history
-        if not semantic:found=self.related_by_words(accounts,ids,row['title'],limit)  # meaning off, down or slow
+        side,gate,visible=None,None,None
+        if self.config.get('related_area'):  # never past the to-do's own area, and one gate for both ways of finding (start_check)
+            side=self.lookup_side(suggestion_id)
+            if not side:return ''
+            accounts=[a for a in accounts if a in side[1]] or side[1]
+            gate=lambda db:event_store.start_check(db,self.config,side[2],suggestion_id)
+            def visible(db):
+                check=gate(db)
+                return lambda r:not check(r)
+        found,semantic=self.related(accounts,ids,'',limit,signals_only=True,visible=visible)  # a preparation: never history
+        if not semantic:
+            if side:accounts=side[1]
+            found=self.related_by_words(accounts,ids,row['title'],limit,gate)  # meaning off, down or slow
         rows={r['id']:r for r in self.meetings_for_todo(self.store.events(accounts,event_ids=[i for i,_ in found]),suggestion_id) if not (KINDS.get(r['kind']) or {}).get('notes')} if found else {}  # notes: note-find's, in the to-do's area
         # source_line skips the owner's own to-dos (owner.card: the card says "Added by you"); here each one names what it is
         where=lambda r:(source_line([r]) or 'Source: '+source_text(r))[8:]
         part=embeddings.starts(found)  # a long one that matched further on: where to read it
         lines=[f"- {i} ({rows[i]['account_id']}) {where(rows[i])} · {clamp(' '.join(rows[i]['title'].split()),100)}"+(f' · matches at body_offset {part[i]}' if i in part else '') for i,_ in found if i in rows]
         for (i,score),line in zip([f for f in found if f[0] in rows],lines):memory_use.note('signal',i,line,'closeness',source='signal',at=rows[i]['occurred_at'],score=score)
+        said=bool(lines and self.config.get('related_area'))
+        if said:
+            with self.store.connect() as db:
+                asked=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(ids))+') AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',ids).fetchone()
+            query=related_query(row['title'],[asked['title'],asked['body']] if asked else [],RELATED_ASKED)
+            lines=[line+(f': "{words}"' if (words:=related_words(rows[i],query)) else '') for line,i in zip(lines,[i for i,_ in found if i in rows])]
         how='by meaning' if semantic else 'by words'
+        if said:  # with words other people wrote: marked as such
+            return (f'\n\nPossibly related, found {how}, with a few of their words. Read whole what may matter (events, its account and event_ids); what you need can be elsewhere too:\n'
+                    +ai_text.untrusted('\n'+'\n'.join(lines)+'\n','messages'))
         return (f'\n\nPossibly related (found {how} in this task\'s accounts; read any that matter with events, its account and event_ids):\n'+'\n'.join(lines)) if lines else ''
 
-    def related_by_words(self, accounts, event_ids, title, limit=8):
+    def related_by_words(self, accounts, event_ids, title, limit=8, gate=None):
         """[(event_id, None)] for a preparation's "Possibly related" when search by meaning is off, down or slow: keyword
         matches (embeddings.fts_ids, bm25) on the to-do's title and its evidence's titles, in its own accounts, signals
-        only, never its evidence, and without bulk mail, mail a program sent or The Machine's own notices (related_noise)."""
+        only, never its evidence, and without bulk mail, mail a program sent or The Machine's own notices (related_noise).
+        gate (db -> event_store.start_check; the accounts are then the to-do's whole area): also on the words of its newest
+        message, which holds the questions, by the rarest of them all and newer first, and only what the gate lets through."""
         skip={int(i) for i in event_ids}
         with self.store.connect() as db:
-            titles=[r[0] for r in db.execute('SELECT title FROM events WHERE id IN ('+','.join('?'*len(skip))+') AND deleted=0 '
-                                               'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES))] if skip else []
+            newest=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(skip))+') AND deleted=0 '
+                              'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES)).fetchall() if skip else []
+            titles=[r['title'] for r in newest]
+            if gate and newest:
+                check=gate(db)
+                def fits(i):
+                    row=db.execute('SELECT * FROM events WHERE id=?',(i,)).fetchone()
+                    return i not in skip and not related_noise(row) and not check(row)
+                query=related_query(title,[*titles,newest[0]['body']],RELATED_ASKED)
+                return [(i,None) for i in embeddings.rare_first(db,accounts,query,limit,now(),RELATED_AGE,RELATED_OLDER,fits=fits)]
             query=related_query(title,titles)
             if not query:return []
             hits=[i for i in embeddings.fts_ids(db,accounts,query,limit*3+len(skip),signals_only=True) if i not in skip]
             rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN ('+','.join('?'*len(hits))+')',hits)} if hits else {}
         return [(i,None) for i in hits if i in rows and not related_noise(rows[i])][:limit]
 
-    def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False):
+    def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False, visible=None):
         """([(event_id, similarity)], semantic) within the given accounts. With the embedding server
         down (or slower than `timeout` seconds), or not set up, a query still gets keyword matches."""
         settings=embeddings.settings(self.config)
         try:
             if not settings:raise embeddings.EmbeddingError('not_set_up')
             return embeddings.related(self.store.connect,settings,accounts,event_ids,query,limit,exclude=exclude,timeout=timeout,
-                                      signals_only=signals_only),True
+                                      signals_only=signals_only,visible=visible),True
         except embeddings.EmbeddingError as error:
             # The server restarting or busy is a wait: keywords answer, and the embedding worker reports a long outage
             if settings and str(error) not in embeddings.PREPARATION_SKIPS:

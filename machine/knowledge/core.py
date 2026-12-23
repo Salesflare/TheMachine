@@ -177,32 +177,40 @@ def held(db, rows, area=None):
     return {r['id'] for r in rows if is_held(r)}
 
 
-def held_check(db, area=None):
+def held_check(db, area=None, few=False, own=None):
     """held() as a check for one row at a time: row -> True when a connected AI never reads it. The Only you messages
-    and the thread calls are loaded once, on first use, so many rows cost one load."""
+    and the thread calls are loaded once, on first use, so many rows cost one load. few: a handful of rows, so each
+    one's thread is looked up by its key instead of loading every call of a long history. own (account ids): for the
+    owner's own to-do instead, which nobody else sees: what is kept from others is listed, only the other area's threads
+    are not, and a coding session only of these accounts."""
     loaded = {}
 
     def call(r):
         """(verdict, hand) of the row's thread (share_threads), (None, None) when none was made."""
         if not loaded:
-            loaded['hidden'] = set(graph.hidden_event_ids(db))
+            loaded['hidden'] = set(graph.hidden_event_ids(db)) if own is None else set()
             loaded['threads'] = shared_graph.threads_of(db, loaded['hidden'])
             try:
-                loaded['calls'] = {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
+                loaded['calls'] = {} if few else {t[0]: (t[1], t[2]) for t in db.execute('SELECT thread,verdict,hand FROM share_threads')}
             except sqlite3.OperationalError:
                 loaded['calls'] = {}  # no Shared Graph here
         meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
         thread = shared_graph.thread_of(r['kind'], meta, r['id'])
+        if few and thread not in loaded['calls']:
+            try:
+                loaded['calls'][thread] = tuple(db.execute('SELECT verdict,hand FROM share_threads WHERE thread=?', (thread,)).fetchone() or (None, None))
+            except sqlite3.OperationalError:
+                loaded['calls'][thread] = (None, None)  # no Shared Graph here
         return thread, loaded['calls'].get(thread, (None, None))
 
     def check(r):
         if r['kind'] in CODING_SESSIONS:
-            return True
+            return own is None or r['account_id'] not in own
         thread, (verdict, hand) = call(r)
         if r['id'] in loaded['hidden'] or thread in loaded['threads']:
             return True
         # by meaning, either way: the owner's own life stays out of Work only, a client's or the team's out of Personal only
-        return (verdict == 'sensitive' or hand == 'private' or (verdict == 'personal' and area == 'work')
+        return ((own is None and (verdict == 'sensitive' or hand == 'private')) or (verdict == 'personal' and area == 'work')
                 or (verdict in ('client', 'internal') and area == 'personal'))
     check.verdict = lambda r: call(r)[1][0]
     return check
