@@ -196,6 +196,8 @@ class BriefTodos:
         mine = {k: dict(e) for k, e in (found.get(fleet) or {}).items()}
         accounts = self.fleet_accounts(fleet)
         made, seen, stamp_now = 0, set(), timeutil.stamp()
+        with self.connect() as db:
+            company_mail.prepare(db, accounts, [item['domain'] for item in items])
         for item in items:
             key, sig = item['key'], signature(item)
             seen.add(key)
