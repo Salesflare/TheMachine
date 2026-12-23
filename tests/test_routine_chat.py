@@ -193,13 +193,13 @@ class Asked(unittest.TestCase):
         self.app.owner_said_last = ('webchat-said:1', time.time())
         self.assertTrue(chat(do='add', who='machine', when='every day at 9:00', what=WHAT)['saved'])
         self.assertIsNone(self.rows('SELECT todo FROM routines')[0]['todo'])
-        self.assertEqual(len(self.app.talk_tool('routines', {'do': 'list'}, None)['routines']), 1)
-        self.assertIn('error', self.app.talk_tool('routines', {'do': 'pause', 'id': 'nope'}, None))
+        self.assertEqual(len(self.app.talk_tool(None, 'routines', {'do': 'list'}, ids=True)['routines']), 1)
+        self.assertIn('error', self.app.talk_tool(None, 'routines', {'do': 'pause', 'id': 'nope'}, ids=True))
 
     def save(self, job, reply, **more):
         with self.store.connect() as db:
             db.execute("UPDATE preparations SET status='running' WHERE job_id=?", (job,))
-        return self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': job, 'reply': reply, 'body': 'Three sellers wrote back.', 'outcome': 'answered', 'checked': True, **more},
+        return self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': job, 'reply': reply, 'body': 'Three sellers wrote back.', 'outcome': 'answered', 'checked': True, 'note_kind': 'new_ask', **more},
                                owner_dashboard=False)
 
     def test_a_claim_that_isnt_saved_never_reaches_the_owner(self):
@@ -231,7 +231,7 @@ class Asked(unittest.TestCase):
         with self.store.connect() as db:
             rt.run_now(db, rid, self.app.routines_stamp())
         self.app.routines_step()
-        run = self.rows('SELECT * FROM routine_runs WHERE routine_id=? ORDER BY started_at DESC', rid)[0]
+        run = self.rows('SELECT * FROM routine_runs WHERE routine_id=? ORDER BY rowid DESC', rid)[0]
         return run['id'], [s for s in self.sent if s['action'] == 'start'][-1]['message']
 
     def report(self, run, **args):
@@ -267,7 +267,7 @@ class Asked(unittest.TestCase):
         self.report(run, text='It dropped to 240.')
         self.assertEqual(self.told, [('Price', 'It dropped to 240.')])
         with self.store.connect() as db:
-            db.execute("UPDATE routine_runs SET state='ready',finished_at='x'")
+            db.execute("UPDATE routine_runs SET state='ready',finished_at='x',period='earlier'")
         run, _ = self.run_of(rid)
         self.report(run, nothing=True, why='Same price')
         self.assertEqual(len(self.told), 1)
