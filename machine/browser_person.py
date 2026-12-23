@@ -27,7 +27,8 @@ OLD = 5  # an action without an answer for this long (a script that waits for so
 JUST = 30
 SCRIPTS = 2  # a run's script this short ago can have moved the focus: filling in a field focuses it so, right before the typing
 # The first can come in the middle of a step, after its press went through (an engine looks at the page then): never "not done"
-WAITS = 'The owner is using this browser right now, so it waits. Your last step can be done already: read the page again in a moment, and do only what is still to do.'
+WAITS = ('The owner is using this browser right now, so it waits. That is no reason to stop: they are done soon. Your last step can be done already: '
+         'read the page again in a moment, and do only what is still to do.')
 AGAIN = 'Not done: the owner used this browser since you last read the page, and can have changed it or done this already. Read the page again first.'
 
 ACTS = re.compile(r'Input\.|Runtime\.(evaluate|callFunctionOn)$|DOM\.(focus|setFileInputFiles|scrollIntoViewIfNeeded)$|Page\.(navigate|navigateToHistoryEntry|reload|close|'
