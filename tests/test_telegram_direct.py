@@ -9,7 +9,7 @@ from unittest import mock
 import test_ux as ux
 from machine import main as machine_main
 from machine.app import telegram_taps as taps
-from machine.delivery import deliver, telegram, telegram_bot as bot
+from machine.delivery import deliver, telegram, telegram_bot as bot, telegram_review
 
 OWNER = '1000001'
 TOKEN = '12345:made-up_token'
@@ -228,8 +228,10 @@ class Direct(unittest.TestCase):
         with mock.patch.object(self.store, 'confirm_action', return_value={}) as confirm, mock.patch.object(self.app, 'wake_approved_reply', create=True):
             with mock.patch.object(taps, 'card_draft', return_value={'action': draft, 'full': False}):
                 tap.send(item, 'confirm', 'a' * 12)
-            confirm.assert_not_called()  # only part of it was shown: the whole of it is read on the dashboard first
-            self.assertIn('#send=', self.sent('editMessageReplyMarkup')[-1]['reply_markup']['inline_keyboard'][0][0]['url'])
+            confirm.assert_not_called()  # only part of it was shown: now the whole of it is, with its own Send
+            shown = self.sent('editMessageText')[-1]
+            self.assertIn('Friday works.', shown['text'])
+            self.assertEqual(self.values('editMessageText'), [f'assistant:{self.sid}:confirm_{"a" * 12}_r', f'assistant:{self.sid}:back'])
             with mock.patch.object(taps, 'card_draft', return_value={'action': draft, 'full': True}):
                 tap.send(item, 'confirm', 'a' * 12)
         self.assertEqual(confirm.call_args.args[:4], (self.sid, 'a' * 12, 'telegram:900', 'telegram'))
@@ -245,7 +247,36 @@ class Direct(unittest.TestCase):
                 tap.send(item, 'confirm', 'a' * 12, pick)
             given = action.call_args_list[0].args[1]
             self.assertEqual((given['message_id'], given['review']), ('40', pick == 'r'))
-            self.assertEqual((len(self.sent('editMessageReplyMarkup')), len(self.sent('sendMessage'))), (1, 0) if reviews else (0, 1))
+            self.assertEqual((len(self.sent('editMessageText')), len(self.sent('sendMessage'))), (1, 0) if reviews else (0, 1))
+
+    def test_the_review_of_a_draft(self):
+        base = {'kind': 'email', 'revision': 'a' * 12, 'body': 'Friday works.', 'subject': 'Friday', 'from': 'me@example.com', 'to': ['sam@example.com'], 'label': 'Send'}
+        item = {'id': self.sid, 'status': 'prepared', 'title': 'Reply', 'body': 'A draft.'}
+        tap = taps.Tap(self.app, {'id': '900', 'data': '', 'message': {'message_id': 40}})
+        with mock.patch.object(self.store, 'confirm_action', return_value={}) as confirm, mock.patch.object(self.app, 'wake_approved_reply', create=True):
+            choose = {**item, 'next_actions': [{**base, 'to': [], 'to_options': ['sam@example.com', 'kim@example.com']}]}
+            tap.send(choose, 'confirm', 'a' * 12)
+            self.assertEqual([v.rsplit(':', 1)[1] for v in self.values('editMessageText')], [f'confirm_{"a" * 12}_0', f'confirm_{"a" * 12}_1', 'back'])
+            confirm.assert_not_called()
+            tap.send(choose, 'confirm', 'a' * 12, '1')
+            self.assertEqual(confirm.call_args.args[4], ['kim@example.com'])
+            confirm.reset_mock()
+            tap.send({**item, 'next_actions': [{**base, 'body': 'x' * 4000}]}, 'send', 'a' * 12)  # too long for Telegram
+            self.assertIn(f'#send={self.sid}&revision=', self.sent('editMessageReplyMarkup')[-1]['reply_markup']['inline_keyboard'][0][0]['url'])
+            tap.send({**item, 'next_actions': [{**base, 'state': {'status': 'sent'}}]}, 'confirm', 'a' * 12, 'r')
+            self.assertIn('Already sent', self.sent('sendMessage')[-1]['text'])
+            confirm.assert_not_called()
+
+    def test_each_kind_shows_its_words_and_one_send(self):
+        given = {'revision': 'a' * 12, 'label': 'Post it', 'body': 'Friday works.', 'to_name': 'Sam', 'handle': 'me', 'to_screen_name': 'sam', 'summary': 'Friday works.', 'stat': '1 file',
+                 'preview': 'On the page', 'message': 'Friday works.', 'url': 'https://example.com/', 'profile': 'sam', 'attachments': [{'name': 'a.pdf', 'size': 2048}]}
+        for kind in telegram_review.KINDS:
+            with self.subTest(kind):
+                text, rows = telegram_review.review({'kind': kind, **given}, 'https://machine.example/')
+                self.assertIn('Friday works.', text)
+                self.assertNotIn('{}', text)
+                self.assertEqual(sum(does.startswith('confirm_') for row in rows for _, does in row), 0 if kind == 'email_demo' else 1)
+        self.assertIsNone(telegram_review.review({'kind': 'teams', **given}))
 
     def test_a_redraw_keeps_which_draft_the_message_shows(self):
         with mock.patch.object(deliver, 'keep_shown', wraps=deliver.keep_shown) as kept:

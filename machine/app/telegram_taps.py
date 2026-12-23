@@ -6,10 +6,10 @@ import re
 import sqlite3
 
 import i18n
-from machine.cards import card_draft, snooze_choices
+from machine.cards import action_busy, card_draft, snooze_choices
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
-from machine.delivery import deliver, telegram_bot as bot
+from machine.delivery import deliver, telegram_bot as bot, telegram_review
 from machine import openclaw_gateway, todo_states
 import next_actions
 
@@ -232,27 +232,44 @@ class Tap:
         return self.follow(item_id)
 
     def send(self, item, step, revision, pick=None):
-        """Send or Confirm on a draft the message shows whole goes to the same confirm as the dashboard's; any other draft opens there."""
+        """Send or Confirm on a draft the message shows whole goes to the same confirm as the dashboard's; any other draft is shown first."""
         about = {'suggestion_id': item['id']}
         draft = next((a for a in next_actions.visible_actions({'kind': 'menu', 'actions': item.get('next_actions') or []}) if a.get('revision') == revision), None)
-        if not draft or item['status'] != 'prepared':  # a button on an older version of the to-do
+        state = (draft or {}).get('state') or item.get('action_status') or {}
+        if not draft or item['status'] != 'prepared' or action_busy(state):  # a button on an older version of the to-do, or sent since
             self.follow(item['id'])
-            return self.say(i18n.t(CHANGED)) if step == 'confirm' else None
-        shown = card_draft(item)
-        if draft['kind'] != 'prepare' and not (step == 'confirm' and shown and shown['full'] and shown['action']['revision'] == revision):
-            return self.review(item['id'], revision)
+            sent = state.get('status') in ('queued', 'sending', 'sent')
+            return self.say(i18n.t('Already sent. Nothing was sent twice.' if sent else CHANGED)) if step == 'confirm' else None
+        options, shown = draft.get('to_options') or [], card_draft(item)
+        to = options[int(pick)] if pick and pick.isdigit() and int(pick) < len(options) else None
+        whole = pick == 'r' or bool(shown and shown['full'] and shown['action']['revision'] == revision)
+        if draft['kind'] != 'prepare' and (step != 'confirm' or draft['kind'] == 'email_demo' or (not to if options else not whole)):
+            return self.review(item['id'], draft)
         try:
-            self.app.action('confirm_action', {**about, 'revision': revision, 'approval_id': self.source, 'message_id': self.message, 'review': pick == 'r'})
+            self.app.action('confirm_action', {**about, 'revision': revision, 'approval_id': self.source, 'message_id': self.message, 'review': bool(pick),
+                                               **({'recipients': [to]} if to else {})})
         except ValueError as refused:
-            if pick != 'r' and draft['kind'] != 'prepare' and self.root:  # e.g. the message may show another draft: the one it is now, to send from there
-                return self.review(item['id'], revision)
+            if not pick and draft['kind'] != 'prepare':  # e.g. the message may show another draft: the one it is now, to send from there
+                return self.review(item['id'], draft)
             self.say(i18n.t('Nothing was sent: {}', str(refused)))
         self.app.action('refresh_card', about)
         return None
 
-    def review(self, item_id, revision):
-        """The draft on the dashboard, with its own Send, from the message that was tapped."""
+    def review(self, item_id, draft):
+        """The whole draft with its own Send, on the message that was tapped. Too long for Telegram: on the dashboard."""
+        shown = telegram_review.review(draft, self.root)
+        if shown and telegram_review.fits(shown[0]):
+            rows = [[{'text': label, **({'url': does.replace('{}', item_id, 1)} if '://' in does else {'callback_data': bot.mark(f'assistant:{item_id}:{does}')})}
+                     for label, does in row] for row in shown[1]]
+            try:
+                bot.call(self.app.config, 'editMessageText', {'chat_id': str(self.app.config['telegram_owner']), 'message_id': int(self.message), 'text': shown[0],
+                                                              'link_preview_options': {'is_disabled': True}, 'reply_markup': {'inline_keyboard': rows}})
+            except bot.Refused as refused:
+                if 'not modified' not in refused.why:
+                    raise
+            return None
         if not self.root:
             return self.say(i18n.t(UNKNOWN))
-        return self.buttons([[{'text': i18n.t('Review'), 'url': f'{self.root}#send={item_id}&revision={revision}'},
+        label = {'merge': 'Review and merge', 'finish': 'Review'}.get(draft['kind'], 'Review and send')
+        return self.buttons([[{'text': i18n.t(label), 'url': f'{self.root}#send={item_id}&revision={draft["revision"]}'},
                               {'text': i18n.t('Cancel'), 'callback_data': bot.mark(f'assistant:{item_id}:back')}]])
