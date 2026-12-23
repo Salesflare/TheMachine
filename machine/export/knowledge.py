@@ -338,8 +338,8 @@ class StoreReader:
 
     def todos(self):
         with self.store.connect() as db:
-            rows = db.execute(f"SELECT id,dedupe_key,title,body,status,due,area,project,account_ids,event_ids,created_at,snoozed_until,deliver_after "
-                              f"FROM suggestions WHERE status IN ({','.join('?' * len(OPEN_TODOS))}) ORDER BY created_at", OPEN_TODOS).fetchall()
+            rows = db.execute("SELECT id,dedupe_key,title,body,status,due,area,project,account_ids,event_ids,created_at,snoozed_until,deliver_after "
+                              "FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at", (json.dumps(OPEN_TODOS),)).fetchall()
         current = timeutil.stamp()
         return [dict(r) for r in rows if not (r['deliver_after'] and r['deliver_after'] > current)]  # prepared ahead: not shown yet
 
@@ -347,9 +347,9 @@ class StoreReader:
         """Done and Not needed to-dos, with the decision that closed them and when (schema version 2)."""
         with self.store.connect() as db:
             return [dict(r) for r in db.execute(
-                f"SELECT s.id,s.title,s.body,s.status,s.due,s.area,s.project,s.account_ids,s.event_ids,s.created_at,s.closed_decision_id,d.created_at closed_at "
-                f"FROM suggestions s LEFT JOIN decisions d ON d.id=s.closed_decision_id WHERE s.status IN ({','.join('?' * len(CLOSED_TODOS))}) "
-                'ORDER BY s.created_at,s.id', CLOSED_TODOS)]
+                "SELECT s.id,s.title,s.body,s.status,s.due,s.area,s.project,s.account_ids,s.event_ids,s.created_at,s.closed_decision_id,d.created_at closed_at "
+                "FROM suggestions s LEFT JOIN decisions d ON d.id=s.closed_decision_id WHERE s.status IN (SELECT value FROM json_each(?)) "
+                'ORDER BY s.created_at,s.id', (json.dumps(CLOSED_TODOS),))]
 
     def experience(self, todo_ids):
         """What was proposed, decided, changed, done and came of it for these to-dos, and every kept change
@@ -366,8 +366,8 @@ class StoreReader:
     def skills(self):
         with self.store.connect() as db:
             try:
-                return [dict(r) for r in db.execute(f"SELECT * FROM skills WHERE status IN ({','.join('?' * len(SKILL_STATUSES))}) ORDER BY name",
-                                                    SKILL_STATUSES)]
+                return [dict(r) for r in db.execute("SELECT * FROM skills WHERE status IN (SELECT value FROM json_each(?)) ORDER BY name",
+                                                    (json.dumps(SKILL_STATUSES),))]
             except sqlite3.OperationalError:
                 return []
 

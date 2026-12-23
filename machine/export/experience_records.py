@@ -109,7 +109,7 @@ def _withheld(db, config, revisions):
     rows = {}
     for i in range(0, len(ids), 500):
         part = ids[i:i + 500]
-        rows.update({r['id']: r for r in db.execute(f"SELECT * FROM events WHERE id IN ({','.join('?' * len(part))})", part)})
+        rows.update({r['id']: r for r in db.execute("SELECT * FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(part),))})
     check, out = event_store.message_check(db, config), []
     for v in revisions:
         why = None

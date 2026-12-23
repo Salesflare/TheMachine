@@ -303,9 +303,11 @@ def refill(db, deletions=True):
     accounts = [r[0] for r in db.execute(f'SELECT DISTINCT account_id FROM events WHERE kind IN {IN_KINDS}')] if stored else []
     _retire(db, stored)
     _bump(db)
-    dropped = ('browser_inbox', 'browser_seen', 'browser_dkey', 'browser_ahead', 'browser_hidden')
-    for table in dropped if deletions else (*dropped, 'browser_forgotten', 'browser_reach', 'browser_removals'):
+    for table in ('browser_inbox', 'browser_seen', 'browser_dkey', 'browser_ahead', 'browser_hidden'):
         db.execute(f'DELETE FROM {table}')
+    if not deletions:
+        for table in ('browser_forgotten', 'browser_reach', 'browser_removals'):
+            db.execute(f'DELETE FROM {table}')
     db.execute("UPDATE browser_devices SET token_hash='',control_hash='',control=0,code_hash=NULL,ended_at=?,ended_why='upgraded' "
                'WHERE ended_at IS NULL', (now(),))
     for account_id in accounts:
@@ -453,12 +455,17 @@ def revoke(store, device=None, why='removed', db=None):
     if db is None:
         with store.connect() as db:
             return revoke(store, device, why, db)
-    where, args = ('id=? AND ', (device,)) if device is not None else ('', ())
     # its visits not read yet go; what it removed stays and is read (a deletion the Machine acknowledged is never lost)
-    db.execute("DELETE FROM browser_inbox WHERE kind='visit'" + (' AND device=?' if device is not None else ''), args)
-    db.execute('DELETE FROM browser_removals' + (' WHERE device=?' if device is not None else ''), args)  # it sends none again
-    ended = db.execute(f"UPDATE browser_devices SET token_hash='',control_hash='',control=0,code_hash=NULL,ended_at=?,ended_why=? WHERE {where}ended_at IS NULL",
-                       (now(), why, *args)).rowcount
+    if device is None:
+        db.execute("DELETE FROM browser_inbox WHERE kind='visit'")
+        db.execute('DELETE FROM browser_removals')  # it sends none again
+        ended = db.execute("UPDATE browser_devices SET token_hash='',control_hash='',control=0,code_hash=NULL,ended_at=?,ended_why=? WHERE ended_at IS NULL",
+                           (now(), why)).rowcount
+    else:
+        db.execute("DELETE FROM browser_inbox WHERE kind='visit' AND device=?", (device,))
+        db.execute('DELETE FROM browser_removals WHERE device=?', (device,))
+        ended = db.execute("UPDATE browser_devices SET token_hash='',control_hash='',control=0,code_hash=NULL,ended_at=?,ended_why=? WHERE id=? AND ended_at IS NULL",
+                           (now(), why, device)).rowcount
     from machine import browser_control  # its live connection too, at once (it imports nothing from here)
     browser_control.revoked(device)
     return ended
@@ -684,12 +691,16 @@ def _exact(sid, ms, search, dkeys):
     return [sid, *(f'{d}:{_second(sid)}' for d in dkeys)]
 
 
+# The stored events a deletion key names (SQL on `events`; its arguments: _named)
+NAMED = ('(source_id IN (SELECT source_id FROM browser_dkey WHERE account_id=events.account_id AND dkey=?) OR source_id>=? '
+         'AND source_id<? AND NOT EXISTS (SELECT 1 FROM browser_dkey d WHERE d.account_id=events.account_id AND '
+         'd.source_id=events.source_id))')
+
+
 def _named(dkey):
-    """The stored events a deletion key names (SQL on `events`, and its arguments): those browser_dkey links to it, and
+    """The arguments of NAMED for a deletion key: those browser_dkey links to it, and
     one stored from before with none whose address is that key. A removal's reach and its purge both use it."""
-    return ('(source_id IN (SELECT source_id FROM browser_dkey WHERE account_id=events.account_id AND dkey=?) OR source_id>=? '
-            'AND source_id<? AND NOT EXISTS (SELECT 1 FROM browser_dkey d WHERE d.account_id=events.account_id AND '
-            'd.source_id=events.source_id))', (dkey, dkey + ':', dkey + ';'))
+    return dkey, dkey + ':', dkey + ';'
 
 
 def _taken(db, account_id, device, row, clock_ms):
@@ -746,9 +757,8 @@ def _removal_reach(store, db, account_id, entry):
     what comes in; the Machine's clock may have been put back since). A browser clock set back since the visit still
     reaches it, and a backfill of it stays out. Another page's never: by its deletion key only."""
     dkey = deletion_key(entry)
-    sql, args = _named(dkey)
-    stored = db.execute(f"SELECT max(occurred_at) FROM events WHERE account_id=? AND kind IN {IN_KINDS} AND {sql}",
-                        (account_id, *args)).fetchone()[0]
+    stored = db.execute(f'SELECT max(occurred_at) FROM events WHERE account_id=? AND kind IN {IN_KINDS} AND {NAMED}',
+                        (account_id, *_named(dkey))).fetchone()[0]
     reach = db.execute('SELECT max(at_ms) FROM browser_reach WHERE account_id=? AND dkey=?', (account_id, dkey)).fetchone()[0] or 0
     return max(entry['at_ms'], _ms(stored) if stored else 0, reach)
 
@@ -962,18 +972,24 @@ def _tombstone(account, source_id, kind, occurred_at):
             'body': '', 'metadata': {}, 'deleted': True, 'gone': 'deleted', 'reviewed': True}
 
 
-def _stored(db, account, sql, args):
-    return [_tombstone(account, r['source_id'], r['kind'], r['occurred_at'])
-            for r in db.execute('SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND ' + sql, (account['id'], *args))]
+# What a removal takes: one visit, those a deletion key names up to a time, or all up to a time
+STORED = {
+    'one': 'SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND source_id=?',
+    'named': f'SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND {NAMED} AND occurred_at<=?',
+    'until': 'SELECT source_id,kind,occurred_at FROM events WHERE account_id=? AND deleted=0 AND occurred_at<=? LIMIT ?',
+}
+
+
+def _stored(db, account, which, *args):
+    return [_tombstone(account, r['source_id'], r['kind'], r['occurred_at']) for r in db.execute(STORED[which], (account['id'], *args))]
 
 
 def _until(db, account_id, keys):
     """How far back these exact keys are forgotten: their removals, all history cleared ('*'), a deleted visit's own key
     (forget_all). Never another address's."""
     keys = tuple({k for k in keys if k})
-    marks = ','.join('?' * len(keys))
-    return max([r[0] for r in db.execute(f"SELECT until_ms FROM browser_forgotten WHERE account_id=? AND key IN ({marks},'*')",
-                                          (account_id, *keys))] or [0])
+    return max([r[0] for r in db.execute('SELECT until_ms FROM browser_forgotten WHERE account_id=? AND key IN (SELECT value FROM json_each(?))',
+                                          (account_id, json.dumps([*keys, '*'])))] or [0])
 
 
 def _apply(db, account, opened, labels):
@@ -1013,15 +1029,14 @@ def _apply(db, account, opened, labels):
                 continue  # another search of its words in its ten minutes stays: so does their event
             if sid in final and not final[sid]['deleted']:
                 del final[sid]
-            for gone in _stored(db, account, 'source_id=?', (sid,)):
+            for gone in _stored(db, account, 'one', sid):
                 final.setdefault(sid, gone)
         elif row['kind'] == 'removed':
             # Only the visits it names, by their deletion key (browser_dkey); one stored from before with none is its
             # own old address's key
             older, dkey = _iso(row['at_ms']), deletion_key(row)
             drop(dkey, older)
-            sql, args = _named(dkey)
-            for gone in _stored(db, account, f'{sql} AND occurred_at<=?', (*args, older)):
+            for gone in _stored(db, account, 'named', *_named(dkey), older):
                 final.setdefault(gone['source_id'], gone)
         elif row.get('hidden'):
             # Delete shared history: the events it hid (browser_hidden), whatever their time; one changed since (a search
@@ -1078,7 +1093,7 @@ def _apply(db, account, opened, labels):
                     final[r['source_id']] = _tombstone(account, r['source_id'], r['kind'], r['occurred_at'])
                 elif kept['occurred_at'] != r['occurred_at']:
                     final[r['source_id']] = kept
-            found = [g for g in _stored(db, account, 'occurred_at<=? LIMIT ?', (older, FORGET_ROWS + len(final) + len(near) + 1))
+            found = [g for g in _stored(db, account, 'until', older, FORGET_ROWS + len(final) + len(near) + 1)
                      if g['source_id'] not in final and g['source_id'] not in near][:FORGET_ROWS + 1]
             for gone in found[:FORGET_ROWS]:
                 final[gone['source_id']] = gone
@@ -1174,7 +1189,7 @@ def sync(store, config, account):
     stale = []
 
     def guard(db):  # Delete shared history or a refill ran meanwhile: none of what was read is kept
-        if _generation(db) != began or done and db.execute(f"SELECT count(*) FROM browser_inbox WHERE id IN ({','.join('?' * len(done))})", done).fetchone()[0] < len(done):
+        if _generation(db) != began or done and db.execute("SELECT count(*) FROM browser_inbox WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(done),)).fetchone()[0] < len(done):
             stale.append(True)
             return False
         return True
