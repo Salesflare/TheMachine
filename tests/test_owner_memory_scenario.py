@@ -22,7 +22,7 @@ from seams import patch_everywhere
 spec = importlib.util.spec_from_file_location('owner_memory_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
-import memory_use  # noqa: E402
+from machine.learning import memory_use  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
 
 EMBED = {'url': 'http://embed.invalid', 'model': 'model-one', 'dims': 256}

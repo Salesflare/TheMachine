@@ -313,7 +313,7 @@ MARK = ("Each is what an AI concluded then, not a source or the owner's decision
 
 
 def _note(part, text, how):
-    import memory_use  # noqa: PLC0415
+    from machine.learning import memory_use  # noqa: PLC0415
     memory_use.note('result', part['file_id'], text, how, source='ai', at=part['at'])
 
 

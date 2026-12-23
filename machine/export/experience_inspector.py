@@ -30,7 +30,7 @@ from machine.action_basis import ai_send
 import sqlite3
 
 import experience as kept
-import memory_use
+from machine.learning import memory_use
 import message_seal
 import next_actions
 import notify

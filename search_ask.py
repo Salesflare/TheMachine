@@ -53,7 +53,7 @@ import threading
 import time
 
 import i18n
-import memory_use
+from machine.learning import memory_use
 
 QUESTION_CHARS = 300
 SOURCES = 8                 # messages that go in, best first

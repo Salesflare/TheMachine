@@ -9,7 +9,7 @@ import time
 import uuid
 
 from machine.fleet import learnings as fleet_learnings
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine import owner_name
 from machine.app import start_message
 from machine.app.workers import BACKGROUND_GAP_SECONDS

@@ -13,7 +13,7 @@ import unittest
 from unittest.mock import patch
 
 import machine.main as machine_main
-import memory_use
+from machine.learning import memory_use
 import run_record
 import timeutil
 

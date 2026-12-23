@@ -42,7 +42,7 @@ from machine.config import WORKSPACE
 from machine.faults import loop_failed
 from machine.prompts import bias
 from machine.text import encoded
-import memory_use
+from machine.learning import memory_use
 from machine.store import events as event_store
 import error_feed
 from models import background_model, openclaw_model, small_model

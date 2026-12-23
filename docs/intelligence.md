@@ -552,7 +552,7 @@ one organization; the next build files them apart, and what you put on the share
   with Undo, and a link you removed stays removed. Notes from your own messages that were kept with whoever heard
   them but are only about you (your product, tools, home, family) are read once, 25 to a small background turn, and
   move off that page into Learning, Facts as yours, in the most private of the note's area and that person's
-  (`history_untie.py`, about 13,000 tokens for 100 notes; one entry under Learning, Changes, with Undo). A note you
+  (`machine/learning/history_untie.py`, about 13,000 tokens for 100 notes; one entry under Learning, Changes, with Undo). A note you
   edited, tied or untied stays as it is, and so does one whose privacy isn't known (a company, a person of no known
   side). Undo puts back only the notes still as the pass left them; one you edited since stays yours.
 - **The page itself** links back to the tab it was opened from (‹ Inbox, ‹ To-dos), and to ‹ People otherwise. This is the same
@@ -1321,7 +1321,7 @@ Voice and style learn only from what the owner wrote themselves (`authorship.py`
 
 ## Keeps learning
 
-Reviews fold a note into a fact, rule or voice as it comes. The learning loop (`learning_loop.py`) looks at what piles up
+Reviews fold a note into a fact, rule or voice as it comes. The learning loop (`machine/learning/loop.py`) looks at what piles up
 between them: the owner's own draft edits, dismissed and snoozed to-dos, corrections in a to-do's chat, and messages a
 review left without a to-do that needed one (`miss`: a [Real miss](#missed-work-audit), or a to-do the owner made from a
 message a finished review read and left without a to-do or promise). A miss carries the review's own line on why it
@@ -1846,7 +1846,7 @@ when one doesn't.
 Someone who used OpenClaw before The Machine has notes in its workspace: `MEMORY.md` and `USER.md`. So does a Machine
 whose chat wrote its durable facts there, as earlier versions told it to. Chat can search
 them, and reviews and preparations read `USER.md` whole, but nothing in `MEMORY.md` reaches a review, a preparation, a
-brief or a connected AI as a fact. Bring these in (`bring_in.py`, `machine/app/bring_in.py`) offers the lines worth keeping on
+brief or a connected AI as a fact. Bring these in (`machine/learning/bring_in.py`, `machine/app/bring_in.py`) offers the lines worth keeping on
 Learning, and saves only the ones the owner ticks.
 
 - The two files are only ever read. Nothing in the OpenClaw workspace is written, moved or deleted.
@@ -1914,7 +1914,7 @@ records.
 
 History brings in older messages after the first look, and on its own no model reads them. Once a connection's history
 (when it has any) and its live sync are in (`history_backfill.done_at`, `history.first_import_done`), one bounded pass
-(`history_notes.py`, `machine/app/history_notes.py`) reads what the owner wrote themselves on it, by email or in a chat, and
+(`machine/learning/history_notes.py`, `machine/app/history_notes.py`) reads what the owner wrote themselves on it, by email or in a chat, and
 keeps their standing ways of working as notes: how they like things done, what they handle, rates and terms, who their
 accountant is, how a kind of task goes. Later passes read what came in since, from a cursor per connection, so it keeps
 learning from new messages and from older history that arrives later (a deeper History choice). A pass reads one
@@ -1995,7 +1995,7 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   it Personal; scope `area`, no `fact_about`), never on that person's page; when that privacy isn't known (a company,
   a person of no known side) it stays with them; a missing or unsure answer files it with
   who heard it as before, never general. Notes kept with
-  someone before this are read once (`history_untie.py`, see Known about them).
+  someone before this are read once (`machine/learning/history_untie.py`, see Known about them).
 - One review turn, at low effort (`REVIEW_THINKING`; the Gateway's thinking level, Claude Code's effort on a Claude
   sign-in; the extract turns at the model's own), reads all the notes at once, each with the owner's later messages
   that share its words, history and live mail, and with the closest notes already on Learning for the same people
@@ -2073,7 +2073,7 @@ connections' first passes read together); a full pass stays within its 8 turns.
 
 ## Import from another AI
 
-Someone who used ChatGPT, Claude or Gemini has years of context there. Import from another AI (`memory_import.py`,
+Someone who used ChatGPT, Claude or Gemini has years of context there. Import from another AI (`machine/learning/memory_import.py`,
 `machine/app/memory_import.py`, `dashboard/learning-import.js`) brings it in as facts the owner reviewed first. It is on the
 setup to-do (an optional row, closed with its × like any other), as a quiet button while the first look reads, and on
 top of Learning, What I've learned. It never blocks setup: nothing waits for it.
@@ -2122,7 +2122,7 @@ top of Learning, What I've learned. It never blocks setup: nothing waits for it.
 <a id="missed-work-audit"></a>
 ## Missed work
 
-The quality numbers only see to-dos that were made. The missed-work audit (`missed_work.py`, `missed_work_app.py`)
+The quality numbers only see to-dos that were made. The missed-work audit (`machine/learning/missed_work.py`, `machine/app/missed_work.py`)
 looks at the other side: reviewed signals whose review left no to-do, no promise and no update to a to-do in the same
 conversation, the ones the review set aside unjudged, and the ones the first pass set aside before any review
 ([architecture](architecture.md#how-a-review-runs)). It is separate from the review and never changes it.
@@ -2181,7 +2181,7 @@ prints counts, rates and patterns, never a message; `--calibrate` runs the evalu
 ## Fixed at the source
 
 When the owner says in a to-do's chat that something is wrong ("she's not the CEO", "he left the company", "we don't use
-that template anymore"), the chat turn first asks where it came from (`correction_sources`, `corrections.py`):
+that template anymore"), the chat turn first asks where it came from (`correction_sources`, `machine/learning/corrections.py`):
 
 - the people, organizations and projects on the to-do, with their role, organization, title, place and stage and where
   each came from (a review and its quote, an email address, a lookup, the owner);
@@ -2730,7 +2730,7 @@ What stays on purpose:
 - A to-do is your own work: Delete permanently takes the person's name and addresses out of it, leaving a Work Fleet
   deletes only the to-dos made from the company's sources alone.
 - After a deletion at the source, what was learned from the message (a role, where someone works, a note from your
-  older mail) stays without the words it quoted, also in the kept old value it replaced (`source_quotes.py`).
+  older mail) stays without the words it quoted, also in the kept old value it replaced (`machine/learning/source_quotes.py`).
 - Text with no key (chat lines, recaps, notes pages, voices, skills, Fleet exchanges) names someone only by what it
   says. Delete permanently scrubs the stores its code reads (notes, to-dos, promises, kept changes, run detail, kept
   versions of USER.md and MEMORY.md, OpenClaw job records, kept result files; a session of our own agent engine goes

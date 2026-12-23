@@ -11,7 +11,7 @@ import json
 import abilities
 import follow_ups
 from machine.graph import core as graph
-import history_notes
+from machine.learning import history_notes
 import message_seal
 from machine.routines import opportunities as dots
 from machine.shared_graph import private as shared_graph_private

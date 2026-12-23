@@ -28,7 +28,7 @@ import re
 
 from machine.people import fact_links
 from machine.graph import core as graph
-import learning_loop
+from machine.learning import loop as learning_loop
 from machine.owner_error import OwnerError
 
 KIND = 'contact'           # learning_changes.kind of a move

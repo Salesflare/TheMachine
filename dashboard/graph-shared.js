@@ -55,7 +55,7 @@ const FACT_SORT={event:'Temporary',commitment:'Commitment',preference:'Preferenc
 const factWords=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const factQuote=(q,text)=>{const a=factWords(q),b=factWords(text);return a&&b&&(a===b||b.includes(a)||a.includes(b))?t('From what you said'):t('From {}','“'+(q.length>60?(q.slice(0,60).replace(/\s+\S*$/,'')||q.slice(0,59))+'…':q)+'”')};
 const factUntil=d=>localeDate(new Date(d+'T12:00:00'),DL,{day:'numeric',month:'short',...(d.slice(0,4)!==String(new Date().getFullYear())?{year:'numeric'}:{})});
-// Imported from another AI (memory_import.py): where from and when; context only until the owner edits it (kept_at)
+// Imported from another AI (machine/learning/memory_import.py): where from and when; context only until the owner edits it (kept_at)
 const AI_NAMES={chatgpt:'ChatGPT',claude:'Claude',gemini:'Gemini'};  // memory_import.IMPORTED_FROM; learning-import.js too
 const factImported=f=>t('Imported from {}, {}',AI_NAMES[f.source.slice(7)]||t('another AI'),factUntil(String(f.created_at).slice(0,10)))+(f.kept_at?'':' · '+t('Context only until you edit it'));
 // A note learned from the owner's own message (source 'history:<channel>'): which channel and the day they wrote it

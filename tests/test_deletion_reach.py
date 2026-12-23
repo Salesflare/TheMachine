@@ -166,7 +166,8 @@ def make_tables(db):
     from machine.meetings import calendar_clashes
     from machine.routines import birthdays_facebook
     from machine.fleet import family_invites
-    import gbrain, meeting_prep, meeting_writer, missed_work  # noqa: E401
+    import gbrain, meeting_prep, meeting_writer  # noqa: E401
+    from machine.learning import missed_work
     from machine.fleet import meet
     from machine.routines import goals
     from machine.people import ms_photos

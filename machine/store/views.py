@@ -22,7 +22,7 @@ import gap_note
 from machine.graph import core as graph
 import i18n
 from machine.people import lookalike
-import learning_loop
+from machine.learning import loop as learning_loop
 import locale_prefs
 from machine import mail_senders
 import preparation_state
@@ -77,9 +77,9 @@ from machine.store.review import intercom_admin_ids, own_message, owner_wrote, R
 from machine.text import _address
 import meeting_prep
 import meeting_rehearsal
-import bring_in
-import kept_lessons
-import missed_work
+from machine.learning import bring_in
+from machine.learning import kept_lessons
+from machine.learning import missed_work
 import next_actions
 from machine import feature_flags, linkedin_profile
 from machine import own_addresses
@@ -1249,11 +1249,11 @@ class ViewsStore(ConversationStore):
             return result
         if connectors:
             result['quality'] = self.quality_report()
-        result['missed_work'] = missed_work.status(self.connect)  # the weekly missed-work audit (missed_work.py)
-        notes = bring_in.status(self.connect)  # lines of the owner's OpenClaw notes worth keeping (bring_in.py)
+        result['missed_work'] = missed_work.status(self.connect)  # the weekly missed-work audit (machine/learning/missed_work.py)
+        notes = bring_in.status(self.connect)  # lines of the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)
         if notes:  # nothing to bring in: nothing in the status, so nothing on the page
             result['bring_in'] = notes
-        left = kept_lessons.status(self.connect)  # the owner's own lessons that wait after leaving a Work Fleet (kept_lessons.py)
+        left = kept_lessons.status(self.connect)  # the owner's own lessons that wait after leaving a Work Fleet (machine/learning/kept_lessons.py)
         if left:
             result['kept_lessons'] = left
         return result

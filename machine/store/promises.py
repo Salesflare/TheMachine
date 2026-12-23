@@ -28,7 +28,7 @@ from machine.mail_quotes import PREFIX
 SAID_AGAIN = ('Not saved: the owner said Not needed to this task from that message. If it also asks for something '
               'else, save only that other task, on its own.')
 from machine.text import _address, encoded, mail_people, unquoted, without_forward
-import memory_use
+from machine.learning import memory_use
 import run_stamp
 import todo_areas
 from timeutil import days_since, local_tz, now

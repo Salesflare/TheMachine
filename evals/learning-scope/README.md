@@ -2,7 +2,7 @@
 
 Where does a rule or fact a learning pass writes hold? The turn is the app's own (`learning_loop.prompt`, with the page
 as `profile_evidence` gives it); each change it answers is placed the way `apply` places it (`learning_loop.scope_of`).
-`--main` places the same answers with another `learning_loop.py` too, so two gates are judged on one set of turns.
+`--main` places the same answers with another `machine/learning/loop.py` too, so two gates are judged on one set of turns.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/learning-scope/run.py --model <model> --runs 3 --main old_learning_loop.py
     ... --cases cases-fresh.json

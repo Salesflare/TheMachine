@@ -23,7 +23,7 @@ from machine.projects import org_checks as project_org_checks
 import i18n
 import meeting_prep
 import meeting_titles
-import memory_use
+from machine.learning import memory_use
 import model_check
 import run_stamp
 from machine.app import claim_reply

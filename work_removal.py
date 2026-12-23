@@ -26,7 +26,7 @@ its domain is the owner's own): those stay and are named in the result (kept), s
 
 Everything learned from notes on those to-dos goes too, except that a lesson that is about the owner and names
 nothing of the company can wait, cut from all it came from, for the owner to keep or remove until the safety copy
-goes (kept_lessons.py; `"keep_own_lessons": false` turns that off).
+goes (machine/learning/kept_lessons.py; `"keep_own_lessons": false` turns that off).
 
 First a copy of config.json and the database goes into work-removal-backups/ next to the database (private, removed
 after BACKUP_DAYS), so a mistake can be undone. The accounts leave config.json, then their data goes, then the
@@ -50,7 +50,7 @@ import experience
 from machine.fleet import left_accounts
 from machine.fleet import log as fleet_log
 import grant_history
-import kept_lessons
+from machine.learning import kept_lessons
 import portable
 import sources
 import task_sync
@@ -367,7 +367,7 @@ def _learned(db, tables, cards, decisions):
 
 
 def own_lessons(config, account_ids, removed=(), names=(), store=None, ask=None):
-    """With keep_own_lessons on (kept_lessons.py; on by default): of the lessons this removal is about to delete, the
+    """With keep_own_lessons on (machine/learning/kept_lessons.py; on by default): of the lessons this removal is about to delete, the
     ones that are the owner's own and name nothing of the company. Read and judged before anything goes, outside any
     write. removed: the accounts already out of config; names: the company's names and domains. Anything that fails
     keeps nothing."""

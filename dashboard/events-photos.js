@@ -23,7 +23,7 @@ const madeUpName=name=>{const stem=String(name||'').replace(/\.[a-z0-9]{1,5}$/i,
 const fileLabel=f=>!madeUpName(f?.name)?String(f.name):/^image\//.test(f?.type||'')?t('Photo'):((String(f?.name||'').match(/\.([a-z0-9]{1,5})$/i)||[])[1]||'').toUpperCase()||String(f?.name||'');
 const filePhotos=fs=>(fs||[]).filter(f=>/^image\//.test(f?.type||'')).map(f=>({id:f.id,alt:fileLabel(f)}));
 document.addEventListener('click',e=>{const b=e.target.closest?.('button.wa-photo');if(!b)return;e.preventDefault();e.stopPropagation();lazyRun('photozoom',()=>openPhoto(b.dataset.photo,b.dataset.alt))},true);
-// The WhatsApp connection's switches, under Details like its other switches (whatsapp_images_app.whatsapp_photos_action):
+// The WhatsApp connection's switches, under Details like its other switches (machine.app.whatsapp_images.whatsapp_photos_action):
 // Read photos (work chats), then Also in personal chats once it is on. Plain rows: the label, the switch.
 function photosRow(c){const p=c.photos;if(c.service!=='whatsapp'||!p||c.shared_by)return '';
  const row=(field,on,label,note)=>html`<label class="wa-read"><span>${t(label)}${note?html`<small>${t(note)}</small>`:''}</span><button type="button" class="lookup-switch" role="switch" aria-checked="${on?'true':'false'}" aria-label="${t(label)}" data-wa-photos="${c.id}" data-field="${field}"></button></label>`;

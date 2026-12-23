@@ -28,7 +28,7 @@ import timeutil
 from machine.app import ask_connections, ask_memory
 from machine.app.recall import recall
 from machine.text import shown_body
-import memory_use
+from machine.learning import memory_use
 from timeutil import now
 from models import background_model, has_model
 import search_ask

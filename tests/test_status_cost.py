@@ -171,7 +171,7 @@ class StatusCost(unittest.TestCase):
     def test_the_style_steps_reads_come_from_an_index(self):
         """Every ten minutes each to-do with a mail draft looks for the owner's own answer in its thread, and each mailbox
         whether it has any chat message: both went over every mail there is, 1.6 of the step's 1.7 seconds."""
-        import history_notes
+        from machine.learning import history_notes
         from machine.kinds import KINDS
         from machine.store import history, voices
         chats = [k for k in history_notes.READS if KINDS[k]['family'] == 'chat']

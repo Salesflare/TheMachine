@@ -1,6 +1,6 @@
 """The one-time pass that moves the owner's notes about themselves off the pages of the people they told them to.
 
-history_notes.py keeps a note from the owner's own messages with whoever heard it, unless the owner told it to their
+machine/learning/history_notes.py keeps a note from the owner's own messages with whoever heard it, unless the owner told it to their
 own colleagues only. That is right for a client's terms ("for you the rate stays at 90 an hour"), but before a pass
 asked whether a note is about them (EXTRACT's is_about), what was only about the owner's own world (their product,
 tools, habits, home, family) was kept the same way: it showed under Known about on that person's page, worded "You ...".
@@ -25,8 +25,8 @@ import json
 import re
 
 from machine.people import fact_links
-import history_notes
-import learning_loop
+from machine.learning import history_notes
+from machine.learning import loop as learning_loop
 from machine.store.facts import history_back, history_to_owner
 
 DONE = 'history_untied'  # learning_state: the pass ran ({'at', 'moved', 'asked'}); DONE + '_tries' while it fails
