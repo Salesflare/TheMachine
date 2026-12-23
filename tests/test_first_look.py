@@ -236,7 +236,7 @@ class MainModelMustRun(unittest.TestCase):
             with model_patch('model_ready', False):
                 self.assertFalse(a.has_model())
                 item = a.needs_you({'accounts': [], 'manage_url': 'https://cp.example/setup'})[0]
-            self.assertEqual((item['id'], item['url'], item['action']), ('model-signed-out', 'https://cp.example/setup#model', 'Fix it'))
+            self.assertEqual((item['id'], item['url'], item['action']), ('model-signed-out', 'https://cp.example/setup?step=model#model', 'Fix it'))
             self.assertIn('openai/gpt-6-astra', item['text'])
 
     def test_a_signed_in_main_model_or_an_unsigned_fallback_is_fine_and_unknown_does_not_block(self):

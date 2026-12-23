@@ -53,6 +53,7 @@ ROOT = Path(__file__).resolve().parent
 LOG = logging.getLogger('personal-assistant')
 LIMIT_SECONDS = 600          # one conversation at most; the dashboard warns a minute before
 WARN_SECONDS = 540
+QUIET_SECONDS = 60           # a page that says it is there every 10 seconds (talk_alive) and hasn't for this long is gone
 GRACE_SECONDS = 30           # lines and tool calls that arrive just after the end still count
 LINE_CHARS = 4000
 MAIN_LIMIT_SECONDS = 1800    # the main conversation goes through several to-dos: longer, well under OpenAI's 60 minutes
@@ -573,6 +574,8 @@ def initialize(db):
     db.execute('CREATE TABLE IF NOT EXISTS talk_lines(id INTEGER PRIMARY KEY, suggestion_id TEXT NOT NULL, talk_id TEXT NOT NULL, '
                'role TEXT NOT NULL, text TEXT NOT NULL, at INTEGER NOT NULL)')
     db.execute('CREATE INDEX IF NOT EXISTS talk_lines_card ON talk_lines(suggestion_id, at)')
+    if 'turn' not in {r[1] for r in db.execute('PRAGMA table_info(talk_lines)')}:   # GPT-Live: which turn a line is part of (when that turn began, ms)
+        db.execute('ALTER TABLE talk_lines ADD COLUMN turn INTEGER')
     # A draft the owner has seen in full on the dashboard (its to-do, its chat or Talk's card): this exact text
     # and under which revision of the to-do (machine/store/proposals.py; 0 for a row from before that, or not known), by
     # which signal: on screen, or read out by Talk. One row per draft text, revision and signal; seen_at is the first time.
@@ -589,13 +592,29 @@ def initialize(db):
 
 def lines(db, suggestion_id):
     """A to-do's conversations for its chat: a "Talked live" line at the start of each, then what each side said."""
-    out, seen = [], set()
-    for r in db.execute('SELECT talk_id,role,text,at FROM talk_lines WHERE suggestion_id=? ORDER BY at,id', (suggestion_id,)):
-        if r['talk_id'] not in seen:
-            seen.add(r['talk_id'])
-            out.append({'kind': 'event', 'text': 'Talked live', 'mine': True, 'at': max(0, r['at'] - 1)})
-        out.append({'kind': 'you' if r['role'] == 'user' else 'reply', 'text': r['text'], 'via': 'live', 'at': r['at']})
+    out, talks = [], {}
+    for r in db.execute('SELECT talk_id,role,text,at,turn FROM talk_lines WHERE suggestion_id=? ORDER BY at,id', (suggestion_id,)):
+        talks.setdefault(r['talk_id'], []).append(r)
+    for rows in talks.values():
+        out.append({'kind': 'event', 'text': 'Talked live', 'mine': True, 'at': max(0, rows[0]['at'] - 1)})
+        turns = {}
+        for n, r in enumerate(rows):   # GPT-Live's lines are pieces of turns, which can overlap: one block each, in the order they began
+            key = (r['role'], r['turn']) if r['turn'] is not None else n
+            if key in turns:
+                turns[key]['text'] = joined(turns[key]['text'], r['text'])
+            else:
+                turns[key] = {'kind': 'you' if r['role'] == 'user' else 'reply', 'text': r['text'], 'via': 'live', 'at': r['at']}
+        order = sorted(turns, key=lambda k: k[1]) if all(isinstance(k, tuple) for k in turns) else list(turns)
+        at = rows[0]['at']
+        for key in order:   # the chat sorts by time: never one before the turn it follows
+            at = turns[key]['at'] = max(at, turns[key]['at'])
+            out.append(turns[key])
     return out
+
+
+def joined(before, after):
+    """Two pieces of one turn; Japanese and Chinese have no space between words."""
+    return before + ('' if re.search(r'[\u3040-\u30ff\u4e00-\u9fff。、？！]$', before) else ' ') + after
 
 
 def hearing(languages):
@@ -1037,6 +1056,7 @@ class Talk:
         self.open = {}      # talk ID -> {'suggestion_id', 'started', 'secret', 'offer_url', 'offer_headers', 'voice_session_id', 'via', 'offered', 'surface',
                             # 'held' (its helper, which keeps the session's Gateway connection)} (+ 'main' and 'focus' for the
                             # main conversation, whose suggestion_id is '')
+        self.moved = set()  # talk IDs that ended because one started elsewhere: their page is told (alive)
         self.ready = None   # (good until, {'ready', 'model'}) from the Gateway's catalog
 
     def helper(self, request, env, timeout=40):
@@ -1084,32 +1104,52 @@ class Talk:
         """Where the conversation with this subject is open: its surface ('wear' for the watch, '' for a page), None if none."""
         with self.lock:
             found = self.same(suggestion_id)
-        return None if found is None else found[1].get('surface', '')
+        return None if found is None or self.gone(found[1]) else found[1].get('surface', '')
 
-    def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False, practice=False, held=None):
+    def gone(self, found):
+        """Whether this conversation's page went away without ending it (a crash, a phone without a connection). Only a page
+        that said it was there can go quiet. Nothing ends on this alone: it only never stands in the way of a new one."""
+        return 'seen' in found and self.clock() - found['seen'] > QUIET_SECONDS
+
+    def alive(self, talk_id):
+        """The page says its conversation is still going, and hears whether it moved elsewhere (so it stops there)."""
+        with self.lock:
+            found = self.open.get(str(talk_id or ''))
+            if found:
+                found['seen'] = self.clock()
+            return {'moved': not found and talk_id in self.moved}
+
+    def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False, practice=False, held=None, client=''):
         """A new conversation about this to-do, or the main one (suggestion_id None): its ID for the dashboard, never
         the session's secret. surface 'wear': started from the watch (through the phone). The watch has one phone and
         one Talk at a time, so its own open conversation with this subject is one it lost (the phone went away before
         it could end it): it ends here. One open elsewhere ends only with replace (the owner's "End it and start here").
+        client: the browser it starts in (a random ID it keeps). A browser has one conversation at a time, so one still open
+        there was lost (the page reloaded or crashed) or is in another tab: it ends without a question.
         held: the way to OpenAI when it isn't the Gateway's helper (gpt_live.Direct)."""
         main = suggestion_id is None
         if not main and not re.fullmatch(r'[a-f0-9]{16}', str(suggestion_id or '')):
             raise ValueError('Unknown suggestion')
         suggestion_id = '' if main else suggestion_id
         surface = 'wear' if surface == 'wear' else ''
+        client = client if re.fullmatch(r'[a-z0-9]{8,32}', str(client or '')) else ''
         self.sweep()
         with self.lock:
+            over = [k for k, v in self.open.items() if client and v['client'] == client or self.gone(v)]
             clash = self.same(suggestion_id)
-        if clash and (replace or surface and clash[1].get('surface') == surface):
-            self.end(clash[0], env)
-            clash = None
+            if clash and (replace or surface and clash[1].get('surface') == surface):
+                over.append(clash[0])
+            left = [k for k in self.open if k not in over]
+            if replace and len(left) >= 2:
+                over.append(left[0])   # the oldest
+        for k in dict.fromkeys(over):
+            self.end(k, env, moved=True)
         with self.lock:
-            if clash and main:
-                raise OwnerError('Talk is already open. End it first.')
-            if clash:
-                raise OwnerError('A live conversation is already open for this to-do. End it first.')
+            # field: the page offers "End it and start here" (replace) with it
+            if self.same(suggestion_id):
+                raise OwnerError('Talk is already open. End it first.' if main else 'A live conversation is already open for this to-do. End it first.', field='replace')
             if len(self.open) >= 2:
-                raise OwnerError('Two live conversations are already open. End one first.')
+                raise OwnerError('Two live conversations are already open. End one first.', field='replace')
         try:
             held = held or self.hold(env)
         except OSError:
@@ -1128,7 +1168,7 @@ class Talk:
                                   'offer_url': made.get('offer_url'), 'offer_headers': made.get('offer_headers') or {},
                                   'voice_session_id': made.get('voice_session_id'), 'via': made.get('via'), 'offered': False, 'held': held,
                                   'limit': MAIN_LIMIT_SECONDS if main else LIMIT_SECONDS, 'languages': list(languages or ['en']),
-                                  'read': {}, 'surface': surface, **({'spans': []} if made.get('via') == 'live' else {}), **({'main': True, 'focus': None} if main else {}),
+                                  'read': {}, 'surface': surface, 'client': client, **({'spans': []} if made.get('via') == 'live' else {}), **({'main': True, 'focus': None} if main else {}),
                                   **({'practice': True} if practice and not main else {})}
         return {'id': talk_id, 'via': made.get('via'), 'model': str(made.get('model') or '')[:80]}
 
@@ -1176,14 +1216,16 @@ class Talk:
             raise OwnerError('Talk live couldn’t connect. Try again.')
         return {'sdp': got['sdp']}
 
-    def line(self, db, talk_id, role, text, at, start=None, end=None):
+    def line(self, db, talk_id, role, text, at, start=None, end=None, turn=None):
         """What one side said, kept as the to-do's chat (in the main conversation: the to-do in focus; before one is
-        open, kept for the record only). start and end: when, on GPT-Live's clock (live_answer)."""
+        open, kept for the record only). start and end: when, on GPT-Live's clock (live_answer). turn: when the turn it is a
+        piece of began (lines)."""
         found = self.get(talk_id)
         text = ' '.join(str(text or '').split())[:LINE_CHARS]
         if role not in ROLES or not text:
             raise OwnerError('Nothing to keep')
-        db.execute('INSERT INTO talk_lines(suggestion_id,talk_id,role,text,at) VALUES(?,?,?,?,?)', (subject(found) or '', talk_id, role, text, at))
+        db.execute('INSERT INTO talk_lines(suggestion_id,talk_id,role,text,at,turn) VALUES(?,?,?,?,?,?)',
+                   (subject(found) or '', talk_id, role, text, at, turn if type(turn) is int else None))
         if 'spans' in found and all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in (start, end)):
             found['spans'].append({'role': role, 'text': text, 'from': start, 'to': end})
         return {'ok': True}
@@ -1316,9 +1358,11 @@ class Talk:
         voice = ' '.join(r['text'] for r in said[spoke:first] if r['role'] == 'assistant')
         return ('', voice, owner[-1]) if owner else ('no_answer', voice, '')
 
-    def end(self, talk_id, env):
+    def end(self, talk_id, env, moved=False):
         with self.lock:
             found = self.open.pop(str(talk_id or ''), None)
+            if found and moved:
+                self.moved.add(talk_id)
         if found:
             found['held'].ask({'method': 'end', 'session_key': SESSION_PREFIX + (found['suggestion_id'] or 'main'),
                                'voice_session_id': found.get('voice_session_id')}, timeout=25)

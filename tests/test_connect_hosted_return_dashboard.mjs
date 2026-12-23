@@ -11,7 +11,7 @@ const {chromium}=await import('./browser.mjs');
 // opens the same form, never the account page. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 const MANAGE='https://app.example.org/setup',PLAY='https://play.google.com/store/apps/details?id=computer.themachine.app';
-let states={},asked=[],posted=[],approved=[],connectors=[],statuses=0;
+let states={},asked=[],posted=[],approved=[],ended=[],refuse='',connectors=[],statuses=0;
 const PROVIDERS=['google','microsoft','microsoft_docs','zoom','stripe','intercom','github','whatsapp','android'];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -23,6 +23,8 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/status'){statuses++;res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],manage_url:MANAGE,connectors,phone_app_store:{android:PLAY}}));return}
  if(url.pathname==='/_machine/connect-qr'){res.setHeader('Content-Type','image/svg+xml');res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21"><rect width="21" height="21" fill="#fff"/><path d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM9 9h3v3H9z"/></svg>');return}
  if(url.pathname==='/_machine/connect-approve'){let body='';for await(const b of req)body+=b;approved.push(Object.fromEntries(new URLSearchParams(body)));res.end('{"ok":true}');return}
+ if(url.pathname==='/_machine/disconnect'){let body='';for await(const b of req)body+=b;ended.push(Object.fromEntries(new URLSearchParams(body)));
+  if(refuse){res.statusCode=409;res.end(JSON.stringify({error:refuse}));return}res.end('{"ok":true}');return}
  if(url.pathname==='/_machine/connect'){let body='';for await(const b of req)body+=b;const form=Object.fromEntries(new URLSearchParams(body));posted.push(form);
   res.statusCode=303;res.setHeader('Location','/#connect='+form.source+'/c_00000000000000cc');res.end();return}
  if(url.pathname==='/_machine/connect-state'){const key=url.searchParams.get('s')+'/'+url.searchParams.get('c');asked.push(key);
@@ -190,6 +192,29 @@ try{
   await needs.first().click();
   await box(page).getByRole('button',{name:'Sign in with Microsoft'}).waitFor({timeout:10000});
   await shot(page,`reconnect-form-${tag}`);
+  // Disconnect on a sign-in's own card: asked first, then ended right here, never on the account page; a refusal says why
+  connectors=[{id:'billing',service:'stripe',group:'customers',display_name:'Stripe',transport:'broker',account_page:MANAGE+'#source-stripe',hosted_signin:'stripe',
+   disconnect_here:true,last_success:'2026-10-20T08:00:00+00:00'}];ended=[];refuse='Stop sharing it with Acme first.';
+  await page.goto('about:blank');await page.goto(base+'/');
+  await page.evaluate(()=>{document.querySelector('nav [data-tab="health"]').click();cardShow('billing')});
+  const billing=page.locator('[data-conn="billing"]');await billing.waitFor({timeout:10000});
+  await billing.evaluate(e=>{for(const d of [e,...e.querySelectorAll('details')])if('open' in d)d.open=true});
+  const off=billing.locator('[data-disconnect]');await off.waitFor();
+  assert.equal(await billing.locator(`a[href^="${MANAGE}"]`).count(),0,'no way out to the account page');
+  await shot(page,`disconnect-${tag}`);
+  page.once('dialog',d=>d.dismiss());await off.click();assert.equal(ended.length,0,'not without a yes');
+  page.once('dialog',d=>d.accept());await off.click();
+  await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Stop sharing it with Acme first.'));
+  assert.equal(await off.isEnabled(),true);
+  refuse='';page.once('dialog',d=>d.accept());await off.click();
+  await page.waitForFunction(()=>document.querySelector('[data-disconnect]')?.textContent==='Disconnecting…');
+  await page.evaluate(()=>refresh());assert.equal(await off.isDisabled(),true,'still going after a refresh');
+  await shot(page,`disconnecting-${tag}`);
+  assert.deepEqual(ended,[{account:'billing'},{account:'billing'}]);
+  connectors=[{id:'acme-outlook',service:'outlook',display_name:'Work Outlook',email:'alex@acme.example',error:'microsoft_signin_expired',failures:3,
+   account_page:MANAGE+'#microsoft',hosted_signin:'microsoft',last_success:'2026-10-20T08:00:00+00:00'}];
+  await page.goto('about:blank');await page.goto(base+'/');await needs.first().click();
+  await box(page).getByRole('button',{name:'Sign in with Microsoft'}).waitFor({timeout:10000});
   // Another Reconnect while that form is open (a banner's): its form opens in its own source's category, never the one before
   const picked=()=>page.locator('#health .conn-cat[aria-selected="true"]').getAttribute('data-health-pane');
   assert.equal(await picked(),'mail');

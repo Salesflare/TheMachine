@@ -132,16 +132,30 @@ def loaded(unit=UNIT_NAME, run=default_run):
     return run(['systemctl', '--user', 'is-enabled', unit], timeout=15).returncode == 0
 
 
+LOAD_WAIT = 45  # seconds to keep trying to load an agent again: launchd ends a job that does not stop after 20
+STILL_ENDING = (5, 36, 37)  # launchctl's I/O error and the two "already in progress"
+
+
+def _load(unit, run):
+    """Load the agent. launchd refuses while the job that was just unloaded is still stopping (bootout does not always
+    wait for that), and a refused load left the Mac without The Machine: tried again until the old one is gone."""
+    until = time.monotonic() + LOAD_WAIT
+    while True:
+        result = run(['launchctl', 'bootstrap', _domain(), str(definition_path(unit))], timeout=60)
+        if result.returncode not in STILL_ENDING or time.monotonic() >= until:
+            return result
+        time.sleep(1)
+
+
 def enable(unit=UNIT_NAME, run=default_run):
     """Start at login from now on (launchd: load the agent; it starts right away)."""
     if manager() == 'launchd':
-        path = definition_path(unit)
         log_path(unit).parent.mkdir(parents=True, exist_ok=True)
         run(['launchctl', 'bootout', _target(unit)], timeout=30)  # a changed plist is only read when loaded again
         enabled = run(['launchctl', 'enable', _target(unit)], timeout=15)
         if enabled.returncode:
             return enabled
-        return run(['launchctl', 'bootstrap', _domain(), str(path)], timeout=60)
+        return _load(unit, run)
     return run(['systemctl', '--user', 'enable', unit], timeout=60)
 
 
@@ -155,7 +169,7 @@ def restart(unit=UNIT_NAME, run=default_run, timeout=60):
     if manager() == 'launchd':
         result = run(['launchctl', 'kickstart', '-k', _target(unit)], timeout=timeout)
         if result.returncode and definition_path(unit).exists():  # not loaded (stopped, or never started): load it
-            result = run(['launchctl', 'bootstrap', _domain(), str(definition_path(unit))], timeout=timeout)
+            result = _load(unit, run)
         return result
     return run(['systemctl', '--user', 'restart', unit], timeout=timeout)
 
@@ -174,7 +188,7 @@ def start(unit=UNIT_NAME, run=default_run):
     if manager() == 'launchd':
         if loaded(unit, run):
             return run(['launchctl', 'kickstart', _target(unit)], timeout=60)
-        return run(['launchctl', 'bootstrap', _domain(), str(definition_path(unit))], timeout=60)
+        return _load(unit, run)
     return run(['systemctl', '--user', 'start', unit], timeout=60)
 
 

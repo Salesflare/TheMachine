@@ -110,6 +110,22 @@ class LaunchdTest(unittest.TestCase):
         self.assertLess(run.calls.index(['launchctl', 'enable', target]),
                         run.calls.index(['launchctl', 'bootstrap', f'gui/{os.getuid()}', str(service.definition_path())]))
 
+    def test_an_agent_is_loaded_once_the_old_one_has_stopped(self):
+        # launchd answers 5 while the job bootout just signalled is still ending: a nightly update that took that for
+        # an answer left the Mac without The Machine until the next login
+        answers, slept = [5, 5, 0], []
+        def run(args, **_):
+            code = answers.pop(0) if args[1] == 'bootstrap' else 36 if args[1] == 'bootout' else 0
+            return subprocess.CompletedProcess(args, code, '', '')
+        with mock.patch.object(service.time, 'sleep', slept.append):
+            self.assertEqual(service.enable(run=run).returncode, 0)
+            self.assertEqual((answers, len(slept)), ([], 2))
+            answers[:] = [78, 0]  # any other refusal is an answer
+            self.assertEqual(service.enable(run=run).returncode, 78)
+            with mock.patch.object(service, 'LOAD_WAIT', 0):
+                answers[:] = [5, 0]
+                self.assertEqual(service.enable(run=run).returncode, 5)  # and the wait has an end
+
     def test_try_restart_does_not_start_a_stopped_loaded_agent(self):
         run = Recorder({'launchctl print': (0, 'state = not running\n')})
         service.try_restart(run=run)

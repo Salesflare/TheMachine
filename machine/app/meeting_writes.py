@@ -17,6 +17,7 @@ import locale_prefs
 from machine.sources.calendar import calendar_write_events
 from machine.text import encoded
 import meeting_notes
+import meeting_titles
 import meeting_writer
 from machine import owner_name
 import notify
@@ -288,7 +289,8 @@ class MeetingWritesApp:
                     dt.date.fromisoformat(day)
                 except ValueError:
                     raise ValueError('day is YYYY-MM-DD') from None
-                return {'day': day, 'meetings': meeting_notes.meetings_on(db, calendars, day, local_tz(), str(args.get('query') or '')[:200])}
+                found = meeting_notes.meetings_on(db, calendars, day, local_tz(), str(args.get('query') or '')[:200])
+                return {'day': day, 'meetings': self.titles_for_run(db, found, session)}
             event = meeting_notes.meeting(db, args.get('event_id'))
             if not event or event['account_id'] not in calendars:
                 raise ValueError('No meeting with that event_id. Find it with day (and query) first')
@@ -300,7 +302,7 @@ class MeetingWritesApp:
                 found = meeting_notes.read(db, event['id'], offset, limit, args.get('field') or None)
                 if owner_dashboard and not args.get('field'):  # the Calendar: The Machine's notes, while it writes (meeting_writer.py)
                     found['writing'] = meeting_writer.view(db, event['id'])
-                return found
+                return {**found, **self.titles_for_run(db, [{'event_id': event['id'], 'title': event['title']}], session)[0]}
             field = args.get('field') or 'notes'
             meeting_notes.field_kind(field)
             text = '' if args.get('remove') is True else args.get('text')
@@ -310,9 +312,22 @@ class MeetingWritesApp:
             saved, write = meeting_notes.plan(db, event['id'], text, 'owner' if owner_dashboard else 'machine', now(), args.get('append') is True, field)
             if write:
                 saved.update(self.store.save_meeting_notes(db, write))
+            saved.update(self.titles_for_run(db, [{'event_id': event['id'], 'title': event['title']}], session)[0])
         if getattr(self, 'graph_dirty', None):
             self.graph_dirty.set()  # the notes show on the timelines of the people in the meeting
         return saved
+
+    def titles_for_run(self, db, found, session):
+        """A day's meetings as the run that asks may read them: a to-do's gets a title only where its start would (meeting_titles.on_side). One
+        it found by name keeps its event_id, so notes still go on the right meeting."""
+        run = re.match(r'agent:main:assistant-review-preparation-(\S+)', session)
+        if not run or not found:
+            return found
+        todo = db.execute('SELECT suggestion_id FROM preparations WHERE job_id=? OR session_job_id=? UNION ALL SELECT suggestion_id FROM preparation_runs WHERE session_job_id=? LIMIT 1',
+                          (run[1],) * 3).fetchone()
+        accounts = dict(db.execute('SELECT id,account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([m['event_id'] for m in found]),)).fetchall())
+        titles = meeting_titles.on_side(db, {m['event_id']: (accounts.get(m['event_id']), m['title']) for m in found}, self.lookup_side(todo[0]) if todo else None)
+        return [{**m, 'title': titles[m['event_id']]} for m in found]
 
     def calendar_write(self, args, transport=None):
         """The Calendar form's Add, Save or Delete: the owner filled it in and tapped it, so this one change runs now.

@@ -238,13 +238,16 @@ own name and with its own tokens. [machine/credentials/own_chatgpt.py](../machin
 sign-in for The Machine. It stands beside OpenClaw's own ChatGPT sign-in: it never reads, changes or pauses it, and it
 needs neither the service above nor a take-over.
 
-- **Off by default**: `"chatgpt_own_sign_in": true` turns it on. A hosted Machine never offers it, whatever the flag says:
-  OpenAI does not allow these tokens in a managed environment.
+- **Off by default**: `"chatgpt_own_sign_in": true` turns it on. A hosted Machine offers it only with
+  `"chatgpt_own_hosted": true` as well, off everywhere: OpenAI's terms want these tokens kept locally, under the person's control.
 - **Signing in**: **Continue with ChatGPT** in Settings, Model, or `python3 -m machine.credentials chatgpt-sign-in`, opens OpenAI's page in the browser of this computer.
   The person signs in there, and accepts OpenAI's terms there, themselves. The first sign-in registers The Machine for
   that account and brings back a client id, used again at every later sign-in. `--another` starts with another account.
-  The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer:
-  Settings shows the button only there (opened at `127.0.0.1` or `localhost`). Elsewhere it shows a sign-in there is, with usage and **Sign out**.
+  The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer.
+  From another device (`away`) it is that device's own `127.0.0.1`: The Machine's desktop app (`desktop/src/chatgpt.rs`) or phone app (`SignInAnswer`) listens there
+  from the moment OpenAI's address leaves for the browser, 5 minutes at most, for the one answer with the state of that address, and hands it to the dashboard
+  that started it. In a browser without the app the owner pastes the address. Either way only the one-time code crosses, the PKCE verifier and the tokens stay on
+  the Machine, and nothing of it is logged.
 - **Checked** before anything is kept: the attempt's own state and PKCE verifier, and the ID token's signature against
   OpenAI's published keys, its issuer, audience, end and nonce. A sign-in for another account than before is refused.
   Canceled, or signed out, before that is done: nothing is kept. Checking the signature takes the Python package

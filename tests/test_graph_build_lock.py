@@ -60,7 +60,7 @@ class Lock(unittest.TestCase):
         hook, calls = self.during(blocked)
         with hook, self.store.connect() as db:
             db.isolation_level = None
-            graph._build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat(), locked=True)
+            graph._build(db, {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, NOW.isoformat(), locked=True)
         self.assertEqual(len(calls), 1)
 
     def test_an_edit_meanwhile_is_never_overwritten_by_the_older_graph(self):
@@ -99,7 +99,7 @@ class Lock(unittest.TestCase):
         with hook, self.store.connect() as db:
             db.isolation_level = None
             with self.assertRaises(graph.Outdated):  # lock_last=False: the graph worker builds again in a few seconds
-                graph.build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat(), lock_last=False)
+                graph.build(db, {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, NOW.isoformat(), lock_last=False)
         self.assertEqual(len(calls), graph.BUILD_TRIES)  # never a try under the lock throughout
         self.assertEqual(len([c for c in calls if c]), len(calls))  # each computed from a read snapshot
 
@@ -119,7 +119,7 @@ class Lock(unittest.TestCase):
             return real(db, nodes, links)
         with patch.object(crm, 'decorate', decorate), self.store.connect() as db:
             db.isolation_level = None
-            graph.build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat())
+            graph.build(db, {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, NOW.isoformat())
             self.assertEqual(refused[:1], ['not authorized'])  # the unlocked try: refused, so it tried again
             self.assertEqual(len(refused), graph.BUILD_TRIES)  # the last try holds the lock throughout and may write
             db.execute('INSERT INTO probe(at) VALUES(?)', (NOW.isoformat(),))  # the connection writes again after the build
@@ -430,7 +430,7 @@ class Lock(unittest.TestCase):
         made = self.tables()
         with self.store.connect() as db:  # as a build that compares under the lock makes them
             db.isolation_level = None
-            graph._build(db, {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}, NOW.isoformat(), locked=True)
+            graph._build(db, {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}, NOW.isoformat(), locked=True)
         self.assertEqual(self.tables(), made)
 
     def test_a_table_changed_after_the_comparison_is_compared_again(self):

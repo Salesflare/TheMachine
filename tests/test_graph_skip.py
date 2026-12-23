@@ -14,7 +14,7 @@ from machine.graph import setup as graph_setup
 import test_graph as tg
 from test_graph import CONFIG, NOW, chat, mail
 
-SETTINGS = {**CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}
+SETTINGS = {**CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}
 # What a build may read without a counter of its own: SQLite's and JSON's own, the counters themselves, and events,
 # counted by events_shared (what a message shows, not the review's bookkeeping on it)
 UNCOUNTED = {'sqlite_master', 'json_each', 'json_tree', 'pragma_table_info', 'data_stamps', 'graph_edits', 'events'}

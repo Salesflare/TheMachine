@@ -266,9 +266,9 @@ class MobileShellTest(unittest.TestCase):
         self.assertTrue(javac and java, 'no JDK: CI sets one up for this file (setup-java in .github/workflows/ci.yml)')
         src = MOBILE / 'android/app/src'
         app, tests = src / 'main/java/computer/themachine/app', src / 'test/java/computer/themachine/app'
-        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'UploadHost', 'Pairing', 'AppLink', 'MicOrigin', 'MicGate']
+        pure = ['PushText', 'PhoneNotes', 'PhoneCalls', 'UploadHost', 'Pairing', 'AppLink', 'MicOrigin', 'MicGate', 'SignInAnswer']
         suites = ['PushTextTest', 'PhoneNotesTest', 'PhoneCallsTest', 'UploadHostTest', 'PairingTest', 'AppLinkTest',
-                  'MicOriginTest', 'MicGateTest']
+                  'MicOriginTest', 'MicGateTest', 'SignInAnswerTest']
         for name in pure:  # pure: nothing of Android, so these run anywhere
             self.assertNotRegex((app / f'{name}.java').read_text(), r'(?m)^import (android|androidx|org\.json)\.', name)
         with tempfile.TemporaryDirectory() as tmp:

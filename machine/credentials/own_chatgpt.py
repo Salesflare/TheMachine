@@ -1,8 +1,9 @@
 """The Machine's own official "Sign in with ChatGPT", for the owner's plan (docs/credential-broker.md, "Our own sign-in").
 
-Only on a self-hosted Machine and only with `"chatgpt_own_sign_in": true` in config.json (off by default): OpenAI does
-not let these tokens be kept in a managed environment, so a hosted Machine never offers it. It stands beside OpenClaw's
-own ChatGPT sign-in and never reads, changes or pauses it: another client, other tokens.
+Only with `"chatgpt_own_sign_in": true` in config.json (off by default), and on a hosted Machine only with
+`"chatgpt_own_hosted": true` too: OpenAI's terms (openai.com/policies/sign-in-with-chatgpt-terms, 1) want stored tokens
+"local and under the user's control", "not in a remote or managed environment", so that one is the owner's to turn on.
+It stands beside OpenClaw's own ChatGPT sign-in and never reads, changes or pauses it: another client, other tokens.
 
 The flow is OpenAI's for open-source apps (developers.openai.com/siwc/token-sharing-open-source): the first sign-in
 registers "The Machine" for this account and brings back a client id of its own, which later sign-ins use again. No
@@ -12,6 +13,9 @@ secret and no key of ours is involved. The owner reads and accepts OpenAI's term
   verifier. It takes the answer only when the state fits, and keeps the tokens only when the ID token is OpenAI's own
   for this client and this attempt (signature, issuer, audience, end, nonce), and is the same account as before when the
   client was registered already.
+- `away`: the browser is on another device, whose own 127.0.0.1 OpenAI's page comes back to. The desktop or phone app
+  listens there, or the owner copies the address: `answered` takes it here, by the same rules. Only the one-time code
+  crosses; the verifier it needs never leaves this computer.
 - Kept in the sign-in service's sealed vault (vault.py) under a key of its own, OWN: the service's own code never looks
   at it. No token is ever in a log, an error, a status, a command or an address; the ID token is not kept at all.
 - `access` gives the access token to one call, renewed shortly before its hour ends: one renewal at a time across
@@ -39,7 +43,7 @@ from machine.credentials import refresh
 from machine.credentials.refresh import RefreshError
 from machine.credentials.vault import Vault, VaultError, choose_key, folder, key_file
 
-FLAG = 'chatgpt_own_sign_in'
+FLAG, HOSTED = 'chatgpt_own_sign_in', 'chatgpt_own_hosted'
 OWN = 'own_chatgpt'  # its key in the vault's document
 LOCK = 'own-chatgpt.lock'  # one renewal, sign-in or sign-out at a time, across processes
 NAME = 'The Machine'
@@ -52,6 +56,7 @@ REGISTER = 'dynamic_agent_client'  # only to register: the callback brings the c
 PLAN = 'chatgpt.tokens.use.direct'  # the scope that lets this app use the plan
 SCOPES = ('openid', 'profile', 'email', 'offline_access', 'resource.invoke', PLAN)
 CALLBACK = '/auth/callback'
+PORTS = range(20000, 30000)  # another device's (`away`): below what systems hand out themselves
 WAIT = 600  # seconds a started sign-in waits for the browser
 RENEW_LEFT = 600  # an access token (one hour) is renewed when it ends within this
 MARGIN = 120  # and never sent when it ends within this
@@ -66,9 +71,9 @@ class Refused(Exception):
 
 
 def offered(config):
-    """Only on the owner's own computer or server, and only while the flag is on."""
+    """Only while its flag is on; on a hosted Machine that takes a second one."""
     config = config or {}
-    return config.get(FLAG) is True and not str(config.get('manage_url') or '').startswith('https://')
+    return config.get(FLAG) is True and (config.get(HOSTED) is True or not str(config.get('manage_url') or '').startswith('https://'))
 
 
 _vaults, _vaults_lock = {}, threading.Lock()
@@ -199,9 +204,9 @@ def can_sign_in():
 class Attempt:
     """One sign-in: `url` is what the owner's browser on this computer opens; `wait()` ends with status(). Nothing of an
     earlier sign-in changes until this one is whole. `background` and `words`: the second choice and what it said.
-    `another`: a different ChatGPT account, registered anew."""
+    `another`: a different ChatGPT account, registered anew. `away`: the browser is on another device (nothing listens here)."""
 
-    def __init__(self, config, background=False, words='', another=False, opener=None, now=time.time):
+    def __init__(self, config, background=False, words='', another=False, opener=None, now=time.time, away=False):
         if not offered(config) or not can_sign_in():
             raise Refused('not_offered')
         self.store, self.opener, self.now = vault(config), opener, now
@@ -217,11 +222,12 @@ class Attempt:
         self.client_id = None if another else self.before.get('client_id')
         self.outcome, self.done, self.kept = None, threading.Event(), None
         self.taking, self.saving = threading.Lock(), threading.Lock()
-        self.server = _Listener(('127.0.0.1', 0), _Callback)
-        self.server.attempt = self
-        self.redirect = f'http://127.0.0.1:{self.server.server_address[1]}{CALLBACK}'
+        self.away, self.server = away, None if away else _Listener(('127.0.0.1', 0), _Callback)
+        self.redirect = f'http://127.0.0.1:{secrets.choice(PORTS) if away else self.server.server_address[1]}{CALLBACK}'
         self.url = AUTHORIZE + '?' + urllib.parse.urlencode(self._parameters())
-        threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.2}, name='chatgpt-sign-in', daemon=True).start()
+        if self.server:
+            self.server.attempt = self
+            threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.2}, name='chatgpt-sign-in', daemon=True).start()
         self.timer = threading.Timer(WAIT, self.cancel, args=('expired',))
         self.timer.daemon = True
         self.timer.start()
@@ -283,7 +289,7 @@ class Attempt:
             gone = self.outcome if self.done.is_set() else 'canceled' if there.get('outs', 0) != self.before.get('outs', 0) else None
             if not gone:
                 record = {'host_id': self.before['host_id'], 'client_id': client, 'subject': claims['sub'],
-                          'email': str(claims.get('email') or '')[:200], 'signed_in_at': now,
+                          'email': str(claims.get('email') or '')[:200], 'signed_in_at': now, 'renewals': 0,
                           'background': self.choice['background'], 'welcomed': there.get('welcomed') is True, 'outs': there.get('outs', 0),
                           'said': [*(there.get('said') or []), {'at': now, **self.choice}][-20:]}
                 kept = _pair(answer, record, now, skew)
@@ -313,14 +319,16 @@ class Attempt:
 
     def close(self):
         self.timer.cancel()
-        self.server.shutdown()
-        self.server.server_close()
+        if self.server:
+            self.server.shutdown()
+            self.server.server_close()
 
     def wait(self, seconds=WAIT):
         """How it ended: signed_in, no_plan, not_allowed, declined, expired, canceled, or what went wrong. Its listener is gone then."""
         if not self.done.wait(seconds):
             self.cancel('expired')
-        self.server.told.wait(2)  # the browser hears the end before the listener goes
+        if self.server:
+            self.server.told.wait(2)  # the browser hears the end before the listener goes
         self.close()
         return self.outcome
 
@@ -406,7 +414,7 @@ def renew(config, refused=None, opener=None, now=time.time):
         try:
             answer, skew = _ask(TOKEN, {'grant_type': 'refresh_token', 'client_id': record['client_id'], 'resource': RESOURCE,
                                         'refresh_token': record['refresh_token']}, opener, now)
-            record = _pair(answer, record, at, skew)
+            record = {**_pair(answer, record, at, skew), 'renewals': record.get('renewals', 0) + 1}
         except RefreshError as error:
             record = _failed(record, error, at)
         try:
@@ -541,5 +549,5 @@ def status(config):
 
 def _view(record):
     return {'offered': True, 'signed_in': record.get('state') == 'ok', 'plan': record.get('plan') is True and record.get('eligible') is not False, 'background': record.get('background') is True,
-            'email': record.get('email'), 'welcome': record.get('state') == 'ok' and record.get('welcomed') is not True, 'signed_in_at': record.get('signed_in_at'), 'failing': record.get('failures', 0) >= 5,
+            'email': record.get('email'), 'welcome': record.get('state') == 'ok' and record.get('welcomed') is not True, 'signed_in_at': record.get('signed_in_at'), 'renewals': record.get('renewals', 0), 'renewed_at': record.get('renewed_at'), 'failing': record.get('failures', 0) >= 5,
             'ended': record.get('state') == 'signed_out' and bool(record.get('last_error'))}

@@ -51,4 +51,7 @@
     <string name="record_waiting">接続を待っています。自動で送信されます。</string>
     <string name="record_sign_in">まずアプリでMachineにサインインしてください。</string>
     <string name="record_discard_failed">この録音を破棄できませんでした。もう一度お試しください。</string>
+    <string name="chatgpt_channel">ChatGPTへのサインイン</string>
+    <string name="chatgpt_waiting">ChatGPTへのサインインを待っています</string>
+    <string name="chatgpt_back">The Machineに戻る</string>
 </resources>
