@@ -142,11 +142,8 @@ def copy_file(source, target):
     shutil.copystat(source, target)
 
 
-def shred(path):
-    """Overwrite a file with zeros, where it holds data (not a sparse file's holes), then remove it. Best effort: a
-    copy-on-write file system or an SSD can keep the old blocks, so this is for files that should never stay readable
-    after they are gone, not a guarantee. A file with more than one link (a backup's hard link to it, say) is only
-    unlinked: its bytes are still the other name's."""
+def _zero(path, sync=True):
+    """What shred() writes over a file, on the disk before it returns with `sync`."""
     try:
         found = os.lstat(path)
         if stat.S_ISREG(found.st_mode) and found.st_nlink == 1:
@@ -156,26 +153,55 @@ def shred(path):
                     handle.seek(at)
                     while at < end:
                         at += handle.write(block[:min(len(block), end - at)])
-                os.fsync(handle.fileno())
-    except FileNotFoundError:
-        return
+                if sync:
+                    os.fsync(handle.fileno())
     except OSError:
         pass
+
+
+def shred(path):
+    """Overwrite a file with zeros, where it holds data (not a sparse file's holes), then remove it. Best effort: a
+    copy-on-write file system or an SSD can keep the old blocks, so this is for files that should never stay readable
+    after they are gone, not a guarantee. A file with more than one link (a backup's hard link to it, say) is only
+    unlinked: its bytes are still the other name's."""
+    _zero(path)
     with contextlib.suppress(FileNotFoundError):
         os.unlink(path)
 
 
-def shred_tree(folder):
-    """shred() every file in a folder, then remove the folder."""
+def shred_tree(folder, at_once=False):
+    """shred() every file in a folder, then remove the folder. `at_once`, for very many files: written to the disk
+    together, 256 MB at a time, not one by one (which takes hours)."""
     import shutil
     if not os.path.lexists(folder):
         return
     if os.path.islink(folder) or not os.path.isdir(folder):
         return shred(folder)
+    together, size = [], 0
     for root, _, files in os.walk(folder, followlinks=False):
         for name in files:
-            shred(os.path.join(root, name))
+            path = os.path.join(root, name)
+            if not at_once or not hasattr(os, 'sync'):
+                shred(path)
+                continue
+            with contextlib.suppress(OSError):
+                size += allocated(os.lstat(path))
+            _zero(path, sync=False)
+            together.append(path)
+            if size >= 256 << 20:  # these go before more is written: a copy-on-write disk needs room for the zeros
+                _drop(together)
+                together, size = [], 0
+    if together:
+        _drop(together)
     shutil.rmtree(folder, ignore_errors=True)
+
+
+def _drop(paths):
+    """Files _zero wrote over, removed once the zeros are on the disk."""
+    os.sync()
+    for path in paths:
+        with contextlib.suppress(OSError):
+            os.unlink(path)
 
 
 def drop_strays(folder, known, age=86400):

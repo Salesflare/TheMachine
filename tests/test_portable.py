@@ -320,5 +320,22 @@ class ShredTest(unittest.TestCase):
         self.assertEqual(other.read_bytes(), b'private bytes')
 
 
+class ShredTree(unittest.TestCase):
+    def test_many_files_at_once_are_overwritten_on_the_disk_before_they_go(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tree, live = Path(tmp) / 'tree', Path(tmp) / 'live'
+            (tree / 'sub').mkdir(parents=True)
+            live.write_bytes(b'live')
+            os.link(live, tree / 'linked')
+            for name in ('a', 'sub/b'):
+                (tree / name).write_bytes(b'private')
+            seen = []
+            with mock.patch.object(portable.os, 'sync', lambda: seen.append({n: (tree / n).read_bytes() for n in ('a', 'sub/b')}), create=True):
+                portable.shred_tree(tree, at_once=True)
+            self.assertEqual(seen, [{'a': bytes(7), 'sub/b': bytes(7)}])
+            self.assertFalse(tree.exists())
+            self.assertEqual(live.read_bytes(), b'live')
+
+
 if __name__ == '__main__':
     unittest.main()
