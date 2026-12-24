@@ -1614,8 +1614,8 @@ class DecisionsStore:
         yet), newest first: the sync reads them again once (connectors/intercom.py)."""
         with self.connect() as db:
             rows = db.execute("SELECT DISTINCT e.source_id,e.metadata FROM suggestions s JOIN json_each(s.event_ids) j JOIN events e ON e.id=j.value "
-                              f"WHERE s.status IN {todo_states.sql(todo_states.OPEN)} AND e.kind='intercom.conversation' "
-                              "AND e.account_id=? ORDER BY e.occurred_at DESC", (account_id,)).fetchall()
+                              f"WHERE s.status IN {todo_states.sql(todo_states.OPEN)} AND +e.kind='intercom.conversation' "
+                              "AND +e.account_id=? ORDER BY e.occurred_at DESC", (account_id,)).fetchall()
         wanted = []
         for r in rows:
             try:
