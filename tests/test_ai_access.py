@@ -1921,7 +1921,8 @@ class Messages(Base):
                 for n, subject in enumerate(CODE_SUBJECTS)]
         self.store.commit_page('w', {}, page)
         _, token = self.joined()
-        found = json.dumps(self.found(token, limit=20)['messages'])
+        # without the times: six digits of a microsecond can be a code by chance
+        found = json.dumps([{**m, 'at': ''} for m in self.found(token, limit=20)['messages']])
         for subject in CODE_SUBJECTS:
             self.assertNotIn(subject[-6:], found, subject)
 

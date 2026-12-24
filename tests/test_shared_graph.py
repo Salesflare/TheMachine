@@ -6,6 +6,7 @@ import contextlib
 import copy
 import datetime as dt
 import json
+import random
 import shutil
 import sqlite3
 import tempfile
@@ -727,7 +728,7 @@ class SharedGraph(unittest.TestCase):
             rows = {r['source_id']: dict(r) for r in db.execute('SELECT source_id,id,account_id,kind,metadata FROM events')}
             self.assertEqual([gate(rows[s]) for s in ('work-51', 'work-52', 'work-1')], [False, False, False])  # a teammate's question
             by_hand = sg.shared_graph_private.kept_by_hand(db)
-            self.assertEqual([by_hand(rows[s]) for s in ('work-50', 'work-52', 'work-1')], [True, True, False])
+            self.assertEqual([by_hand(rows[s]) for s in ('work-50', 'work-52', 'work-1', 'work-51')], [True] * 4)  # work-1: she is on its thread now
         self.assertEqual(self.labels(self.own)['work-51']['view'], 'private')
         self.rounds()
         for box in (self.adm, self.mem):
@@ -750,6 +751,206 @@ class SharedGraph(unittest.TestCase):
             sg.keep_private(db, 'email:lee@client.example', False)
             db.execute("DELETE FROM graph_nodes WHERE id='email:lee@client.example'")
             self.assertNotIn('lee.old@client.example', lost(db))
+
+    def private_vera(self, *more):
+        """Vera kept private, on an old client thread of Lee's that goes on without her."""
+        self.olive_mail()
+        self.add(self.own,
+                 mail('work', 50, 'Vera Stone <vera@secret.example>', 'own1@acme.example', 'Old kickoff', 'Hello.', 9, 't-long', cc='lee@client.example'),
+                 mail('work', 51, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Re: Old kickoff', 'Vera is on it.', 8, 't-long', cc='vera@secret.example'),
+                 mail('work', 52, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Re: Old kickoff', 'Her budget is 90k.', 1, 't-long'), *more)
+        self.judge(self.own, ('work-51', 'client', 'Lee passed it on'), ('work-52', 'client', 'Lee passed on the budget'))
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:vera@secret.example')
+
+    def built(self, at=None):
+        with self.own.store.connect() as db:
+            db.isolation_level = None  # it runs its own transaction
+            graph.build(db, self.own.config, at or timeutil.now())
+
+    def goes(self, *sources):
+        with self.own.store.connect() as db:
+            gate, by_hand = self.own.team_gate(db, FLEET), sg.shared_graph_private.kept_by_hand(db)
+            rows = {r['source_id']: dict(r) for r in db.execute('SELECT source_id,id,account_id,kind,metadata FROM events WHERE deleted=0')}
+            return [(gate(rows[s]), not by_hand(rows[s])) for s in sources]
+
+    def test_someone_deleted_permanently_while_kept_private_stays_with_the_owner(self):
+        from machine import forgotten_people
+        self.private_vera()
+        with self.own.store.connect() as db:
+            graph.delete_person(db, 'email:vera@secret.example', self.own.config, timeutil.now())
+            self.assertFalse(db.execute('SELECT 1 FROM share_private').fetchone())
+            self.assertNotIn('vera', ' '.join(r[0] for r in db.execute('SELECT digest FROM forgotten_people')))
+        self.assertEqual(self.goes('work-51', 'work-52', 'work-1'), [(False, False), (False, False), (True, True)])
+        self.rounds()
+        for box in (self.adm, self.mem):
+            sent = json.dumps(self.team(box) + self.team(box, 'team_mail'))
+            self.assertNotIn('Old kickoff', sent)
+        with self.own.store.connect() as db:  # added back by the owner: private still, and theirs to switch off
+            graph.create_record(db, 'person', {'name': 'Vera Stone', 'email': 'vera@secret.example'}, timeutil.now())
+            self.assertFalse(forgotten_people.private(db)('vera@secret.example'))
+            self.assertEqual([r[0] for r in db.execute('SELECT node_id FROM share_private')], ['email:vera@secret.example'])
+
+    def known_as(self, node, *others):
+        with self.own.store.connect() as db:
+            info = json.loads(db.execute('SELECT info FROM graph_nodes WHERE id=?', (node,)).fetchone()[0])
+            info['identifiers'] = [node, *others]
+            db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps(info), node))
+
+    def test_an_address_the_graph_joined_by_itself_stays_private_with_the_choice(self):
+        self.private_vera()
+        self.known_as('email:vera@secret.example', 'email:vera@other.example', 'wa:555')
+        lost = lambda db: set(sg.shared_graph_private.left_the_graph(db, {r[0] for r in db.execute('SELECT node_id FROM share_private')}))
+        with self.own.store.connect() as db:
+            sg.shared_graph_private.store(db)  # what each build does, for one joined after the choice
+            before = db.total_changes
+            sg.shared_graph_private.store(db)
+            self.assertEqual(db.total_changes, before)  # writes nothing when nothing changed
+            db.execute("DELETE FROM graph_nodes WHERE id='email:vera@secret.example'")
+            self.assertEqual(lost(db), {'vera@secret.example', 'vera@other.example'})
+        self.own.store.commit_page('work', {}, [mail('work', 53, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Re: Renewal quote', 'Vera joins.', 0, 't-renewal',
+                                                     cc='vera@other.example')])
+        self.judge(self.own, ('work-53', 'client', 'Lee added Vera'))
+        self.assertEqual(self.goes('work-53', 'work-1'), [(False, False)] * 2)
+        self.built()  # she is back, under the other address
+        with self.own.store.connect() as db:
+            self.assertIn('email:vera@other.example', {r[0] for r in db.execute('SELECT node_id FROM share_private')})
+
+    def test_keep_private_off_lets_go_of_an_address_they_no_longer_use(self):
+        self.private_vera()
+        with self.own.store.connect() as db:  # joined under a new address by a build, then the first one faded out of the record
+            db.execute("UPDATE graph_nodes SET id='email:vera@new.example' WHERE id='email:vera@secret.example'")
+        self.known_as('email:vera@new.example', 'email:vera@secret.example')
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:vera@new.example')
+            sg.shared_graph_private.store(db)
+        self.known_as('email:vera@new.example')
+        self.assertEqual(self.goes('work-52'), [(False, False)])
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:vera@new.example', False)
+            self.assertEqual(db.execute('SELECT count(*) FROM share_private').fetchone()[0], 0)
+        self.assertEqual(self.goes('work-52'), [(True, True)])
+
+    def test_someone_of_the_owners_own_life_stays_private_once_the_graph_lets_go_of_them(self):
+        self.private_vera()
+        vera = 'email:vera@secret.example'
+        with self.own.store.connect() as db:
+            sg.keep_private(db, vera, False)
+            graph.person_edit(db, vera, {'side': 'personal'}, timeutil.now())
+        self.built()
+        with self.own.store.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM share_private').fetchone())
+        self.assertEqual([g for g, _ in self.goes('work-52', 'work-1')], [False, True])
+        later = (timeutil.clock() + dt.timedelta(days=395)).isoformat()  # her last mail is over 400 days old, Lee's is not
+        self.built(later)
+        with self.own.store.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (vera,)).fetchone())
+            self.assertEqual([tuple(r) for r in db.execute('SELECT node_id,by FROM share_private')], [(vera, 'side')])
+        self.assertEqual([g for g, _ in self.goes('work-52', 'work-1')], [False, True])
+        self.built()  # she is back: her record decides again, and no switch was turned on
+        self.assertEqual((self.choices(), [g for g, _ in self.goes('work-52')]), ({}, [False]))
+        with self.own.store.connect() as db:
+            graph.person_edit(db, vera, {'side': 'work'}, timeutil.now())
+        self.built()
+        self.assertEqual([g for g, _ in self.goes('work-52')], [True])
+
+    def test_who_left_while_their_organization_was_kept_private_is_let_go_of_with_it(self):
+        """No switch of their own is on, and they have no page: private for as long as the organization is, not for good."""
+        self.private_vera()
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:vera@secret.example', False)
+            org = json.loads(db.execute("SELECT info FROM graph_nodes WHERE id='email:vera@secret.example'").fetchone()[0])['org']
+            sg.keep_private(db, org)
+        self.assertEqual([g for g, _ in self.goes('work-52', 'work-1')], [False, True])
+        self.built((timeutil.clock() + dt.timedelta(days=395)).isoformat())
+        with self.own.store.connect() as db:
+            self.assertEqual(db.execute("SELECT by FROM share_private WHERE node_id='email:vera@secret.example'").fetchone()[0], org)
+            if not db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (org,)).fetchone():  # a page of it to switch off on
+                db.execute("INSERT INTO graph_nodes(id,kind,name,info,strength,signals) VALUES(?,'org','Secret','{\"domain\": \"secret.example\"}',1,1)", (org,))
+        self.assertEqual([g for g, _ in self.goes('work-52', 'work-1')], [False, True])
+        with self.own.store.connect() as db:
+            sg.keep_private(db, org, False)
+        self.assertEqual((self.choices(), [g for g, _ in self.goes('work-52', 'work-1')]), ({}, [True, True]))
+
+    def choices(self):
+        with self.own.store.connect() as db:
+            return {n: sorted(ids) for n, ids in sg.shared_graph_private.stored(db).items()}
+
+    def test_a_record_merged_into_another_takes_its_keep_private_along(self):
+        self.private_vera(mail('work', 60, 'V Stone <vs@bigger.example>', 'own1@acme.example', 'Plans', 'Hello.', 2, 't-60'),
+                          mail('work', 61, 'own1@acme.example', 'V Stone <vs@bigger.example>', 'Re: Plans', 'Hi.', 1, 't-60'))
+        with self.own.store.connect() as db:
+            graph.merge(db, 'email:vera@secret.example', 'email:vs@bigger.example', True, timeutil.now(), 'owner', keep='email:vs@bigger.example')
+        self.built()
+        self.assertEqual([g for g, _ in self.goes('work-51', 'work-52', 'work-60')], [False] * 3)
+        with self.own.store.connect() as db:
+            stays = db.execute("SELECT id FROM graph_nodes WHERE id IN ('email:vera@secret.example','email:vs@bigger.example')").fetchall()
+            self.assertEqual([r[0] for r in stays], list(self.choices()))
+
+    def test_back_under_another_address_the_switch_is_for_all_of_them(self):
+        self.private_vera()
+        with self.own.store.connect() as db:
+            db.execute("UPDATE share_private SET identifiers=?", (json.dumps(['email:vera@other.example']),))
+            db.execute("UPDATE graph_nodes SET id='email:vera@other.example',info=json_set(info,'$.identifiers',json('[\"email:vera@other.example\"]')) "
+                       "WHERE id='email:vera@secret.example'")  # gone for long, and back under the other one
+            sg.keep_private(db, 'email:vera@other.example')  # what the build does (private_parts)
+            sg.shared_graph_private.store(db)
+        self.assertEqual(self.choices(), {'email:vera@other.example': ['email:vera@secret.example']})
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:vera@other.example', False)
+        self.assertEqual(self.choices(), {})
+
+    def test_deleting_them_takes_an_address_only_the_choice_still_had(self):
+        self.private_vera(mail('work', 62, 'Vera Stone <vera@old.example>', 'own1@acme.example', 'Long ago', 'Hello.', 390, 't-62'))
+        with self.own.store.connect() as db:
+            db.execute("DELETE FROM graph_nodes WHERE id='email:vera@old.example'")
+            db.execute('UPDATE share_private SET identifiers=?', (json.dumps(['email:vera@old.example']),))
+            graph.delete_person(db, 'email:vera@secret.example', self.own.config, timeutil.now())
+            self.assertFalse(db.execute("SELECT 1 FROM events WHERE deleted=0 AND source_id='work-62'").fetchone())
+            self.assertTrue(graph.forgotten(db)('email:vera@old.example'))
+
+    def test_an_update_keeps_the_addresses_there_are_with_the_choice_at_once(self):
+        self.private_vera()
+        self.known_as('email:vera@secret.example', 'email:vera@other.example')
+        with self.own.store.connect() as db:
+            db.execute('CREATE TABLE before AS SELECT node_id,at FROM share_private')
+            db.execute('DROP TABLE share_private')
+            db.execute('ALTER TABLE before RENAME TO share_private')
+            sg._ensure(db)
+        self.assertEqual(self.choices(), {'email:vera@secret.example': ['email:vera@other.example']})
+
+    def test_a_signal_group_with_someone_kept_private_is_kept_whole(self):
+        self.private_vera()
+        chat = lambda n, who: {'account_id': 'work', 'source_id': f'sig-{n}', 'kind': 'signal.message', 'occurred_at': timeutil.now(), 'title': 'Group', 'body': 'Hi', 'deleted': False,
+                               'metadata': {'chat_id': 'g1', 'from': who, 'to': 'Group'}}
+        self.own.store.commit_page('work', {}, [chat(1, 'vera@secret.example'), chat(2, 'lee@client.example')])
+        self.assertEqual([hidden for _, hidden in self.goes('sig-1', 'sig-2')], [False, False])
+
+    def test_the_owners_own_address_is_nobodys_to_keep_private(self):
+        self.private_vera()
+        with self.own.store.connect() as db:
+            sg.shared_graph_private.store(db, mine=lambda i: i == 'email:vera@secret.example')
+            self.assertFalse(db.execute('SELECT 1 FROM share_private').fetchone())
+
+    def test_the_version_before_reads_and_writes_who_is_kept_private(self):
+        """After going back to it: the columns it doesn't know are left empty, and read as nothing here."""
+        self.private_vera()
+        with self.own.store.connect() as db:
+            self.assertEqual({r[0] for r in db.execute('SELECT node_id FROM share_private')}, {'email:vera@secret.example'})
+            db.execute('INSERT OR REPLACE INTO share_private(node_id,at) VALUES(?,?)', ('email:vera@secret.example', timeutil.now()))
+            self.assertEqual((sg.shared_graph_private.stored(db), sg.shared_graph_private.by_side(db)), ({'email:vera@secret.example': set()}, set()))
+            db.execute('CREATE TABLE before AS SELECT node_id,at FROM share_private')
+            db.execute('DROP TABLE share_private')
+            db.execute('ALTER TABLE before RENAME TO share_private')  # a store from before the columns
+            self.assertEqual((sg.shared_graph_private.stored(db), sg.shared_graph_private.by_side(db)), ({'email:vera@secret.example': set()}, set()))
+        self.built()
+
+    def test_a_shared_to_do_lists_no_reply_of_a_thread_with_someone_kept_private(self):
+        self.private_vera()
+        with self.own.store.connect() as db:
+            by_hand = sg.shared_graph_private.kept_by_hand(db)
+            rows = {r['source_id']: dict(r) for r in db.execute('SELECT source_id,id,account_id,kind,metadata FROM events')}
+            self.assertEqual([by_hand(rows[s]) for s in ('work-51', 'work-52', 'work-1')], [True, True, False])  # 52: she isn't on it
 
     def test_the_messages_read_for_someone_kept_private_give_what_reading_every_message_gives(self):
         """Only the messages they can be on are opened and checked (Scope._read). The same threads as opening every
@@ -991,6 +1192,78 @@ class SharedGraph(unittest.TestCase):
             after = self.own.thread_labels(db, rows)
         self.assertEqual(len(made), 2)  # worked out again after the change
         self.assertNotIn('team', {x['share'] for x in after.values()})
+
+    def test_labels_look_up_only_the_messages_asked_and_say_what_reading_every_board_says(self):
+        """Labeling a person's rows read every message of every project on a board the team sees. Now those rows only: the same
+        labels for every kind of row, after any change (random ones here), all at once and a few at a time."""
+        self.olive_mail()
+        self.kickoff()
+        rng, at = random.Random(7), timeutil.now()
+        kinds = ('gmail.message', 'calendar.event', 'intercom.conversation', 'slack.message', 'whatsapp.message', 'telegram.message')
+        for i in range(60):
+            client = f'c{i % 9}@client{i % 4}.example'
+            meta = {'from': f'C <{client}>' if i % 3 else 'Olive <own1@acme.example>', 'to': 'own1@acme.example' if i % 3 else client, 'thread_id': f'r-{i % 25}',
+                    'channel_id': f'C{i % 5}', 'chat_id': f'c-{i % 5}', 'conversation_id': f'i-{i}', 'contact_email': client, 'slack_connect': i % 2 == 0,
+                    'attendees': [{'email': client}, {'email': 'own1@acme.example'}], 'organizer': {'email': 'own1@acme.example'}}
+            self.own.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': f'r{i}', 'kind': kinds[i % len(kinds)], 'occurred_at': ago(i % 20),
+                                                     'title': f'Row {i}', 'body': BODY, 'deleted': False, 'metadata': meta}])
+        with self.own.store.connect() as db:
+            meetings = [r[0] for r in db.execute("SELECT id FROM events WHERE kind='calendar.event'")]
+        for n, i in enumerate(meetings):  # what was added to a meeting goes as the meeting does
+            kind, source = (('meeting.notes', f'notes:{i}'), ('meeting.notes', f'machine-notes:{i}'), ('meeting.transcript', f'transcript:{i}'))[n % 3]
+            self.own.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': source, 'kind': kind, 'occurred_at': ago(1), 'title': 'Notes', 'body': BODY,
+                                                     'deleted': False, 'metadata': {'from': 'Olive <own1@acme.example>'}}])
+        self.add(self.own)
+        boards = [self.board(self.own, f'Board {n}', seen, {f'Project {n}{k}': [f'r{rng.randrange(60)}' for _ in range(6)] for k in range(2)})
+                  for n, seen in enumerate(('team', 'team', 'only_you'))]
+        self.own.graph_board_share(boards[2], [{'fleet': FLEET, 'member': 'mem3'}])
+        with self.own.store.connect() as db:
+            rows = [dict(r) for r in db.execute('SELECT * FROM events')]
+            people = [r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person'")]
+        threads = sorted({sg.thread_of(r['kind'], json.loads(r['metadata'] or '{}'), r['id']) for r in rows})
+        ids = [r['id'] for r in rows]
+
+        def change(db):
+            what, one = rng.randrange(9), rng.choice(ids)
+            if what == 0:
+                db.execute('INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,?,?)', (one, rng.randint(1, 6), 'review', at))
+            elif what == 1:
+                db.execute('DELETE FROM event_projects WHERE event_id=?', (one,))
+            elif what == 2:
+                db.execute('UPDATE projects SET closed_at=CASE WHEN closed_at IS NULL THEN ? END WHERE id=?', (at, rng.randint(1, 6)))
+            elif what == 3:
+                db.execute('UPDATE boards SET visibility=? WHERE id=?', (rng.choice(('team', 'only_you', 'people')), rng.choice(boards)))
+            elif what == 4:
+                graph.set_project_visibility(db, f'project:{rng.randint(1, 6)}', rng.choice(('team', 'only_you', None)))
+            elif what == 5:
+                sg.keep_private(db, rng.choice(people), rng.random() < 0.5)
+            elif what == 6:
+                sg.share_with(db, 'thread', rng.choice(threads), FLEET, rng.choice(([], ['mem3'])))
+            elif what == 7:
+                db.execute('UPDATE events SET deleted=1-deleted WHERE id=?', (rng.choice(meetings),))
+            for thread in rng.sample(threads, 4):
+                db.execute('INSERT OR REPLACE INTO share_threads(thread,verdict,hand,sorted_at,at) VALUES(?,?,?,?,?)',
+                           (thread, rng.choice((None, 'client', 'client', 'sensitive', 'internal', 'other', 'unsure', 'personal')), rng.choice((None, None, None, 'team', 'private')), at, at))
+        seen, notes = set(), set()
+        for _ in range(60):
+            with self.own.store.connect() as db:
+                change(db)
+            with self.own.store.connect() as db:
+                with patch.object(sg.Scope, 'items_as_asked', lambda scope, ids: None):
+                    whole = self.own.thread_labels(db, rows)
+                self.assertEqual(self.own.thread_labels(db, rows), whole)
+                few = rng.sample(rows, 5)
+                self.assertEqual(self.own.thread_labels(db, few), {r['id']: whole[r['id']] for r in few if r['id'] in whole})
+            seen |= {x['view'] for x in whole.values()}
+            notes |= {whole[r['id']]['view'] for r in rows if r['kind'].startswith('meeting.') and r['id'] in whole}
+        self.assertLessEqual({'team', 'private', 'pending', 'sensitive', 'personal', 'internal', 'other', 'ask'}, seen)
+        self.assertLessEqual({'team', 'private', 'pending'}, notes)
+        real = graph.project_event_ids
+        with self.own.store.connect() as db, patch.object(graph, 'project_event_ids', side_effect=lambda db, ids, among=None: real(db, ids, among)) as asked:
+            self.own.thread_labels(db, rows[-20:])
+            asked_for = [c.args[2] for c in asked.call_args_list if len(c.args) == 3]
+            self.assertEqual(len(asked_for), 1, 'once, all rows together')
+            self.assertEqual(len(asked.call_args_list), 1, 'only the messages asked, never every one on a board')
 
     def board(self, box, name, visibility, projects, stage='Talks'):
         with box.store.connect() as db:

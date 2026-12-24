@@ -286,7 +286,6 @@
  },
  "machine/graph/core.py": {
   "_has_column": 1,
-  "_meeting_copies": 1,
   "_signals": 2,
   "_watch": 4,
   "card_people": 1,

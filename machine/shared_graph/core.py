@@ -20,6 +20,7 @@ someone leaves."""
 from __future__ import annotations
 
 import collections
+import contextlib
 import copy
 import datetime as dt
 import hashlib
@@ -43,7 +44,7 @@ from machine.kinds import of
 from machine.shared_graph import private as shared_graph_private
 from machine.shared_graph.private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS, MAIL_KINDS, addresses, automated_message, conversation_of,  # noqa: F401
                                   item_people, thread_of, unit_of, _kept_conversations)
-from machine.timing import _REQUEST_TIMING
+from machine.timing import _REQUEST_TIMING, phase
 from machine.fleet import network_crypto as nc
 from machine import own_addresses
 from machine.projects import about as project_about
@@ -131,7 +132,7 @@ MEMBER_ID = re.compile(r'[A-Za-z0-9_.:@-]{1,80}')  # a Fleet member's id, as crm
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS share_threads(thread TEXT PRIMARY KEY,verdict TEXT,hand TEXT,hand_at TEXT,event_id INTEGER,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS share_lines(event_id INTEGER PRIMARY KEY,thread TEXT,line TEXT NOT NULL,at TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS share_private(node_id TEXT PRIMARY KEY,at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS share_private(node_id TEXT PRIMARY KEY,at TEXT NOT NULL,identifiers TEXT,by TEXT);
 CREATE TABLE IF NOT EXISTS share_rules(key TEXT PRIMARY KEY,choice TEXT NOT NULL,name TEXT,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS share_meta(key TEXT PRIMARY KEY,value TEXT);
 CREATE TABLE IF NOT EXISTS share_out(fleet TEXT NOT NULL,kind TEXT NOT NULL,key TEXT NOT NULL,hash TEXT NOT NULL,at TEXT NOT NULL,
@@ -223,6 +224,11 @@ def _ensure(db):
         # it, so "Share these?" asks once per group, not once per thread
         db.execute('ALTER TABLE share_threads ADD COLUMN grp TEXT')
         db.execute('ALTER TABLE share_threads ADD COLUMN suggest TEXT')
+    if 'identifiers' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+        db.execute('ALTER TABLE share_private ADD COLUMN identifiers TEXT')  # what they go by (JSON), for once the Graph lets go of them
+        db.execute('ALTER TABLE share_private ADD COLUMN by TEXT')  # not by the owner's hand (private.by_side)
+        with contextlib.suppress(sqlite3.OperationalError):  # no Graph yet
+            shared_graph_private.store(db)  # now, from their records as they are: the next build may let go of an address
     import message_seal
     if message_seal.is_protected(db):  # teammates' mail, records, files and the review's lines: sealed at rest like the owner's own
         message_seal.ensure_triggers(db)
@@ -455,18 +461,29 @@ def set_hand(db, event_id, choice):
     return thread
 
 
+def write_private(db, gone=(), identifiers=None, new=None, by=None):
+    """share_private's rows after a build (private.store) or for someone back after a deletion: those that go, those with
+    other identifiers now ({node: identifiers}), and new ones, by the owner's hand or for by[node] (private.by_side)."""
+    db.executemany('DELETE FROM share_private WHERE node_id=?', [(n,) for n in sorted(gone)])
+    db.executemany('UPDATE share_private SET identifiers=? WHERE node_id=?', [(json.dumps(sorted(ids)), n) for n, ids in (identifiers or {}).items()])
+    db.executemany('INSERT OR IGNORE INTO share_private(node_id,at,identifiers,by) VALUES(?,?,?,?)',
+                   [(n, now(), json.dumps(sorted(ids)), (by or {}).get(n)) for n, ids in (new or {}).items()])
+
+
 def keep_private(db, node_id, on=True):
     node = str(node_id)  # a project made a moment ago (machine/projects/split.py) counts before the next build puts it in the graph
     if not (node[:8] == 'project:' and node[8:].isdigit() and db.execute('SELECT 1 FROM projects WHERE id=?', (int(node[8:]),)).fetchone()) \
             and not db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (node,)).fetchone():
         raise OwnerError('Not in the graph')
+    ensure(db)
+    kept = shared_graph_private.stored(db)
+    row = db.execute("SELECT info FROM graph_nodes WHERE id=? AND kind='person'", (node,)).fetchone()
+    ids = {node, *map(str, (json.loads(row[0] or '{}').get('identifiers') or []) if row else []), *kept.get(node, ())}
     if on:
-        db.execute('INSERT OR REPLACE INTO share_private(node_id,at) VALUES(?,?)', (str(node_id), now()))
-    else:
-        # with what it was set under before a join gave them another id: that one would hold again once they leave the Graph
-        row = db.execute('SELECT info FROM graph_nodes WHERE id=?', (node,)).fetchone()
-        ids = json.loads(row[0] or '{}').get('identifiers') or [] if row else []
-        db.execute('DELETE FROM share_private WHERE node_id IN (SELECT value FROM json_each(?))', (json.dumps([node, *ids]),))
+        db.execute('INSERT OR REPLACE INTO share_private(node_id,at,identifiers) VALUES(?,?,?)', (node, now(), json.dumps(sorted(ids - {node}))))
+    else:  # with every identifier kept with it, also as one of another choice: none of them holds again once they leave the Graph
+        ids |= {r[0] for r in db.execute('SELECT node_id FROM share_private WHERE by=?', (node,))}  # who left the Graph while at this organization
+        write_private(db, ids, {n: k - ids for n, k in kept.items() if n not in ids and k & ids})
     return bool(on)
 
 
@@ -507,10 +524,7 @@ def _items(db, event_ids):
                                             (json.dumps(sorted(event_ids)), json.dumps(ITEM_KINDS)))}
     meetings = sorted(i for i, k in found.items() if k == 'calendar.event')
     if meetings:
-        found.update((r[0], r[1]) for r in db.execute(
-            "SELECT n.id,n.kind FROM events n JOIN events m ON m.id IN (SELECT value FROM json_each(?)) AND n.account_id=m.account_id "
-            "AND ((n.kind='meeting.notes' AND n.source_id IN ('notes:' || m.id,'machine-notes:' || m.id)) OR (n.kind='meeting.transcript' AND n.source_id='transcript:' || m.id)) "
-            "AND n.deleted=0", (json.dumps(meetings),)))
+        found.update((r['id'], r['kind']) for r in graph.notes_of(db, meetings))
     return set(found)
 
 
@@ -553,20 +567,20 @@ class Scope(shared_graph_private.Kept):
         # Only-you boards and projects (graph.hidden_project_ids: a project's own visibility, else its board's): nothing of
         # them goes, and neither does any thread one of their messages is in (graph.hidden_event_ids)
         self.only_you = {'project:' + str(i) for i in graph.hidden_project_ids(db)}
-        self.kept = set(self.private)  # Keep private by hand: never, also not on a board shared by name
+        self.kept = self.private - shared_graph_private.by_side(db)  # Keep private by hand: never, also not on a board shared by name
         self.private |= self.only_you
         self.hidden_events = graph.hidden_event_ids(db) if self.only_you else set()
         self.hidden_threads = threads_of(db, self.hidden_events)
         self.granted_projects, self.board_threads, self.hand_threads = set(), set(), set()
         self.board_items = set()  # meetings, Intercom and chats of a board shared by name: shared by being on it
-        self._team_items, self._private_events = None, None
+        self._team_items, self._private_events, self._items_asked = None, None, frozenset()
         self._signals = {}  # signals(): the accounts' messages, read once for this scope and its copies (granted)
         self.calls = {r[0]: (r[1], r[2]) for r in db.execute('SELECT thread,verdict,hand FROM share_threads')}  # the review's and the owner's
         self.kept_conversations = _kept_conversations(db)  # Only you by hand on a direct message or chat: for all of it
         self._private_found, self._private_memo = {}, None  # private_units: shared by this scope's copies (granted)
         self.hold = (timeutil.clock() - dt.timedelta(seconds=HOLD)).isoformat(timespec='seconds')
         self.fresh = {r[0] for r in db.execute('SELECT thread FROM share_threads WHERE hand IS NULL AND sorted_at>?', (self.hold,))}
-        self.private_ids = shared_graph_private.left_the_graph(db, self.kept)
+        self.private_ids = shared_graph_private.left_the_graph(db, self.private - self.only_you)
         self.team_ids = set()  # rules the owner said yes to: "always share client threads with X" (for threads the review was unsure of)
         for key, choice in db.execute('SELECT key,choice FROM share_rules'):
             (self.private_ids if choice == 'private' else self.team_ids).add(key)
@@ -626,11 +640,28 @@ class Scope(shared_graph_private.Kept):
     def team_items(self):
         """Meetings, Intercom and chats of the projects on a board the team sees: they go by being on it."""
         if self._team_items is None:
-            hidden = graph.hidden_project_ids(self._db)
-            ids = {r[0] for r in self._db.execute("SELECT p.id FROM projects p JOIN boards b ON b.id=p.board_id "
-                                                  "WHERE coalesce(b.visibility,'team')='team' AND p.closed_at IS NULL")} - hidden
-            self._team_items = _items(self._db, graph.project_event_ids(self._db, ids))
+            self._team_items = _items(self._db, graph.project_event_ids(self._db, self._team_projects()))
         return self._team_items
+
+    def _team_projects(self):
+        return {r[0] for r in self._db.execute("SELECT p.id FROM projects p JOIN boards b ON b.id=p.board_id "
+                                               "WHERE coalesce(b.visibility,'team')='team' AND p.closed_at IS NULL")} - graph.hidden_project_ids(self._db)
+
+    def items_as_asked(self, event_ids):
+        """For the labels of these messages (thread_labels): only they are looked up, together at the first one asked, not
+        every message of every project on a board the team sees, which took most of a person's page."""
+        self._items_asked, self._items_found = set(event_ids), None
+
+    def on_team_board(self, event_id):
+        """Whether event_id is in team_items."""
+        if event_id not in self._items_asked or self._team_items is not None:
+            return event_id in self.team_items
+        if self._items_found is None:
+            asked = json.dumps(sorted(self._items_asked))  # notes and a transcript go as the meeting they were added to does (_items)
+            meetings = {r[0] for r in self._db.execute("SELECT CAST(substr(source_id,instr(source_id,':')+1) AS INTEGER) FROM events "
+                                                       "WHERE id IN (SELECT value FROM json_each(?)) AND instr(source_id,':')>0", (asked,))}
+            self._items_found = _items(self._db, graph.project_event_ids(self._db, self._team_projects(), self._items_asked | meetings))
+        return event_id in self._items_found
 
     @property
     def item_events(self):
@@ -705,7 +736,7 @@ def visibility(db, scope, event):
     metadata = event['metadata'] if isinstance(event['metadata'], dict) else json.loads(event['metadata'] or '{}')
     if secondhand(event['kind'], metadata, scope.mine):
         return None  # a teammate's mail or notes seen through the CRM: theirs to share, not even on a board shared by name
-    item = event['id'] in scope.board_items or (event['kind'] in ITEM_KINDS and event['id'] in scope.team_items)
+    item = event['id'] in scope.board_items or (event['kind'] in ITEM_KINDS and scope.on_team_board(event['id']))
     meeting = item or event['kind'] in MEETING_KINDS  # its guests are in no from/to/cc, on a board or not: read them all
     if meeting and not item and shared_graph_private.skipped(metadata, scope.mine):
         return 'other'  # canceled, or the owner declined: it never happened, so no line goes for it
@@ -2850,6 +2881,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             return set()
         return {node for node, mark in marks.items() if mark['in'] and all(x['kind'] in ('family', 'friends') for x in mark['in'])}
 
+    @phase('page_labels')
     def thread_labels(self, db, rows):
         """{event id: {'share': 'team' | 'only_you', 'fixed': bool, 'why'}} for messages in a Work Fleet's accounts;
         nothing for the rest (Personal). fixed: colleagues only or personal, never shared, so no switch. line_only: a
@@ -2864,6 +2896,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             for scope in scopes.values():
                 scope.automated_only(threads)
                 scope.private_among(units, chats)
+                scope.items_as_asked(r['id'] for r in rows)
         out = {}
         for r in rows:
             for scope in scopes.values():

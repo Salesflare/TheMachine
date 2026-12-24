@@ -49,7 +49,7 @@ from machine.store import card_explanations, decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
-from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, view_is, waited
+from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, slow_page, view_is, waited
 from machine.web import comments
 from machine.web import graph_page
 from machine.web import status_delta
@@ -279,6 +279,8 @@ def make_handler(app):
                 return
             total = time.monotonic() - self.started - timing.get('waited', 0)  # a wait on purpose is not slowness
             if total < SLOW_REQUEST_SECONDS:
+                if line := slow_page(timing, total):
+                    LOG.info(line)
                 return
             path = urllib.parse.urlsplit(getattr(self, 'path', '') or '').path[:80]
             speed_days.note('slow_list' if path.rstrip('/').endswith('/api/status') else 'slow_other', total)

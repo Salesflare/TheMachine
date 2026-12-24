@@ -841,6 +841,7 @@
  "{} project{} could belong here",
  "{} signs in a way only OpenClaw has.",
  "{} stays within one paragraph: no line breaks (use insert for new paragraphs)",
+ "{} than the title and body, which are about to-do {}'s. These are on to-do {} \"{}\" already, and it stays as it is: leave both. Only when these messages change it, suggest in words about them.",
  "{} than to-do {}, so it doesn't wait on them. Leave it as it is.",
  "{}, so it runs as before ({}).",
  "{}. Nothing was saved; try again",

@@ -196,6 +196,22 @@ class WhoseMatter(unittest.TestCase):
         self.assertEqual(self.todos(app)[old], ('Correct invoice 4471 for Lin', [old_mail]))
         self.assertEqual(self.suggest(app, 'Correct invoice 4471 with the order number', [same], card_id=old)['id'], old)  # the same organization
 
+    def test_names_are_compared_whole(self):
+        for one, other, same in (('Unit 7', 'Unit 67', False), ('Lena B', 'Lena K', False), ('Lena B', 'Lena Berg', True), ('L. Frisk', 'Lena Frisk', True), ('Lena', 'Lena Frisk', True),
+                                 ('Lena M. Frisk', 'Lena Frisk', True), ('Jan de Berg', 'Jan Berg', True), ('Lena Frisk', 'Lena Holm', False)):
+            with self.subTest(one=one, other=other):
+                self.assertEqual((whose_matter.alike(one, other), whose_matter.alike(other, one)), (same, same))
+
+    def test_a_first_name_at_another_organization_is_someone_else_and_a_full_name_is_not(self):
+        for one, other, own in (('Unit 7 <u7@alder.example>', 'Unit 67 <u67@birch.example>', True), ('Support <help@alder.example>', 'Support <help@birch.example>', True),
+                                ('Lena <lena@alder.example>', 'Lena <lena@birch.example>', True), ('Lena Frisk <lena@alder.example>', 'Lena Frisk <lena@birch.example>', False),
+                                ('Lena Frisk <lena@alder.example>', 'Lena <lena.frisk@gmail.com>', False), ('Lena <lena@alder.example>', 'Tom <tom@alder.example>', False)):
+            with self.subTest(one=one, other=other):
+                app = self.shop()
+                first, second = (self.mail(app, f'm{n}', who, 'A question', 'Which day can you come by?') for n, who in enumerate((one, other)))
+                old = self.suggest(app, 'Pick a day to come by', [first])['id']
+                self.assertEqual(self.suggest(app, 'Pick a day for the visit', [second], card_id=old)['id'] != old, own)
+
     def test_the_old_customers_words_make_no_todo_for_another_customers_messages(self):
         app = self.shop()
         asked = self.mail(app, 'm1', 'Person 207 <p207@group207.example>', 'Plinth', 'What does the plinth cost?')
@@ -210,6 +226,31 @@ class WhoseMatter(unittest.TestCase):
             with app.store.connect() as db:  # a step of the review, not a failed save
                 self.assertFalse(db.execute("SELECT count(*) FROM sqlite_master WHERE name='review_save_failures'").fetchone()[0]
                                  and db.execute('SELECT count(*) FROM review_save_failures').fetchone()[0])
+
+    def test_words_about_another_customer_never_go_over_a_right_todo(self):
+        app = self.shop()
+        for n, thing in ((237, 'plinth'), (437, 'rail')):
+            asked = self.mail(app, f'm{n}', f'Person {n} <p{n}@group{n}.example>', f'Notes of group {n}', f'Which color should the {thing} be? Then I can order it.')
+            right = self.suggest(app, f'Confirm the {thing} color with Group {n}', [asked], dedupe_key=f'color-{n}')['id']
+        before = self.todos(app)
+        for more in ({'dedupe_key': 'other'}, {'dedupe_key': 'other', 'card_id': right}, {'dedupe_key': 'other', 'card_id': right, 'waiting_on': 'Group 237 to say which color'}):
+            with self.subTest(more=more), self.assertRaisesRegex(ValueError, "about someone else than the title and body.*stays as it is"):
+                self.suggest(app, 'Confirm the plinth color with Group 237', [asked], **more)
+            self.assertEqual(self.todos(app), before)
+        self.suggest(app, 'Send Group 437 the rail color', [asked], dedupe_key='other')
+        self.assertEqual(self.todos(app)[right][0], 'Send Group 437 the rail color')
+
+    def test_new_words_that_name_others_with_a_reason_are_saved(self):
+        app = self.shop()
+        lin = self.mail(app, 'm1', 'Lin Alder <lin@alder.example>', 'Our order', 'When does it ship?')
+        self.suggest(app, 'Tell Lin when it ships', [lin])
+        # their own message speaks of that person; the words name nobody; the words name both
+        for n, (body, title) in enumerate((('Lin asks me when it ships.', 'Give Lin the shipping date'), ('It is late.', 'Answer about the delay'), ('It is late.', 'Tell Tom and Lin about the delay'))):
+            with self.subTest(title=title):
+                tom = self.mail(app, f't{n}', f'Tom Birch{n} <tom@birch{n}.example>', 'The delivery', body)
+                card = self.suggest(app, 'Look at the delivery', [tom])['id']
+                self.suggest(app, title, [tom], card_id=card, dedupe_key=f'new-{n}')
+                self.assertEqual(self.todos(app)[card][0], title)
 
     def test_a_project_the_review_says_they_share_counts_unless_it_is_the_first_customers(self):
         for project, own in (('Kitchen renovation', False), ('Alder', True)):

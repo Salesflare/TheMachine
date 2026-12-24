@@ -34,10 +34,7 @@ KNOWN = {
     'Do it: what a run starts with',
     'action: message filter, chats',
     'action: message filter, person',
-    'action: message filter, same conversation',
     'action: message info',
-    'action: message person',
-    'action: read around',
     'page: calendar, month',
     'page: calendar, week',
     'page: done to-dos',
@@ -68,7 +65,6 @@ KNOWN = {
     'page: to-do sources',
     'review: questions that slipped',
     'review: what a review starts with',
-    'start',
     'tool: events, kinds',
     'tool: events, words',
     'tool: graph, person',
@@ -83,7 +79,6 @@ KNOWN = {
     'worker: graph build',
     'worker: review_step',
     'worker: style_step',
-    'worker: thread_snooze_step',
 }
 # Not the same number twice: the to-do list is made on another thread while these run (it is counted by itself, as 'page: to-do
 # list, made again'), or there is only sometimes something to do
@@ -115,6 +110,10 @@ class Steps:
 
         def connect(*args, **kwargs):
             db = real(*args, **kwargs)
+            # Opening reads the schema and what the planner knows of each index: up to 24 samples of it where SQLite is built
+            # with STAT4 (Arch, Fedora; not Ubuntu). That goes by how many indexes there are, never by what is stored.
+            with contextlib.suppress(sqlite3.Error):
+                db.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()
             db.set_progress_handler(self.step, EVERY)
             return db
         with mock.patch.object(sqlite3, 'connect', connect):

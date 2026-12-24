@@ -6,7 +6,7 @@ import datetime as dt
 import json
 
 from machine.graph import core as graph
-from machine.shared_graph import kept, logos, photos
+from machine.shared_graph import kept, logos, photos, series
 import timeutil
 
 TEAM_AHEAD_DAYS = 14  # after a restart the team's records are read ahead when a page asked for them in the last days
@@ -127,6 +127,8 @@ class TeamBoards:
         a page asked for it, also before a restart (graph_team_asked: the last day one did): the team's records are the
         largest thing kept here, and many never open them."""
         from machine.shared_graph import core as sg
+        if self._kept_groups():
+            series.ahead(db)  # who is on each repeating meeting: any person's page asks, also when nobody looks at the Team
         today, asked = timeutil.clock().date(), self.meta('graph_team_asked')
         if self.__dict__.pop('team_asked', False) and asked != today.isoformat():
             self.set_meta('graph_team_asked', asked := today.isoformat())

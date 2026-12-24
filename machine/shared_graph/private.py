@@ -7,15 +7,17 @@ import json
 import re
 import sqlite3
 
+from machine import forgotten_people
 from machine.graph import core as graph
 from machine.kinds import of
+from machine.shared_graph import series
 
 ADDRESS = re.compile(r'(?<![^@\s<>",;])[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+')
 MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message', 'salesflare.email', 'intercom.conversation')
 # A project's timeline beyond its email threads: meetings and their notes, Intercom conversations and chats. On a board
 # the team sees, or one shared with chosen teammates, they count as shared by being on it (visibility).
 ITEM_KINDS = (*of(timeline='meetings'), *of(timeline='intercom'), *of(timeline='chats'), *graph.DOC_KINDS)  # machine/kinds.py
-MAIL, ITEMS = frozenset(MAIL_KINDS), frozenset(ITEM_KINDS)
+MAIL, ITEMS, MEETINGS = frozenset(MAIL_KINDS), frozenset(ITEM_KINDS), frozenset(of(timeline='meetings'))
 # Where a message's people are, for what SQLite can see of a sealed message (message_seal.PLAIN_METADATA: from, to, the
 # member who wrote it, and the thread, chat and channel it is in; cc, a meeting's guests and what kind of chat it is are
 # sealed). A chat's people are its sender and recipients, a Slack message's the member who wrote it (and, in a direct
@@ -104,8 +106,8 @@ def meets(key, metadata):
 def whole(scope, event):
     """Whether what was said in this event may be drawn on for the team (brief facts, promises in meeting context,
     learnings): not a meeting, its notes or transcript on no board, which goes to the team as its one line only."""
-    return (event['kind'] not in of(timeline='meetings') or event['id'] in scope.board_items
-            or (event['kind'] in ITEM_KINDS and event['id'] in scope.team_items))
+    return (event['kind'] not in MEETINGS or event['id'] in scope.board_items
+            or (event['kind'] in ITEM_KINDS and scope.on_team_board(event['id'])))
 
 
 def skipped(metadata, mine=()):
@@ -140,37 +142,117 @@ def with_fleet(db, suggestion_id):
     return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
 
 
+class Private(set):
+    """The addresses and '@domain's kept private, and with them (gone: forgotten_people.private) those of someone who was
+    deleted permanently while kept private, of whom only hashes are left: asked by address, never listed."""
+
+    def __init__(self, keys=(), gone=None):
+        super().__init__(keys)
+        self.gone = gone
+
+    def __contains__(self, key):
+        return super().__contains__(key) or self.gone is not None and key[:1] != '@' and self.gone(key)
+
+    def __bool__(self):
+        return len(self) > 0 or self.gone is not None
+
+
+def stored(db):
+    """{who is kept private by hand (share_private's node id): the identifiers kept with the choice, their own left out}."""
+    if 'identifiers' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+        return {r[0]: set() for r in db.execute('SELECT node_id FROM share_private')}  # before this version's first start of it
+    out = {}
+    for node, text in db.execute('SELECT node_id,identifiers FROM share_private'):
+        try:
+            kept = json.loads(text or '[]')
+        except ValueError:
+            kept = []
+        out[node] = {str(i) for i in kept if i} - {node} if isinstance(kept, list) else set()
+    return out
+
+
+def on_now(db, identifiers):
+    """{identifier: the person in the Graph who has it now} of these."""
+    return {r[1]: r[0] for r in db.execute(
+        "SELECT n.id,i.value FROM graph_nodes n, json_each(json_insert(coalesce(json_extract(n.info,'$.identifiers'),'[]'),'$[#]',n.id)) i "
+        "WHERE n.kind='person' AND i.value IN (SELECT value FROM json_each(?))", (json.dumps(sorted(identifiers)),))}
+
+
+def by_side(db):
+    """Of share_private, who isn't there by the owner's Keep private: people of their own life, or at an organization kept
+    private, whose record left the Graph (store): `by` is 'side', or that organization's id, and they are let go of with its
+    Keep private. Private toward the team as they were; back in the Graph, their record says."""
+    if 'by' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+        return set()
+    return {r[0] for r in db.execute("SELECT node_id FROM share_private WHERE by IS NOT NULL")}
+
+
+def store(db, others=None, mine=None):
+    """After a build: each person kept private with the identifiers they have now, and those they had before that are on
+    nobody else, kept with the choice. A choice under an id that is somebody's other identifier now is theirs: folded
+    into it, or gone with it when the owner switched it off. others: {person: (identifiers, why)} of who was private before this
+    build for another reason (join_keys.private_otherwise): one who left is kept too (by_side), until they are back.
+    mine: whether an identifier is the owner's own by now, which is nobody's to keep private. Writes only what changed."""
+    if 'by' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+        return  # added by shared_graph.ensure, at its next use
+    rows, sided, mine = stored(db), by_side(db), mine or (lambda i: False)
+    whys = {n: why for n, (_, why) in (others or {}).items() if n not in rows}
+    others = {n: ids for n, (ids, _) in (others or {}).items() if n not in rows}
+    people = {n for n in rows if not n.startswith(('org:', 'project:'))}
+    if not people and not others:
+        return
+    has = {r[0]: {str(i) for i in json.loads(r[1] or '[]')} for r in db.execute(
+        "SELECT id,json_extract(info,'$.identifiers') FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))",
+        (json.dumps(sorted(people)),))}
+    on = on_now(db, people.union(others, *(rows[n] for n in people), *others.values()))
+    new = {n: rows[n] | has.get(n, set()) for n in people if not (n in sided and n in on)}
+    for n in sorted(set(new) - set(has)):
+        # under the person who has it now, else (they left, and are back) under the one who has another of theirs
+        back = on.get(n) or next((on[i] for i in sorted(new[n]) if on.get(i) in new and on[i] in has), None)
+        if back:
+            if back in new:
+                new[back] |= new[n] | {n}
+            del new[n]
+    new.update((n, ids) for n, ids in others.items() if n not in on)
+    new = {n: {i for i in ids if on.get(i, n) == n and not mine(i)} - {n} for n, ids in new.items() if not mine(n)}
+    from machine.shared_graph import core as shared_graph  # noqa: PLC0415 - it imports this module, and owns the table
+    shared_graph.write_private(db, people - set(new), {n: ids for n, ids in new.items() if n in rows and ids != rows[n]},
+                               {n: ids for n, ids in new.items() if n not in rows and any(i.startswith('email:') for i in ids | {n})}, whys)
+
+
 def left_the_graph(db, nodes):
-    """The addresses and '@domain's of those kept private (nodes: share_private's ids) who are not in the Graph now: silent
-    longer than it reads back (graph.HORIZON_DAYS), or deleted. The owner's choice outlives the record: their old threads and
-    what comes with them on it from now on stay private, also before the next build. An address that is on someone in the
-    Graph follows that person's own choice instead. With the addresses the owner joined to theirs by hand."""
-    asked = {n for n in nodes if n.startswith(('email:', 'org:')) and not n.startswith('org:named:')}
+    """The addresses and '@domain's of those kept private (nodes: share_private's ids) that are on nobody in the Graph now:
+    they were silent longer than it reads back (graph.HORIZON_DAYS), were deleted, or no longer use that address. The
+    owner's choice outlives the record: their old threads and what comes with them on it from now on stay private, also
+    before the next build. An address that is on someone in the Graph follows that person's own choice instead. With
+    those kept with the choice (stored), and the ones the owner joined to theirs by hand."""
+    rows = {n: ids for n, ids in stored(db).items() if n in nodes}
+    asked = {n for n in {*rows, *nodes}.union(*rows.values()) if n.startswith(('email:', 'org:')) and not n.startswith('org:named:')}
     lost = asked - {r[0] for r in db.execute('SELECT id FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(asked)),))}
     if not lost:
-        return set()
+        return Private(gone=forgotten_people.private(db))
     joined, more = [tuple(r) for r in db.execute('SELECT a,b FROM graph_merges WHERE same=1')], True
     while more:
         more = {x for pair in joined if lost.intersection(pair) for x in pair if x.startswith('email:')} - lost
         lost |= more
-    marks = json.dumps(sorted(lost))
-    lost -= {r[0] for r in db.execute("SELECT i.value FROM graph_nodes n, json_each(n.info,'$.identifiers') i WHERE n.kind='person' "
-                                      'AND i.value IN (SELECT value FROM json_each(?))', (marks,))}
+    lost -= set(on_now(db, lost))
     lost -= {'org:' + str(r[0]) for r in db.execute("SELECT json_extract(info,'$.domain') FROM graph_nodes WHERE kind='org' "
-                                                    "AND 'org:'||json_extract(info,'$.domain') IN (SELECT value FROM json_each(?))", (marks,))}
-    return {n[6:].lower() if n.startswith('email:') else '@' + n[4:].lower() for n in lost}
+                                                    "AND 'org:'||json_extract(info,'$.domain') IN (SELECT value FROM json_each(?))", (json.dumps(sorted(lost)),))}
+    return Private((n[6:].lower() if n.startswith('email:') else '@' + n[4:].lower() for n in lost), forgotten_people.private(db))
 
 
-def kept_by_hand(db):
-    """row -> whether someone the owner always keeps private is on this message: a person or organization with Keep
-    private (share_private), or an address or domain with that rule (share_rules). For a few rows: a Scope reads far more."""
+def kept_by_hand(db, accounts=()):
+    """row -> whether someone the owner always keeps private is on this message or on another of its thread or
+    conversation (as the Team Graph has it: Kept): a person or organization with Keep private (share_private), or an
+    address or domain with that rule (share_rules). For a few rows: a Scope reads far more. accounts: the Machine's own."""
     try:
-        keys = {r[0] for r in db.execute("SELECT key FROM share_rules WHERE choice='private'")}
-        nodes = {r[0] for r in db.execute('SELECT node_id FROM share_private')}
+        rules = {r[0] for r in db.execute("SELECT key FROM share_rules WHERE choice='private'")}
+        nodes = {r[0] for r in db.execute('SELECT node_id FROM share_private')} - by_side(db)
     except sqlite3.OperationalError:
         return lambda row: False  # no Shared Graph here
+    keys = left_the_graph(db, nodes)
+    keys |= rules
     if nodes:
-        keys |= left_the_graph(db, nodes)
         marks = json.dumps(sorted(nodes))
         for r in db.execute("SELECT id,info FROM graph_nodes WHERE kind IN ('person','org') AND (id IN (SELECT value FROM json_each(?1)) "
                             "OR json_extract(info,'$.org') IN (SELECT value FROM json_each(?1)))", (marks,)).fetchall():
@@ -179,21 +261,48 @@ def kept_by_hand(db):
             keys |= {str(i)[6:].lower() for i in (r[0], *(info.get('identifiers') or ())) if str(i).startswith('email:')}
             if info.get('domain'):
                 keys.add('@' + str(info['domain']).lower())
-    marks = json.dumps(sorted(nodes))
+    if not keys and not nodes:
+        return lambda row: False
+    marks, threads = json.dumps(sorted(nodes)), {}
 
     def kept(row):
-        if not keys and not nodes:
-            return False
         meta = row['metadata'] if isinstance(row['metadata'], dict) else _metadata(row['metadata'])
-        return (any(a in keys or '@' + a.rsplit('@', 1)[-1] in keys for a in item_people(meta))
+        if (any(a in keys or '@' + a.rsplit('@', 1)[-1] in keys for a in item_people(meta))
                 or bool(nodes) and bool(db.execute('SELECT 1 FROM graph_events WHERE event_id=? AND node_id IN (SELECT value FROM json_each(?)) LIMIT 1',
-                                                   (row['id'], marks)).fetchone()))
+                                                   (row['id'], marks)).fetchone())):
+            return True
+        unit = unit_of(row['kind'], meta, row['id'])
+        if unit.startswith('ev:'):
+            return False  # a thread of its own
+        if unit not in threads:
+            if None not in threads:
+                threads[None] = _ByHand(db, {*accounts, row['account_id']}, keys, nodes)
+            threads[None].accounts.add(row['account_id'])
+            threads[unit] = any(unit in part for part in threads[None].private_among({unit}, {row['account_id']}))
+        return threads[unit]
     return kept
 
 
 # In these accounts (a JSON list, argument ?1): by their index, or reading the table through (the + keeps SQLite off it)
 BY_ACCOUNT = 'account_id IN (SELECT value FROM json_each(?1))'
 THROUGH = '+account_id IN (SELECT value FROM json_each(?1))'
+
+
+# What Scope._unit_rows finds by a key of its own. A message that is its own thread (ev:) is read by visibility itself.
+FOUND_BY_KEY = ('gm:', 'sf:', 'ic:', 'xc:', 'sl:', 'wa:', 'tg:', 'sig:', 'teams:', 'cal:', 'ev:', 'linkedin.message:', 'x.dm:')
+
+
+class _Automated:
+    """Scope.automated for a scope that reads a thread when it is asked about (as_asked)."""
+
+    def __init__(self, scope):
+        self.scope = scope
+
+    def __contains__(self, thread):
+        asked = self.scope._asked['automated']
+        if thread not in asked:
+            asked[thread] = thread in self.scope.automated_of({thread})
+        return asked[thread]
 
 
 class Kept:
@@ -307,12 +416,22 @@ class Kept:
             return False
         return not domains.isdisjoint(DOMAIN.findall(low))
 
+    def _gone_on(self, raw):
+        """_maybe for someone deleted while kept private: only their address, whole, can be looked up (Private.gone)."""
+        return bool(ESCAPED.search(raw)) or any(self.private_ids.gone(a.lower()) for a in ADDRESS.findall(raw))
+
     def _most(self, accounts):
         """Whether these accounts (a JSON list) hold a good part of all messages, as the accounts a Machine shares do:
         reading the table through (THROUGH) is then a few times faster than going account by account through the index
         (BY_ACCOUNT). The same rows either way."""
-        return self._db.execute('SELECT (SELECT count(*) FROM events WHERE account_id IN (SELECT value FROM json_each(?)))*4 >= (SELECT count(*) FROM events)',
-                                (accounts,)).fetchone()[0]
+        asked = getattr(self, '_asked', None)
+        found = asked['most'].get(accounts) if asked is not None else None
+        if found is None:
+            found = self._db.execute('SELECT (SELECT count(*) FROM events WHERE account_id IN (SELECT value FROM json_each(?)))*4 >= (SELECT count(*) FROM events)',
+                                     (accounts,)).fetchone()[0]
+            if asked is not None:  # which way it reads, never what it finds: counted once a question
+                asked['most'][accounts] = found
+        return found
 
     def _read(self):
         """automated and private_units in one read of the accounts' messages (whichever is still asked for). All mail
@@ -344,7 +463,8 @@ class Kept:
                         later.append(e['id'])
                     continue
                 mail = auto and kind in MAIL
-                maybe = private and (kind == 'slack.message' or e['id'] in linked or self._maybe(raw, domains))
+                maybe = private and (kind == 'slack.message' or e['id'] in linked or self._maybe(raw, domains)
+                                     or self.private_ids.gone is not None and self._gone_on(raw))
                 if not (mail or maybe):
                     continue
                 metadata = json.loads(raw)
@@ -397,12 +517,25 @@ class Kept:
         wanted = asked - set(memo) if memo is not None else asked
         found = (set(), set(), set())
         if wanted and self.accounts and (self.private_ids or self.private_events):
-            found = tuple(part & wanted for part in self._private_marks(self._unit_rows(wanted, accounts), found))
+            found = tuple(part & wanted for part in self._units_private(wanted, accounts))
         if memo is not None:
             memo.update((u, tuple(u in part for part in found)) for u in wanted)
             found = tuple({u for u in asked if (memo.get(u) or (0, 0, 0))[i]} for i in range(3))
         self._private_found['units'] = found
         return found
+
+    def _units_private(self, wanted, accounts=()):
+        """private_units for these units, read now; the calendars' series from what is kept of each meeting (series.py)."""
+        meetings = {u for u in wanted if u.startswith('cal:')}
+        kept = series.private_on(self, self._db, meetings) if meetings else None
+        if kept is None:
+            return self._private_marks(self._unit_rows(wanted, accounts), (set(), set(), set()))
+        rows = self._unit_rows(wanted - meetings, accounts) if wanted - meetings else []
+        alone = [int(u[3:]) for u in wanted if u.startswith('ev:') and u[3:].isdigit()]
+        if alone:  # meetings that repeat nothing: with every meeting read, they were among them
+            rows += self._db.execute("SELECT id,kind,metadata FROM events WHERE +kind='calendar.event' AND +deleted=0 AND +account_id IN (SELECT value FROM json_each(?)) "
+                                     'AND id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(self.accounts)), json.dumps(alone))).fetchall()
+        return tuple(a | b for a, b in zip(self._private_marks(rows, (set(), set(), set())), kept))
 
     def _unit_rows(self, wanted, accounts=()):
         """Every message whose unit can be one of these and that someone kept private can be on, opened (a superset:
@@ -415,11 +548,11 @@ class Kept:
             prefix, _, value = unit.partition(':')
             if unit.startswith(('linkedin.message:', 'x.dm:')):
                 prefix, value = 'conversation', unit.split(':', 1)[1]
-            rest[{'gm': 'thread', 'sf': 'thread', 'ic': 'conversation', 'xc': 'conversation', 'sl': 'channel', 'wa': 'chat', 'tg': 'chat',
+            rest[{'gm': 'thread', 'sf': 'thread', 'ic': 'conversation', 'xc': 'conversation', 'sl': 'channel', 'wa': 'chat', 'tg': 'chat', 'sig': 'chat',
                   'teams': 'chat', 'cal': 'meeting'}.get(prefix, prefix)].add(value.split(':')[0] if prefix == 'sl' else value)
         # a key is asked as text and as a number, as json_extract gives either
         both = lambda name: json.dumps(sorted({v for x in rest.get(name, ()) for v in ((x, int(x)) if x.isdigit() else (x,))}, key=str))
-        mine, linked = json.dumps(sorted(self.accounts)), json.dumps(sorted(self.private_events))
+        mine = json.dumps(sorted(self.accounts))
         ids, rows = set(), []
         if rest.get('thread'):
             ids |= {r[0] for r in self._db.execute("SELECT id FROM events WHERE json_extract(metadata,'$.thread_id') IN (SELECT value FROM json_each(?)) "
@@ -430,6 +563,7 @@ class Kept:
         if rest.get('channel') or rest.get('chat'):
             where = json.dumps(sorted(set(accounts) & self.accounts or self.accounts))
             within = THROUGH if self._most(where) else BY_ACCOUNT
+            linked = json.dumps(sorted(self.private_events))
         if rest.get('channel'):
             ids |= {r[0] for r in self._db.execute(
                 "SELECT id FROM events WHERE kind='slack.message' AND json_extract(metadata,'$.channel_id') IN (SELECT value FROM json_each(?2)) AND "
@@ -454,11 +588,41 @@ class Kept:
     def private_on(self, unit, item=False):
         """Whether someone kept private is on any message of this thread or conversation (item: read as a board's
         meeting or chat, with its organizer, invitees, host and contact)."""
-        return unit in self.private_units[1 if item else 0]
+        return self._private_of(unit)[1 if item else 0]
 
     def private_linked(self, unit):
         """Whether a message of this thread or conversation is linked to someone of the owner's own life."""
-        return unit in self.private_units[2]
+        return self._private_of(unit)[2]
+
+    def as_asked(self):
+        """This scope reads the messages of a thread when that thread is asked about, each once, in place of every message
+        of the accounts at the first question (_read, some 18 s of the app's own time on a big mailbox). For a teammate's
+        question (Fleet.team_gate), which is about a few threads. Nothing is kept past this scope, so each question goes by
+        what is stored then: a change (someone kept private, a message in or out, another account) needs no telling here."""
+        self._asked = {'automated': {}, 'private': {}, 'groups': {}, 'most': {}}
+        return self
+
+    def _private_of(self, unit):
+        """(by address, by an item's people, by link): whether someone kept private is on this unit (private_units)."""
+        asked = getattr(self, '_asked', None)
+        if asked is not None and not self._anyone_private():
+            return False, False, False
+        if asked is None or not unit.startswith(FOUND_BY_KEY):  # another kind of thread: never a guess, all of it is read
+            return tuple(unit in part for part in self.private_units)
+        if unit not in asked['private']:
+            # A Slack thread is found by its channel: all of it is read once, whichever of its threads is asked about next
+            # (and all meetings, where series.py can't keep them)
+            group = ':'.join(unit.split(':')[:2]) if unit.startswith('sl:') else 'cal' if unit.startswith('cal:') else None
+            found = asked['groups'].get(group) if group else None
+            if found is None and group == 'cal':
+                found = series.private_on(self, self._db, {unit})
+                group = None if found is not None else group
+            if found is None:
+                found = self._private_marks(self._unit_rows({unit}), (set(), set(), set()))
+                if group:
+                    asked['groups'][group] = found
+            asked['private'][unit] = tuple(unit in part for part in found)
+        return asked['private'][unit]
 
     @property
     def automated(self):
@@ -467,6 +631,8 @@ class Kept:
         an update, promotion, social, forum or spam message. Never a client conversation, whatever the review said: their
         receipts, invoices, alerts and newsletters never go (automated_message)."""
         if self._automated is None:
+            if getattr(self, '_asked', None) is not None:
+                return _Automated(self)
             self._read()
         return self._automated
 
@@ -478,6 +644,15 @@ class Kept:
         memo = getattr(self, '_automated_memo', None)
         asked = {t for t in threads if t}
         wanted = asked - set(memo) if memo is not None else asked  # a page asks twice (timeline, labels): once each
+        found = self.automated_of(wanted)
+        if memo is not None:
+            memo.update((t, t in found) for t in wanted)
+            found = {t for t in asked if memo.get(t)}
+        self._automated = found
+        return found
+
+    def automated_of(self, wanted):
+        """Which of these threads are only automated mail, read from their own messages now."""
         found = set()
         if self.accounts and wanted:
             ids = [t[3:] for t in wanted if t.startswith('ev:') and t[3:].isdigit()]
@@ -507,8 +682,27 @@ class Kept:
                 if self.owner_side(metadata) or not automated_message(metadata):
                     spoken.add(thread)
             found = seen - spoken
-        if memo is not None:
-            memo.update((t, t in found) for t in wanted)
-            found = {t for t in asked if memo.get(t)}
-        self._automated = found
         return found
+
+
+class _ByHand(Kept):
+    """What Kept reads a thread's messages for (private_among), for kept_by_hand: no Fleet, only who is private by hand."""
+
+    def __init__(self, db, accounts, keys, nodes):
+        from machine.shared_graph import kept as shared_graph_kept  # noqa: PLC0415 - it imports this module
+        self._db, self.accounts, self.private_ids = db, set(accounts), keys
+        self._private_found, self._private_memo, self._counted = {}, {}, {}
+        self.slack_email = shared_graph_kept.slack_places(db, self.accounts)[2]
+        self.private_events = {r[0] for r in db.execute('SELECT event_id FROM graph_events WHERE probable=0 AND node_id IN (SELECT value FROM json_each(?))',
+                                                        (json.dumps(sorted(n for n in nodes if not n.startswith('project:'))),))}
+
+    def _most(self, accounts):
+        if accounts not in self._counted:  # which way it reads, never what it finds: counted once
+            self._counted[accounts] = super()._most(accounts)
+        return self._counted[accounts]
+
+    def private_address(self, address):
+        return address in self.private_ids or '@' + address.rsplit('@', 1)[-1] in self.private_ids
+
+    def slack_people(self, metadata):
+        return [self.slack_email[u] for u in graph.slack_members_on(metadata) if self.slack_email.get(u)]

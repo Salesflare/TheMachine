@@ -23,7 +23,7 @@ from machine import chat_files
 import chat_model
 from machine.learning import corrections
 import deletion_reach
-from machine.search import embeddings
+from machine.search import embeddings, newest
 from machine.sources import enrichment
 import error_feed
 from machine.runs import experience
@@ -693,13 +693,7 @@ class StoreCore:
                 db.execute('ALTER TABLE events ADD COLUMN linkedin_seen_ms INTEGER')
             db.execute("CREATE INDEX IF NOT EXISTS events_linkedin_seen ON events(account_id,json_extract(metadata,'$.conversation_id'),occurred_at DESC,id DESC) "
                        "WHERE linkedin_seen_ms IS NOT NULL AND deleted=0")
-            # A channel's or a chat's messages by its id (plain with message protection on): sharing asks, for the threads on
-            # a page, whether someone kept private is in the conversation (shared_graph_private.Kept._unit_rows), without a
-            # pass over every message. Only the rows that have the id: a second or so to make on half a million signals
-            db.execute("CREATE INDEX IF NOT EXISTS events_channel ON events(json_extract(metadata,'$.channel_id')) "
-                       "WHERE json_extract(metadata,'$.channel_id') IS NOT NULL")
-            db.execute("CREATE INDEX IF NOT EXISTS events_chat ON events(json_extract(metadata,'$.chat_id')) "
-                       "WHERE json_extract(metadata,'$.chat_id') IS NOT NULL")
+            newest.ensure(db)  # by channel or chat, and by From and To; what a database with messages lacks is made after the start
             # The few kinds a record's timeline reads in full on each page open (graph.timeline: the owner's to-dos, Zoom
             # summaries, Intercom conversations, notes and transcripts added to meetings), each a pass over all events
             # without these. One partial index per kind, never one on kind itself: SQLite would then pick it over the
@@ -786,6 +780,9 @@ class StoreCore:
             # graph.slack_names, the to-dos' quality: profile.QUALITY_TABLES, and the Projects board's organizations: graph_boards)
             stamps.watch(db, ('graph_nodes', 'person_roles', 'identity_names', 'slack_members', *QUALITY_TABLES, *graph_boards.ORG_TABLES,
                               *CARD_TABLES))  # and the to-dos' views (views.CARDS)
+            stamps.watch_events_told(db)
+            stamps.watch_calendar_told(db)  # the meetings, for whose series someone kept private is on (shared_graph/series.py)
+            stamps.watch_graph_who(db)
             stamps.watch_events_moved(db)  # each connection's messages, counted on (event_counts.py)
             event_counts.ensure(db)
             if 'project' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
@@ -1082,7 +1079,51 @@ class StoreCore:
             # Opening SQLite is lazy. Enter WAL mode, then finish the read so no snapshot pins the WAL.
             keeper.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchall()
             # Writer connections still run SQLite's default passive autocheckpoint.
-            yield
+            self._ready = []
+            try:
+                yield
+            finally:
+                ready, self._ready = self._ready, None
+                for db in ready:
+                    db.close()
+
+    # A few connections stay open for the next request or worker's round, while the service runs (keep_open). A new one
+    # reads the whole schema at its first query, some 10 ms: a fifth of a person's page, half of its head.
+    READY = 3
+    _ready = None
+
+    def _file(self):
+        found = os.stat(self.path)
+        return found.st_dev, found.st_ino  # a restore puts another file there
+
+    def _take_ready(self):
+        while self._ready:
+            try:
+                db = self._ready.pop()
+            except IndexError:  # another thread took the last one
+                return None
+            if db.file == self._file() and db.sealer is self.sealer and db.protected == self.protected:
+                return db
+            db.close()
+        return None
+
+    def _give_back(self, db):
+        """A request's or round's connection when that ended (timing.close_kept): kept if there is room and nothing of it
+        is left behind (an open query pins the log file, a table of its own is somebody else's)."""
+        try:
+            db.end_reads()
+            if self._ready is not None and len(self._ready) < self.READY and not db.in_transaction and \
+                    not db.execute('SELECT 1 FROM temp.sqlite_master LIMIT 1').fetchone():
+                db.execute('PRAGMA shrink_memory')  # the pages it read
+                # What was read and kept on it (crm.aliases, by its own changes) doesn't know what other connections write
+                as_new = db.as_new
+                db.__dict__.clear()
+                db.__dict__.update(as_new, as_new=as_new)
+                self._ready.append(db)
+                return
+        except (sqlite3.Error, AttributeError):  # AttributeError: the service stopped meanwhile
+            pass
+        db.close()
 
     def empty_wal(self):
         """What was deleted or sealed since leaves the log file too. The service's idle connection keeps that file, so no
@@ -1128,18 +1169,25 @@ class StoreCore:
     def _connect(self, timing=None, started=0.0):
         keeps = getattr(_ROUND, 'value', None) if timing is None else timing
         kept = None if keeps is None else keeps.setdefault('kept', {}).setdefault((str(self.path), id(self.sealer), self.protected), [])
-        db = kept.pop() if kept else None
+        db = kept.pop() if kept else self._take_ready() if kept is not None else None
         if db is None:
-            db = sqlite3.connect(self.path, timeout=self.BUSY_TIMEOUT, factory=StoreConnection)
+            file = self._file() if self._ready is not None else None
+            db = sqlite3.connect(self.path, timeout=self.BUSY_TIMEOUT, factory=StoreConnection, check_same_thread=self._ready is None)
+            db.file, db.sealer, db.give_back = file, self.sealer, self._give_back if file else None
+            if timing is not None:  # read the schema now, as its first query would: what a new connection costs a request
+                began = time.monotonic()
+                db.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()
+                timing['db_open'] = timing.get('db_open', 0) + time.monotonic() - began
             db.row_factory = sqlite3.Row
             db.protected = self.protected
             if self.sealer:
                 message_seal.attach(db, self.sealer)
                 db.execute('PRAGMA secure_delete=ON')  # a deleted or replaced message leaves no copy in a free page
             db.kept_rows = db.row_factory
+            db.as_new = dict(db.__dict__)
             if timing is not None:
                 timing['db_connections'] += 1
-        else:  # kept from this request's last connect: as a new one would be
+        else:  # kept from this request's last connect, or an earlier request's: as a new one would be
             db.row_factory, db.isolation_level = db.kept_rows, ''
         version = db.execute('PRAGMA schema_version').fetchone()[0] if self.sealer and self.protected else None
         if version is not None and version != self._sealed_schema and (
@@ -1175,13 +1223,14 @@ class StoreCore:
             self._outcome_triggers = db.keep_outcomes
         if timing is not None:  # opened and set up: waiting on a lock to read the schema counts here
             timing['db_wait'] += time.monotonic() - started
-        if kept is not None and timing is None:
+        if kept is not None and (timing is None or db.reads is None and db.give_back):
             db.reads = []
         try:
             with db:
                 yield db
         finally:
-            db.end_reads()  # a round's next step starts on the database as it is then
+            if timing is None:
+                db.end_reads()  # a round's next step starts on the database as it is then
             if kept is not None and not db.in_transaction:
                 kept.append(db)
             else:

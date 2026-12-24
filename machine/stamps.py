@@ -13,9 +13,11 @@ import os
 import re
 import sqlite3
 import threading
+import time
 import timeutil
 
 from machine import table_names
+from machine.timing import made_again
 
 LAYER = 0  # change counters per table, so a request's answer is kept until its tables change
 
@@ -195,6 +197,54 @@ def watch_events_moved(db):
         db.execute("UPDATE data_stamps SET n=random() WHERE name='events_moved'")
 
 
+# calendar_told: a meeting of the calendars that came, went or changed what it says, for what is kept about each
+# (machine/shared_graph/series.py). A random number each time, as events_moved.
+_CALENDAR = "BEGIN UPDATE data_stamps SET n=random() WHERE name='calendar_told'; END"
+CALENDAR_TOLD = (
+    f"CREATE TRIGGER IF NOT EXISTS stamp_calendar_told_insert AFTER INSERT ON events WHEN new.kind='calendar.event' {_CALENDAR}",
+    "CREATE TRIGGER IF NOT EXISTS stamp_calendar_told_update AFTER UPDATE OF id,kind,metadata ON events "
+    f"WHEN old.kind='calendar.event' OR new.kind='calendar.event' {_CALENDAR}",
+    f"CREATE TRIGGER IF NOT EXISTS stamp_calendar_told_delete AFTER DELETE ON events WHEN old.kind='calendar.event' {_CALENDAR}",
+)
+
+
+def watch_calendar_told(db):
+    """calendar_told's counter and triggers, once."""
+    db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
+    for sql in CALENDAR_TOLD:
+        db.execute(sql)
+    db.execute("INSERT INTO data_stamps(name,n) VALUES('calendar_told',random()) ON CONFLICT(name) DO UPDATE SET n=random()")
+
+
+def calendar_told(db):
+    """(the database file, the counter), or None when it isn't kept here."""
+    n = counter(db, 'calendar_told')
+    made = db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger' AND name GLOB 'stamp_calendar_told_*'").fetchone()[0]
+    path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
+    return (path, n) if n is not None and made == len(CALENDAR_TOLD) and path else None
+
+
+# events_told: what a message already here says or whom it is from, changed or gone, for what is kept about older messages
+# (card_lead: who a to-do is about). A new message can't change that, unless it comes in under an earlier id (a backup put
+# back, an import), and neither does the review's bookkeeping; both change events' own counter all day.
+EVENTS_TOLD = (
+    "CREATE TRIGGER IF NOT EXISTS stamp_events_told_insert AFTER INSERT ON events WHEN new.id<(SELECT max(id) FROM events) BEGIN "
+    "UPDATE data_stamps SET n=n+1 WHERE name='events_told'; END",
+    "CREATE TRIGGER IF NOT EXISTS stamp_events_told_update AFTER UPDATE OF id,kind,title,body,metadata ON events BEGIN "
+    "UPDATE data_stamps SET n=n+1 WHERE name='events_told'; END",
+    "CREATE TRIGGER IF NOT EXISTS stamp_events_told_delete AFTER DELETE ON events BEGIN "
+    "UPDATE data_stamps SET n=n+1 WHERE name='events_told'; END",
+)
+
+
+def watch_events_told(db):
+    """events_told's counter and triggers, once."""
+    db.execute('CREATE TABLE IF NOT EXISTS data_stamps(name TEXT PRIMARY KEY,n INTEGER NOT NULL)')
+    db.execute("INSERT OR IGNORE INTO data_stamps(name,n) VALUES('events_told',0)")
+    for sql in EVENTS_TOLD:
+        db.execute(sql)
+
+
 # activity_opened: activity_seen as the status reads it, the owner's opens of a to-do (still_needed.last_touch). The
 # rest of activity_seen (a page visit, the to-dos shown, the active hour) is written by the page's own load and poll and
 # never read by the status, so each load made the next status build again in full.
@@ -245,6 +295,11 @@ def watch_fleet_view(db):
                        "UPDATE data_stamps SET n=n+1 WHERE name='fleet_view'; END")
 
 
+def note(db, name, n):
+    """A number to keep beside the counters (no trigger's): counter reads it."""
+    db.execute('INSERT OR REPLACE INTO data_stamps(name,n) VALUES(?,?)', (name, n))
+
+
 def counter(db, name):
     """One counter of data_stamps (fleet_view, graph_who), or None when it isn't kept here."""
     try:
@@ -285,10 +340,12 @@ def stamp(db, tables):
 
 class Kept:
     """A few answers kept by key, each with the stamp it was worked out at: get() gives it back while the stamp is the
-    same. The newest `size` keys are kept. Shared by threads; a value is handed out as is, so callers must not change it."""
+    same. The newest `size` keys are kept. Shared by threads; a value is handed out as is, so callers must not change it.
+    word: what the slow-page log line calls it (timing.made_again), or True where each key starts with a fixed word of
+    the code. A key can hold people's ids or addresses: without a word it is "other" there."""
 
-    def __init__(self, size=8):
-        self.size, self.lock, self.items = size, threading.Lock(), collections.OrderedDict()
+    def __init__(self, size=8, word='other'):
+        self.size, self.word, self.lock, self.items = size, word, threading.Lock(), collections.OrderedDict()
 
     def get(self, key, at, make, holds=None):
         """The value kept for key at stamp `at`, else make() (kept when `at` is not None). holds(its stamp, value): whether a
@@ -300,7 +357,9 @@ class Kept:
             if hit and hit[0] == at:
                 self.items.move_to_end(key)
                 return hit[1]
+        began = time.monotonic()
         value = hit[1] if hit and holds and holds(hit[0], hit[1]) else make()
+        made_again((key if isinstance(key, str) else key[0]) if self.word is True else self.word, time.monotonic() - began)
         with self.lock:
             self.items[key] = (at, value)
             self.items.move_to_end(key)

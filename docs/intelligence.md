@@ -1348,7 +1348,9 @@ message a finished review read and left without a to-do or promise). A miss carr
 needed nothing (finish_analysis `no_todo`), so the pass can add a fact reviews read ("A question in a group chat that
 names you needs a to-do"). With the flag `review_who_next` (off) that line also says who acts next; when it says the owner
 does, the review is asked once to look at that thread again, together with every other message it left without an answer
-(`machine/store/review_second_look.py`). It costs no turn of its own. What it had answered before the question stays
+(`machine/store/review_second_look.py`). It costs no turn of its own. When a line
+names a to-do that is about someone else, or says the owner acts next on a message the question didn't name (it names a
+dozen of a kind), it is asked once more, about those only. What it had answered before the question stays
 answered, with its reason, when it finishes with only the messages it was asked about.
 
 - At most every 12 hours, with at least three signals waiting, one small background turn (kind `tune`, one page with
@@ -2750,7 +2752,8 @@ lose the lines that name them. Messages with other people that they were copied 
 stay.
 
 What stays is a keyed hash of their addresses and other identifiers, so they are not added, looked up or learned about
-again: new messages from them, or only to them, are not kept. On a hosted Machine the control plane keeps nothing about
+again: new messages from them, or only to them, are not kept. When you kept them private from your team, a second keyed
+hash of each address remembers that, so messages with other people that they are on stay with you. On a hosted Machine the control plane keeps nothing about
 people to delete.
 
 ## Deletion reach

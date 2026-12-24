@@ -183,6 +183,7 @@ class Skip(unittest.TestCase):
             def set(self): self.flag = True
             def clear(self): self.flag = False
             def is_set(self): return self.flag
+            def is_set(self): return self.flag
 
         app = self.app
         app.graph_dirty, app.stop = Dirty(), type('S', (), {'is_set': lambda s: clock[0] > 2 * graph_actions.GRAPH_EVERY_SECONDS + 200,
@@ -236,6 +237,7 @@ class Skip(unittest.TestCase):
                 return self.flag
             def set(self): self.flag = True
             def clear(self): self.flag = False
+            def is_set(self): return self.flag
 
         def build(**_):
             builds.append(clock[0])
@@ -254,7 +256,7 @@ class Skip(unittest.TestCase):
         with patch.object(graph_actions.time, 'monotonic', lambda: clock[0]), patch.object(graph_actions.work_removal, 'prune', lambda config: None), \
                 self.assertLogs(graph_actions.LOG, 'INFO') as logs:
             app.graph_worker()
-        self.assertEqual([line.split('why=')[1].split()[0] for line in logs.output], ['start', 'change', 'retry', 'fleets', 'history', 'timed'])
+        self.assertEqual([line.split('why=')[1].split()[0] for line in logs.output if 'graph build' in line], ['start', 'change', 'retry', 'fleets', 'history', 'timed'])
 
 
 if __name__ == '__main__':

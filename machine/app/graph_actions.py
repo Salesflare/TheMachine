@@ -1142,6 +1142,8 @@ class GraphActionsApp:
                 if why == 'timed' and not summary.get('skipped') and (mark := self.__dict__.get('graph_mark')):
                     self.graph_check(mark[3])
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
+                if not self.graph_dirty.is_set():
+                    self.graph_ready()  # now, not at the next minute's look: whoever opens a person meanwhile waits for it
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60
                 elif self.__dict__.get('graph_kept') and not self.graph_dirty.is_set():
@@ -1172,6 +1174,7 @@ class GraphActionsApp:
                 at = (db.execute('SELECT built_at FROM graph_state WHERE id=1').fetchone() or [None])[0]
             if at is None or at == self.__dict__.get('graph_ready_at'):
                 return
+            began = time.monotonic()
             with self.store.connect() as db:
                 if apart.running(db, self.config):
                     return
@@ -1179,7 +1182,7 @@ class GraphActionsApp:
                 ids = [r[0] for r in db.execute('SELECT id FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT ?',
                                                 (json.dumps(graph.TIMELINE_CARDS), card_lead.JUDGED_MOST // 2))]
             for start in range(0, len(ids), GRAPH_READY_SLICE):
-                if self.stop.wait(0.05):
+                if self.stop.wait(0.05) or self.graph_dirty.is_set():  # an edit: the next build is due now
                     return
                 with self.store.connect() as db:
                     if apart.running(db, self.config):
@@ -1191,6 +1194,7 @@ class GraphActionsApp:
                         return
                     self.fleet.graph_ready(db)
             self.graph_ready_at = at
+            LOG.info('graph ready seconds=%.1f', time.monotonic() - began)
         except Exception as error:  # noqa: BLE001 - the page works it out itself, as before, and the Graph's builds go on
             LOG.info('graph ready error=%s', type(error).__name__)
 

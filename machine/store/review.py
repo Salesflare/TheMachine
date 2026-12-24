@@ -1763,23 +1763,33 @@ class ReviewStore:
         return {'analysis_id': analysis_id, 'page': int(page), 'pages': pages, **result}
 
     def second_look(self, analysis_id, owner_session, owner_run, reviewed_ids, no_todo, replies):
-        """Once per claim: the review is asked about the messages it leaves without an answer (review_second_look). That it asked,
-        and why, is saved first, so the next finish is taken as it is. Only with the flag review_who_next."""
+        """Once per claim: the review is asked about the messages it leaves without an answer (review_second_look), and once more when
+        it then puts one down to a to-do about someone else, or says the owner acts next on one it was not asked about (a question names
+        a dozen at most). That it asked, and why, is saved first, so the next finish is taken as
+        it is. Only with the flag review_who_next."""
         from machine.sources.coding_chats import private_evidence
         with self.connect() as db:
-            row = db.execute("SELECT items FROM analyses WHERE id=? AND status='running' AND owner_session IS ? AND owner_run IS ?",
+            row = db.execute("SELECT items,whys FROM analyses WHERE id=? AND status='running' AND owner_session IS ? AND owner_run IS ?",
                              (analysis_id, owner_session, owner_run)).fetchone()
             items = json.loads(row['items']) if row else []
-            if any(i.get('asked_next') for i in items):
+            again = any(i.get('asked_next') for i in items)
+            if again and any(i.get('asked_other') for i in items):
                 return
             hidden = {r['id'] for r in private_evidence(db, [i['id'] for i in items])}
-            left = review_second_look.left(db, items, reviewed_ids, no_todo, replies, review_second_look.since(), hidden)
+            asked = {i['id'] for i in items if isinstance(i.get('asked_next'), str)} if again else None
+            left = review_second_look.left(db, items, reviewed_ids, no_todo, replies, review_second_look.since(), hidden,
+                                           lambda card_id, event_id: not self.may_update(db, card_id, [event_id]), asked)
             words, named = review_second_look.question(left)
             if not named:
                 return
+            if again:  # what it said before the first question stays said
+                no_todo, replies = review_second_look.with_earlier(db, review_whys.read(row['whys']), no_todo, replies)
+            done = {i['id'] for i in items} if not again or reviewed_ids is None else {*reviewed_ids, *review_second_look.judged(items, no_todo)}
             for item in items:
-                item['asked_next'] = named.get(item['id'], True)
-                if item['id'] not in left:  # judged already: the next finish often lists only what it was asked about
+                if again:
+                    item['asked_other'] = True
+                item['asked_next'] = named.get(item['id'], item.get('asked_next') or True)
+                if item['id'] not in left and item['id'] in done:  # judged already: the next finish often lists only what it was asked about
                     item['judged'] = True
             lines = review_second_look.lines(no_todo, replies, {*left, *hidden})
             db.execute('UPDATE analyses SET items=?,whys=? WHERE id=?', (json.dumps(items), review_whys.text(lines), analysis_id))

@@ -443,7 +443,7 @@ def _label(domain):
     return first if len(first) >= 4 and first not in SHORT_LABELS else None
 
 
-DOUBLES = stamps.Kept(4)
+DOUBLES = stamps.Kept(4, word=True)
 
 
 def org_doubles(db, limit=30, node_id=None):

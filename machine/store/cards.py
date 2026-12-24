@@ -38,7 +38,7 @@ from machine.todos import task_sync
 from machine import todo_areas
 from machine import names, todo_kinds, todo_states
 from machine.store import ahead_budget, ahead_hold, todo_moves
-from machine.store import proposals, row_sides, whose_matter
+from machine.store import proposals, review_saves, row_sides, whose_matter
 from machine.owner_error import OwnerError
 
 
@@ -849,6 +849,8 @@ class CardsStore:
                 raise ValueError('waiting_on is for an open to-do the owner did their part of: pass its card_id. With no to-do for the matter, '
                                  'what the other person owes the owner is a promise (direction theirs), not a to-do.')
             if target:
+                if match:
+                    self.own_words(db, target, event_ids, title, body)
                 proposals.keep(db, target['id'])  # as it read before this signal
                 saved = self.update_card(db, target, dedupe_key, title, body, rows, event_ids, when, digest_at, work, urgent, due, ahead, project, reopen,
                                          waiting_on=waiting_on, hold=hold)
@@ -971,6 +973,15 @@ class CardsStore:
             return not whose_matter.apart(db, card, event_ids, self.config, project)
         except ValueError:  # several customers, this one among them: the review says which
             return True
+
+    def own_words(self, db, card, event_ids, title, body):
+        """Refuses new words for a to-do that are about someone else (whose_matter.words_of_another): it keeps the ones it has."""
+        others = db.execute('SELECT id,title,event_ids FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT 200',
+                            (json.dumps(CARD_OPEN),))
+        other = whose_matter.words_of_another(db, card, event_ids, self.config, f'{title}\n{body}', others.fetchall())
+        if other:
+            raise ValueError(f"{review_saves.OTHERS_GUIDANCE} than the title and body, which are about to-do {other['id']}'s. These are on to-do {card['id']} "
+                             f"\"{card['title']}\" already, and it stays as it is: leave both. Only when these messages change it, suggest in words about them.")
 
     def update_card(self, db, card, dedupe_key, title, body, rows, event_ids, when, digest_at, work, urgent, due, ahead, project, reopen, waiting_on=None, hold=False):
         """A new signal about a matter that already has a card. An open card gets the new evidence, title and body,

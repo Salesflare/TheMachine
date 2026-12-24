@@ -204,12 +204,15 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   names must have something in common with that to-do: a thread, person, organization, project or number (an invoice, an
   amount), or one side's words name the other (`machine/store/whose_matter.py`). A colleague who names the customer or a
   bank that names the invoice counts. When everyone who can be read from the messages is someone else, the review is told
-  so and the to-do stays open; when nobody can be read, as from a signing service, nothing is refused.
+  so and the to-do stays open; when nobody can be read, as from a signing service, nothing is refused. Names are compared
+  whole ("Unit 7" is not "Unit 67"). Between two organizations a first name or "Support" alone says nothing, while the
+  same full name at another address is the same person.
 - **Another customer's news rewrites nothing.** When a review puts messages on an existing to-do, open or closed, that is
   about someone else, the save makes them a to-do of their own and leaves that one as it reads (`own_todo` in
   `machine/app/review_saves.py`, `whose_matter.apart`). A Stripe event updates only a to-do that already rests on an event
   of the same Stripe customer; when that customer isn't known, it gets its own. Mail, chats and support conversations are
-  judged by what they have in common, as above. Words that still name only the first customer are told back, not saved. The next payment or message of the same customer still updates theirs.
+  judged by what they have in common, as above. Words that still name only the first customer are told back, not saved. The same holds the other way: words about somebody in another open to-do never go over a to-do that is already right for these messages (`whose_matter.words_of_another`). The next payment or message of the same customer still updates theirs.
+  With `review_who_next`, a review that gives a message no to-do because an open one covers it is asked once more when that one is about someone else.
 - **A first pass sets the clear ones aside.** While they wait, those automated signals are sorted in batches of 40 by
   the sign-in's small model (`models.small_model`: GPT-6 Luna on a ChatGPT sign-in, Claude Code's `haiku` on the
   Claude CLI route; none on other providers), one call a minute at most, within the same usage pacing as reviews of

@@ -64,7 +64,65 @@ class NoTodo(unittest.TestCase):
         self.assertIn('Reason 0', str(asked.exception))
         self.assertIn('Reason 1', str(asked.exception))
         self.assertNotIn('Reason 2', str(asked.exception))
-        self.assertEqual(self.finish(self.line(0, 'owner'), self.line(1, 'owner'), self.line(2, 'owner'))['status'], 'complete')  # never a loop
+        self.assertEqual(self.finish(self.line(0, 'owner'), self.line(1, 'owner'), self.line(2, 'nobody'))['status'], 'complete')  # said twice, it is meant
+
+    def test_one_the_question_did_not_name_is_asked_about_too_and_then_never_again(self):
+        # A question names a dozen at most; the request further down got "the owner acts next" and no to-do (2026-12-24)
+        for n in range(14):
+            self.mail(f'more-{n}', f'more-{n}')
+        self.finish(*self.fine())
+        claim, ids = self.next_batch()
+        with self.assertRaises(NotFinished) as asked:
+            self.end(claim, ids[:1], (ids[0], 'nobody'))
+        self.assertNotIn(f'{ids[-1]} "', str(asked.exception))
+        every = [(ids[0], 'nobody'), (ids[1], 'owner'), *((i, 'nobody') for i in ids[2:-1]), (ids[-1], 'owner')]
+        with self.assertRaises(NotFinished) as asked:
+            self.end(claim, ids, *every)
+        self.assertIn(f'Reason {ids[-1]}', str(asked.exception))
+        self.assertNotIn(f'Reason {ids[1]}"', str(asked.exception))  # named the first time: said now, it is meant
+        self.assertEqual(self.end(claim, ids, *every)['status'], 'complete')
+
+    def others(self):
+        """Message 0 has a to-do; Ada asks the same thing in the same words. (that to-do, the review of Ada's: its claim, her message and one more)"""
+        card = self.card(0)
+        self.finish(*self.fine(0))
+        for name in ('ada', 'ben'):
+            self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': name, 'kind': 'gmail.message', 'occurred_at': main.now(), 'title': f'From {name}', 'body': 'Can you sign the form by Friday?',
+                                                 'metadata': {'from': f'{name.title()} Reed <{name}@{name}reed.example>', 'thread_id': name}, 'deleted': False}])
+        claim, (ada, ben) = self.next_batch()
+        return card, claim, ada, ben
+
+    def end(self, claim, ids, *lines):
+        return self.store.finish_analysis(claim, 'Reviewed', SESSION, 'b', ids, no_todo=[{'event_id': i, 'why': f'Reason {i}', 'next': who} for i, who in lines])
+
+    def test_a_to_do_about_someone_else_covers_nobody_elses_request(self):
+        card, claim, ada, ben = self.others()
+        with self.assertRaises(NotFinished) as asked:
+            self.end(claim, [ada, ben], (ada, card), (ben, 'nobody'))
+        self.assertIn(f'your line names to-do {card} "Sign the form"', str(asked.exception))
+        self.assertIn('From ada', str(asked.exception))
+        self.assertNotIn('From ben', str(asked.exception))
+        self.assertEqual(self.end(claim, [ada, ben], (ada, 'nobody'), (ben, 'nobody'))['status'], 'complete')
+
+    def test_it_is_asked_also_after_the_first_question_and_then_never_again(self):
+        card, claim, ada, ben = self.others()
+        with self.assertRaisesRegex(NotFinished, 'the owner acts next'):
+            self.end(claim, [ada], (ada, 'owner'))
+        with self.assertRaisesRegex(NotFinished, 'about someone else'):
+            self.end(claim, [ada], (ada, card))
+        self.assertEqual(self.end(claim, [ada], (ada, card))['status'], 'complete')
+        self.assertEqual(self.unread(), [ben])  # left without a word both times: the next review gets it
+
+    def test_what_was_said_before_both_questions_is_kept(self):
+        card, claim, ada, ben = self.others()
+        with self.assertRaises(NotFinished):
+            self.end(claim, [ada, ben], (ada, 'owner'), (ben, 'other'))
+        with self.assertRaises(NotFinished):
+            self.end(claim, [ada], (ada, card))
+        self.end(claim, [ada], (ada, 'nobody'))
+        self.assertEqual(self.unread(), [])
+        with self.store.connect() as db:
+            self.assertEqual(set(review_whys.read(db.execute('SELECT whys FROM analyses WHERE id=?', (claim,)).fetchone()[0])), {ada, ben})
 
     def test_lines_that_stand(self):
         card = self.card(1)

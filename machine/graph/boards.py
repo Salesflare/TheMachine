@@ -13,7 +13,7 @@ from machine.projects import next as project_next
 from machine import stamps
 
 ORG_TABLES = ('graph_nodes', 'org_profiles', 'org_edits', 'org_aliases')  # what graph.project_org reads
-ORGS = stamps.Kept(2)  # {organization key: its tile view}, until one of ORG_TABLES changes
+ORGS = stamps.Kept(2, word='project_orgs')  # {organization key: its tile view}, until one of ORG_TABLES changes
 
 _ASCII_LOWER = str.maketrans('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')
 

@@ -30,6 +30,7 @@ never deleted; links that faded away are just not stored."""
 from __future__ import annotations
 
 import array
+import bisect
 import collections
 import datetime as dt
 import email.utils
@@ -932,10 +933,10 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     if side_rows is not None:
         db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
         db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
-    private = graph_joins.private_parts(db, union, kept)  # Keep private follows a person this build tells apart
+    private, others = graph_joins.private_parts(db, union, kept), graph_joins.private_otherwise(db)  # Keep private follows a person this build tells apart
     graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
     stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
-    graph_joins.keep_private(db, private)
+    graph_joins.keep_private(db, private, others, owner)
     graph_history.publish(db, history_rows, holds)
     graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
     mailings.publish(db, hidden, part and part.fresh)  # Hidden senders, under People
@@ -1325,7 +1326,7 @@ def list_counts(db):
 
 # What the Graph tab counts, kept until the graph's people change (machine/stamps.py):
 # the tab asks on every open and every poll while it is open, and each was a pass over every node
-KEPT = stamps.Kept(8)
+KEPT = stamps.Kept(8, word=True)
 
 COUNT_LISTS = 'SELECT ' + ','.join(f'coalesce(sum(({where})),0)' for where, _ in PAGED.values()) + ' FROM graph_nodes'
 
@@ -1542,14 +1543,13 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
             for r in db.execute("SELECT id,occurred_at FROM events WHERE kind='zoom.summary' AND deleted=0 AND occurred_at>=? AND occurred_at<=?",
                                 ((meetings[0] - ZOOM_NEAR).isoformat(), (meetings[-1] + ZOOM_NEAR).isoformat())):
                 at = parse_time(r['occurred_at'])
-                if any(abs(at - m) <= ZOOM_NEAR for m in meetings):
+                near = bisect.bisect_left(meetings, at - ZOOM_NEAR)  # the first one not too long before it
+                if near < len(meetings) and meetings[near] <= at + ZOOM_NEAR:
                     add(r['id'], r['occurred_at'], 'zoom.summary')
     # Notes and transcripts added to one of their meetings (machine/meetings/meeting_notes.py)
     cal = sorted(e for e, (_, k, _) in signals.items() if k == 'calendar.event')
     if cal:
-        for r in db.execute("SELECT n.id,n.occurred_at,n.kind FROM events n JOIN events m ON m.id IN (SELECT value FROM json_each(?)) AND n.account_id=m.account_id "
-                            "AND ((n.kind='meeting.notes' AND n.source_id IN ('notes:' || m.id,'machine-notes:' || m.id)) OR (n.kind='meeting.transcript' AND n.source_id='transcript:' || m.id)) "
-                            "AND n.deleted=0", (json.dumps(cal),)):
+        for r in notes_of(db, cal):
             add(r['id'], r['occurred_at'], r['kind'])
     if only_events == 'meetings':
         return {i for i, (_, kind, _) in signals.items() if timeline_source(kind) == 'meetings'}
@@ -1616,14 +1616,28 @@ def recent_messages(db, node_id, limit=10, now=None):
     return [i['id'] for i in (found or {}).get('items', ()) if i['type'] == 'event' and i.get('kind') in MESSAGE_KINDS][:max(1, int(limit))]
 
 
+def notes_of(db, meetings):
+    """The notes and transcripts added to these meetings (machine/meetings/meeting_notes.py). By their own ids (the + keeps
+    SQLite on those): joined to the meetings it read a whole account for each of them on a database without statistics."""
+    whose = dict(db.execute('SELECT id,account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(meetings),)).fetchall())
+    added = {f'{prefix}:{e}': (kind, account) for e, account in whose.items()
+             for prefix, kind in (('notes', 'meeting.notes'), ('machine-notes', 'meeting.notes'), ('transcript', 'meeting.transcript'))}
+    return [r for r in db.execute('SELECT id,occurred_at,kind,account_id,source_id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) '
+                                  'AND source_id IN (SELECT value FROM json_each(?)) AND +deleted=0', (json.dumps(sorted(set(whose.values()))), json.dumps(list(added))))
+            if added[r['source_id']] == (r['kind'], r['account_id'])]
+
+
 def _meeting_copies(db, ids):
     """{event id: [other copies]} for meetings, one per meeting: copies of one event on several calendars (the same iCalUID,
-    or the same title at the same start) become one row; a copy that isn't the kept one maps to None."""
-    rows = []
-    for start in range(0, len(ids), 400):
-        chunk = ids[start:start + 400]
-        rows += db.execute(f"SELECT id,title,occurred_at,metadata FROM events WHERE id IN ({','.join('?' * len(chunk))}) ORDER BY id", chunk).fetchall()
-    seen, out = {}, {}
+    or the same title at the same start) become one row; a copy that isn't the kept one maps to None. Only meetings that
+    start together with another one are opened: most have no copy, and a close colleague has hundreds."""
+    starts = collections.defaultdict(list)
+    for r in db.execute('SELECT id,occurred_at FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(ids),)):
+        starts[r['occurred_at']].append(r['id'])
+    out = {same[0]: [] for same in starts.values() if len(same) == 1}
+    rows = db.execute('SELECT id,title,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id',
+                      (json.dumps([i for same in starts.values() if len(same) > 1 for i in same]),)).fetchall()
+    seen = {}
     for r in rows:
         try:
             m = json.loads(r['metadata'] or '{}')
@@ -2312,7 +2326,10 @@ def create_record(db, kind, args, now, owner=None):
         if found:
             return {'node_id': found['id'], 'name': found['name'], 'existing': True}
         # deleted before, added back by the owner: no longer kept out (by name only when it has no address)
-        forgotten_people.unforget(db, {identifier} | (set() if email else name_keys(name)))
+        was_private = bool(email and (kept := forgotten_people.private(db)) and kept(email))
+        forgotten_people.unforget(db, {identifier} | (set() if email else name_keys(name)) | ({'private:' + email} if was_private else set()))
+        if was_private:  # and still kept private, now with the switch on their page to change it
+            graph_joins.private_again(db, identifier)
         org_id = None
         if org.startswith('org:'):
             row = db.execute("SELECT id,name FROM graph_nodes WHERE id=? AND kind='org'", (org,)).fetchone()
@@ -3179,11 +3196,16 @@ def hidden_event_ids(db, shown=()):
     return project_event_ids(db, hidden_project_ids(db) - set(shown))
 
 
-def project_event_ids(db, ids):
-    """Messages of these projects: labeled into one, or linked by the graph."""
+def project_event_ids(db, ids, among=None):
+    """Messages of these projects: labeled into one, or linked by the graph. among: only which of these messages are."""
     ids = sorted(ids)
     if not ids:
         return set()
+    if among is not None:
+        asked, projects = json.dumps(sorted(among)), set(ids)
+        nodes = {'project:' + str(i) for i in ids}
+        return ({r[0] for r in db.execute('SELECT event_id,project_id FROM event_projects WHERE event_id IN (SELECT value FROM json_each(?))', (asked,)) if r[1] in projects} |
+                {r[0] for r in db.execute('SELECT event_id,node_id FROM graph_events WHERE probable=0 AND event_id IN (SELECT value FROM json_each(?))', (asked,)) if r[1] in nodes})
     return {r[0] for r in db.execute('SELECT event_id FROM event_projects WHERE project_id IN (SELECT value FROM json_each(?)) UNION '
                                      'SELECT event_id FROM graph_events WHERE probable=0 AND node_id IN (SELECT value FROM json_each(?))',
                                      (json.dumps(ids), json.dumps(['project:' + str(i) for i in ids])))}
@@ -3663,6 +3685,7 @@ def fold_write(db, stays, goes, strength, last, signals, info):
     for sql in ('DELETE FROM graph_links WHERE a=?1 OR b=?1', 'DELETE FROM graph_events WHERE node_id=?1', 'DELETE FROM graph_nodes WHERE id=?1'):
         db.execute(sql, (goes,))
     db.execute('UPDATE graph_nodes SET strength=?,last_at=?,signals=?,info=? WHERE id=?', (strength, last, signals, json.dumps(info), stays))
+    graph_joins.private_joined(db, stays, goes)
 
 def merge_all(db, pairs, now):
     """Merge all: the owner merges every listed Same person? pair at once. Only pairs still asked count, so a pair marked
@@ -3802,6 +3825,7 @@ def delete_person(db, node_id, config, now):
     for r in db.execute('SELECT a,b FROM graph_merges WHERE same=1').fetchall():  # aliases joined by hand
         if r['a'] in ids or r['b'] in ids:
             ids = sorted(set(ids) | {r['a'], r['b']})
+    ids = sorted(graph_joins.private_known_as(db, ids))
     emails = sorted({i.split(':', 1)[1].lower() for i in ids if i.startswith('email:')})
     if emails and _table(db, 'identity_names'):  # their other channels, known by their address
         ids = sorted(set(ids) | {r[0] for r in db.execute('SELECT identifier FROM identity_names WHERE lower(email) IN (SELECT value FROM json_each(?))', (json.dumps(emails),))})
@@ -3816,6 +3840,7 @@ def delete_person(db, node_id, config, now):
     # large store: before the first write, so nobody else waits for the database, then what came in meanwhile.
     origins, last = _messages_of(db, owner, forgotten(db, keys))
     forgotten_people.remember(db, keys, now)
+    graph_joins.private_gone(db, ids, info, now)  # Keep private outlives them, for the mail of others they are on
     gone = forgotten(db)
     origins.update(_messages_of(db, owner, gone, last)[0])
     dropped = list(origins)

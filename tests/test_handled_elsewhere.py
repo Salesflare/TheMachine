@@ -388,9 +388,11 @@ class HandledElsewhere(unittest.TestCase):
         self.assertEqual(self.save(app, sid, job)['status'], 'held')
         yes = self.slack_reads()
         app.handled_check_model = lambda config, text: json.dumps([{'todo': sid, 'state': 'open', 'event_id': yes, 'reason': 'not yet'}])
-        self.assertEqual(app.held_run(), ['handed_back'])
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            self.assertEqual(app.held_run(), ['handed_back'])
         with self.store.connect() as db:
             again = db.execute('SELECT job_id,retries_spent FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
+        self.assertIn(f"held save handed back job={job} to={again['job_id']} times=1", '\n'.join(r.getMessage() for r in logs.records))
         self.assertEqual(again['retries_spent'], 1)  # not a fresh budget
         self.ended(job)
         app.preparation_step(lambda request: {'status': 'admitted'})
