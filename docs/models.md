@@ -344,6 +344,11 @@ alone.
 
 Some work may run on a model of its own (`JOBS` in models.py; today `drafts`, the to-dos prepared ahead). `job_models` in config.json names one per job, for example `{"drafts": "openai/gpt-6.1-sol"}`, used when OpenClaw's model allowlist allows it. Without an entry, drafts run as before (the background model, else the main model), except on Included AI, where they run on `included/gpt-6.1-terra` (`INCLUDED_JOBS`). A draft the owner asks for in a chat follows the chat's model. **Settings → Model** names each model at work and what it does: with drafts on a model of their own (`drafts` in the dashboard's `chat_model` view), one line for reading and to-dos and one for drafts; otherwise one line for all three.
 
+A switch between Included AI and your own takes a few seconds. A **Do it**, a to-do chat message or a review that starts meanwhile waits for
+the new AI, 30 seconds at most. A run that fails because it began on the AI before the switch starts again on the new one, without using
+up its retry. Settings leaves out the model and plan limits of the AI before it until it has read the new one's. On Included AI a chat's
+model box says **Included AI**, since The Machine picks the model for each run, until you pick a model yourself.
+
 ## A provider of your own
 
 Configure a custom provider in OpenClaw, not in The Machine. OpenClaw supports local and hosted providers, including suitable Azure deployments, API gateways, Ollama and compatible local servers. API type, deployment name, authentication headers and secret format depend on that provider and your OpenClaw version. Use that version's provider documentation and `openclaw models --help` rather than treating a generic JSON example as a working configuration. Keep credentials in OpenClaw's supported protected secret/auth stores, never in a public repository.

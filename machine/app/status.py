@@ -632,7 +632,7 @@ class StatusApp:
         checked = (result.get('review_health') or {}).get('model_check')
         result['needs_you'] = needs_you(self.config, checked) + phone_app.access_off_items(result.get('connectors') or [])
         result['model_usage'] = getattr(self, 'model_usage', None)
-        result['model_status'] = getattr(self, 'model_status', None)
+        result['model_status'] = self.shown_model_status()
         result['sign_in_service'] = sign_in_service(self.config, self.store)  # Settings, AI: one line (never a value)
         own = self.chatgpt_own_view()
         if own:  # The Machine's own ChatGPT sign-in, only where it is offered
