@@ -93,7 +93,7 @@ def main():
         except (OSError, urllib.error.URLError):
             assert time.monotonic() < until, 'the service did not come up'
             time.sleep(1)
-    link = subprocess.run(['assistant', 'open', '--link'], env=ENV, capture_output=True, text=True, check=True).stdout
+    link = ran('assistant', 'open', '--link')
     signed = {'Cookie': http.cookies.SimpleCookie(call('/open', {'secret': link.split('#')[1].split()[0]})[1]['Set-Cookie']).output(attrs=[], header='').strip()}
     signed['X-CSRF-Token'] = json.loads(call('/api/session', **signed)[0])['csrf']
 
