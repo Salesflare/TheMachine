@@ -2255,8 +2255,7 @@ def disconnect(config_path, account_id):
         from connectors.ticktick import forget  # noqa: PLC0415 - as Todoist's
         forget(config, account, assistant().CONNECTOR_HELPERS)  # also withdrawn at TickTick
     elif kind == 'search_console':
-        from connectors.search_console import forget  # noqa: PLC0415 - as Todoist's
-        forget(config, account)  # its own sign-in only: never the one for mail and calendar
+        importlib.import_module('connectors.search_console').forget(config, account)  # its own sign-in, never the one for mail
     config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id]
     save(config_path, config)
     return account
