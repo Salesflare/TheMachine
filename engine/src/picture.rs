@@ -1,4 +1,4 @@
-//! `the-machine-engine smaller <bytes>`: a picture on stdin, the same one small enough for every provider on stdout, as JPEG. The
+//! `the-machine-engine smaller <bytes>`: a photo or a screenshot (JPEG, PNG) on stdin, the same one small enough for every provider on stdout, as JPEG. The
 //! app starts this for one picture and waits, so a damaged or huge one takes down nothing but itself. It opens no files and
 //! no network. The way the camera was held is applied, since the note that says so is not kept.
 use image::{codecs::jpeg::JpegEncoder, imageops::FilterType, DynamicImage, GenericImageView, ImageDecoder, ImageReader, Limits, Rgb, RgbImage};
@@ -100,6 +100,8 @@ mod tests {
     #[test]
     fn what_is_no_picture_or_takes_too_much_is_refused() {
         assert!(smaller(b"not a picture", 100_000).is_none());
+        // kinds that are hardly ever this big: every kind read here is code to keep safe
+        assert!(smaller(b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;", 100_000).is_none());
         let mut cut = png(&noise(100, 100));
         cut.truncate(200);
         assert!(smaller(&cut, 100_000).is_none());

@@ -10,7 +10,7 @@ description = "The Machine's agent loop: asks the model, hands every tool call t
 serde_json = { version = "1", features = ["preserve_order"] } # a request keeps its order, for the model's prompt cache
 tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2"] } # one HTTP/2 connection for all runs
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp"] } # a picture too big for a provider, made smaller (picture.rs)
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] } # a photo or a screenshot too big for a provider, made smaller (picture.rs)
 
 [lints.rust]
 unsafe_code = "forbid"
