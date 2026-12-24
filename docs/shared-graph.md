@@ -537,6 +537,7 @@ Which threads are automated mail, and which have someone kept private on them, c
 Fleet's accounts. What's shared and a publish compare each message's stored text with a digest kept in memory and open
 only the stretches of messages where something changed (`machine/shared_graph/messages.py`). A change to who is private,
 the accounts, the company's domains, your addresses or the rules themselves, or a restart, opens all of them again.
+At most 4 MB is kept, for a million messages or so. For a larger mailbox nothing is kept, and each read opens every message.
 
 Passing blobs on to a teammate who [asked](#catching-up) lists this Machine's copies again only when one came or went.
 
