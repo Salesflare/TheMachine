@@ -1,4 +1,4 @@
-"""Trip notes from booking mail (machine/meetings/bookings.py, trip_notes.py, NotesApp.trip_notes_step): a confirmation's structured data
+"""Trip notes from booking mail (machine/meetings/bookings.py, machine/knowledge/trip_notes.py, NotesApp.trip_notes_step): a confirmation's structured data
 read at sync, bookings grouped into one trip per journey, updates and cancellations, and the owner's edits that stay.
 Made-up mail only; nothing is sent, no Gateway, no model."""
 import base64
@@ -16,7 +16,7 @@ import sources
 from machine.meetings import bookings  # noqa: E402
 from machine.knowledge import note_pages  # noqa: E402
 from machine.app import note_pages as note_pages_app  # noqa: E402
-import trip_notes  # noqa: E402
+from machine.knowledge import trip_notes  # noqa: E402
 
 MAIL = {'id': 'home', 'service': 'gmail', 'email': 'owner@example.com', 'area': 'personal'}
 AT = '2026-11-14T10:00:00+00:00'

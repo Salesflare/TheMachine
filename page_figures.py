@@ -1,4 +1,4 @@
-"""Numbers for a page (living_pages.py), straight from the services the owner connected. A service whose rows are written
+"""Numbers for a page (machine/knowledge/living_pages.py), straight from the services the owner connected. A service whose rows are written
 as reference numbers (machine/kinds.py `figures`: 'summary') says them in lines: "Citation rate: 12.3%", "By AI model:
 Claude 26.1%, Gemini 13.0%", "Competitors: Oak 24.1%". Plain code reads those lines into a series per brand and number
 and the tables that go with them (`connected`), each time a page is shown, so a page's numbers are the service's own."""

@@ -1,4 +1,4 @@
-"""A page as the owner shapes it (living_pages.py): a list of blocks that say what to show, never the numbers themselves. A
+"""A page as the owner shapes it (machine/knowledge/living_pages.py): a list of blocks that say what to show, never the numbers themselves. A
 sentence ("last 90 days", "drop the table") and a tap in the page both become the same small operations (`apply`), so
 each change shows right away and can be undone. The numbers are read when the page is shown (`view`): they can't go
 stale, and nobody can type over them. The model gets the latest of them (`outline`) to pick well with (the biggest

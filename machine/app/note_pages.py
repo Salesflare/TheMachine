@@ -1,6 +1,6 @@
 """Trips and events, the App's part: a domain mixin of App (only machine/main.py composes it; docs/code-map.md).
 
-Trips (trip_notes.py) and events (event_notes.py) come in from booking and ticket mail in plain code and show in
+Trips (machine/knowledge/trip_notes.py) and events (machine/knowledge/event_notes.py) come in from booking and ticket mail in plain code and show in
 Calendar as bands (calendar_notes); a band opens its page (note_page, read through /api/graph), each line with the
 message it came from. They are kept in machine/knowledge/note_pages.py's tables. The Notes feature that used those tables too is gone:
 its notes stay in the database untouched (note_pages, note_page_lines, note_page_links and the tables listed under
@@ -11,12 +11,12 @@ from datetime import date, timedelta
 from email.utils import parseaddr
 from time import monotonic
 
-import event_notes
-import living_pages
+from machine.knowledge import event_notes
+from machine.knowledge import living_pages
 from machine.knowledge import note_pages
 from machine.owner_error import OwnerError
 from machine import todo_areas
-import trip_notes
+from machine.knowledge import trip_notes
 from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
@@ -62,7 +62,7 @@ class NotesApp:
 
     def trip_notes_step(self):
         """Every ten minutes, plain code: new booking mail kept (trip_notes.collect), then the trips and events
-        (event_notes.py) brought up to date when there was any. The events also once an hour without new mail, so a
+        (machine/knowledge/event_notes.py) brought up to date when there was any. The events also once an hour without new mail, so a
         to-do made from a ticket mail later on opens from its line. Bookings the history worker found in mail held from
         before (HistoryApp.history_bookings) count as new mail, and so does the first round after a start. Returns the
         trips and events it changed."""

@@ -1441,7 +1441,7 @@ def detail(db, node_id, events=12):
     view = node_view(row, neighbours(db, node_id, 20))
     # What already happened first, newest first; what is still to come (meetings ahead) only after it, soonest first.
     # Newest by date alone, a person with a few meetings ahead had only those, and none of their latest messages.
-    current, texts = timeutil.stamp(), "(SELECT id FROM events WHERE kind='docs.page')"  # a document: the owner's page lists it on its side (doc_links.py), never here
+    current, texts = timeutil.stamp(), "(SELECT id FROM events WHERE kind='docs.page')"  # a document: the owner's page lists it on its side (machine/graph/doc_links.py), never here
     order = 'ORDER BY at>? ASC, CASE WHEN at>? THEN at END ASC, at DESC LIMIT ?'
     rows = db.execute(f'SELECT event_id,probable,at FROM graph_events WHERE node_id=? AND event_id NOT IN {texts} {order}', (node_id, current, current, events)).fetchall()
     if row['kind'] == 'org':  # an organization's timeline: the messages and meetings of the people in it
@@ -1559,7 +1559,7 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
         have = signals.get(event_id)
         if have:
             have[2] = min(have[2], probable)
-        elif kind_ != 'docs.page':  # a document is in the page's Documents instead, on the record's side (doc_links.py)
+        elif kind_ != 'docs.page':  # a document is in the page's Documents instead, on the record's side (machine/graph/doc_links.py)
             signals[event_id] = [at, kind_, probable]
     on = people if kind != 'project' else [node]
     for start in range(0, len(on), 400):

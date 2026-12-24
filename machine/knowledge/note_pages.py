@@ -1,6 +1,6 @@
 """Trips and events, kept as pages of lines: a band across their days in Calendar that opens their page.
 
-trip_notes.py (booking mail) and event_notes.py (ticket mail) turn their sources into drafts and hand them to
+machine/knowledge/trip_notes.py (booking mail) and machine/knowledge/event_notes.py (ticket mail) turn their sources into drafts and hand them to
 sync(db, kind, drafts); calendar_notes and note_page (machine/app/note_pages.py) read them. Each line says where it came from
 (the message, event_id). The tables are note_pages, note_page_lines and note_page_links; a page's id is 'note:<id>'.
 Not to be mixed up with the owner's notes on a to-do (decisions) or a meeting's notes (machine/meetings/meeting_notes.py).
@@ -57,8 +57,8 @@ CREATE TABLE IF NOT EXISTS memory_seed_state(key TEXT PRIMARY KEY,value TEXT NOT
 # always the Personal area, never shared to a Fleet. 'note': the folders trips and events go under.
 KINDS = {
     'note': {'label': 'Note', 'dated': False, 'personal': False},
-    'trip': {'label': 'Trip', 'dated': True, 'personal': False},  # trip_notes.py: one trip, from its bookings, under Trips
-    'event': {'label': 'Event', 'dated': True, 'personal': False},  # event_notes.py: one event the owner has tickets for, under Events
+    'trip': {'label': 'Trip', 'dated': True, 'personal': False},  # machine/knowledge/trip_notes.py: one trip, from its bookings, under Trips
+    'event': {'label': 'Event', 'dated': True, 'personal': False},  # machine/knowledge/event_notes.py: one event the owner has tickets for, under Events
 }
 SHOWN = ('trip', 'event')  # the kinds Calendar shows and a page opens for
 PERSONAL = 'personal'
@@ -364,7 +364,7 @@ def sync(db, kind, drafts, at, keep=None):
     return touched
 
 
-# The owner's pages (living_pages.py), kind 'living': the whole page in `data`. The lines are of pages made before.
+# The owner's pages (machine/knowledge/living_pages.py), kind 'living': the whole page in `data`. The lines are of pages made before.
 
 def living_lines(db, number):
     return list(db.execute('SELECT * FROM note_page_lines WHERE note_id=? AND removed_at IS NULL ORDER BY pos', (number,)))

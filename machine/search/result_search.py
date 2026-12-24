@@ -37,7 +37,7 @@ import json
 import re
 from pathlib import PurePosixPath
 
-import doc_links
+from machine.graph import doc_links
 from machine import ai_text
 from machine.search import passages
 import timeutil

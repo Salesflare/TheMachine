@@ -17,7 +17,7 @@ from machine.people import crm
 from machine.people import crm_fields
 import crm_fixes
 from machine.people import crm_import
-import doc_links
+from machine.graph import doc_links
 from machine.search import embeddings
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
@@ -774,7 +774,7 @@ class GraphActionsApp:
             self.graph_build()
 
     def doc_links_step(self):
-        """Kept documents onto their projects (doc_links.py), before a build. A failure only logs: the build goes on."""
+        """Kept documents onto their projects (machine/graph/doc_links.py), before a build. A failure only logs: the build goes on."""
         try:
             with self.store.connect() as db:
                 return doc_links.step(db, self.config, now())

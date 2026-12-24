@@ -6,7 +6,7 @@ import json
 import threading
 import time
 
-import doc_links
+from machine.graph import doc_links
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine.search import passages

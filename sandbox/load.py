@@ -239,9 +239,9 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
 
 
 def load_pages(store, config, base):
-    """Pages (living_pages.py): Rankshift connected with a year of made-up days, three quotes in the mail, and two pages."""
+    """Pages (machine/knowledge/living_pages.py): Rankshift connected with a year of made-up days, three quotes in the mail, and two pages."""
     import math
-    import living_pages
+    from machine.knowledge import living_pages
     from machine.knowledge import page_shape
     from connectors import rankshift
     from machine.experiments import questions
@@ -681,10 +681,10 @@ def load_trips(db, base):
     from machine.knowledge import note_pages
     when, day = stamp(2 * 24 * 60, base), lambda days: (base + dt.timedelta(days=days)).date().isoformat()
     work = 'work:Lumen Labs'
-    # A trip from booking mail (trip_notes.py): the flights', the hotel's, the train's and the taxi's confirmations, with
+    # A trip from booking mail (machine/knowledge/trip_notes.py): the flights', the hotel's, the train's and the taxi's confirmations, with
     # the structured data the mail source reads or the model reads (machine/meetings/bookings.py), and a show's tickets during it, made
     # into one trip under Trips as the Machine's ten-minute step does; nothing is booked from the airport to the hotel
-    import trip_notes
+    from machine.knowledge import trip_notes
     air = lambda number, dep, arr, at, until: {'type': 'flight', 'code': 'K7PQ2M', 'status': 'confirmed', 'start': at, 'end': until,
                                                 'from': dep, 'to': arr, 'number': 'LX ' + number, 'by': 'Skylink Air'}
     mails = [('trip:flights', 'Your flights to Lisbon', 'booking@skylink-air.example', 'Skylink Air', 2 * 24 * 60,
@@ -708,9 +708,9 @@ def load_trips(db, base):
                                      'message-id': f'<{key.replace(":", ".")}@mail.example>', 'bookings': rows,
                                      'source_url': f'https://mail.example/#inbox/t-{key.replace(":", "-")}'}}
                        for key, subject, sender, name, minutes, rows in mails], base)
-    # Events from ticket mail (event_notes.py): a concert with two orders on the personal mailbox, one with a to-do to
+    # Events from ticket mail (machine/knowledge/event_notes.py): a concert with two orders on the personal mailbox, one with a to-do to
     # pay, and a two-day conference on the work mailbox
-    import event_notes
+    from machine.knowledge import event_notes
     show = lambda code, at, until=None, **more: {'type': 'event', 'code': code, 'status': 'confirmed', 'start': at, **({'end': until} if until else {}), **more}
     concert = {'name': 'Northern Lights Live', 'where': 'Riverside Arena, Antwerp', 'by': 'Example Tickets'}
     mails = [('event:concert', 'home-gmail', 'Your tickets for Northern Lights Live', 'orders@tickets.example', 'Example Tickets', 5 * 24 * 60,

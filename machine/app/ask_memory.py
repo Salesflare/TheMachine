@@ -29,7 +29,7 @@ import re
 import sqlite3
 
 from machine.search import attachment_passages
-import doc_links
+from machine.graph import doc_links
 from machine.search import embeddings
 from machine.people import fact_links
 from machine.graph import core as graph
