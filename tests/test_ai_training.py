@@ -78,6 +78,18 @@ class ClaudePlan(unittest.TestCase):
             path.write_text(json.dumps({'agents': {'defaults': {'model': 'openai/gpt-6.1-sol'}}}))
             self.assertIsNone(model_status(config, {'providers': []}, None, None, claude_plan='pro')['plan'])
 
+    def test_included_ai_says_nothing_of_a_chatgpt_that_is_still_signed_in(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d, 'openclaw.json')
+            config = {'openclaw_config': str(path)}
+            reply = {'providers': [{'provider': 'openai', 'plan': 'free', 'accountEmail': 'someone@example.com'}]}
+            resets = {'available': 1, 'credits': [], 'allowed': False}
+            for main, own in (('openai/gpt-6.1-sol', True), ('included/gpt-6-luna', False)):
+                path.write_text(json.dumps({'agents': {'defaults': {'model': main}}}))
+                status = model_status(config, reply, None, resets)
+                self.assertEqual([bool(status[k]) for k in ('chatgpt', 'plan', 'resets', 'can_reset', 'limit_reached', 'usage_page')], [own] * 6)
+                self.assertEqual(ai_training.state(status)['state'], 'todo' if own else 'na')
+
 
 class Done(unittest.TestCase):
     def test_done_is_kept_in_config_and_only_from_the_owner(self):

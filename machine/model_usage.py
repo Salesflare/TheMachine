@@ -254,21 +254,24 @@ def model_status(config, reply, usage, resets, checked_at=None, claude_plan=None
     """What Settings shows about the model: which one, through which sign-in and plan, how much of each limit is
     used, whether a limit is reached and when it lifts, and the resets. No email, no account ids, no tokens.
     claude_plan: the kind of Claude plan, when the main model runs on it and OpenClaw did not say. The windows are the
-    main model's provider's (model_budget.for_model): a ChatGPT sign-in OpenClaw also has never shows on a Claude plan."""
+    main model's provider's (model_budget.for_model): a ChatGPT sign-in OpenClaw also has never shows on a Claude plan,
+    and neither it nor its resets on Included AI."""
     on_claude = claude_plan_route(config)
-    entry = None if on_claude else next((p for p in (reply or {}).get('providers') or []
-                                         if isinstance(p, dict) and p.get('provider') == 'openai'), None)
+    model = openclaw_model(config)
+    on_included = model_budget.provider_of(model) == INCLUDED
+    if on_included:
+        resets = None
+    entry = None if on_claude or on_included else next(
+        (p for p in (reply or {}).get('providers') or [] if isinstance(p, dict) and p.get('provider') == 'openai'), None)
     if not on_claude:
         claude_plan = None
     else:
         claude = next((p for p in (reply or {}).get('providers') or [] if isinstance(p, dict) and p.get('provider') == 'anthropic'), {})
         claude_plan = claude.get('plan') or claude_plan
-    model = openclaw_model(config)
     windows = [w for p in model_budget.for_model(usage, model) or [] for w in p['windows']]
     now_s = time.time()
     full = [w for w in windows if w['used'] >= 100 and (w['reset'] or now_s + 1) > now_s]
-    # The resets are ChatGPT's: its "no ordinary usage" never holds a main model on Included AI
-    reached = bool(full) or ((resets or {}).get('allowed') is False and model_budget.provider_of(model) != INCLUDED)
+    reached = bool(full) or (resets or {}).get('allowed') is False
     return {'model': model, 'provider': (model or '').split('/')[0] or (entry or {}).get('provider'),
             'chatgpt': bool(entry and entry.get('accountEmail')), 'claude_plan': on_claude,
             'plan': re.sub(r'^self_serve_', '', str((entry or {}).get('plan') or claude_plan or ''))[:40].replace('_', ' ') or None,
