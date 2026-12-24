@@ -12,7 +12,7 @@ const dashboard=await dashboardPage();
 const hours={days:[1,2,3,4,5],start:'08:00',end:'18:00',morning:'09:00',digest_at:'08:30',timezone:'UTC'};
 const summary={email:'alex@example.com',hop:true,plan:null,server:null,connections:[],fleets:[],actions:['account'],links:{}};
 const month=Math.round(Date.now()/1000)+12*86400;
-let mode,ai;const calls=[];
+let mode,ai,hold=null,refuse=false;const calls=[];
 const view=(over={})=>({offered:true,source:'included',want:'included',used:4.2,cap:10,unit:'usd',resets_at:month,
  models:{main:'gpt-6-luna',drafts:'gpt-6.1-terra'},own:false,error:null,...over});
 const model={included:{model:'included/gpt-6-luna',provider:'included',windows:[],checked_at:new Date().toISOString()},
@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
  res.setHeader('Content-Type','application/json');
  const hosted=mode!=='selfhosted';
  if(url.pathname==='/_machine/account'){res.end(JSON.stringify(mode==='hosted-old'?summary:{...summary,ai}));return}
- if(url.pathname==='/_machine/ai'&&req.method==='POST'){const b=JSON.parse(body),source=b.source;calls.push(source==='over'?b:source);ai=source==='over'?{...ai,over:{...ai.over,state:b.on?'going':'back'}}:{...ai,want:source,error:null};res.end(JSON.stringify(ai));return}
+ if(url.pathname==='/_machine/ai'&&req.method==='POST'){if(hold)await hold;if(refuse){res.statusCode=502;res.end('{}');return}const b=JSON.parse(body),source=b.source;calls.push(source==='over'?b:source);ai=source==='over'?{...ai,over:{...ai.over,state:b.on?'going':'back'}}:{...ai,want:source,error:null};res.end(JSON.stringify(ai));return}
  if(url.pathname==='/_machine/ai'){res.end(JSON.stringify(ai));return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],hours,
   skills:{skills:[],waiting:0,targets:[],folder:'skills/the-machine'},model_usage:[],model_status:model[ai?.source==='own'?'own':'included'],chat_model:chats[ai?.source==='own'?'own':'included'],
@@ -62,12 +62,23 @@ try{
   assert.ok((await page.locator('#model-panel .model-checked').innerText()).startsWith('Updated '));
   assert.ok(!(await page.locator('#model-panel').innerText()).includes('No usage windows reported yet.'));
   assert.ok(await fits(page),tag);await shot(page,`model-included-${tag}`);
-  // Your own, with nothing of one's own connected: one POST, then the way to the account's sign-ins (a hop to its AI step)
+  // Your own, with nothing of one's own connected: said at once, before the account answers, and never as a switch on
+  // its way: one POST, then the way to the account's sign-ins (a hop to its AI step)
+  const nothing='Nothing of your own is connected yet. Included AI keeps working until you connect one.';
+  let answer;hold=new Promise(r=>answer=r);
   await box.locator('label',{hasText:'Your own'}).click();await box.locator('input[value="own"]:checked').waitFor();
-  assert.deepEqual(calls,['own']);
-  assert.ok((await box.innerText()).includes('Switching to your own AI…'));
+  assert.equal(await box.locator('.grow small').innerText(),nothing);assert.deepEqual(calls,[]);
+  answer();hold=null;await page.waitForFunction(()=>!aiSrc.busy);assert.deepEqual(calls,['own']);
+  assert.equal(await box.locator('.grow small').innerText(),nothing);
+  assert.ok(!(await box.innerText()).includes('Switching to'));
+  assert.ok((await box.locator('.usage span').innerText()).startsWith('This month: 42% used'));  // Included AI stays on
+  assert.equal(await box.locator('form button.primary').count(),1);assert.ok(await fits(page),tag);await shot(page,`model-own-none-${tag}`);
   assert.equal(await box.locator('form[action="/_machine/account-hop"] input[name="to"]').getAttribute('value'),'ai');
   assert.equal(await box.locator('form button').innerText(),'Connect your own model');
+  // Back to Included, and a pick the account didn't take: the choice goes back to what it was
+  await box.locator('label',{hasText:'Included'}).click();await box.getByText('Smaller models, fine for everyday use. No sign-in needed.').waitFor();await page.waitForFunction(()=>!aiSrc.busy);
+  refuse=true;await box.locator('label',{hasText:'Your own'}).click();await page.waitForFunction(()=>!aiSrc.busy);refuse=false;
+  assert.ok(await box.locator('input[value="included"]').isChecked());
   // On one's own sign-in: today's panel (the plan's weekly bar) under the choice, and Change sign-in
   ai=view({source:'own',want:'own',own:true});await open('hosted');await box.locator('input[value="own"]:checked').waitFor();
   assert.ok((await box.innerText()).includes('Your plan’s stronger models, with your ChatGPT, Claude or other AI sign-in.'));

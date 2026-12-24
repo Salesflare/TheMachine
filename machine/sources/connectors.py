@@ -527,14 +527,16 @@ def reconnect_help(account, manage, docs_consent=False):
                                       i18n.t('Switch to read-only'), {'share-ro': account['id'], 'fleet': shared['fleet']}]}
                    if intercom_signin(account) and not shared.get('read_only') and shared.get('fleet') else {})}
     # A hosted Machine: Reconnect is the sign-in form under + Add (`hosted_signin`, the control plane's own sign-in, which
-    # comes back to it); Disconnect is the control plane's too, on the card (disconnect_here) or on the account page
+    # comes back to it); Disconnect is the control plane's too, on the card (disconnect_here) or on the account page, whose
+    # button on a tile of its own says Remove (remove_there); Google's and Microsoft's mail rows say Disconnect
     if manage and service == 'docs':  # its Connect Microsoft documents (or Connect Google Docs) consent, once the account page offers it
         signin = 'google_docs' if account.get('provider') == 'google' else 'microsoft_docs'
-        return {'account_page': urllib.parse.urljoin(manage, '#docs'), 'hosted_signin': signin} if docs_consent else {}
+        tile = '#google-docs' if signin == 'google_docs' else '#docs'  # Microsoft OneDrive's
+        return {'account_page': urllib.parse.urljoin(manage, tile), 'hosted_signin': signin, 'remove_there': True} if docs_consent else {}
     if manage and service == 'teams':  # its Connect Microsoft Teams consent; the admin's step is on the account page
-        return {'account_page': urllib.parse.urljoin(manage, '#teams'), 'hosted_signin': 'microsoft_teams'}
+        return {'account_page': urllib.parse.urljoin(manage, '#teams'), 'hosted_signin': 'microsoft_teams', 'remove_there': True}
     if manage and service == 'ms_todo':
-        return {'account_page': urllib.parse.urljoin(manage, '#ms-todo'), 'hosted_signin': 'microsoft_todo'}
+        return {'account_page': urllib.parse.urljoin(manage, '#ms-todo'), 'hosted_signin': 'microsoft_todo', 'remove_there': True}
     if manage and account.get('transport') == 'broker':
         provider = 'microsoft' if service in MICROSOFT_SERVICES else service if service in ('zoom', 'stripe', 'slack', 'google_meet', 'google_tasks', 'salesforce') else 'google'
         # disconnect_here: one connection per sign-in, so Disconnect ends it from the card (POST /_machine/disconnect);

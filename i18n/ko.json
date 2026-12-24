@@ -6054,6 +6054,7 @@
  "Remove {}? Mail from it won’t count as yours.": "{}을(를) 삭제할까요? 여기서 오는 메일은 내 메일로 처리되지 않아요.",
  "Remove {}? People there count as a client again.": "{}을(를) 삭제할까요? 해당 도메인의 사용자는 다시 고객으로 처리돼요.",
  "Remove {}? Your Machines stop asking each other.": "{}을(를) 삭제할까요? 각 Machine이 더 이상 서로에게 질문하지 않아요.",
+ "Remove ↗": "삭제 ↗",
  "Remove: {}": "삭제: {}",
  "Removed": "삭제됨",
  "Removed for the whole team.": "팀 전체에서 삭제했어요.",

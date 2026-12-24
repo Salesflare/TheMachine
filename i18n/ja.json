@@ -6054,6 +6054,7 @@
  "Remove {}? Mail from it won’t count as yours.": "{}を削除しますか？そこからのメールは、自分のものとして扱われなくなります。",
  "Remove {}? People there count as a client again.": "{}を削除しますか？そこにいる人は、再び顧客として扱われます。",
  "Remove {}? Your Machines stop asking each other.": "{}を削除しますか？Machine同士で問い合わせなくなります。",
+ "Remove ↗": "削除 ↗",
  "Remove: {}": "削除：{}",
  "Removed": "削除しました",
  "Removed for the whole team.": "チーム全体から削除しました。",

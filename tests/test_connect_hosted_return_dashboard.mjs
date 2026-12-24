@@ -211,6 +211,17 @@ try{
   assert.deepEqual(started,[],'nothing starts before its sign-in button');await shot(page,`own-step-tasks-${tag}`);
   await press(notes,[setup(notes)],'Show');await page.locator('[data-conn="own-docs"]').waitFor({timeout:10000});
   needsYou=[];
+  // A sign-in that ends on the account page: its link opens that connection's own part there, by the word on the button there
+  for(const [service,label,part,word,more] of [['docs','Google Docs','#google-docs','Remove ↗',{remove_there:true}],['outlook','Outlook','#microsoft','Disconnect ↗',{}]]){
+   connectors=[{id:'away',service,group:service==='docs'?'docs':'mail',display_name:label,email:'alex@acme.example',transport:'broker',account_page:MANAGE+part,
+    hosted_signin:service==='docs'?'google_docs':'microsoft',last_success:'2026-10-20T08:00:00+00:00',...more}];
+   await page.goto('about:blank');await page.goto(base+'/');
+   await page.evaluate(()=>{document.querySelector('nav [data-tab="health"]').click();cardShow('away')});
+   const away=page.locator('[data-conn="away"]');await away.waitFor({timeout:10000});
+   await away.evaluate(e=>{for(const d of [e,...e.querySelectorAll('details')])if('open' in d)d.open=true});
+   const link=away.locator('.conn-actions a');await link.waitFor();
+   assert.deepEqual([await link.innerText(),await link.getAttribute('href')],[word,MANAGE+part]);
+   assert.equal(await away.locator('[data-disconnect]').count(),0);await shot(page,`away-${service}-${tag}`)}
   // Disconnect on a sign-in's own card: asked first, then ended right here, never on the account page; a refusal says why
   connectors=[{id:'billing',service:'stripe',group:'customers',display_name:'Stripe',transport:'broker',account_page:MANAGE+'#source-stripe',hosted_signin:'stripe',
    disconnect_here:true,last_success:'2026-10-20T08:00:00+00:00'}];ended=[];refuse='Stop sharing it with Acme first.';

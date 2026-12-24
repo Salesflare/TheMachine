@@ -51,4 +51,4 @@ In **Connections**, press **+ Add**, choose Microsoft To Do, then **Sign in with
 
 ## Remove it
 
-In **Connections**, open Microsoft To Do, then **Details** and **Disconnect**. On a hosted Machine, use **Remove** on the setup page. The to-dos already brought in stay here and your Microsoft To Do lists stay as they are.
+In **Connections**, open Microsoft To Do, then **Details** and **Disconnect**. On a hosted Machine, **Remove ↗** opens it on your setup page: press **Remove** there. The to-dos already brought in stay here and your Microsoft To Do lists stay as they are.
