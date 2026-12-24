@@ -24,6 +24,8 @@ import installer  # noqa: E402
 import models  # noqa: E402
 import onboarding  # noqa: E402
 from machine import key_files, openclaw_off, own_place  # noqa: E402
+from machine.app import status  # noqa: E402
+from machine.app.chatgpt_own import ChatGPTOwnApp  # noqa: E402
 from machine.app.own_ai import OwnAiApp  # noqa: E402
 from machine.credentials import vault  # noqa: E402
 from machine.engine import own_ai, route  # noqa: E402
@@ -262,6 +264,28 @@ class Dashboard(Home):
         self.assertIsNone(app.own_ai_view())
         with self.assertRaises(OwnerError):
             app.own_ai_action('own_ai', {'provider': 'claude'}, True)
+
+
+    def test_a_host_with_a_setup_page_chooses_the_ai_there(self):
+        app = self.app()
+        with mock.patch.object(status, 'main_model', return_value=None), mock.patch.object(status, 'model_ready', return_value=None):
+            def asks():
+                return [item['url'] for item in status.needs_you({**self.config, 'accounts': []}) if item['id'] == 'no-ai']
+            self.assertEqual(asks(), ['#settings/model'])
+            self.assertIsNotNone(app.own_ai_view())
+            self.config['manage_url'] = 'https://example.com/setup'
+            self.assertEqual(asks(), ['https://example.com/setup?step=model#model'])
+        self.assertIsNone(app.own_ai_view())
+        with mock.patch.object(own_ai, 'choose') as choose, self.assertRaises(OwnerError):
+            app.own_ai_action('own_ai', {'provider': 'anthropic', 'key': KEY}, True)
+        choose.assert_not_called()
+
+    def test_a_chatgpt_sign_in_becomes_the_ai_only_where_it_is_chosen_here(self):
+        for manage, used in ((None, 1), ('https://example.com/setup', 0)):
+            app = ChatGPTOwnApp()
+            app.config, app.own_ai_use = {**self.config, 'manage_url': manage}, mock.Mock()
+            app.chatgpt_own_wait(mock.Mock(wait=lambda: 'signed_in'))
+            self.assertEqual(app.own_ai_use.call_count, used)
 
 
 class Tools(Home):

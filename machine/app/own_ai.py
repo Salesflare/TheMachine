@@ -16,7 +16,7 @@ class OwnAiApp:
 
     def own_ai_view(self):
         """What the choice shows; None on a Machine that takes its AI from OpenClaw or its hosting."""
-        if not openclaw_off.never(self.config):
+        if not openclaw_off.chooses_ai(self.config):
             return None
         now = self.__dict__.get('_own_ai') or {}
         return {'uses': own_ai.uses(self.config), 'claude': bool(claude_program.program(self.config)), 'trying': now.get('trying'), 'problem': now.get('problem'), 'failed': now.get('failed'),
@@ -33,7 +33,7 @@ class OwnAiApp:
         """{'provider', 'key'}: works with this AI once it answered a short test. Only the owner, on the dashboard."""
         if not owner_dashboard:
             raise ValueError('Only the owner can do this, on the dashboard')
-        if not openclaw_off.never(self.config):
+        if not openclaw_off.chooses_ai(self.config):
             raise OwnerError(i18n.t('This isn’t available on this Machine.'))
         provider, key = args.get('provider'), args.get('key')
         if provider not in own_ai.NAMES or key is not None and not isinstance(key, str):
