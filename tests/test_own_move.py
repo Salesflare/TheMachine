@@ -329,7 +329,7 @@ class Gone(Home):
         said = own_move.lost(config)
         self.assertIn('~/.openclaw/openclaw.json and ~/.openclaw/workspace', said)
         self.assertIn('To-dos wait', said)
-        self.assertEqual([item['text'] for item in status.needs_you(config) if item['id'] == 'openclaw-folder'], [said])
+        self.assertEqual([item['text'] for item in status.needs_you(config) if item['id'] == 'openclaw-folder'], ['OpenClaw’s folder is missing or not complete. Your Machine still needs the notes, skills and tool rules in it.'])
         self.assertEqual(openclaw_off.doctor(config, None)[:2], ('✗', said))
         self.assertEqual(openclaw_switch.state(self.path, self.run_it)['missing'], said)
         self.assertEqual(route.way_to(config).key, KEY)

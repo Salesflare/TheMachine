@@ -10,6 +10,7 @@ ours is in it (`assistant openclaw unused`).
 NEVER: it was never here. Its files are ours, in a place of our own (machine/own_place.py), there is nothing to go back to, and no
 screen or sentence names it."""
 
+import importlib
 import json
 import os
 
@@ -84,8 +85,7 @@ def doctor(config, command):
         ai = chat_model.main(config)[0]
         return ('✓', f'AI: {ai}') if ai else ('✗', 'no AI chosen yet', 'assistant ai')
     if (config or {}).get(AI):
-        from machine.engine import own_move  # noqa: PLC0415 - far above this one
-        if gone := own_move.lost(config):
+        if gone := importlib.import_module('machine.engine.own_move').lost(config):  # far above this one
             return ('✗', gone, 'assistant openclaw unused --yes')
     return ('✗', 'openclaw CLI not found', 'install OpenClaw and rerun ./install.sh') if command is None else ('✓', 'OpenClaw is off (back on: assistant openclaw back)')
 

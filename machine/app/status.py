@@ -258,8 +258,8 @@ def needs_you(config, checked=None):
         items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': '#settings/model', 'action': 'Choose', 'stay': True})
     if config.get(openclaw_off.AI):  # its AI was taken over from OpenClaw, whose folder still holds the notes and skills
         from machine.engine import own_move
-        if gone := own_move.lost(config):
-            items.append({'id': 'openclaw-folder', 'text': gone, 'url': None, 'action': 'Run: assistant openclaw status', 'stay': True})
+        if own_move.lost(config):  # the command says what exactly
+            items.append({'id': 'openclaw-folder', 'text': 'OpenClaw’s folder is missing or not complete. Your Machine still needs the notes, skills and tool rules in it.', 'url': None, 'action': 'Run: assistant openclaw status', 'stay': True})
     signed_out = oauth_signin_item(provider, manage) if provider else chatgpt_signin_item(config, manage)
     if not signed_out and model and model_ready(config, wait=False) is False:  # never waits on `openclaw models status`
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
