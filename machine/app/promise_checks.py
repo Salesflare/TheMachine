@@ -125,6 +125,11 @@ def newest_since(found, limit, own=None):
     return sorted(found, key=lambda x: x['at'])
 
 
+_ELSEWHERE = ('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM graph_events g JOIN events e ON e.id=g.event_id '
+              'WHERE g.direct=1 AND g.node_id IN (SELECT value FROM json_each(:people)) AND e.deleted=0 AND e.occurred_at>:after AND e.occurred_at<=:until '
+              f'AND e.kind IN (SELECT value FROM json_each(:kinds)) AND {action_outcomes.ONLY_UNJUDGED} ORDER BY e.occurred_at DESC LIMIT :most')
+
+
 def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=8, people=(), after='', until=None, keep=None, only=None):
     """What happened after a to-do's or a promise's evidence, already synced: newer messages in its own conversations
     (newer_activity: each from its own evidence on), and elsewhere, since the newest message that is evidence
@@ -154,11 +159,8 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
         return found
     teammates = {str(e).lower(): name for e, name in dict(teammates).items()} if teammates else {}
     seen = set(ids) | {x['id'] for x in found}
-    extra, values = action_outcomes.unjudged(only)
-    rows = db.execute('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM graph_events g JOIN events e ON e.id=g.event_id '
-                      f"WHERE g.direct=1 AND g.node_id IN ({','.join('?' * len(people))}) AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? "
-                      f"AND e.kind IN ({','.join('?' * len(ELSEWHERE_KINDS))}) {extra} ORDER BY e.occurred_at DESC LIMIT ?",
-                      (*people, latest, until or now(), *ELSEWHERE_KINDS, *values, limit * 3 if keep is None else WINDOW_ROWS)).fetchall()
+    rows = db.execute(_ELSEWHERE, {'people': json.dumps(people), 'after': latest, 'until': until or now(), 'kinds': json.dumps(ELSEWHERE_KINDS),
+                                   'most': limit * 3 if keep is None else WINDOW_ROWS, **action_outcomes.unjudged(only)}).fetchall()
     for e in rows:
         if e['id'] in seen:
             continue

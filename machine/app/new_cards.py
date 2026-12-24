@@ -194,7 +194,7 @@ class NewCardsApp:
             found = {r['id']: r['account_id'] for r in db.execute(
                 f"SELECT id,account_id FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(attach)) or 'NULL'})", attach)}
             nodes = {r['id']: dict(r) for r in db.execute(
-                f"SELECT id,kind,name FROM graph_nodes WHERE id IN ({','.join('?' * len(wanted)) or 'NULL'})", wanted)}
+                "SELECT id,kind,name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(wanted)),))}
         if set(found) != set(attach) or not set(found.values()) <= known:
             raise OwnerError('That message is no longer there')
         if set(nodes) != set(wanted):

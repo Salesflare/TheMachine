@@ -1,6 +1,7 @@
 """Adding a source from the dashboard: the connect flow (a session per source, its form, sign-in and grant), the
 Work Fleet's team domains, and an account's other sources on the same sign-in. Moved out of assistant.App as is. A
 mixin of assistant.App (APP_MIXINS)."""
+import json
 import re
 import secrets
 import subprocess
@@ -555,6 +556,6 @@ def same_signin(accounts, account, store=None):
     if others and store is not None:
         with store.connect() as db:
             errors = {r['account_id']: r['error'] for r in db.execute(
-                'SELECT account_id,error FROM checkpoints WHERE account_id IN (%s)' % ','.join('?' * len(others)), others)}
+                'SELECT account_id,error FROM checkpoints WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(others),))}
         others = [i for i in others if re.search(SIGNIN_ERROR, errors.get(i) or '')]
     return ids + others

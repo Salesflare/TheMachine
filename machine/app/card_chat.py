@@ -365,7 +365,7 @@ class CardChatApp:
         # planned: only the owner can do its step; one of The Machine's own (origin machine) has Do it, never Plan it
         title, planned = (card['title'] or '', bool(card['owner_step']) and card['origin'] != 'machine') if card else ('', False)
         redo = bool(card and card['origin'] == 'machine' and parked_redo(db, suggestion_id))  # Redo it on a fix an update set aside
-        for r in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids) if ids else []:
+        for r in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),)) if ids else []:
             m = json.loads(r['metadata'])
             kinds[r['id']], metas[r['id']] = r['kind'], m
             name = chat_person(str(m.get('sender_display') or '').strip() or str(m.get('from') or '').split('<')[0])

@@ -231,7 +231,7 @@ def card_sources(db, suggestion_id):
     """The messages a to-do came from, [(event_id, account_id)] in its order (at most 20: the first and the newest)."""
     row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     ids = newest(db, [int(i) for i in browsing_refs.kept(db, json.loads(row['event_ids'] or '[]'))], 20) if row else []  # never the owner's browsing
-    where = {r[0]: r[1] for r in db.execute('SELECT id,account_id FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)} if ids else {}
+    where = {r[0]: r[1] for r in db.execute('SELECT id,account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))} if ids else {}
     return [(i, where[i]) for i in ids if i in where]
 
 

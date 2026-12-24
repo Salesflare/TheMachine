@@ -118,7 +118,7 @@ class NotesApp:
         todos = sorted({str(x['data']['todo']) for x in found['lines'] if isinstance(x.get('data'), dict) and x['data'].get('todo')})
         if todos:  # a ticket's line opens its to-do, while it is there
             with self.store.connect() as db:
-                there = {r['id'] for r in db.execute(f"SELECT id FROM suggestions WHERE id IN ({','.join('?' * len(todos))})", todos)}
+                there = {r['id'] for r in db.execute("SELECT id FROM suggestions WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(todos)),))}
             for x in found['lines']:
                 todo = str((x.get('data') or {}).get('todo') or '')
                 if todo in there:

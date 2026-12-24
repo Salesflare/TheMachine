@@ -572,7 +572,7 @@ class CleanupTemplate(routine_templates.Template):
         with self.store.connect() as db:
             row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()
             ids = json.loads(row['event_ids']) if row else []
-            return [r['metadata'] for r in db.execute('SELECT metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)] if ids else []
+            return [r['metadata'] for r in db.execute('SELECT metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))] if ids else []
 
     def cleanup_do(self, sid, numbers):
         metas = self.cleanup_metas(sid)

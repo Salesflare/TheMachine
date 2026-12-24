@@ -86,7 +86,7 @@ class MeetApp:
         if not event_ids:
             return set()
         with self.store.connect() as db:
-            rows = db.execute(f"SELECT metadata FROM events WHERE id IN ({','.join('?' * len(event_ids))})", list(event_ids)).fetchall()
+            rows = db.execute("SELECT metadata FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(event_ids)),)).fetchall()
         found = set()
         for (meta,) in rows:
             try:

@@ -1206,7 +1206,7 @@ class RoutinesApp:
         if not ids:
             return mine
         with self.store.connect() as db:
-            found = {r[0] for r in db.execute(f"SELECT account_id FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)}
+            found = {r[0] for r in db.execute("SELECT account_id FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),))}
         areas = {todo_areas.area_of_account(a) for a in mine if a.get('id') in found}
         return [a for a in mine if todo_areas.area_of_account(a) in areas]
 

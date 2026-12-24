@@ -554,9 +554,9 @@ class FirstLookApp:
                                              'AND started_at<=?', (ended,))]
             if not runs:
                 return None
-            start = db.execute(f"SELECT min(started_at) FROM review_runs WHERE run_id IN ({','.join('?' * len(runs))})", runs).fetchone()[0]
+            start = db.execute("SELECT min(started_at) FROM review_runs WHERE run_id IN (SELECT value FROM json_each(?))", (json.dumps(list(runs)),)).fetchone()[0]
             seen = {}
-            for row in db.execute(f"SELECT items FROM analyses WHERE status='complete' AND owner_run IN ({','.join('?' * len(runs))})", runs):
+            for row in db.execute("SELECT items FROM analyses WHERE status='complete' AND owner_run IN (SELECT value FROM json_each(?))", (json.dumps(list(runs)),)):
                 for item in json.loads(row['items'] or '[]'):
                     if not item.get('deferred'):
                         seen[int(item['id'])] = item.get('read') or seen.get(int(item['id']))

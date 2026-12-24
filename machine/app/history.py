@@ -716,9 +716,9 @@ class HistoryApp:
         if refs:
             with self.store.connect() as db:
                 held = {r[0]: (r[1], r[2]) for r in db.execute(
-                    'SELECT e.source_id,e.id,e.occurred_at FROM events e WHERE e.account_id=? AND e.source_id IN (' + ','.join('?' * len(refs)) + ') '
+                    'SELECT e.source_id,e.id,e.occurred_at FROM events e WHERE e.account_id=? AND e.source_id IN (SELECT value FROM json_each(?)) '
                     'AND NOT EXISTS (SELECT 1 FROM trip_bookings b WHERE b.event_id=e.id) '
-                    'AND NOT EXISTS (SELECT 1 FROM trip_pending p WHERE p.event_id=e.id AND p.text IS NOT NULL)', (account['id'], *refs))}
+                    'AND NOT EXISTS (SELECT 1 FROM trip_pending p WHERE p.event_id=e.id AND p.text IS NOT NULL)', (account['id'], json.dumps(list(refs))))}
         found, booked = [], []
         for ref in refs:
             if ref not in held:
@@ -1048,8 +1048,8 @@ class HistoryApp:
             return 0, None, False
         refs = [r['id'] for r in page.get('messages') or [] if isinstance(r, dict) and r.get('id')]
         with self.store.connect() as db:
-            have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (' + ','.join('?' * len(refs)) + ')',
-                                             (account['id'], *refs))} if refs else set()
+            have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
+                                             (account['id'], json.dumps(list(refs))))} if refs else set()
         events, skipped = [], Skips('invalid_message')  # a message it can't take is counted, as the live sync does: the page goes on
         failed = None
         for ref in refs:

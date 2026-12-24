@@ -229,6 +229,12 @@ def _working(db, current):
     return frozenset(r[0] for r in runs if r[1] and dt.datetime.fromisoformat(r[1]) > since)
 
 
+# The open to-dos the watch may show, with coding agents' jobs or not (agent_jobs.shown_preparation)
+_ON_WATCH = {handing: f'SELECT s.*,{agent_jobs.shown_sql(handing, card="s.id")} preparation_status,p.reason preparation_reason '
+             f'FROM (SELECT * FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} AND NOT {NOT_FOR_OWNER_SQL} LIMIT 2000) s '
+             'LEFT JOIN preparations p ON p.suggestion_id=s.id' for handing in (True, False)}
+
+
 class WearApp:
     _wear_told = None  # (when the phone last asked for the watch, what was being worked on then): wear_wake_step
     _wear_woken = None  # when wear_wake_step last woke it
@@ -290,12 +296,8 @@ class WearApp:
         current = now()
         tz = local_tz()
         local_now = dt.datetime.fromisoformat(current).astimezone(tz)
-        open_sql = todo_states.sql(todo_states.OPEN_NOT_SNOOZED)
         with self.store.connect() as db:
-            rows = [dict(r) for r in db.execute(
-                f'SELECT s.*,{agent_jobs.shown_preparation(db, card="s.id")} preparation_status,p.reason preparation_reason '
-                f'FROM (SELECT * FROM suggestions WHERE status IN {open_sql} AND NOT {NOT_FOR_OWNER_SQL} LIMIT 2000) s '
-                'LEFT JOIN preparations p ON p.suggestion_id=s.id')]
+            rows = [dict(r) for r in db.execute(_ON_WATCH[agent_jobs.handing_off(db)])]
             folded = still_needed.folded(db, current, tz) if rows else set()
             rows = [r for r in rows if r['id'] not in folded]
             known = priority.annotate(db, rows, current, tz)  # the dashboard's tiers (machine/todos/priority.py), without its people weight

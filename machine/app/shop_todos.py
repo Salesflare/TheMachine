@@ -117,7 +117,7 @@ def todo_names(db, config, row):
         ids = handled_check.involved_people(db, json.loads(row['event_ids'] or '[]'), f"{row['title']}\n{row['body']}")
         if ids:
             names += [r['name'] for r in db.execute(
-                f"SELECT name FROM graph_nodes WHERE id IN ({','.join('?' * len(ids))})", ids)]
+                "SELECT name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),))]
     except (sqlite3.Error, ValueError, TypeError):
         pass  # no Graph yet: the owner's name and the patterns still hold
     return [n for n in names if n]
