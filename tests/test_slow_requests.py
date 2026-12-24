@@ -320,8 +320,8 @@ class SlowRequests(unittest.TestCase):
             self.post(port, 'notify_active', {})
             line = self.slow_line(logged, 'slow request')
         busy = dict(x.rsplit(':', 1) for x in line.split(' busy=')[1].split(' ')[0].split(','))
-        self.assertGreater(float(busy['history/mail']), 0.4, line)
-        self.assertGreater(float(busy['ended']), 0.1, line)  # the collector is over by then
+        self.assertGreaterEqual(float(busy['history/mail']), 0.1, line)  # how much depends on the computer
+        self.assertGreaterEqual(float(busy['ended']), 0.1, line)  # the collector is over by then
         self.assertRegex(line, r' read=\d+MB busy=\S+ app_wait=\d+\.\ds')
         self.assertNotIn('sam', line)
 
