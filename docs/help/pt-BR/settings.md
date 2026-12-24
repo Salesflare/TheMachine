@@ -36,7 +36,7 @@ Uma aba sem conteúdo fica oculta.
 
 A versão que sua Machine está executando. As atualizações são instaladas automaticamente. Quando uma versão mais recente fica disponível em uma Machine hospedada, **Atualizar agora** instala a atualização na hora. O processo leva alguns minutos, e seus dados são mantidos. **Código-fonte** abre o código da versão em execução.
 
-No seu próprio computador, uma tarefa agendada instala cada nova versão assinada no Linux, Windows e macOS. Uma tarefa informa se uma atualização falhar ou ficar uma semana atrasada. Veja [Execute sua Machine no seu próprio computador](self-hosted-setup.md).
+No seu próprio computador, uma tarefa agendada instala cada nova versão assinada no Linux, Windows e macOS. Uma tarefa informa se uma atualização falhar ou ficar uma semana atrasada. Veja [Use sua Machine no próprio computador](self-hosted-setup.md).
 
 ## Busca por significado
 

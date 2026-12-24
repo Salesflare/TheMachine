@@ -36,7 +36,7 @@ Een tabblad zonder inhoud wordt verborgen.
 
 De release die op je Machine draait. Updates worden automatisch geïnstalleerd. Staat er een nieuwere versie klaar op een gehoste Machine, dan installeert **Nu bijwerken** die meteen. Dit duurt een paar minuten en je gegevens blijven behouden. Met **Broncode** open je de code van de versie die je gebruikt.
 
-Op je eigen computer installeert een nachtelijke taak elke nieuwe, ondertekende release op Linux, Windows en macOS. Als een update mislukt of een week achterloopt, krijg je daar een to-do over. Zie [Gebruik The Machine op je eigen computer](self-hosted-setup.md).
+Op je eigen computer installeert een nachtelijke taak elke nieuwe, ondertekende release op Linux, Windows en macOS. Als een update mislukt of een week achterloopt, krijg je daar een to-do over. Zie [Draai The Machine op je eigen computer](self-hosted-setup.md).
 
 ## Zoeken op betekenis
 
