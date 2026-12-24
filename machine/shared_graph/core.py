@@ -2887,33 +2887,37 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         nothing for the rest (Personal). fixed: colleagues only or personal, never shared, so no switch. line_only: a
         meeting on no board, of which the team gets its line only (nothing drawn from it: a hand-off's context)."""
         scopes = self.scopes(db)
+        if not scopes or not rows:
+            return {}
         names = self.member_names()
-        if scopes and rows:  # only these rows' threads are asked whether they are automated mail, or have someone kept private on them
-            read = [(r, r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')) for r in rows]
-            threads = {thread_of(r['kind'], m, r['id']) for r, m in read}
-            units = {unit_of(r['kind'], m, r['id']) for r, m in read}
-            chats = {r['account_id'] for r, _ in read if r['kind'] in CHAT_KINDS}
-            for scope in scopes.values():
-                scope.automated_only(threads)
-                scope.private_among(units, chats)
-                scope.items_as_asked(r['id'] for r in rows)
+        read = [(r, r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')) for r in rows]
+        # only these rows' threads are asked whether they are automated mail, or have someone kept private on them
+        threads = {thread_of(r['kind'], m, r['id']) for r, m in read}
+        units = {unit_of(r['kind'], m, r['id']) for r, m in read}
+        chats = {r['account_id'] for r, _ in read if r['kind'] in CHAT_KINDS}
+        for scope in scopes.values():
+            scope.automated_only(threads)
+            scope.private_among(units, chats)
+            scope.items_as_asked(r['id'] for r in rows)
+        asked = (json.dumps(sorted(threads)),)  # once for all: a page has over a hundred messages, and each query waits for the other work
+        hands = dict(db.execute('SELECT thread,hand FROM share_threads WHERE thread IN (SELECT value FROM json_each(?)) AND hand IS NOT NULL', asked).fetchall())
+        named = collections.defaultdict(list)
+        for thread, fleet, member in db.execute("SELECT key,fleet,member FROM share_people WHERE kind='thread' AND key IN (SELECT value FROM json_each(?))", asked):
+            named[thread].append(names.get((fleet, member), 'A teammate'))
         out = {}
-        for r in rows:
+        for r, metadata in read:
+            thread = thread_of(r['kind'], metadata, r['id'])
             for scope in scopes.values():
-                view = visibility(db, scope, {'id': r['id'], 'account_id': r['account_id'], 'kind': r['kind'], 'metadata': r['metadata']})
+                view = visibility(db, scope, {'id': r['id'], 'account_id': r['account_id'], 'kind': r['kind'], 'metadata': metadata})
                 if view is None:
                     continue
-                metadata = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
-                hand = db.execute('SELECT hand FROM share_threads WHERE thread=?', (thread_of(r['kind'], metadata, r['id']),)).fetchone()
-                hand = (hand and hand['hand']) or scope.hand(thread_of(r['kind'], metadata, r['id']), r['kind'], metadata)
+                hand = hands.get(thread) or scope.hand(thread, r['kind'], metadata)
                 kept = view == 'private' and (any(scope.private_address(a) for a in item_people(metadata) + scope.slack_people(metadata))
                                               or scope.private_on(unit_of(r['kind'], metadata, r['id']), True))
                 out[r['id']] = {'share': label(view) or 'only_you', 'fixed': view in ('internal', 'personal'), 'view': view,
                                 'why': why(view, hand, scope.company(metadata), kept), **({'line_only': True} if not shared_graph_private.whole(scope, r) else {})}
-                if view not in ('internal', 'personal'):
-                    people = self.named_shares(db, 'thread', thread_of(r['kind'], metadata, r['id']), names)
-                    if people:
-                        out[r['id']]['people'] = people  # shared by hand with them too
+                if view not in ('internal', 'personal') and thread in named:
+                    out[r['id']]['people'] = sorted(named[thread])  # shared by hand with them too
                 break
         return out
 

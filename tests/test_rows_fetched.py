@@ -30,7 +30,6 @@ class RowsFetched(unittest.TestCase):
                            + [(f'email:p{i}@example.com', f'Person {i}', 1, json.dumps({'role': ''} if i % 2 else {})) for i in range(count)])
             for i, at in db.execute('SELECT id,occurred_at FROM events').fetchall():
                 db.execute('INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,?,1)', ('email:pat@example.com', i, at, i % 7 == 0))
-            db.execute("INSERT OR IGNORE INTO suggestions(id,title,summary,status,created_at,event_ids) VALUES('s1','T','','pending',?,'[]')", (AT % (1, 1),))
 
     def fetched(self, call):
         """(what it gives, the rows handed over for it)."""

@@ -468,6 +468,33 @@ class SharedGraph(unittest.TestCase):
         self.assertEqual(before[receipt_id]['why'], 'Only you: not a client conversation')  # automated mail, by rule
         self.assertNotEqual(before[self.event_id(self.own, 'work-81')]['view'], 'other')  # answered by the owner
 
+    def test_a_page_of_messages_is_labeled_as_each_alone_with_the_owners_choices_read_once(self):
+        """A person's page has over a hundred messages: what the owner chose by hand and whom they shared with by name is
+        asked once for all of them, and each message says what it says alone."""
+        self.olive_mail()
+        self.add(self.own, *(mail('work', 200 + i, 'Olive <olive@client.example>', 'own1@acme.example', f'Plan {i}', 'Text.', 1, f't-page-{i}') for i in range(12)))
+        self.judge(self.own, *((f'work-{200 + i}', 'client', 'A plan') for i in range(12)))
+        with self.own.store.connect() as db:
+            sg.set_hand(db, self.event_id(self.own, 'work-201'), 'private')
+            sg.set_hand(db, self.event_id(self.own, 'work-202'), 'team')
+            thread = lambda n: db.execute('SELECT thread FROM share_threads WHERE event_id=?', (self.event_id(self.own, n),)).fetchone()[0]
+            sg.share_with(db, 'thread', thread('work-203'), FLEET, ['someone', 'another'])
+            db.commit()
+            rows = [dict(r) for r in db.execute("SELECT * FROM events WHERE account_id='work' ORDER BY id")]
+            alone = {}
+            for r in rows:
+                alone.update(self.own.thread_labels(db, [r]))
+            self.assertEqual(self.own.thread_labels(db, rows), alone)
+            asked = []
+            db.set_trace_callback(lambda sql: asked.append(sql) if 'share_people' in sql or 'share_threads' in sql else None)
+            self.own.thread_labels(db, rows[:2]); few = len(asked); asked.clear()
+            self.own.thread_labels(db, rows)
+            db.set_trace_callback(None)
+        self.assertEqual(len(asked), few)
+        at = lambda n: alone[self.event_id(self.own, n)]
+        self.assertEqual((at('work-201')['share'], at('work-202')['share'], len(at('work-203')['people'])), ('only_you', 'team', 2))
+        self.assertNotIn('people', at('work-204'))
+
     def test_held_back_reads_only_this_weeks_threads_for_automated_mail_and_says_the_same(self):
         """The Team tab's held-back list asks whether this week's threads are automated mail from their own messages,
         never from every mail message (seconds on each load of a real mailbox), with the same list."""
