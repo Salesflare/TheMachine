@@ -28,7 +28,7 @@ import time
 from pathlib import Path
 
 import agent_jobs
-from machine.engine.tools import owner_settings, policy, skill_env
+from machine.engine.tools import google_changes, owner_settings, policy, skill_env
 
 LOG = logging.getLogger(__name__)
 SECONDS = 1800         # a command that names no limit of its own
@@ -165,10 +165,11 @@ def _exec(run, going, params):
     if reads:
         seconds = min(seconds or QUICK, QUICK)
     lent, hidden = skill_env.variables(run.config, getattr(getattr(run, 'switched', None), 'lends', ()))
+    held = {} if reads else google_changes.environment(run, params)
     with _lock:
         if run.stopped or getattr(run, 'done', None) or getattr(run, 'times', {}).get('request', 0) < _gone.get(run.session, 0):
             raise ValueError('This task was stopped or has ended, so nothing was started.')
-        one = Command(text, folder, {**lent, **{k: str(v) for k, v in env.items()}}, seconds, run.job, background, not reads, hidden)
+        one = Command(text, folder, {**lent, **{k: str(v) for k, v in env.items()}, **held}, seconds, run.job, background, not reads, hidden)
         _sessions.setdefault(run.session, {})[one.id] = one
     if reads:  # it ends by itself in time, five seconds to stop included; if not, it is told to and nobody waits for it
         said = one.said(seconds + 10, run)

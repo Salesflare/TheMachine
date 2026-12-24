@@ -4,6 +4,7 @@
   ask for it: only the engine's runner calls it, with the site its browser is on. Nothing of it is stored or logged.
 Finding other mail is assistant_signals' events with mailbox:true (machine/app/mail.py). Only reading."""
 import datetime as dt
+import json
 import re
 
 import journal_scrub
@@ -11,7 +12,7 @@ import timeutil
 from machine import mail_quotes
 from machine.meetings import calendar_busy
 from machine.site_names import own_site, registrable
-from machine.sources import exclusions, live_lookup
+from machine.sources import exclusions, live_lookup, other_calendars
 from machine.sources.calendar import Calendar, calendar_event, calendar_owned, calendar_owner_name, shown_times
 from machine.sources.gmail import Gmail, message_event
 from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES, SourceError
@@ -24,6 +25,8 @@ class LiveReadsApp:
     ACTIONS = {'calendar_look': 'calendar_look'}
 
     def calendar_look(self, name, args, owner_dashboard=False):
+        if args.get('look') == 'calendars' or args.get('id'):
+            return self.calendar_elsewhere(args)
         first, last = _days(args.get('from'), args.get('to'))
         words = ' '.join(str(args.get('query') or '').split()).casefold()[:200]
         _, _, _, area = self.doc_run(args)
@@ -55,6 +58,32 @@ class LiveReadsApp:
         found.sort(key=lambda pair: pair[0])
         return {'found': [event for _, event in found[:MOST]], **({'more': 'Not all of it: ask for fewer days.'} if more or len(found) > MOST else {}),
                 **({'not_read': failed} if failed else {})}
+
+    def calendar_elsewhere(self, args):
+        """The calendars on the owner's Google that are not connected here, or the days of one of them with its events' own ids."""
+        _, _, _, area = self.doc_run(args)
+        try:
+            there = other_calendars.others(self.config, area)
+            if args.get('look') == 'calendars':
+                return {'not_connected': [{'id': c['id'], 'name': c['name'], 'can_change': c['role'] in ('writer', 'owner')} for _, c in there][:MOST]}
+            first, last = _days(args.get('from'), args.get('to'))
+            hit = other_calendars.pick(there, args['id'])
+            if len(hit) != 1:
+                raise live_lookup.Refused('There is no such calendar that isn’t connected here. Look calendars lists them; a connected one is in look days, without id.')
+            account, zone = {**hit[0][0], 'calendar_id': hit[0][1]['id']}, timeutil.local_tz()
+            found, more = _events(self.config, account, dt.datetime.combine(first, dt.time(), zone), dt.datetime.combine(last + dt.timedelta(days=1), dt.time(), zone))
+        except (SourceError, KeyError, OSError):
+            raise live_lookup.Refused('That calendar gave no answer just now. Carry on with what you have.') from None
+        words = ' '.join(str(args.get('query') or '').split()).casefold()[:200]
+        shown = [{'event': e['source_id'], 'title': e['title'], **shown_times(e['occurred_at'], e['metadata']), 'text': e['body'][:500]}
+                 for e in sorted(found, key=lambda e: e['occurred_at']) if words in f"{e['title']} {e['body']}".casefold()]
+        return {'found': shown[:MOST], **({'more': 'Not all of it: ask for fewer days.'} if more or len(shown) > MOST else {})}
+
+    def confirmed_step(self, job):
+        """Whether this run carries out a last step the owner confirmed (kind finish): the one that may make the change itself. No action either."""
+        with self.store.connect() as db:
+            row = db.execute("SELECT j.payload FROM preparations p JOIN action_jobs j ON j.id=p.action_id WHERE p.job_id=? AND j.status='local_preparation'", (str(job),)).fetchone()
+        return bool(row) and json.loads(row[0]).get('kind') == 'finish'
 
     def signin_code(self, job, host):
         """The newest code that came by mail for this site, in the to-do's own area: {'code', 'site', 'from', 'arrived'}. The runner keeps

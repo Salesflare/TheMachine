@@ -219,7 +219,7 @@ class Reads(live_reads.LiveReadsApp, DocsApp, unittest.TestCase):
         self.assertEqual(lookups.tools('preparation', settings), [])
         rules_file = (ROOT / 'PREPARATION.md').read_text(encoding='utf-8')
         self.assertNotIn('gog', rules.fitting(rules_file, {'exec', 'browser'}))
-        self.assertIn('- Drive changes use gog', rules.fitting(rules_file, {'exec', 'browser'} | rules.lent(SimpleNamespace(lends=[SimpleNamespace(key='gog')]))))
+        self.assertIn('- When an attachment comes back incomplete, read the raw message', rules.fitting(rules_file, {'exec', 'browser'} | rules.lent(SimpleNamespace(lends=[SimpleNamespace(key='gog')]))))
         line = "\n- Files of any kind in the Google Drive of this to-do's area: gog -a <account email> --readonly drive search '<words>'. More."
         self.assertEqual(rules.start('A' + line + '\n- B', SimpleNamespace(lookups=[('google', 'work')])), 'A\n- B')
         self.assertIn('gog', rules.start('A' + line, SimpleNamespace(lookups=[('mail', 'work')])))

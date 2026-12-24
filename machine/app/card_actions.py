@@ -9,10 +9,11 @@ import uuid
 from machine.people import bounces
 from machine import chat_files
 from machine.store import todo_context
-from machine.sources import chat_groups
+from machine.sources import chat_groups, other_calendars
 from machine.people import crm_fixes
 from machine.people import crm_import
 from machine.sending import doc_writes
+from machine.sending import drive_writes
 from machine.sending import linear_writes
 from machine.fleet import core as fleet
 from machine.people import follow_ups
@@ -652,7 +653,11 @@ class CardActionsApp:
         # A Linear change: the to-do's own issues, and the team's states, people or teams read now (machine/sending/linear_writes.py)
         linear_context=linear_writes.context(self.config,load_connector('linear'),CONNECTOR_HELPERS,linear_issues,args.get('next_actions',args.get('next_action')),
                                              doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
-        action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied,telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats,imessage_chats)
+        area=doc_writes.area(self.config,json.loads(row['account_ids'] or '[]'))
+        # A change in Drive, or on a calendar that isn't connected: what it names, read from Google now (drive_writes.py, other_calendars.py)
+        drive_context=drive_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,args.get('next_actions',args.get('next_action')),area)
+        calendar_events={**calendar_events,**other_calendars.for_writes(self.config,args.get('next_actions',args.get('next_action')),area,self.owner_emails())}
+        action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied,telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats,imessage_chats,drive_context)
         return args,action,spots
 
     def revise_draft_action(self, name, args, owner_dashboard=False):

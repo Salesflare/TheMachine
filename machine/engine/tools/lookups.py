@@ -10,7 +10,8 @@ from machine.sources import google_lookup, live_lookup
 
 NAME, ANSWER = 'service_lookup', 16_000
 CALENDAR, MAIL = 'calendar', 'mail'
-LOOKS = {**live_lookup.LOOKS, google_lookup.SERVICE: google_lookup.LOOKS, CALENDAR: {'days': 'what is on the owner’s calendars, from and to as dates; query keeps those with these words'},
+LOOKS = {**live_lookup.LOOKS, google_lookup.SERVICE: google_lookup.LOOKS, CALENDAR: {
+    'days': 'what is on the owner’s calendars, from and to as dates; query keeps those with these words; id for one that isn’t connected', 'calendars': 'those on their Google that aren’t connected here'},
          MAIL: {'code': 'the sign-in code the site in your open browser tab just mailed the owner; only for typing it there'}}
 
 
@@ -45,7 +46,7 @@ def do(run, name, params):
     if params.get('service') == google_lookup.SERVICE:  # in the to-do's own area, which the app knows
         found = run.act('google_look', {**{k: params.get(k) for k in ('look', 'query', 'id', 'offset')}, 'job_id': run.job})
     elif params.get('service') == CALENDAR:
-        found = run.act('calendar_look', {**{k: params.get(k) for k in ('query', 'from', 'to')}, 'job_id': run.job})
+        found = run.act('calendar_look', {**{k: params.get(k) for k in ('look', 'id', 'query', 'from', 'to')}, 'job_id': run.job})
     elif params.get('service') == MAIL:
         found = _code(run)
     else:

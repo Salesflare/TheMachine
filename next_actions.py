@@ -6,6 +6,7 @@ from machine import reader_browser
 from machine.sending import calendar_writes
 from machine.sending import github_route
 from machine.sending import doc_writes
+from machine.sending import drive_writes
 from machine.sending import linear_writes
 import email.policy
 import portable
@@ -184,7 +185,7 @@ def attachment_bytes(record, config):
 SEND_KINDS = (*SEND, 'email_demo')  # and the demo's email, which goes nowhere
 # Owner-approved changes to The Machine's own code: Merge reviews the fix, Merge now applies it. A calendar change and a
 # doc write (a new doc, or an edit) are approved the same way; never resent when unclear (not in SEND_KINDS).
-APPROVE_KINDS = SEND_KINDS + ('merge', 'calendar', 'doc_write', 'linear')
+APPROVE_KINDS = SEND_KINDS + ('merge', 'calendar', 'doc_write', 'linear', 'drive')
 # The last step of a task taken up to it (a filled-in form, a cart, a payment): the owner reviews
 # what will be submitted, and their confirm runs only that step.
 FINISH_KINDS = ('finish',)
@@ -316,6 +317,8 @@ def label(value):
         return doc_writes.label(value)
     if value['kind'] == 'linear':
         return linear_writes.label(value)
+    if value['kind'] == 'drive':
+        return drive_writes.label(value)
     return value.get('label') or {'email':'Send','email_demo':'Send','linkedin':'Send','slack':'Send','whatsapp':'Send','telegram':'Send','signal':'Send','imessage':'Send','intercom':'Send reply','teams':'Send','doc_reply':'Post reply','merge':'Merge fix','prepare':'Prepare next step','open':'Open original','handoff':'Hand off'}.get(value['kind'],'Continue')
 
 
@@ -332,6 +335,8 @@ def preview(value):
         return doc_writes.preview(value)
     if value['kind'] == 'linear':
         return linear_writes.preview(value)
+    if value['kind'] == 'drive':
+        return drive_writes.preview(value)
     if value['kind'] == 'finish':
         message = ('\n\n' + ('To ' + value['to_name'] + ':\n' if value.get('to_name') else '') + value['message']) if value.get('message') else ''
         files = '\n\nAttachments: ' + attachment_list(value) if value.get('attachments') else ''
@@ -631,13 +636,13 @@ FOLLOW_UP_VERBS = ('Draft', 'Prepare', 'Investigate', 'Check', 'Compare', 'Resea
 
 def validate(value, config, allowed_accounts, recipient_options=None, linkedin_threads=None, x_threads=None, whatsapp_chats=None,
              intercom_conversations=None, calendar_events=None, doc_comments=None, senders=None, replied=None, telegram_chats=None,
-             doc_write_context=None, reply_spots=None, signal_chats=None, linear_context=None, teams_chats=None, imessage_chats=None):
+             doc_write_context=None, reply_spots=None, signal_chats=None, linear_context=None, teams_chats=None, imessage_chats=None, drive_context=None):
     if value is None or value == []:  # none: a briefing or a finished task may have no buttons (PREPARATION.md)
         return None
     if isinstance(value,list):
         if len(value)>3:raise OwnerError('Offer one to three useful next actions, not a menu of everything')
         if any(not isinstance(item,dict) for item in value):raise OwnerError('Each next action must be one concrete choice')
-        choices=[validate(item,config,allowed_accounts,recipient_options,linkedin_threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,doc_comments,senders,replied,telegram_chats,doc_write_context,reply_spots,signal_chats,linear_context,teams_chats,imessage_chats) for item in value]
+        choices=[validate(item,config,allowed_accounts,recipient_options,linkedin_threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,doc_comments,senders,replied,telegram_chats,doc_write_context,reply_spots,signal_chats,linear_context,teams_chats,imessage_chats,drive_context) for item in value]
         if len({item['revision'] for item in choices})!=len(choices) or len({label(item).lower() for item in choices})!=len(choices):
             raise OwnerError('Next actions must be distinct concrete choices')
         return {'kind':'menu','actions':choices}
@@ -673,6 +678,9 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
     elif value.get('kind') == 'linear':
         # A comment, a state or assignee change, or a new issue in Linear: checked against Linear just now, done on their tap.
         result = linear_writes.validate(value, linear_context, config)
+    elif value.get('kind') == 'drive':
+        # A change in Google Drive, with everything it names read from Drive just now: shown on the card, done on their tap.
+        result = drive_writes.validate(value, drive_context, config)
     elif value.get('kind') == 'open':
         if set(value) - {'kind', 'url', 'label'} or urlsplit(str(value.get('url', ''))).scheme != 'https':
             raise OwnerError('Use an HTTPS original-page link, not executable instructions')
@@ -2297,16 +2305,20 @@ class ActionTransport:
     or a fix to The Machine itself, by its kind."""
 
     def __init__(self, email, linkedin, slack=None, x=None, merge=None, whatsapp=None, intercom=None, calendar=None, docs=None, telegram=None,
-                 doc_writes=None, signal=None, linear=None, teams=None, imessage=None):
+                 doc_writes=None, signal=None, linear=None, teams=None, imessage=None, drive=None):
         self.email, self.linkedin, self.slack, self.x, self.merge, self.whatsapp = email, linkedin, slack, x, merge, whatsapp
         self.intercom, self.calendar, self.docs, self.telegram, self.doc_writes, self.signal = intercom, calendar, docs, telegram, doc_writes, signal
-        self.linear, self.teams, self.imessage = linear, teams, imessage
+        self.linear, self.teams, self.imessage, self.drive = linear, teams, imessage, drive
 
     def pick(self, action):
         if action['kind'] == 'linear':
             if not self.linear:
                 raise OwnerError('Linear changes aren’t set up. Nothing was changed.')
             return self.linear
+        if action['kind'] == 'drive':
+            if not self.drive:
+                raise OwnerError('Changes in Google Drive aren’t set up. Nothing was changed.')
+            return self.drive
         if action['kind'] == 'doc_write':
             if not self.doc_writes:
                 raise OwnerError('Doc writes aren’t set up. Nothing was changed.')
@@ -2471,6 +2483,8 @@ def step_target(action):
         target += ' ' + str(action.get('label') or '').lower()
     if action.get('kind') == 'linear':  # a comment and a status change on one issue are two steps
         target = str(action.get('op')) + ' ' + str(target or action.get('team_id') or '')
+    if action.get('kind') == 'drive':  # so are two changes to one file; a new one is known by its name and folder
+        target = ' '.join(str(v) for v in (action.get('op'), target or '', action.get('to_id') or '', action.get('name') or ''))
     return action.get('kind'), target
 
 

@@ -12,14 +12,14 @@ const eventIds=s=>{try{return Array.isArray(s.event_ids)?s.event_ids:JSON.parse(
 // Each service by its own logo (dashboard.html --i-*): where a to-do came from and what its prepared step goes out on.
 // An email or a calendar change by the account's service: Google's own logo; Outlook and the rest the plain envelope.
 const svcOf=id=>(state?.connectors||[]).find(c=>c.id===id)?.service||'';
-const VIA_NAME={gmail:'Gmail',mail:'Email',gdocs:'Google Docs',file:'Doc',gcal:'Google Calendar',cal:'Calendar',handoff:'Hand off',browser:'Browser',github:'GitHub'};
+const VIA_NAME={gmail:'Gmail',mail:'Email',gdocs:'Google Docs',googledrive:'Google Drive',file:'Doc',gcal:'Google Calendar',cal:'Calendar',handoff:'Hand off',browser:'Browser',github:'GitHub'};
 // On a button that already says what it does, the logo is only a picture (hidden from screen readers).
 const viaIco=(k,quiet,via=t(VIA_NAME[k]||SOURCE_KINDS.sends[k]?.name||service(k)||'The source'))=>k?quiet?html`<i class="via-ico via-${k}" aria-hidden="true"></i>`:html`<i class="via-ico via-${k}" role="img" aria-label="${via}" title="${via}"></i>`:'';
 const stepVia=k=>k==='finish'?'browser':/^(slack|whatsapp|telegram|signal|imessage|linkedin|x|intercom|teams|linear|handoff)$/.test(k)?k:'';
 // A final step on GitHub that runs with gh or a GitHub MCP server (machine/sending/github_route.py) shows GitHub's logo, else the browser.
 // Mail and calendar steps by their account: Gmail or Outlook, Google or Outlook Calendar, else the plain line icon
 const mailVia=svc=>['gmail','outlook'].includes(svc)?svc:'mail',calVia=svc=>svc==='calendar'?'gcal':svc==='outlook_calendar'?svc:'cal';
-const actionVia=a=>a?.kind==='finish'&&['gh','mcp'].includes(a.via)?'github':['email','email_demo'].includes(a?.kind)?mailVia(svcOf(a.account_id)):a?.kind==='calendar'?calVia(svcOf(a.account_id)):['doc_write','doc_reply'].includes(a?.kind)?(a.provider==='microsoft'?'docs':a.provider==='notion'||svcOf(a.account_id)==='notion'?'notion':'gdocs'):stepVia(a?.kind);
+const actionVia=a=>a?.kind==='finish'&&['gh','mcp'].includes(a.via)?'github':['email','email_demo'].includes(a?.kind)?mailVia(svcOf(a.account_id)):a?.kind==='calendar'?calVia(svcOf(a.account_id)):['doc_write','doc_reply'].includes(a?.kind)?(a.provider==='microsoft'?'docs':a.provider==='notion'||svcOf(a.account_id)==='notion'?'notion':'gdocs'):a?.kind==='drive'?'googledrive':stepVia(a?.kind);
 // A to-do's source by the message its line names (views.source_marks), never another one's; else by the line's words
 const srcHead=s=>(/^Source:\s*([^·\n]+)/i.exec(s.source_line||'')?.[1]||'').trim();
 const cardViaIcon=s=>{const v=srcHead(s),svc=(Array.isArray(s.account_ids)?s.account_ids:(()=>{try{return JSON.parse(s.account_ids||'[]')}catch{return []}})()).map(svcOf),m=s.source_mark,k=m&&sourceMark(m.kind,m.account_id,m.app);

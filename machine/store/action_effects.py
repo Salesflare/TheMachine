@@ -11,7 +11,7 @@ earlier_id)`: one row per outbox job (`action_jobs`) the provider confirmed, wri
     comment) and what it answers: the email it replies to (In-Reply-To) or the post (X); else, for an email, its
     subject without Re: or Fwd:; else the newest message the to-do was made from. `anchor_kind` and `anchor_id` say which
     ('in_reply_to', 'reply_to', 'subject' with no id, 'event' with its id), so the key can be made again from the job.
-  - a change (CHANGES: a calendar change, a Linear change, a doc write): the whole change as approved.
+  - a change (CHANGES: a calendar change, a Linear change, a doc write, a change in Drive): the whole change as approved.
   - a final step (Pay, Book, Submit, Sign…) that names its `ref`: what it does (its label's verb) and the one numbered
     thing it acts on, as the other side numbered it: who issued it and their number (an invoice, order, booking,
     contract). Never its amount, payee or words alone. Written once its run saved it completed, which needs a
@@ -51,12 +51,12 @@ from machine.store import action_outcomes
 import next_actions
 from timeutil import local_tz, now
 
-CHANGES = ('calendar', 'linear', 'doc_write')  # approved changes whose whole content is the effect
+CHANGES = ('calendar', 'linear', 'doc_write', 'drive')  # approved changes whose whole content is the effect
 WHERE = ('account_id', 'to', 'to_email', 'chat_id', 'conversation_id', 'profile', 'user_id', 'comment_id')  # where a message lands
 ANSWERS = ('in_reply_to', 'reply_to')  # what a message answers, when it names it
 ADDRESSES = ('to', 'to_email')  # compared without case
 NAMES = ('label', 'revision', 'proof', 'finish_result')  # a change's name and marks, not the change
-ADDS = {'calendar': ('create',), 'linear': ('create', 'comment'), 'doc_write': ('create',)}  # changes that add a copy each time
+ADDS = {'calendar': ('create',), 'linear': ('create', 'comment'), 'doc_write': ('create',), 'drive': ('folder', 'upload', 'reply')}  # changes that add a copy each time
 REPLY_PREFIX = re.compile(r'^(?:\s*(?:re|fwd?|aw|wg|tr|sv|vs)\s*:\s*)+', re.I)
 
 

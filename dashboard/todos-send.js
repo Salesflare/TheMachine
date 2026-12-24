@@ -27,13 +27,14 @@ sendTask=id;sendRevision=draft.revision;sendDraft=draft;for(const x of ['send-ed
 if(draft.kind!=='email'&&draft.earlier_reply){$('#send-bounce').hidden=false;setHTML($('#send-bounce'),earlierReply(draft))}
 // A new doc or a doc edit: all of it, before and after (todos-docwrite.js)
 if(draft.kind==='doc_write'){lazyRun('docwrite',()=>openDocWrite(draft));return}
+if(draft.kind==='drive'){lazyRun('docwrite',()=>openDrive(id,draft));return}
 // A Linear change: exactly what it posts or changes; the tap here makes it (machine/sending/linear_writes.py)
 if(draft.kind==='linear'){$('#send-edit').hidden=true;$('#send-title').textContent={comment:'Post this comment?',state:'Change the status?',assign:'Reassign this issue?',create:'Create this issue?'}[draft.op];$('#send-confirm').textContent={comment:'Post',state:'Change',assign:'Reassign',create:'Create'}[draft.op];$('#send-preview').classList.remove('code');
 sendHeader=()=>sendRows([['Linear',draft.workspace],...(draft.op==='create'?[['Team',draft.team],['Title',draft.title]]:[['Issue',[draft.identifier,draft.issue_title].filter(Boolean).join(' ')]]),...(draft.op==='state'?[['Status',draft.state],...(draft.was?[['Was',draft.was]]:[])]:[]),...(draft.assignee?[['Assignee',draft.assignee]]:[])]);sendHeader();
 const words=draft.op==='comment'?draft.body:draft.op==='create'?draft.description||'':'';$('#send-preview').hidden=!words;sendBody(words);sendFine(draft.op==='comment'?'Posted as you. People on the issue see it.':'Changed as you in Linear.');$('#send-dialog').showModal();return}
 // A calendar change: exactly what it adds, changes or deletes; the tap here makes it, and nobody hears about it.
 if(draft.kind==='calendar'){$('#send-edit').hidden=true;$('#send-title').textContent={create:t('Add to {}?',draft.calendar_name),update:'Change this event?',delete:'Delete this event?'}[draft.op];$('#send-confirm').textContent={create:'Add',update:'Save',delete:'Delete'}[draft.op];$('#send-preview').classList.remove('code');
-sendHeader=()=>sendRows([['Calendar',draft.calendar_name],['What',draft.title],['When',draft.when],...(draft.op==='update'&&draft.was&&(draft.was.title!==draft.title||draft.was.when!==draft.when)?[['Was',draft.was.title+', '+draft.was.when]]:[]),...(draft.location?[['Where',draft.location]]:[])]);sendHeader();
+sendHeader=()=>sendRows([['Calendar',draft.calendar_name],['What',draft.title],['When',draft.when],...(draft.op==='update'&&draft.was&&(draft.was.title!==draft.title||draft.was.when!==draft.when)?[['Was',draft.was.title+', '+draft.was.when]]:[]),...(draft.location?[['Where',draft.location]]:[]),...(draft.google_account?[['Google account',draft.google_account]]:[])]);sendHeader();
 $('#send-preview').hidden=!draft.notes;sendBody(draft.notes||'');sendFine(draft.op==='delete'?'Only this event goes. Nobody gets an update.':'Nobody is invited or gets an update.');$('#send-dialog').showModal();return}
 $('#send-confirm').textContent=draft.kind==='merge'?'Merge now':draft.kind==='finish'?'Confirm':draft.kind==='doc_reply'?'Post now':'Send now';$('#send-preview').classList.toggle('code',draft.kind==='merge');
 // A fix to The Machine itself: what it changes, the files, and the full diff to read before merging.
@@ -220,6 +221,6 @@ const extra={later,...($('#send-recipients').hidden?{}:{recipients:sendRecipient
 // Several: Next keeps this one, the last Send sends each in order
 if(sendBatch){await lazyPart('sendlater');if(active())await sendBatchGo(extra,active);return}
 await sendConfirmed(sendTask,sendRevision,s.kind,extra);
-await sendDone(later,s.kind==='merge'?'Testing and merging the fix…':s.kind==='finish'?'On it. I’ll report back.':s.kind==='calendar'?'Changing the calendar…':s.kind==='doc_write'?docBusy(s):s.kind==='linear'?'Changing it in Linear…':'Sending your approved draft…',active());
+await sendDone(later,s.kind==='merge'?'Testing and merging the fix…':s.kind==='finish'?'On it. I’ll report back.':s.kind==='calendar'?'Changing the calendar…':s.kind==='doc_write'?docBusy(s):s.kind==='linear'?'Changing it in Linear…':s.kind==='drive'?'Changing it in Drive…':'Sending your approved draft…',active());
 }catch(e){errCaught(e);if(active())$('#send-error').textContent=e.offline&&!e.slow?t('Offline. Send again when you’re back online.'):e.message;else if(s.go)toast(t('Reply not sent.'),true)}
 finally{release()}}
