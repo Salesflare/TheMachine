@@ -20,6 +20,7 @@ from machine import stamps
 
 LOG = logging.getLogger(__name__)
 CHECK_SECONDS = 3600  # between two checks on 'on', and between two log lines
+MOST_KEPT, MOST_READS = 600, 3000  # views and reads of messages kept for one list (Done's pages add theirs): over it, all are made and kept anew
 CHECK_AFTER, CHECK_SOME = 20, 20  # seconds after the list was given, and how many to-dos before it looks whether somebody asks for one
 # The tables whose rows belong to one to-do, and those rows, written out in full: a row changed in any column makes its
 # to-do's view again (tests/test_own_cards.py holds the columns against the tables'). In one row each, as each row read
@@ -40,6 +41,9 @@ ROWS = {
                       "||','||quote(t.status)||','||quote(t.error)||','||quote(t.attempts)||','||quote(t.retry_at)||','||quote(t.created_at)||','||quote(t.updated_at)"
                       "||','||quote(t.anchor)||','||quote(t.operation) said FROM action_jobs j JOIN thread_snoozes t ON t.job_id=j.id "
                       'WHERE j.suggestion_id IN (SELECT value FROM json_each(?)) ORDER BY j.suggestion_id,t.job_id)',
+    # the days it was opened: activity_seen's rows of a to-do, by their own counter (stamps.ACTIVITY_OPENED)
+    'activity_opened': "SELECT json_group_array(json_array(sid,said)) FROM (SELECT ref sid,day said FROM activity_seen WHERE kind='opened' "
+                       'AND ref IN (SELECT value FROM json_each(?)) ORDER BY ref,day)',
 }
 OWN = ('suggestions', *ROWS)
 
@@ -52,12 +56,13 @@ def mode(config):
     return value if value in ('on', 'compare') else 'on' if value is True else 'off'
 
 
-def marks(db, cards, holds):
-    """{to-do: a mark of its own rows as they are now}, None on a database without one of their columns yet."""
+def marks(db, cards, holds, there):
+    """{to-do: a mark of its own rows as they are now}, None on a database without one of their columns yet. there: the
+    tables this one has."""
     ids, rows = json.dumps([c['id'] for c in cards]), {}
     try:
         for table, sql in ROWS.items():
-            for sid, said in json.loads(db.execute(sql, (ids,)).fetchone()[0]):
+            for sid, said in () if table not in there else json.loads(db.execute(sql, (ids,)).fetchone()[0]):
                 rows.setdefault(sid, []).append((table, said))
     except sqlite3.OperationalError:
         return None
@@ -73,29 +78,33 @@ class OwnCards:
     def clear(self):
         with self.lock:
             self.held, self.stopped, self.asked, self.checking = {}, None, 0, None  # stopped: the day a view differed
+            self.since = getattr(self, 'since', 0) + 1  # part of what lists are kept by: none from before a view differed is given again
             self.told, self.checked = time.monotonic(), {}  # the last line; {half: when it was last checked}
             self.counts, self.because = collections.Counter(), collections.Counter()
 
-    def make(self, store, db, cards, jobs, key, at, copied, reads_of, again=False):
+    def make(self, store, db, cards, jobs, key, at, copied, reads_of, again=False, listed=False):
         """Makes the views card_views asks for, in `cards` themselves: all, or on 'on' only those whose own rows changed.
         key: (its two minutes, all else they are made from); at: {table: counter}; again: a message one reads is known to have changed.
+        listed: this is the whole to-do list, the one the check is for.
         Gives (what was added to each, the reads of messages it rests on)."""
         how, holds = mode(getattr(store, 'config', None)), getattr(store, 'preparation_holds', None) if jobs else None
-        mine = marks(db, cards, holds) if how != 'off' else None
+        mine = marks(db, cards, holds, at) if how != 'off' else None
         moment, today = timeutil.clock(), timeutil.today()
         with self.lock:
-            self.asked += 1
             base, stopped = self.held.get(key), self.stopped == today
+        if base and (len(base.cards) > MOST_KEPT or len(base.reads.asked or ()) > MOST_READS):
+            base = None
         moved = self._moved(base, at, db, reads_of, again) if base and mine else ()
         base = None if moved or not mine else base
         same = {c['id'] for c in cards if (one := base.cards.get(c['id'])) and one.mark == mine[c['id']]} if base else set()
         partly = how == 'on' and not stopped and bool(same)
         makes = [c for c in cards if c['id'] not in same] if partly else cards
         # what they were given, for a check: taken now, as each half adds to them
-        due = how == 'on' and partly and time.monotonic() - self.checked.get(jobs, -CHECK_SECONDS) >= CHECK_SECONDS
-        given = copied(cards) if due or same and not partly else None
+        due = listed and partly and time.monotonic() - self.checked.get(jobs, -CHECK_SECONDS) >= CHECK_SECONDS
+        given = copied(cards) if due or same and how == 'compare' else None
+        before = _tabs(store)
         added, reads = self._built(store, db, makes, jobs, copied, reads_of)
-        tabs = _tabs(store)
+        tabs = before if before == _tabs(store) else None  # looked at again halfway: which one each saw isn't known
         if mine is None:
             return [added[c['id']] for c in cards], reads
         new = {i: One(mine[i], a, moment, tabs) for i, a in added.items()}
@@ -109,7 +118,7 @@ class OwnCards:
             self.counts.update(some=int(partly), all=int(not partly), made=len(makes), kept=len(cards) - len(makes))
             self.because.update(moved)
         if given and not partly:
-            self._compare(store, db, [c for c in given if c['id'] in same], jobs, base, added, at, copied, reads_of)
+            self._compare(store, db, [c for c in given if c['id'] in same], jobs, base, added, at, copied, reads_of, listed)
         elif due:
             self._check_soon(store, given, jobs, held, copied, reads_of, holds)
         self._tell(how)
@@ -133,7 +142,7 @@ class OwnCards:
             return ['a message']
         return []
 
-    def _compare(self, store, db, given, jobs, held, full, at, copied, reads_of):
+    def _compare(self, store, db, given, jobs, held, full, at, copied, reads_of, listed=True, stop=lambda: False):
         """The kept views of `given` held against `full`. One that only the clock changed ("Older" since a minute ago) is
         no difference: made again as if at the moment the kept one was, it is the same."""
         fields, tabs = collections.Counter(), _tabs(store)
@@ -141,20 +150,22 @@ class OwnCards:
             one, now = held.cards[card['id']], full[card['id']]
             if one.added == now or one.tabs != tabs:
                 continue
+            if stop():
+                return
             with timeutil.as_if(one.moment):
                 then = self._built(store, db, [copied(card)], jobs, copied, reads_of)[0][card['id']]
             if then != one.added:
                 fields.update(k for k in then.keys() | one.added.keys() if then.get(k) != one.added.get(k) or (k in then) != (k in one.added))
         if fields and _counters(db, at) != at:
-            return False  # something changed meanwhile: neither is wrong
+            return  # something changed meanwhile: neither is wrong
         with self.lock:
             self.counts['checked'] += len(given)
-            self.checked[jobs] = time.monotonic()
+            if listed:
+                self.checked[jobs] = time.monotonic()
             if fields:
-                self.stopped, self.held = timeutil.today(), {}
+                self.stopped, self.held, self.since = timeutil.today(), {}, self.since + 1
         if fields:
             LOG.error('to-do views kept differ: %s', ' '.join(f'{k}={n}' for k, n in sorted(fields.items())))
-        return True
 
     def _check_soon(self, store, given, jobs, held, copied, reads_of, holds):
         with self.lock:
@@ -179,7 +190,7 @@ class OwnCards:
                 if any(now[t] != held.at[t] for t in OWN if t in now) or self._moved(held, now, db, reads_of) or \
                         (getattr(store, 'preparation_holds', None) if jobs else None) != holds:
                     return  # what they are made from changed meanwhile
-                self._compare(store, db, given, jobs, held, full, now, copied, reads_of)
+                self._compare(store, db, given, jobs, held, full, now, copied, reads_of, stop=lambda: self.asked != asked)
         except (sqlite3.Error, OSError, ValueError, KeyError, TypeError) as error:
             LOG.warning('to-do views not checked error=%s', type(error).__name__)
         finally:
