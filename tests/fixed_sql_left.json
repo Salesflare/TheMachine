@@ -691,9 +691,6 @@
   "stored": 1,
   "to_copy": 1
  },
- "machine/update_watch.py": {
-  "signatures": 2
- },
  "machine/work_report.py": {
   "report": 3
  },

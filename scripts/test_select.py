@@ -74,6 +74,8 @@ ALWAYS = {
     'test_browser_guard.mjs',
     # every program file, for a call that says it is another app
     'test_model_direct.py',
+    # every product file, for a query put together from parts
+    'test_fixed_sql.py',
 }
 # Python that only puts the dashboard page together from its parts and serves it: a part's change reaches the Python
 # tests that look at the page, and those name dashboard_parts or the page (they're picked by name), not every test that

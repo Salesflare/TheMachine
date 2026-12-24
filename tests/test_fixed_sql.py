@@ -10,6 +10,7 @@ FOLDERS have none left. LEFT (fixed_sql_left.json) counts the ones other files s
 outside text in, and a new one doesn't come in. Rewrote some? python3 tests/test_fixed_sql.py --lower takes them out."""
 import ast
 import collections
+import functools
 import json
 import re
 import sys
@@ -103,10 +104,10 @@ def put_together(source):
     outside a function is made when the module loads, from the code alone."""
     out, runs = [], set()
 
-    def look(node, function, names):
+    def look(node, function, names):  # names: called only when there is a query, as working them out is most of the time
         for child in ast.iter_child_nodes(node):
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                look(child, child.name, {**names, **set_names(child)})
+                look(child, child.name, functools.cache(lambda f=child, outer=names: {**outer(), **set_names(f)}))
                 continue
             if isinstance(child, ast.Call) and getattr(child.func, 'attr', getattr(child.func, 'id', None)) in RUNS:
                 runs.update(id(a) for a in child.args[:2])
@@ -114,11 +115,11 @@ def put_together(source):
                 parts = list(pieces(child))
                 text = parts[0].value if isinstance(parts[0], ast.Constant) and isinstance(parts[0].value, str) else ''
                 if parts != [child] and (SQL.match(text) or any(isinstance(p, ast.Constant) and PART.match(str(p.value)) for p in parts) or (id(child) in runs and any(SQL.search(ast.unparse(p)) or not isinstance(p, ast.Constant) for p in parts))):
-                    out.extend((child.lineno, function, ast.unparse(p)) for p in parts if not fixed(p, names))
+                    out.extend((child.lineno, function, ast.unparse(p)) for p in parts if not fixed(p, names()))
                     continue
             look(child, function, names)
     tree = ast.parse(source)
-    look(tree, '', {})
+    look(tree, '', dict)
     return out
 
 
