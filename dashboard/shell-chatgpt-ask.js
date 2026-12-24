@@ -5,7 +5,7 @@
 // Its style comes with it, with the sign-in's button, here and in Settings: dark with the logo, as OpenAI asks
 document.head.append(Object.assign(document.createElement('style'),{textContent:`
 .cg-go{display:inline-flex;align-items:center;gap:8px;background:var(--text);color:var(--bg);border-color:transparent;white-space:nowrap}
-.cg-go .ai-mark{flex:none;width:16px;height:16px;color:inherit}
+.cg-go i.via-ico{flex:none;width:16px;height:16px;color:inherit;opacity:1}
 .cg-ask{display:flex;align-items:center;flex-wrap:wrap;gap:14px 16px;padding:16px 20px 16px calc(var(--head-text) - 1px)}
 .cg-said{flex:1 1 20em;min-width:0;display:grid;gap:4px;font-size:var(--fs-md);line-height:1.45}
 .cg-said strong{color:var(--text);font-weight:var(--fw-strong)}
@@ -41,7 +41,7 @@ function chatgptAsk(){const c=state.chatgpt_own,move=c?.move;if(c?.done){c.done=
  if(!el){el=make('div',{id:'chatgpt-ask',class:'setup-card cg-ask',role:'region','aria-label':'ChatGPT'});$('#setup-card').before(el);el.addEventListener('click',cgAskClick)}
  const off=el.dataset.busy?raw(' disabled'):'',[head,line]=move==='switching'?[cgSoon(c)]:cgWhy(c);
  const h=move==='switching'?html`<div class="cg-said" role="status"><strong>${head}</strong></div>`
- :html`<div class="cg-said"><strong>${head}</strong><span>${line}</span>${cgAdmin(c)?cgAdminSaid():''}</div><div class="cg-acts"><button type="button" class="cg-go" data-cg-ask="go"${off}><i class="ai-mark via-ico via-chatgpt" aria-hidden="true"></i><span>${t('Sign in with ChatGPT')}</span></button><button type="button" class="link" data-cg-ask="later"${off}>${t('Later')}</button></div>`;
+ :html`<div class="cg-said"><strong>${head}</strong><span>${line}</span>${cgAdmin(c)?cgAdminSaid():''}</div><div class="cg-acts"><button type="button" class="cg-go" data-cg-ask="go"${off}><i class="via-ico via-chatgpt" aria-hidden="true"></i><span>${t('Sign in with ChatGPT')}</span></button><button type="button" class="link" data-cg-ask="later"${off}>${t('Later')}</button></div>`;
  if(el.dataset.shown!==h.s){el.dataset.shown=h.s;setHTML(el,h)}el.hidden=false}
 async function cgAskClick(e){const what=e.target.closest('[data-cg-ask]')?.dataset.cgAsk,el=$('#chatgpt-ask');if(!what||el.dataset.busy)return;el.dataset.busy=1;
  try{if(what==='go'){const going=cgStart();showSettings('model');await going}
