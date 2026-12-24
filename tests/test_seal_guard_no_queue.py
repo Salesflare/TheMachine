@@ -118,6 +118,21 @@ class SealGuardNoQueue(unittest.TestCase):
             db.execute("INSERT INTO network_replies VALUES('b',?,'t')", (CANARY,))
         self.assertEqual(self.plain_rows(), 0)
 
+    def test_guards_that_never_got_the_write_lock_are_made_by_the_next_connect(self):
+        self.raw(NEW_TABLE, PLAIN_ROW)
+        held = sqlite3.connect(self.path, timeout=5, isolation_level=None)
+        self.addCleanup(held.close)
+        held.execute('BEGIN IMMEDIATE')
+        with unittest.mock.patch.object(machine_main.Store, 'BUSY_TIMEOUT', 0.1), self.assertLogs('personal-assistant', 'WARNING') as logged:
+            for _ in range(2):  # not taken for guarded: each tries, and goes on without
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger' AND tbl_name='network_replies'").fetchone()[0], 0)
+        self.assertEqual(sum('sealed guards wait' in line for line in logged.output), 2)
+        held.rollback()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger' AND tbl_name='network_replies'").fetchone()[0], 2)
+        self.assertEqual(self.plain_rows(), 0)  # what came in before them is sealed too
+
     def test_a_sealing_cut_short_after_the_guards_is_done_again_after_a_restart(self):
         self.raw(NEW_TABLE, PLAIN_ROW)
         with unittest.mock.patch.object(message_seal.Sealer, 'seal', side_effect=RuntimeError('stopped')):
