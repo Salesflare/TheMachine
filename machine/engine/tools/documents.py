@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import base64
 import io
+import subprocess
+import threading
 
 from machine.search import attachment_passages
 from machine import file_text
+from machine.engine import host
 from machine.engine.route import reads_pictures
 from machine.engine.tools import file_work
 
@@ -17,7 +20,11 @@ PICTURE = 3_700_000  # bytes: Anthropic takes 5 MB of base64 for one
 SIDE = 8000  # pixels: Anthropic refuses a picture wider or higher (a screenshot of a whole page can be)
 PICTURES = 15_000_000  # bytes of all pictures of one run: they go along with each of its model calls
 APIS = ('responses', 'messages', 'chatgpt', 'claude')  # the ways that take a picture in a tool's answer
+SMALLER = 30  # seconds for making one picture smaller
 NAMES = {'pdf': 'PDF', 'word': 'Word file', 'sheet': 'workbook', 'slides': 'presentation'}
+
+
+_one = threading.Lock()  # one picture at a time is made smaller: a large one takes some 200 MB while it is
 
 
 class Seen(str):
@@ -36,10 +43,10 @@ def show(run, full, found, first, count, cursor):
 def _picture(run, full, kind, data):
     if not sees(run.config, getattr(run, 'way', None)):
         raise ValueError(f'{full} is a picture ({kind}), and this model can\'t be shown one here. Tell the owner so in your result; don\'t guess what is in it.')
-    if len(data) > PICTURE:
-        raise ValueError(f'{full} is a picture of {len(data) / 1e6:.1f} MB, and read shows them up to {PICTURE / 1e6:.1f} MB. Tell the owner so in your result; don\'t guess what is in it.')
-    if max(sides(data) or (0,)) > SIDE:
-        raise ValueError(f'{full} is a picture of more than {SIDE} pixels wide or high, and read can\'t show it. Tell the owner so in your result; don\'t guess what is in it.')
+    if len(data) > PICTURE or max(sides(data) or (0,)) > SIDE:
+        data = smaller(run.config, data)
+        if not data:
+            raise ValueError(f'{full} is too big a picture for read, and it could not be made smaller. Tell the owner so in your result; don\'t guess what is in it.')
     run.pictures = getattr(run, 'pictures', 0) + len(data)
     if run.pictures > PICTURES:
         raise ValueError(f'This run has looked at {PICTURES // 1_000_000} MB of pictures, the most it can. Go on with what they showed.')
@@ -60,8 +67,26 @@ def attached(request):
     return [f"data:{one['mimeType']};base64,{one['content']}" for one in given if fits(one)], [one['fileName'] for one in given if not fits(one)]
 
 
+def fitted(config, request):
+    """Whether every picture that came with a start can be shown; one too big for a provider is made smaller first, in its place."""
+    for one in request.get('attachments') or ():
+        if not fits(one) and (made := smaller(config, base64.b64decode(one['content']))):
+            one.update(content=base64.b64encode(made).decode(), mimeType='image/jpeg')
+    return all(map(fits, request.get('attachments') or ()))
+
+
+def smaller(config, data):
+    """The picture as a JPEG every provider takes, made by the engine's program in a process of its own (engine/src/picture.rs).
+    None: it is damaged or too large for that, or this engine is from before it could."""
+    try:
+        with _one:
+            made = subprocess.run([str(host.program(config)), 'smaller', str(PICTURE)], input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={}, timeout=SMALLER).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return made if made.startswith(b'\xff\xd8\xff') and len(made) <= PICTURE else None
+
+
 def fits(one):
-    """OpenClaw makes a bigger one smaller first."""
     data = base64.b64decode(one['content'])
     return len(data) <= PICTURE and max(sides(data) or (SIDE + 1,)) <= SIDE
 

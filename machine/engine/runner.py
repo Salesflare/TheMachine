@@ -115,7 +115,7 @@ class Runner:
         kind = kinds.of(request.get('kind'))
         if not feature_flags.on(self.app.config, FLAG) or kind is None or (way := self.route(request)) is None:
             return False
-        if request.get('attachments') and not openclaw_off.on(self.app.config) and not (reads_pictures(self.app.config, way) and all(map(documents.fits, request['attachments']))):
+        if request.get('attachments') and not openclaw_off.on(self.app.config) and not reads_pictures(self.app.config, way):
             return False
         if not kinds.on(self.app.config, kind.name) or kind.name == 'review' and not self.reviews(request):
             return False
@@ -124,7 +124,9 @@ class Runner:
         kept = owner_settings.of(self.app.config, way, kind.skills).keeps(kind.tools)
         if kept:
             LOG.info('run stays with OpenClaw settings=%s', ', '.join(kept))
-        return not kept and not self.limited(request, way) and not self.better_there(request)
+        if kept or self.limited(request, way) or self.better_there(request):
+            return False
+        return documents.fitted(self.app.config, request) or openclaw_off.on(self.app.config)  # last: it takes a second for a big picture
 
     def limited(self, request, way):
         """Whether its model's usage limit is reached while a fallback that runs only in OpenClaw carries the work: there from
