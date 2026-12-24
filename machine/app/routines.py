@@ -120,6 +120,7 @@ class RoutinesApp:
         'routine_new': 'routine_new_action',
         'routine_old_job': 'routine_old_job_action',
         'routine_result': 'routine_result_action',
+        'routine_run_again': 'routine_run_again_action',
         'routine_run_now': 'routine_run_now_action',
         'routine_state': 'routine_state_action',
         'routine_template': 'routine_template_action',
@@ -143,7 +144,7 @@ class RoutinesApp:
     def routine_held(self, run):
         """A run waits for now (True): for the usage budget, and a scheduled one also for the gap after other background
         turns (Run now and Try it only for a usage limit). A scheduled run that waited SPACED_WAIT for that gap goes."""
-        now_run = str(run['period']).startswith(('now:', 'test:'))  # the owner pressed it
+        now_run = str(run['period']).startswith(('now:', 'test:')) or run.get('retry_at') == ''  # the owner pressed it
         if self.background_pause(owner=now_run, job='routine'):
             return True
         return not (now_run or self.background_spaced() or _age(run['started_at']) > SPACED_WAIT)
@@ -308,6 +309,22 @@ class RoutinesApp:
         self.routines_wake().set()
         return self.routines_view()
 
+    def routine_run_again_action(self, name, args, owner_dashboard):
+        if not owner_dashboard:
+            raise ValueError('Routines are run by the owner, on the dashboard')
+        with self.routines_lock(), self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            routines.run_again(db, args.get('id'), self.routines_stamp())
+        self.routines_wake().set()
+        return self.routines_view()
+
+    def routine_failed(self, db, run_id, error, stamp, why=None):
+        """A run that ended without a result: tried again later today where that helps (routines.again), else over as didn't work."""
+        if routines.again(db, run_id, error, self.routines_now()):
+            LOG.info('routine run tried again later error=%s', error)
+        elif routines.finish(db, run_id, 'failed', stamp, why=why, error=error):
+            LOG.info('routine run failed error=%s', error)
+
     def routine_accept_action(self, name, args, owner_dashboard):
         """Add a suggested routine (from an OpenClaw job or a pattern). No thanks is routine_state stop. skill_on: the skill
         it follows is off, and the owner pressed Turn it on and add."""
@@ -412,8 +429,9 @@ class RoutinesApp:
         for run in routine['runs'] + ([routine['test']] if routine['test'] else []):
             if run['state'] == 'failed':
                 run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
-                run['why'] = self.routine_why(run['error'])
+                run['why'] = i18n.t('It tries again at {}.', run['retry_at'][11:16]) if run['retry_at'] else self.routine_why(run['error'])
             run.pop('error', None)
+            run.pop('retry_at', None)
         if routine.get('waiting') and routine['state'] == 'on' and routine['runs'] and routine['runs'][0]['state'] == 'failed':
             routine['runs'][0]['why'] = routine['waiting']
         return key
@@ -975,20 +993,23 @@ class RoutinesApp:
             for run in busy:
                 self.routine_settle(run)
             waiting = [r for r in runs if not r['admitted_at']]
+            late = [r for r in waiting if r['tries'] and not routines.of_use(r, now)]  # its day or hour went by before it could be tried again
+            waiting = [r for r in waiting if r not in late and (r['retry_at'] or '') <= now.isoformat()]
             steps = self.__dict__.get('_routine_steps', {})
-            ended = [(r, 'runtime_timeout') for r in waiting if time.monotonic() - steps.get(r['id'], time.monotonic()) > STOP_AFTER]
-            ended += [(r, 'not_started') for r in waiting if _age(r['started_at']) > WAIT_AT_MOST and r['id'] not in steps]
-            if ended:  # a step that hangs, or a run held all day: it didn't work, and the next run tries again
+            over = [(r, r['error'] or 'not_started') for r in late]
+            over += [(r, 'runtime_timeout') for r in waiting if time.monotonic() - steps.get(r['id'], time.monotonic()) > STOP_AFTER]
+            over += [(r, 'not_started') for r in waiting if _age(r['started_at']) > WAIT_AT_MOST and r['id'] not in steps]
+            if over:  # a step that hangs, or a run held all day: it didn't work, and the next run tries again
                 with self.store.connect() as db:
-                    for run, error in ended:
+                    for run, error in over:
                         if routines.finish(db, run['id'], 'failed', stamp, error=error):
                             LOG.info('routine run failed error=%s', error)
-                gone = {r['id'] for r, _ in ended}
+                gone = {r['id'] for r, _ in over}
                 waiting = [r for r in waiting if r['id'] not in gone]
             if busy or not waiting or any(r['id'] in steps for r in waiting):
                 return
             # one at a time, oldest first, but what the owner pressed (Run now, Try it) never waits behind a scheduled run
-            run = min(waiting, key=lambda r: not str(r['period']).startswith(('now:', 'test:')))
+            run = min(waiting, key=lambda r: not (str(r['period']).startswith(('now:', 'test:')) or r['retry_at'] == ''))
             with self.store.connect() as db:
                 row = db.execute('SELECT origin,trigger FROM routines WHERE id=?', (run['routine_id'],)).fetchone()
             run['origin'], run['trigger'] = row['origin'], routine_triggers.of(row)
@@ -1042,8 +1063,15 @@ class RoutinesApp:
                 message = self.routine_sort_prompt(run, job)
             else:
                 message = self.routine_prompt(run, last)
+            loop, there = self.own_loop(), self.__dict__.setdefault('_routines_not_there', set())
+            elsewhere = bool(loop and routines.last_try(run) and run['id'] not in there)
+            if elsewhere:  # its last try goes to OpenClaw, where that is there
+                loop.elsewhere[run['id']] = True
             receipt = self.preparation_gateway({'action': 'start', 'kind': 'routine', 'background': True, 'job_id': run['id'],
                                                 'message': message})
+            if elsewhere and receipt.get('status') != 'admitted':  # OpenClaw can't: this one here too, at the next step
+                there.add(run['id'])
+                loop.elsewhere.pop(run['id'], None)
             if receipt.get('status') == 'admitted':
                 self.background_started()
                 with self.store.connect() as db:
@@ -1257,8 +1285,7 @@ class RoutinesApp:
             return  # still going, or the Gateway is away for a moment: next step
         error = 'no_result' if status == 'ok' else receipt.get('error') or 'runtime_error'
         with self.store.connect() as db:
-            if routines.finish(db, run['id'], 'failed', self.routines_stamp(), error=error):
-                LOG.info('routine run failed error=%s', error)
+            self.routine_failed(db, run['id'], error, self.routines_stamp())
 
     # --- script steps (the owner's own commands, on this Machine) ---------------------------------------------------
 

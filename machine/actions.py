@@ -572,6 +572,7 @@ ROUTINE_ACTIONS = {
     'routine_new',
     'routine_offer',
     'routine_old_job',
+    'routine_run_again',
     'routine_run_now',
     'routine_state',
     'routine_template',

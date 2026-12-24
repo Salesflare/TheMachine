@@ -59,7 +59,7 @@ class ConnectDots(routine_templates.Template):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if error:
-                routines.finish(db, run['id'], 'failed', stamp, error='runtime_error')
+                self.routine_failed(db, run['id'], 'runtime_error', stamp)
             elif titles:
                 routines.report(db, run['id'], text='\n'.join('- ' + t for t in titles), stamp=stamp)
             else:
