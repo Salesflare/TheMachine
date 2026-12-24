@@ -96,6 +96,20 @@ class Store(unittest.TestCase):
         self.assertIn('Assigned in Intercom to Sam, not the owner', view['assigned'])
         self.assertFalse({'admin_assignee_id', 'assignee_email', 'admin_emails', 'assignee_name'} & set(view.get('metadata', {})))
 
+    def test_two_customers_of_one_inbox_are_two_matters_whatever_project_the_review_names(self):
+        other = conversation('42')
+        other.update(id='8', title='Refund', source={'body': '<p>Please refund me</p>', 'author': {'type': 'user', 'email': 'kim@other.example', 'name': 'Kim'}})
+        self.sync(conversation('42'), other)
+        first = self.store.suggest('c7', 'Answer Casey about export', 'Casey asks whether they can export.', [1], project='Customer support', match=True)
+        second = self.store.suggest('c8', 'Refund Kim', 'Kim asks for a refund.', [2], project='Customer support', match=True)
+        self.assertNotEqual(first['id'], second['id'])
+        # the same customer in a new conversation is still asked about: it may be the same matter
+        again = conversation('42')
+        again.update(id='9', title='Export, again')
+        self.sync(again)
+        with self.assertRaisesRegex(ValueError, 'Not saved yet'):
+            self.store.suggest('c9', 'Help Casey export', 'Casey asks again.', [3], project='Customer support', match=True)
+
     def test_the_owners_unassigned_and_team_inbox_conversations_make_to_dos(self):
         for n, raw in enumerate((conversation('42'), conversation(None), conversation(None, team='9'))):
             raw['id'] = str(10 + n)
