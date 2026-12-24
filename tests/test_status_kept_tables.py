@@ -44,6 +44,12 @@ def touch(path, table):
             return False
 
 
+def opened(path):
+    """A to-do opened, as another connection writes it: what the status reads of activity_seen."""
+    write(path, ("INSERT INTO activity_seen(day,kind,ref) VALUES('2026-11-01','opened',?)", (uuid.uuid4().hex,)))
+    return True
+
+
 def write(path, *statements):
     """Statements committed by another connection (a worker, a sync round)."""
     with contextlib.closing(sqlite3.connect(path)) as db, db:
@@ -108,7 +114,8 @@ class StatusKeptByTable(unittest.TestCase):
         with contextlib.closing(sqlite3.connect(self.store.path)) as db:
             counted = set(views.status_tables(db))
         self.assertIn('suggestions', read)
-        self.assertEqual(read - counted, set(), 'a table the status reads without its counter: the status would stay as it was')
+        # activity_seen by its opens' counter, the part the status reads (views.STATUS_NARROW); the next test changes one
+        self.assertEqual({views.STATUS_NARROW.get(t, t) for t in read} - counted, set(), 'a table the status reads without its counter: the status would stay as it was')
         self.assertEqual(read & set(views.STATUS_QUIET), set())
         self.assertTrue(read & set(views.SYNC_TABLES))  # the cards
         rest = self.read_by_a_build(status_connectors=lambda: [])
@@ -123,7 +130,7 @@ class StatusKeptByTable(unittest.TestCase):
         with patch('machine.app.status.now', return_value=NOW.isoformat()), kept['lock']:  # the minute stands still
             for table in read:
                 rest, cards = self.app.status_mark(25, kept)
-                changed = touch(self.store.path, table)
+                changed = touch(self.store.path, table) if table not in views.STATUS_NARROW else opened(self.store.path)
                 after_rest, after_cards = self.app.status_mark(25, kept)
                 if not changed:
                     missed.append(f'{table}: could not write a row to check it')
