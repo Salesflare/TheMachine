@@ -278,6 +278,18 @@ class Asks(unittest.TestCase):
             sg.keep_private(db, 'email:' + VERA)
             self.assertTrue(self.own.team_gate(db, FLEET)(dict(db.execute("SELECT id,account_id,kind,metadata FROM events WHERE source_id='work-2'").fetchone())))
 
+    def test_a_channel_is_read_once_for_all_its_threads(self):
+        self.connect()
+        self.add(self.own, *[{'account_id': 'sl', 'source_id': f'sl-{n}', 'kind': 'slack.message', 'occurred_at': ago(2), 'title': 'Message', 'body': 'Text', 'deleted': False,
+                              'metadata': {'user_id': PEOPLE[VERA if n == 3 else LEE], 'channel_id': 'C0TEAM0001', 'message_ts': f'{n}.1', 'thread_ts': f'{n}.1',
+                                           'conversation_type': 'channel', 'slack_connect': True}} for n in range(8)])
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:' + VERA)
+            scope = self.own.scopes(db)[FLEET].as_asked()
+            with patch.object(sg.Scope, '_unit_rows', autospec=True, side_effect=sg.Scope._unit_rows) as read:
+                self.assertEqual([n for n in range(8) if scope.private_on(f'sl:C0TEAM0001:{n}.1')], [3])
+            self.assertEqual(read.call_count, 1)
+
     def test_a_kind_of_thread_it_has_no_key_for_is_never_guessed(self):
         """A thread of a kind added later has no lookup yet: then every message is read, as before."""
         self.thread()

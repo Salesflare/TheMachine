@@ -538,7 +538,7 @@ class Kept:
                   'teams': 'chat', 'cal': 'meeting'}.get(prefix, prefix)].add(value.split(':')[0] if prefix == 'sl' else value)
         # a key is asked as text and as a number, as json_extract gives either
         both = lambda name: json.dumps(sorted({v for x in rest.get(name, ()) for v in ((x, int(x)) if x.isdigit() else (x,))}, key=str))
-        mine, linked = json.dumps(sorted(self.accounts)), json.dumps(sorted(self.private_events))
+        mine = json.dumps(sorted(self.accounts))
         ids, rows = set(), []
         if rest.get('thread'):
             ids |= {r[0] for r in self._db.execute("SELECT id FROM events WHERE json_extract(metadata,'$.thread_id') IN (SELECT value FROM json_each(?)) "
@@ -549,6 +549,7 @@ class Kept:
         if rest.get('channel') or rest.get('chat'):
             where = json.dumps(sorted(set(accounts) & self.accounts or self.accounts))
             within = THROUGH if self._most(where) else BY_ACCOUNT
+            linked = json.dumps(sorted(self.private_events))
         if rest.get('channel'):
             ids |= {r[0] for r in self._db.execute(
                 "SELECT id FROM events WHERE kind='slack.message' AND json_extract(metadata,'$.channel_id') IN (SELECT value FROM json_each(?2)) AND "
@@ -584,7 +585,7 @@ class Kept:
         of the accounts at the first question (_read, some 18 s of the app's own time on a big mailbox). For a teammate's
         question (Fleet.team_gate), which is about a few threads. Nothing is kept past this scope, so each question goes by
         what is stored then: a change (someone kept private, a message in or out, another account) needs no telling here."""
-        self._asked = {'automated': {}, 'private': {}, 'meetings': None, 'most': {}}
+        self._asked = {'automated': {}, 'private': {}, 'groups': {}, 'most': {}}
         return self
 
     def _private_of(self, unit):
@@ -595,12 +596,14 @@ class Kept:
         if asked is None or not unit.startswith(FOUND_BY_KEY):  # another kind of thread: never a guess, all of it is read
             return tuple(unit in part for part in self.private_units)
         if unit not in asked['private']:
-            if unit.startswith('cal:'):  # which meeting one repeats is sealed: all meetings are read, once
-                if asked['meetings'] is None:
-                    asked['meetings'] = self._private_marks(self._unit_rows({unit}), (set(), set(), set()))
-                found = asked['meetings']
-            else:
+            # Which meeting one repeats is sealed, and a Slack thread is found by its channel: all meetings, or all of the
+            # channel, are read once, whichever of their threads is asked about next
+            group = 'cal' if unit.startswith('cal:') else ':'.join(unit.split(':')[:2]) if unit.startswith('sl:') else None
+            found = asked['groups'].get(group) if group else None
+            if found is None:
                 found = self._private_marks(self._unit_rows({unit}), (set(), set(), set()))
+                if group:
+                    asked['groups'][group] = found
             asked['private'][unit] = tuple(unit in part for part in found)
         return asked['private'][unit]
 
