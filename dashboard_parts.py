@@ -204,6 +204,7 @@ LAZY = {
     'restored': ('settings-backup-review.js',),  # what a restore left to confirm; not in 'backup', which is at its budget
     'aisource': ('settings-ai-source.js',),
     'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
+    'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw
     'standin': ('shell-standin.js',),  # the limit banner's Use Included AI line; not in 'aisource', which is at its budget  # Settings, Model's Included AI or your own; not in 'settings', which is at its budget
     'desk': ('settings-desk-link.js',),
     'repeatpick': ('todos-repeat-pick.js',),  # a to-do's Repeat box (repeat chip, Repeat…, Skip this one)

@@ -224,11 +224,10 @@ class Needs(Here):
         self.config['gbrain'] = {'on': True}
         self.one('GBrain')
 
-    def test_other_agents_a_tool_sign_in_and_a_search_provider_are_named(self):
+    def test_other_agents_and_a_search_provider_are_named(self):
         whole = dict(self.settings)
         for more, words in (({'agents': {**whole['agents'], 'entries': {'main': {}, 'garden': {}}}}, 'agents of your own: garden.'),
                             ({'agents': {**whole['agents'], 'list': [{'id': 'main'}, {'id': 'garden'}]}}, 'garden'),
-                            ({'mcp': {'servers': {'notes': {'url': 'https://mcp.example.com', 'auth': 'oauth'}, 'own': {'command': 'x'}}}}, 'signed in to: notes.'),
                             ({'tools': {'web': {'search': {'provider': 'brave'}}}}, 'search provider')):
             with self.subTest(words):
                 self.settings = {**whole, **more}
@@ -275,7 +274,7 @@ class Unused(Here):
         self.settings['agents']['list'] = [{'id': 'main'}, {'id': 'theirs'}]
         self.write_settings()
         self.config['telegram_owner'] = '77'
-        self.assertEqual(len(openclaw_switch.needs(self.config)), 4)
+        self.assertEqual(len(openclaw_switch.needs(self.config)), 3)
         self.assertEqual(self.needed(), [])
         less = ' '.join(openclaw_switch.less(self.config, unused=True))
         self.assertIn('sign-in of its own for: crm', less)

@@ -26,6 +26,7 @@ import timeutil
 from machine.voice import voice_input
 from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states
 from machine.config import ROOT
+from machine.credentials import openclaw_side, tool_sign_in
 from machine.model_usage import telegram_on
 from machine.runs import going
 from machine.upkeep import memory_rebuild
@@ -176,13 +177,13 @@ def given(config):
 
 
 def signed_in_there(config):
-    """The tool servers whose sign-in OpenClaw keeps and renews."""
-    path = Path(config.get('openclaw_config') or openclaw_gateway.state_dir(config) / 'openclaw.json').expanduser()
+    """The tool servers that OpenClaw is signed in to and The Machine itself isn't."""
     try:
-        servers = (json.loads(path.read_text(encoding='utf-8')).get('mcp') or {}).get('servers') or {}
-        return [n for n, s in servers.items() if s.get('auth') == 'oauth' and s.get('enabled') is not False]
+        servers = (json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8')).get('mcp') or {}).get('servers') or {}
+        wants = {n: s.get('url') for n, s in servers.items() if s.get('auth') == 'oauth' and s.get('enabled') is not False}
     except (OSError, ValueError, AttributeError):
         return []
+    return [name for name, state in tool_sign_in.status(config, wants).items() if state != 'ok'] if wants else []
 
 
 def own_use(config, lean=False):
@@ -218,8 +219,6 @@ def own_use(config, lean=False):
         out.append('OpenClaw still carries your chats on: ' + ', '.join(chats) + '.')
     if agents:
         out.append('OpenClaw has other agents of your own: ' + listed(agents) + '.')
-    if servers := signed_in_there(config):
-        out.append('OpenClaw keeps you signed in to: ' + listed(servers) + '.')
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
     return [*out, *phone(accounts), *starts_browser(config, accounts, lean), *brain_there(config), *given(config)]
 
@@ -245,6 +244,7 @@ def less(config, lean=False, unused=False):
     plan = any(chatgpt_plan.takes(config, ref) for ref in refs)
     here = models.included(config)
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
+    tools_ = signed_in_there(config)
     chats = rows(config, 'SELECT count(DISTINCT p.suggestion_id) FROM preparation_runs p LEFT JOIN runs r ON r.id=p.job_id WHERE r.steps IS NULL')
     chats, done = chats[0][0] if chats else 0, handed(config, True)
     said = [
@@ -261,8 +261,8 @@ def less(config, lean=False, unused=False):
         (not browser_apart(config) and browser_ours(config, accounts), 'A browser that hangs is not started again by itself: close its window, and the next to-do opens it again.'),
         (not here, 'New AI models are not added to the list by themselves.'),
         (bool(config.get('manage_url')), 'Your AI can’t write a new connector.'),
-        (unused and signed_in_there(config), 'The Machine needs a sign-in of its own for: ' + listed(signed_in_there(config)) + '. Until then its to-dos can’t use '
-         + ('it' if len(signed_in_there(config)) == 1 else 'them') + '.'),
+        (tools_, 'The Machine needs a sign-in of its own for: ' + listed(tools_) + '. Give it on the dashboard, under Connections, Sign-ins. Until then to-dos can’t use '
+         + ('it' if len(tools_) == 1 else 'them') + '.'),
         (unused and telegram_on(config) and bot_token(config), 'To-dos in Telegram have a button that opens them here. Doing, snoozing or changing one there doesn’t work any more.'),
         (unused and telegram_on(config) and not bot_token(config), 'To-dos no longer come in Telegram.'),
         (unused, 'A chat with OpenClaw no longer has The Machine’s own tools.'),

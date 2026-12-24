@@ -637,6 +637,8 @@ class StatusApp:
         own = self.chatgpt_own_view()
         if own:  # The Machine's own ChatGPT sign-in, only where it is offered
             result['chatgpt_own'] = own
+        if tools := self.tool_sign_ins_view():  # its own sign-ins to the owner's tools, only without OpenClaw
+            result['tool_sign_ins'] = tools
         result['ai_training'] = getattr(self, 'ai_training', None)  # the plan's training switch: todo, done or na (ai_training.py)
         result['chat_model'] = self.chat_model_view()
         try:  # the limit banner: a usage limit reached, which one and when it resets
