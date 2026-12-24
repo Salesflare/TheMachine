@@ -14,7 +14,7 @@ from machine import system_logs
 from machine import update_watch
 from machine.sources.gateway import reply_evidence, telegram_request_key
 from timeutil import now
-from machine import todo_states
+from machine import table_names, todo_states
 from machine.store import decision_rows, row_sides, todo_moves
 
 # A sign-in from before a newer feature (machine/app/reconnect_asks.py): its to-do's signal, one per account and ask
@@ -159,15 +159,17 @@ class MachineCardsStore:
         since = (dt.datetime.fromisoformat(stamp) - quiet).isoformat()
         day = (dt.datetime.fromisoformat(stamp) - dt.timedelta(days=1)).isoformat()
         with self.connect() as db:
-            today = db.execute("SELECT count(*) FROM events WHERE kind='machine.system_log' AND ingested_at>=?", (day,)).fetchone()[0]
+            today = db.execute("SELECT count(*) FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='machine.system_log' "
+                               "AND source_id>='syslog:' AND source_id<'syslog;' AND ingested_at>=?", (table_names.accounts(db), day)).fetchone()[0]
         for finding in findings:
             if today + made >= per_day:
                 break
             key = 'syslog:' + finding['key']
             with self.connect() as db:
-                seen = db.execute("SELECT 1 FROM events e WHERE e.kind='machine.system_log' AND substr(e.source_id,1,?)=? AND (e.ingested_at>=? "
+                seen = db.execute("SELECT 1 FROM events e WHERE e.account_id IN (SELECT value FROM json_each(?)) AND e.kind='machine.system_log' "
+                                  "AND e.source_id>=? AND e.source_id<? AND (e.ingested_at>=? "
                                   f"OR EXISTS(SELECT 1 FROM ref_suggestion_events i JOIN suggestions s ON s.id=i.suggestion_id WHERE i.ref=e.id AND s.status IN {todo_states.sql(todo_states.PENDING, todo_states.SNOOZED, todo_states.REJECTED)}))",
-                                  (len(key) + 1, key + ':', since)).fetchone()
+                                  (table_names.accounts(db), key + ':', key + ';', since)).fetchone()
             if seen:
                 continue
             title, body, signal = system_logs.card(finding)

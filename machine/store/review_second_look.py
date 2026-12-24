@@ -176,12 +176,13 @@ def _threads(rows):
 
 def _untouched(db, row):
     """The open to-do (id, title) made from an earlier message of this mail thread, or None. A to-do that already waits on someone
-    has its own question (waiting_cards_unmoved); in a chat the next message is as often about something else."""
+    has its own question (waiting_cards_unmoved); in a chat the next message is as often about something else. The + and CROSS
+    JOIN keep SQLite on the thread's own index (events_thread_id): by account or time it reads years of mail, once per conversation."""
     thread = _meta(row).get('thread_id')
     if row['kind'] not in MAIL_KINDS or not thread:
         return None
-    for card in db.execute("SELECT DISTINCT s.id,s.title,s.outcome,s.status FROM events e JOIN ref_suggestion_events j ON j.ref=e.id JOIN suggestions s ON s.id=j.suggestion_id "
-                           "WHERE e.account_id=? AND e.kind=? AND e.deleted=0 AND e.occurred_at<? AND json_extract(e.metadata,'$.thread_id')=? AND s.handled_hint IS NULL ORDER BY s.id",
+    for card in db.execute("SELECT DISTINCT s.id,s.title,s.outcome,s.status FROM events e CROSS JOIN ref_suggestion_events j ON j.ref=e.id JOIN suggestions s ON s.id=j.suggestion_id "
+                           "WHERE +e.account_id=? AND +e.kind=? AND e.deleted=0 AND +e.occurred_at<? AND json_extract(e.metadata,'$.thread_id')=? AND s.handled_hint IS NULL ORDER BY s.id",
                            (row['account_id'], row['kind'], row['occurred_at'], thread)):
         state = (json.loads(card['outcome'] or '{}') or {}).get('state')
         if card['status'] in todo_states.OPEN and state not in WAITING:

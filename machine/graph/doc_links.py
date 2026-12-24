@@ -179,7 +179,7 @@ def walk(store, config, seconds=WALK_SECONDS):
 def documents(db):
     """[(event id, account id, file id, title)] of every kept document."""
     return [(r['id'], r['account_id'], r['source_id'][len('page:'):], r['title'])
-            for r in db.execute("SELECT id,account_id,source_id,title FROM events WHERE kind=? AND deleted=0", (KIND,))]
+            for r in db.execute("SELECT id,account_id,source_id,title FROM events WHERE kind='docs.page' AND deleted=0")]  # KIND, written out for its index
 
 
 # The projects of these messages, documents' own labels aside: each branch by its event

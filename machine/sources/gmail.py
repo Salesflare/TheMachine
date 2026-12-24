@@ -522,7 +522,7 @@ def _sync_mail(store, config, account, microsoft):
             with store.connect() as db:
                 kept = {r['source_id']: r for r in db.execute(
                     'SELECT source_id,kind,occurred_at,title,body,metadata FROM events WHERE account_id=? '
-                    "AND kind='gmail.message' AND deleted=0 AND source_id IN (SELECT value FROM json_each(?))",
+                    "AND +kind='gmail.message' AND deleted=0 AND source_id IN (SELECT value FROM json_each(?))",
                     (account['id'], json.dumps([r['id'] for r in refs])))}
             for ref in refs:
                 source_id = ref['id']
