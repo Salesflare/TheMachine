@@ -1651,8 +1651,8 @@ class DecisionsStore:
         Machine whose owner never goes through Looks done. A run that only judged it done already (outcome
         already_done, no message behind it) never closes it: it keeps looking done until the owner's Mark done or Not
         done. The day starts when the owner can know of it: at the end of its snooze, and not before the time its first
-        notification was planned for when that never went out (none goes for one that looks done). Both closed unseen
-        before (2026-12-24: two to-dos five minutes after they were made). Once per sign: after an Undo, Reopen or Not done that same sign never closes it again. Not while
+        notification was planned for when that never went out (none goes for one that looks done). Both could
+        close unseen before. Once per sign: after an Undo, Reopen or Not done that same sign never closes it again. Not while
         a send is under way. The first run after an update also closes ones that stood long enough already.
         Returns the closed ids."""
         stamp, closed = now(), []
