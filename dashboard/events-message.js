@@ -71,7 +71,7 @@ async function viewReady(key,o,read){await lazyPart('emailframe');const [f]=awai
  return [f,(read||!f?.reply)&&await Promise.all([...['mailtext','rx','msgcall','msgticks','threadend','replywin','convpeople'].map(lazyPart),f?.kind==='email'&&emailViewFor('',f)])]}
 // A numbers source's series ("Clicks by week (first day): 2026-09-29 217, 2026-10-06 231") with its days as the owner writes
 // them: "Sep 29: 217 · Oct 6: 231", each day kept beside its number
-const figureDays=text=>text.replace(/(\d{4}-\d\d-\d\d) (-?[\d.,]*\d%?)(, )?/g,(_,day,n,more)=>`${localeDate(new Date(day+'T12:00'),DL,{day:'numeric',month:'short'})}: ${n}`.replaceAll(' ','\u00a0')+(more?'\u00a0· ':''));
+const figureDays=text=>text.replace(/(\d{4}-\d\d-\d\d) (-?[\d.,]*\d%?)(, )?/g,(_,day,n,more)=>`${localeDate(new Date(day+'T12:00'),DL,{day:'numeric',month:'short'})}: ${n}`.replace(/ /g,'\u00a0')+(more?'\u00a0· ':''));
 async function fillMessage(container,o,id){
 const box=container.querySelector('.email-body');if(!box||box.dataset.filled)return;box.dataset.filled='1';
 // an invite's raw guest addresses: the meeting's With has them by name

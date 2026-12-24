@@ -395,6 +395,7 @@ CONFIG_WRITERS = {
     ('machine/app/card_chat.py', 'save_hours'): 'reports it (config_saved)',
     ('installer.py', 'setup_config'): 'the first config.json, before the service ever started: its first start records it (reconcile)',
     ('installer.py', 'activate'): 'the installer turning delivery on, service stopped: the next start records it (reconcile)',
+    ('machine/setup/open_setup.py', 'no_first_look'): 'only turns the first look off, no permission changes, and the service starts again after it',
     ('machine/export/moving.py', '_publish'): 'an import onto a new computer, service stopped: the next start records it (reconcile)',
 }
 REPORTS = {'note', 'meta_saved', 'config_saved'}

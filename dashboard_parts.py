@@ -301,7 +301,7 @@ LAZY_WITH = {
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
     'chatgptown': ('settings',),  # asked for only once Settings is in (renderModelUsage)
-    'ownai': ('settings', 'chatgptown'),  # asked for only once Settings is in (renderModelUsage); says how the ChatGPT card reads there
+    'ownai': ('settings',),  # asked for only once Settings is in (renderModelUsage)
     'aisource': ('settings',),  # asked for only by Settings' upkeepRender, with the account's view it reads
 }
 LAZY_RUN = re.compile(r'/\*@lazy\*/\n.*?(?:/\*@eager\*/\n|\Z)', re.S)

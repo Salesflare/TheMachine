@@ -19,7 +19,7 @@ function toolSigninDraw(){const tools=state.tool_sign_ins,saved=$('#saved-logins
  if(box.dataset.shown!==h.s){box.dataset.shown=h.s;setHTML(box,h)}
  clearTimeout(tsTimer);if(tools.some(x=>x.waiting))tsTimer=setTimeout(()=>refresh().catch(()=>{}),3000)}
 async function tsDo(args,tab){if(tsBusy)return;tsBusy=true;toolSigninDraw();
- try{const r=await setPost('tool_sign_in',args);state.tool_sign_ins=r.tool_sign_ins;tsPage='';if(r.url){if(tab)tab.location.href=r.url;else if(args.origin&&!r.home)tsPage=r.url;else location.assign(r.url)}}
+ try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'tool_sign_in',args})});state.tool_sign_ins=r.tool_sign_ins;tsPage='';if(r.url){if(tab)tab.location.href=r.url;else if(args.origin&&!r.home)tsPage=r.url;else location.assign(r.url)}}
  catch(err){errCaught(err);tab?.close();toast(err.message,true)}finally{tsBusy=false;toolSigninDraw()}}
 $('#health').addEventListener('click',e=>{const b=e.target.closest('[data-ts]');if(!b||tsBusy)return;const what=b.dataset.ts,server=b.dataset.tsName;
  if(what==='paste'){tsPaste=true;toolSigninDraw();$('#tool-signins [data-ts-address]')?.focus();return}

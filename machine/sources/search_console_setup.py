@@ -17,7 +17,7 @@ from pathlib import Path
 # What the dashboard shows of this setup besides its errors; a text with {} is matched around the names in it
 ASKS = {'account': 'Which Google account do you use for Search Console?', 'other': 'Another Google account', 'sites': 'Which sites do you want to follow?',
         'same': 'The same as now: {}', 'all': 'All: {}', 'most': 'The 5 most visited: {}',
-        'first': 'Search Console signs in with the same Google app', 'older': 'update gog (gogcli), then try again', 'account_there': 'start again and pick the same account on Google’s page',
+        'first': 'Search Console signs in with the same Google app', 'older': 'update the Google sign-in tool (`gogcli`), then try again', 'account_there': 'start again and pick the same account on Google’s page',
         'late': 'start again; the address works only once and for a few minutes', 'again': 'start again'}
 API_OFF = 'search_console_api_disabled'
 # Where the API is turned on: the page Google's own error names, and the one gog names when the project isn't known
@@ -197,7 +197,7 @@ def alone(ob, gog, env, client, new):
     except (ValueError, KeyError, TypeError, AttributeError):
         ok = False
     if not ok:
-        raise ob.SetupError('gog on this computer is too old for Search Console', ASKS['older'])
+        raise ob.SetupError('The Google sign-in tool on this computer is too old for Search Console', ASKS['older'])
 
 
 def pick_sites(sc, helpers, config, account, ui, sites, home=None):

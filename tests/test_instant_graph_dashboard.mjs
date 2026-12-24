@@ -51,7 +51,7 @@ try{
    await row.click();await page.locator('#people.graph-on-node').waitFor();await page.locator('#people-view',{hasText:'Mara Ellison'}).waitFor();
    assert.deepEqual(nodeAsks,[person.id],'the click used it');
    // the focus (as a resting pointer) on one row after another while the Machine is slow: one page asked for at a time, then the row it is on
-   await page.goBack();const rows=page.locator('#people-view [data-node^="email:p"]:visible');await rows.first().waitFor();await page.mouse.move(2,2);
+   await page.mouse.move(2,2);await page.goBack();const rows=page.locator('#people-view [data-node^="email:p"]:visible');await rows.first().waitFor();
    await page.evaluate(()=>graphPeek.clear());nodeAsks.length=0;slow=true;const ids=[];
    for(let i=0;i<5;i++){const r=rows.nth(i);ids.push(await r.getAttribute('data-node'));await r.evaluate(el=>{el.tabIndex=0;el.blur();el.focus()})}
    assert.deepEqual(nodeAsks,[ids[0]],'one at a time');
