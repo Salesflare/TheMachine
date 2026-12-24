@@ -26,7 +26,7 @@ import timeutil
 from machine.voice import voice_input
 from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states
 from machine.config import ROOT
-from machine.credentials import openclaw_side, tool_sign_in
+from machine.credentials import openclaw_side, own_chatgpt, tool_sign_in
 from machine.model_usage import telegram_on
 from machine.runs import going
 from machine.upkeep import memory_rebuild
@@ -98,6 +98,8 @@ def engine(config, lean=False, unused=False):
         out.append('No AI is chosen yet.')
     out += [f'The Machine’s own engine can’t use {ref} with your sign-in or key yet.' for ref, way in ways.items()
             if way is None or way.kind() == 'openclaw' and not lean]  # that one goes over OpenClaw's own sign-in
+    if any(way and getattr(way, 'api', '') == 'chatgpt' and way.kind() != 'openclaw' for way in ways.values()) and not own_chatgpt.status(config).get('background'):
+        out.append('Your ChatGPT plan may only be used for what you ask yourself. On the dashboard, Settings, Model, turn on “Also for work it does by itself”.')
     kept = {setting for way in ways.values() if way for kind in kinds.KINDS.values() if kind.session
             for setting in kept_from(config, way, kind, lean)}
     without = {**config, openclaw_off.FLAG: openclaw_off.LEAN if lean else openclaw_off.UNUSED if unused else True}
