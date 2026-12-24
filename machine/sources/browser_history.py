@@ -1146,8 +1146,8 @@ def _site_purge(db, account):
                        'AND scan_after IS NOT NULL LIMIT 1', (account_id,)).fetchone()
     if not sweep:
         return None, [], None
-    rows = db.execute(f'SELECT id,source_id,kind,occurred_at,metadata FROM events WHERE account_id=? AND id>? '
-                      f'AND deleted=0 AND kind IN {IN_KINDS} AND occurred_at<=? ORDER BY id LIMIT ?',
+    rows = db.execute(f'SELECT id,source_id,kind,occurred_at,metadata FROM events WHERE +account_id=? AND id>? '
+                      f'AND deleted=0 AND kind IN {IN_KINDS} AND +occurred_at<=? ORDER BY id LIMIT ?',
                       (account_id, sweep['scan_after'], _iso(sweep['until_ms']), FORGET_ROWS)).fetchall()
     gone = [_tombstone(account, r['source_id'], r['kind'], r['occurred_at']) for r in rows
             if sweep['key'] in _site_keys(json.loads(r['metadata'] or '{}').get('host'))]

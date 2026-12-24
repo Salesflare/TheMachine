@@ -75,7 +75,7 @@ def known_addresses(db, addresses):
                     if 'in-reply-to' not in m or str(m['in-reply-to'] or '').strip() or not row['thread'] \
                             or address not in {x for _, x in mail_senders.addresses(m.get('to'))}:
                         continue
-                    if not db.execute("SELECT 1 FROM events WHERE account_id=? AND json_extract(metadata,'$.thread_id')=? AND occurred_at<? LIMIT 1",
+                    if not db.execute("SELECT 1 FROM events WHERE +account_id=? AND json_extract(metadata,'$.thread_id')=? AND +occurred_at<? LIMIT 1",
                                       (row['account_id'], row['thread'], row['occurred_at'])).fetchone():   # deleted ones too
                         known = True
                         break
