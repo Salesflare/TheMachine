@@ -325,7 +325,7 @@ def seed_transcript(app):
         at, k = at + 4 + k * 7 % 17, k + 1
     lines.append(f'[2:14:30] {names[0]}: So we go live on the 15th, and I send the rollout plan by Friday.')
     app.meeting_notes({'event_id': r['id'], 'field': 'transcript', 'text': '\n'.join(lines)}, True)
-    import meeting_writer
+    from machine.briefings import writer as meeting_writer
     with app.store.connect() as db:  # The Machine's own notes of it, written at once (no wait for the rest of the record)
         meeting_writer.start(db, r['id'], assistant.now())
     app.meeting_write_kick()

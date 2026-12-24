@@ -60,7 +60,7 @@ from machine.store.machine_cards import parked_redo
 from machine.text import encoded
 from machine.timing import rounds
 from machine.skills import learned as learned_skills
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine.learning import memory_use
 from machine.runs import note_history
 from machine.search import result_search

@@ -163,7 +163,7 @@ dashboard in use, the kinds turned off, hidden text.
 - **No channel of its own.** It reads `api/status?look=1` every half minute for its dot (that opens nothing: no visit,
   no to-do seen). `desk=` (its random id) and `up=1` (it may speak) add what waits for it to that answer, as
   `notices` (ids and the snooze choices; the words come from `api/notice`, as for the phone app) and `meeting` (one that
-  starts within 10 minutes and has a briefing: `meeting_prep.py`; its first guest as `who`, its own name as `title`).
+  starts within 10 minutes and has a briefing: `machine/briefings/prep.py`; its first guest as `who`, its own name as `title`).
   `desk=` alone, also while it may not speak, gives `call`: a Zoom, Meet or Teams meeting on the calendar going on now
   (or starting within 2 minutes), for the app to offer recording it (`desk.call`), unless that service's own notes
   already come in (Zoom's come only for meetings the owner organizes). A recording it makes goes through the watch's `wear_meeting_chunk` and `wear_meeting_finish`, with

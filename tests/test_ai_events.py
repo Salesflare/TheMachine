@@ -19,7 +19,7 @@ from unittest.mock import patch
 
 import ai_access
 from machine.ai import events as ai_events
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 import timeutil
 from test_ai_access import Base
 
@@ -563,7 +563,7 @@ class Delivery(Events):
         far = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=4)).isoformat(timespec='seconds')
         other = self.todo('Briefing: later meeting', 'Who: Sam')
         with self.db() as db:
-            db.execute(meeting_prep.SCHEMA)  # made with the first briefing (meeting_prep.py)
+            db.execute(meeting_prep.SCHEMA)  # made with the first briefing (machine/briefings/prep.py)
             for key, todo, at in (('m1', card, starts), ('m2', other, far)):
                 db.execute("INSERT INTO meeting_preps(dedupe_key,event_id,suggestion_id,verdict,starts_at,created_at) VALUES(?,1,?,'made',?,?)",
                            (key, todo, at, ai_access.stamp()))

@@ -75,8 +75,8 @@ from machine.store import message_view, sent_echo
 from machine.store import action_effects, browsing_refs, proposals, review_last_look, review_wait, send_later
 from machine.store.review import intercom_admin_ids, own_message, owner_wrote, REVIEW_SESSION_PREFIX
 from machine.text import _address
-import meeting_prep
-import meeting_rehearsal
+from machine.briefings import prep as meeting_prep
+from machine.briefings import rehearsal as meeting_rehearsal
 from machine.learning import bring_in
 from machine.learning import kept_lessons
 from machine.learning import missed_work
@@ -771,7 +771,7 @@ class ViewsStore(ConversationStore):
             extra['labels']={'accept':NUDGE}  # it came back for that: the run drafts it (preparation.py), they send it
         # its kind's part (todo_kinds.py): a cleanup's or Subscriptions' picks per item, the digest's pieces, Facebook's import
         extra.update(todo_kinds.views(db,suggestion['id'],[row['metadata'] for row in rows],pre))
-        if meeting_prep.is_briefing(suggestion.get('dedupe_key')):extra['briefing']=True  # a meeting briefing: only for reading (meeting_prep.py)
+        if meeting_prep.is_briefing(suggestion.get('dedupe_key')):extra['briefing']=True  # a meeting briefing: only for reading (machine/briefings/prep.py)
         proposal = (not pre or suggestion['id'] in pre['clusters']) and db.execute("SELECT * FROM skill_clusters WHERE suggestion_id=?", (suggestion['id'],)).fetchone()
         if proposal:
             extra['skill_proposal'] = {'name': proposal['name'], 'body': proposal['body'],

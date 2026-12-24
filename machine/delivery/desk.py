@@ -26,8 +26,8 @@ import sqlite3
 import threading
 
 from machine.fleet import meet
-import meeting_notes
-import meeting_prep
+from machine.meetings import meeting_notes
+from machine.briefings import prep as meeting_prep
 from machine import notify
 import security_levels
 from machine import services
@@ -296,7 +296,7 @@ def noted(db, current, video, accounts):
 
 
 def meeting(db, current, owner, gone):
-    """The next meeting The Machine wrote a briefing for (meeting_prep.py) that starts within SOON, for the robot to
+    """The next meeting The Machine wrote a briefing for (machine/briefings/prep.py) that starts within SOON, for the robot to
     say: {'id': its briefing to-do, 'event', 'at', 'who', 'others', 'title', 'join'}, or None. Off with Desktop for
     reminders. who: the first guest from outside by first name, with how many others; title: the meeting's own name. Both
     '' when there is none, and with notification text off. join: a known video service's

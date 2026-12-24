@@ -24,7 +24,7 @@ import time
 
 import ai_access
 from machine.graph import core as graph
-import meeting_titles
+from machine.briefings import titles as meeting_titles
 import preparation_state
 from machine import todo_areas
 from machine.todos import org as todo_org

@@ -1225,7 +1225,7 @@ def page_parts(text, n, prices=1000):
 
 
 def site_text(domain, timeout=8):
-    """What an organization's own home page says, as {'title', 'url', 'description'} (plain text, untrusted: meeting_prep.py
+    """What an organization's own home page says, as {'title', 'url', 'description'} (plain text, untrusted: machine/briefings/prep.py
     quotes it), or None: https only, a few redirects, each to a public address (_download)."""
     host = urllib.parse.urlsplit(website(domain)).hostname or ''
     for start in dict.fromkeys(['https://' + host + '/', 'https://www.' + host + '/']):

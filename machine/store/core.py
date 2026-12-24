@@ -68,7 +68,7 @@ import message_seal
 from machine.knowledge import note_pages
 from machine.search import passages
 from machine.search import attachment_passages
-import trip_notes
+from machine.knowledge import trip_notes
 from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
 from machine.people import person_summary
@@ -712,7 +712,7 @@ class StoreCore:
                         "CREATE INDEX IF NOT EXISTS events_kind_calendar_event ON events(occurred_at) WHERE kind='calendar.event'",
                         # and the phone's calls on its card and the Android calls tile (phone_calls.received)
                         "CREATE INDEX IF NOT EXISTS events_kind_android_call ON events(occurred_at) WHERE kind='android.call'",
-                        # and the documents linked to projects by their title or a link in the project's messages (doc_links.py)
+                        # and the documents linked to projects by their title or a link in the project's messages (machine/graph/doc_links.py)
                         "CREATE INDEX IF NOT EXISTS events_kind_docs_page ON events(source_id) WHERE kind='docs.page'"):
                 db.execute(sql)
             db.execute('CREATE INDEX IF NOT EXISTS analyses_owner ON analyses(owner_run,owner_session)')
@@ -774,7 +774,7 @@ class StoreCore:
             grant_history.ensure(db)  # what was allowed and when (grant_history.py): new tables, a record nothing reads to decide
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
-            trip_notes.ensure(db)  # the bookings trips are built from (trip_notes.py): new tables only
+            trip_notes.ensure(db)  # the bookings trips are built from (machine/knowledge/trip_notes.py): new tables only
             # The question(s) a note of the owner's answered (Store._decide): its own line in the chat, the run's question
             db.execute('CREATE TABLE IF NOT EXISTS decision_asks(decision_id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,'
                        'questions TEXT NOT NULL,created_at TEXT NOT NULL)')

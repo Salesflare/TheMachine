@@ -48,7 +48,7 @@ MIGRATIONS = {
     26: 'goals, goal_evidence and goal_runs: the owner\'s goals, the quotes they were found in and the weekly run that finds them (machine/routines/goals.py), new tables, empty',
     27: "forgotten_vectors: a forgotten fact's vector, read only so it is not learned again (machine/learning/history_notes.py), a new table, empty",
     28: 'discover_topics, discover_finds and discover_seen: the Discoveries template (machine/routines/discoveries.py), new tables, empty',
-    29: 'doc_mentions and doc_mention_mark: which messages link which Google Docs, for kept documents on their projects (doc_links.py), new tables, empty',
+    29: 'doc_mentions and doc_mention_mark: which messages link which Google Docs, for kept documents on their projects (machine/graph/doc_links.py), new tables, empty',
     30: 'doc_passages, doc_passage_state and passage_search: kept documents and notes in parts with where each is, and their word index (machine/search/passages.py), new tables, filled a little at a time',
     31: 'attachment_files and attachment_scan: which email holds the parts of which file, and how far the scan for email files went (machine/search/attachment_passages.py), new tables, filled a little at a time',
     32: 'result_passages, result_passage_state and result_passage_search: kept Do it results in parts, found by later work (machine/search/result_search.py), new tables, filled a little at a time',

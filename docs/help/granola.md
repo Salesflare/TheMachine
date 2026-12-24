@@ -3,7 +3,7 @@ title: Granola
 area: connections
 summary: Notes and transcripts of the meetings you had in Granola. It only reads.
 covers: connector:granola
-code: connectors/granola.py, meeting_notes.py, onboarding.py
+code: connectors/granola.py, machine/meetings/meeting_notes.py, onboarding.py
 site: Connect, More sources, Remove
 ---
 ## What it reads

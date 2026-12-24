@@ -1441,7 +1441,7 @@ def detail(db, node_id, events=12):
     view = node_view(row, neighbours(db, node_id, 20))
     # What already happened first, newest first; what is still to come (meetings ahead) only after it, soonest first.
     # Newest by date alone, a person with a few meetings ahead had only those, and none of their latest messages.
-    current, texts = timeutil.stamp(), "(SELECT id FROM events WHERE kind='docs.page')"  # a document: the owner's page lists it on its side (doc_links.py), never here
+    current, texts = timeutil.stamp(), "(SELECT id FROM events WHERE kind='docs.page')"  # a document: the owner's page lists it on its side (machine/graph/doc_links.py), never here
     order = 'ORDER BY at>? ASC, CASE WHEN at>? THEN at END ASC, at DESC LIMIT ?'
     rows = db.execute(f'SELECT event_id,probable,at FROM graph_events WHERE node_id=? AND event_id NOT IN {texts} {order}', (node_id, current, current, events)).fetchall()
     if row['kind'] == 'org':  # an organization's timeline: the messages and meetings of the people in it
@@ -1559,7 +1559,7 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
         have = signals.get(event_id)
         if have:
             have[2] = min(have[2], probable)
-        elif kind_ != 'docs.page':  # a document is in the page's Documents instead, on the record's side (doc_links.py)
+        elif kind_ != 'docs.page':  # a document is in the page's Documents instead, on the record's side (machine/graph/doc_links.py)
             signals[event_id] = [at, kind_, probable]
     on = people if kind != 'project' else [node]
     for start in range(0, len(on), 400):
@@ -1595,7 +1595,7 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
                 at = parse_time(r['occurred_at'])
                 if any(abs(at - m) <= ZOOM_NEAR for m in meetings):
                     add(r['id'], r['occurred_at'], 'zoom.summary')
-    # Notes and transcripts added to one of their meetings (meeting_notes.py)
+    # Notes and transcripts added to one of their meetings (machine/meetings/meeting_notes.py)
     cal = sorted(e for e, (_, k, _) in signals.items() if k == 'calendar.event')
     if cal:
         for r in db.execute("SELECT n.id,n.occurred_at,n.kind FROM events n JOIN events m ON m.id IN (SELECT value FROM json_each(?)) AND n.account_id=m.account_id "

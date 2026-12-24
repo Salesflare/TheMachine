@@ -18,7 +18,7 @@ spec = importlib.util.spec_from_file_location('voice_labels_assistant', ROOT / '
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
-import meeting_writer  # noqa: E402
+from machine.briefings import writer as meeting_writer  # noqa: E402
 import voice_input  # noqa: E402
 import voice_labels  # noqa: E402
 import voice_labels_worker as worker  # noqa: E402

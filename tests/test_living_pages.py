@@ -1,4 +1,4 @@
-"""The Pages tab (living_pages.py, machine/knowledge/page_shape.py): a page the owner shapes by a sentence or by hand, its tables read from
+"""The Pages tab (machine/knowledge/living_pages.py, machine/knowledge/page_shape.py): a page the owner shapes by a sentence or by hand, its tables read from
 their messages, and the pages made before. A real sealed store; the model is made up, and so is all data."""
 import datetime as dt
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.search import embeddings
-import living_pages
+from machine.knowledge import living_pages
 import machine.main as main
 from machine import actions
 from machine.app import preparation

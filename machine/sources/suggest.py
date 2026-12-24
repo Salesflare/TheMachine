@@ -9,10 +9,9 @@ import datetime as dt
 import json
 import re
 
-import meeting_titles
 import timeutil
 
-from machine.meetings.video_links import VIDEO_LINKS, video_call
+from machine.meetings.video_links import VIDEO_LINKS, join_link, video_call
 from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from
 
 SHOWN = 3      # at most this many suggestions
@@ -64,7 +63,7 @@ def suggestions(db, sources, unfinished=(), now=None, accounts=None, *, visible=
             text = str(row['metadata'] or '').lower()
             kind = next((k for k, marks in VIDEO_LINKS.items() if any(m in text for m in marks)), None)
         elif visible(row):
-            link = meeting_titles.join_link(json.loads(row['metadata'] or '{}'))
+            link = join_link(json.loads(row['metadata'] or '{}'))
             call = video_call(link) if link else None
             kind = call[0] if call else None
         else:

@@ -22,7 +22,7 @@ import hashlib
 import json
 
 from i18n import t
-import trip_notes
+from machine.knowledge import trip_notes
 
 
 def tickets(db):

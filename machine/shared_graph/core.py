@@ -497,7 +497,7 @@ def grants(db, fleet):
 
 def _items(db, event_ids):
     """The meetings, Intercom conversations and chats among these signals, and the notes and transcripts added to those
-    meetings (meeting_notes.py): they go as their meeting does."""
+    meetings (machine/meetings/meeting_notes.py): they go as their meeting does."""
     if not event_ids:
         return set()
     found = {r[0]: r[1] for r in db.execute('SELECT id,kind FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?))',

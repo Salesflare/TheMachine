@@ -20,7 +20,7 @@ import threading
 
 import ai_access
 from machine.meetings import calendar_busy
-import meeting_titles
+from machine.briefings import titles as meeting_titles
 import preparation_state
 from machine import todo_areas
 from machine.app import message_reads, one_turn_start

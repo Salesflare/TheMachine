@@ -1,7 +1,7 @@
 """Granola meeting notes: the notes Granola wrote for each meeting the owner was in, and its transcript when Granola
 has one. Read only: GET requests to Granola's public API (https://docs.granola.ai/introduction), nothing is ever
 written to Granola. The matching calendar meeting shows them in its Notes and Transcript, marked From Granola, next to
-anything the owner added there, never over it (meeting_notes.py): by the calendar event Granola names, else by time.
+anything the owner added there, never over it (machine/meetings/meeting_notes.py): by the calendar event Granola names, else by time.
 
 The key is a personal API key the owner makes in Granola's desktop app (Settings, Connectors, API keys) with the
 Personal notes scope; Granola gives these keys on its Business and Enterprise plans. Granola's API takes no OAuth

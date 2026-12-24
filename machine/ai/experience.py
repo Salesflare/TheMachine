@@ -21,7 +21,7 @@ import sqlite3
 
 import journal_scrub
 from machine.knowledge import core as knowledge
-import meeting_notes
+from machine.meetings import meeting_notes
 from machine.learning import missed_work
 from machine.export import experience_records
 from machine.kinds import BROWSING

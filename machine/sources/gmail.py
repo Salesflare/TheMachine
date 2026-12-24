@@ -240,7 +240,7 @@ def message_event(account, raw, config=None, *, filtered_bounces=False):
     # the checks that close a to-do can say so; a message collected before has no list, and then nobody can tell.
     metadata['attachments'] = attachment_names(raw.get('payload'))
     booked = bookings.read(bodies['text/html'])
-    if booked:  # a booking's structured data (flights, hotels, trains, cars): the trip notes are built from it (trip_notes.py)
+    if booked:  # a booking's structured data (flights, hotels, trains, cars): the trip notes are built from it (machine/knowledge/trip_notes.py)
         metadata['bookings'] = booked
     emoji = email_reaction(raw.get('payload'))
     if emoji:  # an emoji reaction: a badge on the mail it reacts to, never a mail of its own (machine/reactions.py)

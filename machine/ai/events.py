@@ -464,7 +464,7 @@ def todos_created(app, db, connection, args, since, at):
 
 
 def briefings_ready(app, db, connection, args, since, at):
-    """A meeting starting within the next day whose briefing (meeting_prep.py: a to-do) is open and in the area: once
+    """A meeting starting within the next day whose briefing (machine/briefings/prep.py: a to-do) is open and in the area: once
     the briefing is on the screen and the meeting is a day away; not one that looks done (machine/cards.looks_done)."""
     from machine import todo_states
     from machine.cards import looks_done

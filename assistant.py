@@ -106,8 +106,8 @@ from machine.sending import signatures
 import next_actions
 from machine.sending import calendar_writes
 import doc_writes
-import meeting_notes
-import meeting_writer
+from machine.meetings import meeting_notes
+from machine.briefings import writer as meeting_writer
 import meet_link
 from machine.people import places
 import qr

@@ -163,7 +163,7 @@ SAMPLES = {
     'notion.transcript': ev('notion', 'nt1', 'notion.transcript', 'Quarterly review',
                             "[00:01] Kit: I'll send the pricing by Friday.\n- [ ] Kit sends the pricing", provider='notion', file_id='1' * 32,
                             doc_title='Quarterly review'),
-    # a transcript the owner pasted on a meeting (meeting_notes.py), with its raw stamps
+    # a transcript the owner pasted on a meeting (machine/meetings/meeting_notes.py), with its raw stamps
     'meeting.transcript': ev('cal', 'transcript:1', 'meeting.transcript', 'Weekly sync',
                              '[0:00:00] Kit Navarro: Morning all.\n[0:00:03] Kit Navarro: Shall we start with the export fix?\n'
                              '[0:00:06] Robin Hale: Yes, it shipped yesterday.\n[0:01:30] Kit Navarro: Great, then the fair.', **{}),

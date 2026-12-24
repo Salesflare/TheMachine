@@ -479,7 +479,7 @@ class Lookups(unittest.TestCase):
                 self.setUp()
                 self.since(meeting('c1', 'work-cal', '2026-11-20T13:00:00+00:00', '2026-11-20T13:30:00+00:00', 'Order review with Tobias', **extra))
                 if name == 'private':  # as the owner keeps one to themselves
-                    patcher = patch('meeting_titles.shown', lambda db, meetings, area: {i: None for i in meetings})
+                    patcher = patch('machine.briefings.titles.shown', lambda db, meetings, area: {i: None for i in meetings})
                     patcher.start()
                     self.addCleanup(patcher.stop)
                 self.assertEqual(self.do(draft()), [])

@@ -18,7 +18,7 @@ The judge sees what was said, the context and the files, and counts the facts st
 with the right person, the mismatches pointed out, false flags and unsupported statements. Names fixed, missed or
 invented and speaker labels left unnamed are counted by plain code.
 
-    python3 ~/.local/share/agent-rules/kit/with-evals-key.py run python3 evals/meeting-notes/run.py --old <main's meeting_writer.py> --runs 2
+    python3 ~/.local/share/agent-rules/kit/with-evals-key.py run python3 evals/meeting-notes/run.py --old <main's machine/briefings/writer.py> --runs 2
 
 ## Results (2026-12-14, gpt-6.1-sol, low effort, 2 runs of 10 meetings)
 

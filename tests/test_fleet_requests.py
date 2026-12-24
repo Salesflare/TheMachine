@@ -1192,7 +1192,7 @@ class Requests(unittest.TestCase):
         self.assertEqual(self.todos(), [])
 
     def test_notes_match_their_meeting_by_time_when_no_id_says_so_and_never_a_toss_up(self):
-        import meeting_notes
+        from machine.meetings import meeting_notes
         event_id = self.meeting()
         start = NOW - dt.timedelta(hours=4)
         notes_id = self.notes(start + dt.timedelta(minutes=4), meeting_id='')

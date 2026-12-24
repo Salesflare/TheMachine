@@ -1,5 +1,5 @@
 """Trips, the App's part: booking mail without structured data read by a small model call (bookings.extract_prompt),
-so a holiday home, a parking, a rail ticket or a forwarded confirmation lands on its trip too (trip_notes.py has the
+so a holiday home, a parking, a rail ticket or a forwarded confirmation lands on its trip too (machine/knowledge/trip_notes.py has the
 rules). A mixin of assistant.App (APP_MIXINS); NotesApp.trip_notes_step builds the trips from what it keeps."""
 import datetime as dt
 import threading
@@ -7,7 +7,7 @@ import time
 
 from machine.meetings import bookings
 import portable
-import trip_notes
+from machine.knowledge import trip_notes
 from machine.config import LOG
 from models import background_model
 from timeutil import now

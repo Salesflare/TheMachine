@@ -1247,7 +1247,7 @@ class Talk:
         return {'id': talk_id, 'via': made.get('via'), 'model': str(made.get('model') or '')[:80]}
 
     def get(self, talk_id, suggestion_id=None, practice=False):
-        """An open conversation. A practice run (meeting_rehearsal.py) only connects and ends: it keeps no line, reads
+        """An open conversation. A practice run (machine/briefings/rehearsal.py) only connects and ends: it keeps no line, reads
         nothing and asks for nothing."""
         with self.lock:
             found = self.open.get(str(talk_id or ''))

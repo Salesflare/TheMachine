@@ -12,7 +12,7 @@ what the reviews, summaries, lookups and the Network pick people by (live()), so
 history row goes to graph_history_events, never to graph_events, so nothing that reads a node's signals (reviews,
 preparations, to-dos, the Team Graph) reads history. Three read both: Fleet's "who knows someone" (fleet._work_last),
 under the same work-account and Team Graph rules as signals; the owner's own page Timeline (graph.timeline
-history=True), as its last contact counts them; and a meeting briefing (meeting_prep.py, earlier_notes.py: BOTH)."""
+history=True), as its last contact counts them; and a meeting briefing (machine/briefings/prep.py, machine/briefings/earlier_notes.py: BOTH)."""
 import hashlib
 import threading
 

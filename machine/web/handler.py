@@ -77,7 +77,7 @@ from machine.web.serving import (
     served_file,
     tailnet_login,
 )
-import meeting_notes
+from machine.meetings import meeting_notes
 import next_actions
 from machine import notify
 from machine.people import places
@@ -920,7 +920,7 @@ def make_handler(app):
                     found = app.graph_action({'node_id': node, 'limit': 10, 'events': 120, 'lines': False})
                     found['owners'] = app.owner_choices()
                     rows = app.store.events([a['id'] for a in app.config['accounts']], event_ids=[int(i) for i in found['recent']])
-                    found['documents'] = app.record_documents(found['id'])  # its Documents, on its side (doc_links.py)
+                    found['documents'] = app.record_documents(found['id'])  # its Documents, on its side (machine/graph/doc_links.py)
                     if found.get('kind') == 'person':
                         found['invite'] = app.person_invite(found)  # Invite to The Machine (family_invites.person_invite)
                     try:  # Recent changes: what The Machine changed or learned about it, each with its source (machine/people/record_log.py)

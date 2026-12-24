@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import assistant as a
 from machine.fleet import meet
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine import notify
 import security_levels
 from machine.delivery import desk

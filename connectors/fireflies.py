@@ -2,7 +2,7 @@
 items and keywords) and the transcript, sentence by sentence with its speakers. Read only: three fixed GraphQL queries
 to Fireflies' API (https://docs.fireflies.ai), never a mutation, nothing is ever written to Fireflies. The matching
 calendar meeting shows them in its Notes and Transcript, marked From Fireflies, next to anything the owner added there,
-never over it (meeting_notes.py): by the calendar event Fireflies names, else its meeting link, else by time and host.
+never over it (machine/meetings/meeting_notes.py): by the calendar event Fireflies names, else its meeting link, else by time and host.
 
 The key is the owner's Fireflies API key (Integrations, Fireflies API), pasted. Fireflies' OAuth covers only its MCP
 server (scopes for profile, uploads and its assistant, none to read transcripts through the API), so the documented
@@ -288,7 +288,7 @@ def transcript_text(sentences):
 
 def zoom_id(link):
     """The Zoom meeting ID in a meeting link, as digits, or ''."""
-    import meeting_notes
+    from machine.meetings import meeting_notes
     return next(iter(sorted(meeting_notes.zoom_ids(link))), '')
 
 

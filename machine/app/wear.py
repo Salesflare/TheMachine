@@ -48,9 +48,9 @@ import agent_jobs
 import i18n
 import locale_prefs
 from machine.meetings import meeting_mail
-import meeting_notes
-import meeting_prep
-import meeting_writer
+from machine.meetings import meeting_notes
+from machine.briefings import prep as meeting_prep
+from machine.briefings import writer as meeting_writer
 from machine import notify
 from machine.todos import priority
 from machine.todos import still_needed

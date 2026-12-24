@@ -23,7 +23,7 @@ from machine.learning import corrections
 from machine.fleet import reviews as fleet_reviews
 import grant_history
 import i18n
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from preparation_state import provider_wait_note
 from machine import action_basis, names as display_names, openclaw_off
 from machine.app import draft_first

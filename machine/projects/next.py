@@ -7,7 +7,7 @@ from machine.runs import change_log
 from machine.graph import core as graph
 import i18n
 import locale_prefs
-import meeting_notes
+from machine.meetings import meeting_notes
 import timeutil
 from machine import kinds
 from machine.store import browsing_refs

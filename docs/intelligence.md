@@ -571,8 +571,8 @@ one organization; the next build files them apart, and what you put on the share
 
 ### Trips and events
 
-Booking and ticket mail becomes trips and events in Calendar, in plain code with no model call (`trip_notes.py`,
-`event_notes.py`, `NotesApp.trip_notes_step`): a band over their days, and a page of their bookings opened from it,
+Booking and ticket mail becomes trips and events in Calendar, in plain code with no model call (`machine/knowledge/trip_notes.py`,
+`machine/knowledge/event_notes.py`, `NotesApp.trip_notes_step`): a band over their days, and a page of their bookings opened from it,
 each line with the message it came from. The Notes feature that sorted conversations into written notes is gone;
 its rows stay in the database untouched and in the full export (`note_pages.KEPT_SCHEMA`), and nothing reads them.
 
@@ -1195,7 +1195,7 @@ its own budget.
   `{last_name}` and `{key}`. The `peopledatalabs` and `hunter` presets have one, and Salesflare's lead API gets
   `…/enrich/people?name={name}&domain={domain}` by itself. `people_fields` adds paths like `fields`.
 - Turn it off in Settings, Security: **Look up work contacts** (also stops the Gravatar tries and meeting prep's web
-  search and website read, `meeting_prep.py`). Never in a Careful Work Fleet.
+  search and website read, `machine/briefings/prep.py`). Never in a Careful Work Fleet.
 
 ### Who is looked up
 

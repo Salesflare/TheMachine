@@ -1,7 +1,7 @@
 """One meeting, one record: its notes reach The Machine up to three ways, and they make one set of to-dos with the
 meeting as their source ("Notes from Board meeting Q4 · Wed 28 Oct").
 
-- The meeting app's own record (meeting_notes.py): Zoom's AI Companion summary, Gemini's notes from Google Meet,
+- The meeting app's own record (machine/meetings/meeting_notes.py): Zoom's AI Companion summary, Gemini's notes from Google Meet,
   Teams' notes, or notes added to the meeting.
 - Its calendar event, edited once it began: notes a person or a notes app put in its description. A changed event is a
   new version of its signal, so the review reads it again after the meeting (calendar_notes).
@@ -21,7 +21,7 @@ import datetime as dt
 import json
 import re
 
-import meeting_notes
+from machine.meetings import meeting_notes
 import timeutil
 from machine import todo_states
 

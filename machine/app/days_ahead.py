@@ -14,7 +14,7 @@ import json
 import re
 import zoneinfo
 
-import meeting_titles
+from machine.briefings import titles as meeting_titles
 from machine import said_dates
 from machine.meetings import calendar_busy
 from machine.text import mail_people, unquoted, without_forward
