@@ -109,8 +109,9 @@ def known(config, way):
 def fitted(way, found):
     """The route with what its server said of it (server). window None: nobody says how much it takes."""
     api = found.get('api') or way.api
-    own = way.window if way.sized or way.api != 'completions' else AT_HOME if api == 'ollama' else None
-    window = min(filter(None, (found.get('window'), own)), default=None)
+    unsaid = not way.sized and way.api == 'completions'
+    own = AT_HOME if unsaid and api == 'ollama' else way.window  # no more than a run usually gets (route.WINDOW), unless the owner says so
+    window = None if unsaid and not found.get('window') and api != 'ollama' else min(filter(None, (found.get('window'), own)))
     # Ollama refuses a thinking level for a model that can't think, and thinks by itself where nothing is said
     effort = 'none' if api == 'ollama' and (found.get('thinks') is False or not way.effort) else way.effort
     return dataclasses.replace(way, api=api, window=window, effort=effort, passed=tuple(found.get('passed') or ()))
