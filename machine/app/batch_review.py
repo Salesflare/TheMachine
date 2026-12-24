@@ -519,6 +519,7 @@ class BatchReviewApp:
                 answers.released |= {v['id'] for v in part if isinstance(v.get('id'), int)}
                 continue
             self.batch_part(part, model, answers, run_id, session, accounts, (status, claim, context), deadline)
+        self.batch_saved_boards(answers)
         args = answers.finish(claim['analysis_id'], ids, host)
         try:
             done = self.action('finish_analysis', args)
@@ -530,9 +531,22 @@ class BatchReviewApp:
             part = chunks([v for v in views if v.get('id') in named] or views, chars=min(BATCH_CHARS, room - len(follow_up(told))))[0]
             prompt = batch_prompt(accounts, part, status, claim, **context)
             self.batch_round(prompt, model, set(ids), answers, run_id, session, accounts, told=told, deadline=deadline)
+            self.batch_saved_boards(answers)
             done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
         LOG.info('batch review signals=%s deferred=%s not_saved=%s', len(ids), len(answers.defer), len(done.get('not_saved') or ()))
         return {'status': 'ok'}
+
+    def batch_saved_boards(self, answers):
+        """A move onto a board the owner doesn't have is left out: there is nothing to move. A Trello or Shortcut message
+        names that tool's own board, and one such move refused the whole finish, twice, and with it the run."""
+        if not answers.stages:
+            return
+        with self.store.connect() as db:
+            saved = {r[0].casefold() for r in db.execute('SELECT name FROM boards')}
+        kept = [s for s in answers.stages if not s.get('board') or ' '.join(str(s['board']).split()).casefold() in saved]
+        if len(kept) < len(answers.stages):
+            LOG.info('batch review moves on no saved board left out=%s', len(answers.stages) - len(kept))
+            answers.stages = kept
 
     def batch_owner_md(self):
         """USER.md, read once per run as an agent review's turn reads it (who the owner is, what matters, what to leave

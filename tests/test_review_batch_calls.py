@@ -1019,6 +1019,19 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual(seen, [([], 0)])  # nothing of the refused finish stayed: no project, no move
         self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']}])
 
+    def test_a_move_on_a_board_the_owner_does_not_have_is_left_out_and_the_rest_is_saved(self):
+        # a Trello message names Trello's own board: such a move refused the finish twice, and the run with it
+        self.board()
+        ids = self.commit(message('one', 'Order', 'They asked for terms'), message('two', 'Print the flyers', 'Action: addMemberToCard\nBoard: Launch'))
+        moves = [{'project': 'Order', 'board': 'deals', 'stage': 'Lead', 'reason': 'They asked for terms', 'event_id': ids['one']},
+                 {'project': 'Flyers', 'board': 'Launch', 'stage': 'To do', 'reason': 'Pia was added', 'event_id': ids['two']}]
+        model = Model({'no_todo': [{'event_id': i, 'why': 'Nothing to do'} for i in ids.values()], 'stages': moves,
+                       'replies': [{'event_id': ids['one'], 'why': 'Asked on a call'}]})
+        result, runner = self.review(model)
+        self.assertEqual((result, runner.requests, len(model.prompts)), ('ok', [], 1))
+        self.assertEqual(self.moves(), [{'name': 'Order', 'stage': 'Lead', 'event_id': ids['one']}])
+        self.assertEqual(self.rows('SELECT status FROM analyses')[0]['status'], 'complete')
+
     def test_moves_or_team_lines_in_another_shape_hand_the_claim_to_an_agent_turn(self):
         # the finish would mark the messages reviewed without them: the run fails instead, nothing is marked reviewed
         for answer, wrong in (({'stages': {'project': 'Order', 'stage': 'Won'}}, 'stages'), ({'team': 'client'}, 'team'),
