@@ -177,8 +177,8 @@ def gone(store, account, at, file_ids, kinds=DOC_KINDS):
     if not files:
         return []
     with store.connect() as db:  # file_id is sealed in metadata: read back opened, matched here
-        rows = db.execute(f"SELECT kind,source_id,metadata FROM events WHERE account_id=? AND deleted=0 AND kind IN ({','.join('?' * len(kinds))})",
-                          (account['id'], *kinds)).fetchall()
+        rows = db.execute('SELECT kind,source_id,metadata FROM events WHERE account_id=? AND deleted=0 AND kind IN (SELECT value FROM json_each(?))',
+                          (account['id'], json.dumps(list(kinds)))).fetchall()
     out = []
     for r in rows:
         try:

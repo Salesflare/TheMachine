@@ -11,8 +11,10 @@ SQL = re.compile(r'\s*\(?\s*(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH)\s', re.
 HINT = 'write the query as fixed text: IN (SELECT value FROM json_each(?)) with json.dumps(list) for a list'
 
 FOLDERS = (
+    'machine/chat_stores',
     'machine/people',
     'machine/routines',
+    'machine/sending',
 )
 # The few that stay put together, each with why: {(file, function): reason}
 STAYS = {

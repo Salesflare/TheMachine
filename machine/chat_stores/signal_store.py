@@ -237,11 +237,12 @@ def forget_people(db, ids):
     ids = sorted({str(i) for i in ids if re_person(i)})
     if not ids:
         return 0
-    marks = ','.join('?' * len(ids))
-    gone = db.execute(f'DELETE FROM signal_messages WHERE chat_id IN ({marks}) OR author IN ({marks})', ids + ids).rowcount
-    db.execute(f'DELETE FROM signal_receipts WHERE sender_id IN ({marks})', ids)
-    db.execute(f'DELETE FROM signal_chats WHERE id IN ({marks})', ids)
-    db.execute(f'DELETE FROM signal_outbox WHERE chat_id IN ({marks})', ids)
+    them = json.dumps(ids)
+    gone = db.execute('DELETE FROM signal_messages WHERE chat_id IN (SELECT value FROM json_each(?)) OR author IN (SELECT value FROM json_each(?))',
+                      (them, them)).rowcount
+    db.execute('DELETE FROM signal_receipts WHERE sender_id IN (SELECT value FROM json_each(?))', (them,))
+    db.execute('DELETE FROM signal_chats WHERE id IN (SELECT value FROM json_each(?))', (them,))
+    db.execute('DELETE FROM signal_outbox WHERE chat_id IN (SELECT value FROM json_each(?))', (them,))
     set_state(db, **chat_forgotten.remember(get_state(db), ids))  # commits
     return gone
 

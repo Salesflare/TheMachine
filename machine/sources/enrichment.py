@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import heapq
 import http.client
 import ipaddress
 import itertools
@@ -1431,20 +1432,26 @@ WHATSAPP_USER = re.compile(r'([0-9]{5,20})(?::[0-9]+)?@(s\.whatsapp\.net|lid)')
 WHATSAPP_SCAN = 5000  # group messages read to find the address of someone met only in groups
 
 
+def _newest(db, sql, accounts, limit):
+    """The newest `limit` rows over these accounts, newest first: sql reads one account's (account, limit) in that order."""
+    each = [db.execute(sql, (account, limit)) for account in accounts]
+    return itertools.islice(heapq.merge(*each, key=lambda r: r[2], reverse=True), limit)
+
+
 def whatsapp_addresses(db, wanted, accounts):
     """{'wa:<digits>': (account id, jid)} for the wanted people: the one-to-one chat first, else a group message
     they sent (newest first)."""
     found = {}
-    marks = ','.join('?' * len(accounts))
-    for (chat, account) in db.execute(f"SELECT DISTINCT json_extract(metadata,'$.chat_id'),account_id FROM events WHERE kind='whatsapp.message' "
-                                      f"AND account_id IN ({marks})", list(accounts)):
+    accounts = sorted(set(accounts))  # one query for each: a list in the query would read every message in the store
+    for chat, account in ((r[0], a) for a in accounts for r in db.execute(
+            "SELECT DISTINCT json_extract(metadata,'$.chat_id') FROM events WHERE kind='whatsapp.message' AND account_id=?", (a,))):
         match = WHATSAPP_USER.fullmatch(str(chat or ''))
         if match and 'wa:' + match[1] in wanted:
             found.setdefault('wa:' + match[1], (account, match[1] + '@' + match[2]))
     if len(found) < len(wanted):
-        rows = db.execute(f"SELECT metadata,account_id FROM events WHERE kind='whatsapp.message' AND account_id IN ({marks}) "
-                          f"AND json_extract(metadata,'$.chat_id') LIKE '%@g.us' ORDER BY occurred_at DESC LIMIT ?", [*accounts, WHATSAPP_SCAN])
-        for metadata, account in rows:
+        rows = _newest(db, "SELECT metadata,account_id,occurred_at FROM events WHERE kind='whatsapp.message' AND account_id=? "
+                           "AND json_extract(metadata,'$.chat_id') LIKE '%@g.us' ORDER BY occurred_at DESC LIMIT ?", accounts, WHATSAPP_SCAN)
+        for metadata, account, _ in rows:
             try:
                 sender = (json.loads(metadata) if isinstance(metadata, str) else metadata or {}).get('sender_id')
             except (ValueError, AttributeError):
@@ -1599,9 +1606,9 @@ def telegram_addresses(db, wanted, accounts):
     row sealed before chat_kind was a plain key shows none beside its sealed member until machine/store/plain_keys.py
     has been over it: those are read as well and told apart once opened."""
     found = {}
-    marks = ','.join('?' * len(accounts))
-    for chat, account in db.execute(f"SELECT DISTINCT json_extract(metadata,'$.chat_id'),account_id FROM events "
-                                    f"WHERE kind='telegram.message' AND account_id IN ({marks})", list(accounts)).fetchall():
+    accounts = sorted(set(accounts))
+    for chat, account in [(r[0], a) for a in accounts for r in db.execute(
+            "SELECT DISTINCT json_extract(metadata,'$.chat_id') FROM events WHERE kind='telegram.message' AND account_id=?", (a,))]:
         chat = str(chat or '')
         if not TELEGRAM_USER.fullmatch(chat) or 'tg:' + chat not in wanted or 'tg:' + chat in found:
             continue
@@ -1611,10 +1618,10 @@ def telegram_addresses(db, wanted, accounts):
             found['tg:' + chat] = (account, chat)
     if len(found) < len(wanted):
         groups = 0
-        for metadata, account in db.execute(f"SELECT metadata,account_id FROM events WHERE kind='telegram.message' AND account_id IN ({marks}) "
-                                            "AND (json_extract(metadata,'$.chat_kind')='group' OR (json_extract(metadata,'$.chat_kind') IS NULL "
-                                            "AND json_extract(metadata,'$.mc1_sealed') IS NOT NULL)) "
-                                            "ORDER BY occurred_at DESC LIMIT ?", [*accounts, TELEGRAM_READ]):
+        for metadata, account, _ in _newest(db, "SELECT metadata,account_id,occurred_at FROM events WHERE kind='telegram.message' AND account_id=? "
+                                                "AND (json_extract(metadata,'$.chat_kind')='group' OR (json_extract(metadata,'$.chat_kind') IS NULL "
+                                                "AND json_extract(metadata,'$.mc1_sealed') IS NOT NULL)) "
+                                                'ORDER BY occurred_at DESC LIMIT ?', accounts, TELEGRAM_READ):
             m = _telegram_metadata(metadata)
             if m.get('chat_kind') != 'group':
                 continue

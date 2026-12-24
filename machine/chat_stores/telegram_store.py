@@ -366,11 +366,12 @@ def forget_people(db, user_ids):
     ids = sorted({str(i) for i in user_ids if str(i).isdigit()})
     if not ids:
         return 0
-    marks = ','.join('?' * len(ids))
-    gone = db.execute(f'DELETE FROM messages WHERE chat_id IN ({marks}) OR sender_id IN ({marks})', ids + ids).rowcount
-    db.execute(f"DELETE FROM chats WHERE kind='dm' AND id IN ({marks})", ids)
-    db.execute(f'DELETE FROM outbox WHERE chat_id IN ({marks})', ids)
-    db.execute(f'DELETE FROM photo_asks WHERE user_id IN ({marks})', ids)
+    them = json.dumps(ids)
+    gone = db.execute('DELETE FROM messages WHERE chat_id IN (SELECT value FROM json_each(?)) OR sender_id IN (SELECT value FROM json_each(?))',
+                      (them, them)).rowcount
+    db.execute("DELETE FROM chats WHERE kind='dm' AND id IN (SELECT value FROM json_each(?))", (them,))
+    db.execute('DELETE FROM outbox WHERE chat_id IN (SELECT value FROM json_each(?))', (them,))
+    db.execute('DELETE FROM photo_asks WHERE user_id IN (SELECT value FROM json_each(?))', (them,))
     set_state(db, **chat_forgotten.remember(get_state(db), ids))  # commits
     return gone
 

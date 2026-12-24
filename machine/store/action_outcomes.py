@@ -350,6 +350,10 @@ def marked_done(db, suggestion_id=None, skip=None):
     return out
 
 
+# On events e: not judged at this version by the Mark done whose decision id is the value
+UNJUDGED = ' AND NOT EXISTS(SELECT 1 FROM done_elsewhere_judged j WHERE j.decision_id=? AND j.event_id=e.id AND j.version=e.version)'
+
+
 def unjudged(only):
     """The condition on events e, and its parameters, that keeps a window to what a Mark done may still read: messages of
     these accounts it hasn't judged at their version. only: (account ids, the Mark done's decision id), or None for no
@@ -357,8 +361,7 @@ def unjudged(only):
     if only is None:
         return '', ()
     accounts, done_id = only
-    return (f" AND e.account_id IN ({','.join('?' * len(accounts))}) AND NOT EXISTS(SELECT 1 FROM {DONE_JUDGED} j "
-            'WHERE j.decision_id=? AND j.event_id=e.id AND j.version=e.version)', (*accounts, done_id))
+    return f" AND e.account_id IN ({','.join('?' * len(accounts))})" + UNJUDGED, (*accounts, done_id)
 
 
 def done_accounts(row, accounts):
