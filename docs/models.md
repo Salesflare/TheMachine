@@ -263,7 +263,8 @@ on the web once; without that, the trial still passes. With a key it costs a few
 On an address of your own, two more things count, as many such servers drop the start of a long text without saying so:
 - **Context:** at least 32,000 tokens. The Machine reads it from Ollama, vLLM, llama.cpp, LM Studio or the server's list of models. A server that
   doesn't say it needs `contextWindow` in the model's entry in `openclaw.json`. Ollama gets 32,768 when you set nothing, as it takes more memory for more.
-- **A long text:** a word at the start of about 16,000 tokens has to come back. Without a graphics card that can take ten minutes, and so would every to-do.
+- **A long text:** a word at the start of about 16,000 tokens has to come back. A model that needs more than ten minutes for it fails,
+  as a to-do would take far too long on it. That is common without a graphics card.
 
 A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback. While the main model's usage limit is reached and such a fallback works, new runs start in OpenClaw at once, and a to-do that was waiting for the limit's reset goes on there. When the AI service doesn't answer, the to-do waits and tries again without using up its own retries, or goes on with that fallback.
 To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
