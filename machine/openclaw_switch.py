@@ -29,6 +29,7 @@ import timeutil
 from machine.voice import voice_input
 from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states, waiting_work
 from machine.config import ROOT
+from machine.dashboard_link import dashboard_link
 from machine.credentials import openclaw_side, own_chatgpt, tool_sign_in
 from machine.model_usage import telegram_on
 from machine.runs import going
@@ -577,8 +578,22 @@ def unused(path, run=onboarding.run, check=None, agreed=False, sleep=time.sleep)
         app_up(run, sleep)
         record(path).unlink(missing_ok=True)
         raise
+    if openclaw_off.WANT in (config := onboarding.load(path)):  # sign_ins: they were for this
+        config.pop(openclaw_off.WANT)
+        onboarding.save(path, config)
     new_buttons(config)
     keep(path, to='unused', unit=unit, done=True)
+
+
+def sign_ins(path):
+    """Before `unused`: the dashboard asks for The Machine's own sign-ins to the owner's tools, while OpenClaw still does the work. (its address,
+    the tools still to do)"""
+    config = onboarding.load(path)
+    left = signed_in_there(config)
+    if left and not openclaw_off.on(config) and not config.get(openclaw_off.WANT):
+        config[openclaw_off.WANT] = openclaw_off.UNUSED  # the running app takes it without a restart
+        onboarding.save(path, config)
+    return dashboard_link(config, '#connections=signins'), left
 
 
 def used_again(path, config, run, sleep, force=False):

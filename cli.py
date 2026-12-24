@@ -760,6 +760,11 @@ def cmd_ai(config, args):
 def cmd_openclaw(config, args):
     from machine import openclaw_switch
     problem, setup = [], openclaw_switch.onboarding
+    if args.state == 'sign-ins':
+        link, left = openclaw_switch.sign_ins(args.config)
+        return out_json({'link': link, 'left': left}) if args.json else print(
+            f"Sign in to {', '.join(left)} for The Machine, on a computer or a phone: {link or 'on the dashboard, Connections, Sign-ins'}" if left else
+            'Every tool has a sign-in of The Machine’s own.')
     try:
         if args.state != 'status':
             getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean', 'unused') else {'force': args.now} if args.state == 'back' else {}))
@@ -1609,7 +1614,7 @@ def parser():
     c.add_argument('use', nargs='?', choices=('claude', 'anthropic'))
     c.add_argument('--model', help='one of its models, instead of the usual one')
     c = add('openclaw', 'Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (lean), leave it to you alone (unused), or bring it back', cmd_openclaw)
-    c.add_argument('state', choices=('status', 'off', 'lean', 'unused', 'back'))
+    c.add_argument('state', choices=('status', 'off', 'lean', 'sign-ins', 'unused', 'back'))
     c.add_argument('--yes', action='store_true', help='with off, lean or unused: you know what does less without OpenClaw (status lists it)')
     c.add_argument('--now', action='store_true', help='with back: at once, also when work goes on, which is cut off then')
     c = add('hours', 'Your work hours: work days, when The Machine may message you, when snoozes land, the digest and time zone', cmd_hours)

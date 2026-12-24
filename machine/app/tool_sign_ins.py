@@ -2,6 +2,7 @@
 which keeps its own. Signing in happens on the server's own page, in the owner's browser; here is only its address, and how it ended.
 It comes back to 127.0.0.1 of the device with that browser: to the Machine itself on its own computer, else (`away`) the owner pastes it."""
 import threading
+import urllib.parse
 
 import i18n
 from machine import openclaw_off
@@ -9,6 +10,7 @@ from machine.app import tool_servers
 from machine.config import LOG
 from machine.credentials import tool_sign_in
 from machine.credentials.vault import VaultError
+from machine.dashboard_link import dashboard_address
 from machine.owner_error import OwnerError
 
 WHY = {'unreachable': 'That tool can’t be reached right now. Try again in a few minutes.', 'declined': 'It wasn’t allowed on the tool’s page. You can try again.',
@@ -35,11 +37,12 @@ class ToolSignInsApp:
         attempt, ended = self.__dict__.get('_tool_attempt'), self.__dict__.get('_tool_ended') or {}
         waiting = attempt.name if attempt and not attempt.done.is_set() else None
         state = tool_sign_in.status(self.config, {name: s['url'] for name, s in servers.items()}) if servers else {}
-        return [{'name': name, 'state': state[name], 'waiting': name == waiting, 'away': name == waiting and attempt.away, 'works': not openclaw_off.on(self.config),
+        return [{'name': name, 'state': state[name], 'waiting': name == waiting, 'away': name == waiting and attempt.away and not attempt.home, 'works': not openclaw_off.on(self.config),
                  'problem': i18n.t(WHY.get(ended[name], OTHER)) if ended.get(name) else None} for name in servers] or None
 
     def tool_sign_in_action(self, name, args, owner_dashboard=False):
-        """{'do': 'sign_in', 'server', 'away'} -> {'url'}: the page to open in the browser; 'answer' with 'address', what the browser came
+        """{'do': 'sign_in', 'server', 'away', 'origin'} -> {'url'}: the page to open in the browser, which comes back by itself to the dashboard
+        at `origin` when that is its own address; 'answer' with 'address', what the browser came
         back with; 'cancel'; 'sign_out' with 'server'. Only the owner, on the dashboard."""
         if not owner_dashboard:
             raise ValueError('Only the owner can do this, on the dashboard')
@@ -50,10 +53,11 @@ class ToolSignInsApp:
         try:
             if do == 'sign_in':
                 self.tool_sign_in_stop()
-                attempt = tool_sign_in.Attempt(self.config, server, servers[server]['url'], servers[server].get('oauth'), away=args.get('away') is True)
+                attempt = tool_sign_in.Attempt(self.config, server, servers[server]['url'], servers[server].get('oauth'), away=args.get('away') is True,
+                                               home=self.tool_sign_in_home(args.get('origin')))
                 self._tool_attempt, self._tool_ended = attempt, {}
                 threading.Thread(target=self.tool_sign_in_wait, args=(attempt,), name='tool-sign-in-wait', daemon=True).start()
-                out = {'url': attempt.url}
+                out = {'url': attempt.url, 'home': bool(attempt.home)}
             elif do == 'answer':
                 self.tool_sign_in_answer(args.get('address'))
             elif do == 'cancel':
@@ -69,6 +73,10 @@ class ToolSignInsApp:
             LOG.warning('tool sign-in do=%s error=%s', do, type(error).__name__)
             raise OwnerError(i18n.t('Your Machine couldn’t save that. Try again.')) from None
         return {**out, 'tool_sign_ins': self.tool_sign_ins_view()}
+
+    def tool_sign_in_home(self, origin):
+        address = dashboard_address(self.config)
+        return address + tool_sign_in.HOME if address and isinstance(origin, str) and '{0.scheme}://{0.netloc}'.format(urllib.parse.urlsplit(address)) == origin else ''
 
     def tool_sign_in_answer(self, address):
         """The address the tool's page came back to, or only its query. Never kept, logged or said again: it holds the code."""
