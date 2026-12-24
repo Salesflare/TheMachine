@@ -1,5 +1,7 @@
 """Someone's direct conversation (inbox.direct_person): the same message as reading them all newest first finds, without that."""
+import contextlib
 import json
+import os
 import random
 import tempfile
 import unittest
@@ -115,6 +117,35 @@ class DirectPersonTests(unittest.TestCase):
             for sql in (inbox.SLACK_DM, *(inbox_threads.THREAD_ID_QUERIES[key, 'id'] for key in ('channel_id', 'chat_id'))):
                 plan = ' '.join(r['detail'] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, ['x'] * sql.count('?')))
                 self.assertNotIn('TEMP B-TREE', plan)
+
+    def test_a_database_too_large_for_the_memory_is_not_read_again_at_every_start(self):
+        store, reads, size, gb = self.store(messages(40, 1)), [], os.path.getsize, 2 ** 30
+        with store.connect() as db:
+            db.execute('DROP INDEX events_from_to')
+
+        def start(database, memory, slow=True):
+            """Whether this start read the messages."""
+            @contextlib.contextmanager
+            def connect():
+                with store.connect() as db:
+                    db.set_trace_callback(lambda sql: reads.append(sql) if sql == newest.READ_ALL else None)
+                    yield db
+            reads.clear()
+            with mock.patch.multiple(newest, READ_AGAIN=-1 if slow else 60, memory_bytes=lambda: memory * gb), \
+                    mock.patch('os.path.getsize', lambda path: database * gb if str(path) == str(store.path) else size(path)):
+                newest.late(connect)
+            return bool(reads)
+        self.assertTrue(start(1, 4))
+        self.assertTrue(start(1, 4))  # it fits: a busy start was slow, not the size
+        self.assertTrue(start(8, 4))
+        self.assertFalse(start(8, 4))
+        self.assertFalse(start(9, 4))  # larger still
+        self.assertTrue(start(5, 4))  # much was deleted
+        self.assertFalse(start(5, 4))
+        self.assertTrue(start(5, 16, slow=False))  # a larger server: made now
+        with store.connect() as db:
+            self.assertTrue(newest.by_name(db))
+        self.assertFalse(start(5, 16))
 
 
 if __name__ == '__main__':

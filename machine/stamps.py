@@ -268,6 +268,11 @@ def watch_fleet_view(db):
                        "UPDATE data_stamps SET n=n+1 WHERE name='fleet_view'; END")
 
 
+def note(db, name, n):
+    """A number to keep beside the counters (no trigger's): counter reads it."""
+    db.execute('INSERT OR REPLACE INTO data_stamps(name,n) VALUES(?,?)', (name, n))
+
+
 def counter(db, name):
     """One counter of data_stamps (fleet_view, graph_who), or None when it isn't kept here."""
     try:
