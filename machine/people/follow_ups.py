@@ -119,7 +119,7 @@ from machine.runs import activity_log
 from machine.people import bounces
 from machine import grant_history
 from machine import mail_senders
-from machine import folding, kinds, reactions, services, todo_states
+from machine import folding, kinds, reactions, services, table_names, todo_states
 from machine.store import decision_rows, todo_moves
 from machine.owner_error import OwnerError
 from machine.text import ellipsis
@@ -1169,8 +1169,12 @@ def held_message(db, job_id):
     if isinstance(key, int):
         event = db.execute('SELECT id,occurred_at,body,metadata FROM events WHERE id=? AND deleted=0', (key,)).fetchone()
     elif key:
-        event = db.execute("SELECT id,occurred_at,body,metadata FROM events WHERE deleted=0 AND (source_id=? OR source_id LIKE ?) "
-                           'ORDER BY id DESC LIMIT 1', (str(key), '%:' + str(key))).fetchone()
+        # by its whole id first: only one stored under a longer id ("<chat>:<id>") needs every message looked at
+        event = db.execute('SELECT id,occurred_at,body,metadata FROM events WHERE deleted=0 AND account_id IN (SELECT value FROM json_each(?)) AND source_id=? '
+                           'ORDER BY id DESC LIMIT 1', (table_names.accounts(db), str(key))).fetchone()
+        longer = db.execute("SELECT id,occurred_at,body,metadata FROM events WHERE deleted=0 AND id>? AND source_id LIKE ? "
+                            'ORDER BY id DESC LIMIT 1', (event['id'] if event else 0, '%:' + str(key))).fetchone()
+        event = longer or event
     if event is None and isinstance(key, int):
         return None
     meta = _meta(event['metadata']) if event is not None else {}
@@ -1196,17 +1200,18 @@ def unhold(db, job_id):
 
 REPLY_CHATS = services.of(flag='own_number')  # a reply goes into its chat (chat_id)
 REPLY_THREADS = ('linkedin', 'x', 'intercom')            # a reply goes into its conversation (conversation_id)
-# The messages of a reply's conversation since a moment, by what names that conversation: {field: the query}
+# The messages of a reply's conversation since a moment, by what names that conversation: {field: the query}. The + keeps
+# SQLite on that name's own index: by account and time it reads a month of the account
 REPLY_ROWS = {
-    'channel_id': 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
+    'channel_id': 'SELECT * FROM events WHERE deleted=0 AND +account_id=? AND +occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
                   "AND json_extract(metadata,'$.channel_id')=? ORDER BY occurred_at,id",
-    'user_id': 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
+    'user_id': 'SELECT * FROM events WHERE deleted=0 AND +account_id=? AND +occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
                "AND json_extract(metadata,'$.user_id')=? ORDER BY occurred_at,id",
-    'chat_id': 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
+    'chat_id': 'SELECT * FROM events WHERE deleted=0 AND +account_id=? AND +occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
                "AND json_extract(metadata,'$.chat_id')=? ORDER BY occurred_at,id",
-    'conversation_id': 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
+    'conversation_id': 'SELECT * FROM events WHERE deleted=0 AND +account_id=? AND +occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
                        "AND json_extract(metadata,'$.conversation_id')=? ORDER BY occurred_at,id",
-    'mail_thread': 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
+    'mail_thread': 'SELECT * FROM events WHERE deleted=0 AND +account_id=? AND +occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
                    "AND (json_extract(metadata,'$.thread_id')=?4 OR json_extract(metadata,'$.conversation_id')=?4) ORDER BY occurred_at,id",
 }
 REPLY_WINDOW = dt.timedelta(days=30)  # a conversation's messages this long before the draft are read for it

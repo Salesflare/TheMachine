@@ -4,6 +4,7 @@ table or column name as a value, so this is the one place that puts one in a sta
 that database has, and of columns that table has, quoted. Anything else is refused.
 
 A table the code can name itself needs none of this: write its query out."""
+import json
 import re
 
 LAYER = 0
@@ -16,6 +17,12 @@ PLACE = re.compile(r'\{(table|columns|marks|new|value)\}')
 # the index on account and time; without it SQLite reads the whole table on a database that has no statistics
 ACCOUNTS = ('(WITH RECURSIVE a(id) AS (SELECT min(account_id) FROM events UNION ALL SELECT (SELECT min(account_id) FROM events '
             'WHERE account_id>a.id) FROM a WHERE a.id IS NOT NULL) SELECT id FROM a WHERE id IS NOT NULL)')
+
+
+
+def accounts(db):
+    """The same accounts as a JSON list, for `account_id IN (SELECT value FROM json_each(?))` in a statement that is fixed text."""
+    return json.dumps([r[0] for r in db.execute(ACCOUNTS[1:-1])])
 
 
 def _quoted(name):
