@@ -1121,6 +1121,7 @@ class StoreCore:
             message_seal.attach(db, self.sealer)
             db.execute('PRAGMA secure_delete=ON')  # a deleted or replaced message leaves no copy in a free page
         db.kept_rows = db.row_factory
+        db.wipes = db.execute('PRAGMA secure_delete').fetchone()[0]
         db.as_new = dict(db.__dict__)
         if timing is not None:
             timing['db_open'] = timing.get('db_open', 0) + time.monotonic() - began
@@ -1144,7 +1145,8 @@ class StoreCore:
         try:
             db.end_reads()
             if self._ready is not None and len(self._ready) < self.READY and not db.in_transaction and \
-                    not db.execute('SELECT 1 FROM temp.sqlite_master LIMIT 1').fetchone():
+                    not db.execute('SELECT 1 FROM temp.sqlite_master LIMIT 1').fetchone() and \
+                    db.execute('PRAGMA secure_delete').fetchone()[0] == db.wipes:  # a removal turned it on for itself
                 db.execute('PRAGMA shrink_memory')  # the pages it read
                 db.set_progress_handler(None, 0)
                 db.set_authorizer(None)
@@ -1178,7 +1180,6 @@ class StoreCore:
             with self._connect() as db:
                 db.write_caller = sys._getframe(2).f_code  # past contextlib.__enter__, at the caller's with block
                 yield db
-            self._wake_runs(db)
             return
         started = time.monotonic()
         held = None
@@ -1187,7 +1188,6 @@ class StoreCore:
                 held = time.monotonic()
                 db.write_caller = sys._getframe(2).f_code
                 yield db
-            self._wake_runs(db)
         finally:
             done = time.monotonic()
             timing['db_held'] += done - (held or done)
@@ -1245,6 +1245,7 @@ class StoreCore:
         try:
             with db:
                 yield db
+            self._wake_runs(db)  # it is in; before the connection goes back, where the next one may take it at once
         finally:
             if timing is None:
                 db.end_reads()  # a round's next step starts on the database as it is then
