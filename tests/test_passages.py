@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import doc_pages
+from machine.sources import doc_pages
 import machine.main as machine_main
 from machine.search import passages
 import timeutil

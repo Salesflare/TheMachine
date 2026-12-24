@@ -1,4 +1,4 @@
-// A doc write on a to-do (doc_writes.py): an edit shows each paragraph before and after, a new doc shows in full, and
+// A doc write on a to-do (machine/sending/doc_writes.py): an edit shows each paragraph before and after, a new doc shows in full, and
 // Review changes / Review and create open a dialog that confirms that revision only. The Docs card says what it may
 // write and offers Allow edits. Synthetic data, a local fixture server, nothing written.
 import assert from 'node:assert/strict';

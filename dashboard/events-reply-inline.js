@@ -10,7 +10,7 @@
 // Its rows (gmBox, from replyBox in events-reply-box.js):
 // - The pane's: From (a choice with several mailboxes or aliases), To with the reply mode at its start (Reply, Reply
 //   all, Forward), Cc, Bcc behind the chevron, chips by name (a tap shows the address), and the subject only once the
-//   chevron opens or it was changed.
+//   chevron opens or it was changed. Under them the subject and a line of the message answered (gmThread's mg-re).
 // - The card's: From only with several, the reply mode and who it goes to as a line ("Ann Lee (ann@x.example)"), its
 //   chips with Cc and Bcc once that line is clicked. The mode's menu adds Edit subject and Pop out; the subject shows
 //   only after Edit subject or on a forward.

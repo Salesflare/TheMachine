@@ -8,9 +8,9 @@ import re
 import sqlite3
 import uuid
 
-import bounces
-from machine.runs import change_log
-import follow_ups
+from machine.people import bounces
+from machine import change_log
+from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
 import locale_prefs
@@ -227,7 +227,7 @@ def identifier_named(db, who):
 def someone_answered(db, row, to, own):
     """Whether someone the owner's email asked (to) wrote in its thread after it: from any address of theirs, or someone
     at their company for them. Not their out-of-office, a notice that names them, or anyone else in the thread. A
-    delivery report is no silence either (bounces.py tells what bounced)."""
+    delivery report is no silence either (machine/people/bounces.py tells what bounced)."""
     theirs = {a for x in to for a in graph_identifiers.known_addresses(db, x)}
     company = lambda address: address.rpartition('@')[2]
     companies = {company(a) for a in to} - graph.FREEMAIL - {company(a) for a in own}
@@ -358,8 +358,8 @@ def _owed_events(db, event_ids):
     ids = [i for i in json.loads(event_ids or '[]') if isinstance(i, int)]
     if not ids:
         return []
-    return [dict(r) for r in db.execute(f"SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0 "
-                                        'ORDER BY occurred_at DESC', ids)]
+    return [dict(r) for r in db.execute("SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 "
+                                        'ORDER BY occurred_at DESC', (json.dumps(list(ids)),))]
 
 
 def _parse_json(value):
@@ -833,7 +833,7 @@ class PromisesStore:
         it is checked follow, with a line in its history and the newer message as a source. One that is a to-do now
         moves that to-do too: its date, the newer message first in its sources, and someone else's goes out of sight
         until the morning after the new date (the check it would have had). by: who moved it, for the date and note it
-        replaces (machine/runs/change_log.py). Returns the new check_at."""
+        replaces (machine/change_log.py). Returns the new check_at."""
         check_at = promise_check_at(row['direction'], due, row['made_at'], digest_at)
         if row['direction'] == 'theirs':
             check_at = before_blocked(db, row['event_id'], check_at, digest_at)
@@ -1110,7 +1110,7 @@ class PromisesStore:
         with self.connect() as db:
             done = {r[0] for r in db.execute("SELECT x.event_id FROM slipped x WHERE x.run_id IN (SELECT owner_run FROM analyses WHERE status='complete') OR x.offered_at>?", (ago(0.25),))}
             carded = {r[0] for r in db.execute("SELECT DISTINCT j.value FROM suggestions s, json_each(s.event_ids) j")}
-            followed = follow_ups.covered(db)  # the owner's own emails there: automated follow-ups look after them (follow_ups.py)
+            followed = follow_ups.covered(db)  # the owner's own emails there: automated follow-ups look after them (machine/people/follow_ups.py)
             # +account_id: found by its thread (events_thread_id), a few rows, not every email of the account
             later = ("SELECT 1 FROM events r WHERE +r.account_id=e.account_id AND r.kind='gmail.message' AND r.deleted=0 AND r.occurred_at>e.occurred_at "
                      "AND json_extract(r.metadata,'$.thread_id')=json_extract(e.metadata,'$.thread_id') AND instr(r.metadata,'\"SENT\"')>0")

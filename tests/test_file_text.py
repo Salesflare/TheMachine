@@ -1,4 +1,4 @@
-"""The text of a file added to a new to-do (file_text.py): a PDF's text in page order (plain and compressed content,
+"""The text of a file added to a new to-do (machine/file_text.py): a PDF's text in page order (plain and compressed content,
 fonts with a ToUnicode map, objects packed in object streams), plain text files, and nothing (no error) for a scanned
 page, an encrypted or broken file. Bounded for files from anywhere. All files here are made up."""
 import importlib.util
@@ -9,7 +9,7 @@ import zlib
 from pathlib import Path
 from unittest.mock import patch
 
-spec = importlib.util.spec_from_file_location('file_text_under_test', Path(__file__).parent.parent / 'file_text.py')
+spec = importlib.util.spec_from_file_location('file_text_under_test', Path(__file__).parent.parent / 'machine/file_text.py')
 file_text = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(file_text)
 

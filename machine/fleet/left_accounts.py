@@ -15,7 +15,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-import google_api
+from machine.sources import google_api
 
 WHO = ('team_id', 'user_id', 'workspace_id', 'workspace', 'admin_id', 'member_id', 'stripe_account', 'identity_sha256', 'login', 'node_id')
 FIELDS = ('id', 'service', 'email', 'signin', 'handle', 'owner_emails', 'calendar_id', *WHO, 'boundary', 'boundary_by')

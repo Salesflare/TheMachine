@@ -45,13 +45,13 @@ import sqlite3
 import uuid
 from pathlib import Path
 
-import grant_history
+from machine import grant_history
 from machine.fleet import network
 from machine.fleet import network_crypto as nc
 import timeutil
 from machine.owner_error import OwnerError
 
-GRANT_PREFS = ('offer', 'auto', 'auto_personal', 'vote', 'help_topics')  # the keys that are a permission (grant_history.py)
+GRANT_PREFS = ('offer', 'auto', 'auto_personal', 'vote', 'help_topics')  # the keys that are a permission (machine/grant_history.py)
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS team_learnings(id TEXT PRIMARY KEY,run_id TEXT,status TEXT NOT NULL,items TEXT NOT NULL,created_at TEXT NOT NULL,
@@ -113,7 +113,7 @@ def pref(db, key, default=None):
 def set_pref(db, key, value):
     db.execute('INSERT INTO team_learning_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, value))
     if key in GRANT_PREFS:
-        grant_history.note(db, 'learnings', 'owner', 'team_learnings.set_pref')  # a record only (grant_history.py)
+        grant_history.note(db, 'learnings', 'owner', 'team_learnings.set_pref')  # a record only (machine/grant_history.py)
 
 
 def offer_on(db):
@@ -140,7 +140,7 @@ def vote_on(db):
 def careful_floor(db):
     """A Careful Work Fleet: learnings keep asking each time there."""
     try:
-        import security_levels
+        from machine import security_levels
         return bool(security_levels.careful_fleets(db))
     except Exception:
         return False
@@ -500,15 +500,22 @@ def _rows(db, sql, args=()):
         return []
 
 
-def _owner_facts(db):
-    """Only what the owner taught: a fact a connected AI saved (source 'ai:…') is that AI's claim, not how they work.
-    And nothing about a Personal person (family, friends, the owner's own life): that never goes to the team."""
+# Only what the owner taught: a fact a connected AI saved (source 'ai:…') is that AI's claim, not how they work. And nothing
+# about a Personal person (family, friends, the owner's own life): that never goes to the team. A note from the owner's
+# older email in their Personal area (machine/learning/history_notes.py) stays theirs too.
+_TAUGHT = "AND coalesce(source,'') NOT LIKE 'ai:%' AND NOT (coalesce(source,'') LIKE 'history:%' AND coalesce(side,'')='personal') "
+_NOT_PERSONAL = ("AND id NOT IN (SELECT a.fact_id FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL "
+                 "AND n.kind='person' AND json_extract(n.info,'$.side')='personal')")
+_FACT_FORMS = {(source, about): (_TAUGHT if source else '') + (_NOT_PERSONAL if about else '') for source in (True, False) for about in (True, False)}
+_TAUGHT_SINCE = {form: f'SELECT * FROM facts WHERE removed_at IS NULL AND created_at>=? {only} ORDER BY created_at DESC LIMIT 40' for form, only in _FACT_FORMS.items()}
+_TAUGHT_FACTS = {form: f"SELECT text FROM facts WHERE removed_at IS NULL AND kind='fact' {only} ORDER BY created_at DESC LIMIT ?" for form, only in _FACT_FORMS.items()}
+
+
+def _fact_form(db):
+    """(facts say their source, facts are tied to people) on this Machine: which of the queries above reads them."""
     has = 'source' in {r[1] for r in db.execute('PRAGMA table_info(facts)')}
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('fact_about','graph_nodes')")}
-    personal = ("AND id NOT IN (SELECT a.fact_id FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL "
-                "AND n.kind='person' AND json_extract(n.info,'$.side')='personal')") if len(tables) == 2 else ''
-    # a note from the owner's older email in their Personal area (machine/learning/history_notes.py) stays theirs too
-    return ("AND coalesce(source,'') NOT LIKE 'ai:%' AND NOT (coalesce(source,'') LIKE 'history:%' AND coalesce(side,'')='personal') " if has else '') + personal
+    return has, len(tables) == 2
 
 
 def _personal_facts(db, rows, accounts):
@@ -531,7 +538,7 @@ def personal_cards(db, ids, accounts):
     from machine.store.facts import suggestion_scope
     from machine.store.decisions import owner_area_open
     ids = sorted({i for i in ids if i})
-    rows = _rows(db, f"SELECT id,account_ids,area FROM suggestions WHERE id IN ({','.join('?' * len(ids)) or 'NULL'})", ids)
+    rows = _rows(db, "SELECT id,account_ids,area FROM suggestions WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),))
     def unplaced(card_id):
         try:
             return bool(owner_area_open(db, card_id))
@@ -565,7 +572,7 @@ def evidence(db, quality=None, current=None, accounts=None):
                       "AND coalesce(d.feedback,'')!='' AND d.created_at>=? ORDER BY d.created_at DESC LIMIT 80", (start,))
     for n in notes:
         n['note'] = str(n['note'])[:400]
-    fact_rows = _rows(db, f"SELECT * FROM facts WHERE removed_at IS NULL AND created_at>=? {_owner_facts(db)} ORDER BY created_at DESC LIMIT 40", (start,))
+    fact_rows = _rows(db, _TAUGHT_SINCE[_fact_form(db)], (start,))
     facts = [r['text'][:300] for r in fact_rows]
     rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
     rules = [r['text'][:300] for r in rule_rows]
@@ -1097,7 +1104,7 @@ def vote_evidence(db):
     for r in rows:
         r['use_cases'] = json.loads(r['use_cases'] or '[]')
     rules = [r['text'][:200] for r in _rows(db, "SELECT text FROM facts WHERE removed_at IS NULL AND kind='draft' ORDER BY created_at DESC LIMIT ?", (VOTE_CONTEXT,))]
-    facts = [r['text'][:200] for r in _rows(db, f"SELECT text FROM facts WHERE removed_at IS NULL AND kind='fact' {_owner_facts(db)} ORDER BY created_at DESC LIMIT ?", (VOTE_CONTEXT,))]
+    facts = [r['text'][:200] for r in _rows(db, _TAUGHT_FACTS[_fact_form(db)], (VOTE_CONTEXT,))]
     channels = [r['channel'] for r in _rows(db, 'SELECT channel FROM voices')]
     return {'team_votes': True, 'learnings': rows, 'owner': {'rules': rules, 'facts': facts, 'channels': channels, 'past_week': recent,
                                                              'chat_requests': chats}}

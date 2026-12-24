@@ -15,7 +15,7 @@ from machine.app import history
 from machine.sources.gmail import message_event
 from machine.sources.salesflare import salesflare_email_event
 from pinned import pinned
-from sources import SourceError
+from machine.sources.reading import SourceError
 
 
 NOW = '2026-12-12T12:00:00+00:00'

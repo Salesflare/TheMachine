@@ -24,8 +24,8 @@ from machine.text import code_text, encoded, fenced_parts, first_sentence
 import next_actions
 from machine import notify
 import qr
-import security_levels
-from sources import credential
+from machine import security_levels
+from machine.sources.reading import credential
 from machine.todos import still_needed
 from timeutil import local_tz, now
 from machine import action_basis, todo_states
@@ -467,6 +467,10 @@ APP_GONE = todo_states.CLOSED_OR_SNOOZED  # no longer waiting: its phone notific
 
 APP_EMPTY = 'Tap to open.'  # the body when there is nothing to say under the title, or Text in notifications is off
 
+# The to-do a notification is about, with coding agents' jobs or not (agent_jobs.shown_preparation)
+_TAGGED = {handing: f'SELECT s.*,{agent_jobs.shown_sql(handing, card="s.id")} preparation_status,p.reason preparation_reason,p.error preparation_error '
+           'FROM suggestions s LEFT JOIN preparations p ON p.suggestion_id=s.id WHERE s.id=?' for handing in (True, False)}
+
 
 def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
     """What the phone app's notification for a wakeup says (GET /api/notice): {line, title, body, actions, labels,
@@ -486,9 +490,7 @@ def app_notice(store, config, tag, kind=None, version=1, shared_labels=False):
                         'actions': ['open'] if version >= 2 else [], 'labels': {'open': i18n.t('Open to undo')}}
             return {'gone': True}
         line, detail = notify.app_line(db, tag), notify.app_line_body(db, tag)
-        row = db.execute(f'SELECT s.*,{agent_jobs.shown_preparation(db, card="s.id")} preparation_status,p.reason preparation_reason,p.error preparation_error '
-                         'FROM suggestions s LEFT JOIN preparations p ON p.suggestion_id=s.id '
-                         'WHERE s.id=?', (tag,)).fetchone() if notify.APP_ID.fullmatch(tag) else None
+        row = db.execute(_TAGGED[agent_jobs.handing_off(db)], (tag,)).fetchone() if notify.APP_ID.fullmatch(tag) else None
         if not row:
             return {'line': line, 'title': line, 'body': detail or (i18n.t(APP_EMPTY) if line else ''), 'actions': []}
         row = dict(row)

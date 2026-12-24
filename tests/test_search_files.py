@@ -172,6 +172,31 @@ class MakesWay(unittest.TestCase):
             held.return_value = 'review'
             self.assertEqual(self.app.history_embed_step(self.OWN), history.WAIT_SECONDS)
 
+    def test_open_todos_are_asked_ahead_by_the_background_program_alone(self):
+        self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'one', 'kind': 'gmail.message', 'occurred_at': '2026-10-09T10:00:00+00:00',
+                                             'title': 'A subject', 'body': 'Original', 'metadata': {}, 'deleted': False}])
+        for i in range(6):
+            self.store.suggest(f'k{i}', f'To-do {i}', 'Body', [1])
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='pending'")
+        said = []
+
+        def ask(which):
+            return lambda settings, texts, timeout: said.append((which, len(texts), timeout > 100)) or [[1.0, 0.0] for _ in texts]
+        with patch.object(history.embeddings.BACKGROUND, 'ask', ask('background')), patch.object(history.embeddings.SEARCHES, 'ask', ask('search')), \
+                patch.object(self.app, 'warm_search_step'), patch.object(self.app, 'history_embed_step', return_value=300), \
+                patch.object(history.embeddings, 'embed_pending', return_value=0), history.embeddings.background():
+            self.app.graph_builds = {1}
+            self.app.embed_pass(self.OWN)
+            self.assertEqual(said, [])  # it makes way, as the fill does
+            self.app.graph_builds = set()
+            self.assertEqual(self.app.embed_pass(self.OWN), history.OWN_GAP_SECONDS)
+            self.app.embed_pass(self.OWN)
+            self.app.embed_pass(self.OWN)
+            self.assertEqual(said, [('background', 4, True), ('background', 2, True)])  # each once, with the time the fill gets
+            self.app.embed_pass(None)
+            self.assertEqual(len(said), 2)
+
     def test_without_the_flag_nothing_is_fetched_or_loaded(self):
         for config in ({}, {**ON, 'embeddings': {}}, {**ON, 'embeddings': {'enabled': False}}, {**ON, 'embeddings': {'url': 'http://127.0.0.1:9'}}):
             self.app.config = {'accounts': [], 'database': str(self.store.path), **config}

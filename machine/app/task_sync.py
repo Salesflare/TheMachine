@@ -127,10 +127,10 @@ class TaskSyncApp:
         all_accounts = self.config.get('accounts') or accounts
         with self.store.connect() as db:
             migrating = {a['id'] for a in accounts if a['service'] in task_sync.IMPORTS and (checkpoint(db, a['id']) or {}).get('migrate_until')}
-            rows = db.execute(f"SELECT e.id,e.account_id,e.source_id,e.kind,e.title,e.metadata FROM events e WHERE e.deleted=0 AND e.account_id IN ({','.join('?' * len(ids))}) "
+            rows = db.execute("SELECT e.id,e.account_id,e.source_id,e.kind,e.title,e.metadata FROM events e WHERE e.deleted=0 AND e.account_id IN (SELECT value FROM json_each(?)) "
                               "AND e.kind IN (" + ','.join('?' * len(task_sync.SERVICES)) + ") AND e.source_id LIKE ? "
                               "AND NOT EXISTS (SELECT 1 FROM task_links l WHERE l.account_id=e.account_id AND l.external_id=substr(e.source_id,?) AND e.kind=l.service||'.task') "
-                              'ORDER BY e.id', (*ids, *map(task_sync.kind_of, task_sync.SERVICES), task_sync.SOURCE + '%', len(task_sync.SOURCE) + 1)).fetchall()
+                              'ORDER BY e.id', (json.dumps(list(ids)), *map(task_sync.kind_of, task_sync.SERVICES), task_sync.SOURCE + '%', len(task_sync.SOURCE) + 1)).fetchall()
         made = 0
         adopted = 0
         for row in rows:

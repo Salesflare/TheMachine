@@ -1,7 +1,7 @@
 """Sign in with Slack: the owner's own Slack sign-in, through The Machine's Slack app at the hosting control plane.
 
 The control plane holds the app's client secret; the sign-in itself (a refresh token, Slack's token rotation) lives on
-this Machine only, sealed in mail_grants.py under "slack:<team id>:<user id>". For each access token (12 hours) the
+this Machine only, sealed in machine/sources/mail_grants.py under "slack:<team id>:<user id>". For each access token (12 hours) the
 Machine sends it to the broker, which asks Slack and passes back the access token and, when Slack rolled it, the new
 refresh token, keeping neither. Reads and owner-approved messages then go straight to Slack's Web API.
 
@@ -44,7 +44,7 @@ class TokenError(Exception):
 
 
 def key(account):
-    """The sign-in's name in mail_grants.py: '<team id>:<user id>', lower case."""
+    """The sign-in's name in machine/sources/mail_grants.py: '<team id>:<user id>', lower case."""
     team, user = str(account.get('team_id') or '').strip().lower(), str(account.get('user_id') or '').strip().lower()
     return f'{team}:{user}' if team and user else ''
 
@@ -58,7 +58,7 @@ def _credential(config, name):
 def broker_token(config, account, fresh=False, scope=None):
     """A short-lived access token for a Slack account signed in with Slack: (token, seconds left). Sends the sign-in
     kept here to the broker and keeps the one Slack rolled."""
-    import mail_grants
+    from machine.sources import mail_grants
     name = key(account)
     if not name:
         raise TokenError('slack_no_account')

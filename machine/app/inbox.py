@@ -36,7 +36,7 @@ import heapq
 import json
 import uuid
 
-import chat_groups
+from machine.sources import chat_groups
 from machine.todos import check_now
 from machine.graph import core as graph
 import i18n

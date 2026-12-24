@@ -179,22 +179,40 @@ class OneTurnApp:
         would only hand it over. What the others mean is the turn's to say (prompts.NOTE)."""
         return not any(mark in note for mark in QUESTION_MARKS)
 
+    def no_chat_note(self, db, job):
+        """The fixed word for why one_turn_note has nothing for a chat message."""
+        if self.config.get(CHANGES) is not True:
+            return 'off'
+        row = db.execute('SELECT d.choice,d.feedback,s.next_action,EXISTS(SELECT 1 FROM chat_files WHERE decision_id=d.id) files '
+                         'FROM decisions d JOIN suggestions s ON s.id=d.suggestion_id WHERE d.id=?', (job.get('decision_id'),)).fetchone()
+        if not row or row['choice'] != 'other' or not str(row['feedback'] or '').strip():
+            return 'chat'
+        return 'owner_files' if row['files'] else 'too_long' if len(row['feedback']) > NOTE_CHARS else 'draft' if row['next_action'] else 'chat'
+
     def chat_one_turn(self, job, request, start, card, begun):
         """True when a message in a to-do's chat was one draft, done in one turn. `start` is the chat's own short one, for the
         session that goes on; that session isn't here, so the turn gets a full start of its own, mostly read ahead as the
         to-do was opened. Handed over, the chat's run goes as always, with what was looked up."""
-        self._timed(job['job_id']).setdefault('why', 'chat')
+        timed = self._timed(job['job_id'])
         if self.config.get(CONFIG) is not True or self.config.get(one_turn_lookup.CONFIG) is not True:
+            timed['why'] = 'off'
             return False
         try:
             with self.store.connect() as db:
                 note = self.one_turn_note(db, job)
-            if not note or not self.may_be_one_message(note):
+                why = 'question' if note and not self.may_be_one_message(note) else '' if note else self.no_chat_note(db, job)
+            if why == 'draft':
+                timed.setdefault('why', why)  # why it wasn't a Change either says more (one_turn_change.change_turn)
                 return False
+            if why:
+                timed['why'] = why
+                return False
+            timed.pop('why', None)  # from here on this turn's own
             own, asked = start_message.StartMessage(start.limit), dict(request)
             asked['_memory'] = (memory := self.full_start(job, asked, own, '')).rows()
         except Exception as error:  # noqa: BLE001 - the chat's own run is ready: it goes
             LOG.warning('chat turn not begun error=%s', type(error).__name__)
+            timed['why'] = 'error'
             return False
         for block in start.blocks:
             if block[0] in CHAT_OWN:

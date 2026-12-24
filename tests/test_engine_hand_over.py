@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 
 import test_engine_told_to_save
-from machine.engine import runner, sessions
+from machine.engine import runner, sessions, tools
 from machine.engine.tools import commands, hand_over, owner_settings, tools_for
 from machine.engine.kinds import KINDS
 from machine.store import runtime_items
@@ -40,6 +40,8 @@ class HandOver(test_engine_told_to_save.ToldToSave):
             now = dict(db.execute('SELECT job_id,session_job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone())
         start = {'action': 'start', 'job_id': now['job_id'], 'session_job_id': now['session_job_id'], 'message': 'Do it'}
         self.assertFalse(app.own_loop().takes(start))
+        shown = [{'type': 'image', 'mimeType': 'image/png', 'fileName': 'photo.png', 'content': 'bWFkZSB1cA=='}]  # a picture goes along to OpenClaw
+        self.assertEqual(sessions.back(app.store.connect, {**start, 'attachments': shown}, 100_000)['attachments'], shown)
         sent = sessions.back(app.store.connect, start, 100_000)['message']
         self.assertIn(NOTES, sent)
         self.assertIn('it needs: a picture', sent)
@@ -134,19 +136,64 @@ class HandOver(test_engine_told_to_save.ToldToSave):
         self.assertIn('make a picture', about())
         self.assertNotIn('work in a browser', about())  # it has that here
         there.unmapped['gateway.tls'] = ('browser',)  # held back here only
-        self.assertIn('work in a browser', about())
-        self.assertNotIn('browser', [t['name'] for t in tools_for(KINDS['preparation'], there)])
+        self.assertNotIn('work in a browser', about())  # the first call to its browser hands it over
+        given = lambda kind='preparation': [t for t in tools_for(KINDS[kind], there) if t['name'] == 'browser']  # noqa: E731
+        self.assertEqual(given(), [hand_over.STAND_IN])
+        self.assertEqual(given('routine'), [])  # stays with OpenClaw whole
         self.assertEqual(there.keeps(KINDS['preparation'].tools), [])
         self.assertEqual(there.keeps(KINDS['routine'].tools), ['gateway.tls'])  # it can't hand over
         for setting, tools in (('tools.exec.mode', ('exec', 'process')), ('tools.web.fetch.newLimit', ('web_fetch',)), ('sandbox.mode', None)):
             with mock.patch.dict(there.unmapped, {setting: tools}):
                 self.assertEqual(there.keeps(KINDS['preparation'].tools), [setting])
-        there.openclaw = False  # nobody to hand it to
-        self.assertEqual(there.keeps(KINDS['preparation'].tools), ['gateway.tls'])
+        there.openclaw = False  # nobody to hand it to: its first call says so, and the rest of the to-do is done
+        self.assertEqual(there.keeps(KINDS['preparation'].tools), [])
         there.openclaw = True
         there.closed.add('browser')  # by the owner, so OpenClaw has none either
         self.assertNotIn('work in a browser', about())
+        self.assertEqual(given(), [])
         self.assertEqual(there.keeps(KINDS['preparation'].tools), [])
+
+    def browser_off(self, *script):
+        app = self.todo(*script)
+        app.config['own_loop_browser'] = False
+        return app
+
+    def browses(self, n=2, **params):
+        return {**calls('events', n), 'name': 'browser', 'arguments': json.dumps({'action': 'open', 'url': 'https://shop.example/a', **params})}
+
+    def test_with_the_browser_off_its_first_call_hands_over(self):
+        app = self.browser_off([self.browses(notes=NOTES), self.browses(3)], [says('Never asked.')])
+        self.assertEqual(self.over(app)['status'], 'queued')
+        self.assertEqual((self.ran(app), len(self.fake.asked)), ([('error',)], 1))
+        self.assertNotIn('There is no browser', json.dumps(self.fake.asked[0], ensure_ascii=False))
+        with app.store.connect() as db:
+            job, session = db.execute('SELECT job_id,session_job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone()
+            self.assertEqual([r[0] for r in db.execute('SELECT tool FROM preparation_calls')], ['hand_over'])  # one step, and no browser was used
+        sent = sessions.back(app.store.connect, {'action': 'start', 'job_id': job, 'session_job_id': session, 'message': 'Do it'}, 100_000)['message']
+        self.assertIn('it needs: a browser', sent)
+        self.assertIn(NOTES, sent)
+        self.assertIn('https://shop.example/a', sent)
+
+    def test_what_it_would_type_in_secret_is_not_in_the_notes(self):
+        app = self.browser_off([self.browses(action='act', kind='type', ref='e4', text='made-up-pass')], [says('Never asked.')])
+        self.assertEqual(self.over(app)['status'], 'queued')
+        with app.store.connect() as db:
+            kept = str([tuple(r) for r in db.execute('SELECT params,result FROM preparation_calls')]) + str([tuple(r) for r in db.execute('SELECT * FROM runtime_items')])
+        self.assertIn('steps are in preparation_history', kept)
+        self.assertNotIn('made-up-pass', kept)
+
+    def test_with_openclaw_off_it_hears_that_the_browser_is_off(self):
+        app = self.browser_off([self.browses()], self.saves)
+        app.config['openclaw_off'] = True
+        self.assertEqual(self.over(app)['status'], 'done')
+        self.assertIn('own_loop_browser is off', json.dumps(self.fake.asked[1]['input'], ensure_ascii=False))
+
+    def test_a_stopped_run_hands_nothing_over(self):
+        run = mock.Mock(kind=KINDS['preparation'], switched=owner_settings.Settings(), stopped=True, done=None, seen=None, before=(), told=(), config={}, config_path='', browser=None, typed=None)
+        run.switched.openclaw, run.switched.unmapped = True, {owner_settings.NO_BROWSER: ('browser',)}
+        run.act.return_value = {'active': True}
+        self.assertIn('no longer running', tools.call(run, 'c', 'browser', '{"action": "open"}'))
+        self.assertFalse(tools.together(run, 'browser', '{"action": "snapshot"}'))
 
 
 if __name__ == '__main__':

@@ -14,10 +14,10 @@ import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 import machine.store.decisions as machine_store_decisions
 import machine.store.review as machine_store_review
-import sources
+from machine.sources import reading as sources
 from machine import todo_areas
 
-import ms_graph  # noqa: E402
+from machine.sources import ms_graph  # noqa: E402
 
 GATEWAY = {'id': 'gateway', 'service': 'gateway', 'boundary': 'owner:system'}
 WORK = [{'id': 'acme-mail', 'service': 'gmail', 'transport': 'broker', 'email': 'robin@acme.example', 'boundary': 'work:Acme'},

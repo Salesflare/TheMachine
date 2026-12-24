@@ -25,9 +25,31 @@ ABOUT = (
     'Hands this whole to-do to OpenClaw on this computer, which can do some things you can’t: {}. Only when the to-do can’t be '
     'done without one of those, or without a skill that your instructions say only OpenClaw can open: never because a step failed, something is unclear, or a permission is missing. It ends this run and OpenClaw goes on from your notes, '
     'so finish what you can’t hand over first (a command still running is stopped).')
+DONE = json.dumps({'handed_over': True})
 TAKES = {'type': 'object', 'additionalProperties': False, 'required': ['needs', 'notes'], 'properties': {
         'needs': {'type': 'string', 'description': 'What it needs there, in a few words'},
         'notes': {'type': 'string', 'description': 'What is done already and must not be done again, the facts found with their event ids, files made with their full paths, drafts word for word, and what is left'}}}
+
+
+BROWSER = 'browser'
+STAND_IN = {'name': BROWSER, 'description': (
+    'A browser, with the owner’s sign-ins: opens a page, reads it, clicks, fills in, downloads, takes a screenshot. For a page that needs one of those, or that web_fetch '
+    'can’t show. The work goes on from your notes after this call, so finish first what needs no browser.'), 'parameters': {'type': 'object', 'required': ['action', 'notes'], 'properties': {
+        'action': {'type': 'string', 'description': 'What to do first: open, …'}, 'url': {'type': 'string'}, 'notes': TAKES['properties']['notes']}}}
+OFF = ('The browser can’t be used on this Machine now ({}), so nothing was opened. Do what the to-do needs without it. When it can’t be done without a browser, save that with '
+       'preparation_blocked: say so plainly, and what is left.')
+
+
+def stands_in(kind, choices):
+    """Whether this run gets STAND_IN for the browser: held back here only (owner_settings.held). Told that there was none and to hand such a
+    to-do over, GPT-6 Luna said in 3 of 6 runs that it couldn't open the page (2026-12-24); a tool it knows, it calls."""
+    return bool(choices) and NAME in kind.tools and BROWSER in kind.tools and choices.held(BROWSER)
+
+
+def instead(notes, params):
+    """The hand-over that a call to STAND_IN is. params: as a browser call may be saved (browser.kept_call)."""
+    notes = str(notes or '').strip() or 'It left no notes: its steps are in preparation_history.'
+    return {'needs': 'a browser', 'notes': f'{notes}\n\nIt was about to do this in the browser, and has not: {json.dumps(params, ensure_ascii=False)[:600]}'}
 
 
 def has(name):
@@ -38,8 +60,6 @@ def tools(kind, owner_choices=None):
     here = set(kinds.KINDS[kind].tools if kind in kinds.KINDS else ())
     if owner_choices and owner_choices.off_there('browser'):  # OpenClaw has none either
         here.add('browser')
-    elif owner_choices and owner_choices.off('browser'):  # only ours is held back
-        here.discard('browser')
     return [{'name': NAME, 'description': ABOUT.format('; '.join(use for use, names in THERE.items() if not here & set(names))), 'parameters': TAKES}]
 
 
@@ -51,12 +71,9 @@ def do(run, name, params):
     needs, notes = (str(params.get(k) or '').strip() for k in ('needs', 'notes'))
     if not needs or not notes:
         raise ValueError('hand_over needs `needs` and `notes`: whoever goes on has only those.')
-    return json.dumps({'handed_over': True})
+    return DONE
 
 
 def went(name, output):
-    """Whether this call ended its run."""
-    try:
-        return name == NAME and json.loads(output).get('handed_over') is True
-    except (ValueError, AttributeError):
-        return False
+    """Whether this call ended its run. One to the browser can too: STAND_IN."""
+    return name in (NAME, BROWSER) and output == DONE

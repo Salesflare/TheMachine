@@ -49,6 +49,7 @@ class Settings:
         self.tool_servers = []  # the names of those that are on, for tools/mcp.py
         self.skills = ''  # the skills OpenClaw offers, for the start of a run that has `read` (tools/skill_list.py)
         self.skills_there = []  # and the names of those only OpenClaw can open
+        self.lends = []  # those with variables or a key of their own, for the run's commands (tools/skill_env.py)
         self.openclaw = False  # whether a run can be handed to OpenClaw (tools/hand_over.py)
         self.fetch = {}  # the limits of web_fetch the owner set: maxRedirects, maxResponseBytes, timeoutSeconds
         self.rules, self.closed, self.unmapped = [], set(), {}  # unmapped: {setting: the tools it is about, None for all}
@@ -64,9 +65,17 @@ class Settings:
         there = OURS.get(name, name)
         return there in self.closed or any(not rule(there) for rule in self.rules)
 
+    def held(self, name):
+        """Only held back here, not switched off by the owner: OpenClaw has it."""
+        return self.off(name) and not self.off_there(name)
+
+    def why(self, name):
+        """The settings that hold it back here, by their name."""
+        return sorted(setting for setting, tools in self.unmapped.items() if tools is None or name in tools)
+
     def keeps(self, names):
         there = {OURS.get(n, n) for n in names if n not in OWN}
-        if self.openclaw and hand_over.NAME in names:  # held back here: a run that turns out to need it is handed over (tools/hand_over.py)
+        if hand_over.NAME in names:  # held back here: the first call to it hands the run over, or says that it is off (tools/hand_over.py instead)
             there.discard('browser')
         kept = {setting for setting, tools in self.unmapped.items() if tools is None or there & set(tools)}
         if not kept and 'assistant_signals' in there and self.off('assistant_signals'):
@@ -97,7 +106,7 @@ def of(config, way=None, skills=True):
         out.search = search.by(config, found, {**os.environ, **route.environment(config, found)}, way) if isinstance(found, dict) else ''
         if skills:
             offered = skill_list.of(config, found or {}, state)
-            out.skills, out.skills_there = offered.text, offered.missing
+            out.skills, out.skills_there, out.lends = offered.text, offered.missing, offered.lends
             out.unmapped.update(offered.doubts)
     except (AttributeError, TypeError, ValueError):  # not the shape OpenClaw itself accepts
         out.unmapped['openclaw.json'] = None

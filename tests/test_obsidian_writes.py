@@ -1,4 +1,4 @@
-"""Writes to Obsidian notes after the owner's OK (obsidian_writes.py, doc_writes.py): off until Can do things is turned
+"""Writes to Obsidian notes after the owner's OK (obsidian_writes.py, machine/sending/doc_writes.py): off until Can do things is turned
 on, an edit only to a note of the to-do and only onto the version approved, a new note in the vault's The Machine
 folder, the desktop app handed exactly the approved text, and the outcome read from what the app sends back; a folder
 on the Machine and Obsidian Sync written by the Machine's own read, Sync only when it uploads."""
@@ -11,8 +11,8 @@ import time
 import unittest
 from unittest import mock
 
-import abilities
-import doc_writes
+from machine import abilities
+from machine.sending import doc_writes
 import machine.main as machine_main
 import obsidian_writes
 from machine.sources import connectors

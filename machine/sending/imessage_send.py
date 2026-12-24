@@ -52,6 +52,9 @@ def check(value, config, imessage_chats, reply_spots=None):
     return result
 
 
+_SENT = imessage.SENT_SQL.replace("'{chat}'", '?').replace('{after}', '?')  # SENT_SQL's text is also the desktop app's
+
+
 def command(chat, body):
     """The osascript call that sends `body` into `chat`: both as arguments, so nothing in them is read as AppleScript."""
     if not imessage.CHAT_GUID.fullmatch(str(chat)) or not isinstance(body, str) or not body or '\x00' in body:
@@ -181,7 +184,7 @@ class ImessageTransport:
 
     def sent_guid(self, chat, after):
         with contextlib.closing(imessage.open_db(self.home)) as db:
-            row = db.execute(imessage.SENT_SQL.format(chat=chat, after=int(after))).fetchone()
+            row = db.execute(_SENT, (chat, int(after))).fetchone()
         return row[0] if row else None
 
     def send_local(self, action):

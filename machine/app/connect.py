@@ -1,6 +1,7 @@
 """Adding a source from the dashboard: the connect flow (a session per source, its form, sign-in and grant), the
 Work Fleet's team domains, and an account's other sources on the same sign-in. Moved out of assistant.App as is. A
 mixin of assistant.App (APP_MIXINS)."""
+import json
 import re
 import secrets
 import subprocess
@@ -9,7 +10,7 @@ import threading
 import time
 import urllib.parse
 
-import abilities
+from machine import abilities
 import agent_jobs
 import browser_login
 import browser_viewer
@@ -18,13 +19,13 @@ from machine.sources import ews_calendar
 from machine.fleet import core as fleet
 import gbrain
 from machine.sources import imap_presets
-from shared_connectors import INTERCOM_READ
+from machine.fleet.shared_connectors import INTERCOM_READ
 from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, reconnect_help
 from machine.sources import browser_history, imessage, obsidian, phone_app, phone_calls
-from sources import MICROSOFT_SERVICES, NOT_SET_UP
+from machine.sources.reading import MICROSOFT_SERVICES, NOT_SET_UP
 from machine.owner_error import OwnerError
 
 PHONE_CALLS = 'android_calls'  # the phone's calls, a tile of its own beside Android notifications (dashboard/connections-phone.js)
@@ -244,7 +245,7 @@ class ConnectApp:
             if name == 'connect_remove' and help_.get('shared_with'):
                 raise OwnerError(f"Stop sharing it with {help_['shared_with']} first")
         if name == 'connect_abilities':
-            # Brings in signals and Can do things, one switch each (abilities.py): the owner's own, also for one the
+            # Brings in signals and Can do things, one switch each (machine/abilities.py): the owner's own, also for one the
             # account page signs in. The running app starts or stops its sync (take_accounts).
             account = next((a for a in self.config['accounts'] if a['id'] == args.get('account')), None)
             if not account:
@@ -386,7 +387,7 @@ class ConnectApp:
         return self.connect_view(session)
 
     def connect_run(self, session):
-        import google_pair
+        from machine.setup import google_pair
         import onboarding
         signin = CONNECT_SIGNIN.get(session['source'])
         code = '-'
@@ -555,6 +556,6 @@ def same_signin(accounts, account, store=None):
     if others and store is not None:
         with store.connect() as db:
             errors = {r['account_id']: r['error'] for r in db.execute(
-                'SELECT account_id,error FROM checkpoints WHERE account_id IN (%s)' % ','.join('?' * len(others)), others)}
+                'SELECT account_id,error FROM checkpoints WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(others),))}
         others = [i for i in others if re.search(SIGNIN_ERROR, errors.get(i) or '')]
     return ids + others

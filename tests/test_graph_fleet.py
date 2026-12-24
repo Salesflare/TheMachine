@@ -33,7 +33,7 @@ class FakeFleet:
         return {'on': True, 'fleets': [{'id': ref, 'kind': f['kind'], 'people': [{'member_id': m['member_id'], 'name': m['name']} for m in f['members']]}
                                        for ref, f in self.directory.items()]}
 
-    def shared_view(self):  # shared connectors (shared_connectors.py): this Machine's own, no peer asked
+    def shared_view(self):  # shared connectors (machine/fleet/shared_connectors.py): this Machine's own, no peer asked
         return {'prompts': [], 'shares': [], 'accounts': [], 'can_share': []}
 
     def __getattr__(self, name):
@@ -67,7 +67,7 @@ class GraphFleet(unittest.TestCase):
             self.store.commit_page(e['account_id'], {}, [e])
 
     def people(self, fleets, find=True):
-        with self.store.connect() as db:  # "Check which of my contacts have a Machine" (discovery.py), kept on this Machine
+        with self.store.connect() as db:  # "Check which of my contacts have a Machine" (machine/fleet/discovery.py), kept on this Machine
             db.execute('CREATE TABLE IF NOT EXISTS fleet_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)')
             db.execute("INSERT OR REPLACE INTO fleet_meta(key,value) VALUES('network',?)", (json.dumps({'find': find}),))
         self.app.fleet = FakeFleet(fleets) if fleets is not None else None
@@ -136,7 +136,7 @@ class GraphFleet(unittest.TestCase):
 
 
 class NetworkMachines(GraphFleet):
-    """People found on the Network (discovery.py) have a Machine too, in no Fleet with the owner; and an address the
+    """People found on the Network (machine/fleet/discovery.py) have a Machine too, in no Fleet with the owner; and an address the
     owner added to someone (Edit) counts like one the messages show."""
     def found(self, *emails, gone=()):
         with self.store.connect() as db:

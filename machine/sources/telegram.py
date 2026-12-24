@@ -8,26 +8,26 @@ from pathlib import Path
 import re
 import sqlite3
 
-import chat_groups
-import enrichment
+from machine.sources import chat_groups
+from machine.sources import enrichment
 from machine.sources import live_arrival
 from machine.sources.rows import Skips
 from machine.text import encoded
 import message_seal
-from sources import SourceError
+from machine.sources.reading import SourceError
 from timeutil import now
 from machine.owner_error import OwnerError
 
 
 class Telegram:
-    """The owner's own Telegram chats, read from the store the Telegram mirror keeps (telegram_store.py), read-only.
+    """The owner's own Telegram chats, read from the store the Telegram mirror keeps (machine/chat_stores/telegram_store.py), read-only.
     The mirror alone holds the Telegram session; nothing here talks to Telegram."""
 
     def __init__(self, config, account):
         self.config, self.account = config, account
 
     def open(self):
-        import telegram_store
+        from machine.chat_stores import telegram_store
         store = self.account.get('store')
         if not store or not (Path(store).expanduser() / telegram_store.DB_NAME).exists():
             raise SourceError('telegram_source_unavailable')
@@ -92,7 +92,7 @@ class Telegram:
         if not re.fullmatch(r'[0-9]{1,20}', str(user_id)):
             raise SourceError('telegram_invalid_person')
         self.profile()
-        import telegram_store
+        from machine.chat_stores import telegram_store
         store = Path(self.account['store']).expanduser()
         try:
             seal = telegram_store.sealer(store, self.config.get('database'), create=False)
@@ -116,7 +116,7 @@ class Telegram:
         if not re.fullmatch(r'-[0-9]{1,20}', str(chat_id)):
             raise SourceError('telegram_invalid_chat')
         self.profile()
-        import telegram_store
+        from machine.chat_stores import telegram_store
         store = Path(self.account['store']).expanduser()
         try:
             seal = telegram_store.sealer(store, self.config.get('database'), create=False)
@@ -210,7 +210,7 @@ def sync_telegram(store, config, account, source=None):
                            coverage='Seven-day reread of the Telegram mirror store. Nothing here talks to Telegram.')
     checkpoint.update(mirror_last_ok=state_.get('last_ok'), flood_until=state_.get('flood_until'))
     store.commit_page(account['id'], checkpoint, events)
-    if isinstance(source, Telegram) and not account.get('shared'):  # its groups' photos and members, once a day each (chat_groups.py)
+    if isinstance(source, Telegram) and not account.get('shared'):  # its groups' photos and members, once a day each (machine/sources/chat_groups.py)
         chat_groups.refresh('telegram', store, config, account, source, now())
     return {'mode': 'incremental', 'events': len(events), 'skipped': sum(skipped.values())}
 

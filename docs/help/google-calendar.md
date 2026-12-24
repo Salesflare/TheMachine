@@ -3,7 +3,7 @@ title: Google Calendar
 area: connections
 summary: Your meetings, so you go in prepared and follow up. It changes nothing unless you tap.
 covers: connector:calendar
-code: onboarding.py, google_api.py
+code: onboarding.py, machine/sources/google_api.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
 ---

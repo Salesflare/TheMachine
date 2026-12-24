@@ -129,8 +129,7 @@ def lost_ids(db, ids, oldest):
             in_todo.update(int(i) for i in json.loads(event_ids or '[]'))
         except (ValueError, TypeError):
             continue
-    marks = ','.join('?' * len(ids))
-    rows = db.execute(f'SELECT id FROM events WHERE id IN ({marks}) AND deleted=0 AND occurred_at>=? '
+    rows = db.execute('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? '
                       'AND (analyzed_version>=version OR deferrals>=?) '
-                      'AND id NOT IN (SELECT event_id FROM review_save_failures)', (*ids, oldest.isoformat(), SET_ASIDE_AFTER))
+                      'AND id NOT IN (SELECT event_id FROM review_save_failures)', (json.dumps(list(ids)), oldest.isoformat(), SET_ASIDE_AFTER))
     return {r[0] for r in rows} - in_todo

@@ -23,7 +23,7 @@ keeps (and once for the facts brought in before this), one small turn on the bac
 
 Where the fact may go then follows the person, like any fact about someone: one about family or a friend (a Personal
 person) stays out of Work prompts (fact_links.on_side) and out of the learnings sent to The Machine team
-(team_learnings._owner_facts). Facts never go to a Work Fleet.
+(team_learnings._TAUGHT). Facts never go to a Work Fleet.
 
 A batch of up to BATCH facts is one turn of some 1,500 tokens in and 300 out; most owners bring in a handful, once."""
 from __future__ import annotations
@@ -34,7 +34,7 @@ import re
 from machine.people import fact_links
 from machine.people import fact_ties
 from machine.learning import loop as learning_loop
-import enrichment
+from machine.sources import enrichment
 from machine.store.facts import link_fact, reword_fact
 from routine_imports import TOKEN
 

@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
-import sources
+from machine.sources import reading as sources
 from machine.store import inbox_state, inbox_threads, thread_rows
 from machine.store.conversation import CONTEXT_KEYS
 from machine.web.handler import make_handler

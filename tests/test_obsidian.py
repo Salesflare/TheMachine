@@ -255,7 +255,7 @@ class ConnectedAiDocuments(ConnectedAi):
 
     def setUp(self):
         super().setUp()
-        import doc_pages
+        from machine.sources import doc_pages
         self.docs = {'id': 'docs', 'service': 'docs', 'boundary': 'work:acme'}
         self.config['accounts'].append(self.docs)
         text = ('Intro about the team. ' * 1200) + '\n\n# Lease\n\nThe Lisbon office lease ends in March and renews for 5 years.'
@@ -271,7 +271,7 @@ class ConnectedAiDocuments(ConnectedAi):
         self.assertEqual(self.ask(), [])
         with self.assertRaises(ValueError):
             self.app.ai_tool_get_note({'id': 'c1', 'area': 'both', 'level': 'read', 'messages': True}, {'id': found[0]['id']})
-        import doc_pages
+        from machine.sources import doc_pages
         text = ('Intro about the team. ' * 1200) + '\n\n# Pending acquisition\n\nThe Porto office lease is signed for 3 years.'
         self.store.commit_page('docs', {}, [doc_pages.page(self.docs, 'google', 'f2', 'Board notes', '2026-12-01T10:00:00+00:00', text, '', True)])
         porto = [n for n in self.ask(query='porto office lease') if 'Porto' in n['text']]
@@ -310,7 +310,7 @@ class ConnectedAiDocuments(ConnectedAi):
         self.assertEqual(self.ask(), [])
 
     def test_a_deleted_document_is_gone(self):
-        import doc_pages
+        from machine.sources import doc_pages
         import timeutil
         doc_pages.purge(self.store, self.docs, ['f1'], timeutil.now())
         self.assertEqual(self.ask(), [])

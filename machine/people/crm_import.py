@@ -7,7 +7,7 @@ permanently (by address or number, by name for a row with neither). A match is t
 person (else the same name at the same organization), the same website for an organization (any of its websites, else
 the same name), and the same name for a project.
 
-Easy fixes (crm_fixes.py) show in the preview as before and after, and only the ones left ticked are applied. The
+Easy fixes (machine/people/crm_fixes.py) show in the preview as before and after, and only the ones left ticked are applied. The
 owner's own model may look at the columns and the cells the rules can't read (ai_evidence): only the headers, a few
 values per column and those cells go to it, on the Machine like a review does, and what it says is checked (ai_draft)
 before the preview shows it.
@@ -24,10 +24,10 @@ import io
 import json
 import re
 
-from machine.runs import change_log
+from machine import change_log
 from machine.people import crm
 from machine.people import crm_fields
-import crm_fixes
+from machine.people import crm_fixes
 from machine.graph import core as graph
 from machine.owner_error import OwnerError
 
@@ -423,7 +423,7 @@ def preview(db, kind, text, mapping=None, limit=200, fixes=None, ai=None, region
 # What an import can change, and how each goes back: fixed statements per table (no table or column names from data)
 PROJECT_COLUMNS = ('org', 'org_by', 'value', 'close_date', 'notes', 'board_id', 'stage', 'stage_reason', 'stage_event_id', 'stage_by', 'stage_at',
                    'outcome', 'outcome_reason', 'sort_run', 'sort_tries', 'sort_note')
-# not a change: run only by _restore, which keeps what it replaces first (machine/runs/change_log.py)
+# not a change: run only by _restore, which keeps what it replaces first (machine/change_log.py)
 STATEMENTS = {
     'person_edits': ('SELECT * FROM person_edits WHERE identifier=?', 'DELETE FROM person_edits WHERE identifier=?',
                      'INSERT INTO person_edits(identifier,fields,updated_at) VALUES(:identifier,:fields,:updated_at)'),
@@ -497,7 +497,7 @@ def _person(db, rec, node_id, now, undo):
 def details_made(db, ids, fields, now):
     """The owner's details (person_edits fields) on people just made (graph.create_record): the graph has no node for
     them until the rebuild, so they go on their identity directly. For an import, and Facebook's Add button."""
-    for identifier in ids:  # one kept there from before is kept first (machine/runs/change_log.py)
+    for identifier in ids:  # one kept there from before is kept first (machine/change_log.py)
         change_log.replace(db, 'person_edits', (identifier,), json.dumps(fields), now, 'owner', 'import')
     db.executemany('INSERT OR REPLACE INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?)', [(i, json.dumps(fields), now) for i in ids])
 

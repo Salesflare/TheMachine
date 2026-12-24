@@ -4,13 +4,13 @@ Read-only: GET on the account, events, customer and charge endpoints only. Never
 
 Signed in with Stripe (the easy way): the owner installs the control plane's Stripe App, which asks Stripe for read
 permissions only, from the setup page or Connections, + Add. Like Zoom (connectors/zoom.py), the refresh token lives on
-this Machine only, sealed in mail_grants.py, and is sent along to the broker for each access token (an hour). Stripe
+this Machine only, sealed in machine/sources/mail_grants.py, and is sent along to the broker for each access token (an hour). Stripe
 rolls it on every refresh: the broker passes the new one back and it is kept here.
     {"id": "billing", "service": "stripe", "transport": "broker", "boundary": "work:Acme",
      "stripe_account": "acct_...", "poll_seconds": 900}
     "stripe_broker": {"url": "https://app.example.com/api/stripe/token"},
     "credentials": {"stripe-broker": "~/.local/share/personal-assistant/google-broker"}
-A Work Fleet's admin can share it with the team (shared_connectors.py): their Machine sends fresh access tokens to
+A Work Fleet's admin can share it with the team (machine/fleet/shared_connectors.py): their Machine sends fresh access tokens to
 teammates' Machines, which read it as a plain "api" account and never refresh it themselves.
 
 Or, with a restricted read-only key (Events, Customers, Account: Read; Charges too, to name who disputes a payment)
@@ -37,7 +37,7 @@ import urllib.request
 
 import i18n
 import locale_prefs
-from shared_connectors import received
+from machine.shared_accounts import received
 
 KINDS = {'stripe.event': 'Stripe'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in
@@ -105,7 +105,7 @@ def forget_token(stripe_account):
 def broker_token(config, account, helpers, fresh=False, min_left=0):
     """A short-lived access token for a signed-in Stripe account: (token, seconds left). Sends the sign-in kept here to
     the broker and keeps the one Stripe rolled. min_left: a cached token with less time left is refreshed first."""
-    import mail_grants
+    from machine.sources import mail_grants
     key = _key(account)
     if not key.startswith('acct_'):
         raise helpers.SourceError('stripe_no_account')
@@ -160,7 +160,7 @@ def broker_token(config, account, helpers, fresh=False, min_left=0):
 
 
 def share_token(config, account, helpers, min_left=0):
-    """What a Work Fleet admin's Machine sends its teammates for this account (shared_connectors.py): (token, seconds
+    """What a Work Fleet admin's Machine sends its teammates for this account (machine/fleet/shared_connectors.py): (token, seconds
     it works for, None for a pasted key that lasts). A signed-in account's access token lasts an hour, so this Machine
     sends a fresh one before the last one runs out; teammates never get the sign-in itself."""
     if account.get('transport') == 'broker':
@@ -234,7 +234,7 @@ class Source:
             self.verified = True
 
     def connect(self):
-        """A shared Stripe token, checked before it is kept (shared_connectors.py): it reads this account."""
+        """A shared Stripe token, checked before it is kept (machine/fleet/shared_connectors.py): it reads this account."""
         self.verify()
         return self.account
 

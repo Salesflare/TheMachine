@@ -16,11 +16,11 @@ import timeutil
 import types
 import urllib.parse
 
-import abilities
+from machine import abilities
 from machine.sending import calendar_writes
-import doc_writes
-import enrichment
-import file_writes
+from machine.sending import doc_writes
+from machine.sources import enrichment
+from machine.sending import file_writes
 import i18n
 from machine.browser import browser_read_failure, recover_browser
 from machine.config import LOG, ROOT
@@ -29,8 +29,8 @@ from machine.services import SERVICES as SHIPPED_SERVICES
 from machine.sources import imessage, obsidian
 from machine.sources.rows import Skips
 import next_actions
-from shared_connectors import intercom_signin
-from sources import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
+from machine.shared_accounts import intercom_signin
+from machine.sources.reading import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
 from timeutil import local_tz, now
 from machine import todo_areas
 
@@ -167,7 +167,7 @@ def crm_sync_health(account, state):
 # SETUP['what']) and what it can do, each only after the owner's OK: 'send' (email), 'reply' (a chat, LinkedIn, X or
 # Intercom message), 'calendar' (add or change an event). One from a Fleet grant only reads (shared_connectors.received);
 # the owner's own one that they share with a Fleet says what it does. Docs says its own.
-# With Can do things off (abilities.py) it says none. Other email's + Add line names providers (setup copy), so its
+# With Can do things off (machine/abilities.py) it says none. Other email's + Add line names providers (setup copy), so its
 # card says Gmail's.
 REPLY_SERVICES = abilities.REPLY_SERVICES
 
@@ -231,7 +231,7 @@ def linear_prompt(config):
 
 
 def docs_write_transport(config):
-    """Owner-approved doc writes (doc_writes.py), when the Docs connector with its Writer is here."""
+    """Owner-approved doc writes (machine/sending/doc_writes.py), when the Docs connector with its Writer is here."""
     plugin = load_connector('docs')
     return doc_writes.DocWriteTransport(config, plugin, CONNECTOR_HELPERS) if plugin and hasattr(plugin, 'Writer') else None
 
@@ -291,7 +291,7 @@ def doc_write_files(db, event_ids, config=None, area=None, suggestion_id=None):
         for text in said:
             for file_id in plugin.doc_links_of(via[0], text):
                 found.setdefault(file_id, {**which, 'doc_title': None, 'provider': provider})
-            # a Google Sheet or Slides file linked there: edited through a connection with Allow edits for it (file_writes.py)
+            # a Google Sheet or Slides file linked there: edited through a connection with Allow edits for it (machine/sending/file_writes.py)
             for file_id, file in (plugin.file_links(text).items() if provider == 'google' else ()):
                 if file['kind'] in file_writes.KINDS:
                     found.setdefault(file_id, {**which, 'doc_title': None, 'provider': provider, 'kind': file['kind']})
@@ -519,7 +519,7 @@ def reconnect_help(account, manage, docs_consent=False):
         return {}
     service = account.get('service', 'gmail')
     shared = account.get('shared') if isinstance(account.get('shared'), dict) else None
-    if shared and not shared.get('origin'):  # a Fleet admin's shared connector: only its admins change it (shared_connectors.py)
+    if shared and not shared.get('origin'):  # a Fleet admin's shared connector: only its admins change it (machine/fleet/shared_connectors.py)
         return {'shared_by': str(shared.get('fleet_name') or 'your Fleet')}
     if shared:
         return {'connect_name': 'crm' if service == 'salesflare' else service, 'shared_with': str(shared.get('fleet_name') or 'your Fleet'),

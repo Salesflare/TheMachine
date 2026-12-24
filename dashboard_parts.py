@@ -48,7 +48,7 @@ LAZY = {
     'compose': ('todos-send.js', 'todos-compose.js'),
     'kept': ('todos-kept.css', 'todos-kept.js'),
     'docwrite': ('todos-send-doc.js',),
-    'filewrite': ('todos-filewrite.css', 'todos-filewrite.js'),  # a Sheet or Slides edit (file_writes.py), drawn through fileW
+    'filewrite': ('todos-filewrite.css', 'todos-filewrite.js'),  # a Sheet or Slides edit (machine/sending/file_writes.py), drawn through fileW
     'aiedit': ('settings-ai-edit.css', 'settings-ai-edit.js'),  # a connected AI's Change panel, drawn through aiConnection
     'aitools': ('settings-ai-tools.css', 'settings-ai-tools.js'),  # the coding tools' fold in Settings, Apps; not in 'settings', which is at its budget
     'sendlater': ('todos-send-later.js',),

@@ -43,12 +43,13 @@ PROVIDERS = {  # OpenClaw's name for it: (way, address, the variables OpenClaw t
 WAYS = {'openai-responses': 'responses', 'azure-openai-responses': 'responses', 'openai-completions': 'completions',
         'anthropic-messages': 'messages', 'ollama': 'ollama'}  # `api` in a provider entry of openclaw.json
 CHECKED = {  # what may run here, with the day and the outcome of its last check with real calls; all else stays with OpenClaw
-    # A provider, or `<provider> <how its model's name begins>`; `<provider> search` and `<provider> sound` for those
+    # A provider, or `<provider> <how its model's name begins>`; `<provider> search`, `sound` and `pictures` for those
     # Not `openai`: Azure passed, but OpenAI's own address has had no real call. evals/own-loop/check_provider.py does one, for all three
     'included': '2026-12-22: ten calls on our own test Machine: plain, tools, two at once, a stop, a long stream, the cache',
     'azure': '2026-12-22: GPT-6 Luna and GPT-6.1 Terra, two tools at once and thoughts given back; through our own gateway to Azure',
     'chatgpt': '2026-12-23: the owner\'s plan over their own sign-in here: two tools at once and their results given back, with GPT-6.2 Sol',
     'chatgpt search': '2026-12-23: one look on the web with GPT-6.2 Sol',
+    'chatgpt pictures': '2026-12-24: the owner\'s plan over their own sign-in here: one, three, one in a tool\'s answer and a big one, with GPT-6.2 Sol',
     'anthropic': '2026-12-22: Haiku 5.5 on everything, Opus 5.6 on tools and thoughts, Opus 5.5 on the cache, Haiku 4.5 on tools',
     'anthropic search': '2026-12-22: one look on the web with Haiku 5.5',
     'azure search': '2026-12-22: one look on the web with GPT-6 Luna, through our own gateway to Azure',
@@ -341,8 +342,8 @@ def after(config, tried, error, background=True, asked=None):
 
 def reads_pictures(config, way):
     """Whether the model reads pictures in a message: known from the owner's settings, or a key's own provider, whose models
-    here all do. Through OpenClaw's ChatGPT sign-in too (tried 2026-12-24 with GPT-6 Luna, in a message and in a tool's answer),
-    but for the small Spark models, which read words only. Not on a ChatGPT sign-in of our own: never tried."""
-    if way.kind() == 'openclaw':
+    here all do. On a ChatGPT sign-in too, OpenClaw's or our own (both tried on 2026-12-24, in a message and in a tool's answer),
+    but for the small Spark models, which read words only."""
+    if way.kind() in ('openclaw', 'chatgpt'):
         return 'spark' not in way.model
-    return way.api != 'chatgpt' and (way.kind() in ('openai', 'anthropic', 'claude') or models.takes_images(config, f'{way.provider}/{way.model}'))
+    return way.kind() in ('openai', 'anthropic', 'claude') or models.takes_images(config, f'{way.provider}/{way.model}')

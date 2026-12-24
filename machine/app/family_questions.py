@@ -27,7 +27,7 @@ from machine.text import shown_body
 import model_service
 from models import has_model
 from machine import own_addresses
-import security_levels
+from machine import security_levels
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')

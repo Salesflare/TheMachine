@@ -96,7 +96,7 @@ class NotesPeople(unittest.TestCase):
         facts = self.store.snapshot([])['facts']
         self.assertEqual({f['id'] for f in facts if f['kind'] != 'draft' and not f.get('about')}, {own, tom})  # Learning, Facts
         with self.store.connect() as db:  # the team never hears what is known about family
-            kept = [r[0] for r in db.execute(f"SELECT id FROM facts WHERE removed_at IS NULL {team_learnings._owner_facts(db)} ORDER BY id")]
+            kept = [r[0] for r in db.execute(f"SELECT id FROM facts WHERE removed_at IS NULL {team_learnings._FACT_FORMS[team_learnings._fact_form(db)]} ORDER BY id")]
         self.assertEqual(kept, [own, tom])
 
         change = self.store.snapshot([])['learning_changes'][0]

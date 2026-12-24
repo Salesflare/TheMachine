@@ -1,4 +1,4 @@
-"""Gmail and Calendar through a token broker (google_api.py): short-lived tokens per scope, only known
+"""Gmail and Calendar through a token broker (machine/sources/google_api.py): short-lived tokens per scope, only known
 methods, the same send rules as gog. No network: urlopen is replaced by a fake broker and fake Google."""
 import io
 import json
@@ -9,11 +9,11 @@ import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-import google_api
+from machine.sources import google_api
 import next_actions as n
 import onboarding
 import test_ux as ux
-import sources
+from machine.sources import reading as sources
 
 BROKER = 'https://cloud.example/api/google/token'
 

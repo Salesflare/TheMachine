@@ -697,7 +697,7 @@ def preparation_steps(db, job_id, limit=4, scan=60):
         return []
     def event_kinds(ids):
         try:
-            return [r[0] for r in db.execute(f"SELECT DISTINCT kind FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)]
+            return [r[0] for r in db.execute("SELECT DISTINCT kind FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),))]
         except sqlite3.OperationalError:
             return []
 

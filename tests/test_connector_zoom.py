@@ -12,10 +12,10 @@ from unittest.mock import patch
 
 from test_connectors import Response
 from connectors import zoom
-import mail_grants
+from machine.sources import mail_grants
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 
 NOW = '2026-10-23T12:00:00+00:00'
 ACCOUNT = {**zoom.SETUP['account'], 'email': 'owner@acme.example'}

@@ -338,9 +338,9 @@ def _split(db, board, row, now, steps):
     if not plan:
         return None
     moved = {e for part in plan for e in part['event_ids']}
-    gone = [tuple(r) for r in db.execute(f"SELECT event_id,project_id,source,created_at FROM event_projects WHERE project_id=? AND event_id IN ({','.join('?' * len(moved))})",
-                                         (row['id'], *moved))]
-    db.execute(f"DELETE FROM event_projects WHERE project_id=? AND event_id IN ({','.join('?' * len(moved))})", (row['id'], *moved))
+    gone = [tuple(r) for r in db.execute('SELECT event_id,project_id,source,created_at FROM event_projects WHERE project_id=? AND event_id IN (SELECT value FROM json_each(?))',
+                                         (row['id'], json.dumps(list(moved))))]
+    db.execute('DELETE FROM event_projects WHERE project_id=? AND event_id IN (SELECT value FROM json_each(?))', (row['id'], json.dumps(list(moved))))
     steps.append(('unlabels', gone))
     placed = 0
     for part in plan:
@@ -442,7 +442,7 @@ def undo_fit(db, token):
             if db.execute('SELECT 1 FROM projects WHERE id=?', (step[1],)).fetchone():
                 graph.delete_project(db, 'project:' + str(step[1]))
         elif kind == 'labels':
-            db.execute(f"DELETE FROM event_projects WHERE project_id=? AND event_id IN ({','.join('?' * len(step[2]))})", (step[1], *step[2]))
+            db.execute('DELETE FROM event_projects WHERE project_id=? AND event_id IN (SELECT value FROM json_each(?))', (step[1], json.dumps(list(step[2]))))
         elif kind == 'unlabels':
             db.executemany('INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,?,?)', [tuple(r) for r in step[1]])
         elif kind == 'project':

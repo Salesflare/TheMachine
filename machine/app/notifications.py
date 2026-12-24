@@ -20,7 +20,7 @@ from machine.model_usage import telegram_account, telegram_on
 from machine.store.facts import suggestion_scope
 from machine.store.promises import promise_text
 from machine import notify
-import security_levels
+from machine import security_levels
 from machine.todos import still_needed
 from machine import todo_areas
 from timeutil import hour_minute, in_hours, is_work_day, local_tz, next_work_day, now, WORK_HOURS

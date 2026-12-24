@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Hand off by email (handoff_mail.py): the By email sheet lists what goes in the email, each part ticked, and sends
+// Hand off by email (machine/fleet/handoff_mail.py): the By email sheet lists what goes in the email, each part ticked, and sends
 // only the ticked keys; Prepare email leaves an ordinary draft on the to-do to read and send; once sent, the to-do
 // says who has it and tracks the promise. Settings > Fleet turns the "Take this on" line off. No network beyond this
 // fake server, and nothing is sent. SHOTS=<folder> also saves screenshots at 390 and 1280, light and dark.

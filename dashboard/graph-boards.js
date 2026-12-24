@@ -1,5 +1,5 @@
 // A deal ends Won/Lost, other work Done (project_success.is_deal)
-const dealBoard=b=>!!b?.projects?.some(x=>x.value!=null||x.close_date);
+const dealBoard=b=>b?.projects?b.projects.some(x=>x.value!=null||x.close_date):!!b?.deal;
 const isDeal=(p,b)=>(p.value!=null&&String(p.value).trim()!=='')||!!p.close_date||dealBoard(b);
 const endWord=(outcome,deal)=>outcome==='lost'?t('Lost'):deal?t('Won'):t('Done');
 const boardNow=()=>{const fb=graphBoards[0]&&!graphBoards[0].team&&crmF('projects').board;return (fb&&graphBoards.find(b=>String(b.id)===String(fb)))||graphBoards.find(b=>b.name===boardShown)||graphBoards[0]};
@@ -256,7 +256,7 @@ document.addEventListener('click',async e=>{const op=e.target.closest('.proj-abo
 const orgLink=o=>o?.id?html`<button type="button" class="inline-node" data-node="${o.id}" title="${o.name}">${o.name}</button>`:(o?.name||'');
 const projFacts=n=>{const c=n.project;if(!c)return '';const o=c.org_node||(c.org?{name:c.org}:null),bits=[c.value!=null?t('Value {}',moneyFull(c.value)):'',c.close_date?t('Expected close {}',closeDay(c.close_date)):''].filter(Boolean);
  return html`<div class="proj-facts">${c.archived?html`<p class="muted">Archived</p>`:''}${c.outcome&&!shownProven(n)?html`<p><b>${endWord(c.outcome,c.deal)}</b>${c.outcome_reason?': '+c.outcome_reason:''}</p>`:''}${o?html`<p class="proj-org">${orgPic({name:o.name,profile:{logo:o.logo}})}${orgLink(o)}</p>`:''}${bits.length?html`<p class="detail-sub">${bits.join(' · ')}</p>`:''}${c.notes?html`<p class="proj-notes">${c.notes}</p>`:''}${n.board?'':html`<p><button type="button" class="link" data-proj-edit="${c.node_id}" data-proj-board>Put it on a board</button></p>`}${graphOwners.length&&!n.team_only?ownerRow(n):''}</div>`};
-async function pjData(){if(graphMineBoards)return;const g=await request('api/graph');graphMineBoards=(g.boards||[]).filter(b=>!b.team);graphPeopleNames=g.person_names||[]}
+async function pjData(){if(graphMineBoards)return;const g=await request('api/graph?part=pick');graphMineBoards=(g.board_list||g.boards||[]).filter(b=>!b.team);graphPeopleNames=g.person_names||[]}
 async function pjOpen(o={}){try{await pjData();
  if(o.node){const n=await request('api/graph?node='+encodeURIComponent(o.node)),c=n.project;if(!c)throw new Error('Couldn’t open that project.');pj={...c,people:c.people||[],mode:o.mode||'edit',condition0:c.condition||'',proof0:c.proof||'link',about0:n.about||null,about:n.about?.text||''}}
  else{const shown=boardNow(),here=shown&&!shown.team&&graphMineBoards.some(x=>x.id===shown.id)?shown.id:graphMineBoards[0]?.id;

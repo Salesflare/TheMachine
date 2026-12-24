@@ -13,7 +13,7 @@ from machine.delivery.push import (
     phone_qr,
 )
 from machine.owner_error import OwnerError
-from shared_connectors import received
+from machine.shared_accounts import received
 import timeutil
 
 

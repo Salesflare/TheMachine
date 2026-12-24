@@ -1206,7 +1206,7 @@ def load_companies(db, fixture, base):
             profile['specialties'] = COMPANY_SPECIALTIES[c['name']]
         db.execute("INSERT OR IGNORE INTO org_profiles(domain,status,profile,fetched_at) VALUES(?,'found',?,?)",
                    (c['domain'], json.dumps(profile), base.isoformat()))
-    import enrichment
+    from machine.sources import enrichment
     for address, profile in PERSON_LOOKUPS.items():
         enrichment.save_person(db, 'email:' + address, 'found', profile, base.isoformat())
 
@@ -1249,8 +1249,8 @@ def load_boards(db, fixture, ids, base):
                              'attendees': ['alex@lumenlabs.example', 'contact@' + p['org']]}}
                 call = insert_events(db, [event], base)
                 graph.label(db, call.values(), p['name'], 'review', base.isoformat())
-    # Follow-ups on for the partner board (follow_ups.py), asking first: the header and the cards show the next one
-    import follow_ups
+    # Follow-ups on for the partner board (machine/people/follow_ups.py), asking first: the header and the cards show the next one
+    from machine.people import follow_ups
     follow_ups.ensure(db)
     row = db.execute("SELECT id FROM boards WHERE name='Partner listings'").fetchone()
     if row:

@@ -6,7 +6,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 import {callAfter} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Settings, Security (security_levels.py): Standard or Careful as one switch, Custom after a change, the switches it
+// Settings, Security (machine/security_levels.py): Standard or Careful as one switch, Custom after a change, the switches it
 // sets, each Work Fleet's level, and Look up work contacts locked off in a Careful Fleet. In the Fleet tab, a Careful
 // Fleet's rules have no Always and no With names. 390px and desktop, no sideways scroll.
 const dashboard=await dashboardPage();

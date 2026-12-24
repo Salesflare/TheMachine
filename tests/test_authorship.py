@@ -1,4 +1,4 @@
-"""Voice and style learn only from what the owner wrote themselves (authorship.py): a draft sent from a to-do comes back
+"""Voice and style learn only from what the owner wrote themselves (machine/authorship.py): a draft sent from a to-do comes back
 in their Sent mail or chat with their name on it, but The Machine wrote it. The profile, the voice study, the examples a
 draft matches and the "answered it themselves" lessons skip it; a draft the owner changed teaches through that change,
 and an agent's own rewrite of a draft teaches nothing. All local; nothing is sent."""
@@ -12,7 +12,7 @@ from unittest.mock import patch
 spec = importlib.util.spec_from_file_location('authorship_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
-import authorship
+from machine import authorship
 from seams import patch_everywhere  # noqa: E402
 
 OWNER = 'Owner <owner@example.com>'

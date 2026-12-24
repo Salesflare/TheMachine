@@ -142,7 +142,7 @@ def prepare(case, text, folder, history=False):
         with store.connect() as db:
             graph_history.advance(db, (NOW - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat(), NOW.isoformat())
     if case.get('own'):  # what the owner's own organization does, as it was looked up
-        import enrichment
+        from machine.sources import enrichment
         with store.connect() as db:
             enrichment.save(db, 'larkspur.example', 'found', case['own'], NOW.isoformat())
     if case.get('before'):  # the briefing before an earlier occurrence

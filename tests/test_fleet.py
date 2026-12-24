@@ -1093,7 +1093,7 @@ class RelayRestart(unittest.TestCase):
         import threading
         import urllib.error
         from unittest.mock import Mock, patch
-        from sources import credential
+        from machine.sources.reading import credential
 
         def opener(request, timeout=None):
             raise urllib.error.HTTPError(request.full_url, 401, 'Unauthorized', {}, io.BytesIO(b'{"error":"unknown machine"}'))

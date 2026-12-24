@@ -14,7 +14,7 @@ from machine.sending import calendar_writes
 from machine.graph import core as graph
 import i18n
 from machine.fleet import meet
-import meet_link
+from machine.fleet import meet_link
 import next_actions
 from machine.owner_error import OwnerError
 
@@ -86,7 +86,7 @@ class MeetApp:
         if not event_ids:
             return set()
         with self.store.connect() as db:
-            rows = db.execute(f"SELECT metadata FROM events WHERE id IN ({','.join('?' * len(event_ids))})", list(event_ids)).fetchall()
+            rows = db.execute("SELECT metadata FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(event_ids)),)).fetchall()
         found = set()
         for (meta,) in rows:
             try:
@@ -134,7 +134,7 @@ class MeetApp:
         return self.calendar_write(args)
 
     def meet_link_draft(self, card_id, email, lines):
-        """A booking link into the to-do's email draft to that address, while it is still a draft (meet_link.py): the
+        """A booking link into the to-do's email draft to that address, while it is still a draft (machine/fleet/meet_link.py): the
         owner sees it before Send. False when there is no such draft (yet)."""
         with self.store.connect() as db:
             row = db.execute('SELECT status,next_action FROM suggestions WHERE id=?', (str(card_id),)).fetchone()

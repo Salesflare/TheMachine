@@ -228,6 +228,18 @@ class SlowRequests(unittest.TestCase):
         self.assertIsNotNone(line, logged.output)
         self.assertNotIn('sam@client.example', '\n'.join(logged.output))
 
+    def test_a_slow_graph_page_says_which_kind_of_page_and_what_took_long_never_whose(self):
+        port = self.serve()
+        slow = lambda *args, **kwargs: time.sleep(0.15) or {'id': 'org:client.example', 'kind': 'org', 'recent': []}  # noqa: E731
+        with patch_everywhere(a, 'SLOW_REQUEST_SECONDS', 0.1), patch.object(a.App, 'graph_action', side_effect=slow), \
+                patch.object(a.App, 'about_you_node', return_value=False), self.assertLogs(a.LOG, 'WARNING') as logged:
+            conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+            conn.request('GET', '/api/graph?node=org:client.example', headers={'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'})
+            conn.getresponse().read(); conn.close()
+            line = self.slow_line(logged, 'slow request method=GET path=/api/graph')
+        self.assertRegex(line or '', r' view=org .*graph_record=0\.[1-9]s')
+        self.assertNotIn('client.example', line)
+
     def test_a_fast_request_logs_nothing(self):
         port = self.serve()
         with patch.object(a.App, 'action', return_value={'ok': True}), patch.object(a.LOG, 'warning') as warning:

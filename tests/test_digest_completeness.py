@@ -18,7 +18,7 @@ from machine.cards import NOT_FOR_OWNER_SQL
 from machine.delivery.push import reply_waits, waiting_count
 import machine.main as machine_main
 from machine import todo_states
-import security_levels
+from machine import security_levels
 import timeutil
 
 UTC = dt.timezone.utc

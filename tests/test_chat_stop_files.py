@@ -1,4 +1,4 @@
-"""The card chat's Stop button and the files added to a message (chat_files.py): Stop ends the running reply at once
+"""The card chat's Stop button and the files added to a message (machine/chat_files.py): Stop ends the running reply at once
 and keeps what it said; files are checked, kept in the app's data folder (sealed with message protection on), go with
 their message, and reach the run (images as images, every file as a readable copy that goes once the run has ended)."""
 import base64

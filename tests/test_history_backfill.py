@@ -14,11 +14,11 @@ from seams import patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('assistant_history', Path(__file__).parent.parent / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
-import bounces  # noqa: E402
+from machine.people import bounces  # noqa: E402
 from machine.todos import check_now  # noqa: E402
 from machine.search import embeddings  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
-import ms_graph  # noqa: E402
+from machine.sources import ms_graph  # noqa: E402
 from machine.store import graph_history  # noqa: E402
 from machine.app import history as app_history  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
@@ -833,7 +833,7 @@ class DocsHistory(Base):
     accounts = [{'id': 'docs', 'service': 'docs', 'email': 'owner@example.com', 'boundary': 'work:Example'}]
 
     def test_a_docs_history_from_before_its_formats_walks_once_more_for_the_new_ones_only(self):
-        import doc_pages
+        from machine.sources import doc_pages
         self.first_look_over()
         with self.store.connect() as db:
             db.execute("INSERT INTO milestones(name,at) VALUES('first_import:docs',?)", (NOW,))
@@ -853,7 +853,7 @@ class DocsHistory(Base):
         self.assertEqual(seen[0]['target'], history.target(NOW, 365))  # its whole window again, from now
 
     def test_the_formats_walk_reads_only_the_formats_added_since(self):
-        import doc_pages
+        from machine.sources import doc_pages
         import machine.sources.connectors as connectors
         docs = connectors.load_connector('docs')._parts()
         self.assertTrue(set(doc_pages.NEW_MIMES) <= set(docs.KEPT_MIMES) and docs.DOC_MIME not in doc_pages.NEW_MIMES)

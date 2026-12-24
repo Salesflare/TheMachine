@@ -6,7 +6,7 @@ import logging
 import time
 
 from machine.fleet import network_crypto as nc
-import security_levels
+from machine import security_levels
 
 LOG = logging.getLogger('personal-assistant')
 BLOB = 4 * 1024 * 1024 - 256 * 1024  # bytes of one blob's body: under the Network's 4 MB (cloud/fleet_graph.py MAX_CT)

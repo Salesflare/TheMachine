@@ -33,10 +33,10 @@ import unicodedata
 
 import message_seal
 from machine import kinds
+from machine.doc_blocks import csv_blocks, DOC_CHARS, HEADING, text_blocks  # noqa: F401 (handed out as passages.<name> too)
 
 KINDS = kinds.of(flag='notes')  # the kinds split into passages: every notes kind (a new one joins by its flag)
 PASSAGE_CHARS = 900   # one part: about 220 tokens, a paragraph or a few
-DOC_CHARS = 120_000   # of one document's text: about 30k tokens, some 130 parts
 MAX_PASSAGES = 200
 HEAD_CHARS = 300
 BATCH = 200           # events a backfill step splits
@@ -136,33 +136,8 @@ def query_terms(query, sealer=None):
 
 # ------------------------------------------------------------------------------------------------- splitting
 
-HEADING = re.compile(r'^(#{1,6})\s+(.+?)\s*#*$')
 SENTENCE = re.compile(r'(?<=[.!?…])\s+')
 CLAUSE = re.compile(r'(?<=[.!?;])\s+|\n')  # a sentence, or a sheet's row (a part keeps its rows on lines of their own)
-
-
-def text_blocks(text):
-    """Blocks of a plain or markdown text: its pages ('\\f' between them, from a PDF), its headings ('# ...') and its
-    paragraphs."""
-    text = str(text or '')
-    pages = text.split('\f')
-    out = []
-    for n, part in enumerate(pages, 1):
-        page = n if len(pages) > 1 else None
-        para = []
-        for line in part.split('\n'):
-            found = HEADING.match(line.strip())
-            if found or not line.strip():
-                if para:
-                    out.append({'text': ' '.join(para), **({'page': page} if page else {})})
-                    para = []
-                if found:
-                    out.append({'text': found[2], 'heading': len(found[1]), **({'page': page} if page else {})})
-                continue
-            para.append(' '.join(line.split()))
-        if para:
-            out.append({'text': ' '.join(para), **({'page': page} if page else {})})
-    return out
 
 
 def heading(style):
@@ -179,21 +154,6 @@ def column(n):
     while n:
         n, r = divmod(n - 1, 26)
         out = chr(65 + r) + out
-    return out
-
-
-def csv_blocks(text, tab=None, first_row=1):
-    """Blocks of a sheet's rows (CSV): one a row, its range and the header row (the first) as its context."""
-    import csv  # noqa: PLC0415
-    import io  # noqa: PLC0415
-    rows = list(csv.reader(io.StringIO(str(text or ''))))
-    header = ' | '.join(c.strip() for c in rows[0] if c.strip()) if rows else ''
-    out = []
-    for n, row in enumerate(rows, first_row):
-        cells = [' '.join(str(c).split()) for c in row]
-        if not any(cells):
-            continue
-        out.append({'text': ' | '.join(cells), 'row': n, 'cols': max(len(cells), 1), 'tab': tab, 'header': header if n > first_row else ''})
     return out
 
 
@@ -405,12 +365,23 @@ def within(db, own, terms, most):
     return [sorted(first)] + ([sorted(first) + sorted(rest, reverse=True)[:most - len(first)]] if rest and len(first) < most else [])
 
 
-def among(db, ids, terms, where, args):
+# Which parts a search may find: ?2 the accounts, ?3 the kinds, ?4 the documents, ?5 to ?6 the days; one not asked for is
+# NULL. ?1 is the words asked for (_HITS), or the parts to look through (_AMONG).
+_WHERE = ('WHERE e.deleted=0 AND e.account_id IN (SELECT value FROM json_each(?2)) AND e.kind IN (SELECT value FROM json_each(?3)) '
+          'AND (?4 IS NULL OR p.event_id IN (SELECT value FROM json_each(?4))) AND (?5 IS NULL OR (e.occurred_at>=?5 AND e.occurred_at<?6))')
+# LIMIT -1 keeps SQLite from flattening the index scan into the joins. CROSS JOIN keeps the
+# ranked cursor outermost, so the joins run only as far as the caller reads.
+_HITS = ('SELECT p.id,p.event_id,hits.rank FROM (SELECT rowid,rank FROM passage_search WHERE passage_search MATCH ?1 '
+         "AND rank MATCH 'bm25(2.0,1.0)' ORDER BY rank LIMIT -1) AS hits CROSS JOIN doc_passages p ON p.id=hits.rowid "
+         f'CROSS JOIN events e ON e.id=p.event_id {_WHERE}')
+_AMONG = f'SELECT p.id,p.event_id,p.hwords,p.words FROM json_each(?1) o CROSS JOIN doc_passages p ON p.id=o.value CROSS JOIN events e ON e.id=p.event_id {_WHERE}'
+
+
+def among(db, ids, terms, args):
     """[(id, event id, rank)] of these parts that hold one of the words, best first, by BM25 as the index has it (the head
     twice, below zero), counted among these parts alone. Reads their index words, hashed when sealed, never the index."""
     words, held, sizes = [t.strip('"') for t in terms], [], 0
-    rows = db.execute('SELECT p.id,p.event_id,p.hwords,p.words FROM json_each(?) o CROSS JOIN doc_passages p ON p.id=o.value '
-                      'CROSS JOIN events e ON e.id=p.event_id ' + where, (json.dumps(ids), *args)).fetchall()
+    rows = db.execute(_AMONG, (json.dumps(ids), *args)).fetchall()
     for i, event_id, head, text in rows:
         head, text = head.split(), text.split()
         sizes += len(head) + len(text)
@@ -442,29 +413,15 @@ def search(db, accounts, query, limit=6, *, only_kinds=None, event_ids=None, lin
     chosen = rarest(db, terms, most) if most and own is None else terms
     columns = ('p.id,p.event_id,p.seq,p.head,p.spot,p.text,e.account_id,e.kind,e.title,e.occurred_at,e.metadata,e.side')
     joins = (" FROM doc_passages p JOIN events e ON e.id=p.event_id")
-    # LIMIT -1 keeps SQLite from flattening the index scan into the joins. CROSS JOIN keeps the
-    # ranked cursor outermost, so the joins run only as far as the caller reads.
-    sql = (" FROM (SELECT rowid,rank FROM passage_search WHERE passage_search MATCH ? "
-           "AND rank MATCH 'bm25(2.0,1.0)' ORDER BY rank LIMIT -1) AS hits CROSS JOIN doc_passages p ON p.id=hits.rowid "
-           "CROSS JOIN events e ON e.id=p.event_id "
-           "WHERE e.deleted=0 "
-           "AND e.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?))")
-    args = [json.dumps(list(accounts)), json.dumps(want)]
-    if event_ids is not None:
-        ids = [int(i) for i in event_ids]
-        if not ids:
-            return []
-        sql += ' AND p.event_id IN (SELECT value FROM json_each(?))'
-        args.append(json.dumps(ids))
-    if days:
-        sql += ' AND e.occurred_at>=? AND e.occurred_at<?'
-        args.extend(days)
+    ids = None if event_ids is None else [int(i) for i in event_ids]
+    if ids == []:
+        return []
+    args = (json.dumps(list(accounts)), json.dumps(want), None if ids is None else json.dumps(ids), *(days or (None, None)))
     carriers = {}
     tries = within(db, own, terms, most) if own is not None else (chosen, terms)[:1 if chosen == terms else 2]
     for some in tries:  # the rarest first; all of them when those name too few here
         rows = []
-        hits = among(db, some, terms, sql[sql.index('WHERE e.deleted=0'):], args) if own is not None else db.execute(
-            'SELECT p.id,p.event_id,hits.rank' + sql, [' OR '.join(some), *args])
+        hits = among(db, some, terms, args) if own is not None else db.execute(_HITS, (' OR '.join(some), *args))
         for i, event_id, rank in hits:
             if carrier is not None:
                 if event_id not in carriers:

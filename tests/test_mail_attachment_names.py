@@ -6,7 +6,7 @@ import base64, datetime as dt, email.message, json, tempfile, unittest
 from pathlib import Path
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
-import ms_graph
+from machine.sources import ms_graph
 
 import message_seal  # noqa: E402  (on the path once assistant.py is loaded)
 

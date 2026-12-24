@@ -13,7 +13,7 @@ import secrets
 import sqlite3
 import threading
 
-import crm_fixes
+from machine.people import crm_fixes
 import locale_prefs
 import model_service
 from machine.todos import recurring

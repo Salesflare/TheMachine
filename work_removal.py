@@ -44,22 +44,22 @@ import time
 import unicodedata
 from pathlib import Path
 
-from machine.runs import change_log
+from machine import change_log
 import deletion_reach
 from machine.runs import experience
 from machine.fleet import left_accounts
 from machine.fleet import log as fleet_log
-import grant_history
+from machine import grant_history
 from machine.learning import kept_lessons
 import portable
-import sources
+from machine.sources import reading as sources
 from machine.todos import task_sync
 import timeutil
-from machine import stamps
+from machine import stamps, table_names
 from machine.bot import jobs as bot_jobs
 from machine.graph import fill as graph_fill
 from machine.store import entities, review_whys
-from work_or_personal import ADDRESS_SCOPE, company_of
+from machine.work_or_personal import ADDRESS_SCOPE, company_of
 
 LOG = logging.getLogger('personal-assistant')
 BACKUP_DAYS = 7
@@ -293,7 +293,7 @@ def _leaving(db, account_ids):
     """What these accounts brought in, read only: (tables with their columns, event ids, the to-dos made only from
     them, the decisions on those)."""
     gone_accounts = set(account_ids)
-    tables = {r[0]: {c[1] for c in db.execute(f'PRAGMA table_info("{r[0]}")')}
+    tables = {r[0]: {c[0] for c in db.execute('SELECT name FROM pragma_table_info(?)', (r[0],))}
               for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
                                   "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
     events = {r[0] for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(gone_accounts)),))}
@@ -316,7 +316,7 @@ def _file_folders():
     """{table: (its key column, folder(config), the file or folder name of a key, None for one that is not a name)}:
     rows whose file or folder on disk is named by the row, which their sweepers find only by that row."""
     import agent_jobs  # noqa: PLC0415
-    import chat_files  # noqa: PLC0415
+    from machine import chat_files  # noqa: PLC0415
     import whatsapp_images  # noqa: PLC0415
     from machine.app import feedback  # noqa: PLC0415
     return {'whatsapp_photos': ('id', whatsapp_images.folder, _plain_name),
@@ -361,9 +361,10 @@ def _plain_name(name):
 def _learned(db, tables, cards, decisions):
     """The ids of the facts and rules learned on these to-dos or from these decisions."""
     facts = set()
-    for column, values in (('suggestion_id', cards), ('decision_id', decisions)):
+    for column, sql, values in (('suggestion_id', 'SELECT id FROM facts WHERE suggestion_id IN (SELECT value FROM json_each(?))', cards),
+                                ('decision_id', 'SELECT id FROM facts WHERE decision_id IN (SELECT value FROM json_each(?))', decisions)):
         if values and column in tables.get('facts', ()):
-            facts |= {r[0] for r in _chunks(db, f'SELECT id FROM facts WHERE {column} IN ({{}})', values)}
+            facts |= {r[0] for r in db.execute(sql, (json.dumps(list(values)),))}
     return facts
 
 
@@ -439,8 +440,10 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
                 continue
             for column, values in (('decision_id', decisions), ('suggestion_id', cards), ('event_id', events), ('account_id', gone_accounts)):
                 if column in columns and values:
-                    # table: a name sqlite_master lists, quoted as an identifier; column: one of the four fixed names above
-                    _chunks(db, 'DELETE FROM "' + table.replace('"', '""') + '" WHERE ' + column + ' IN ({})', values)
+                    values = list(values)
+                    for i in range(0, len(values), 500):
+                        part = values[i:i + 500]
+                        db.execute(table_names.sql(db, 'DELETE FROM {table} WHERE {columns} IN ({marks})', table, column, len(part)), part)
         grant_history.forget_work(db, fleets)  # what the Fleet left allowed: the accounts' rows went by their column just above
         fleet_log.forget_work(db, fleets)  # and the owner's kept decisions on its requests
         bot_jobs.forget(db, fleets)  # and what was said to the bot through it
@@ -500,7 +503,7 @@ def _chunks(db, sql, values, size=500):
 def _credential(account):
     name = account.get('credential')
     if not name and account.get('transport') == 'graph' and account.get('email'):
-        import ms_graph
+        from machine.sources import ms_graph
         name = ms_graph.credential_name(account['email'])  # an Outlook sign-in with this install's own app
     return name
 

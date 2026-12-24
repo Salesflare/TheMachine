@@ -174,10 +174,10 @@ def for_event(db, event_id, day, kinds=KINDS):
     """The record of calendar event `event_id` (its day as YYYY-MM-DD) for its follow-ups, or None: its added Notes,
     else its added Transcript, else the newest Zoom summary that matches it (kinds narrows that, in its own order)."""
     start = dt.date.fromisoformat(day)
-    order = ','.join(f'kind=? DESC' for _ in kinds)
-    rows = db.execute(f"SELECT id,kind,source_id,title,body,occurred_at,metadata FROM events WHERE kind IN ({','.join('?' * len(kinds))}) AND deleted=0 "
-                      f'AND occurred_at>=? AND occurred_at<? ORDER BY {order},occurred_at DESC',
-                      (*kinds, (start - dt.timedelta(days=1)).isoformat(), (start + dt.timedelta(days=2)).isoformat(), *kinds)).fetchall()
+    asked = json.dumps(list(kinds))
+    rows = db.execute('SELECT id,kind,source_id,title,body,occurred_at,metadata FROM events WHERE kind IN (SELECT value FROM json_each(?)) AND deleted=0 '
+                      'AND occurred_at>=? AND occurred_at<? ORDER BY (SELECT min(key) FROM json_each(?) WHERE value=events.kind),occurred_at DESC',
+                      (asked, (start - dt.timedelta(days=1)).isoformat(), (start + dt.timedelta(days=2)).isoformat(), asked)).fetchall()
     for notes in rows:
         found = match(db, dict(notes))
         if found and found['id'] == event_id:

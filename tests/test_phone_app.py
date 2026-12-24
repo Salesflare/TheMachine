@@ -897,7 +897,7 @@ class Collector(unittest.TestCase):
         self.assertTrue(55 <= self.rests[-1] <= 60, self.rests)
 
     def test_a_failed_read_retries_soon_and_an_upload_wakes_it(self):
-        from sources import SourceError
+        from machine.sources.reading import SourceError
         real, failing = self.app.read_account, [True]
 
         def read(account, source):

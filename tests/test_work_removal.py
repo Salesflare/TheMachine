@@ -11,7 +11,7 @@ from unittest import mock
 from machine.fleet import core as fleet
 import machine.main as machine_main
 import onboarding
-import sources
+from machine.sources import reading as sources
 
 import work_removal  # noqa: E402
 
@@ -268,6 +268,17 @@ class Removal(unittest.TestCase):
         self.assertEqual(work_removal.prune(self.config), 1)
         self.assertFalse(folder.exists())
 
+    def test_a_table_added_later_loses_the_companys_rows_too_whatever_its_name(self):
+        odd = '"new ""notes"" {marks} {}; DROP TABLE events; --"'
+        with self.store.connect() as db:
+            work = db.execute("SELECT id FROM events WHERE account_id='acme-gmail'").fetchone()[0]
+            own = db.execute("SELECT id FROM events WHERE account_id='personal-gmail'").fetchone()[0]
+            db.execute(f'CREATE TABLE {odd}(event_id INTEGER,suggestion_id TEXT,account_id TEXT,note TEXT)')
+            db.executemany(f'INSERT INTO {odd} VALUES(?,?,?,?)', [
+                (work, None, None, 'its message'), (None, None, 'acme-gmail', 'its account'), (own, 'home', 'personal-gmail', 'stays')])
+        work_removal.remove(self.path, ['acme.com'], ['Acme'], restart=lambda: None, store=self.store)
+        self.assertEqual(self.rows(f'SELECT note FROM {odd}'), [('stays',)])
+
     def test_a_task_imported_as_a_work_to_do_goes_with_the_companys_data_and_the_task_app_stays(self):
         from machine.todos import task_sync
         tasks = {'id': 'todoist', 'service': 'todoist', 'email': 'alex@gmail.com', 'boundary': 'work:Acme'}
@@ -358,7 +369,7 @@ class Removal(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in photos.iterdir()), ['wp-home'])
 
     def test_files_a_crash_left_behind_go_with_the_next_sweep(self):
-        import chat_files
+        from machine import chat_files
         import whatsapp_images
         photos, chat, _ = self.kept_files()
         with mock.patch.object(work_removal, '_drop_files'):  # the rows went, the files not

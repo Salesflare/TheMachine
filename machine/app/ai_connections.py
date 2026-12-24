@@ -12,7 +12,7 @@ import i18n
 from machine import own_addresses
 import timeutil
 from machine import names, services
-from machine.app import connection_state
+from machine import connection_state
 
 OURS = 'gateway'  # The Machine's own log: no source of the owner's
 

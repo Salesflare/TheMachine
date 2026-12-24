@@ -431,7 +431,7 @@ SERVER_TEXT = {
     'machine/own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
     'onboarding.py': ['WHAT', 'LABELS', 'TELEGRAM_ASKS', 'TELEGRAM_SECRET', 'WEB_TOKEN_LABELS'],
     'machine/services.py': ['SERVICES', 'SWITCHES'],  # each service's names, what its card counts (the page's SERVICE_ROWS) and its switches' words
-    'abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
+    'machine/abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
     'machine/app/status.py': ['claude_signin_item'],  # Needs you's line for a Claude sign-in that ended or ends soon
     'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS'],  # Your profile's labels, under What I've learned
     'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text', 'still_text'],  # sign-in notices
@@ -457,7 +457,7 @@ SERVER_TEXT = {
     'machine/store/whats_new.py': ['ENTRIES'],  # What's new: each entry's title, text and button
     'machine/routines/templates.py': ['TEMPLATES'],  # the Routines page's Templates: each one's name and what it does
     'machine/app/secondhand.py': ['WALL_TEXT'],  # a Second-hand finds to-do: why a site stopped its search
-    'doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)
+    'machine/sending/doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)
     'talk_live.py': ['START_FAILED'],  # why Talk live couldn't start, and what to do
     'machine/browser_control.py': ['BROWSE_WITH'],  # Browse with, on a browser's row of its card
 }

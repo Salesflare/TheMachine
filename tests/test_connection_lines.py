@@ -2,7 +2,7 @@
 and, where it can act, that it does so only after the owner's OK (assistant.connector_says)."""
 import unittest
 
-import abilities
+from machine import abilities
 import onboarding
 from connectors import intercom
 import machine.sources.connectors as machine_sources_connectors

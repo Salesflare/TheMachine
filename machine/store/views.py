@@ -11,13 +11,13 @@ import time
 import urllib.request
 
 import agent_jobs
-import bounces
+from machine.people import bounces
 import browser_login
 from machine.meetings import calendar_clashes
-import chat_files
+from machine import chat_files
 from machine.todos import clear_pace
-import doc_writes
-import follow_ups
+from machine.sending import doc_writes
+from machine.people import follow_ups
 from machine.todos import gap_note
 from machine.graph import card_lead, core as graph
 import i18n
@@ -89,9 +89,9 @@ from machine.runs import result_files
 from machine.routines import changes as routine_changes
 from machine.routines import asked as routine_asks
 from machine.routines import offers as routine_offers
-import shared_connectors
+from machine.fleet import shared_connectors
 from machine.skills import core as skills
-from sources import CALENDAR_SERVICES, short_outage
+from machine.sources.reading import CALENDAR_SERVICES, short_outage
 from machine.todos import still_needed
 from timeutil import local_tz, now
 from machine.todos import task_sync
@@ -342,6 +342,9 @@ def slack_people_names(db, ids):
     return dict(SLACK_PEOPLE.get(ids, stamps.stamp(db, ('identity_names', 'graph_nodes', 'slack_members')), lambda: _slack_people_names(db, ids)))
 
 
+# Preparations as the to-dos show them (agent_jobs.shown_preparation): (with coding agents' jobs or not, a few to-dos' or all)
+_PREPARED = {(handing, few): f'SELECT p.*,{agent_jobs.shown_sql(handing)} shown,d.choice cause FROM preparations p LEFT JOIN decisions d ON d.id=p.decision_id'
+             + (' WHERE p.suggestion_id IN (SELECT value FROM json_each(?))' if few else '') for handing in (True, False) for few in (True, False)}
 SLACK_PEOPLE = stamps.Kept(16)  # slack_people_names, by stamp
 
 
@@ -351,8 +354,8 @@ def _slack_people_names(db, ids):
         return names
     try:
         rows = graph_identifiers.rows(db, 'n.name,n.info', ['slack:' + i for i in ids],
-                                      "SELECT name,info FROM graph_nodes WHERE kind='person' AND (" + ' OR '.join(['info LIKE ?'] * len(ids)) + ')',
-                                      ['%"slack:' + i + '"%' for i in ids])
+                                      "SELECT name,info FROM graph_nodes WHERE kind='person' AND EXISTS(SELECT 1 FROM json_each(?) l WHERE info LIKE l.value)",
+                                      (json.dumps(['%"slack:' + i + '"%' for i in ids]),))
     except sqlite3.OperationalError:
         return names  # no graph yet
     for name, info in rows:
@@ -438,7 +441,7 @@ def based_on_views(db, cards):
     their name, never their id), the Slack channel it is in, when, and a link to it. One gone since is left out."""
     ids = {c['based_on'] for c in cards if isinstance(c.get('based_on'), int)}
     rows = {r['id']: r for r in slack_named(db, [dict(r) for r in db.execute(
-        'SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE deleted=0 AND id IN (' + ','.join('?' * len(ids)) + ')', sorted(ids))])} if ids else {}
+        'SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),))])} if ids else {}
     leads = source_leads(db, [c for c in cards if c.get('based_on') in rows])
     for card in cards:
         row = rows.get(card.get('based_on'))
@@ -458,7 +461,7 @@ def source_leads(db, cards):
     to-do or an update's note), so a based_on that is that same message isn't shown a second time."""
     held = {c['id']: [i for i in json.loads(c.get('event_ids') or '[]') if isinstance(i, int)] for c in cards}
     ids = sorted({i for v in held.values() for i in v})
-    kinds = {r['id']: r['kind'] for r in db.execute('SELECT id,kind FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)} if ids else {}
+    kinds = {r['id']: r['kind'] for r in db.execute('SELECT id,kind FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))} if ids else {}
     return {cid: next((i for i in v if i in kinds and kinds[i] not in ('owner.card', 'machine.parked_fix')), None) for cid, v in held.items()}
 
 
@@ -1073,8 +1076,8 @@ class ViewsStore(ConversationStore):
         few = len(cards) <= 200  # a Done page: only its own; the status payload: all at once
         # shown: its status as every view shows it, a stuck run that a Claude Code or Codex job took over after it is not
         # Stuck any more (agent_jobs.shown_preparation)
-        found={r['suggestion_id']:shown_job(dict(r)) for r in db.execute(f'SELECT p.*,{agent_jobs.shown_preparation(db)} shown,d.choice cause FROM preparations p LEFT JOIN decisions d ON d.id=p.decision_id'
-                                                              +(' WHERE p.suggestion_id IN ('+','.join('?' for _ in cards)+')' if few else ''),[c['id'] for c in cards] if few else [])} if cards else {}
+        found={r['suggestion_id']:shown_job(dict(r)) for r in db.execute(_PREPARED[agent_jobs.handing_off(db),few],
+                                                                                         (json.dumps([c['id'] for c in cards]),) if few else ())} if cards else {}
         pre=self.card_reads(db,cards)
         pre['areas']=todo_areas.areas(getattr(self,'accounts',None) or [])
         replies = sent_echo.todo_replies(db, [c['id'] for c in cards if c['status'] in todo_states.OPEN])
@@ -1245,8 +1248,8 @@ class ViewsStore(ConversationStore):
             result.update(self.press_parts(db, closed, newest))
             result['clear_pace'] = clear_pace.seconds(db)  # seconds per action, the owner's own: To-dos' time to clear
             result['areas'] = todo_areas.areas(accounts)  # where a to-do can move (More, Move to)
-            try:  # Connections, Disconnected lately (mail_grants.py receipts): one row per account, named (names.py)
-                import mail_grants
+            try:  # Connections, Disconnected lately (machine/sources/mail_grants.py receipts): one row per account, named (names.py)
+                from machine.sources import mail_grants
                 from machine import names
                 result['disconnected'] = names.disconnected_rows(mail_grants.receipts(self.config)) if self.config.get('database') else []
             except Exception:  # noqa: BLE001 - never costs the status
@@ -1298,7 +1301,7 @@ class ViewsStore(ConversationStore):
                 card['rev'] = revisions[card['id']]
         views(db, cards, jobs=False)
         views(db, cards, jobs=True)
-        # Automated follow-ups: which one a to-do is, and the board's grouped to-do it goes in (follow_ups.py)
+        # Automated follow-ups: which one a to-do is, and the board's grouped to-do it goes in (machine/people/follow_ups.py)
         following = follow_ups.cards_view(db, [x['id'] for x in cards])
         for x in cards:
             if x['id'] in following:

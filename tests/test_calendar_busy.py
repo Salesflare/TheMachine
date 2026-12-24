@@ -17,8 +17,8 @@ from machine.sources import ical
 import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar
 import machine.sources.connectors as machine_sources_connectors
-import ms_graph
-import sources
+from machine.sources import ms_graph
+from machine.sources import reading as sources
 import timeutil
 from seams import patch_everywhere
 

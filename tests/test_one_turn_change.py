@@ -258,6 +258,25 @@ class FirstWords(unittest.TestCase):
     def test_a_question_in_a_chat_waits_for_no_turn(self):
         sent, _ = self.in_a_chat(said='does friday work for them?')
         self.assertEqual((len(sent), self.asked), (1, []))
+        self.assertEqual(self.why(), 'question')
+
+    def why(self):
+        """The word its timing line will say for why it wasn't one turn."""
+        return list(self.app._run_timing.values())[-1].get('why')
+
+    def test_the_log_says_why_a_chat_message_was_no_turn(self):
+        for config, said, why in (({'one_turn_changes': False}, 'friday', 'off'), ({'one_turn_lookups': False}, 'friday', 'off'), ({}, 'x' * 2001, 'too_long')):
+            with self.subTest(why=why, config=config):
+                before = dict(self.app.config)
+                self.app.config.update(config)
+                self.in_a_chat(said=said)
+                self.assertEqual((self.why(), self.asked), (why, []))
+                self.app.config.update(before)
+                self.setUp()
+
+    def test_the_log_says_what_the_turn_itself_came_to(self):
+        self.in_a_chat('MORE: a file to find', said='find the contract and attach it')
+        self.assertEqual(self.why(), 'needs_more')  # not that there was no draft to change
 
 
 class Words(unittest.TestCase):

@@ -30,7 +30,7 @@ from machine.sources import ews_calendar
 from machine.sources import ical
 from machine.sources import ics_feed
 import onboarding
-import sources
+from machine.sources import reading as sources
 from machine.sources.caldav_calendar import CalendarError
 from machine.sources import calendar_setup
 import machine.main as machine_main

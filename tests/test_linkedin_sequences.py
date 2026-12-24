@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import ai_access
-import follow_ups
+from machine.people import follow_ups
 import linkedin_sequences as seq
 from machine.people import linkedin_welcome as lw
 import machine.main as machine_main

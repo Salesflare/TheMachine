@@ -553,7 +553,7 @@ if(f.step==='deepen')return t(later?'Now the rest of the week: {} of {} active c
 return t('Quiet conversations last: {} of {}',f.done,f.total)}
 // Signing in again and disconnecting: a hosted machine's account page for Google and Microsoft, else here.
 // Docs (connectors/docs.py): its own consent, pressed on the account page (or Add again on a self-hosted Machine)
-// What a Docs connection may write (doc_writes.py: a new doc by itself, an edit after the owner's OK) and the linked Sheets and Slides it reads; or the buttons that ask
+// What a Docs connection may write (machine/sending/doc_writes.py: a new doc by itself, an edit after the owner's OK) and the linked Sheets and Slides it reads; or the buttons that ask
 const docsWrites=c=>{const line=docsWritesLine(c);return line?html`<p class="muted conn-what conn-writes">${line}</p>`:''};
 const docsWritesLine=c=>{if(c.actions===false)return '';const w=c.docs_writes||[],go=c.docs_write_signin&&!c.shared_by?(state.manage_url?hostedReconnect({...c,hosted_signin:c.docs_write_signin},'Allow edits','browser-link'):html`<button type="button" class="browser-link" data-reconnect="docs" data-account="${c.id}" data-signin-source="${c.docs_write_signin}">Allow edits</button>`):'';
  const read=c.docs_files?.[1]?w.includes('sheets')?SIGNIN_COPY.google_docs_files_write.about:'Reads linked Sheets and Slides.':'',ask=c.docs_files_signin?hostedReconnect({...c,hosted_signin:c.docs_files_signin},'Allow Sheets and Slides','browser-link'):'';
@@ -573,7 +573,7 @@ document.addEventListener('change',async e=>{const s=e.target.closest('select[da
  if(!b){const name=(prompt('Company name')||'').trim();if(!name){s.value=s.dataset.was;return}b='work:'+name}
  s.disabled=true;try{const r=await connectPost('connect_scope',{account:s.dataset.scope,boundary:b});if(r.restarting)restartSoon();toast(r.restarting?'Saved. Restarting…':r.live?'Saved.':'Saved. Restart the service to use it.');setTimeout(refresh,r.restarting?8000:500)}catch(err){errCaught(err);toast(err.message,true);s.disabled=false;s.value=s.dataset.was}});
 function connActions(c){
- // shared_connectors.py: no token, no Disconnect here
+ // machine/fleet/shared_connectors.py: no token, no Disconnect here
  if(c.shared_by)return html`<p class="note">${t('Shared by {}. Its admins manage it.',c.shared_by)}</p>`;
  // Disconnect: the control plane's when it holds the grant (disconnect_here), or the account page for a shared sign-in
  const leaving=disconnecting.get(c.id)>Date.now(),disconnect=html`<button type="button" class="ghost danger" data-disconnect="${c.id}" data-name="${connTitle(c)}"${c.disconnect_here?html` data-hosted`:''}${leaving?html` disabled`:''}>${leaving?'Disconnecting…':'Disconnect'}</button>`;
@@ -622,7 +622,7 @@ function chatNote(c){const stop=chatStop(c);return stop?html`<p class="alert">${
 // after the owner's OK (c.acts, assistant.py connector_says). Docs says its own, with Allow edits; who Intercom replies
 // as is under Details. One or two short lines, so the cards line up.
 const CONN_ACTS={send:'Sends email only after you press Send.',reply:'Replies only after you press Send.',calendar:'Changes events only after you OK them.'};
-// With one ability off (abilities.py) it says only what the other does: an action-only one nothing it brings in.
+// With one ability off (machine/abilities.py) it says only what the other does: an action-only one nothing it brings in.
 // Teams: what it can't read yet, and why, in one short line (connectors/teams.py missing_by_scope and meeting_events)
 function teamsMissing(m){const meet=m.transcripts==='admin'||m.notes==='admin',lines=[];
  if(m.channels==='admin'||meet)lines.push(m.channels==='admin'&&meet?'Channels and meeting notes need your admin’s OK.':meet?'Meeting notes need your admin’s OK.':'Channels need your admin’s OK.');

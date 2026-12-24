@@ -19,7 +19,7 @@ import json
 import re
 import secrets
 
-from machine.runs import change_log
+from machine import change_log
 import timeutil
 from machine.owner_error import OwnerError
 

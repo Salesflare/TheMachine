@@ -12,10 +12,10 @@ import urllib.error
 import urllib.parse
 
 from connectors import docs
-import doc_pages
+from machine.sources import doc_pages
 from machine.sources import google_files
-import mail_grants
-import sources
+from machine.sources import mail_grants
+from machine.sources import reading as sources
 import test_connector_docs as t
 import test_google_docs_hosted as hosted
 import machine.main as machine_main
@@ -76,7 +76,7 @@ class Base(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.config = {**hosted.HOSTED, 'database': str(Path(tmp.name) / 'events.sqlite'), 'accounts': [dict(hosted.ACCOUNT)]}
         mail_grants.put(self.config, 'google_docs', t.OWNER, 'refresh-1')
-        import google_api
+        from machine.sources import google_api
         google_api._tokens.clear()
         self.fake = FilesFake(self)
         patch('urllib.request.OpenerDirector.open', side_effect=self.fake.respond).start()

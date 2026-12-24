@@ -7,7 +7,7 @@ import json
 from unittest.mock import patch
 
 import ai_access
-import grant_history
+from machine import grant_history
 from machine.people import linkedin_welcome as lw
 from machine.owner_error import OwnerError
 from test_ai_access import Base

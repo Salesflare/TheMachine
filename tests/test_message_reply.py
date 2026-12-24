@@ -15,12 +15,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.sources import imap_mail
 from machine import mail_senders
 import machine.main as machine_main
-import ms_graph
+from machine.sources import ms_graph
 import next_actions
 from machine import own_addresses
 from machine import reply_target

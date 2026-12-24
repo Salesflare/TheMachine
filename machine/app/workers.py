@@ -9,14 +9,14 @@ import sqlite3
 import threading
 import time
 
-import abilities
+from machine import abilities
 import backup
-import chat_files
+from machine import chat_files
 from machine.search import embeddings
-import enrichment
+from machine.sources import enrichment
 import error_feed
 from machine.people import fact_ties
-import google_api
+from machine.sources import google_api
 from machine.learning import history_untie
 from machine.skills import learned_renames
 import help_chat
@@ -50,8 +50,8 @@ from machine.people import ms_photos
 import next_actions
 import openclaw_records
 import retention
-import shared_connectors
-from sources import credential, gog_read, SourceError
+from machine.fleet import shared_connectors
+from machine.sources.reading import credential, gog_read, SourceError
 import team_learnings
 from timeutil import local_tz, now
 import timeutil
@@ -435,7 +435,7 @@ class WorkersApp:
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('database log upkeep error=%s', type(error).__name__)
             try:  # sign-ins older versions kept only to revoke at Google again: dropped, never revoked (mail_grants.retry)
-                import mail_grants
+                from machine.sources import mail_grants
                 mail_grants.retry(self.config, due_only=True)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('sign-out retry error=%s', type(error).__name__)
@@ -485,7 +485,7 @@ class WorkersApp:
                 self.try_next_pick()
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('try next pick error=%s', type(error).__name__)
-            try:  # files added to a chat message and never sent, and those of cards that are gone (chat_files.py)
+            try:  # files added to a chat message and never sent, and those of cards that are gone (machine/chat_files.py)
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     chat_files.sweep(db, self.config, now())

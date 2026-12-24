@@ -371,7 +371,7 @@ def deliver_one(store, config, edit_cards=True):
         row['_lead']=result_lead(db,row)  # "Ready" only when something waits for the owner's review
         # A batch (morning digest, several snoozes coming back at 09:00) buzzes once: only
         # the first card in a three-minute window notifies, the rest arrive silently.
-        # An automated follow-up (follow_ups.py: drafted on The Machine's own schedule) never pings: no buzz, no push, no
+        # An automated follow-up (machine/people/follow_ups.py: drafted on The Machine's own schedule) never pings: no buzz, no push, no
         # email. Its draft waits quietly in the list and the morning digest for the owner's Send. It doesn't count as
         # a ping either, so it never silences a real one.
         # A quiet kind's to-do (todo_kinds.py: a routine template's cleanup, the Daily digest, Subscriptions and trials) is

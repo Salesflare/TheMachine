@@ -1,4 +1,4 @@
-"""A Docs connection's documents as knowledge (doc_pages.py, docs.page): a Google Doc's text comes in once the first
+"""A Docs connection's documents as knowledge (machine/sources/doc_pages.py, docs.page): a Google Doc's text comes in once the first
 sync is in, takes each edit as a new version, and goes (text, earlier versions and vectors) when the document is deleted,
 trashed, no longer shared with the owner or refused when read. Older ones come in as history, a few a step, resuming
 where the walk stopped. Faked end to end with test_connector_docs's fakes: nothing reaches Google or a broker."""
@@ -15,13 +15,13 @@ from unittest.mock import patch
 
 from connectors import docs
 import ai_access
-import doc_pages
-import doc_writes
+from machine.sources import doc_pages
+from machine.sending import doc_writes
 from machine.owner_error import OwnerError
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import mail_grants
-import sources
+from machine.sources import mail_grants
+from machine.sources import reading as sources
 import test_connector_docs as base  # its fakes; a module import, so its own tests are not collected again here
 from test_connector_docs import ACCOUNT, GMAIL, OWNED, OWNER, SHARED, GoogleFake, docx, helpers_for
 
@@ -67,7 +67,7 @@ class Google(Base):
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'google_broker': {'url': 'https://cp.example/api/google/token'},
                        'accounts': [GMAIL, ACCOUNT]}  # no doc_pages key: documents are kept by default
         mail_grants.put(self.config, 'google', OWNER, 'refresh-1')
-        import google_api
+        from machine.sources import google_api
         google_api._tokens.clear()
         self.fake = GoogleFake(self)
         patch('urllib.request.OpenerDirector.open', side_effect=self.fake.respond).start()
@@ -526,7 +526,7 @@ def deleted_item(item_id, drive=DRIVE):
 
 
 class Word(Base):
-    """Word files in the owner's own OneDrive (doc_pages.py, Microsoft), faked as a drive: its files, its delta (live
+    """Word files in the owner's own OneDrive (machine/sources/doc_pages.py, Microsoft), faked as a drive: its files, its delta (live
     changes, a stale token's 410, a listing from the start), its items and their pre-signed download links. Nothing
     reaches Microsoft or a broker."""
 
@@ -537,7 +537,7 @@ class Word(Base):
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'microsoft_broker': {'url': 'https://cp.example/api/microsoft/token'},
                        'accounts': [base.OUTLOOK, ACCOUNT]}  # no doc_pages key: documents are kept by default
         mail_grants.put(self.config, 'microsoft', OWNER, 'refresh-1')
-        import ms_graph
+        from machine.sources import ms_graph
         ms_graph._tokens.clear()
         self.files = {}  # item id: [name, last modified, words in its text, drive]
         self.changes, self.expired, self.shared = [], set(), []
@@ -545,7 +545,7 @@ class Word(Base):
         self.requests, self.tokens, self.page_size, self.clock = [], 0, 200, 0
         self.broker_fail = None  # the sign-in broker's status, when it fails
         patch('urllib.request.OpenerDirector.open', side_effect=self.respond).start()
-        patch('ms_graph._pause').start()
+        patch('machine.sources.ms_graph._pause').start()
         self.addCleanup(patch.stopall)
 
     def put(self, item_id, words, modified, name=None, drive=DRIVE):
@@ -857,7 +857,7 @@ class Word(Base):
 
     def test_a_sign_in_brokers_404_or_a_download_links_is_never_a_removal(self):
         self.held('i1')
-        import ms_graph
+        from machine.sources import ms_graph
         ms_graph._tokens.clear()
         self.broker_fail = 404
         state = {'queue': [['d1', 'i1']], 'listed': '2025-10-27T10:00:00+00:00'}

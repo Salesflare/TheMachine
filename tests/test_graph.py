@@ -11,7 +11,7 @@ from seams import patch_everywhere  # noqa: E402,F401  (test_shared_graph_apart 
 from pinned import pinned  # noqa: E402
 
 import assistant_on_use
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews  # noqa: E402
@@ -2112,7 +2112,7 @@ class Boards(unittest.TestCase):
             self.assertEqual(graph.boards(db, NOW.isoformat()), [])
 
     def test_renaming_a_stage_answers_at_once_and_nothing_keeps_the_old_name(self):
-        import follow_ups
+        from machine.people import follow_ups
         asked, agreed, later = self.mails()
         with self.store.connect() as db:
             board_id = db.execute("SELECT id FROM boards WHERE name='Listings'").fetchone()[0]

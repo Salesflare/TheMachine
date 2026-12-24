@@ -3,7 +3,7 @@ title: Microsoft Outlook and Calendar
 area: connections
 summary: Outlook mail and meetings, for Microsoft 365 and Outlook.com. Sends an email only after you approve it.
 covers: connector:outlook, connector:outlook_calendar
-code: ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
+code: machine/sources/ms_graph.py, machine/people/ms_photos.py, onboarding.py, machine/fleet/mail_wake.py
 site: Connect Microsoft, Copy link, I'm the admin: approve now, Disconnect, Sign in with Microsoft, Use your own app
 order: 12
 ---

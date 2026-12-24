@@ -144,7 +144,7 @@ class Closing(unittest.TestCase):
         self.assertTrue(answered(('Ann <ann@client.example>', {})))
         self.assertTrue(answered(('Ann <ann@home.example>', {})))
         self.assertTrue(answered(('Bo <bo@client.example>', {})))  # a colleague of theirs, for them
-        self.assertTrue(answered(('mailer-daemon@googlemail.com', {'auto_submitted': True})))  # it bounced: bounces.py tells
+        self.assertTrue(answered(('mailer-daemon@googlemail.com', {'auto_submitted': True})))  # it bounced: machine/people/bounces.py tells
         self.assertTrue(answered(('Desk <support@client.example>', {}), to=('support+id42@client.example',)))
         self.assertFalse(answered(('Ann <ann@client.example>', {'auto_submitted': True})))
         self.assertFalse(answered(('"ann@client.example (Docs)" <share@docs.example>', {})))

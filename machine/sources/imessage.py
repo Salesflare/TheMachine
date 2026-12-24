@@ -33,7 +33,7 @@ import sys
 from pathlib import Path
 
 from machine.sources.android import ONE_TIME_CODE
-from sources import SourceError
+from machine.sources.reading import SourceError
 from timeutil import now
 
 SERVICE, KIND = 'imessage', 'imessage.message'
@@ -430,8 +430,11 @@ def readable(home=None):
     return None
 
 
-def query(db, sql):
-    return [dict(r) for r in db.execute(sql)]
+_START = START_SQL.replace('{before}', '?')  # START_SQL's text is also the desktop app's
+
+
+def query(db, sql, args=()):
+    return [dict(r) for r in db.execute(sql, args)]
 
 
 def read_rows(db, after, since, stamp, since_row=0):
@@ -446,7 +449,7 @@ def read_rows(db, after, since, stamp, since_row=0):
 
 def start_rowid(db, stamp, newest=False):
     """Where a new connection starts: BOOTSTRAP_DAYS back, or at the newest row when an own connector brought the rest in."""
-    row = query(db, START_SQL.format(before=apple_ns(stamp - dt.timedelta(days=BOOTSTRAP_DAYS))))[0]
+    row = query(db, _START, (apple_ns(stamp - dt.timedelta(days=BOOTSTRAP_DAYS)),))[0]
     return row['newest'] if newest else row['start']
 
 

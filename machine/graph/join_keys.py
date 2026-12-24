@@ -59,7 +59,8 @@ class Keys:
         self.lists = set()
         self.signals = collections.defaultdict(set)  # identifier -> the signals it is on
         self.threads = collections.defaultdict(set)  # identifier -> its conversations; conversation -> its signals
-        self._shared, self._known = {}, None
+        self._shared, self._known, self._labels = {}, None, None
+        self.unsure = set()  # full names on a work contact and a personal chat, where what they have in common decided
 
     def see(self, event_id, account_id, kind, m, found, key, exact):
         """One signal's identities (graph.touches) and its conversation (graph.thread_key)."""
@@ -112,7 +113,7 @@ class Keys:
 
     def joined(self, ids):
         """The joins are made: what only they read goes, and a later read fails. ids: the signals stay, for the permanent ids."""
-        self.threads = self._known = None
+        self.threads = self._known = self._labels = None
         if not ids:
             self.signals = None
 
@@ -153,30 +154,43 @@ class Keys:
                 {'work'} if space in WORK_SPACES or space == 'email' and value.rsplit('@', 1)[-1] not in self.freemail else set())
         return sides.pop() if len(sides) == 1 else None
 
+    only = None  # the identifiers a build of only some people asks about (machine/graph/part.py)
+
     def known(self, db):
         """What the Machine knows besides names, read once: {'phones' | 'orgs' | 'projects': identifier -> set}, and
         'events': signal -> its projects."""
         if self._known is None:
-            import enrichment
+            from machine.sources import enrichment
             from machine.graph.core import folded_words
             self.fold = folded_words
-            out = self._known = {k: collections.defaultdict(set) for k in ('phones', 'orgs', 'projects', 'events')}
+            out = self._known = {**{k: collections.defaultdict(set) for k in ('phones', 'orgs')}, **self.labels(db)}
             digits = lambda value: re.sub(r'\D', '', str(value or ''))[-9:]
-            for identifier, facts in enrichment.people_facts(db, fields={'phone'}).items():  # a connector's profile (Slack, the CRM)
+            some = None if self.only is None else (json.dumps(sorted(self.only)),)
+
+            def rows(everyone, these):
+                return db.execute(everyone) if some is None else db.execute(these, some)
+            for identifier, facts in enrichment.people_facts(db, fields={'phone'}, ids=self.only).items():  # a connector's profile (Slack, the CRM)
                 out['phones'][identifier].add(digits(facts['phone'][0]))
-            for r in db.execute("SELECT identifier,json_extract(profile,'$.phone') FROM person_profiles WHERE status='found' AND profile IS NOT NULL"):
+            for r in rows("SELECT identifier,json_extract(profile,'$.phone') FROM person_profiles WHERE status='found' AND profile IS NOT NULL",
+                          "SELECT identifier,json_extract(profile,'$.phone') FROM person_profiles WHERE status='found' AND profile IS NOT NULL AND identifier IN (SELECT value FROM json_each(?))"):
                 out['phones'][r[0]].add(digits(r[1]))
-            for r in db.execute("SELECT identifier,fields FROM person_edits"):  # the owner's own edit
+            for r in rows('SELECT identifier,fields FROM person_edits', 'SELECT identifier,fields FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?))'):  # the owner's own edit
                 with contextlib.suppress(ValueError, AttributeError, TypeError):
                     out['phones'][r[0]] |= {digits(v) for v in (json.loads(r[1]).get('phones') or {}).get('added') or ()}
-            for r in db.execute('SELECT identifier,org,org_id FROM person_orgs'):  # where they said they work
+            for r in rows('SELECT identifier,org,org_id FROM person_orgs', 'SELECT identifier,org,org_id FROM person_orgs WHERE identifier IN (SELECT value FROM json_each(?))'):  # where they said they work
                 out['orgs'][r[0]] |= {folded_words(r[1])} - {''} | ({r[2][4:]} if str(r[2] or '').startswith('org:') else set())
+        return self._known
+
+    def labels(self, db):
+        """known's 'projects' and 'events', and 'weights': project_weights."""
+        if self._labels is None:
+            out = self._labels = {k: collections.defaultdict(set) for k in ('projects', 'events')}
             for r in db.execute('SELECT event_id,project_id FROM event_projects'):
                 out['events'][r[0]].add(r[1])
             for r in db.execute('SELECT project_id,node_id FROM project_people'):  # put on a project by the owner
                 out['projects'][r[1]].add(r[0])
             out['weights'] = self.project_weights(out)
-        return self._known
+        return self._labels
 
     def project_weights(self, known):
         """How much being on each project together says (same_person.project_weight): its identities, from its signals
@@ -222,7 +236,7 @@ class Keys:
             full = self.plain_name(best(identifier))
             if full and full not in self.owner.names and not self.shared(identifier):  # the owner writes from other channels too
                 by_name[full].add(identifier)
-        for _, group in sorted(by_name.items()):
+        for full, group in sorted(by_name.items()):
             spaces = collections.defaultdict(set)
             for i in group:
                 spaces[channel(i)].add(union.find(i))
@@ -231,7 +245,10 @@ class Keys:
             group = sorted(group, key=email_first)
             sides = {i: self.side(union.members[union.find(i)]) for i in group}
             ids = lambda side: set().union(*(union.members[union.find(i)] for i in group if sides[i] == side))
-            both = {'work', 'personal'} <= set(sides.values()) and not self.agree(db, ids('work'), ids('personal'))
+            both = {'work', 'personal'} <= set(sides.values())
+            if both:
+                self.unsure.add(full)
+                both = not self.agree(db, ids('work'), ids('personal'))
             for other in group[1:]:
                 if other.startswith('app:') and len({union.find(i) for i in group if not i.startswith('app:')}) > 1:
                     break  # the Graph knows two people by that name: which one the chat is with, only the owner can say

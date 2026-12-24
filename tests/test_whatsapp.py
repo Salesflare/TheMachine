@@ -7,7 +7,7 @@ import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import machine.sources.whatsapp as machine_sources_whatsapp
 import os
-import sources
+from machine.sources import reading as sources
 account={'id':'personal-whatsapp','identity_sha256':hashlib.sha256(b'123@s.whatsapp.net').hexdigest()}
 def message():return {'ChatJID':'12345@g.us','MsgID':'FULL-NATIVE-ID','Timestamp':'2026-10-09T12:00:00Z','FromMe':False,'SenderJID':'12345@g.us','Text':'Hello','ChatName':'Family'}
 class WhatsAppTests(unittest.TestCase):

@@ -4,7 +4,7 @@ pages show one person. Before, Merge only saved the decision and both records st
 record from all their signals, and every later one keeps them joined (graph_merges), whatever a sync brings in."""
 import json
 
-from machine.graph import core as graph
+from machine.graph import core as graph, follow
 from machine.graph import show as graph_show
 
 
@@ -38,8 +38,9 @@ def fold(db, a, b, source='agent', prefer=None):
     info['joined'] = (kept.get('joined') or []) + (went.get('joined') or []) + [
         {'a': a, 'b': b, 'a_shown': graph.shown_id(a, {}), 'b_shown': graph.shown_id(b, {}), 'why': graph.JOINED_WHY.get(source, 'joined'), 'by': source}]
     last = max((d for d in (stays['last_at'], goes['last_at']) if d), default=None)
-    graph.fold_write(db, stays['id'], goes['id'], max(stays['strength'] or 0, goes['strength'] or 0), last,
-                     (stays['signals'] or 0) + (goes['signals'] or 0), info)
+    with follow.moving(db, stays['id'], goes['id']):
+        graph.fold_write(db, stays['id'], goes['id'], max(stays['strength'] or 0, goes['strength'] or 0), last,
+                         (stays['signals'] or 0) + (goes['signals'] or 0), info)
     # Their emails, phones, photo and details from both, as a build shows them (the owner's edits first)
     graph_show.show_person_edit(db, stays['id'], ())
     return stays['id']

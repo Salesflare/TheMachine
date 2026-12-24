@@ -13,7 +13,7 @@ from pathlib import Path
 from machine.fleet import core as fleet
 from machine.fleet import meet
 from machine.fleet import network_crypto as nc
-import security_levels
+from machine import security_levels
 
 MONDAY = dt.datetime(2026, 11, 2, 7, 0, tzinfo=dt.timezone.utc)
 HOURS = {'days': [1, 2, 3, 4, 5], 'start': '09:00', 'end': '17:00'}

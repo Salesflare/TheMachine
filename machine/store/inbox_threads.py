@@ -2,9 +2,9 @@
 import hashlib
 import json
 
-import bounces
+from machine.people import bounces
 from machine.todos import check_now
-import follow_ups
+from machine.people import follow_ups
 from machine import mail_senders
 from machine.shared_graph import private as shared_graph_private
 from machine import kinds as kinds_registry

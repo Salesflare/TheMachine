@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 61
+SCHEMA_VERSION = 62
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -27,7 +27,7 @@ MIGRATIONS = {
     5: 'whatsapp_voice_notes: what a WhatsApp voice note said, written down (whatsapp_voice.py)',
     list_refs.STEP: 'Ids in six JSON lists as rows, one side table each (machine/store/list_refs.py), filled from the lists',
     7: "openclaw_jobs and openclaw_import_state: OpenClaw's own jobs kept as records (openclaw_records.py)",
-    8: "grant_lists_key: the key of grant history's Only about and Never about fingerprints (grant_history.py), a new table",
+    8: "grant_lists_key: the key of grant history's Only about and Never about fingerprints (machine/grant_history.py), a new table",
     9: 'result_files: Do it result files kept as records (machine/runs/result_files.py), a new table, empty',
     10: "phone_devices: phones that send their notifications through The Machine's app (phone_app.py), a new table, empty",
     11: "r2b_*: the R2b check's own run database (evals/regeneration/kinds.py), listed; a Machine's tables are unchanged",
@@ -41,9 +41,9 @@ MIGRATIONS = {
     19: "obsidian_notes: what the Machine has of an Obsidian vault the desktop app sends, keys and hashes only (machine/sources/obsidian.py), a new table, empty",
     20: 'graph_probable: what a Graph build keeps so the next one compares again only what changed (machine/graph/kept.py), a new table, empty',
     21: 'linkedin_welcome, linkedin_welcome_people and linkedin_welcome_steps: the LinkedIn welcome (machine/people/linkedin_welcome.py), new tables, empty',
-    22: "chat_groups: a chat group's own picture and members from its source (chat_groups.py); group_asks in the Telegram store, new tables, empty",
+    22: "chat_groups: a chat group's own picture and members from its source (machine/sources/chat_groups.py); group_asks in the Telegram store, new tables, empty",
     23: "browser_seen, browser_hidden, browser_retired, browser_generation, browser_rules, browser_dkey, browser_reach, browser_removals and browser_ahead: Browser history's search keys, Delete shared history, key rules, deletion keys, removals' reach and visits stamped ahead (browser_history.py), new tables",
-    24: 'signal_receipts: outgoing delivery and read receipts in the Signal store (signal_store.py), a new table, empty',
+    24: 'signal_receipts: outgoing delivery and read receipts in the Signal store (machine/chat_stores/signal_store.py), a new table, empty',
     25: 'inbox_state: Inbox Done and Snooze choices and their history, a new table, empty',
     26: 'goals, goal_evidence and goal_runs: the owner\'s goals, the quotes they were found in and the weekly run that finds them (machine/routines/goals.py), new tables, empty',
     27: "forgotten_vectors: a forgotten fact's vector, read only so it is not learned again (machine/learning/history_notes.py), a new table, empty",
@@ -57,7 +57,7 @@ MIGRATIONS = {
     34: 'imessage_receipts: delivery and read states of the owner\'s own iMessages (machine/sources/imessage.py), a new table, empty',
     35: 'offers and offers_shown: what the owner said to a connected AI\'s suggestions, and which went out where (machine/app/offers.py), new tables, empty',
     36: 'ai_asks: what a connected AI asked its owner to do, found by a hash of its link (machine/store/ai_asks.py), a new table, empty',
-    37: 'email_bounce_backfill: how far the look back for missed delivery reports went per mailbox (machine/sources/bounce_backfill.py), a new table, empty',
+    37: 'email_bounce_backfill: how far the look back for missed delivery reports went per mailbox (machine/people/bounce_backfill.py), a new table, empty',
     38: 'todo_private_notes: private background a connected AI saved on a to-do (machine/store/todo_context.py), a new table, empty',
     39: 'ai_draft_reads: which exact draft a connected AI showed its owner, before it may ask to send it (ai_access.py), a new table, empty',
     40: 'bot_jobs, bot_conversations and bot_outbox: messages to the bot, the to-do each conversation is about and the replies (machine/bot/jobs.py), new tables, empty',
@@ -82,10 +82,11 @@ MIGRATIONS = {
     59: 'routine_asks: what a chat did to a routine, ids only (machine/routines/asked.py), a new table, empty',
     60: 'graph_who, graph_message, graph_on and their totals: who is on each message, for the Graph\'s builds (machine/graph/lists.py), new tables, filled a little at a time',
     61: 'event_counts_saved: how many messages each connection has, as last counted, for the first list after a start (machine/store/event_counts.py), a new table, empty',
+    62: 'graph_person, graph_find, graph_who_due and graph_about: per person what a Graph build of only the changed people asks of the others (machine/graph/part.py), new tables, filled by the next build',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = 'c041ef0f821ff885343b6c2d5351380d5fefb1c426cbcbea5c945e89e56c5855'
+TABLES_DIGEST = '24179d09dc11bd71090b9a919b4d8e0983b8dc9c83e343a4708167565f16326a'
 
 
 def tables_digest(names):

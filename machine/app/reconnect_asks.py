@@ -16,8 +16,8 @@ from __future__ import annotations
 import sqlite3
 
 import i18n
-import ms_graph
-from shared_connectors import received
+from machine.sources import ms_graph
+from machine.shared_accounts import received
 from machine.store.machine_cards import RECONNECT_KIND, reconnect_reword, reconnect_source, reconnected
 from machine import todo_states
 

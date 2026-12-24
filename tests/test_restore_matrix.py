@@ -18,11 +18,11 @@ from machine.owner_error import OwnerError
 import backup
 import backup_review
 from machine.fleet import core as fleet
-import follow_ups
-import grant_history
+from machine.people import follow_ups
+from machine import grant_history
 import machine.main as machine_main
 import onboarding
-import security_levels
+from machine import security_levels
 from machine.app import graph_actions
 
 NOW = dt.datetime(2026, 11, 29, 9, 0, tzinfo=dt.timezone.utc)

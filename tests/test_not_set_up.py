@@ -14,10 +14,10 @@ from unittest.mock import patch
 
 import assistant
 from machine.fleet import core as fleet
-import google_api
+from machine.sources import google_api
 import installer
 import onboarding
-import sources
+from machine.sources import reading as sources
 from machine.app import ask_connections, status as machine_app_status
 from machine.sources.android import Android
 from machine.sources.connectors import CONNECTOR_HELPERS, load_connector

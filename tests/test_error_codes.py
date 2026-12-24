@@ -15,7 +15,8 @@ from pathlib import Path
 
 import error_feed as ef
 import error_words
-import google_api
+from machine.app import review_loop
+from machine.sources import google_api
 from machine.sources.slack import SLACK_LABELS, Slack
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,14 +31,14 @@ BROWSER = [s + c for s in ('x', 'linkedin') for c in ('_query_unavailable', '_qu
 OPEN = {
     ('connectors/x.py', 'code'): BROWSER,  # machine/browser.py browser_read_failure
     ('connectors/linkedin.py', 'code'): BROWSER,
-    ('connectors/docs.py', "'docs_' + str(error.category)"): lambda found: ['docs_' + c for c in found['google_api.py'] - {'google_scope_not_granted', 'google_broker_not_connected'}],
+    ('connectors/docs.py', "'docs_' + str(error.category)"): lambda found: ['docs_' + c for c in found['machine/sources/google_api.py'] - {'google_scope_not_granted', 'google_broker_not_connected'}],
     ('connectors/rss.py', 'READ_ERRORS.get(error.category, error.category)'): ('rss_address', 'rss_redirects', 'network:read:rss_read'),
-    ('google_api.py', "method.split('.')[0]"): API,
-    ('sources.py', 'api'): ('gmail', 'calendar'),  # what gog_read is asked for as a source
-    ('sources.py', 'api + NOT_SET_UP'): ('gmail:not_set_up', 'calendar:not_set_up'),
-    ('sources.py', 'api + NOT_INSTALLED'): ('gmail:not_installed', 'calendar:not_installed'),
+    ('machine/sources/google_api.py', "method.split('.')[0]"): API,
+    ('machine/sources/reading.py', 'api'): ('gmail', 'calendar'),  # what gog_read is asked for as a source
+    ('machine/sources/reading.py', 'api + NOT_SET_UP'): ('gmail:not_set_up', 'calendar:not_set_up'),
+    ('machine/sources/reading.py', 'api + NOT_INSTALLED'): ('gmail:not_installed', 'calendar:not_installed'),
     ('machine/app/sync.py', "account.get('service', 'gmail') + NOT_SET_UP"): (),  # shown on its card, never reported (Store.failed)
-    ('sources.py', "api + ':google_signin_expired_run_gog_auth_add'"): ('gmail:google_signin_expired_run_gog_auth_add', 'calendar:google_signin_expired_run_gog_auth_add'),
+    ('machine/sources/reading.py', "api + ':google_signin_expired_run_gog_auth_add'"): ('gmail:google_signin_expired_run_gog_auth_add', 'calendar:google_signin_expired_run_gog_auth_add'),
     ('machine/sources/ics_feed.py', "error.category.replace('caldav', 'ics')"): CARRIED,
     ('machine/sources/calendar.py', "str(raw['unreadable'])"): ('outlook_invalid_event', 'calendar_invalid_event'),
     ('machine/sources/rows.py', 'self.most_common(1)[0][0]'): CARRIED,  # a row's SourceError, or the label Skips was given
@@ -46,8 +47,8 @@ OPEN = {
         [f'slack_{label}:{method}' for label in SLACK_LABELS | {'invalid_response'} for method in Slack.METHODS],
     ('machine/sources/slack.py', "'slack:' + method"): ['slack:' + m for m in Slack.METHODS],
     ('machine/sources/slack.py', "'network:' + name + ':' + method"): ['network:TimeoutError:' + m for m in Slack.METHODS],
-    ('ms_graph.py', "'microsoft_signin:' + str(_error_code(error) or error.code)"): OUTSIDE,
-    ('ms_graph.py', "'microsoft_signin:' + str(code or error.code)"): OUTSIDE,
+    ('machine/sources/ms_graph.py', "'microsoft_signin:' + str(_error_code(error) or error.code)"): OUTSIDE,
+    ('machine/sources/ms_graph.py', "'microsoft_signin:' + str(code or error.code)"): OUTSIDE,
     ('gbrain.py', 'code[:80]'): OUTSIDE,
 }
 
@@ -178,6 +179,7 @@ class Codes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.found, cls.unread, cls.unused = read_codes(app_sources())
+        cls.found['machine/app/review_loop.py'] = cls.found['machine/app/review_loop.py'] | set(review_loop.CODES)  # said in a report, never raised
         cls.codes = {c for codes in cls.found.values() for c in codes}
 
     def test_every_fixed_code_comes_through_readable(self):

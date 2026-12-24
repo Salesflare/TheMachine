@@ -2,6 +2,7 @@
 reading every message, after every kind of change; filled a little at a time; and nothing of whom the owner deleted stays."""
 import ast
 import contextlib
+import itertools
 import json
 import random
 import re
@@ -14,14 +15,14 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
-import chat_mirrors  # noqa: E402
+from machine.export import chat_mirrors  # noqa: E402
 import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
 import work_removal  # noqa: E402
 from machine.apart import running  # noqa: E402
 from machine.app import graph_actions  # noqa: E402
 from machine.app.graph_actions import GraphActionsApp  # noqa: E402
-from machine.graph import apart, core as graph, fill, gather, held, lists, publish as graph_publish, setup  # noqa: E402
+from machine.graph import apart, core as graph, fill, follow, gather, held, lists, part, publish as graph_publish, setup  # noqa: E402
 from machine.sources import phone_chats  # noqa: E402
 
 NOW = g.NOW.isoformat()
@@ -171,8 +172,11 @@ class Filling(Base):
     def test_a_list_that_can_not_be_written_or_read_never_fails_a_build(self):
         self.fill()
         full = sqlite3.OperationalError('database or disk is full')
-        for where, name, error in ((fill, 'due', full), (lists.Lists, 'apply', full), (gather.Gathered, 'contact', KeyError('x'))):
-            with self.subTest(fails=name):
+        for kept, (where, name, error) in itertools.product((False, True), ((fill, 'due', full), (lists.Lists, 'apply', full), (gather.Gathered, 'contact', KeyError('x')))):
+            with self.subTest(fails=name, kept=kept):
+                with self.store.connect() as db:
+                    db.commit()
+                    (follow.follow if kept else follow.unfollow)(db)
                 g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), 'New Person <new.person@late.example>', g.OWNER)])
                 want = self.from_messages()
                 with mock.patch.object(where, name, side_effect=error), self.assertLogs('personal-assistant', 'ERROR') as log:
@@ -290,6 +294,7 @@ class Checked(Base):
         g.build(self.store)
         with self.store.connect() as db:
             db.execute('UPDATE graph_days SET units=units*3 WHERE n=(SELECT n FROM graph_flags WHERE signals>0 ORDER BY signals DESC LIMIT 1)')
+            follow.concern(db, [db.execute('SELECT n FROM graph_flags WHERE signals>0 ORDER BY signals DESC LIMIT 1').fetchone()[0]])  # a build reads only who changed
         with self.store.connect() as db:
             db.commit()
             db.isolation_level = None
@@ -395,10 +400,11 @@ class Checked(Base):
                 self.assertFalse(fill.check_due(db, DAY)[0])
             self.assertTrue(at['message'] and at['person'])
             with self.store.connect() as db:
-                every = {table: db.execute(f'SELECT * FROM {table}').fetchall() for table in lists.OF_MESSAGES}
+                every = {table: [tuple(r) for r in db.execute(f'SELECT * FROM {table}')] for table in lists.OF_MESSAGES}
             self.assertEqual(self.part(5), {})  # round and round: everyone and everything at least once
             with self.store.connect() as db:
-                self.assertEqual({table: db.execute(f'SELECT * FROM {table}').fetchall() for table in lists.OF_MESSAGES}, every)
+                for table in set(lists.OF_MESSAGES) - {'graph_who_due'}:  # notes of whom a chat read again is about, no list
+                    self.assertEqual([tuple(r) for r in db.execute(f'SELECT * FROM {table}')], every[table], table)
 
     def test_in_parts_it_finds_a_wrong_total_and_a_wrong_message(self):
         for table, wrong in (('graph_days', 'UPDATE graph_days SET units=units+1 WHERE n=(SELECT max(n) FROM graph_days)'),
@@ -452,13 +458,90 @@ class Switch(Base):
 
     def test_off_ignores_the_lists_and_on_again_goes_on_from_there(self):
         self.fill()
-        for value, used in ((None, True), ('off', False), ('on', True), (False, False), ('typo', False), ('compare', False), ('on', True)):
+        for value, used in ((None, True), ('off', False), ('on', True), (False, False), ('typo', False), ('compare', False), ('changed', True), ('on', True)):
             with self.subTest(value=value):
                 self.set(value)
                 g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), 'New Person <new.person@late.example>', g.OWNER)])
                 want = self.from_messages()
                 self.assertEqual(self.build()['from_lists'], used)
                 self.assertSame(want)
+
+    def test_only_changed_makes_only_some_people_again(self):
+        self.fill()
+        for value, some in (('on', False), ('on', False), ('changed', False), ('changed', True), ('on', False), ('changed', False), ('changed', True)):
+            with self.subTest(value=value):
+                self.set(value)
+                g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), 'New Person <new.person@late.example>', g.OWNER)])
+                want = self.from_messages()
+                self.assertEqual(self.build()['again'] is not None, some)
+                self.assertSame(want)
+                self.assertEqual(self.left()[0], ['graph_person'] if value == 'changed' else [])
+
+    def left(self):
+        """(which of a build of only some's tables have a row, what the schema has of them)."""
+        names = [r for table in (*follow.TABLES, *(sql for sqls in follow.TRIGGERS.values() for sql in sqls)) for r in re.findall(r'IF NOT EXISTS (\w+)', table)]
+        with self.store.connect() as db:
+            there = [r[0] for r in db.execute('SELECT name FROM sqlite_master WHERE name IN (SELECT value FROM json_each(?))', (json.dumps(names),))]
+            return [t for t in ('graph_person', 'graph_who_due', 'graph_about') if t in there and db.execute(f'SELECT 1 FROM {t}').fetchone()], there
+
+    def test_without_the_setting_there_is_nothing_of_a_build_of_only_some(self):
+        """The default, compare and off: no table, trigger or note, also after the setting was 'changed', and no state of it."""
+        self.fill()
+        for value in ('on', 'compare', 'off'):
+            for before in (value, 'changed', 'changed-checked'):
+                with self.subTest(value=value, before=before):
+                    self.set(before)
+                    self.build()
+                    if before != value:
+                        self.assertGreater(len(self.left()[1]), 60)
+                    self.set(value)
+                    with mock.patch.object(part, 'Part') as some, mock.patch.object(part, 'describe') as described, mock.patch.object(part, 'write') as wrote:
+                        built = self.build()
+                        g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), 'New Person <new.person@late.example>', g.OWNER)])
+                        with self.store.connect() as db:
+                            db.execute("INSERT OR REPLACE INTO person_roles(identifier,role,source,created_at) VALUES(?,'accountant','owner',?)", (before + '@role.example', NOW))
+                        self.fill()
+                        self.build()
+                        if value == 'compare':
+                            GraphActionsApp.graph_check(self.app, NOW)
+                    for new in (some, described, wrote):
+                        new.assert_not_called()
+                    self.assertEqual(self.left(), ([], []))
+                    with self.store.connect() as db:
+                        self.assertFalse(set(follow.STATE) & lists.state(db).keys())
+
+    def test_changed_checked_looks_once_an_hour_and_never_beside_a_run(self):
+        self.fill()
+        self.set('changed-checked')
+        with self.store.connect() as db:
+            lists.set_state(db, {**lists.state(db), 'checked': g.NOW.date().isoformat()})
+        self.build()
+        with mock.patch.object(apart, 'check', return_value={}) as check, mock.patch.object(graph_actions.time, 'monotonic', return_value=10_000) as at:
+            self.works_on_a_todo('running')
+            GraphActionsApp.graph_check(self.app, NOW)
+            check.assert_not_called()
+            self.works_on_a_todo('ok')
+            for moment, times in ((10_000, 1), (13_000, 1), (13_700, 2)):
+                at.return_value = moment
+                GraphActionsApp.graph_check(self.app, NOW)
+                self.assertEqual(check.call_count, times)
+            self.assertEqual(check.call_args.args[6], 'changed')
+            self.set('changed')
+            at.return_value = 99_000
+            GraphActionsApp.graph_check(self.app, NOW)
+            self.assertEqual(check.call_count, 2)
+
+    def test_the_daily_part_check_holds_everyone_against_the_changed_builds(self):
+        self.fill()
+        self.set('changed')
+        self.build()
+        for how in ('part', 'full', 'changed'):
+            self.assertEqual(apart.check(self.store, g.CONFIG, NOW, set(), {}, DAY, how), {}, how)
+        with self.store.connect() as db:
+            db.execute('UPDATE graph_person SET digest=0 WHERE n=(SELECT max(n) FROM graph_person)')
+        self.assertEqual(apart.check(self.store, g.CONFIG, NOW, set(), {}, DAY, 'part'), {'graph_person': 1})
+        self.build()  # over everyone
+        self.assertEqual(apart.check(self.store, g.CONFIG, NOW, set(), {}, DAY, 'part'), {})
 
     def test_compare_says_what_differs_and_writes_none_of_it(self):
         self.fill()
@@ -594,7 +677,7 @@ class Written(unittest.TestCase):
     def test_the_sql_is_fixed_text(self):
         """No SQL is put together from parts; bits are in it as numbers, which are the constants' own."""
         self.assertEqual(phone_chats.KIND, 'android.notification')
-        for module in (fill, gather, lists):
+        for module in (fill, follow, gather, lists, part):
             tree = ast.parse(Path(module.__file__).read_text(encoding='utf-8'))
             for node in ast.walk(tree):
                 if isinstance(node, (ast.JoinedStr, ast.BinOp)):

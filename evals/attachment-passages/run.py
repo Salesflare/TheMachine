@@ -78,7 +78,7 @@ def index(app, emails):
     reads = []
     counted = lambda *a: reads.append(a[4]) or box(*a)  # noqa: E731
     started, steps = time.perf_counter(), 0
-    with patch('sources.gog_read', counted), patch('machine.sources.gmail.gog_read', counted):
+    with patch('machine.sources.reading.gog_read', counted), patch('machine.sources.gmail.gog_read', counted):
         while ap.step(app, seconds=60):
             steps += 1
     return time.perf_counter() - started, steps, reads.count('gmail.users.messages.attachments.get')

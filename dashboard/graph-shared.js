@@ -25,6 +25,8 @@ const namesLine=n=>n.length<3?n.join(' and '):n.slice(0,-1).join(', ')+' and '+n
 // name, board and stage, organization, value, people and notes, mark it Won or Lost with why, archive or delete it.
 // A move by hand stands until a newer message moves it. Reviews also add projects that fit a board; the ones they're
 // unsure about wait under the board header ("2 projects could belong here") for Add or Leave out.
+// graphRest: the parts only Projects shows, of the last answer that had them; graphPart: the one on screen came without
+let graphRest=null,graphPart=false;
 let graphMineBoards=null,graphPeopleNames=[],pj=null;
 // A phone number grouped for reading: the country code (ITU zones), then the national number in short groups. One that
 // already has spaces is shown as written. Tap and Copy use the number as stored.
@@ -34,7 +36,7 @@ function phoneShown(v){const t=String(v||'').trim();if(!/^\+\d{8,15}$/.test(t))r
   :cc==='31'&&n.length===9?[n.slice(0,1),n.slice(1,5),n.slice(5)]:cc==='44'&&n.length===10?[n.slice(0,4),n.slice(4)]:cc==='33'&&n.length===9?[n.slice(0,1),...n.slice(1).match(/\d{2}/g)]
   :n.replace(/\B(?=(\d{3})+(?!\d))/g,' ').split(' ');
  return '+'+cc+' '+g.join(' ')}
-// An address that bounced (bounces.py): "Bounced Oct 28", muted, beside it; never struck through, so it stays readable.
+// An address that bounced (machine/people/bounces.py): "Bounced Oct 28", muted, beside it; never struck through, so it stays readable.
 const bounceDay=v=>localeDate(new Date(v),DL,{day:'numeric',month:'short'});
 const bounceNote=at=>at?html`<span class="bounce-note">${t('Bounced {}',bounceDay(at))}</span>`:'';
 // A meeting still to come, compact: its day and time (All day for an all-day one), who else is on it.

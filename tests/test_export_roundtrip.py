@@ -39,12 +39,12 @@ EXCEPTIONS = {
     'ai_tokens': None, 'ai_codes': None, 'push_subscriptions': None,  # tokens for the old address, without keys
     'moved_in': None,                                                # the history line
     'outbox': ('status', 'error', 'done_at'),                        # Telegram sends wait for the owner
-    **dict.fromkeys(('graph_touched', 'graph_left', 'graph_lists')),  # what the Graph's builds read is made again from the messages (machine/graph/fill.py)
+    **dict.fromkeys(('graph_touched', 'graph_left', 'graph_lists', 'graph_about')),  # what the Graph's builds read is made again from the messages (machine/graph/fill.py)
     'data_stamps': None,                                             # change counters for kept answers: the hold's changes count too
 }
 # What the hold writes on the to-do of a scheduled message, which is back with its draft; every other row stays the same
 ASKING = {'action_jobs': 'suggestion_id', 'deliveries': 'suggestion_id', 'todo_moves': 'suggestion_id', 'suggestions': 'id',
-          'action_grants': 'suggestion_id'}  # its held outbox row names the grants in force on the new computer (grant_history.py)
+          'action_grants': 'suggestion_id'}  # its held outbox row names the grants in force on the new computer (machine/grant_history.py)
 OLD = '2026-10-01T09:00:00+00:00'
 
 

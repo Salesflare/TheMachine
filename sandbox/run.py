@@ -388,13 +388,14 @@ def seed_export(app):
     """Settings, Export: openssl can't start here (guard.py), so the export writes a made-up file with a manifest of the
     sandbox's own counts. Import works as on a Machine up to the passphrase, which no made-up file opens."""
     import moving
+    from machine import table_names
     from machine.export import inventory
 
     def made_up(config_path, out_dir, passphrase=None, keys=False, source='local', **_):
         tables = {}
         with app.store.connect() as db:
             for table, _virtual in inventory.tables(db):
-                rows = db.execute('SELECT COUNT(*) FROM ' + inventory.quoted(table)).fetchone()[0]
+                rows = db.execute(table_names.sql(db, 'SELECT COUNT(*) FROM {table}', table)).fetchone()[0]
                 tables[f'events.sqlite/{table}'] = {'part': inventory.part_of(table), 'rows': rows}
         out = Path(out_dir)
         out.mkdir(mode=0o700, parents=True, exist_ok=True)

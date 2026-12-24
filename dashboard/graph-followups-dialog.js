@@ -1,6 +1,6 @@
 // A lazy part (dashboard_parts.LAZY 'fudialog'): graph-followups-settings.js opens it through lazyRun('fudialog') from a
 // Graph page's follow-ups link, nothing until it's in.
-// The follow-up settings dialog (follow_ups.py): for a board or one project (a project's own wins over its board's), on
+// The follow-up settings dialog (machine/people/follow_ups.py): for a board or one project (a project's own wins over its board's), on
 // or off, the waits, how many, stages, channels, Stalled, sending, and Pause / Resume.
 let fu=null;
 // From a stage's "Follow them up": on is ticked, and that stage too when it isn't on already (nothing is saved before Save)

@@ -17,12 +17,12 @@ from unittest.mock import patch
 from connectors import intercom
 from machine import names
 from machine.app import serve
-import shared_connectors as sc
+from machine.fleet import shared_connectors as sc
 from test_intercom_replies import ACCOUNT, Fake, READ, REPLY, SHARED, conversation
 import types
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 
 MAIL = {'id': 'mail', 'service': 'gmail', 'transport': 'gog', 'email': 'alex@example.com', 'boundary': 'work:Example Support'}
 STRIPE_SHARED = {'id': 'stripe-f1', 'service': 'stripe', 'transport': 'api', 'stripe_account': 'acct_1', 'credential': 'shared-stripe-f1',

@@ -12,7 +12,7 @@ import urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-import abilities
+from machine import abilities
 from machine.ai.reach import retry_after
 from connectors.todoist import NoRedirect, forget as forget_key, oneline, stamp
 from machine.config import LOG

@@ -21,7 +21,7 @@ from machine import kinds, reactions, services
 from machine.owner_error import OwnerError
 from machine.sources import connectors, imessage as im
 from machine.store.core import checkpoint
-from sources import SourceError
+from machine.sources.reading import SourceError
 import timeutil
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -226,7 +226,7 @@ class Reading(Fixture):
         with self.assertRaises(SourceError) as caught:
             im.sync_local(self.store, {}, self.account, home=missing)
         self.assertEqual(caught.exception.category, 'imessage_no_access')
-        import sources
+        from machine.sources import reading as sources
         self.assertIn('imessage_no_access', sources.OWNER_STOPS)
         self.assertEqual(im.readable(self.mac.home), None)
         with mock.patch.object(im, 'on_mac', lambda: False):

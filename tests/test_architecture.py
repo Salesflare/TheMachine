@@ -311,8 +311,8 @@ CLOCK_FILE = 'timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
-LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'mail_grants.py', 'message_seal.py',
-                            'ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
+LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'machine/sources/mail_grants.py', 'message_seal.py',
+                            'machine/sources/ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
 
 
 def clock_reads(tree_nodes):
@@ -365,7 +365,7 @@ def raw_config_reads(tree_nodes):
 
 # --- tables ----------------------------------------------------------------------------------------------------------
 
-CREATE = re.compile(r'\bCREATE\s+(?:VIRTUAL\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`\[]?([A-Za-z_]\w*)\b(?!\.)')
+CREATE = re.compile(r'\bCREATE\s+(?:(?:VIRTUAL\s+)?TABLE|VIEW)\s+(?:IF\s+NOT\s+EXISTS\s+)?["`\[]?([A-Za-z_]\w*)\b(?!\.)')
 WRITE = re.compile(r'\b(?:INSERT(?:\s+OR\s+[A-Z]+)?\s+INTO|REPLACE\s+INTO|DELETE\s+FROM)\s+["`\[]?([A-Za-z_]\w*)\b(?!\.)'
                    r'|\bUPDATE(?:\s+OR\s+[A-Z]+)?\s+["`\[]?([A-Za-z_]\w*)["`\]]?\s+SET\b')
 
@@ -373,19 +373,19 @@ SQL_WORD = re.compile('CREATE|INSERT|REPLACE|UPDATE|DELETE')
 
 # Tables more than one module creates today: the owner. The others' CREATE stays allowed until the code moves.
 SHARED_SCHEMA = {
-    'contact_photo_links': ('enrichment.py', {'machine/graph/core.py'}),
-    'enrich_prefs': ('enrichment.py', {'machine/graph/core.py', 'security_levels.py'}),
+    'contact_photo_links': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
+    'enrich_prefs': ('machine/sources/enrichment.py', {'machine/graph/core.py', 'machine/security_levels.py'}),
     'event_search': ('message_seal.py', {'assistant.py'}),
-    'person_facts': ('enrichment.py', {'machine/graph/core.py'}),
-    'person_photo_tries': ('enrichment.py', {'machine/graph/core.py'}),
-    'team_learning_prefs': ('team_learnings.py', {'security_levels.py'}),
+    'person_facts': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
+    'person_photo_tries': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
+    'team_learning_prefs': ('team_learnings.py', {'machine/security_levels.py'}),
 }
 
 # Modules that write a table another module owns, as of 2026-10-29. Each is a place where a move can break an
 # invariant the owner keeps (sealing, cards' state, counts), so the list may only shrink: write through a function of
 # the owner instead. One table per line, sorted, so parallel pull requests merge.
 OTHER_WRITERS = {
-    'action_jobs': {'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
+    'action_jobs': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                     'machine/export/hold.py', 'sandbox/load.py'},  # sandbox: the demo's sends made in one click
     'agent_jobs': {'agent_remote.py', 'assistant.py', 'sandbox/load.py'},
     'agent_result_receipts': {'agent_remote.py'},
@@ -402,13 +402,13 @@ OTHER_WRITERS = {
     'crm_fields': {'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: its own CRM fields
     'crm_tags': {'machine/people/crm_import.py', 'evals/marketplace-skills/run.py', 'evals/graph-filters/run.py'},  # the evals' made-up Machine: tags as a build leaves them
     'decisions': {'machine/graph/core.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
-    'deliveries': {'machine/fleet/core.py', 'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
+    'deliveries': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
                    'machine/delivery/deliver.py', 'machine/export/hold.py', 'machine/store/faults.py',
                    'sandbox/load.py', 'machine/app/skills.py'},
     'draft_edits': {'machine/graph/core.py'},
     'edits_offered': {'machine/app/review.py'},
-    'enrich_prefs': {'security_levels.py'},
+    'enrich_prefs': {'machine/security_levels.py'},
     'event_projects': {'machine/graph/board_reviews.py', 'machine/projects/split.py'},  # Split up moves threads between projects (machine/graph/core.py is at its line budget); graph_board_reviews: Add on a maybe
     'event_search': {'assistant.py'},
     'events': {'sandbox/load.py', 'work_removal.py'},
@@ -427,7 +427,7 @@ OTHER_WRITERS = {
     'fleet_learn_removed': {'machine/shared_graph/core.py'},
     'fleet_learn_seen': {'machine/shared_graph/core.py'},
     'fleet_learnings': {'machine/shared_graph/core.py'},
-    'fleet_meta': {'machine/fleet/family.py', 'machine/fleet/requests.py', 'security_levels.py', 'machine/shared_graph/core.py'},
+    'fleet_meta': {'machine/fleet/family.py', 'machine/fleet/requests.py', 'machine/security_levels.py', 'machine/shared_graph/core.py'},
     'fleet_rules': {'machine/fleet/requests.py'},
     'graph_edits': {'machine/stamps.py', 'machine/graph/publish.py'},  # stamps.removed: a removal fences a build computing from before it (store modules can't import graph); a publish fences older builds
     'graph_events': {'machine/graph/publish.py',  # a build's publish, as the changes only (machine/graph/core.py is at its line budget)
@@ -446,6 +446,7 @@ OTHER_WRITERS = {
     'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (machine/graph/core.py is at its line budget)
     'graph_state': {'machine/graph/resume.py'},  # its kept column only: the record of the published build for the next start (machine/graph/core.py is at its line budget)
     'graph_same': {'machine/graph/publish.py'},
+    'graph_touched': {'machine/graph/follow.py'},  # its triggers on a message's words and projects, made with graph_about's; fill.py imports it
     'graph_unnamed': {'machine/graph/publish.py'},
     'identity_names': {'assistant.py', 'evals/learning-channels/run.py', 'evals/historical-revisit/run.py'},  # the evals' made-up Slack members' names
     'slack_members': {'evals/learning-channels/run.py'},  # the eval's made-up Slack: who is in the owner's company and who is a guest
@@ -459,22 +460,22 @@ OTHER_WRITERS = {
     'network_people': {'machine/graph/core.py'},
     'network_request_nodes': {'machine/fleet/network.py'},
     'org_edits': {'machine/people/crm.py', 'machine/people/crm_import.py'},
-    'org_profiles': {'enrichment.py', 'sandbox/load.py'},
+    'org_profiles': {'machine/sources/enrichment.py', 'sandbox/load.py'},
     'outbox': {'telegram_mirror.py'},
     'person_edits': {'machine/people/contact_share.py', 'machine/people/crm_import.py'},
     'person_orgs': {'machine/people/crm_import.py'},
-    'person_photos': {'enrichment.py'},
-    'person_profiles': {'bounces.py', 'enrichment.py'},
+    'person_photos': {'machine/sources/enrichment.py'},
+    'person_profiles': {'machine/people/bounces.py', 'machine/sources/enrichment.py'},
     'photo_asks': {'telegram_mirror.py'},
     'preparation_calls': {'retention.py'},
     'preparation_runs': {'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},
-    'preparations': {'follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
+    'preparations': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                      'preparation_state.py'},
     'profile_runs': {'machine/fleet/learnings.py', 'machine/learning/loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
                      'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'team_learnings.py'},
-    'project_moves': {'machine/people/crm_import.py', 'follow_ups.py'},
+    'project_moves': {'machine/people/crm_import.py', 'machine/people/follow_ups.py'},
     'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (machine/graph/core.py is at its line budget)
-    'projects': {'machine/people/crm.py', 'machine/people/crm_import.py', 'follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
+    'projects': {'machine/people/crm.py', 'machine/people/crm_import.py', 'machine/people/follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
     'promises': {'machine/graph/core.py', 'machine/app/mail.py', 'machine/app/promise_checks.py', 'sandbox/load.py',
                  'evals/priority/run.py'},  # the eval's made-up promise of the owner's on an item (its set has no reply to record one from)
     'push_subscriptions': {'machine/app/notifications.py', 'machine/delivery/push.py', 'machine/export/hold.py'},
@@ -487,12 +488,12 @@ OTHER_WRITERS = {
     'rule_changes': {'machine/learning/kept_lessons.py', 'machine/learning/loop.py', 'machine/app/recap.py', 'machine/app/skills.py'},
     'skill_clusters': {'machine/app/skills.py'},
     'skills': {'sandbox/load.py'},
-    'suggestions': {'machine/fleet/core.py', 'follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
+    'suggestions': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
                     'work_removal.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
-    'team_learning_prefs': {'security_levels.py'},
+    'team_learning_prefs': {'machine/security_levels.py'},
     'thread_snoozes': {'machine/app/action_runs.py', 'machine/app/workers.py'},
     'voices': {'machine/learning/loop.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: how its owner writes
 }
@@ -766,16 +767,20 @@ class Architecture(unittest.TestCase):
         so a write to it meanwhile (a sync keeping the owner's number, a choice in Settings) sends the build back."""
         from machine.graph import core as graph
         from machine.graph import setup
-        modules = {'graph': 'machine/graph/core.py', 'own_addresses': 'machine/own_addresses.py', 'setup': 'machine/graph/setup.py'}
-        defs = {}
+        modules = {'graph': 'machine/graph/core.py', 'own_addresses': 'machine/own_addresses.py', 'setup': 'machine/graph/setup.py',
+                   'owner_identity': 'machine/owner_identity.py'}
+        defs, handed = {}, {}  # handed: graph.Owner is owner_identity's
         for module, name in modules.items():
             source = (ROOT / name).read_text(encoding='utf-8')
             for node in ast.parse(source).body:
                 if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
                     defs[module, node.name] = node
+                elif isinstance(node, ast.ImportFrom) and (node.module or '').removeprefix('machine.') in modules:
+                    handed |= {(module, a.asname or a.name): (node.module.removeprefix('machine.'), a.name) for a in node.names}
         todo, seen, text = [('setup', 'prepare')], set(), []
         while todo:
             key = todo.pop()
+            key = handed.get(key, key)
             if key in seen or key not in defs:
                 continue
             seen.add(key)
@@ -1181,7 +1186,7 @@ CHANGE_WRITES = re.compile(r'\b(?:(?:INSERT\s+OR\s+REPLACE|REPLACE)\s+INTO|UPDAT
 def _writes_kept(sql, match):
     """The write `match` (CHANGE_WRITES) is about: a row of a TABLES table, or a kept column of a COLUMNS one (an update
     that sets it, or a whole-row replace; a SET built in code counts too)."""
-    from machine.runs import change_log
+    from machine import change_log
     table = match.group(1) or match.group(2)
     if table in change_log.TABLES:
         return True
@@ -1195,7 +1200,7 @@ def _writes_kept(sql, match):
 
 
 class ChangesKept(unittest.TestCase):
-    """Log before overwrite (machine/runs/change_log.py): every function that replaces, updates or deletes a row of a table in
+    """Log before overwrite (machine/change_log.py): every function that replaces, updates or deletes a row of a table in
     change_log.TABLES, or updates a kept column of one in change_log.COLUMNS, also calls change_log (keep, replace,
     change, forget...), or says in one line why it is not a change (`# not a change: ...` on the statement's line or
     just above it). A new writer fails here."""
@@ -1203,10 +1208,10 @@ class ChangesKept(unittest.TestCase):
     LATER = set()
 
     def test_no_writer_replaces_a_kept_value_without_keeping_it(self):
-        from machine.runs import change_log
+        from machine import change_log
         bare, kept, exempt, later = [], 0, 0, set()
         for path in python_files(tests=False):
-            if path == 'machine/runs/change_log.py':
+            if path == 'machine/change_log.py':
                 continue
             text = (ROOT / path).read_text(encoding='utf-8')
             if not any(t in text for t in (*change_log.TABLES, *change_log.COLUMNS)):
@@ -1266,7 +1271,7 @@ class ProposalLog(unittest.TestCase):
     # Files that overwrite a to-do's title, text or next action with no hook of their own. Their writes are still
     # logged, before the next overwrite, decision, approval or showing (proposals.keep), without who and when. This
     # list only gets shorter: new code calls proposals.note after its write.
-    NO_HOOK = {'follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/main.py', 'machine/store/machine_cards.py', 'machine/store/outcomes.py',
+    NO_HOOK = {'machine/people/follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/main.py', 'machine/store/machine_cards.py', 'machine/store/outcomes.py',
                'machine/store/promises.py', 'machine/app/skills.py'}
     SKIP = {'.git', 'node_modules', 'tests', 'docs', '__pycache__', 'sandbox'}
 

@@ -36,10 +36,10 @@ from contextlib import suppress
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 
-import chat_mirrors
+from machine.export import chat_mirrors
 import message_seal
 import portable
-import telegram_store
+from machine.chat_stores import telegram_store
 import timeutil
 from machine.config import STAYS_HERE, proxy_key_path
 from machine.model_usage import node_bin
@@ -814,7 +814,7 @@ def _outside(name, zipped=False):
 
 def _safe_extract(archive, target):
     """An archive's files and folders unpacked into `target`, none outside it and no links. Returns manifest.json's
-    bytes, which it never writes: it may hold the move's keys for the chat mirrors (chat_mirrors.py). A tar is read
+    bytes, which it never writes: it may hold the move's keys for the chat mirrors (machine/export/chat_mirrors.py). A tar is read
     one member at a time, so it can come straight from openssl."""
     manifest = None
     if isinstance(archive, zipfile.ZipFile):

@@ -21,8 +21,8 @@ import datetime as dt
 import json
 import re
 
-from machine.runs import change_log
-import enrichment
+from machine import change_log
+from machine.sources import enrichment
 from machine.graph import core as graph
 from machine import stamps
 from machine.owner_error import OwnerError
@@ -367,7 +367,7 @@ def merge_orgs(db, node_id, into=None, website=None, now=None):
         if notes:
             merged['notes'] = '\n\n'.join(dict.fromkeys(notes))[:4000]
         undo['after_edits'] = merged
-        change_log.replace(db, 'org_edits', (key(target),), json.dumps(merged), now, 'owner', 'merged')  # kept first (machine/runs/change_log.py)
+        change_log.replace(db, 'org_edits', (key(target),), json.dumps(merged), now, 'owner', 'merged')  # kept first (machine/change_log.py)
         db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (key(target), json.dumps(merged), now))
     if name_kept:
         was = db.execute('SELECT name FROM graph_names WHERE node_id=?', (target,)).fetchone()
@@ -403,7 +403,7 @@ def split_org(db, alias, now=None):
     # Splitting remains available, but it must not restore an old snapshot over a later correction. Older merges
     # without an exact post-merge value keep their current fields too.
     if undo.get('edits') is not None and 'after_edits' in undo and current and json.loads(current['fields']) == undo['after_edits']:
-        change_log.replace(db, 'org_edits', (key,), undo['edits'] or None, now, 'owner', 'split')  # kept first (machine/runs/change_log.py)
+        change_log.replace(db, 'org_edits', (key,), undo['edits'] or None, now, 'owner', 'split')  # kept first (machine/change_log.py)
         if undo['edits']:
             db.execute('INSERT OR REPLACE INTO org_edits(domain,fields,updated_at) VALUES(?,?,?)', (key, undo['edits'], now))
         else:
@@ -525,7 +525,7 @@ KIND_SORTS = {'person': ('closest', 'last', 'last_old', 'name'), 'org': ('closes
 KIND_FILTERS = {'project': ('owner', 'tag', 'board', 'stage', 'org', 'value_min', 'value_max', 'close_from', 'close_to', 'waiting'),
                 'person': ('title', 'role', 'org', 'industry', 'country', 'city', 'closeness', 'last_contact', 'last_from', 'last_to', 'owner', 'tag', 'open_project'),
                 'org': ('industry', 'specialty', 'role', 'size', 'country', 'city', 'last_contact', 'last_from', 'last_to', 'owner', 'tag', 'open_project')}
-CLOSENESS = {'close': 'strength>=3', 'regular': 'strength>=1 AND strength<3', 'occasional': 'strength>=0.3 AND strength<1', 'faint': 'strength<0.3'}
+CLOSENESS = {'close': (3, None), 'regular': (1, 3), 'occasional': (0.3, 1), 'faint': (None, 0.3)}  # graph.closeness's steps: (from, below)
 LAST_CONTACT = ('30', '90', 'older')  # in the last 30 days, 30 to 90 days ago, over 90 days ago
 SIZES = {'1-10': (1, 10), '11-50': (11, 50), '51-200': (51, 200), '201-1000': (201, 1000), '1000+': (1001, None)}
 # An organization's head count: the exact number when enrichment has one, else the low end of its range ("11-50").
@@ -625,127 +625,116 @@ def _project_values(filters, closed_too):
     return {'closed_too': closed_too, **{k: filters.get(k) for k in ('board', 'stage', 'value_min', 'value_max', 'close_from', 'close_to')}}
 
 
+# A Graph list's filters, all of them: one that isn't asked is NULL and lets every row through
+LIST_WHERE = ("(:strength_from IS NULL OR strength>=:strength_from) AND (:strength_below IS NULL OR strength<:strength_below) "
+              "AND (:last_from IS NULL OR last_at>=:last_from) AND (:last_before IS NULL OR last_at<:last_before) "
+              "AND (:not_since IS NULL OR last_at IS NULL OR last_at<:not_since) "
+              "AND (:owner IS NULL OR json_extract(info,'$.owner')=:owner) AND (:mine IS NULL OR json_extract(info,'$.owner') IS NULL) "
+              "AND (:at_org IS NULL OR json_extract(info,'$.org') IN (SELECT value FROM json_each(:at_org))) "
+              "AND (:country IS NULL OR lower(json_extract(info,'$.profile.country'))=:country) "
+              "AND (:industry IS NULL OR json_extract(info,'$.profile.industry') LIKE :industry ESCAPE '\\') "
+              "AND (:specialty IS NULL OR EXISTS(SELECT 1 FROM json_each(graph_nodes.info,'$.profile.specialties') s WHERE s.value LIKE :specialty ESCAPE '\\')) "
+              "AND (:tag IS NULL OR EXISTS(SELECT 1 FROM json_each(graph_nodes.info,'$.tags') t WHERE t.value=:tag COLLATE NOCASE)) "
+              f"AND (:sizes IS NULL OR EXISTS(SELECT 1 FROM json_each(:sizes) z WHERE {HEADCOUNT} BETWEEN json_extract(z.value,'$[0]') AND json_extract(z.value,'$[1]')))")
+_VALUE, _CLOSE = (f'(SELECT {column} FROM temp.crm_pick WHERE crm_pick.id=graph_nodes.id)' for column in ('value', 'close'))
+ORDERS = {**graph.SORTS, 'value': f'{_VALUE} IS NULL,{_VALUE} DESC,strength DESC', 'close': f'{_CLOSE} IS NULL,{_CLOSE},strength DESC',
+          'size': f'{HEADCOUNT} IS NULL,{HEADCOUNT} DESC,strength DESC'}  # the head count first, unknown last
+# {(list, only these ids): the rows it reads}; asked by id it finds them by id, else it reads the list as page() does
+_LISTED = {(name, picked): 'FROM graph_nodes WHERE ' + ('id IN (SELECT value FROM json_each(:ids)) AND ' if picked else '')
+           + '(' + where.replace('?', ':week_ago') + ') AND ' + LIST_WHERE
+           for name, (where, _) in graph.PAGED.items() for picked in (True, False)}
+LIST_ROWS = {(*key, sort): f'SELECT * {listed} ORDER BY {order},id LIMIT :limit OFFSET :offset' for key, listed in _LISTED.items() for sort, order in ORDERS.items()}
+LIST_TOTAL = {key: f'SELECT COUNT(*) {listed}' for key, listed in _LISTED.items()}
+
+
 def page_rows(db, name, filters, sort, limit, offset):
-    """A page of a Graph list with filters or in a CRM order: (rows, how many match). The query is made of graph's
-    fixed fragments for the list and list_query's for the filters; every value goes as a parameter."""
-    where, args = graph._paged_where(db, name)
-    extra_where, extra_args, extra_order = list_query(db, name, filters, sort)
-    order = extra_order or graph.SORTS[sort]
-    if extra_where:
-        where, args = '(' + where + ') AND ' + extra_where, (*args, *extra_args)
-    rows = db.execute('SELECT * FROM graph_nodes WHERE ' + where + ' ORDER BY ' + order + ',id LIMIT ? OFFSET ?', (*args, limit, offset)).fetchall()
-    total = db.execute('SELECT COUNT(*) FROM graph_nodes WHERE ' + where, args).fetchone()[0] if extra_where else None
+    """A page of a Graph list with filters or in a CRM order: (rows, how many match)."""
+    asked, ids = list_values(db, name, filters, sort)
+    _, args = graph._paged_where(db, name)
+    asked.update(week_ago=args[0] if args else None, ids=None if ids is None else json.dumps(ids), limit=limit, offset=offset)
+    rows = db.execute(LIST_ROWS[name, ids is not None, sort], asked).fetchall()
+    total = db.execute(LIST_TOTAL[name, ids is not None], asked).fetchone()[0] if filters else None
     return rows, total
 
 
-def list_query(db, name, filters, sort):
-    """(where, args, order) to add to a Graph list's query, or (None, (), None) when nothing is asked. Facts about
-    projects (board, stage, value, close date, and the value and close sorts) go through a temporary table of what
-    matches, so a long list still takes one pass."""
+def list_values(db, name, filters, sort):
+    """({LIST_WHERE's value: what is asked}, the ids it is about or None for the whole list). Facts about projects
+    (board, stage, value, close date, and the value and close sorts) go through a temporary table of what matches, so
+    a long list still takes one pass."""
     kind = kind_of(name)
     facts = any(k in filters for k in ('board', 'stage', 'value_min', 'value_max', 'close_from', 'close_to', 'open_project'))
-    if not filters and sort not in SORTS:
-        return None, (), None
-    where, args = [], []
-    if 'closeness' in filters:  # graph.closeness's steps
-        where.append(CLOSENESS[filters['closeness']])
+    asked = dict.fromkeys(('strength_from', 'strength_below', 'last_before', 'owner', 'mine', 'at_org', 'country', 'industry', 'specialty', 'sizes'))
+    asked['tag'] = filters.get('tag')
+    picks = []  # one list of ids per filter that says which; a row is on all of them
+    if 'closeness' in filters:
+        asked['strength_from'], asked['strength_below'] = CLOSENESS[filters['closeness']]
+    since, not_since = [filters.get('last_from')], []
     if 'last_contact' in filters:
         today = timeutil.clock().date()  # last_at is a day or a time; a day compares as text with both
         day30, day90 = ((today - dt.timedelta(days=d)).isoformat() for d in (30, 90))
         if filters['last_contact'] == '30':
-            where.append('last_at>=?')
-            args.append(day30)
+            since.append(day30)
         elif filters['last_contact'] == '90':
-            where.append('last_at<? AND last_at>=?')
-            args += [day30, day90]
+            since.append(day90)
+            asked['last_before'] = day30
         else:
-            where.append('(last_at IS NULL OR last_at<?)')
-            args.append(day90)
-    if 'last_from' in filters:
-        where.append('last_at>=?')
-        args.append(filters['last_from'])
+            not_since.append(day90)
     if 'last_to' in filters:  # no contact since that day: the last one then or before, or none
-        where.append('(last_at IS NULL OR last_at<?)')
-        args.append((dt.date.fromisoformat(filters['last_to']) + dt.timedelta(days=1)).isoformat())
+        not_since.append((dt.date.fromisoformat(filters['last_to']) + dt.timedelta(days=1)).isoformat())
+    asked.update(last_from=max(filter(None, since), default=None), not_since=min(not_since, default=None))
     from machine.graph import describe  # here: it reads this module
     if any(k in filters for k in describe.ABOUT.get(kind, ())):  # what someone does and where they are
-        where.append('id IN (SELECT value FROM json_each(?))')
-        args.append(json.dumps(describe.about_ids(db, kind, filters)))
+        picks.append(describe.about_ids(db, kind, filters))
     if 'industry' in filters and kind == 'org':
-        where.append("json_extract(info,'$.profile.industry') LIKE ? ESCAPE '\\'")
-        args.append('%' + re.sub(r'([\\%_])', r'\\\1', filters['industry']) + '%')
+        asked['industry'] = '%' + re.sub(r'([\\%_])', r'\\\1', filters['industry']) + '%'
     if 'specialty' in filters:  # one of its looked-up specialties has these words (enrichment.specialties)
-        where.append("EXISTS(SELECT 1 FROM json_each(graph_nodes.info,'$.profile.specialties') s WHERE s.value LIKE ? ESCAPE '\\')")
-        args.append('%' + re.sub(r'([\\%_])', r'\\\1', filters['specialty']) + '%')
-    if 'size' in filters:
-        spans = [SIZES[s] for s in filters['size'].split(',')]  # one, or several next to each other ("more than 50 people")
-        where.append('(' + ' OR '.join(f'{HEADCOUNT} BETWEEN ? AND ?' for _ in spans) + ')')
-        args += [n for low, high in spans for n in (low, high or 10 ** 9)]
+        asked['specialty'] = '%' + re.sub(r'([\\%_])', r'\\\1', filters['specialty']) + '%'
+    if 'size' in filters:  # one, or several next to each other ("more than 50 people")
+        asked['sizes'] = json.dumps([(low, high or 10 ** 9) for low, high in (SIZES[s] for s in filters['size'].split(','))])
     if 'country' in filters and kind == 'org':
-        where.append("lower(json_extract(info,'$.profile.country'))=?")
-        args.append(filters['country'])
+        asked['country'] = filters['country']
     if 'owner' in filters:
-        if filters['owner'] == ME:
-            where.append("json_extract(info,'$.owner') IS NULL")
-        else:
-            where.append("json_extract(info,'$.owner')=?")
-            args.append(filters['owner'])
-    if 'tag' in filters:
-        where.append("EXISTS(SELECT 1 FROM json_each(graph_nodes.info,'$.tags') t WHERE t.value=? COLLATE NOCASE)")
-        args.append(filters['tag'])
+        asked.update({'mine': 1} if filters['owner'] == ME else {'owner': filters['owner']})
     if 'waiting' in filters:  # projects with no reply in 10+ days; people and organizations on one of them
-        waiting = json.dumps(sorted(graph.waiting_ids(db, now_iso())))
-        if kind == 'project':
-            where.append('id IN (SELECT value FROM json_each(?))')
-        elif kind == 'person':
-            where.append("id IN (SELECT l.a FROM graph_links l WHERE l.kind='project' AND l.b IN (SELECT value FROM json_each(?)) "
-                         "UNION SELECT node_id FROM project_people WHERE 'project:'||project_id IN (SELECT value FROM json_each(?)))")
-            args.append(waiting)
-        else:
-            where.append("id IN (SELECT 'org:'||p.org FROM projects p WHERE 'project:'||p.id IN (SELECT value FROM json_each(?)) AND p.org IS NOT NULL)")
-        args.append(waiting)
+        waiting = sorted(graph.waiting_ids(db, now_iso()))
+        if kind == 'person':
+            waiting = [r[0] for r in db.execute(
+                "SELECT l.a FROM graph_links l WHERE l.kind='project' AND l.b IN (SELECT value FROM json_each(?1)) "
+                "UNION SELECT node_id FROM project_people WHERE 'project:'||project_id IN (SELECT value FROM json_each(?1))", (json.dumps(waiting),))]
+        elif kind == 'org':
+            waiting = [r[0] for r in db.execute("SELECT 'org:'||p.org FROM projects p WHERE 'project:'||p.id IN (SELECT value FROM json_each(?)) AND p.org IS NOT NULL",
+                                                (json.dumps(waiting),))]
+        picks.append(waiting)
     if 'org' in filters:
         ids = org_ids(db, filters['org'])
-        marks = ','.join('?' * len(ids)) or "''"
         if kind == 'person':
-            where.append(f"json_extract(info,'$.org') IN ({marks})")
-            args += ids
+            asked['at_org'] = json.dumps(ids)
         elif kind == 'org':
-            where.append(f'id IN ({marks})')
-            args += ids
+            picks.append(ids)
         else:
             folded = aliases(db)
             keys = [x[4:] for i in ids for x in [i, *(a for a, t in folded.items() if t == i)]]  # a domain, or named:<slug>
-            where.append("(id IN (SELECT 'project:'||p.id FROM projects p WHERE p.org IN (SELECT value FROM json_each(?))) "
-                         "OR id IN (SELECT l.b FROM graph_links l JOIN graph_nodes m ON m.id=l.a WHERE l.kind='project' "
-                         "AND json_extract(m.info,'$.org') IN (SELECT value FROM json_each(?))))")
-            args += [json.dumps(keys), json.dumps(ids)]
+            picks.append([r[0] for r in db.execute(
+                "SELECT 'project:'||p.id FROM projects p WHERE p.org IN (SELECT value FROM json_each(?)) "
+                "UNION SELECT l.b FROM graph_links l JOIN graph_nodes m ON m.id=l.a WHERE l.kind='project' "
+                "AND json_extract(m.info,'$.org') IN (SELECT value FROM json_each(?))", (json.dumps(keys), json.dumps(ids)))])
     if facts or sort in ('value', 'close'):
-        asked = _project_values(filters, closed_too=kind == 'project')
+        of = _project_values(filters, closed_too=kind == 'project')
         db.execute('CREATE TEMP TABLE IF NOT EXISTS crm_pick(id TEXT PRIMARY KEY,value REAL,close TEXT)')
         db.execute('DELETE FROM temp.crm_pick')
         if kind == 'project':
-            db.execute(f"INSERT OR REPLACE INTO temp.crm_pick SELECT 'project:'||p.id,p.value,p.close_date FROM projects p WHERE {PROJECT_WHERE}", asked)
+            db.execute(f"INSERT OR REPLACE INTO temp.crm_pick SELECT 'project:'||p.id,p.value,p.close_date FROM projects p WHERE {PROJECT_WHERE}", of)
         elif kind == 'person':
             db.execute("INSERT OR REPLACE INTO temp.crm_pick SELECT x.n,SUM(p.value),MIN(p.close_date) FROM ("
                        "SELECT l.a n,CAST(substr(l.b,9) AS INTEGER) pid FROM graph_links l WHERE l.kind='project' "
-                       f"UNION SELECT node_id,project_id FROM project_people) x JOIN projects p ON p.id=x.pid WHERE {PROJECT_WHERE} GROUP BY x.n", asked)
+                       f"UNION SELECT node_id,project_id FROM project_people) x JOIN projects p ON p.id=x.pid WHERE {PROJECT_WHERE} GROUP BY x.n", of)
         else:
             db.execute("INSERT OR REPLACE INTO temp.crm_pick SELECT y.o,SUM(p.value),MIN(p.close_date) FROM (SELECT DISTINCT o,pid FROM ("
                        "SELECT 'org:'||p.org o,p.id pid FROM projects p WHERE p.org IS NOT NULL "
                        "UNION SELECT json_extract(m.info,'$.org'),CAST(substr(l.b,9) AS INTEGER) FROM graph_links l JOIN graph_nodes m ON m.id=l.a "
-                       f"WHERE l.kind='project' AND json_extract(m.info,'$.org') IS NOT NULL)) y JOIN projects p ON p.id=y.pid WHERE {PROJECT_WHERE} GROUP BY y.o", asked)
+                       f"WHERE l.kind='project' AND json_extract(m.info,'$.org') IS NOT NULL)) y JOIN projects p ON p.id=y.pid WHERE {PROJECT_WHERE} GROUP BY y.o", of)
             for alias, target in aliases(db).items():  # a project still pointing at a website that is part of another organization
                 db.execute('INSERT OR IGNORE INTO temp.crm_pick SELECT ?,value,close FROM temp.crm_pick WHERE id=?', (target, alias))
         if facts:
-            where.append('id IN (SELECT id FROM temp.crm_pick)')
-    order = None
-    if sort == 'value':
-        pick = '(SELECT value FROM temp.crm_pick WHERE crm_pick.id=graph_nodes.id)'
-        order = f'{pick} IS NULL,{pick} DESC,strength DESC'
-    elif sort == 'close':
-        pick = '(SELECT close FROM temp.crm_pick WHERE crm_pick.id=graph_nodes.id)'
-        order = f'{pick} IS NULL,{pick},strength DESC'
-    elif sort == 'size':  # the head count first, unknown last
-        order = f'{HEADCOUNT} IS NULL,{HEADCOUNT} DESC,strength DESC'
-    return ' AND '.join(where) or None, tuple(args), order
+            picks.append([r[0] for r in db.execute('SELECT id FROM temp.crm_pick')])
+    return asked, sorted(set.intersection(*map(set, picks)) - {None}) if picks else None

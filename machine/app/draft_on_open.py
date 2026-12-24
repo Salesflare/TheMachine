@@ -16,7 +16,7 @@ one a Do it of theirs would get, in its one-turn way only (one_turn.py). Nothing
 import datetime as dt
 import re
 
-import follow_ups
+from machine.people import follow_ups
 from machine import chatgpt_plan
 from machine.app import one_turn
 from machine.config import LOG

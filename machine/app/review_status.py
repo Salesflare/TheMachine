@@ -126,14 +126,14 @@ def here(db, event_ids, open_states):
     if not event_ids:
         return []
     batch = {}
-    for row in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (' + ','.join('?' * len(event_ids)) + ')', list(event_ids)):
+    for row in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(event_ids)),)):
         for k in keys_of(row['kind'], meta(row)):
             batch.setdefault(k, []).append(row['id'])
     if not batch:
         return []
     found, size = [], 0
-    for card in db.execute('SELECT id,title,body,event_ids FROM suggestions WHERE status IN (' + ','.join('?' * len(open_states)) + ') '
-                           'ORDER BY created_at DESC', list(open_states)).fetchall():
+    for card in db.execute('SELECT id,title,body,event_ids FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) '
+                           'ORDER BY created_at DESC', (json.dumps(list(open_states)),)).fetchall():
         try:
             ids = [i for i in json.loads(card['event_ids'] or '[]') if isinstance(i, int)][:HERE_EVIDENCE]
         except (TypeError, ValueError):

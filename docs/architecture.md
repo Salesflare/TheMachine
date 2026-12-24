@@ -27,7 +27,7 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `assistant.py` | Collectors, SQLite store, local API, dashboard server, Telegram outbox, review and preparation workers |
 | `dashboard.html` (its main script in parts in `dashboard/`, served as one page), `sw.js`, `manifest.webmanifest`, `brand/` | Owner dashboard and installable web app |
 | `cli.py` | The `assistant` command line |
-| `next_actions.py` | Approved sends: email (Gmail through `gog` or the token broker, Outlook through Microsoft Graph, other mailboxes through their SMTP server with `machine/sending/smtp_mail.py`), Slack direct messages (Sign in with Slack, or Maton), Intercom replies, Teams chat replies (Microsoft Graph, through `machine/sending/teams_send.py`), LinkedIn messages and X replies and DMs (OpenClaw browser), WhatsApp messages and files (`wacli`, through `machine/sending/whatsapp_send.py`), and Telegram and Signal messages (the outboxes of `telegram_mirror.py` and `signal_mirror.py`); calendar changes and doc writes go through `machine/sending/calendar_writes.py` and `doc_writes.py` |
+| `next_actions.py` | Approved sends: email (Gmail through `gog` or the token broker, Outlook through Microsoft Graph, other mailboxes through their SMTP server with `machine/sending/smtp_mail.py`), Slack direct messages (Sign in with Slack, or Maton), Intercom replies, Teams chat replies (Microsoft Graph, through `machine/sending/teams_send.py`), LinkedIn messages and X replies and DMs (OpenClaw browser), WhatsApp messages and files (`wacli`, through `machine/sending/whatsapp_send.py`), and Telegram and Signal messages (the outboxes of `telegram_mirror.py` and `signal_mirror.py`); calendar changes and doc writes go through `machine/sending/calendar_writes.py` and `machine/sending/doc_writes.py` |
 | `preparation_state.py`, `machine/setup/rollout_health.py` | Preparation bookkeeping and health checks |
 | `retention.py` | Nightly housekeeping: old sync history and preparation logs go, free space goes back to the disk, local database copies rotate |
 | `openclaw-plugin/` | `personal-assistant-bridge`: the `assistant_signals` tool (and `assistant_bug_report`, which only writes up a bug report, for main chats on other channels; `assistant_memory`, which reads back what was learned, and `assistant_forget`, which forgets one fact the owner asks it to, `assistant_routines`, which lists, adds and changes their routines, and `assistant_page_watch`, which watches a web page for them, for the owner's own main chat; `assistant_browser_step`, fast browser steps for Do it unless `fast_browser` is off, `fast-browser.ts`), Telegram buttons and replies, Android feed capture, review/preparation guards |
@@ -39,7 +39,7 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `machine/sources/mail_attachments.py` | Email attachments a preparation saves: encrypted on disk with the message key, a private readable copy for the run, encrypted in place after runs that saved them with `gog` |
 | `browser_login.py` | The sign-in dialog: fills a sign-in page in the assistant's browser with what you type on the dashboard, and keeps saved sign-ins encrypted, several accounts per site, each bound to its exact origins |
 | `machine/setup/login_import.py` | Import sign-ins from a password manager: reads a CSV export (1Password, LastPass, Bitwarden, Chrome), the download from a manager's export page in the Machine's browser (read once, then deleted) or a signed-in `op` or `lpass`, then keeps only what the owner ticks |
-| `machine/setup/login_export_mail.py` | The link in a password manager's "verify export" mail, for an export the Machine is running: only mail since its click, from the manager's own domain, its https link on the manager's own hosts |
+| `machine/sources/login_export_mail.py` | The link in a password manager's "verify export" mail, for an export the Machine is running: only mail since its click, from the manager's own domain, its https link on the manager's own hosts |
 | `machine/setup/login_export_guide.py` | Clicks a password manager's export page on to its export step once the owner signed in, with a fixed script (never the model); sign-in, 2FA and the master password stay the owner's, and nothing from the page leaves it |
 | `integrations/browser_cdp.py` | Talks to a browser's DevTools address directly, for the LinkedIn and X readers when one is set |
 | `deploy/cdp-relay.mjs` | Optional: one shared DevTools connection to your desktop Chrome, so its Allow prompt comes once per Chrome start ([sources](sources.md#your-own-chrome-one-allow-prompt)) |
@@ -52,7 +52,7 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `machine/search/compare_orders.py` | Counts which of two orders of search is better on real use, numbers only |
 | `machine/graph/core.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
 | `machine/knowledge/core.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
-| `machine/people/crm.py`, `machine/people/crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
+| `machine/people/crm.py`, `machine/people/crm_import.py`, `machine/people/crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
 | `voice_input.py`, `voice_worker.py`, `pins/voice-requirements.txt` | [Voice input](voice.md): the mic in the dashboard's message boxes; speech to text with OpenAI when the Machine has it, else on the Machine (faster-whisper in its own virtualenv, without its media decoder, prepared ahead of time once the Machine is live and quiet) |
 | `voice_labels.py`, `voice_labels_worker.py` | [Voice labels](voice.md#voice-labels-listen-all-day), an owner-only experiment: who said what in Listen all day's transcripts, told apart by voice on the Machine, in Voice input's virtualenv |
 | `talk_live.py`, `helpers/talk-live-run.mjs` | [Talk](talk-live.md): a spoken conversation in a to-do's chat with OpenAI's Realtime voice, started by the Gateway (ChatGPT sign-in or API key); read-only tools, requests to the to-do's chat, a send only after a confirm question and a clear yes (with Undo), the transcript kept in the chat |
@@ -255,7 +255,9 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   promises, facts and notes whole, also when the agent prompt's smaller limit leaves some out.
 
   A run that ends ok but leaves its claim unfinished (an agent turn that never got to finish_analysis) is a review
-  loop: an error in the log and the error reports, and a failure counted on its batch. Its next run reviews the claim
+  loop: an error in the log and the error reports, and a failure counted on its batch. The report says in fixed words
+  why the run was an agent turn, what refused its finish (if anything did) and which kind of AI ran it, never a
+  message's text; a review on The Machine's own engine that stops short ends as an error with the same words. Its next run reviews the claim
   batched and defers a body too long to read here instead of handing it to an agent turn again, so that message is
   set aside after two deferrals until it changes. Resuming the same claim waits 1, 2, 4 minutes and so on by its
   attempts, up to `max_retry_seconds`. At most `max_runs_per_hour` (20) regular runs start in an hour; past that the
@@ -530,7 +532,7 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
 
 ### Follow-ups
 
-`follow_ups.py` follows up on Graph projects when nobody replies, per board (`follow_up_rules` scope `board`) or per
+`machine/people/follow_ups.py` follows up on Graph projects when nobody replies, per board (`follow_up_rules` scope `board`) or per
 project (scope `project`, which wins). Off by default. What the owner sets ([help](help/follow-ups.md)):
 
 - the shortest and longest wait (3 and 7 days);
@@ -573,7 +575,7 @@ project (scope `project`, which wins). Off by default. What the owner sets ([hel
   conversation, metadata only, cached in `follow_up_threads`), else the quoted reply headers in the owner's latest
   email, until the first quoted message from someone else.
 
-**Bounces.** `bounces.py` records email addresses that bounce.
+**Bounces.** `machine/people/bounces.py` records email addresses that bounce.
 
 - `message_event` reads a delivery report from its structure (multipart/report with message/delivery-status:
   Final-Recipient, Action, Status; X-Failed-Recipients; the original's Message-ID from the attached message or

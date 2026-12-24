@@ -12,16 +12,16 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from zoneinfo import ZoneInfo
 
-import abilities
+from machine import abilities
 from machine.runs import activity_log
 from connectors import ms_todo
 from machine.cards import asked_snooze_time
 from machine.main import App, Store
 from machine.store.decisions import close_by_itself
-import ms_graph
+from machine.sources import ms_graph
 import onboarding
 from pinned import pinned
-import sources
+from machine.sources import reading as sources
 from test_connectors import Response
 from machine.todos import task_sync
 from machine import todo_areas
@@ -78,9 +78,9 @@ class MicrosoftToDo(unittest.TestCase):
         self.owner = 'owner-uuid'
         self.enterContext(pinned(NOW))
         self.enterContext(patch('urllib.request.urlopen', side_effect=self.respond))
-        self.enterContext(patch('ms_graph._broker', side_effect=self.broker))
-        self.enterContext(patch('ms_graph._tokens', {}))
-        self.enterContext(patch('mail_grants.get', return_value=None))
+        self.enterContext(patch('machine.sources.ms_graph._broker', side_effect=self.broker))
+        self.enterContext(patch('machine.sources.ms_graph._tokens', {}))
+        self.enterContext(patch('machine.sources.mail_grants.get', return_value=None))
         self.enterContext(patch.dict('os.environ', {'MESSAGE_SEAL_AUDIT': '1'}))
 
     def broker(self, config, credential, payload):
@@ -405,7 +405,7 @@ class MicrosoftToDo(unittest.TestCase):
         args = {'source': 'microsoft_todo', 'grant': {'provider': 'microsoft', 'email': EMAIL, 'refresh_token': 'fixture-refresh',
                                                       'scopes': ['User.Read']}}
         with patch('onboarding.load', return_value=config), patch('machine.fleet.core.settings', return_value={'url': 'https://example.test/network'}), \
-                patch('mail_grants.put'), patch('onboarding.check', wraps=lambda config, account: ms_todo.check(config, account, self.helpers)), \
+                patch('machine.sources.mail_grants.put'), patch('onboarding.check', wraps=lambda config, account: ms_todo.check(config, account, self.helpers)), \
                 patch('onboarding.save'):
             with self.assertRaisesRegex(onboarding.SetupError, "didn't allow access"):
                 onboarding.connect_delivered('fixture.json', args)
@@ -413,7 +413,7 @@ class MicrosoftToDo(unittest.TestCase):
             self.assertTrue(onboarding.connect_delivered('fixture.json', args)['ok'])
         todo = next(a for a in config['accounts'] if a['service'] == 'ms_todo')
         self.app.config, self.app.fleet = config, Mock()
-        with patch('mail_grants.forget') as forget:
+        with patch('machine.sources.mail_grants.forget') as forget:
             self.app.forget_device_grant(todo)
             forget.assert_not_called()
         self.app.fleet.relay.call.assert_called_once_with('POST', '/grant-forget',

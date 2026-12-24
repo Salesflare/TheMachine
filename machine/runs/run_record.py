@@ -647,12 +647,11 @@ def packable(db, cutoff, closed, after='', limit=100):
     (`closed`: its states), with rows not packed yet."""
     if not _has(db):
         return []
-    marks = ','.join('?' * len(closed))
     return [r[0] for r in db.execute(
-        f"""SELECT r.id FROM runs r WHERE r.id>? AND r.started_at<? AND (r.finished_at IS NOT NULL OR r.status!='running')
-            AND (r.suggestion_id='' OR EXISTS(SELECT 1 FROM suggestions s WHERE s.id=r.suggestion_id AND s.status IN ({marks})))
+        """SELECT r.id FROM runs r WHERE r.id>? AND r.started_at<? AND (r.finished_at IS NOT NULL OR r.status!='running')
+            AND (r.suggestion_id='' OR EXISTS(SELECT 1 FROM suggestions s WHERE s.id=r.suggestion_id AND s.status IN (SELECT value FROM json_each(?))))
             AND EXISTS(SELECT 1 FROM run_inputs i WHERE i.run_id=r.id AND i.kind!='packed') ORDER BY r.id LIMIT ?""",
-        (str(after), cutoff, *closed, int(limit)))]
+        (str(after), cutoff, json.dumps(list(closed)), int(limit)))]
 
 
 def packed_runs(db, after='', limit=100):
@@ -736,8 +735,8 @@ def _readers(db, kinds, row_ids):
     ids, found = sorted({str(i) for i in row_ids or ()}), set()
     for i in range(0, len(ids), 500):
         part = ids[i:i + 500]
-        found |= {r[0] for r in db.execute(f"SELECT DISTINCT run_id FROM memory_use WHERE kind IN ({','.join('?' * len(kinds))}) "
-                                           f"AND row_id IN ({','.join('?' * len(part))})", list(kinds) + part) if r[0]}
+        found |= {r[0] for r in db.execute('SELECT DISTINCT run_id FROM memory_use WHERE kind IN (SELECT value FROM json_each(?)) '
+                                           'AND row_id IN (SELECT value FROM json_each(?))', (json.dumps(list(kinds)), json.dumps(part))) if r[0]}
     return found
 
 

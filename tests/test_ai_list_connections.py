@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import ai_access
 from machine import services
-from machine.app import connection_state
+from machine import connection_state
 from test_ai_access import LISTED, Base, a
 
 SLACK = {'id': 's', 'boundary': 'work:acme.example', 'service': 'slack', 'transport': 'api', 'workspace_name': 'Acme <b>'}

@@ -4,7 +4,7 @@ from unittest.mock import patch
 import hashlib
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
-import sources
+from machine.sources import reading as sources
 account = {'id': 'personal-whatsapp', 'identity_sha256': hashlib.sha256(b'123@s.whatsapp.net').hexdigest()}
 
 

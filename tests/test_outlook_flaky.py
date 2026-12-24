@@ -15,12 +15,12 @@ import urllib.error
 import urllib.parse
 from unittest import mock
 
-import ms_graph
+from machine.sources import ms_graph
 from machine.sources import gmail
 import test_ms_graph as t
 import machine.sources.calendar as machine_sources_calendar
 import machine.sources.gmail as machine_sources_gmail
-import sources
+from machine.sources import reading as sources
 import timeutil
 
 

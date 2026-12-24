@@ -18,7 +18,7 @@ from machine.model_usage import telegram_account
 from machine.telegram_cache import owner_dm, read_cache, transcript_refs
 import next_actions
 from machine.setup import parked_fixes
-from sources import NO_PROGRAM, SourceError
+from machine.sources.reading import NO_PROGRAM, SourceError
 from timeutil import local_tz, now
 
 

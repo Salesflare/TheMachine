@@ -44,7 +44,7 @@ from machine.delivery import desk
 from machine.owner_error import OwnerError
 from machine.sources.mail_senders import mails_from
 from machine.store import whats_new
-from shared_connectors import received
+from machine.shared_accounts import received
 
 START_DAYS = 1    # the first pick: a day after the first look
 SETUP_DAYS = 7    # with the setup to-do still open, it shows from this many days after the first look

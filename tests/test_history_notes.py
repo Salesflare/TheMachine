@@ -517,7 +517,7 @@ class HistoryNotes(unittest.TestCase):
         self.assertEqual((fact['side'], fact['scope']), ('personal', 'area'))
         self.assertEqual(len(found['items']), 1)
         with self.store.connect() as db:
-            self.assertFalse(db.execute('SELECT 1 FROM facts WHERE 1=1 ' + team_learnings._owner_facts(db)).fetchone())
+            self.assertFalse(db.execute('SELECT 1 FROM facts WHERE 1=1 ' + team_learnings._FACT_FORMS[team_learnings._fact_form(db)]).fetchone())
 
     def test_every_model_call_counts_toward_the_budget(self):
         for n in range(80):

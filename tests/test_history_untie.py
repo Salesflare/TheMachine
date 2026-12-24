@@ -126,7 +126,7 @@ class HistoryUntie(unittest.TestCase):
 
         def work_readers():
             with self.store.connect() as db:
-                team = ' '.join(r[0] for r in db.execute(f"SELECT text FROM facts WHERE removed_at IS NULL AND kind='fact' {team_learnings._owner_facts(db)}"))
+                team = ' '.join(r[0] for r in db.execute(f"SELECT text FROM facts WHERE removed_at IS NULL AND kind='fact' {team_learnings._FACT_FORMS[team_learnings._fact_form(db)]}"))
                 ai = ' '.join(f['text'] for f in ai_learnings.learnings(db, CONFIG['accounts'], 'work', lambda text, origin: text)['facts'])
             prep = self.store.facts_for('t1', 'fact', None, accounts=CONFIG['accounts'])
             review = ReviewFacts(self.app).standing()  # a review of Work accounts only

@@ -27,7 +27,7 @@ colleagues owe give none.
 
 What it reads (evidence), all of it already on this Machine and the owner's own: each outside guest's Graph record
 (their role and organization, their summary lines of the meeting's area: person_summary.prep_lines, the looked-up
-profile of them and their organization: enrichment.py), the conversation with the owner (the meeting calendar's area
+profile of them and their organization: machine/sources/enrichment.py), the conversation with the owner (the meeting calendar's area
 only, so a personal message never reaches a work briefing): where it started and its latest messages, one chat's
 messages of one day as one (_folded), without the calendar's own invitation mail, which only repeats the meeting; open
 promises either way on those messages, and open to-dos about them. And the notes of earlier meetings with the same people (machine/briefings/earlier_notes.py: which ones, how much of
@@ -341,7 +341,7 @@ def judged(db, keys):
     keys = list(keys)
     if not keys:
         return set()
-    return {r[0] for r in db.execute(f"SELECT dedupe_key FROM meeting_preps WHERE dedupe_key IN ({','.join('?' * len(keys))})", keys)}
+    return {r[0] for r in db.execute("SELECT dedupe_key FROM meeting_preps WHERE dedupe_key IN (SELECT value FROM json_each(?))", (json.dumps(list(keys)),))}
 
 
 def judged_today(db, since):
@@ -460,8 +460,8 @@ def moved_to(db, key, start):
 
 def taken(db, event_id, open_states):
     """Whether an open to-do already holds this meeting (the review made one for it)."""
-    return db.execute(f"SELECT 1 FROM suggestions s, json_each(s.event_ids) j WHERE j.value=? AND s.status IN ({','.join('?' * len(open_states))}) LIMIT 1",
-                      (event_id, *open_states)).fetchone() is not None
+    return db.execute("SELECT 1 FROM suggestions s, json_each(s.event_ids) j WHERE j.value=? AND s.status IN (SELECT value FROM json_each(?)) LIMIT 1",
+                      (event_id, json.dumps(list(open_states)))).fetchone() is not None
 
 
 # What it reads --------------------------------------------------------------------------------------------------
@@ -539,9 +539,9 @@ def evidence(db, meeting, side, sides, owner_emails, owner_domains, current, ope
                                    'what': str(p['what'])[:160], **({'due': p['due']} if p['due'] else {})})
             if listed:
                 person['open_promises'] = listed
-            todos = db.execute(f"SELECT DISTINCT s.title FROM suggestions s, json_each(s.event_ids) j WHERE s.status IN ({','.join('?' * len(open_states))}) "
+            todos = db.execute("SELECT DISTINCT s.title FROM suggestions s, json_each(s.event_ids) j WHERE s.status IN (SELECT value FROM json_each(?)) "
                                'AND j.value IN (SELECT event_id FROM graph_events WHERE node_id=?) AND substr(s.dedupe_key,1,?)!=? LIMIT 3',
-                               (*open_states, node['id'], len(KEY_PREFIX), KEY_PREFIX)).fetchall()  # a briefing is no to-do about them
+                               (json.dumps(list(open_states)), node['id'], len(KEY_PREFIX), KEY_PREFIX)).fetchall()  # a briefing is no to-do about them
             if todos:
                 person['open_todos'] = [str(t[0])[:120] for t in todos]
         people.append(person)
@@ -703,14 +703,14 @@ def news(db, meeting, found, again):
     promised = list(found['promises'])
     if promised and again['before']:  # made since, or due by now: one that was open in the last briefing and isn't due is nothing new
         day = lambda at: at.astimezone(dt.timezone.utc).date().isoformat()
-        promised = db.execute(f"SELECT 1 FROM promises WHERE id IN ({','.join('?' * len(promised))}) AND (created_at>? OR (due>? AND due<=?)) LIMIT 1",
-                              (*promised, again['last'].astimezone(dt.timezone.utc).isoformat(), day(again['last']), day(meeting['start']))).fetchall()
+        promised = db.execute("SELECT 1 FROM promises WHERE id IN (SELECT value FROM json_each(?)) AND (created_at>? OR (due>? AND due<=?)) LIMIT 1",
+                              (json.dumps(list(promised)), again['last'].astimezone(dt.timezone.utc).isoformat(), day(again['last']), day(meeting['start']))).fetchall()
     return {'last': again['last'], 'before': again['before'], 'fresh': fresh, 'any': bool(fresh or notes or promised)}
 
 
 def _organization(org):
     """An organization as the turn reads it: its name and domain, what it is to the owner (their own words), and its
-    looked-up profile (enrichment.py): what it does, never what it is to the owner."""
+    looked-up profile (machine/sources/enrichment.py): what it does, never what it is to the owner."""
     info = json.loads(org['info'] or '{}')
     out = {'name': org['name'], **({'domain': str(info['domain'])} if info.get('domain') else {})}
     if info.get('role') and info.get('role_by') == 'owner':
@@ -723,7 +723,7 @@ def _organization(org):
 
 
 def _background(db, node_id):
-    """A person's looked-up profile (enrichment.py's person_profiles): title, about, since when, roles before. {} when none."""
+    """A person's looked-up profile (machine/sources/enrichment.py's person_profiles): title, about, since when, roles before. {} when none."""
     if not _has(db, 'person_profiles'):
         return {}
     ids = [r[0] for r in db.execute('SELECT identifier FROM graph_identifiers WHERE node_id=?', (node_id,))] if _has(db, 'graph_identifiers') else []

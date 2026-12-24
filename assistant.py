@@ -46,13 +46,13 @@ import uuid
 from zoneinfo import ZoneInfo
 from timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in_hours, is_work_day, local_tz,  # noqa: F401
                       next_work_day, now, set_timezone, set_work_hours, work_hours)  # the owner's time zone and hours, the clock
-import abilities
+from machine import abilities
 import bug_queue
 from machine.todos import check_now
 from machine.search import embeddings
 import gbrain
 from machine.todos import gap_note
-import github_route
+from machine.sending import github_route
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine import own_addresses
@@ -60,7 +60,7 @@ from machine.setup import parked_fixes
 from machine.projects import success as project_success
 from machine.people import crm
 from machine.people import crm_fields
-import crm_fixes
+from machine.people import crm_fixes
 from machine.people import crm_import
 import i18n
 import locale_prefs
@@ -69,7 +69,7 @@ from machine.todos import clear_pace
 from machine import todo_areas
 from machine.sources import mail_attachments
 import message_seal
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
 from machine.shared_graph import core as shared_graph
@@ -82,36 +82,36 @@ import error_feed
 import mimetypes
 import work_removal
 import retention
-import chat_files
+from machine import chat_files
 import talk_live
 import voice_input
 import whatsapp_images
-import security_levels
+from machine import security_levels
 from machine.skills import core as skills
-import handoff_mail
-import task_invites
-import task_pages
+from machine.fleet import handoff_mail
+from machine.fleet import task_invites
+from machine.fleet import task_pages
 import help_topics
 import team_learnings
-import authorship
+from machine import authorship
 from machine.learning import corrections
 from machine.learning import loop as learning_loop
 from machine.learning import bring_in
 from machine.learning import missed_work
 from machine.people import person_summary
 from machine.fleet import learnings as fleet_learnings
-import google_api
-import ms_graph
+from machine.sources import google_api
+from machine.sources import ms_graph
 from machine.sending import signatures
 import next_actions
 from machine.sending import calendar_writes
-import doc_writes
+from machine.sending import doc_writes
 from machine.meetings import meeting_notes
 from machine.briefings import writer as meeting_writer
-import meet_link
+from machine.fleet import meet_link
 from machine.people import places
 import qr
-from sources import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT_SERVICES, SourceError, credential, gog_read,  # noqa: F401
+from machine.sources.reading import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT_SERVICES, SourceError, credential, gog_read,  # noqa: F401
                      gog_signed_in_since, gog_signin_command, gog_token_path, mail_account, mailbox_name, owner_credential,
                      rate_limited, transient, upstream_busy)  # reading the owner's sources: errors, credentials, Google and Microsoft
 import browser_login
@@ -121,8 +121,8 @@ import model_budget
 import model_fallback
 # which model OpenClaw runs and whether it can (models.py)
 from models import background_model, claude_plan_route, has_model, main_model, model_ready, openclaw_model  # noqa: F401
-import follow_ups
-import bounces
+from machine.people import follow_ups
+from machine.people import bounces
 from machine.todos import recurring
 from machine.todos import still_needed
 from machine.upkeep import pacing

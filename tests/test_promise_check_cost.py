@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import bounces
+from machine.people import bounces
 import machine.store.cards as cards
 from machine import timing
 from machine.main import App, Store

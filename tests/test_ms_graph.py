@@ -1,4 +1,4 @@
-"""Outlook mail and calendar through Microsoft Graph (ms_graph.py): tokens from a broker or the owner's own app, only
+"""Outlook mail and calendar through Microsoft Graph (machine/sources/ms_graph.py): tokens from a broker or the owner's own app, only
 known calls, Gmail-shaped reads for the same sync and cards, sends from an exact-MIME draft, and snooze by folder.
 No network: urlopen is replaced by a fake broker, a fake sign-in and a fake Graph. Nothing is ever sent."""
 import base64
@@ -14,7 +14,7 @@ import urllib.parse
 from pathlib import Path
 from unittest import mock
 
-import ms_graph
+from machine.sources import ms_graph
 from machine.fleet import core as fleet
 from machine.sending import signatures
 import types
@@ -27,7 +27,7 @@ import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar
 import machine.sources.gmail as machine_sources_gmail
 import machine.text as machine_text
-import sources
+from machine.sources import reading as sources
 import timeutil
 
 BROKER = 'https://cloud.example/api/microsoft/token'

@@ -111,15 +111,15 @@ def _on(db, nodes):
     nodes = list(nodes)
     orgs = [n for n in nodes if str(n).startswith('org:')]
     if orgs:
-        nodes += [r[0] for r in db.execute(f"SELECT a FROM graph_links WHERE kind='member' AND b IN ({_marks(orgs)})", orgs)]
+        nodes += [r[0] for r in db.execute("SELECT a FROM graph_links WHERE kind='member' AND b IN (SELECT value FROM json_each(?))", (json.dumps(orgs),))]
     return list(dict.fromkeys(nodes))
 
 
 def _in_area(db, node, accounts):
     """Whether the area's connections have a signal on this record: one known only from the other area stays out."""
     nodes = _on(db, [node])
-    return bool(db.execute(f'SELECT 1 FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id IN ({_marks(nodes)}) AND g.probable=0 '
-                           f'AND e.deleted=0 AND e.account_id IN ({_marks(accounts)}) LIMIT 1', (*nodes, *accounts)).fetchone())
+    return bool(db.execute('SELECT 1 FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id IN (SELECT value FROM json_each(?)) AND g.probable=0 '
+                           'AND e.deleted=0 AND e.account_id IN (SELECT value FROM json_each(?)) LIMIT 1', (json.dumps(nodes), json.dumps(list(accounts)))).fetchone())
 
 
 def named(db, question, accounts):
@@ -212,8 +212,8 @@ def promises(app, about, room):
         on = set()
         if nodes and rows:
             nodes = _on(db, nodes)
-            on = {r[0] for r in db.execute(f'SELECT DISTINCT event_id FROM graph_events WHERE probable=0 AND node_id IN ({_marks(nodes)}) '
-                                           f'AND event_id IN ({_marks(rows)})', (*nodes, *(r["event_id"] for r in rows)))}
+            on = {r[0] for r in db.execute('SELECT DISTINCT event_id FROM graph_events WHERE probable=0 AND node_id IN (SELECT value FROM json_each(?)) '
+                                           'AND event_id IN (SELECT value FROM json_each(?))', (json.dumps(nodes), json.dumps([r['event_id'] for r in rows])))}
         rows = [r for r in rows if r['event_id'] in on or r['event_id'] in hits]
         for r in rows:
             r['who'] = who_named(db, r['who'])
@@ -276,7 +276,7 @@ def facts(app, about, room):
     if nodes:
         with app.store.connect() as db:
             nodes = _on(db, nodes)  # an organization's facts are also the ones on its people
-            for r in db.execute(f'SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL AND node_id IN ({_marks(nodes)})', nodes):
+            for r in db.execute('SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL AND node_id IN (SELECT value FROM json_each(?))', (json.dumps(nodes),)):
                 tied.setdefault(r['fact_id'], []).append(r['node_id'])
     rest = [f for f in known if f['id'] not in tied]
     closest = _closest(app, about, rest)
@@ -391,7 +391,7 @@ def _record(db, subject, about):
         if not (p['stage'] or step):
             return '', ''
         seen = lambda event: bool(event) and bool(db.execute(  # its reason and next step come from a message: only one of this area
-            f'SELECT 1 FROM events WHERE id=? AND deleted=0 AND account_id IN ({_marks(about["accounts"])})', (event, *about['accounts'])).fetchone())
+            'SELECT 1 FROM events WHERE id=? AND deleted=0 AND account_id IN (SELECT value FROM json_each(?))', (event, json.dumps(list(about['accounts'])))).fetchone())
         bits = ([f"stage {_data(p['stage'])}" + (f" ({_data(p['stage_reason'])})" if p['stage_reason'] and seen(p['stage_event_id']) else '')] if p['stage'] else []) \
             + ([f"next step: {_data(step)}"] if step and seen(source) else []) \
             + [f"{view['state']}, last signal {str(view['last_at'] or '')[:10] or 'never'}"]
@@ -627,7 +627,7 @@ def _meaning(store, words, facts, settings):
     ids = [f['id'] for f in facts]
     with store.connect() as db:
         stored = {r[0]: embeddings.unpack(r[1]) for r in db.execute(
-            f'SELECT fact_id,vector FROM fact_vectors WHERE model=? AND fact_id IN ({_marks(ids)})', (key, *ids))}
+            'SELECT fact_id,vector FROM fact_vectors WHERE model=? AND fact_id IN (SELECT value FROM json_each(?))', (key, json.dumps(ids)))}
     if not stored:
         return {}
     try:

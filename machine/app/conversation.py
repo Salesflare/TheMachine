@@ -15,7 +15,7 @@ from machine.config import LOG
 from machine.sources.exclusions import excluded_by_rules, routine_rules
 from machine.sources.gmail import Gmail, message_event
 from machine.store.conversation import BEFORE_MAX
-from machine.store.message_view import mail_people
+from machine.store.message_view import mail_people, text_only
 from machine.store.review import own_message
 from machine.text import shown_body
 
@@ -25,7 +25,8 @@ LIVE_TTL = 600  # a thread read live is kept this long (seconds), so paging back
 def readable(items):
     """Bodies as people read them (shown_body), like App.originals."""
     for item in items:
-        item.pop('gmail', None)
+        if not item.pop('gmail', None):
+            item.update(text_only(item))
         body, cut = shown_body(item['body'])
         item.update(body=body, clipped=item['clipped'] or cut)
         item.setdefault('attachments', [])

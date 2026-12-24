@@ -115,7 +115,7 @@ def may_send_login(config, host, uid):
 
 def service_looks_up(config):
     """Whether the running service can look its callers up, as it says itself (/health); None when it doesn't say."""
-    from sources import credential
+    from machine.sources.reading import credential
     try:
         request = urllib.request.Request(f"http://127.0.0.1:{config.get('port', 8787)}/health",
                                          headers={'Authorization': 'Bearer ' + credential(config, 'api-token')})

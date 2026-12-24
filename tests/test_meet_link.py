@@ -1,4 +1,4 @@
-"""Scheduling between Machines when the other person has no Machine (meet_link.py): a booking link in the email draft.
+"""Scheduling between Machines when the other person has no Machine (machine/fleet/meet_link.py): a booking link in the email draft.
 A sandbox Machine (test_meet's harness) and a local stand-in for the cloud's task links: it keeps sealed blobs it
 can't open and passes on sealed replies, as the cloud does. The person's page is played here with the link's key,
 as pick.js does in their browser. No network, no calendar writes: booking is a hook that records what it was asked."""
@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 
 from machine.fleet import meet
-import meet_link
-import task_invites
+from machine.fleet import meet_link
+from machine.fleet import task_invites
 import test_meet as tm
 
 

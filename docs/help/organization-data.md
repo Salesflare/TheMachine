@@ -3,7 +3,7 @@ title: Organization details
 area: graph
 summary: Industry, size, location and a logo next to each organization, looked up by its web address.
 covers: enrichment
-code: enrichment.py, machine/graph/core.py, dashboard.html
+code: machine/sources/enrichment.py, machine/graph/core.py, dashboard.html
 order: 5
 ---
 ## Where they come from

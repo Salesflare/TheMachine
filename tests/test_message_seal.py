@@ -1008,8 +1008,8 @@ class Protected(unittest.TestCase):
 
 
 # Kept in a database of its own, never in the Machine's: checked there
-OTHER_DATABASES = {'telegram_store.py': "the Telegram account's own store, its text sealed by telegram_store itself",
-                   'signal_store.py': "the Signal account's own store, its text sealed by signal_store itself",
+OTHER_DATABASES = {'machine/chat_stores/telegram_store.py': "the Telegram account's own store, its text sealed by telegram_store itself",
+                   'machine/chat_stores/signal_store.py': "the Signal account's own store, its text sealed by signal_store itself",
                    'evals/regeneration/run.py': "the R0 eval's own run.sqlite, its text sealed by run.py itself"}
 # A migration's copy of a table, renamed to that table at once (machine/store/core.py): the same columns
 RENAMED = {'promises_next', 'events_monotonic'}
@@ -1117,7 +1117,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         # A path only known at run time: the statements that have one, and where each takes its keys from. Exact, so
         # that a new one is looked at and one that is gone leaves this list
         RUN_TIME_KEYS = {
-            'machine/app/follow_ups.py': (1, 'thread_id, channel_id, chat_id or conversation_id, picked in the line above'),
+            'machine/store/newer_messages.py': (1, 'thread_id, channel_id, chat_id or conversation_id, picked in the line above'),
             'machine/store/inbox_threads.py': (1, 'a key of check_now.THREAD_FIELDS (thread_field)'),
             'machine/store/conversation.py': (1, 'a key of thread_rows.KEYS'),
             'machine/store/thread_rows.py': (1, 'a key of thread_rows.KEYS'),
@@ -1139,7 +1139,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         self.assertLessEqual({key for key, _ in missed_work.THREAD_KEYS}, plain)
         self.assertLessEqual(set(review_last_look.THREAD_KEYS), plain)
         self.assertLessEqual(set(message_view._CONVERSATION), plain)
-        for file, words in (('machine/app/follow_ups.py', ('thread_id', 'channel_id', 'chat_id', 'conversation_id')),
+        for file, words in (('machine/store/newer_messages.py', ('thread_id', 'channel_id', 'chat_id', 'conversation_id')),
                             ('machine/store/review.py', ('channel_id', 'chat_id', 'conversation_id'))):
             self.assertLessEqual(set(words), plain)
             self.assertTrue(all(f"'{word}'" in (ROOT / file).read_text(encoding='utf-8') for word in words), file)
@@ -1158,7 +1158,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
                 for table, column, plain in message_seal.sealed_columns(db):
                     if plain is None:
                         columns.setdefault(column, set()).add(table)
-                others = {column: {'sqlite_master', 'json_each', 'json_tree'} for column in columns}
+                others = {column: {'sqlite_master', 'pragma_table_info', 'json_each', 'json_tree'} for column in columns}
                 for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type IN ('table','view')").fetchall():
                     for row in db.execute(f'PRAGMA table_info({table})').fetchall():
                         if row[1] in columns and table not in columns[row[1]]:
@@ -1267,8 +1267,8 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         self.assertEqual(sorted((codes & words) | (sealed & (codes | words)) | (codes & named)), [], 'listed twice')
 
     def test_delivery_receipts_store_only_ids_and_numbers(self):
-        import signal_store
-        import telegram_store
+        from machine.chat_stores import signal_store
+        from machine.chat_stores import telegram_store
 
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)

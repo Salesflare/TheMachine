@@ -9,7 +9,7 @@ import time
 from machine.runs import activity
 from machine.runs import activity_log
 import agent_jobs
-import enrichment
+from machine.sources import enrichment
 import error_feed
 from machine.fleet import core as fleet
 import help_topics
@@ -25,7 +25,7 @@ from machine.store import review_missed
 from machine.model_usage import telegram_on, usage_status, use_model_reset
 from machine import notify
 from machine import own_addresses
-import security_levels
+from machine import security_levels
 import team_learnings
 from timeutil import hour_minute, digest_floor, local_tz, now, set_timezone, set_work_hours, WORK_HOURS, work_hours, WORK_HOURS_DEFAULT, zone, zone_name
 from machine.owner_error import OwnerError
@@ -94,7 +94,7 @@ class SettingsActionsApp:
         return {'voices': self.store.voices()}
 
     def security_action(self, name, args, owner_dashboard=False):
-        # Settings, Security (security_levels.py)
+        # Settings, Security (machine/security_levels.py)
         if not owner_dashboard:
             raise OwnerError('Only the owner changes security settings, in Settings on the dashboard')
         with self.store.connect() as db:

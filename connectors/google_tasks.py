@@ -2,8 +2,8 @@
 
 The tasks scope (https://www.googleapis.com/auth/tasks) is never part of the first Google sign-in. It is asked for
 only when the owner adds Google Tasks under + Add, as incremental consent on The Machine's own Google app (the
-control plane's, never the mail sign-in's). Its refresh token is kept here (mail_grants.py, provider google_tasks)
-and access tokens come from its own broker (google_tasks_broker, google_api.py), as for Google Meet. Declining it,
+control plane's, never the mail sign-in's). Its refresh token is kept here (machine/sources/mail_grants.py, provider google_tasks)
+and access tokens come from its own broker (google_tasks_broker, machine/sources/google_api.py), as for Google Meet. Declining it,
 or removing Google Tasks, leaves Gmail and Calendar as they are.
 
 What comes in (an updatedMin cursor per list; Google Tasks lists are always the owner's own):
@@ -28,7 +28,7 @@ What goes out (write, after each finished read round, while Can do things is on;
 - The order (arrange, task_sync.layout): Needs you on top in the dashboard's order, then waiting and snoozed ones,
   with Google's own move, only for tasks whose place changed.
 
-Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card).
+Abilities (machine/abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card).
 
 Config (a hosted Machine gets it from its control plane; a paired self-hosted one from pairing):
     "google_tasks_broker": {"url": "https://app.example.com/api/google-tasks/token"},
@@ -39,8 +39,8 @@ import json
 import re
 from urllib.parse import urlsplit
 
-import abilities
-import google_api
+from machine import abilities
+from machine.sources import google_api
 from machine.todos import task_sync
 from machine import kinds
 from machine.dashboard_link import dashboard_link

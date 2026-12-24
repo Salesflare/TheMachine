@@ -16,9 +16,9 @@ from machine.fleet import family
 from machine.fleet import core as fleet
 from machine.fleet import brief_todos as fleet_brief_todos
 from machine.fleet import learnings as fleet_learnings
-import google_api
+from machine.sources import google_api
 from machine.graph import core as graph
-import handoff_mail
+from machine.fleet import handoff_mail
 import i18n
 import locale_prefs
 from machine.fleet import mail_wake
@@ -35,11 +35,11 @@ from machine.model_usage import telegram_on
 from machine.sources.connectors import CONNECTOR_HELPERS, load_connector, writable_calendars
 from machine.store.review import own_message
 from machine import notify
-import security_levels
-from shared_connectors import INTERCOM_READ
+from machine import security_levels
+from machine.fleet.shared_connectors import INTERCOM_READ
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import kept as shared_graph_kept
-from sources import credential, SourceError
+from machine.sources.reading import credential, SourceError
 import team_learnings
 from timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
 import work_removal
@@ -158,7 +158,7 @@ class FleetApp:
             self.fleet.brief_card = fleet_brief_todos.card_maker(self.store)  # a brief line's to-do (machine/fleet/brief_todos.py)
             self.fleet.brief_reword = self.store.brief_reword  # and in its line's newer words
             self.fleet.remove_work = self.fleet_remove_work
-            # Shared connectors (shared_connectors.py): kept in config.json, checked with the connector's own profile read
+            # Shared connectors (machine/fleet/shared_connectors.py): kept in config.json, checked with the connector's own profile read
             self.fleet.save_config = self.fleet_save_config
             self.fleet.connector_profile = self.shared_connector_profile
             self.fleet.share_token = self.shared_connector_token  # Stripe signed in: a fresh access token to send
@@ -503,7 +503,7 @@ class FleetApp:
         Nothing goes out from here, and their answer to the handoff still settles the to-do (CHECKIN_PREFIX). With no
         channel the Machine can send on: {'chat': True, 'why': ...}, and the chat opens instead. A to-do no longer with
         them (they answered meanwhile): {'gone': True}, nothing to do."""
-        import follow_ups
+        from machine.people import follow_ups
         from machine.store.decisions import CHECKIN_PREFIX, handoff_wait
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM suggestions WHERE id=?', (card_id,)).fetchone()
@@ -537,7 +537,7 @@ class FleetApp:
         return {'card': card_id, 'channel': channel, 'name': name}
 
     def fleet_save_config(self, change, restart):
-        """A shared connector changed (shared_connectors.py): the same change to config.json, then a restart when asked.
+        """A shared connector changed (machine/fleet/shared_connectors.py): the same change to config.json, then a restart when asked.
         Not take_accounts: the change is in the running config already, so nothing would look new to it."""
         if not getattr(self, 'config_path', None):
             raise OwnerError('This service cannot save its settings')
@@ -611,7 +611,7 @@ class FleetApp:
             from machine.sources import slack_api
             slack_api.forget_token(account)
         elif provider in ('google', 'google_meet', 'google_tasks'):
-            import google_api
+            from machine.sources import google_api
             google_api.forget_tokens(provider, email)
         elif provider in ('zoom', 'stripe', 'salesforce'):
             getattr(load_connector(provider), 'forget_token', lambda key: None)(email)
@@ -621,7 +621,7 @@ class FleetApp:
     def forget_signin(self, provider, email, older_than=None):
         """A sign-in no account uses any more, forgotten here (mail_grants) and at the control plane. older_than: only
         one kept here at least that many seconds (grant_sweep), checked under the sign-ins' own lock. True if forgotten."""
-        import mail_grants
+        from machine.sources import mail_grants
         try:
             gone = mail_grants.forget(self.config, provider, email, older_than=older_than) if older_than is not None \
                 else (mail_grants.forget(self.config, provider, email) or True)
@@ -648,7 +648,7 @@ class FleetApp:
         GRANT_SWEEP_GRACE (a terminal's `assistant connect` keeps the sign-in before it saves the account), and an
         account in either the running config or config.json keeps it. Not on a hosted Machine: its control plane keeps
         its sign-ins. Returns how many it forgot."""
-        import mail_grants
+        from machine.sources import mail_grants
         manage = str(self.config.get('manage_url') or '')
         if manage.startswith('https://') or not self.config.get('database'):
             return 0

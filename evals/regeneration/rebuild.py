@@ -355,7 +355,7 @@ def delete_at_source(run, event_ids):
 def prepare(run_id, people=PEOPLE):
     """The base copy with the planted rows, the sample and the baseline digests."""
     from machine.people import person_summary
-    from machine.runs import change_log
+    from machine import change_log
     from machine.runs import run_record
     from machine import kinds
     put = _module('fixture').put

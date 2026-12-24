@@ -1,4 +1,4 @@
-"""A connection's two abilities (abilities.py): Brings in signals and Can do things, and the words of their switches. Made-up accounts, nothing reaches
+"""A connection's two abilities (machine/abilities.py): Brings in signals and Can do things, and the words of their switches. Made-up accounts, nothing reaches
 Google, Microsoft or a broker: which connections get which switches, how they are saved (a connection from before keeps
 both on), that Can do things off stops every action and read on demand, and Docs as an action-only connection."""
 import json
@@ -8,13 +8,13 @@ import types
 import unittest
 from unittest.mock import patch
 
-import abilities
+from machine import abilities
 import assistant
 from connectors import docs
-import doc_writes
+from machine.sending import doc_writes
 from machine.app import serve
 from machine.owner_error import OwnerError
-import mail_grants
+from machine.sources import mail_grants
 from machine import services
 from machine.sources import connectors
 import onboarding
@@ -248,7 +248,7 @@ class GoogleNarrow(unittest.TestCase):
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'google_broker': {'url': 'https://cp.example/api/google/token'},
                        'accounts': [{**ACCOUNT, 'signals': False}]}
         mail_grants.put(self.config, 'google', OWNER, 'refresh-1')
-        import google_api
+        from machine.sources import google_api
         google_api._tokens.clear()
         self.fake = GoogleFake(self)
         self.fake.granted = {docs.DOCS_READ_SCOPE, docs.FILE_SCOPE}

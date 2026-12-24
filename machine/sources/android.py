@@ -12,7 +12,7 @@ from machine.model_usage import node_bin, node_env
 from machine.services import TELEGRAM_APPS
 from machine.sources.rows import Skips
 from machine.text import encoded
-from sources import NO_PROGRAM, SourceError
+from machine.sources.reading import NO_PROGRAM, SourceError
 from timeutil import now
 
 MESSAGE_SEARCH_COVERAGE = 'Phone notifications are not searched: neither forwarded app alerts nor calls.'

@@ -22,7 +22,7 @@ CODE_NAME = re.compile(
 # graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
 # count of edits (machine/graph/resume.py).
 CODES = '''
-graph_says.what model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
+graph_says.what graph_about.what model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
 recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
 activity_accounts.service activity_seen.ref search_order_counts.what outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome
@@ -113,10 +113,10 @@ WORDS = {
         try_log.view checkpoints.state promise_log.detail own_addresses.reason own_address_fetched.entries network_pins.fingerprint prompt_parts.text
         schema_migrations.name schema_migrations.note''',
     'errors: the code\'s own line, or what a service answered': '''
-        action_jobs.error action_states.detail activity_blocks.reason android_feed_health.error analyses.last_error calendar_writes.error checkpoints.error deliveries.error
+        action_jobs.error action_states.detail activity_blocks.reason android_feed_health.error analyses.last_error analyses.refused calendar_writes.error checkpoints.error deliveries.error
         feedback_prompts.error faults.message faults.frames faults.location error_feed.message error_feed.location meeting_writes.error
         missed_audits.error network_outbox.error person_summary_runs.error preparations.error profile_runs.error project_stall_runs.error opportunity_runs.error goal_runs.error recaps.error
-        review_runs.error review_runs.last_error routine_runs.error sync_activity.error team_learnings.error team_learning_votes.error linkedin_welcome_steps.why''',
+        review_runs.error review_runs.last_error review_runs.agent_why routine_runs.error sync_activity.error team_learnings.error team_learning_votes.error linkedin_welcome_steps.why''',
     'who and where: people, organizations, addresses, sites and labels, which the database has to find a message by': '''
         activity_accounts.label agent_jobs.url ai_clients.name ai_clients.redirect_uris ai_codes.redirect_uri ai_connections.name
         ai_event_subs.url ai_event_verified.url

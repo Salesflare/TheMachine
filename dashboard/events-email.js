@@ -16,7 +16,7 @@ const VIA_NAME={gmail:'Gmail',mail:'Email',gdocs:'Google Docs',file:'Doc',gcal:'
 // On a button that already says what it does, the logo is only a picture (hidden from screen readers).
 const viaIco=(k,quiet,via=t(VIA_NAME[k]||SOURCE_KINDS.sends[k]?.name||service(k)||'The source'))=>k?quiet?html`<i class="via-ico via-${k}" aria-hidden="true"></i>`:html`<i class="via-ico via-${k}" role="img" aria-label="${via}" title="${via}"></i>`:'';
 const stepVia=k=>k==='finish'?'browser':/^(slack|whatsapp|telegram|signal|imessage|linkedin|x|intercom|teams|linear|handoff)$/.test(k)?k:'';
-// A final step on GitHub that runs with gh or a GitHub MCP server (github_route.py) shows GitHub's logo, else the browser.
+// A final step on GitHub that runs with gh or a GitHub MCP server (machine/sending/github_route.py) shows GitHub's logo, else the browser.
 // Mail and calendar steps by their account: Gmail or Outlook, Google or Outlook Calendar, else the plain line icon
 const mailVia=svc=>['gmail','outlook'].includes(svc)?svc:'mail',calVia=svc=>svc==='calendar'?'gcal':svc==='outlook_calendar'?svc:'cal';
 const actionVia=a=>a?.kind==='finish'&&['gh','mcp'].includes(a.via)?'github':['email','email_demo'].includes(a?.kind)?mailVia(svcOf(a.account_id)):a?.kind==='calendar'?calVia(svcOf(a.account_id)):['doc_write','doc_reply'].includes(a?.kind)?(a.provider==='microsoft'?'docs':a.provider==='notion'||svcOf(a.account_id)==='notion'?'notion':'gdocs'):stepVia(a?.kind);
@@ -47,14 +47,15 @@ const originalsFor=id=>{if(!originals.has(id)){const read=request('api/originals
 const fileLinks=(files,href)=>html`${files?.map(a=>html`<a class="attachment" href="${href(a)}" target="_blank" rel="noreferrer">${CLIP}${a.name}<small>${fileSize(a.size)}</small></a>`)}`;
 const draftFileLinks=(id,files)=>fileLinks(files,a=>'api/draft-attachment?id='+encodeURIComponent(id)+'&sha='+encodeURIComponent(a.sha256));
 const draftFiles=s=>{const seen=new Set();return taskActions(s).flatMap(a=>['email','email_demo'].includes(a.kind)?a.attachments||[]:[]).filter(a=>!seen.has(a.sha256)&&seen.add(a.sha256))};
-const emailViewFor=(id,ev)=>{const key=id+':'+ev;if(!emailViews.has(key))emailViews.set(key,request(`api/email?id=${id}&event=${encodeURIComponent(ev)}`).catch(e=>{emailViews.delete(key);return {html:'',failed:e?.status!==404||!!e.retry}}));return emailViews.get(key)};
+// o: the message; one with only its saved text (text_only: Outlook, IMAP) has nothing to ask for
+const emailViewFor=(id,o)=>{const ev=o.event_id,key=id+':'+ev;if(o.text_only)return Promise.resolve({html:''});if(!emailViews.has(key))emailViews.set(key,request(`api/email?id=${id}&event=${encodeURIComponent(ev)}`).catch(e=>{emailViews.delete(key);return {html:'',failed:e?.status!==404||!!e.retry}}));return emailViews.get(key)};
 // Cards on screen read their email ahead, quietly: two at a time when the browser is idle, each card once, the last
 // PREFETCH_KEEP kept. Opening one is then instant.
 const PREFETCH_KEEP=30,prefetchQueue=[],prefetched=new Set();let prefetching=0;
 const idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);
 function trim(map){while(map.size>PREFETCH_KEEP)map.delete(map.keys().next().value)}
 function prefetchNext(){while(prefetching<2&&prefetchQueue.length){const id=prefetchQueue.shift();prefetching++;
- idle(async()=>{try{const [first]=await originalsFor(id);if(first?.kind==='email')await emailViewFor(id,first.event_id);[originals,emailViews,around].forEach(trim)}catch{prefetched.delete(id)}finally{prefetching--;prefetchNext()}})}}
+ idle(async()=>{try{const [first]=await originalsFor(id);if(first?.kind==='email')await emailViewFor(id,first);[originals,emailViews,around].forEach(trim)}catch{prefetched.delete(id)}finally{prefetching--;prefetchNext()}})}}
 // A to-do's source sits behind Details: the to-do itself coming into sight reads its original ahead.
 const prefetchSeen=window.IntersectionObserver?new IntersectionObserver(entries=>{for(const e of entries){if(!e.isIntersecting)continue;prefetchSeen.unobserve(e.target);const id=e.target.dataset.id||e.target.querySelector('[data-original="read"][data-id]')?.dataset.id;
  if(id&&!prefetched.has(id)&&!originals.has(id)){prefetched.add(id);prefetchQueue.push(id)}}prefetchNext()},{rootMargin:'100px'}):null;

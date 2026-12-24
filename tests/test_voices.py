@@ -244,7 +244,7 @@ class Voices(unittest.TestCase):
         with patch.object(machine_store_voices, 'CHAT_LENGTH_MIN', 20):
             self.assertIn('under 160 characters', self.store.style_text(other))
         # A message The Machine sent for the owner isn't their writing and doesn't count.
-        with patch('authorship.MachineSent.wrote', lambda self, row, text=None: True):
+        with patch('machine.authorship.MachineSent.wrote', lambda self, row, text=None: True):
             self.assertIsNone(self.store.reply_length(self.chat_sid)['median'])
 
     def event_id(self, source_id):
@@ -581,11 +581,13 @@ class Learned(unittest.TestCase):
             picked = self.store.facts_for(self.sid, settings=settings, top=2, floor=0.5).splitlines()
             self.assertEqual(len(called.call_args.args[1]), len(topics) + 3)  # every fact once, plus the card
             self.store.facts_for(self.sid, settings=settings, top=2, floor=0.5)
-            self.assertEqual(len(called.call_args.args[1]), 1)  # facts' meaning is kept: only the card again
+            self.assertEqual(called.call_count, 1)  # the facts' meaning is kept, and the card's: nothing asked again
         self.assertEqual(picked[0], '- This card’s own note: they write listing copy themselves.')
         self.assertEqual([('listing' in p, 'paint' in p or 'tax' in p) for p in picked[1:]], [(True, False), (False, True)])
         self.assertFalse(any('garden' in p or 'Fridays' in p for p in picked))  # below the floor
         with patch.object(embeddings, 'embed', side_effect=embeddings.EmbeddingError('down')):
+            self.assertEqual(self.store.facts_for(self.sid, settings=settings, top=2, floor=0.5).splitlines(), picked)  # down, the card's meaning kept: as before
+            self.store.asked_vectors.kept.clear()
             self.assertIn('lunch', self.store.facts_for(self.sid, settings=settings, limit=400).splitlines()[2])  # down: by words, then the newest
         del few, ids
 

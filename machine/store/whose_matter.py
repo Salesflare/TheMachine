@@ -12,7 +12,7 @@ import json
 import re
 import sqlite3
 
-import enrichment
+from machine.sources import enrichment
 import timeutil
 from machine import folding, own_addresses
 from machine.graph import core as graph

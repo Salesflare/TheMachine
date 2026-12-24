@@ -15,8 +15,8 @@ from __future__ import annotations
 import datetime as dt
 import logging
 
-import ms_graph
-from sources import credential
+from machine.sources import ms_graph
+from machine.sources.reading import credential
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')

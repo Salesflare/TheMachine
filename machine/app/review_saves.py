@@ -83,7 +83,7 @@ class ReviewSavesApp:
         if not ids:
             return False
         with self.store.connect() as db:
-            rows = db.execute(f"SELECT kind,title,metadata FROM events WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall()
+            rows = db.execute("SELECT kind,title,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),)).fetchall()
         mail = False
         for row in rows:
             try:

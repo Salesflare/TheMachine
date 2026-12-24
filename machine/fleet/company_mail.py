@@ -13,16 +13,16 @@ from machine import stamps
 
 SIZE = 64  # companies kept: the lines of the briefs there are now
 CHUNK = 200
-_MATCH = ("kind='gmail.message' AND deleted=0 AND account_id IN ({marks}) "
+_MATCH = ("SELECT occurred_at,id FROM events WHERE kind='gmail.message' AND deleted=0 AND account_id IN (SELECT value FROM json_each(?)) "
           "AND (instr(lower(json_extract(metadata,'$.from')),?)>0 OR instr(lower(json_extract(metadata,'$.to')),?)>0)")  # plain keys
+_MATCH_NEW = _MATCH + ' AND id>? AND id<=?'
 _KEPT, _LOCK = collections.OrderedDict(), threading.Lock()
 
 
 def _found(db, accounts, domain, after=None, top=None):
-    where, values = _MATCH.format(marks=','.join('?' * len(accounts))), [*accounts, '@' + domain, '@' + domain]
-    if top is not None:
-        where, values = where + ' AND id>? AND id<=?', [*values, after or 0, top]
-    return [(r[0] or '', r[1]) for r in db.execute('SELECT occurred_at,id FROM events WHERE ' + where, values)]
+    values = (json.dumps(list(accounts)), '@' + domain, '@' + domain)
+    rows = db.execute(_MATCH, values) if top is None else db.execute(_MATCH_NEW, (*values, after or 0, top))
+    return [(r[0] or '', r[1]) for r in rows]
 
 
 def _all(db, accounts, domain):

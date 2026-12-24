@@ -12,8 +12,8 @@ import uuid
 from types import SimpleNamespace
 
 import ai_access
-import doc_writes
-import enrichment
+from machine.sending import doc_writes
+from machine.sources import enrichment
 from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
 import locale_prefs
@@ -35,7 +35,7 @@ from machine.store import decision_rows, proposals
 from machine.text import _address, clamp
 import next_actions
 import readback
-import security_levels
+from machine import security_levels
 import talk_live
 from timeutil import local_tz, now
 import voice_input

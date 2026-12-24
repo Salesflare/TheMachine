@@ -9,15 +9,15 @@ import re
 import sqlite3
 import uuid
 
-import abilities
+from machine import abilities
 import agent_jobs
 import bug_gate
 from machine.meetings import calendar_clashes
-import chat_files
-import doc_writes
+from machine import chat_files
+from machine.sending import doc_writes
 from machine.fleet import core as fleet
-import follow_ups
-import grant_history
+from machine.people import follow_ups
+from machine import grant_history
 import i18n
 import locale_prefs
 from machine.briefings import prep as meeting_prep
@@ -815,10 +815,12 @@ class DecisionsStore:
         if not row or row['status'] not in todo_states.OPEN_NOT_SNOOZED:
             return False
         have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        return not any(table in have and db.execute(f'SELECT 1 FROM {table} WHERE {where} LIMIT 1', (key,)).fetchone() for table, where, key in (
-            ('decisions', "suggestion_id=? AND source!='assistant'", suggestion_id), ('draft_edits', 'suggestion_id=?', suggestion_id),
-            ('action_jobs', 'suggestion_id=?', suggestion_id), ('agent_jobs', 'suggestion_id=?', suggestion_id),
-            ('fleet_out', 'context=?', 'handoff:' + str(suggestion_id))))
+        return not any(table in have and db.execute(sql, (key,)).fetchone() for table, sql, key in (
+            ('decisions', "SELECT 1 FROM decisions WHERE suggestion_id=? AND source!='assistant' LIMIT 1", suggestion_id),
+            ('draft_edits', 'SELECT 1 FROM draft_edits WHERE suggestion_id=? LIMIT 1', suggestion_id),
+            ('action_jobs', 'SELECT 1 FROM action_jobs WHERE suggestion_id=? LIMIT 1', suggestion_id),
+            ('agent_jobs', 'SELECT 1 FROM agent_jobs WHERE suggestion_id=? LIMIT 1', suggestion_id),
+            ('fleet_out', 'SELECT 1 FROM fleet_out WHERE context=? LIMIT 1', 'handoff:' + str(suggestion_id))))
 
     def clash_gone(self, db, suggestion_id, why, undo_hours=24):
         """An open calendar clash to-do the owner did nothing on (clash_untouched) closes by itself as Not needed, with
@@ -1298,7 +1300,7 @@ class DecisionsStore:
         """The Intercom conversations a to-do was made from, when they are all its evidence (other evidence, a mail or the
         owner's own words, is theirs to judge): [event rows], else []."""
         ids = json.loads(row['event_ids'] or '[]')
-        events = db.execute('SELECT id,account_id,kind,metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids).fetchall() if ids else []
+        events = db.execute('SELECT id,account_id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),)).fetchall() if ids else []
         return events if events and all(e['kind'] == 'intercom.conversation' for e in events) else []
 
     def close_done_notion(self, undo_hours=24):
@@ -2447,7 +2449,7 @@ class DecisionsStore:
                 card=db.execute('SELECT event_ids FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
                 if set(ids)&set(json.loads(card['event_ids'] or '[]') if card else []):
                     raise ValueError('use_event_ids: its own sources are yours to read already; name only other messages')
-                if len(db.execute('SELECT id FROM events WHERE deleted=0 AND id IN ('+','.join('?'*len(ids))+')',ids).fetchall())!=len(ids):
+                if len(db.execute('SELECT id FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',(json.dumps(ids),)).fetchall())!=len(ids):
                     raise ValueError('use_event_ids: every one must be a collected, live message')
                 use_event_ids=encoded(ids)
             if move_to is not None:

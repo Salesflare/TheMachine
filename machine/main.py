@@ -15,7 +15,7 @@ from machine.todos import check_now
 from machine.app.corrections import CorrectionsApp
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
-import google_api
+from machine.sources import google_api
 from machine.app.gbrain import GBrainApp
 import locale_prefs
 from machine.app import prep_reads, same_item
@@ -155,7 +155,7 @@ from machine.app.routines import RoutinesApp
 from machine.shared_graph.app import SharedGraphApp
 from machine.skills import core as skills
 from machine.app.skills import SkillsApp
-from sources import credential, owner_credential
+from machine.sources.reading import credential, owner_credential
 from machine.app.support import SupportApp
 from timeutil import now, set_timezone, set_work_hours, zone_name
 from machine.app.whatsapp_images import WhatsAppImagesApp
@@ -390,7 +390,7 @@ class App(*APP_MIXINS):
         elif via and not accounts:  # a task by email can land on an install with only personal accounts
             accounts = [a['id'] for a in self.config.get('accounts', [])]
         with self.store.connect() as db:
-            own = [r['account_id'] for r in db.execute(f"SELECT account_id FROM events WHERE id IN ({','.join('?' * len(evidence)) or 'NULL'})", evidence)]
+            own = [r['account_id'] for r in db.execute("SELECT account_id FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(evidence)),))]
         account = next((a for a in own if a in accounts), accounts[0] if accounts else None)
         if not account:
             raise ValueError('this Machine has no account' if family else 'this Machine has no work account')
