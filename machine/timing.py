@@ -173,6 +173,13 @@ def phase(name):
         parts[name] = parts.get(name, 0) + time.monotonic() - start
 
 
+def view_is(word):
+    """Which page this request is for, a fixed word, for the slow-request line: several pages share one path."""
+    timing = getattr(_REQUEST_TIMING, 'value', None)
+    if timing is not None:
+        timing['view'] = word
+
+
 def waited(seconds):
     """Time this request waited on purpose (a to-do's run waiting for its Slack reads): not slow, so left out of the log."""
     timing = getattr(_REQUEST_TIMING, 'value', None)

@@ -79,6 +79,21 @@ def hash_index(db, keys, keyed):
     return index
 
 
+_RECORD_KEYS = {}  # {graph secret: {node id: the hash its record goes by}}, of the last ask: a node hashes the same each time
+
+
+def record_keys(db, secret, keyed):
+    """{node id: the hash its record is published by} (share_out's key) for the whole graph, kept until its nodes change;
+    then only the new ones are hashed. Not to be changed."""
+    def build():
+        before = _RECORD_KEYS.get(secret) or {}
+        found = {r[0]: before.get(r[0]) or keyed(secret, 'record|' + r[0]) for r in db.execute('SELECT id FROM graph_nodes')}
+        _RECORD_KEYS.clear()
+        _RECORD_KEYS[secret] = found
+        return found
+    return KEPT.get(('record_keys', secret), stamps.stamp(db, ('graph_who',)), build)
+
+
 def renewed(scope, db, memo, hold, private=None):
     """A copy of this shared_graph.Scope for another request on its connection: what depends on the time (the hold on threads the
     review just called) and the Slack conversations (from the sync checkpoints, which change all the time) read again,

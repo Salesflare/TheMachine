@@ -93,7 +93,7 @@ class SharedGraphPhotos(base.SharedGraph):
             self.assertEqual(len([b for k, b in bodies if '"photo_img"' in b]), 2)
         # a teammate's Team view and the person's page show it from the Machine's own address
         with self.mem.store.connect() as db:
-            person = next(p for p in self.mem.team_overview(db, {})['people'] if p['name'] == 'Lee Park')
+            person = next(p for p in self.mem.team_overview(db)['people'] if p['name'] == 'Lee Park')
             self.assertTrue(person['team_only'])
             shown = person['profile']['photo']
             self.assertRegex(shown, r'^api/person-photo\?p=[0-9a-f]{32}$')
@@ -110,12 +110,12 @@ class SharedGraphPhotos(base.SharedGraph):
             self.rounds(3)
         self.assertEqual(len([b for k, b in bodies if '"photo_img"' in b]), 1)
         with self.mem.store.connect() as db:
-            person = next(p for p in self.mem.team_overview(db, {})['people'] if p['name'] == 'Lee Park')
+            person = next(p for p in self.mem.team_overview(db)['people'] if p['name'] == 'Lee Park')
             self.assertNotEqual(person['profile']['photo'], shown)
             shown = person['profile']['photo']
         # Mo knows Lee too: without a photo of their own, the teammate's shows; taken off by Mo, none; Mo's own first
         self.add(self.mem, mail('work', 9, 'Lee Park <lee@client.example>', 'mem3@acme.example', 'Hello', 'Hi Mo', 1, 't-mo'))
-        mine = lambda: next(p for p in self.mem.team_overview(db, {})['people'] if p['name'] == 'Lee Park')
+        mine = lambda: next(p for p in self.mem.team_overview(db)['people'] if p['name'] == 'Lee Park')
         with self.mem.store.connect() as db:
             self.assertFalse(mine().get('team_only'))
             self.assertEqual(mine()['profile']['photo'], shown)

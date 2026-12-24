@@ -1473,25 +1473,31 @@ def timeline_source(kind):
 
 
 def intercom_index(db):
-    """[(event_id, at, emails, contact_ids)] for every Intercom conversation, read once per change of the table."""
+    """[(event_id, at, emails, contact_ids)] for every Intercom conversation, newest first. Each is opened once per version
+    of it: when some changed, only those are read again."""
     key = (db.execute('PRAGMA database_list').fetchone()[2],
            *db.execute("SELECT COUNT(*),MAX(id),SUM(version) FROM events WHERE kind='intercom.conversation' AND deleted=0").fetchone())
-    if key[0] and _INTERCOM.get('key') == key:
-        return _INTERCOM['rows']
-    rows = []
-    for r in db.execute("SELECT id,occurred_at,metadata FROM events WHERE kind='intercom.conversation' AND deleted=0 ORDER BY occurred_at DESC LIMIT 20000"):
-        try:
-            m = json.loads(r['metadata'] or '{}')
-        except ValueError:
-            continue
-        m = relayed('intercom.conversation', m) if isinstance(m, dict) else {}
-        emails = {a for _, a in addresses(m.get('from'))[:1] if not relay(a)}
-        if '@' in str(m.get('contact_email') or ''):
-            emails.add(str(m['contact_email']).strip().lower())
-        ids = {str(i) for i in (m.get('contact_ids') or ()) if str(i).strip()}
-        rows.append((r['id'], r['occurred_at'], frozenset(emails), frozenset(ids)))
-    _INTERCOM.clear()
-    _INTERCOM.update(key=key, rows=rows)
+    kept = dict(_INTERCOM)  # one set of answers, also when another thread puts newer ones there meanwhile
+    if key[0] and kept.get('key') == key:
+        return kept['rows']
+    before = kept.get('each', {}) if key[0] and kept.get('key', ('',))[0] == key[0] else {}
+    now = db.execute("SELECT id,version,occurred_at FROM events WHERE kind='intercom.conversation' AND deleted=0 ORDER BY occurred_at DESC LIMIT 20000").fetchall()
+    each = {r['id']: before[r['id']] for r in now if r['id'] in before and before[r['id']][0] == r['version']}
+    new = [r['id'] for r in now if r['id'] not in each]
+    for start in range(0, len(new), 1000):
+        for r in db.execute('SELECT id,version,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(new[start:start + 1000]),)):
+            try:
+                m = json.loads(r['metadata'] or '{}')
+            except ValueError:
+                each[r['id']] = (r['version'], None, None)
+                continue
+            m = relayed('intercom.conversation', m) if isinstance(m, dict) else {}
+            emails = {a for _, a in addresses(m.get('from'))[:1] if not relay(a)}
+            if '@' in str(m.get('contact_email') or ''):
+                emails.add(str(m['contact_email']).strip().lower())
+            each[r['id']] = (r['version'], frozenset(emails), frozenset(str(i) for i in (m.get('contact_ids') or ()) if str(i).strip()))
+    rows = [(r['id'], r['occurred_at'], *each[r['id']][1:]) for r in now if r['id'] in each and each[r['id']][1] is not None]
+    _INTERCOM.update(key=key, rows=rows, each=each)
     return rows
 
 
@@ -1576,9 +1582,9 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
             for r in db.execute(f"SELECT DISTINCT s.id,s.title,s.status,s.created_at,s.due FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.ref IN ({marks}) "
                                 f"AND s.status IN ({','.join('?' * len(TIMELINE_CARDS))})", (*chunk, *TIMELINE_CARDS)):
                 cards[r['id']] = r
-            for one in not_theirs(db, list(cards), people) if kind in ('person', 'org') else ():
-                cards.pop(one)  # on it only as background (card_lead.about)
             promised += db.execute(f"SELECT id,direction,who,what,due,status,created_at FROM promises WHERE event_id IN ({marks})", chunk).fetchall()
+        for one in not_theirs(db, list(cards), people) if kind in ('person', 'org') else ():  # each to-do once: asked per 400 messages, a busy person's were judged over and over
+            cards.pop(one)  # on it only as background (card_lead.about)
         if kind == 'org':  # a card the owner made about this organization (New card, Who)
             for r in db.execute("SELECT metadata FROM events WHERE kind='owner.card' AND deleted=0"):
                 m = json.loads(r['metadata'] or '{}')
