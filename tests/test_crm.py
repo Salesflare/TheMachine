@@ -70,6 +70,21 @@ class Crm(unittest.TestCase):
         self.assertEqual(lines[1]['old']['id'], 'me')
         self.assertTrue(self.act('graph_owner', node_id='email:ivy@globex.example', owner='me')['kept'])
 
+    def test_a_filter_on_projects_leaves_no_transaction_open_and_never_ends_the_callers(self):
+        """Its temporary table left one open, so nothing kept was used for the rest of the page: a second on a big graph."""
+        self.mails()
+        self.act('board_save', name='Sales', stages=['Lead', 'Won'])
+        self.act('project_save', name='Globex pilot', board_id=1, org='globex.example', value='12000')
+        for name, sort, filters in (('projects', '', {'stage': 'lead'}), ('projects', 'value', None), ('people', '', {'open_project': '1'}), ('orgs', '', {'open_project': '1'})):
+            with self.store.connect() as db:
+                found = graph.page(db, name, sort, filters=filters)
+                self.assertFalse(db.in_transaction, name)
+                db.execute("UPDATE projects SET name='Undone'")
+                self.assertEqual([i['id'] for i in graph.page(db, name, sort, filters=filters)['items']], [i['id'] for i in found['items']])
+                self.assertTrue(db.in_transaction, name)
+                db.rollback()
+                self.assertEqual(db.execute('SELECT name FROM projects').fetchone()[0], 'Globex pilot')
+
     def test_mine_filters_the_lists_and_the_owner_goes_on_board_tiles(self):
         self.mails()
         self.app.fleet = FakeFleet()
