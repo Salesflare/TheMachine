@@ -1095,7 +1095,7 @@ RUNS_LIMIT = 20    # runs of no to-do a situation lists
 INPUTS_LIMIT = 500  # run input rows a situation reads to find them
 # A conversation's messages by each key of _SPOT, written out: all are plain keys of a sealed Machine (message_seal.PLAIN_METADATA)
 THREAD_SQL = {
-    'thread_id': "SELECT * FROM events WHERE account_id=? AND json_extract(metadata,'$.thread_id')=? ORDER BY occurred_at,id LIMIT ?",
+    'thread_id': "SELECT * FROM events WHERE +account_id=? AND json_extract(metadata,'$.thread_id')=? ORDER BY occurred_at,id LIMIT ?",
     'conversation_id': "SELECT * FROM events WHERE account_id=? AND json_extract(metadata,'$.conversation_id')=? ORDER BY occurred_at,id LIMIT ?",
     'chat_id': "SELECT * FROM events WHERE account_id=? AND json_extract(metadata,'$.chat_id')=? ORDER BY occurred_at,id LIMIT ?",
     'channel_id': "SELECT * FROM events WHERE account_id=? AND json_extract(metadata,'$.channel_id')=? ORDER BY occurred_at,id LIMIT ?",
