@@ -342,6 +342,9 @@ def slack_people_names(db, ids):
     return dict(SLACK_PEOPLE.get(ids, stamps.stamp(db, ('identity_names', 'graph_nodes', 'slack_members')), lambda: _slack_people_names(db, ids)))
 
 
+# Preparations as the to-dos show them (agent_jobs.shown_preparation): (with coding agents' jobs or not, a few to-dos' or all)
+_PREPARED = {(handing, few): f'SELECT p.*,{agent_jobs.shown_sql(handing)} shown,d.choice cause FROM preparations p LEFT JOIN decisions d ON d.id=p.decision_id'
+             + (' WHERE p.suggestion_id IN (SELECT value FROM json_each(?))' if few else '') for handing in (True, False) for few in (True, False)}
 SLACK_PEOPLE = stamps.Kept(16)  # slack_people_names, by stamp
 
 
@@ -351,8 +354,8 @@ def _slack_people_names(db, ids):
         return names
     try:
         rows = graph_identifiers.rows(db, 'n.name,n.info', ['slack:' + i for i in ids],
-                                      "SELECT name,info FROM graph_nodes WHERE kind='person' AND (" + ' OR '.join(['info LIKE ?'] * len(ids)) + ')',
-                                      ['%"slack:' + i + '"%' for i in ids])
+                                      "SELECT name,info FROM graph_nodes WHERE kind='person' AND EXISTS(SELECT 1 FROM json_each(?) l WHERE info LIKE l.value)",
+                                      (json.dumps(['%"slack:' + i + '"%' for i in ids]),))
     except sqlite3.OperationalError:
         return names  # no graph yet
     for name, info in rows:
@@ -438,7 +441,7 @@ def based_on_views(db, cards):
     their name, never their id), the Slack channel it is in, when, and a link to it. One gone since is left out."""
     ids = {c['based_on'] for c in cards if isinstance(c.get('based_on'), int)}
     rows = {r['id']: r for r in slack_named(db, [dict(r) for r in db.execute(
-        'SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE deleted=0 AND id IN (' + ','.join('?' * len(ids)) + ')', sorted(ids))])} if ids else {}
+        'SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),))])} if ids else {}
     leads = source_leads(db, [c for c in cards if c.get('based_on') in rows])
     for card in cards:
         row = rows.get(card.get('based_on'))
@@ -458,7 +461,7 @@ def source_leads(db, cards):
     to-do or an update's note), so a based_on that is that same message isn't shown a second time."""
     held = {c['id']: [i for i in json.loads(c.get('event_ids') or '[]') if isinstance(i, int)] for c in cards}
     ids = sorted({i for v in held.values() for i in v})
-    kinds = {r['id']: r['kind'] for r in db.execute('SELECT id,kind FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)} if ids else {}
+    kinds = {r['id']: r['kind'] for r in db.execute('SELECT id,kind FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))} if ids else {}
     return {cid: next((i for i in v if i in kinds and kinds[i] not in ('owner.card', 'machine.parked_fix')), None) for cid, v in held.items()}
 
 
@@ -1073,8 +1076,8 @@ class ViewsStore(ConversationStore):
         few = len(cards) <= 200  # a Done page: only its own; the status payload: all at once
         # shown: its status as every view shows it, a stuck run that a Claude Code or Codex job took over after it is not
         # Stuck any more (agent_jobs.shown_preparation)
-        found={r['suggestion_id']:shown_job(dict(r)) for r in db.execute(f'SELECT p.*,{agent_jobs.shown_preparation(db)} shown,d.choice cause FROM preparations p LEFT JOIN decisions d ON d.id=p.decision_id'
-                                                              +(' WHERE p.suggestion_id IN ('+','.join('?' for _ in cards)+')' if few else ''),[c['id'] for c in cards] if few else [])} if cards else {}
+        found={r['suggestion_id']:shown_job(dict(r)) for r in db.execute(_PREPARED[agent_jobs.handing_off(db),few],
+                                                                                         (json.dumps([c['id'] for c in cards]),) if few else ())} if cards else {}
         pre=self.card_reads(db,cards)
         pre['areas']=todo_areas.areas(getattr(self,'accounts',None) or [])
         replies = sent_echo.todo_replies(db, [c['id'] for c in cards if c['status'] in todo_states.OPEN])

@@ -56,7 +56,7 @@ def files(kind, meta, body=''):
 def judged(db, ids):
     """{event id: its words, and its files when known} for a page the model judges, message text as data."""
     out = {}
-    for r in db.execute(f"SELECT id,title,body,kind,metadata FROM events WHERE id IN ({','.join('?' * len(ids))})", list(ids)):
+    for r in db.execute("SELECT id,title,body,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),)):
         meta = json.loads(r['metadata'] or '{}')
         found = files(r['kind'], meta, r['body'])
         named = '' if found is None else ', no files' if not found else f", files: {_data(', '.join(' '.join(n.split())[:120] for n in found[:10]))}"

@@ -1,6 +1,10 @@
 """A query is fixed text: what differs is a value beside it, and a list is one JSON value (json_each). So nobody has to
 work out, at the query, whether something a person, a message or a model wrote can end up in it; a security scan can't
-either, and held a release for it. FOLDERS are the ones checked so far; a folder joins once its queries are fixed text."""
+either, and held a release for it.
+
+One trap: json_each gives a number as a number, and SQLite never matches that to a TEXT column (WHERE source_id IN
+(SELECT value FROM json_each('[7]')) misses '7', where IN (?) with 7 found it). So a list for a TEXT column holds text:
+json.dumps([str(i) for i in ids]) wherever an id could be a number. FOLDERS are the ones checked so far; a folder joins once its queries are fixed text."""
 import ast
 import re
 import unittest

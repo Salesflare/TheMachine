@@ -358,8 +358,8 @@ def _owed_events(db, event_ids):
     ids = [i for i in json.loads(event_ids or '[]') if isinstance(i, int)]
     if not ids:
         return []
-    return [dict(r) for r in db.execute(f"SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0 "
-                                        'ORDER BY occurred_at DESC', ids)]
+    return [dict(r) for r in db.execute("SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 "
+                                        'ORDER BY occurred_at DESC', (json.dumps(list(ids)),))]
 
 
 def _parse_json(value):

@@ -368,8 +368,7 @@ def forget_copied(db, kinds, accounts):
         return False
     # Only placeholders and this schema's own plain table names (checked, never a value) are put into the SQL
     accounts, kinds = list(accounts), list(kinds)
-    which = 'kind IN (' + ','.join('?' * len(kinds)) + ')' + (' OR account_id IN (' + ','.join('?' * len(accounts)) + ')' if accounts else '')
-    args = (*kinds, *accounts)
+    args = (json.dumps(kinds), json.dumps(accounts))
     for table in tables:
         if table == 'events' or not PLAIN_NAME.fullmatch(table):
             continue
@@ -378,10 +377,10 @@ def forget_copied(db, kinds, accounts):
         except sqlite3.OperationalError:  # a virtual table's module this Python lacks: it holds no ids
             continue
         if 'event_id' in columns:
-            db.execute('DELETE FROM "' + table + '" WHERE event_id IN (SELECT id FROM events WHERE ' + which + ')', args)
+            db.execute('DELETE FROM "' + table + '" WHERE event_id IN (SELECT id FROM events WHERE kind IN (SELECT value FROM json_each(?)) OR account_id IN (SELECT value FROM json_each(?)))', args)
         elif 'account_id' in columns and accounts:
-            db.execute('DELETE FROM "' + table + '" WHERE account_id IN (' + ','.join('?' * len(accounts)) + ')', accounts)
-    db.execute('DELETE FROM events WHERE ' + which, args)
+            db.execute('DELETE FROM "' + table + '" WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(list(accounts)),))
+    db.execute('DELETE FROM events WHERE kind IN (SELECT value FROM json_each(?)) OR account_id IN (SELECT value FROM json_each(?))', args)
     return True
 
 
@@ -476,8 +475,10 @@ class EventsStore:
             if not originals:
                 return {'observations_before':0, 'signals_after':0, 'removed':0}
             original_ids = {row['id'] for row in originals}
-            narrow, args = list_refs.where(db, 'suggestions', 'event_ids', original_ids)  # by its side table, else every to-do
-            if any(original_ids & set(json.loads(row['event_ids'])) for row in db.execute(f'SELECT event_ids FROM suggestions WHERE {narrow}', args)):
+            held = list_refs.holding(db, 'suggestions', 'event_ids', original_ids)  # by its side table, else every to-do
+            cards = (db.execute('SELECT event_ids FROM suggestions') if held is None else
+                     db.execute('SELECT event_ids FROM suggestions WHERE rowid IN (SELECT value FROM json_each(?))', (json.dumps([h[0] for h in held]),)))
+            if any(original_ids & set(json.loads(row['event_ids'])) for row in cards):
                 raise OwnerError('Notification history has suggestion references; reconcile those before merging')
             queued = []
             for row in originals:
@@ -654,9 +655,8 @@ class EventsStore:
             return events, []
         hits = {e['source_id']: c for e in notes if (c := connected_app(apps[e['kind']], e))}
         if hits:
-            marks = ','.join('?' * len(hits))
-            kept = {r[0] for r in db.execute(f'SELECT source_id FROM events WHERE account_id=? AND source_id IN ({marks})', (account, *hits))}
-            hits = {s: c for s, c in hits.items() if s not in kept}
+            kept = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))', (account, json.dumps([str(s) for s in hits])))}
+            hits = {s: c for s, c in hits.items() if str(s) not in kept}
         refs = [('default_rule', f'{CONNECTED_APPS}:{c}', CONNECTED_APPS_VERSION) for c in hits.values()]
         return [e for e in events if e['source_id'] not in hits], refs
 
@@ -1004,20 +1004,20 @@ class EventsStore:
         already collected stays as it is. Returns their event ids, in the order found."""
         with self.connect() as db:
             have = {r['source_id']: r['id'] for r in db.execute(
-                'SELECT id,source_id FROM events WHERE account_id=? AND source_id IN (' + ','.join('?' * len(events)) + ')',
-                (account, *[e['source_id'] for e in events]))} if events else {}
-        fresh = [e for e in events if e['source_id'] not in have]
+                'SELECT id,source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
+                (account, json.dumps([str(e['source_id']) for e in events])))} if events else {}  # str: a number in a json_each list never matches a TEXT column
+        fresh = [e for e in events if str(e['source_id']) not in have]
         if fresh:
             self.commit_page(account, None, fresh, record_sync=False)
         with self.connect() as db:
             rows = {r['source_id']: r['id'] for r in db.execute(
-                'SELECT id,source_id FROM events WHERE account_id=? AND deleted=0 AND source_id IN (' + ','.join('?' * len(events)) + ')',
-                (account, *[e['source_id'] for e in events]))} if events else {}
+                'SELECT id,source_id FROM events WHERE account_id=? AND deleted=0 AND source_id IN (SELECT value FROM json_each(?))',
+                (account, json.dumps([str(e['source_id']) for e in events])))} if events else {}
             synced = db.execute('SELECT last_success FROM checkpoints WHERE account_id=?', (account,)).fetchone()
             line = found_news_line(synced[0] if synced else None)
             db.executemany('UPDATE events SET analyzed_version=version WHERE id=?',
-                           [(rows[e['source_id']],) for e in fresh if e['source_id'] in rows and not came_after(e.get('occurred_at'), line)])
-        return [rows[e['source_id']] for e in events if e['source_id'] in rows]
+                           [(rows[str(e['source_id'])],) for e in fresh if str(e['source_id']) in rows and not came_after(e.get('occurred_at'), line)])
+        return [rows[str(e['source_id'])] for e in events if str(e['source_id']) in rows]
 
     def read_through(self, event_id):
         """A conversation read up to the turn just added to it (sent_echo.keep: the owner's own, nothing new to read)."""
@@ -1094,8 +1094,10 @@ class EventsStore:
             twins = {o: s for s, o in db.execute('SELECT s.id,o.id FROM events s JOIN events o ON o.account_id=? AND o.source_id=s.source_id '
                                                  'WHERE s.account_id=?', (own_id, shared_id))}
             if twins:
-                narrow, args = list_refs.where(db, 'suggestions', 'event_ids', twins)  # the to-dos holding one, by its side table
-                for row in db.execute(f'SELECT id,event_ids FROM suggestions WHERE {narrow} ORDER BY rowid', args).fetchall():
+                held = list_refs.holding(db, 'suggestions', 'event_ids', twins)  # the to-dos holding one, by its side table
+                cards = (db.execute('SELECT id,event_ids FROM suggestions ORDER BY rowid') if held is None else
+                         db.execute('SELECT id,event_ids FROM suggestions WHERE rowid IN (SELECT value FROM json_each(?)) ORDER BY rowid', (json.dumps([h[0] for h in held]),)))
+                for row in cards.fetchall():
                     try:
                         ids = json.loads(row['event_ids'] or '[]')
                     except ValueError:
@@ -1103,20 +1105,19 @@ class EventsStore:
                     if isinstance(ids, list) and any(i in twins for i in ids):
                         kept = list(dict.fromkeys(twins.get(i, i) for i in ids))
                         db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps(kept), row['id']))
-                marks = ','.join('?' * len(twins))
                 for table in sorted(tables):
                     if table != 'events' and 'event_id' in tables[table]:
                         # table: a name sqlite_master lists, quoted as an identifier; the column is fixed
-                        db.execute(f'DELETE FROM "{table.replace(chr(34), chr(34) * 2)}" WHERE event_id IN ({marks})', list(twins))
-                db.execute(f'DELETE FROM events WHERE id IN ({marks})', list(twins))
+                        db.execute(f'DELETE FROM "{table.replace(chr(34), chr(34) * 2)}" WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(list(twins)),))
+                db.execute('DELETE FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(twins)),))
             db.execute('UPDATE events SET account_id=? WHERE account_id=?', (own_id, shared_id))
             for table in sorted(tables):
                 if table not in ('events', *keep_tables) and 'account_id' in tables[table]:
                     db.execute(f'UPDATE OR IGNORE "{table.replace(chr(34), chr(34) * 2)}" SET account_id=? WHERE account_id=?', (own_id, shared_id))
-            narrow, args = list_refs.where(db, 'suggestions', 'account_ids', [shared_id])  # by its side table
-            if narrow == '1':  # no side table: the scan as before
-                narrow, args = 'account_ids LIKE ?', [f'%"{shared_id}"%']
-            for row in db.execute(f'SELECT id,account_ids FROM suggestions WHERE {narrow} ORDER BY rowid', args).fetchall():
+            held = list_refs.holding(db, 'suggestions', 'account_ids', [shared_id])  # by its side table; without one, the scan
+            cards = (db.execute('SELECT id,account_ids FROM suggestions WHERE account_ids LIKE ? ORDER BY rowid', (f'%"{shared_id}"%',)) if held is None else
+                     db.execute('SELECT id,account_ids FROM suggestions WHERE rowid IN (SELECT value FROM json_each(?)) ORDER BY rowid', (json.dumps([h[0] for h in held]),)))
+            for row in cards.fetchall():
                 try:
                     ids = json.loads(row['account_ids'] or '[]')
                 except ValueError:

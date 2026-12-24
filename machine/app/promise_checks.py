@@ -20,7 +20,7 @@ from machine.kinds import SENDS
 from machine.prompts.result_check import data as prompt_data
 from machine.sources.calendar import company_domains
 from machine.store.evidence_moments import Moments
-from machine.store.cards import add_paragraph, conversation_where, follow_up_due, promise_closed_at, same_matter_cards, same_thread_card
+from machine.store.cards import CONVERSATIONS, add_paragraph, follow_up_due, own_conversation, promise_closed_at, same_matter_cards, same_thread_card
 from machine.store.promises import (AFTER_THEIRS, OWED_CHECK_HOURS, fit_title, owed_pending, promise_card as promise_todo,
                                     promise_logged, promise_open_card, promise_text, promise_title, promise_who_named, settle_owed)
 from machine.store.review import CARD_OPEN, own_message
@@ -90,18 +90,20 @@ def join_todo(db, p, todo_id, after):
         add_paragraph(db, todo_id, line)
 
 
+_OWN_LAST = {which: f'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE {where} AND +account_id=? AND +kind=? AND +occurred_at>? '
+                    'AND +occurred_at<=? AND deleted=0 ORDER BY +occurred_at DESC,id DESC' for which, where in CONVERSATIONS.items()}
+
+
 def owner_last_word(db, watch, owner_slack_ids=()):
     """The owner's own latest message in the conversation someone else's promise was made in, after it: what a "Waiting
     on" to-do rests on ("I wrote them last"), so the to-do leads with it and its source opens it. None when they haven't
     written there since."""
     if not isinstance(watch, dict) or not watch.get('since') or not watch.get('account_id'):
         return None
-    own = conversation_where(watch)
+    own = own_conversation(watch)
     if not own:
         return None
-    return next((e for e in map(dict, db.execute(
-        f'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE {own[0]} AND +account_id=? AND +kind=? AND +occurred_at>? '
-        'AND +occurred_at<=? AND deleted=0 ORDER BY +occurred_at DESC,id DESC', (*own[1], watch['account_id'], watch['kind'], watch['since'], now())))
+    return next((e for e in map(dict, db.execute(_OWN_LAST[own[0]], (*own[1], watch['account_id'], watch['kind'], watch['since'], now())))
         if own_message(e, owner_slack_ids)), None)
 
 

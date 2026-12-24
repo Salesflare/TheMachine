@@ -22,6 +22,18 @@
 .reply-more:not(#_):not(#_):focus-visible{background:var(--tile)}
 .reply-more::before{content:'';display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
 .reply-more[aria-expanded=true]::before{transform:translateY(2px) rotate(-135deg)}
+/* the message answered, where the thread isn't in view: its subject and a line of it, opened by a tap */
+.mg-re{margin:0;padding:0;grid-column:1/-1;min-width:0;border-bottom:1px solid var(--border)}
+.mg-in .mg-re{display:none}
+#send-dialog .mg-re summary{position:relative;display:grid;gap:2px;margin:0;padding:9px 32px 9px 0;font-size:inherit}
+.mg-re summary::-webkit-details-marker{display:none}
+.mg-re summary::before{content:none}
+.mg-re summary::after{content:'';position:absolute;top:15px;right:10px;width:7px;height:7px;border:solid var(--faint);border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.mg-re[open] summary::after{transform:translateY(4px) rotate(-135deg)}
+.mg-re b{overflow:hidden;color:var(--text);font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.mg-re[open] b{overflow-wrap:anywhere;white-space:normal}
+.mg-re[open] .reply-gist{display:none}
+.mg-re .email-body{margin:0 0 12px}
 .reply-sig{margin:0 0 8px;color:var(--faint);font-size:.85rem;white-space:pre-line}
 .mail-more{--mm:var(--surface-2);--mb:var(--border)}
 [data-theme=light] .mail-more{--mm:var(--sunken);--mb:#0000}

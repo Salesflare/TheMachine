@@ -132,7 +132,16 @@ def shown_preparation(db, prep='p', card='p.suggestion_id'):
     is working (WORKING), and once it ends the job's own result decides: a result clears it (HANDED_BACK), a failed or
     canceled job leaves it stuck. A run blocked after the job started is the newer word and stays. Without handing
     off on this Machine (no agent_jobs table) it is the run's own status."""
-    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_jobs'").fetchone():
+    return shown_sql(handing_off(db), prep, card)
+
+
+def handing_off(db):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='agent_jobs'").fetchone())
+
+
+def shown_sql(handing, prep='p', card='p.suggestion_id'):
+    """shown_preparation's SQL, with jobs (handing_off) and without: a query that shows it is written for both."""
+    if not handing:
         return f'{prep}.status'
     return (f"CASE WHEN {prep}.status='blocked' THEN coalesce((SELECT CASE WHEN coalesce(j.started_at,j.updated_at)<={prep}.updated_at THEN NULL "
             f"WHEN j.status IN ({','.join(repr(s) for s in ACTIVE)}) THEN '{WORKING}' WHEN j.status='result' THEN '{HANDED_BACK}' END "
@@ -955,8 +964,8 @@ def working(db, rows):
     others out. Their folders are next to the database (an in-memory one has none, so all rows stay)."""
     try:
         base = next((Path(r[2]).parent / 'agent-jobs' for r in db.execute('PRAGMA database_list') if r[1] == 'main' and r[2]), None)
-        found = {r[0]: {'place': r[1], 'updated_at': r[2]} for r in db.execute('SELECT id,place,updated_at FROM agent_jobs WHERE id IN (%s)'
-                                                                              % ','.join('?' * len(rows)), [r['id'] for r in rows])} if rows else {}
+        found = {r[0]: {'place': r[1], 'updated_at': r[2]} for r in db.execute('SELECT id,place,updated_at FROM agent_jobs WHERE id IN (SELECT value FROM json_each(?))',
+                                                                                           (json.dumps([r['id'] for r in rows]),))} if rows else {}
     except sqlite3.Error:
         return rows
     return [r for r in rows if not (base and JOB_ID.fullmatch(str(r['id'])) and r['id'] in found
@@ -2197,9 +2206,10 @@ class AgentJobs:
             feed = ''
             if status == 'failed' and error_kind in (None, 'failed'):  # the CLI's failure (here or on a remote computer) as its own code
                 error_kind, error, feed = failure(tool, error)
-            where = f" AND status IN ({','.join('?' * len(only_if))})" if only_if else ''
-            changed = db.execute(f'UPDATE agent_jobs SET status=?,error=?,error_kind=?,progress=NULL,updated_at=?,finished_at=? WHERE id=?{where} AND (? IS NULL OR turns=?)',
-                                 (status, error, error_kind, now(), now(), job_id, *(only_if or ()), turn, turn)).rowcount
+            among = json.dumps(list(only_if)) if only_if else None
+            changed = db.execute('UPDATE agent_jobs SET status=?,error=?,error_kind=?,progress=NULL,updated_at=?,finished_at=? WHERE id=? '
+                                 'AND (? IS NULL OR status IN (SELECT value FROM json_each(?))) AND (? IS NULL OR turns=?)',
+                                 (status, error, error_kind, now(), now(), job_id, among, among, turn, turn)).rowcount
             card = db.execute('SELECT suggestion_id FROM agent_jobs WHERE id=?', (job_id,)).fetchone() if changed else None
             if changed and status == 'failed':  # the error reports: the tool, its error kind and our own words for it, never the job's text (error_feed.py)
                 try:

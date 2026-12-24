@@ -47,14 +47,15 @@ const originalsFor=id=>{if(!originals.has(id)){const read=request('api/originals
 const fileLinks=(files,href)=>html`${files?.map(a=>html`<a class="attachment" href="${href(a)}" target="_blank" rel="noreferrer">${CLIP}${a.name}<small>${fileSize(a.size)}</small></a>`)}`;
 const draftFileLinks=(id,files)=>fileLinks(files,a=>'api/draft-attachment?id='+encodeURIComponent(id)+'&sha='+encodeURIComponent(a.sha256));
 const draftFiles=s=>{const seen=new Set();return taskActions(s).flatMap(a=>['email','email_demo'].includes(a.kind)?a.attachments||[]:[]).filter(a=>!seen.has(a.sha256)&&seen.add(a.sha256))};
-const emailViewFor=(id,ev)=>{const key=id+':'+ev;if(!emailViews.has(key))emailViews.set(key,request(`api/email?id=${id}&event=${encodeURIComponent(ev)}`).catch(e=>{emailViews.delete(key);return {html:'',failed:e?.status!==404||!!e.retry}}));return emailViews.get(key)};
+// o: the message; one with only its saved text (text_only: Outlook, IMAP) has nothing to ask for
+const emailViewFor=(id,o)=>{const ev=o.event_id,key=id+':'+ev;if(o.text_only)return Promise.resolve({html:''});if(!emailViews.has(key))emailViews.set(key,request(`api/email?id=${id}&event=${encodeURIComponent(ev)}`).catch(e=>{emailViews.delete(key);return {html:'',failed:e?.status!==404||!!e.retry}}));return emailViews.get(key)};
 // Cards on screen read their email ahead, quietly: two at a time when the browser is idle, each card once, the last
 // PREFETCH_KEEP kept. Opening one is then instant.
 const PREFETCH_KEEP=30,prefetchQueue=[],prefetched=new Set();let prefetching=0;
 const idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,200)))(f);
 function trim(map){while(map.size>PREFETCH_KEEP)map.delete(map.keys().next().value)}
 function prefetchNext(){while(prefetching<2&&prefetchQueue.length){const id=prefetchQueue.shift();prefetching++;
- idle(async()=>{try{const [first]=await originalsFor(id);if(first?.kind==='email')await emailViewFor(id,first.event_id);[originals,emailViews,around].forEach(trim)}catch{prefetched.delete(id)}finally{prefetching--;prefetchNext()}})}}
+ idle(async()=>{try{const [first]=await originalsFor(id);if(first?.kind==='email')await emailViewFor(id,first);[originals,emailViews,around].forEach(trim)}catch{prefetched.delete(id)}finally{prefetching--;prefetchNext()}})}}
 // A to-do's source sits behind Details: the to-do itself coming into sight reads its original ahead.
 const prefetchSeen=window.IntersectionObserver?new IntersectionObserver(entries=>{for(const e of entries){if(!e.isIntersecting)continue;prefetchSeen.unobserve(e.target);const id=e.target.dataset.id||e.target.querySelector('[data-original="read"][data-id]')?.dataset.id;
  if(id&&!prefetched.has(id)&&!originals.has(id)){prefetched.add(id);prefetchQueue.push(id)}}prefetchNext()},{rootMargin:'100px'}):null;

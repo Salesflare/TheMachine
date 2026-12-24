@@ -20,6 +20,7 @@ from machine.app.promise_checks import activity_since
 from machine.cards import handoff_checkin
 from machine.sources.calendar import company_domains
 from machine.sources.gmail import Gmail, message_event
+from machine.store.message_view import text_only
 from machine.store.promises import promise_check_at
 from machine.store import todo_moves
 from machine import todo_states
@@ -209,6 +210,7 @@ class MailApp:
             source = item.pop('gmail')
             item.setdefault('attachments', [])
             if not source:
+                item.update(text_only(item))
                 continue
             key = (source['account_id'], source['message_id'])
             if key not in cache or cache[key][0] < time.monotonic() - 600:

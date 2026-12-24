@@ -158,6 +158,14 @@ def own_predicate(kind, owner_slack_ids=()):
     return "json_extract(metadata,'$.from_me')=1", []
 
 
+# The owner's own messages of a kind, newest first: all, and those of some accounts; and which of some messages are theirs
+_OWN = {kind: 'SELECT id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ('
+              f'{own_predicate(kind)[0]}) ORDER BY occurred_at DESC,id DESC LIMIT ?' for kind in EVENT_CHANNELS}
+_OWN_OF = {kind: 'SELECT id,account_id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ('
+                 f'{own_predicate(kind)[0]}) AND account_id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT ?' for kind in EVENT_CHANNELS}
+_OWN_AMONG = {kind: f'SELECT id FROM events WHERE deleted=0 AND kind=? AND ({own_predicate(kind)[0]}) AND id IN (SELECT value FROM json_each(?))' for kind in EVENT_CHANNELS}
+
+
 def own_text(body):
     """What the owner wrote in a message, without the quoted history below it or a mail they send on."""
     return without_forward(unquoted(body))
@@ -415,9 +423,7 @@ class VoicesStore:
             sent = authorship.MachineSent.load(db)  # only what the owner wrote themselves (machine/authorship.py)
             for kind, channel in EVENT_CHANNELS.items():
                 limit, picked, copies, per = VOICE_STUDY.get(kind, VOICE_STUDY_EACH), [], [], collections.Counter()
-                predicate, params = own_predicate(kind, ids)
-                for row in db.execute(f'SELECT id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ({predicate}) '
-                                      'ORDER BY occurred_at DESC,id DESC LIMIT ?', (kind, *params, limit * VOICE_STUDY_SCAN)):
+                for row in db.execute(_OWN[kind], (kind, *own_predicate(kind, ids)[1], limit * VOICE_STUDY_SCAN)):
                     text = own_text(row['body'])
                     if len(text.split()) < 2 or PROFILE_SKIP.match(text) or sent.wrote(row, unquoted(row['body'])):
                         continue
@@ -590,10 +596,7 @@ class VoicesStore:
             accounts = {e.get('account_id') for e in mine if e.get('account_id')}
             if not accounts:
                 return None
-            predicate, params = own_predicate(kind, ids)
-            rows = db.execute(f'SELECT id,account_id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ({predicate}) '
-                              f'AND account_id IN ({",".join("?" for _ in accounts)}) '
-                              'ORDER BY occurred_at DESC,id DESC LIMIT ?', (kind, *params, *sorted(accounts), scan)).fetchall()
+            rows = db.execute(_OWN_OF[kind], (kind, *own_predicate(kind, ids)[1], json.dumps(sorted(accounts)), scan)).fetchall()
             sent = authorship.MachineSent.load(db)
         return kind, conversations, people, accounts, rows, sent
 
@@ -626,9 +629,7 @@ class VoicesStore:
         with self.connect() as db:
             sent, own = authorship.MachineSent.load(db), set()
             for kind in kinds:
-                predicate, params = own_predicate(kind, sorted(self.owner_user_ids))
-                own |= {r[0] for r in db.execute(f'SELECT id FROM events WHERE deleted=0 AND kind=? AND ({predicate}) AND id IN (SELECT value FROM json_each(?))',
-                                                 (kind, *params, json.dumps([r['id'] for r in rows])))}
+                own |= {r[0] for r in db.execute(_OWN_AMONG[kind], (kind, *own_predicate(kind, sorted(self.owner_user_ids))[1], json.dumps([r['id'] for r in rows])))}
         out = []
         for r in rows:
             meta = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
