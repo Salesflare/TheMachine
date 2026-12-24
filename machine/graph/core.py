@@ -51,7 +51,7 @@ from machine.runs import run_stamp
 import timeutil
 
 import deletion_reach
-import enrichment
+from machine.sources import enrichment
 from machine.runs import experience
 from machine import forgotten_people
 from machine.graph import join_keys as graph_joins

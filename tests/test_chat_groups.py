@@ -1,4 +1,4 @@
-"""A chat group's own picture and members from its source (chat_groups.py): WhatsApp's participants as wacli's sync
+"""A chat group's own picture and members from its source (machine/sources/chat_groups.py): WhatsApp's participants as wacli's sync
 keeps them, Telegram's photo and members through the mirror, Slack's channel members with the sign-in's own scopes.
 Asked once a day per group in the sync, never for a one-to-one chat; the reply window's head shows the group's own
 picture and Conversation info its members. Stand-in sources shaped like the real answers; no live calls. All people
@@ -18,9 +18,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import chat_groups
+from machine.sources import chat_groups
 from machine.export import chat_mirrors
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph
 import backup
 from machine import forgotten_people

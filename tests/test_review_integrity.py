@@ -4,7 +4,7 @@ from unittest.mock import patch
 from contextlib import redirect_stdout
 root=Path(__file__).resolve().parent.parent;sys.path.insert(0,str(root))
 import test_graph as tg,test_promises as tp,cli
-import enrichment
+from machine.sources import enrichment
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 class GraphFixes(unittest.TestCase):

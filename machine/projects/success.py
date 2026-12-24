@@ -178,7 +178,7 @@ def page_links_to(data, domains):
 
 
 def fetch_page(url):
-    import enrichment
+    from machine.sources import enrichment
     got = enrichment._download(url, 'text/html,application/xhtml+xml', PAGE_BYTES, timeout=10, redirects=3)
     return got[0] if got and (got[1] or '').startswith(('text/html', 'application/xhtml')) else None
 

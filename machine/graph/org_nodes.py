@@ -4,7 +4,7 @@ import collections
 import json
 import math
 
-import enrichment
+from machine.sources import enrichment
 from machine.graph.core import FLOOR, HALF_LIFE, fade, most_seen
 
 TREND_DAYS = 14  # a project's trend: its heat now against this many days ago

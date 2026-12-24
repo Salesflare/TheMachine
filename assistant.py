@@ -69,7 +69,7 @@ from machine.todos import clear_pace
 from machine import todo_areas
 from machine.sources import mail_attachments
 import message_seal
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
 from machine.shared_graph import core as shared_graph

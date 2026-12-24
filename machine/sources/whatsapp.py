@@ -12,7 +12,7 @@ import sqlite3
 import subprocess
 import time
 
-import chat_groups
+from machine.sources import chat_groups
 from machine.sources import live_arrival, phone_calls
 from machine.sources.connectors import load_connector
 from machine import quotes, reactions
@@ -549,7 +549,7 @@ def sync_whatsapp(store, config, account, source=None):
     except SourceError:
         calls = []
     events = store_page(store, config, account, state, events + calls, raws)
-    if isinstance(source, WhatsApp) and not account.get('shared'):  # its groups' members, once a day each (chat_groups.py)
+    if isinstance(source, WhatsApp) and not account.get('shared'):  # its groups' members, once a day each (machine/sources/chat_groups.py)
         chat_groups.refresh('whatsapp', store, config, account, source, now())
     return {'mode':'incremental','events':len(events),'filtered':sum(skipped.values())}
 

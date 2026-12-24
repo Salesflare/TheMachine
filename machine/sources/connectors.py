@@ -19,7 +19,7 @@ import urllib.parse
 from machine import abilities
 from machine.sending import calendar_writes
 from machine.sending import doc_writes
-import enrichment
+from machine.sources import enrichment
 from machine.sending import file_writes
 import i18n
 from machine.browser import browser_read_failure, recover_browser

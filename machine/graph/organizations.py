@@ -1,7 +1,7 @@
 """Organizations people are in: the ones the owner added by hand, and stated organizations joined to
 the one with that name or domain, or standing on their own."""
 
-import enrichment
+from machine.sources import enrichment
 from machine.graph.core import folded_words, most_seen, named_org
 from machine import folding
 

@@ -12,7 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import enrichment
+from machine.sources import enrichment
 from machine import google_links
 from machine.config import LOG
 from machine.sources.exclusions import email_subject_excluded

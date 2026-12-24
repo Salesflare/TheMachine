@@ -11,7 +11,7 @@ import uuid
 
 from machine import authorship
 from machine.people import crm_import
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import learnings as fleet_learnings
 from machine.graph import core as graph
 from machine.learning import loop as learning_loop

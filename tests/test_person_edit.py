@@ -5,7 +5,7 @@ import time
 import unittest
 
 import test_graph as tg
-import enrichment
+from machine.sources import enrichment
 import machine.actions as machine_actions
 
 graph = tg.graph

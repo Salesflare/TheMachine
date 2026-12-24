@@ -46,7 +46,7 @@ import tempfile
 from pathlib import Path
 
 import claude_print
-import enrichment
+from machine.sources import enrichment
 from machine import file_text
 from machine.graph import core as graph
 import i18n

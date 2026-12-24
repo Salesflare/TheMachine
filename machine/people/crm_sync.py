@@ -20,7 +20,7 @@ import datetime as dt
 import json
 import re
 
-import enrichment
+from machine.sources import enrichment
 
 FIELDS = ('title', 'phone', 'linkedin_url')
 LABELS = {'title': 'Job title', 'phone': 'Phone', 'linkedin_url': 'LinkedIn'}

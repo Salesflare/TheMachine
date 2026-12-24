@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import ai_access
 from machine.sending import doc_writes
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
 import locale_prefs

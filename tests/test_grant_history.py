@@ -14,7 +14,7 @@ from test_assistant import event
 import test_architecture as arch
 
 import ai_access
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine import grant_history
@@ -382,10 +382,10 @@ NO_GRANT = {
     ('machine/fleet/core.py', 'ensure'): 'a one-time migration of 2026-10 (Off became Never): where it still runs, the start\'s look records it as found',
     ('machine/fleet/core.py', 'fold_rules'): 'a one-time migration (rules per Fleet): where it still runs, the start\'s look records it as found',
     ('machine/people/follow_ups.py', 'rename_stages'): "a board's renamed stages: on and Send without asking stay as they were",
-    ('enrichment.py', 'set_pref'): "another module's progress note kept in enrich_prefs, never the people switch",
-    ('enrichment.py', 'people_due'): 'a progress note (people_backfill)',
-    ('enrichment.py', 'backfill_since'): 'a progress note (people_backfill)',
-    ('enrichment.py', 'facts_from_signals'): 'a progress note',
+    ('machine/sources/enrichment.py', 'set_pref'): "another module's progress note kept in enrich_prefs, never the people switch",
+    ('machine/sources/enrichment.py', 'people_due'): 'a progress note (people_backfill)',
+    ('machine/sources/enrichment.py', 'backfill_since'): 'a progress note (people_backfill)',
+    ('machine/sources/enrichment.py', 'facts_from_signals'): 'a progress note',
     ('linkedin_sequences.py', '_move_welcome'): "a one-time migration (the LinkedIn welcome became the first sequence): "
                                                 'its approval as it was, still read at the same target',
 }

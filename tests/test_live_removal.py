@@ -242,7 +242,7 @@ class LiveRemoval(unittest.TestCase):
             return {}
         self.assertEqual(self.app.google_photos_step(read), 0)
         self.assertTrue(reads)
-        import enrichment
+        from machine.sources import enrichment
         with self.app.store.connect() as db:
             self.assertTrue(enrichment.contact_run_due(db, 'google:owner@example.com', '2026-12-01T00:00:00+00:00'))  # not marked done
         reads.clear()

@@ -13,7 +13,7 @@ from machine import abilities
 import backup
 from machine import chat_files
 from machine.search import embeddings
-import enrichment
+from machine.sources import enrichment
 import error_feed
 from machine.people import fact_ties
 from machine.sources import google_api

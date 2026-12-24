@@ -53,7 +53,7 @@ from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine import todo_areas
 from machine.routines import unsubscribe_page
-from enrichment import _Pinned
+from machine.sources.enrichment import _Pinned
 from machine.browser import browser_lease_script
 from machine.sources.gmail import Gmail
 from models import background_model

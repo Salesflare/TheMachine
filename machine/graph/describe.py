@@ -6,7 +6,7 @@ model's prompt (machine/prompts/graph_filter.py); `checked` keeps of its answer 
 with values that exist, and says what is left over. No table, no write."""
 import re
 
-import enrichment
+from machine.sources import enrichment
 import help_search
 from machine.owner_error import OwnerError
 

@@ -171,7 +171,7 @@ def touches(m, weights):
     """The Graph's (identifier, name, weight, role) for a call: the person by their number in E.164, by the contact name
     the phone shows. A call that was answered is talking to them, the owner's when they called; a missed or declined
     one, or one nobody picked up, only says they were in touch. No number (a private one): nobody."""
-    import enrichment
+    from machine.sources import enrichment
     identifier = enrichment.phone_identifier(m.get('number_e164'))
     if not identifier:
         return []

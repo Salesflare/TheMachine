@@ -9,7 +9,7 @@ import uuid
 from machine.people import bounces
 from machine import chat_files
 from machine.store import todo_context
-import chat_groups
+from machine.sources import chat_groups
 from machine.people import crm_fixes
 from machine.people import crm_import
 from machine.sending import doc_writes

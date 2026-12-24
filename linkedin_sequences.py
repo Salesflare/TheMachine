@@ -50,7 +50,7 @@ from pathlib import Path
 from machine import abilities
 from machine.runs import activity_log
 from machine.people import crm
-import enrichment
+from machine.sources import enrichment
 from machine import grant_history
 from machine.graph import core as graph
 import i18n

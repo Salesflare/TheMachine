@@ -15,7 +15,7 @@ from test_connectors import Response
 from connectors import salesforce
 from machine.people import crm
 from machine.people import crm_sync
-import enrichment
+from machine.sources import enrichment
 from machine.sources import mail_grants
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors

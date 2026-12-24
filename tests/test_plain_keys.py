@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from seams import patch_everywhere
-import enrichment
+from machine.sources import enrichment
 import message_seal
 from machine.store import plain_keys
 from machine.text import encoded

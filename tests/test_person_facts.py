@@ -8,7 +8,7 @@ from seams import patch_everywhere
 import test_graph as tg
 
 graph = tg.graph
-import enrichment
+from machine.sources import enrichment
 import datetime as dt
 import machine.app.sync as machine_app_sync
 import machine.app.workers as machine_app_workers

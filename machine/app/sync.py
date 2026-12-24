@@ -11,9 +11,9 @@ import threading
 import time
 
 from machine import abilities
-import chat_groups
+from machine.sources import chat_groups
 from connectors import ticktick
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph
 from machine.sources import imap_mail
 from machine.bot import collector as bot_collector
@@ -146,7 +146,7 @@ def note_slack_gap(store, config, account, state):
 def sync_slack(store, config, account, source=None):
     source = source or Slack(config, account)
     source.profile()
-    if isinstance(source, Slack):  # its channels' members, once a day each, with the sign-in's own scopes (chat_groups.py)
+    if isinstance(source, Slack):  # its channels' members, once a day each, with the sign-in's own scopes (machine/sources/chat_groups.py)
         chat_groups.refresh('slack', store, config, account, source, now())
     state = store.checkpoint(account['id']) or {}
     if not state:

@@ -8,8 +8,8 @@ from pathlib import Path
 import re
 import sqlite3
 
-import chat_groups
-import enrichment
+from machine.sources import chat_groups
+from machine.sources import enrichment
 from machine.sources import live_arrival
 from machine.sources.rows import Skips
 from machine.text import encoded
@@ -210,7 +210,7 @@ def sync_telegram(store, config, account, source=None):
                            coverage='Seven-day reread of the Telegram mirror store. Nothing here talks to Telegram.')
     checkpoint.update(mirror_last_ok=state_.get('last_ok'), flood_until=state_.get('flood_until'))
     store.commit_page(account['id'], checkpoint, events)
-    if isinstance(source, Telegram) and not account.get('shared'):  # its groups' photos and members, once a day each (chat_groups.py)
+    if isinstance(source, Telegram) and not account.get('shared'):  # its groups' photos and members, once a day each (machine/sources/chat_groups.py)
         chat_groups.refresh('telegram', store, config, account, source, now())
     return {'mode': 'incremental', 'events': len(events), 'skipped': sum(skipped.values())}
 

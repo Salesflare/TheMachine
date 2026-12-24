@@ -373,11 +373,11 @@ SQL_WORD = re.compile('CREATE|INSERT|REPLACE|UPDATE|DELETE')
 
 # Tables more than one module creates today: the owner. The others' CREATE stays allowed until the code moves.
 SHARED_SCHEMA = {
-    'contact_photo_links': ('enrichment.py', {'machine/graph/core.py'}),
-    'enrich_prefs': ('enrichment.py', {'machine/graph/core.py', 'machine/security_levels.py'}),
+    'contact_photo_links': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
+    'enrich_prefs': ('machine/sources/enrichment.py', {'machine/graph/core.py', 'machine/security_levels.py'}),
     'event_search': ('message_seal.py', {'assistant.py'}),
-    'person_facts': ('enrichment.py', {'machine/graph/core.py'}),
-    'person_photo_tries': ('enrichment.py', {'machine/graph/core.py'}),
+    'person_facts': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
+    'person_photo_tries': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
     'team_learning_prefs': ('team_learnings.py', {'machine/security_levels.py'}),
 }
 
@@ -459,12 +459,12 @@ OTHER_WRITERS = {
     'network_people': {'machine/graph/core.py'},
     'network_request_nodes': {'machine/fleet/network.py'},
     'org_edits': {'machine/people/crm.py', 'machine/people/crm_import.py'},
-    'org_profiles': {'enrichment.py', 'sandbox/load.py'},
+    'org_profiles': {'machine/sources/enrichment.py', 'sandbox/load.py'},
     'outbox': {'telegram_mirror.py'},
     'person_edits': {'machine/people/contact_share.py', 'machine/people/crm_import.py'},
     'person_orgs': {'machine/people/crm_import.py'},
-    'person_photos': {'enrichment.py'},
-    'person_profiles': {'machine/people/bounces.py', 'enrichment.py'},
+    'person_photos': {'machine/sources/enrichment.py'},
+    'person_profiles': {'machine/people/bounces.py', 'machine/sources/enrichment.py'},
     'photo_asks': {'telegram_mirror.py'},
     'preparation_calls': {'retention.py'},
     'preparation_runs': {'assistant.py', 'machine/app/action_runs.py', 'machine/app/preparation.py'},

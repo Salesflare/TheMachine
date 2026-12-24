@@ -23,7 +23,7 @@ import datetime as dt
 import json
 import logging
 
-import enrichment
+from machine.sources import enrichment
 from machine.sources import ms_graph
 
 LOG = logging.getLogger('personal-assistant')

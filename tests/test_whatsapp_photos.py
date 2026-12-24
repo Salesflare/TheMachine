@@ -8,8 +8,8 @@ from unittest import mock
 import test_graph as tg
 
 graph = tg.graph
-import enrichment
-import chat_groups
+from machine.sources import enrichment
+from machine.sources import chat_groups
 import machine.sources.whatsapp as machine_sources_whatsapp
 from machine.sources import reading as sources
 NOW = tg.NOW.isoformat()

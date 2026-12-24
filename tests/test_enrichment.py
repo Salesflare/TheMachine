@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import test_graph as tg
-import enrichment
+from machine.sources import enrichment
 import machine.actions as machine_actions
 import machine.app.workers as machine_app_workers
 import machine.main as machine_main

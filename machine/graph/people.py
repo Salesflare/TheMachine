@@ -4,7 +4,7 @@ Same person? compares; shared inboxes count for their organization."""
 import collections
 import json
 
-import enrichment
+from machine.sources import enrichment
 from machine.graph.core import (
     FLOOR, FREEMAIL, JOINED_WHY, auto_side, linkedin_key, name_words, org_from_name, parse_time, person_shown, personal_relation,
     plain_name, shown_id, shown_name,

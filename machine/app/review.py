@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 
 from machine.search import attachment_passages, embeddings
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
 from machine.graph import core as graph

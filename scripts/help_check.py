@@ -78,7 +78,7 @@ FEATURES = {
     'mobile-app': ('machine/notify.py', 'def app_push'),
     'weekly-recap': ('machine/app/recap.py', 'def weekly_recap'),
     'milestones': ('machine/store/done_milestones.py', 'LEVELS'),
-    'enrichment': ('enrichment.py', 'def '),
+    'enrichment': ('machine/sources/enrichment.py', 'def '),
     'network': ('machine/fleet/network.py', 'def '),
     'friends': ('machine/fleet/friends.py', 'def '),
     'family': ('machine/fleet/family.py', 'def '),

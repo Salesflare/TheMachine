@@ -38,7 +38,7 @@ SERVICE_LISTS = {
     'machine/app/calendar.py': 1,
     'machine/meetings/calendar_clashes.py': 1,
     'machine/fleet/discovery.py': 1,
-    'enrichment.py': 1,
+    'machine/sources/enrichment.py': 1,
     'machine/fleet/core.py': 1,
     'machine/people/follow_ups.py': 1,
     'machine/app/fleet.py': 1,

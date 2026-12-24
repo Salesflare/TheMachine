@@ -21,7 +21,7 @@ from machine.shared_graph import core as sg
 from machine.shared_graph import kept as sg_kept
 from machine.shared_graph import logos as sgl
 from kept_connections import kept_connections
-import enrichment
+from machine.sources import enrichment
 import machine.app.recap as machine_app_recap
 import machine.main as machine_main
 import machine.store.profile as machine_store_profile

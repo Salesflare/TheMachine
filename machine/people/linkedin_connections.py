@@ -30,7 +30,7 @@ import re
 
 from machine import abilities
 from machine.people import crm
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph
 from machine.store import history
 from timeutil import local_tz, now as now_iso

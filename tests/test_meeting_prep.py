@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import enrichment
+from machine.sources import enrichment
 import locale_prefs
 from machine.briefings import prep as meeting_prep
 import talk_live
@@ -712,7 +712,7 @@ class MeetingPrep(unittest.TestCase):
                     self.assertNotIn('https://', w['text'])
 
     def test_no_research_with_look_up_work_contacts_off_and_no_unsourced_company_line(self):
-        import enrichment
+        from machine.sources import enrichment
         asked = self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Can the pilot start in December?', 4)
         self.globex()
         with self.store.connect() as db:

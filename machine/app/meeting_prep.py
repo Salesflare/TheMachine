@@ -8,7 +8,7 @@ import subprocess
 import threading
 import time
 
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph
 import i18n
 from machine.learning import loop as learning_loop
@@ -236,7 +236,7 @@ class MeetingPrepApp:
         return model_reply.ask(self.meeting_prep_model_turn, text, lambda reply: meeting_prep.parse(reply, meeting['evidence']))
 
     def meeting_prep_own_organization(self, meeting):
-        """What the owner's own organization does, as it was looked up (enrichment.py): the one of the meeting's calendar,
+        """What the owner's own organization does, as it was looked up (machine/sources/enrichment.py): the one of the meeting's calendar,
         else the only one known. None when none is."""
         address = next((str(a.get('email') or '') for a in self.config.get('accounts', []) if a.get('id') == meeting['account_id']), '')
         with self.store.connect() as db:

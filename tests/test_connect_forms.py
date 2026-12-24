@@ -289,7 +289,7 @@ class FormTest(unittest.TestCase):
 
     def test_every_mail_provider_enrichment_knows_is_no_company(self):
         import re
-        import enrichment
+        from machine.sources import enrichment
         names = re.search(r'\(\?:(g\(\?:oogle\)\?mail\|.*?)\)\\\.', enrichment.FREEMAIL.pattern, re.S).group(1)
         for name in re.sub(r"'\s*r'", '', names).replace('g(?:oogle)?mail', 'gmail|googlemail').replace('proton(?:mail)?', 'proton|protonmail').split('|'):
             self.assertEqual(onboarding.company_of(f'a@{name}.com'), '', name)

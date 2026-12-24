@@ -16,7 +16,7 @@ from machine.sources import reading as sources
 
 from machine.routines import birthdays  # noqa: E402
 from machine.people import person_birthday  # noqa: E402
-import enrichment  # noqa: E402
+from machine.sources import enrichment  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
 from machine.sources import ms_graph  # noqa: E402
 from machine.routines import templates as routine_templates  # noqa: E402

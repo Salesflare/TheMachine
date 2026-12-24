@@ -21,12 +21,12 @@ import ai_access
 import browser_viewer
 from machine.sending import calendar_writes
 from machine import chat_files
-import chat_groups
+from machine.sources import chat_groups
 from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_import
 from machine.search import embeddings
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.graph import core as graph
 from machine.graph import updates as graph_updates

@@ -11,7 +11,7 @@ import uuid
 
 from machine.people import bounces
 from machine import chat_files
-import enrichment
+from machine.sources import enrichment
 from machine.runs import experience
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews

@@ -157,7 +157,7 @@ class Keys:
         """What the Machine knows besides names, read once: {'phones' | 'orgs' | 'projects': identifier -> set}, and
         'events': signal -> its projects."""
         if self._known is None:
-            import enrichment
+            from machine.sources import enrichment
             from machine.graph.core import folded_words
             self.fold = folded_words
             out = self._known = {k: collections.defaultdict(set) for k in ('phones', 'orgs', 'projects', 'events')}

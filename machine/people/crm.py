@@ -22,7 +22,7 @@ import json
 import re
 
 from machine import change_log
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph
 from machine import stamps
 from machine.owner_error import OwnerError

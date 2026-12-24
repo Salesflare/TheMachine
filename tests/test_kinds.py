@@ -45,7 +45,7 @@ KIND_LISTS = {
     'connectors/x.py': 2,
     'connectors/zoom.py': 2,
     'machine/search/embeddings.py': 1,
-    'enrichment.py': 1,
+    'machine/sources/enrichment.py': 1,
     'machine/fleet/contact.py': 1,
     'machine/fleet/learnings.py': 1,
     'machine/fleet/requests.py': 4,

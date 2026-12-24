@@ -13,7 +13,7 @@ from machine.app import reconnect_asks, workers
 from machine.sources import ms_graph
 from machine.people import ms_photos
 
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph
 NOW = tg.NOW.isoformat()
 SCOPES = {'User.Read', 'Mail.ReadWrite', 'User.ReadBasic.All', 'Contacts.Read'}

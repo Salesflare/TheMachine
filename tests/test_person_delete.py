@@ -6,7 +6,7 @@ from pathlib import Path
 import test_graph as tg
 
 graph = tg.graph
-import enrichment
+from machine.sources import enrichment
 
 
 class DeletePermanently(unittest.TestCase):

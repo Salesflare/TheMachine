@@ -12,7 +12,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-import chat_groups
+from machine.sources import chat_groups
 from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_fixes
@@ -21,7 +21,7 @@ from machine.graph import doc_links
 from machine.search import attachment_passages, embeddings, languages
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine import forgotten_people
 from machine.todos import gap_note

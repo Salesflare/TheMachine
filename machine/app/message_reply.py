@@ -25,7 +25,7 @@ import secrets
 import shutil
 
 from machine import chat_files
-import chat_groups
+from machine.sources import chat_groups
 from machine.todos import check_now
 from machine.people import follow_ups
 import help_chat
@@ -310,7 +310,7 @@ class MessageReplyApp:
             if found['kind'] != 'email':
                 out['to'] = self.message_group_title(event_id) or self.message_reply_who(event_id, out['follow_up'])
             pic = found['kind'] != 'email' and self.message_group_pic(event_id)
-            if pic:  # the group's own picture, from its source (chat_groups.py); never a member's
+            if pic:  # the group's own picture, from its source (machine/sources/chat_groups.py); never a member's
                 out['pic'] = pic
             if found['kind'] == 'whatsapp' and (names := self.mention_names(found['account_id'], found['chat_id'])):
                 out['mention'] = names  # "@" in the box lists them (events-mention-picker.js)

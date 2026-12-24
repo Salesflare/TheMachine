@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import test_ux as ux
 from machine.people import bounces
-import enrichment
+from machine.sources import enrichment
 import message_seal
 from machine.app.inbox import direct_person
 from machine.store import core, first_look

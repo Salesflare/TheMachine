@@ -98,7 +98,7 @@ class HistoryGraph(unittest.TestCase):
             self.assertNotIn('email:ann@client.example', [p['id'] for p in person_summary.active(db, tg.NOW)])
 
     def test_an_organization_known_only_from_history_is_never_looked_up(self):
-        import enrichment
+        from machine.sources import enrichment
         for e in (old(60, 'Lee Park <lee@vendor.example>', 'sam@acme.com'),
                   old(59, 'Sam <sam@acme.com>', 'lee@vendor.example', labels=('SENT',))):
             self.store.commit_page(e['account_id'], None, [e], record_sync=False, history=True)

@@ -20,7 +20,7 @@ import json
 import re
 import time
 
-import enrichment
+from machine.sources import enrichment
 from machine import forgotten_people, graph_lookups, owner_identity, people_names
 
 CHECK_DAYS = 1  # a group is asked again a day after its last ask
