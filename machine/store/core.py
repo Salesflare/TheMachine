@@ -786,6 +786,8 @@ class StoreCore:
             # graph.slack_names, the to-dos' quality: profile.QUALITY_TABLES, and the Projects board's organizations: graph_boards)
             stamps.watch(db, ('graph_nodes', 'person_roles', 'identity_names', 'slack_members', *QUALITY_TABLES, *graph_boards.ORG_TABLES,
                               *CARD_TABLES))  # and the to-dos' views (views.CARDS)
+            stamps.watch_events_told(db)
+            stamps.watch_graph_who(db)
             stamps.watch_events_moved(db)  # each connection's messages, counted on (event_counts.py)
             event_counts.ensure(db)
             if 'project' not in {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}:
@@ -1131,6 +1133,10 @@ class StoreCore:
         db = kept.pop() if kept else None
         if db is None:
             db = sqlite3.connect(self.path, timeout=self.BUSY_TIMEOUT, factory=StoreConnection)
+            if timing is not None:  # read the schema now, as its first query would: what a new connection costs a request
+                began = time.monotonic()
+                db.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()
+                timing['db_open'] = timing.get('db_open', 0) + time.monotonic() - began
             db.row_factory = sqlite3.Row
             db.protected = self.protected
             if self.sealer:

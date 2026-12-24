@@ -44,7 +44,7 @@ from machine.kinds import of
 from machine.shared_graph import private as shared_graph_private
 from machine.shared_graph.private import (ADDRESS, AUTOMATED_LABELS, ITEM_KINDS, MAIL_KINDS, addresses, automated_message, conversation_of,  # noqa: F401
                                   item_people, thread_of, unit_of, _kept_conversations)
-from machine.timing import _REQUEST_TIMING
+from machine.timing import _REQUEST_TIMING, phase
 from machine.fleet import network_crypto as nc
 from machine import own_addresses
 from machine.projects import about as project_about
@@ -2884,6 +2884,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             return set()
         return {node for node, mark in marks.items() if mark['in'] and all(x['kind'] in ('family', 'friends') for x in mark['in'])}
 
+    @phase('page_labels')
     def thread_labels(self, db, rows):
         """{event id: {'share': 'team' | 'only_you', 'fixed': bool, 'why'}} for messages in a Work Fleet's accounts;
         nothing for the rest (Personal). fixed: colleagues only or personal, never shared, so no switch. line_only: a

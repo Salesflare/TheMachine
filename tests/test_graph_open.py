@@ -2,6 +2,7 @@
 (card_lead.not_theirs), an Intercom conversation is opened once per version of it, and both are made ahead after a build
 (App.graph_ready). Every kept answer is held against one worked out from nothing."""
 import json
+import random
 import threading
 import time
 import unittest
@@ -115,6 +116,64 @@ class GraphOpen(unittest.TestCase):
             m = json.loads(db.execute('SELECT metadata FROM events WHERE id=?', (self.on['Venue'][0],)).fetchone()[0])
             db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**m, 'from': 'Leo Marsh <leo@globex.example>'}), self.on['Venue'][0]))
         self.assertEqual(self.answer(LEO), set())
+
+    def test_a_new_message_or_the_reviews_bookkeeping_leaves_every_verdict_not_even_looked_up(self):
+        """Any new message made the next person opened wait while all their to-dos were looked at again, 100 ms and more."""
+        self.answer(LEO)
+        self.add(tg.mail(0, 'Ivy Parker <ivy@else.example>', 'sam@acme.com', title='Something else'))
+        self.run_sql('UPDATE events SET analyzed_version=version,deferrals=1')
+        self.run_sql("UPDATE suggestions SET status='completed' WHERE id=?", self.venue)
+        with patch.object(card_lead, '_marks') as looked:
+            self.assertEqual(self.run_not_theirs(LEO), {self.venue})
+            looked.assert_not_called()
+
+    def test_made_ahead_is_there_for_the_page(self):
+        with self.store.connect() as db:
+            card_lead.judge(db, [self.seats, self.venue])
+        with patch.object(card_lead, '_marks') as looked:
+            self.assertEqual((self.run_not_theirs(LEO), self.run_not_theirs(MAX)), ({self.venue}, {self.seats}))
+            looked.assert_not_called()
+
+    def test_a_message_that_comes_back_counts(self):
+        self.answer(LEO)
+        with self.store.connect() as db:
+            last = db.execute('SELECT max(id) FROM events').fetchone()[0]
+            db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps([last + 5, *self.on['Venue walk']]), self.venue))
+            db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,1)", (LEO, last + 5, tg.at(1)))
+        self.answer(LEO)
+        with self.store.connect() as db:  # as a backup puts it back: under its own id, the newest
+            db.execute('INSERT INTO events(id,account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) '
+                       "SELECT ?,account_id,'back',kind,occurred_at,title,body,metadata,content_hash,ingested_at FROM events WHERE id=?", (last + 5, self.on['Seats'][0]))
+        self.assertEqual(self.answer(LEO), set())
+
+    def test_kept_says_what_judging_from_nothing_says_after_any_change(self):
+        rng, seen = random.Random(3), set()
+        people = [r'Leo Marsh <leo@globex.example>', 'Max Orr <max@other.example>', 'Ivy Parker <ivy@else.example>', 'desk@venue.example']
+        for n in range(80):
+            what, one = rng.randrange(8), rng.choice((self.seats, self.venue))
+            every = [i for ids in self.on.values() for i in ids]
+            if what == 0:
+                self.add(tg.mail(0, rng.choice(people), 'sam@acme.com', title=f'New {n}'))
+            elif what == 1:
+                with self.store.connect() as db:
+                    i = rng.choice(every)
+                    m = json.loads(db.execute('SELECT metadata FROM events WHERE id=?', (i,)).fetchone()[0])
+                    db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps({**m, 'from': rng.choice(people)}), i))
+            elif what == 2:
+                self.run_sql('UPDATE suggestions SET title=? WHERE id=?', rng.choice(('Ask Leo Marsh', 'Ask Max Orr', 'Ask about it', 'Call Leo')), one)
+            elif what == 3:
+                self.run_sql('UPDATE suggestions SET event_ids=? WHERE id=?', json.dumps(rng.sample(every, 2)), one)
+            elif what == 4:
+                self.run_sql('UPDATE graph_nodes SET name=? WHERE id=?', rng.choice(('Leo Marsh', 'Max Orr', 'Kim Vos')), rng.choice((LEO, MAX)))
+            elif what == 5:
+                self.run_sql('INSERT OR REPLACE INTO graph_events(node_id,event_id,at,probable,direct) VALUES(?,?,?,0,?)', rng.choice((LEO, MAX)), rng.choice(every), tg.at(1), rng.randrange(2))
+            elif what == 6:
+                self.run_sql('DELETE FROM graph_events WHERE node_id=? AND event_id=?', rng.choice((LEO, MAX)), rng.choice(every))
+            elif what == 7:
+                self.run_sql('INSERT OR REPLACE INTO graph_identifiers(identifier,node_id) VALUES(?,?)', 'email:desk@venue.example', rng.choice((LEO, MAX)))
+            for node in (LEO, MAX):
+                seen.add((node, frozenset(self.answer(node))))  # it compares the two itself
+        self.assertGreater(len(seen), 4)
 
     def test_whose_an_address_is_counts(self):
         """The one who wrote is known by another address: once that is another person's, the verdict is made again."""
