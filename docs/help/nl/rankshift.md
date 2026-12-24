@@ -1,38 +1,36 @@
 ---
 title: Rankshift
 area: connections
-summary: Dagelijkse cijfers over hoe vaak AI-antwoorden je merk noemen, van Rankshift. De koppeling leest alleen gegevens.
+summary: Dagelijkse cijfers over hoe vaak AI-antwoorden je merk noemen, van Rankshift. Rankshift leest alleen gegevens.
 covers: connector:rankshift
 code: connectors/rankshift.py, onboarding.py
 site: Connect, Remove
-translated: 28d9bf8cf2596a21
+translated: 53f08d61096c45e5
 ---
-## Wat wordt gelezen
+## Wat Rankshift leest
 
-De cijfers die Rankshift bijhoudt over je eigen merk in AI-antwoorden van bijvoorbeeld ChatGPT, Perplexity en Gemini: de afgelopen 30 dagen op het moment dat je de koppeling maakt, en daarna elke nieuwe dag.
+De cijfers die Rankshift bijhoudt over je eigen merk in AI-antwoorden, zoals die van ChatGPT, Perplexity en Gemini: de afgelopen 30 dagen zodra je koppelt, en daarna elke nieuwe dag.
 
-Per dag: je zichtbaarheid (in hoeveel AI-antwoorden je merk voorkomt), je aandeel in het totaal, hoe vaak je website werd geciteerd, je zichtbaarheid per AI-model en de concurrenten die Rankshift naast je bijhoudt. Elke dag wordt ook een overzicht van 30 dagen bijgewerkt met de websites die het vaakst in AI-antwoorden worden geciteerd.
+Per dag: je zichtbaarheid (in hoeveel AI-antwoorden je merk wordt genoemd), je aandeel in de vermeldingen, hoe vaak naar je website wordt verwezen, je zichtbaarheid per AI-model en de concurrenten die Rankshift naast je merk bijhoudt. Elke dag wordt ook een overzicht van 30 dagen bijgewerkt met de websites waar AI-antwoorden het vaakst naar verwijzen.
 
-[Pagina’s](pages.md) en chat kunnen deze cijfers gebruiken en ernaar verwijzen als bron. Ze maken nooit to-do's.
+Stel vragen over deze cijfers in chat of bekijk ze in Zoeken. Ze leiden nooit tot to-do's.
 
-## Wat de koppeling kan doen
+## Wat Rankshift kan doen
 
-Niets in Rankshift. De koppeling leest alleen gegevens en wijzigt nooit je prompts, merken of instellingen.
+Niets in Rankshift. Het leest alleen gegevens en verandert nooit je prompts, merken of instellingen.
 
-## Wat de koppeling nodig heeft
+## Waar Rankshift om vraagt
 
-Een Rankshift API-token. Eén token leest één project. API-toegang is inbegrepen bij de betaalde abonnementen van Rankshift.
+Een Rankshift API-token. Met één token kun je de gegevens van één project lezen. API-toegang is inbegrepen bij de betaalde abonnementen van Rankshift.
 
-## De koppeling maken
+## Koppelen
 
-1. Ga in Rankshift naar **Integraties** en **API**. Maak een token aan en kopieer die.
-2. Ga in het dashboard naar **Koppelingen**, **+ Toevoegen** en Rankshift. Op je eigen computer vraagt `assistant connect rankshift` er ook om.
-3. Plak de token, laat **Werk** staan (of kies **Privé**) en druk op **Koppelen**.
+1. Ga in Rankshift naar **Integraties** en **API**. Maak een token aan en kopieer het.
+2. Ga in het dashboard naar **Koppelingen**, **Statistieken** en Rankshift. Op je eigen computer vraagt `assistant connect rankshift` er ook om.
+3. Plak het token, laat **Werk** staan (of kies **Privé**) en druk op **Koppelen**.
 
-De token wordt meteen gecontroleerd en de koppeling krijgt de naam van je merk. Als je in het project nog geen merk als je eigen merk hebt gemarkeerd, krijg je de melding dat je dat eerst in Rankshift moet doen. Als Rankshift de token later weigert, vraagt Rankshift in **Koppelingen** om een nieuwe token.
+De token wordt meteen gecontroleerd en de koppeling krijgt de naam van je merk. Als je project nog geen merk als je eigen merk heeft ingesteld, krijg je het verzoek dit eerst in Rankshift te doen. Als Rankshift de token later niet meer accepteert, vraagt Rankshift in **Koppelingen** om een nieuwe token.
 
-Rankshift wordt eerst op een paar Machines uitgeprobeerd, dus staat het misschien nog niet onder **+ Toevoegen**.
+## Verwijderen
 
-## De koppeling verwijderen
-
-Ga in het dashboard naar **Koppelingen**, open Rankshift en kies **Details** en daarna **Ontkoppelen**. De gegevens die al zijn opgehaald, blijven staan.
+Ga in het dashboard naar **Koppelingen**, open Rankshift en kies **Details** en daarna **Ontkoppelen**. Gegevens die al zijn opgehaald, blijven staan.
