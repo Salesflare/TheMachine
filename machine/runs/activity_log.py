@@ -58,6 +58,7 @@ from machine import action_basis, names
 import preparation_state
 from machine.kinds import SENDS
 from machine.owner_error import OwnerError
+from machine.sending import drive_writes
 
 LOG = logging.getLogger('personal-assistant')
 KINDS = ('messages', 'docs', 'calendar', 'web', 'fixes', 'agents', 'fleet', 'learnings', 'skills', 'graph', 'connections',

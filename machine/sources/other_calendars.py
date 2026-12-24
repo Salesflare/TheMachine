@@ -4,8 +4,7 @@ allows, never around it by its Google id."""
 import hashlib
 import json
 
-import todo_areas
-from machine import abilities
+from machine import abilities, todo_areas
 from machine.owner_error import OwnerError
 from machine.sending import calendar_writes, doc_writes
 from machine.sources.calendar import calendar_edit_times, calendar_event, calendar_guests

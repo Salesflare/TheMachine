@@ -158,7 +158,7 @@ class Drive:
 
 def accounts(config, connector, area=None):
     """The owner's own Google sign-ins that may hold Drive access, in this to-do's area."""
-    import todo_areas  # noqa: PLC0415
+    from machine import todo_areas  # noqa: PLC0415
     from machine import abilities  # noqa: PLC0415 - abilities imports next_actions, which imports this module
     return [a for a in (() if area is False else (config or {}).get('accounts') or ()) if isinstance(a, dict) and not a.get('shared') and a.get('enabled') is not False
             and a.get('actions') is not False and abilities.actions_on(a) and (area is None or doc_writes.fits(todo_areas.area_of_account(a), area))
