@@ -80,6 +80,24 @@ class ReadyConnections(unittest.TestCase):
         self.round(lambda db: db.execute('CREATE TEMP TABLE mine(x)'))
         self.assertEqual(self.store._ready, [])
 
+    def test_a_run_queued_on_it_wakes_its_worker_once_it_is_in(self):
+        self.service()
+        for left in (self.store.READY, 0):  # given back, and closed because there is no room
+            self.store.READY = left
+            self.store.preparation_wake.clear()
+            self.round(lambda db: setattr(db, 'queued_run', True))
+            self.assertTrue(self.store.preparation_wake.is_set())
+        self.store.preparation_wake.clear()
+        self.round(self.titles)
+        self.assertFalse(self.store.preparation_wake.is_set())
+
+    def test_one_that_wipes_what_it_deletes_is_not_given_to_the_next(self):
+        self.store.sealer = None  # an install without message protection, where that is off
+        self.service()
+        plain = self.round(lambda db: db.execute('PRAGMA secure_delete').fetchone()[0])
+        self.round(lambda db: db.execute('PRAGMA secure_delete=OFF' if plain else 'PRAGMA secure_delete=ON'))
+        self.assertEqual(self.round(lambda db: db.execute('PRAGMA secure_delete').fetchone()[0]), plain)
+
     def test_a_failed_write_leaves_nothing_behind(self):
         self.service()
         with self.assertRaises(ZeroDivisionError):
