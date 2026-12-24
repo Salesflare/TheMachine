@@ -12,7 +12,7 @@ const tile=(i,name)=>({id:'project:'+i,name,stage:'Contacted',at,days:1,no_reply
 const boards=[{id:1,name:'Partner listings',stages,stuck:0,projects:[tile(1,'Paperkite')]}],list=boards.map(({projects,stuck,...b})=>b);
 const people=[{id:'email:ivy@globex.example',kind:'person',name:'Ivy Park',strength:3}];
 const lists={projects:[],people,quiet:[],new:[],orgs:[],board_list:list};
-let asked=[],hold=null;
+let asked=[],hold=null,away=false;
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
@@ -20,6 +20,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
  if(url.pathname==='/api/graph'){const part=url.searchParams.get('part')||'all';asked.push(part);
   if(part==='pick'){res.end(JSON.stringify({board_list:list,person_names:[{id:people[0].id,name:'Ivy Park'}]}));return}
   if(part==='lists'){res.end(JSON.stringify(lists));return}
+  if(away){req.socket.destroy();return}
   if(hold)await hold;res.end(JSON.stringify({...lists,boards,board_suggestions:[],project_names:[],person_names:[]}));return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -41,6 +42,10 @@ try{
  await page.evaluate(()=>document.querySelector('#project-dialog').close());
  // The palette knows the boards by name before Projects was opened
  assert.deepEqual(await page.evaluate(()=>crmBoards().map(b=>b.name)),['Partner listings']);
+ // Out of reach before its boards ever came: it says so in place of Loading, and comes by itself on the next visit
+ away=true;await sub('projects');await panel('projects').getByText('Can’t reach your Machine right now.').waitFor();
+ assert.equal(await panel('projects').getByText('Loading…').count(),0);
+ away=false;asked=[];await sub('people');await panel('people').waitFor();await page.evaluate(()=>people('',true));await panel('people').getByText('Ivy Park').first().waitFor();asked=[];
  // Projects: Loading until its boards are in
  let go;hold=new Promise(r=>go=r);await sub('projects');await panel('projects').getByText('Loading…').waitFor();
  go();hold=null;await panel('projects').getByText('Paperkite').first().waitFor();
