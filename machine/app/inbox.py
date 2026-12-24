@@ -109,7 +109,7 @@ SLACK_DMS = ("WITH RECURSIVE c(id) AS (SELECT min(json_extract(metadata,'$.chann
              "UNION ALL SELECT (SELECT min(json_extract(metadata,'$.channel_id')) FROM events "
              "WHERE json_extract(metadata,'$.channel_id') IS NOT NULL AND json_extract(metadata,'$.channel_id')>c.id) FROM c WHERE c.id<'E') "
              "SELECT id FROM c WHERE id<'E'")
-SLACK_DM = (f"SELECT {COLUMNS} FROM events WHERE {THREAD_SQL['channel_id']}=? AND +account_id=? AND kind='slack.message' AND deleted=0 "
+SLACK_DM = (f"SELECT {COLUMNS} FROM events WHERE {THREAD_SQL['channel_id']}=? AND +account_id=? AND +kind='slack.message' AND deleted=0 "
             'ORDER BY occurred_at DESC,id DESC')
 # An account's mail that can be with one person only, newest first, from the index of From and To: they are in one of the
 # two, or those have nobody but the owner (they can be in Cc or Bcc, which a sealed database's SQL can't see)

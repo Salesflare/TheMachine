@@ -773,7 +773,7 @@ def answered(db, row):
     if not m.get('thread_id'):
         return False
     theirs = None
-    for sent in db.execute("SELECT id,title,metadata FROM events WHERE +account_id=? AND kind='gmail.message' AND deleted=0 AND occurred_at>? "
+    for sent in db.execute("SELECT id,title,metadata FROM events WHERE +account_id=? AND +kind='gmail.message' AND deleted=0 AND +occurred_at>? "
                            "AND json_extract(metadata,'$.thread_id')=? AND instr(metadata,'\"SENT\"')>0",
                            (row['account_id'], row['occurred_at'], m['thread_id'])):
         if theirs is None:

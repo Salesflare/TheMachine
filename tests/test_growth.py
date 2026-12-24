@@ -5,7 +5,8 @@ Two made-up stores, one five times the other, and SQLite's own count of its work
 tests/growth/operations.py. One that does more on the larger store, about a step for each message added (GROWS), fails here,
 unless KNOWN names it. KNOWN only gets shorter: an operation on it that no longer grows fails too, until its line goes. What to do when a new one
 fails: follow an index and stop after what is shown, or keep the answer up to date for what changed. The statements behind
-it: python3 tests/growth/sweep.py on a larger store, then causes.py (tests/growth/README.md)."""
+it: python3 tests/growth/sweep.py on a larger store, then causes.py (tests/growth/README.md). The stores have no
+statistics (ANALYZE), as no Machine has them."""
 import collections
 import contextlib
 import json

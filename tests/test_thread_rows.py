@@ -10,10 +10,11 @@ from unittest import mock
 
 import machine.main as machine_main
 from machine.routines import triggers as routine_triggers
-from machine import timing
+from machine import table_names, timing
 from machine.app import action_runs, history as history_app
 from machine.app.follow_ups import newer_activity
-from machine.store import conversation, thread_rows
+from machine.meetings import meeting_notes
+from machine.store import conversation, events as event_store, thread_rows
 
 KINDS = {'gmail.message': ('mail', 'thread_id'), 'slack.message': ('slack', 'channel_id'), 'whatsapp.message': ('wa', 'chat_id'),
          'linkedin.message': ('li', 'conversation_id')}
@@ -68,6 +69,28 @@ class ThreadRowsTests(unittest.TestCase):
         self.assertEqual(len(plans), len(KINDS))
         for plan, index in zip(plans, ('events_thread_id', 'events_channel', 'events_chat', 'events_conversation')):
             self.assertIn(index, plan)
+
+    def test_no_table_or_whole_account_is_read_without_statistics(self):
+        """The app never runs ANALYZE, so SQLite guesses. A thread's replies, a conversation's days and a meeting's notes
+        are found by an index all the same, and in the same order."""
+        plans = []
+        with self.store.connect() as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='sqlite_stat1'").fetchone())
+
+            class Spy:
+                def execute(self, sql, params=()):
+                    plans.append(' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, params)))
+                    return db.execute(sql, params)
+            for a in self.anchors(db):
+                event_store.conversation_ids(Spy(), a, '2026-11-01', '2026-11-30', 50)
+                event_store.conversation_ids(Spy(), a, '2026-11-01', '2026-11-30', 50, 'before')
+            meeting_notes.for_event(Spy(), 1, '2026-11-04')
+            self.assertEqual({r[0] for r in db.execute('SELECT id FROM ' + table_names.ACCOUNTS)}, {a for a, _ in KINDS.values()})
+        for plan in plans:
+            self.assertIn('INDEX events_', plan)
+            self.assertNotIn('SCAN events', plan)
+        self.assertEqual([p for p in plans if 'events_account_time' in p], plans[-1:])  # the meeting's, by its few days
+        self.assertIn('occurred_at>? AND occurred_at<?', plans[-1])
 
     def test_the_look_for_changed_messages_reads_an_index(self):
         trigger = {'kinds': ['gmail.message'], 'when': 'mail comes in'}
