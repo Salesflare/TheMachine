@@ -30,6 +30,7 @@ from __future__ import annotations
 import contextvars
 import dataclasses
 import datetime as dt
+import json
 import logging
 
 from timeutil import now
@@ -226,8 +227,8 @@ def forget_reads(db, kinds, row_ids):
     kinds, row_ids, gone = list(kinds), sorted({str(r) for r in row_ids or ()}), 0
     for i in range(0, len(row_ids), 500):
         part = row_ids[i:i + 500]
-        gone += db.execute(f"DELETE FROM memory_use WHERE kind IN ({','.join('?' * len(kinds))}) AND row_id IN ({','.join('?' * len(part))})",
-                           kinds + part).rowcount
+        gone += db.execute('DELETE FROM memory_use WHERE kind IN (SELECT value FROM json_each(?)) AND row_id IN (SELECT value FROM json_each(?))',
+                           (json.dumps(kinds), json.dumps(part))).rowcount
     return gone
 
 

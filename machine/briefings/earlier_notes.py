@@ -150,8 +150,8 @@ def records(db, found, accounts):
     out = {}
     # A span at a time, by account: signals and history together are too many to walk (events_account_time)
     rows = [r for span in _days(found) if accounts for r in db.execute(
-        f'SELECT id FROM events WHERE account_id IN ({_marks(accounts)}) AND occurred_at>=? AND occurred_at<=? AND deleted=0 '
-        f'AND kind IN ({_marks(meeting_mail.RECORDS)})', (*accounts, *span, *meeting_mail.RECORDS)).fetchall()]
+        'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND occurred_at<=? AND deleted=0 '
+        'AND kind IN (SELECT value FROM json_each(?))', (json.dumps(list(accounts)), *span, json.dumps(list(meeting_mail.RECORDS)))).fetchall()]
     for r in rows:
         row = dict(db.execute('SELECT id,account_id,source_id,kind,title,body,occurred_at,metadata FROM events WHERE id=?', (r['id'],)).fetchone())
         match = meeting_notes.match(db, row)
@@ -164,8 +164,8 @@ def mails(db, meeting, accounts):
     """The notes mails of one meeting, the longest first (meeting_mail.mail_meeting)."""
     after, before = meeting['end'] - dt.timedelta(minutes=meeting_mail.MAIL_EARLY_MINUTES), meeting['end'] + dt.timedelta(hours=meeting_mail.MAIL_AFTER_HOURS)
     out = []
-    for r in db.execute(f'SELECT id,kind,metadata FROM events WHERE account_id IN ({_marks(accounts)}) AND occurred_at>=? AND occurred_at<=? AND deleted=0 '
-                        f'AND kind IN ({_marks(meeting_mail.MAIL_KINDS)})', (*accounts, after.isoformat(), before.isoformat(), *meeting_mail.MAIL_KINDS)).fetchall():
+    for r in db.execute('SELECT id,kind,metadata FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND occurred_at>=? AND occurred_at<=? AND deleted=0 '
+                        'AND kind IN (SELECT value FROM json_each(?))', (json.dumps(list(accounts)), after.isoformat(), before.isoformat(), json.dumps(list(meeting_mail.MAIL_KINDS)))).fetchall():
         if not meeting_mail.notes_mail(r):
             continue
         row = dict(db.execute('SELECT id,account_id,kind,title,body,occurred_at,metadata FROM events WHERE id=?', (r['id'],)).fetchone())

@@ -409,10 +409,10 @@ def file_emails(db, event, nodes, accounts):
     from machine.search import attachment_passages  # noqa: PLC0415 - the mail files' reader, only here
     try:
         ids = [r[0] for r in db.execute(
-            f"SELECT DISTINCT e.id FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id IN ({','.join('?' * len(nodes))}) "
-            f"AND e.deleted=0 AND e.account_id IN ({','.join('?' * len(accounts))}) AND e.kind IN ({','.join('?' * len(attachment_passages.KINDS))}) "
+            "SELECT DISTINCT e.id FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id IN (SELECT value FROM json_each(?)) "
+            "AND e.deleted=0 AND e.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?)) "
             'AND e.occurred_at>=? AND e.occurred_at<=? ORDER BY e.occurred_at DESC LIMIT 40',
-            (*nodes, *accounts, *attachment_passages.KINDS, (start - dt.timedelta(days=FILE_DAYS_BEFORE)).isoformat(),
+            (json.dumps(list(nodes)), json.dumps(list(accounts)), json.dumps(list(attachment_passages.KINDS)), (start - dt.timedelta(days=FILE_DAYS_BEFORE)).isoformat(),
              (end + dt.timedelta(days=FILE_DAYS_AFTER)).isoformat()))]
         if not ids:
             return []
@@ -434,12 +434,12 @@ def documents(db, event, nodes, accounts, query):
     kinds, lo, hi = list(passages.KINDS), start - dt.timedelta(days=DOC_DAYS), end + dt.timedelta(days=FILE_DAYS_AFTER)
     try:
         linked = [r[0] for r in db.execute(
-            f"SELECT DISTINCT e.id FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id IN ({','.join('?' * len(nodes))}) "
-            f"AND e.deleted=0 AND e.account_id IN ({','.join('?' * len(accounts))}) AND e.kind IN ({','.join('?' * len(kinds))}) "
-            'ORDER BY e.occurred_at DESC LIMIT 20', (*nodes, *accounts, *kinds))] if nodes else []
+            "SELECT DISTINCT e.id FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id IN (SELECT value FROM json_each(?)) "
+            "AND e.deleted=0 AND e.account_id IN (SELECT value FROM json_each(?)) AND e.kind IN (SELECT value FROM json_each(?)) "
+            'ORDER BY e.occurred_at DESC LIMIT 20', (json.dumps(list(nodes)), json.dumps(list(accounts)), json.dumps(list(kinds))))] if nodes else []
         found = passages.search(db, list(accounts), query, 12, only_kinds=kinds, linked=linked) if query.strip() else []
         seen = [*linked, *(p['event_id'] for p in found)]
-        when = {r[0]: r[1] for r in db.execute(f"SELECT id,occurred_at FROM events WHERE id IN ({','.join('?' * len(seen))})", seen)}
+        when = {r[0]: r[1] for r in db.execute("SELECT id,occurred_at FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(seen)),))}
     except (sqlite3.OperationalError, ValueError):  # no documents kept on this Machine
         return []
     near = lambda i: lo.isoformat() <= str(when.get(i) or '') <= hi.isoformat()  # noqa: E731
@@ -457,8 +457,8 @@ def files(db, event_ids, rows, invite=(), docs=()):
     found, docs = {}, list(docs)
     try:
         ids = [*event_ids, *docs]
-        for r in db.execute(f"SELECT event_id,seq,head,spot,text FROM doc_passages WHERE event_id IN ({','.join('?' * len(ids))}) "
-                            'ORDER BY event_id DESC,seq', ids):
+        for r in db.execute("SELECT event_id,seq,head,spot,text FROM doc_passages WHERE event_id IN (SELECT value FROM json_each(?)) "
+                            'ORDER BY event_id DESC,seq', (json.dumps(list(ids)),)):
             if r['event_id'] not in rows:
                 continue
             ref = passages.spot(r['spot'])
@@ -492,10 +492,9 @@ def known_names(db, nodes):
     meeting's own people's world, never the rest of the owner's Graph."""
     if not nodes:
         return []
-    marks = ','.join('?' * len(nodes))
-    rows = db.execute(f"SELECT DISTINCT n.name FROM graph_links l JOIN graph_nodes n ON n.id=CASE WHEN l.a IN ({marks}) THEN l.b ELSE l.a END "
-                      f"WHERE (l.a IN ({marks}) OR l.b IN ({marks})) AND n.kind IN ('person','org','project') ORDER BY l.strength DESC LIMIT ?",
-                      (*nodes, *nodes, *nodes, NAMES * 2)).fetchall()
+    rows = db.execute("SELECT DISTINCT n.name FROM graph_links l JOIN graph_nodes n ON n.id=CASE WHEN l.a IN (SELECT value FROM json_each(?)) THEN l.b ELSE l.a END "
+                      "WHERE (l.a IN (SELECT value FROM json_each(?)) OR l.b IN (SELECT value FROM json_each(?))) AND n.kind IN ('person','org','project') ORDER BY l.strength DESC LIMIT ?",
+                      (json.dumps(list(nodes)), json.dumps(list(nodes)), json.dumps(list(nodes)), NAMES * 2)).fetchall()
     return [n for n in dict.fromkeys(' '.join(str(r[0] or '').split())[:60] for r in rows) if n and '@' not in n][:NAMES]
 
 

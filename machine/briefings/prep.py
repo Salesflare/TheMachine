@@ -341,7 +341,7 @@ def judged(db, keys):
     keys = list(keys)
     if not keys:
         return set()
-    return {r[0] for r in db.execute(f"SELECT dedupe_key FROM meeting_preps WHERE dedupe_key IN ({','.join('?' * len(keys))})", keys)}
+    return {r[0] for r in db.execute("SELECT dedupe_key FROM meeting_preps WHERE dedupe_key IN (SELECT value FROM json_each(?))", (json.dumps(list(keys)),))}
 
 
 def judged_today(db, since):
@@ -460,8 +460,8 @@ def moved_to(db, key, start):
 
 def taken(db, event_id, open_states):
     """Whether an open to-do already holds this meeting (the review made one for it)."""
-    return db.execute(f"SELECT 1 FROM suggestions s, json_each(s.event_ids) j WHERE j.value=? AND s.status IN ({','.join('?' * len(open_states))}) LIMIT 1",
-                      (event_id, *open_states)).fetchone() is not None
+    return db.execute("SELECT 1 FROM suggestions s, json_each(s.event_ids) j WHERE j.value=? AND s.status IN (SELECT value FROM json_each(?)) LIMIT 1",
+                      (event_id, json.dumps(list(open_states)))).fetchone() is not None
 
 
 # What it reads --------------------------------------------------------------------------------------------------
@@ -539,9 +539,9 @@ def evidence(db, meeting, side, sides, owner_emails, owner_domains, current, ope
                                    'what': str(p['what'])[:160], **({'due': p['due']} if p['due'] else {})})
             if listed:
                 person['open_promises'] = listed
-            todos = db.execute(f"SELECT DISTINCT s.title FROM suggestions s, json_each(s.event_ids) j WHERE s.status IN ({','.join('?' * len(open_states))}) "
+            todos = db.execute("SELECT DISTINCT s.title FROM suggestions s, json_each(s.event_ids) j WHERE s.status IN (SELECT value FROM json_each(?)) "
                                'AND j.value IN (SELECT event_id FROM graph_events WHERE node_id=?) AND substr(s.dedupe_key,1,?)!=? LIMIT 3',
-                               (*open_states, node['id'], len(KEY_PREFIX), KEY_PREFIX)).fetchall()  # a briefing is no to-do about them
+                               (json.dumps(list(open_states)), node['id'], len(KEY_PREFIX), KEY_PREFIX)).fetchall()  # a briefing is no to-do about them
             if todos:
                 person['open_todos'] = [str(t[0])[:120] for t in todos]
         people.append(person)
@@ -703,8 +703,8 @@ def news(db, meeting, found, again):
     promised = list(found['promises'])
     if promised and again['before']:  # made since, or due by now: one that was open in the last briefing and isn't due is nothing new
         day = lambda at: at.astimezone(dt.timezone.utc).date().isoformat()
-        promised = db.execute(f"SELECT 1 FROM promises WHERE id IN ({','.join('?' * len(promised))}) AND (created_at>? OR (due>? AND due<=?)) LIMIT 1",
-                              (*promised, again['last'].astimezone(dt.timezone.utc).isoformat(), day(again['last']), day(meeting['start']))).fetchall()
+        promised = db.execute("SELECT 1 FROM promises WHERE id IN (SELECT value FROM json_each(?)) AND (created_at>? OR (due>? AND due<=?)) LIMIT 1",
+                              (json.dumps(list(promised)), again['last'].astimezone(dt.timezone.utc).isoformat(), day(again['last']), day(meeting['start']))).fetchall()
     return {'last': again['last'], 'before': again['before'], 'fresh': fresh, 'any': bool(fresh or notes or promised)}
 
 
