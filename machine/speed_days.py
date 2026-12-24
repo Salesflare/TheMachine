@@ -10,6 +10,8 @@ seconds only, never a path, a title, a name or content. A self-hosted Machine ke
   took until its first tool call.
 - review_20, review_60, review_120: reviews that finished their batch, by how many messages it held (up to 20, up to 60,
   more), and how long each took.
+- graph_check: the lists Graph builds read held against the messages (machine/graph/held.py); the latest day with one is
+  when they were last checked.
 - cpu: the CPU seconds of the workers that log them (timing.StepCpu); n is how many ten-minute spans.
 
 note() only counts in memory, so nothing it times waits for the database; keep() writes it every few minutes."""
@@ -25,7 +27,7 @@ from timeutil import clock
 
 LAYER = 0
 DAYS, KEEP_DAYS = 7, 8
-WHAT = ('slow_list', 'slow_other', 'first_list', 'graph', 'context', 'first_call', 'cpu', 'review_20', 'review_60', 'review_120')
+WHAT = ('slow_list', 'slow_other', 'first_list', 'graph', 'context', 'first_call', 'cpu', 'review_20', 'review_60', 'review_120', 'graph_check')
 SIZES = ((100_000, 'small'), (300_000, 'medium'))  # under this many messages; above: large
 _lock, _waiting = threading.Lock(), collections.defaultdict(list)
 

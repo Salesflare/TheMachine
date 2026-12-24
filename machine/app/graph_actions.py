@@ -817,35 +817,41 @@ class GraphActionsApp:
         self.graph_kept = (args[1], self.graph_mark[0], self.graph_mark[1], built.pop('code', None)) if self.graph_mark else None
         return built
 
-    def graph_check(self, mark, built, at):
+    def graph_check(self, at):
         """After a timed build: the lists builds read, held against the messages. Once a day, and not in the busy hours of the
-        night; after each one with graph_lists on compare. mark, built, at: that build's, and its now: a meeting begun since is no
-        difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose."""
-        saved, day = getattr(self, 'config_path', None), None
+        night; after each one with graph_lists on compare. at: that build's now: a meeting begun since is no difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose;
+        and once when none could be done for a day."""
+        saved, differs, how = getattr(self, 'config_path', None), None, ''
         try:
             mode, gives_way = graph_fill.mode(self.config, saved), openclaw_cli.SLOTS == 1
             local = graph.parse_time(now()).astimezone(local_tz())
             with self.store.connect() as db:
                 due, messages = graph_fill.check_due(db, day := local.date().isoformat())
-                if mode == 'off' or local.hour < 5 or messages is None or gives_way and apart.running(db, self.config):
+                if mode == 'off' or local.hour < 5 or messages is None or mode != 'compare' and not due:
                     return
             if mode == 'compare':
                 how = 'compare'
-            elif not due:
-                return
             else:
                 fits = messages * GRAPH_CHECK_MESSAGE <= (openclaw_cli.memory_bytes() or 0) / GRAPH_CHECK_SHARE
                 how = 'full' if fits else 'part'
-                if fits and not built.get('from_lists'):
-                    return  # the next one
-            differs = graph_apart.check(self.store, self.config, at, self.fleet_addresses(), self.fleet_circles(), mark, day, how, saved=saved, yields=gives_way)
+            began = time.monotonic()
+            with self.store.connect() as db:
+                busy = gives_way and apart.running(db, self.config)
+            if not busy:
+                differs = graph_apart.check(self.store, self.config, at, self.fleet_addresses(), self.fleet_circles(), day, how, saved=saved, yields=gives_way)
             if differs is not None:
                 LOG.log(logging.ERROR if differs else logging.INFO, 'graph lists checked how=%s %s', how,
                         ' '.join(f'{table}={n}' for table, n in sorted(differs.items())) or 'equal')
+                speed_days.note('graph_check', time.monotonic() - began)
         except (graph_apart.Busy, graph_apart.Stopped):
             pass  # after the next one
         except Exception as error:  # noqa: BLE001 - the build before it stands
             LOG.error('graph check error=%s', type(error).__name__)
+        if how:
+            with contextlib.suppress(Exception), self.store.connect() as db:
+                db.isolation_level = None
+                if missed := graph_fill.noted_check(db, differs is not None, now()):
+                    LOG.warning('graph lists not checked for a day how=%s missed=%s', how, missed)
 
     def graph_fill(self):
         """Between two builds: some seconds of filling what builds read who is on each message from, while any is left. Only
@@ -1106,7 +1112,7 @@ class GraphActionsApp:
                     with contextlib.suppress(Exception):  # GBrain is optional; the fix stands without it
                         self.gbrain_start()
                 if why == 'timed' and not summary.get('skipped') and (mark := self.__dict__.get('graph_mark')):
-                    self.graph_check(mark[1], summary, mark[3])
+                    self.graph_check(mark[3])
                 published, seen, wait = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS
                 if self.history_graph_step():  # a slice of history taken in: the next build counts it, in a minute
                     wait = 60

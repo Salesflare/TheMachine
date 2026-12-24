@@ -867,8 +867,7 @@ def _drop_unusable_profiles(db):
 def _build(db, config, now, team=(), kin=None, locked=True, history=False, still=None, lists=True):
     """Recompute graph_nodes, graph_links and graph_events. Returns a short summary. locked: in one write transaction
     throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated). lists: from
-    the lists of who is on each message (machine/graph/fill.py) once they are ready; False reads every message; 'compare' only says how many
-    rows a build from the lists would write now, and writes none."""
+    the lists of who is on each message (machine/graph/fill.py) once they are ready; False reads every message."""
     from machine.graph import setup  # a cycle at import time (setup imports graph)
     temps = set(setup.temp_tables(db))
     try:
@@ -879,7 +878,8 @@ def _build(db, config, now, team=(), kin=None, locked=True, history=False, still
         setup.end(db, temps)
 
 
-def _build_in(db, config, now, team, kin, locked, history=False, still=None, lists=False):
+def _build_in(db, config, now, team, kin, locked, history=False, still=None, lists=False, snapshot=None):
+    # snapshot: (owner, signals, gathered), in a read transaction that stays open: only what a publish would write (machine/graph/held.py)
     from machine.graph.identities import history_rows, read_identities
     from machine.graph.reading import Reader
     from machine.graph import chat_proof
@@ -902,16 +902,17 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     current = parse_time(now)
     tz = owner_tz(config)
     horizon = (current - dt.timedelta(days=HORIZON_DAYS)).isoformat()
-    signals_at, fence = setup.before_signals(db, locked)  # the mark never counts, nor the publish misses, what came meanwhile
+    signals_at, fence = setup.before_signals(db, locked) if snapshot is None else (None, None)  # the mark never counts, nor the publish misses, what came meanwhile
     # brought up to date after the mark and the fence were read: what comes from here on, this build may have or not, and the next one runs
-    gathered = gather.Gathered(db, every=lists == 'compare') if lists and history and not locked and fill.catch_up(fill.on(db), config, now) else None
-    if lists == 'compare' and not gathered:
-        raise Outdated()
-    signals = None if gathered else _signals(db, horizon, config)  # one statement: its own snapshot, no lock
+    gathered = gather.Gathered(db) if lists and history and not locked and fill.catch_up(fill.on(db), config, now) else None
+    signals = None if gathered or snapshot else _signals(db, horizon, config)  # one statement: its own snapshot, no lock
     # History counts toward people and organizations only (machine/store/graph_history.py); the owner's own addresses,
     # projects and unnamed work stay from signals
-    owner, ours = setup.prepare(db, config, signals, team, now, locked, fence, still, gathered and gathered.evidence(db, config))  # writes only what changed (machine/graph/setup.py)
-    if not locked:
+    if snapshot:
+        owner, signals, gathered = snapshot
+    else:
+        owner, ours = setup.prepare(db, config, signals, team, now, locked, fence, still, gathered and gathered.evidence(db, config))  # writes only what changed (machine/graph/setup.py)
+    if not locked and not snapshot:
         db.execute('BEGIN')  # deferred: its first read below is the snapshot all of this build is computed from
         if (seen := _edits(db)) != fence + ours:
             raise Outdated()  # an edit or a removal since the signals were read: read them again
@@ -982,6 +983,8 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     finally:
         if not locked:
             db.set_authorizer(None)  # the guard this try set, and only that: the connection has none of its own
+    if snapshot:
+        return compared
     if not locked:  # the publish: a moment under the write lock, and only when nothing it was computed from changed
         db.execute('COMMIT')
         db.execute('BEGIN IMMEDIATE')
@@ -992,15 +995,11 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     holds = not locked and graph_publish.holds(before, pre)
     if gathered and (not holds or gathered.stale(db)):
         raise Outdated()  # it made only the rows that differ from what was there
-    if lists == 'compare':
-        db.execute('ROLLBACK')
-        return {'wrote': graph_publish.found(db, compared), 'from_lists': True}
     side_rows = side_changes(db, nodes, now)
     if side_rows is not None:
         db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
         db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
     private = graph_joins.private_parts(db, union, kept)  # Keep private follows a person this build tells apart
-    wrote = graph_publish.found(db, compared) if holds else None
     graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
     stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, private)
@@ -1020,7 +1019,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
             'links': len(links), 'signals': read, 'history': gathered.past if gathered else len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
             'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking', 'leaddelta')), 'took_ms': took,
-            'passes_ms': lap.ms, 'from_lists': bool(gathered), 'wrote': wrote, **({'entities': stable} if stable else {})}
+            'passes_ms': lap.ms, 'from_lists': bool(gathered), **({'entities': stable} if stable else {})}
 
 
 # Reading.

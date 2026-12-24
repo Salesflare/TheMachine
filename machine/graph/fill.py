@@ -263,33 +263,32 @@ def check_due(db, day):
     return lists.state(db).get('checked') != day, db.execute('SELECT count(*) FROM graph_message').fetchone()[0]
 
 
-def check(db, build, mark, day):
-    """Right after a build from the lists (mark: its own): the same build from the messages, which writes whatever the lists
-    had wrong, who is one person with whom included. {table: rows} of what differed ({} when nothing did), and then the lists are made again from the start; None
-    when something came in meanwhile: nothing to compare. build(lists): a build."""
-    if not setup.unchanged(db, mark):
-        return None
-    before = (setup.counters(db) or {}).get('events_shared')
-    try:
-        differs = build(False)['wrote']
-    except graph.Outdated:
-        return None
-    if differs is None or before != (setup.counters(db) or {}).get('events_shared'):
-        return None
-    _checked(db, differs, day)
+def check(db, both, build, day):
+    """Once a day: the lists held against the messages (both: machine/graph/held.py). {table: rows} of what differed ({} when nothing
+    did); then the lists are made again from the start, and builds read the messages until they are: this one at once, or when
+    an edit comes in meanwhile the next. None when they could not be held against each other. build(lists): a build."""
+    differs = both()
+    if differs is not None:
+        _checked(db, differs, day)
+    if differs:
+        with contextlib.suppress(graph.Outdated):
+            build(False)
     return differs
 
 
-def compare(db, build, mark):
-    """Right after a build from the messages (mark: its own): {table: rows} that one from the lists would write, which none
-    are; None when something came in meanwhile, or the lists are not filled yet."""
-    if not setup.unchanged(db, mark):
-        return None
-    try:
-        differs = build('compare')['wrote']
-    except graph.Outdated:
-        return None
-    return differs if setup.unchanged(db, mark) else None
+def noted_check(db, done, at):
+    """A check was done, or could not be (at: when, as ISO). How many could not be since the last one, once: when that is a day
+    ago or more; else None."""
+    with _piece(db):
+        state = lists.state(db)
+        if not state:
+            return None  # just emptied, or never filled: nothing to check
+        had = {'at': at, 'missed': 0} if done or not state.get('held') else dict(state['held'])
+        had['missed'] += not done
+        long = graph.parse_time(at) - graph.parse_time(had['at']) >= graph.dt.timedelta(days=1)
+        warn, had['said'] = long and not had.get('said'), long
+        lists.set_state(db, {**state, 'held': had})
+    return had['missed'] if warn else None
 
 
 def _checked(db, differs, day, **more):

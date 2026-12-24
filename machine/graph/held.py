@@ -1,0 +1,56 @@
+"""The lists a build reads (machine/graph/fill.py) held against the messages: the same Graph made both ways from one read
+snapshot, nothing published. What comes in meanwhile is in neither, so a Machine where a mail comes in every minute is checked too.
+
+Compared is what each would write to the Graph as it was published, so rows an earlier build left wrong are found as well."""
+import datetime as dt
+
+from machine import own_addresses
+from machine.graph import core as graph, fill, gather, publish, setup
+
+TRIES = 5  # to have every message in the lists at the start of a snapshot
+
+
+def both(db, config, now, team=(), kin=None):
+    """{table: how many rows a build from the lists would write otherwise than one from the messages}, None when the lists are
+    not filled, or an edit or a message came in each time just before the snapshot."""
+    temps = set(setup.temp_tables(db))
+    try:
+        for _ in range(TRIES):
+            _, fence = setup.before_signals(db, False)
+            if not fill.catch_up(fill.on(db), config, now):
+                return None
+            gathered = gather.Gathered(db)
+            owner, ours = setup.prepare(db, config, None, team, now, False, fence, None, gathered.evidence(db, config))
+            db.execute('BEGIN')
+            if graph._edits(db) == fence + ours and not db.execute('SELECT 1 FROM graph_touched LIMIT 1').fetchone():
+                break
+            db.execute('ROLLBACK')
+        else:
+            return None
+        made = lambda *side: graph._build_in(db, config, now, team, kin, False, history=True, snapshot=side)
+        want = _would_write(db, made(*_from_messages(db, config, now), None), temps)
+        have = _would_write(db, made(owner, None, gathered), temps)
+        return {table: n for table in want if (n := _differ(want[table], have[table]))}
+    except graph.Outdated:  # the messages say another address is the owner's than the lists do
+        return None
+    finally:
+        setup.end(db, temps)
+
+
+def _from_messages(db, config, now):
+    signals = graph._signals(db, (graph.parse_time(now) - dt.timedelta(days=graph.HORIZON_DAYS)).isoformat(), config)
+    return fill.owner_of(db, config, own_addresses.evidence(config, signals)), signals
+
+
+def _would_write(db, compared, temps):
+    """{table: ({keys that go}, {key: row that comes or changes})}; the temporary tables go, the snapshot stays."""
+    out = {table: (set(gone), {row[:publish.TABLES[table][0]]: row for row in (*there, *new)}) for table, (gone, there, new) in compared.items()}
+    for table, gone, new in (('graph_events', 'SELECT node_id,event_id FROM temp.gone_graph_events', 'SELECT * FROM temp.new_graph_events'),
+                             ('graph_history_events', 'SELECT node_id,event_id FROM temp.gone_history_events', 'SELECT * FROM temp.new_history_events')):
+        out[table] = {tuple(r) for r in db.execute(gone)}, {tuple(r)[:2]: tuple(r) for r in db.execute(new)}
+    setup.drop(db, [t for t in setup.temp_tables(db) if t not in temps])
+    return out
+
+
+def _differ(want, have):
+    return len(want[0] ^ have[0]) + sum(1 for key in want[1].keys() | have[1].keys() if want[1].get(key) != have[1].get(key))

@@ -75,20 +75,24 @@ about half of it. Filling never starts while a Do it or a review runs, and its p
 starts. Checking does the same on a Machine with room for one heavy thing at a time (`openclaw_cli.SLOTS`).
 
 **The switch.** `graph_lists` in config.json, read at every build, so no restart is needed: `on` (also without it),
-`compare` (builds read the messages; after each timed one, a build from the lists only counts what it would write
-differently) or `off`. What changes while it is off is noted, so on again goes on from there.
+`compare` (builds read the messages; after each timed one, the check below only counts) or `off`. What changes while it is off is noted, so on again goes on from there.
 
 **When the lists are not used:** until they are filled, when the last try holds the write lock throughout, and when what
 they were made with changed: the owner's addresses, accounts or time zone, warm-up or room rules, someone deleted for good,
 another message key, or a newer version of the reader. Then everything is read again, in the same small pieces. A build
 that fails with the lists (a full disk, a fault in their reader) is rolled back, logged and made once more from the messages.
 
-**The check.** Once a day, right after a timed build and for that build's own moment, the same Graph is built from the
-messages, who is one person with whom included. It writes whatever differs. If anything did, the log says how many rows per table, never whose, and the lists are made again from the start.
+**The check.** Once a day, right after a timed build, the Graph is made twice from one read snapshot, from the messages and
+from the lists, who is one person with whom included, and nothing is published (`machine/graph/held.py`). So what comes in
+meanwhile, on a Machine that takes in history all day, is no reason to skip it. What each would write to the published Graph
+is compared: rows an earlier build left wrong are found too. If anything differs, the log says how many rows per table, never
+whose, the lists are made again from the start, and builds read the messages until then. A check that could not be done (a Do it
+or a review ran, no process free) is tried after the next timed build; after a day without one the log says so once, with how
+many could not be. The daily speed numbers have the checks as `graph_check` (`machine/speed_days.py`).
 Where such a build could take more than an eighth of the memory, a minute a day goes to parts instead: the next messages
 are put into the lists again and the next people added up again, and both must give what is there. That covers the lists,
 not the passes that read them (so not who is joined with whom), nor the totals of the owner's own addresses (`graph_own`).
-`compare` always compares everything, on any Machine.
+`compare` always compares everything, on any Machine, and changes nothing.
 
 **Forgetting.** Deleting someone permanently empties all lists in the same transaction, whatever the switch: a mail to a group
 has them too, and a name they had before may be on no message any more. They are filled again without them, and builds read
