@@ -6,12 +6,12 @@ import re
 from machine import readback, said_dates
 
 LAYER = 1  # on readback's and said_dates' readers
-SKIP = re.compile(r'(?:https?://|www\.)\S+|\S+@\S+')
+SKIP = re.compile(r'(?:https?://|www\.)\S+|(?<!\S)[^\s@]{1,200}@\S+')
 SIGNATURE = re.compile(r'\n-- ?\n.*', re.S)
-CODE = re.compile(r'\b(?=\w*[^\W\d_])\w*[a-z_]\w*\d\w*|\b\d+[a-z]+\d\w*', re.I)  # B12, ES12, GL5073, 4a02eb: a name, not a value
+CODE = re.compile(r'\b(?=\w{0,60}[^\W\d_])(?=\w{0,60}[a-z_]\w{0,60}\d)\w+', re.I)  # B12, ES12, GL5073, 4a02eb: a name, not a value
 MONEY = re.compile(r'\b(?:eur|usd|gbp|chf|cad|aud|nzd|sek|nok|dkk|pln|czk|huf|ron|jpy|cny|inr|brl|mxn|cop|try|zar|us|rs|kr|zł|fr|r)(?=\d)', re.I)
 PHONE = re.compile(r'(?<![\w.,])(?:\+|00|0(?=\d))\d*(?:[ ()/.-]{1,2}\d+)+|\d{7,}')
-THOUSANDS = re.compile(r'(\d+(?:[.,]\d+)?)\s?k\b', re.I)
+THOUSANDS = re.compile(r'(?<!\d)(\d{1,9}(?:[.,]\d{1,9})?)\s?k\b', re.I)
 UNIT = re.compile(r'(?<=\d)(?=[^\W\d_])')
 CLOCK = re.compile(r'(?<![\d.,])(\d{1,2})\s?(?:h|u|uhr|uur|uhr|часов|時|时|시)(?:\s?([0-5]\d))?(?![^\W\d_])|(?<![\d:])(\d{1,2}):([0-5]\d)(?!\d)(?!\s*[ap]\.?\s?m\b)|(?<![\d.,])(\d{1,2})\.([0-5]\d)(?=\s*(?:h|uur|uhr)\b)', re.I)
 HALF = re.compile(r'\b(?:half|halb|halv)\s+\d{1,2}\b', re.I)  # half 3 is 2:30 or 3:30
