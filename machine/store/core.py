@@ -1148,7 +1148,6 @@ class StoreCore:
                     not db.execute('SELECT 1 FROM temp.sqlite_master LIMIT 1').fetchone() and \
                     db.execute('PRAGMA secure_delete').fetchone()[0] == db.wipes:  # a removal turned it on for itself
                 db.execute('PRAGMA shrink_memory')  # the pages it read
-                db.set_progress_handler(None, 0)
                 db.set_authorizer(None)
                 # What was read and kept on it (crm.aliases, by its own changes) doesn't know what other connections write
                 as_new = db.as_new
