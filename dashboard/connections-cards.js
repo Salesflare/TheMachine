@@ -451,6 +451,7 @@ async function hostedDisconnect(b){const id=b.dataset.disconnect;
  try{await request('/_machine/disconnect',{method:'POST',body:new URLSearchParams({account:id})});disconnecting.set(id,Date.now()+5*60000);
   toast('Disconnecting. This takes a minute or two.');connectList=null;b.textContent=t('Disconnecting…');for(const wait of [20000,60000,120000])setTimeout(refresh,wait)}
  catch(err){errCaught(err);toast(err.message==='unknown'?'Your account doesn’t know this connection yet. Try again in a few minutes.':err.message,true);b.disabled=false}}
+const googleIn=()=>googleDraw();
 function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.question;if(!r)return;
  const head=html`<div class="connect-run"><h3>${r.state==='done'?'✓ ':''}${r.label||''}</h3><ul class="connect-lines">${(r.lines||[]).map(l=>html`<li>${linkify(l)}</li>`)}</ul>`;
  let body='';
@@ -460,7 +461,9 @@ function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.questi
  else if(code)body=code;
  else if(r.state==='running'&&q){const lead=q.kind==='choose'&&Number.isInteger(q.phone_first)&&(matchMedia('(max-width:560px)').matches||matchMedia('(pointer:coarse)').matches)?q.phone_first:-1,order=q.kind==='choose'?q.options.map((o,i)=>i).sort((a,b)=>(b===lead)-(a===lead)):[];
   const g=q.google&&/^https:\/\/accounts\.google\.com\//.test(q.google.url||'')?q.google:null;
-  const field=g?html`<form class="connect-form connect-google" data-connect-form><ol class="connect-steps"><li><span>${t(g.again?'Sign in as {} and allow access again.':'Sign in as {} and allow read-only access.',g.email)}</span><a class="btn-link primary" href="${safeHref(g.url)}" target="_blank" rel="noopener">${t('Open Google')} ↗</a></li><li><label for="connect-answer">${t('Google then shows a page that may not load. Copy its whole address and paste it here.')}</label><input id="connect-answer" type="text" inputmode="url" autocomplete="off" spellcheck="false"></li></ol><div class="actions"><button>Continue</button></div></form>`
+  // Google's page: a part of its own (connections-google.js)
+  if(g&&!lazyIn('googlestep'))lazyRun('googlestep',googleIn);
+  const field=g?lazyIn('googlestep')?googleStep(r):html`<p class="muted">Working…</p>`
    :q.kind==='choose'?html`<div class="connect-choices">${order.map(i=>html`<button type="button"${i===lead?html` class="primary"`:''} data-connect-pick="${i}">${q.options[i]}</button>`)}</div>`:q.kind==='yes'?html`<div class="actions"><button type="button" class="primary" data-connect-pick="yes">Yes</button><button type="button" data-connect-pick="no">No</button></div>`:html`<form class="connect-form" data-connect-form><label for="connect-answer">${q.prompt}</label><input id="connect-answer" ${q.kind==='secret'?html`type="password" autocomplete="off"`:html`type="text"`} value="${q.kind==='secret'?'':q.default||''}" spellcheck="false"${q.resend?html` inputmode="numeric" autocomplete="one-time-code"`:''}><div class="actions"><button class="primary">Continue</button>${q.resend?html`<button type="button" data-connect-resend>${t('Send the code again')}</button>`:''}</div></form>`;
   body=html`${q.kind==='choose'||q.kind==='yes'?html`<p class="connect-q">${q.prompt}</p>`:''}${field}`}
  else if(r.state==='running')body=html`<p class="muted">Working…</p>`;
@@ -470,7 +473,7 @@ function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.questi
  else{const cmd=!state.manage_url&&/(?:^|: )((?:assistant|wacli|gog|gh|openclaw)\b[^;]*)/.exec(r.fix||'');body=html`<p class="alert">${r.error||'Stopped'}${r.fix?'. '+r.fix[0].toUpperCase()+r.fix.slice(1)+'.':''}${r.learn?html` <a class="learn" href="${safeHref('https://themachine.computer/help/'+r.learn)}" target="_blank" rel="noopener">${t('Learn more')}</a>`:''}${r.open?html` <a class="browser-link" href="${safeHref(r.open.url)}" target="_blank" rel="noopener">${t('Open {} ↗',r.open.name)}</a>`:''}</p>${cmd?html`<pre class="signin-command">${cmd[1].trim()}</pre><button type="button" class="browser-link" data-copy-command="${cmd[1].trim()}">Copy command</button> `:''}<div class="actions"><button type="button" data-connect="${r.source}"${r.reconnect?html` data-connect-account="${r.reconnect}"`:''}>Try again</button><button type="button" data-connect-back>Back</button></div>`}
  const panel=html`${head}${body}${r.state==='running'?html`<div class="actions"><button type="button" class="ghost" data-connect-stop>Cancel</button></div>`:''}</div>`;
  // A question being answered keeps what was typed: only redraw when something changed.
- const sig=JSON.stringify([r.state,r.lines,q&&q.id,r.error,r.follow,!!connectCard(r),r.signin,r.code]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'run',panel);box.querySelector('#connect-answer')?.focus()}
+ const sig=JSON.stringify([r.state,r.lines,q&&q.id,r.error,r.follow,!!connectCard(r),r.signin,r.code]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'run',panel);if(!q?.google)box.querySelector('#connect-answer')?.focus()}
 // After a source is added the running service reads it at once (live), or restarts to: wait until it answers with the new account,
 // then move to that account's card, which shows how its first sync goes (the + Add pane says so until then).
 const connectCard=r=>r?.account&&(state.connectors||[]).find(c=>c.id===r.account)||null;
@@ -490,7 +493,8 @@ async function connectFollow(run){const start=Date.now();await new Promise(r=>se
 function connectPoll(){clearTimeout(connectTimer);if(connectRun?.state==='done'&&(connectRun.restarting||connectRun.live)&&!connectRun.followed){connectRun.followed=true;if(connectRun.restarting)restartSoon();connectFollow(connectRun);return}
  const run=connectRun;if(run?.state!=='running')return;connectTimer=setTimeout(async()=>{if(connectRun!==run)return;
  try{const step=await connectPost('connect_poll',{session:run.session});if(connectRun!==run)return;connectRun={...run,...step}}
- catch(e){if(connectRun!==run)return;errCaught(e);connectRun={...run,state:'failed',error:e.message}}renderConnectRun();connectPoll()},run.question?3000:1000)}
+ catch(e){if(connectRun!==run)return;errCaught(e);if(!e.offline)connectRun={...run,state:'failed',error:e.message}}  // offline (a phone back from Google's page): the setup is still there
+ renderConnectRun();connectPoll()},run.question?3000:1000)}
 function connectCodeHTML(c){if(c.kind==='qr'&&Array.isArray(c.matrix))return html`<p class="connect-q">${c.app==='signal'?t('In Signal on your phone: Settings, Linked devices, Link new device. Then scan this code:'):t('In Telegram on your phone: Settings, Devices, Link Desktop Device. Then scan this code:')}</p>${qrSvg(c.matrix.filter(r=>/^[01]+$/.test(r)))}<p class="muted">${t('The code refreshes by itself.')}</p>`;
  const site=c.app||(c.kind==='openai'?'OpenAI':'GitHub');
  const how=c.kind==='pair'?'In WhatsApp on your phone: Settings, Linked devices, Link a device, then Link with phone number instead. Enter this code:':t('Enter this code at {} to sign in:',site);
@@ -500,7 +504,9 @@ function connectCodeHTML(c){if(c.kind==='qr'&&Array.isArray(c.matrix))return htm
 async function connectSiteSignin(site){const session=connectRun?.session;if(!session)return;try{await connectPost('connect_site_signin',{site})}catch(err){errCaught(err);toast(err.message,true);return}
  const after=()=>connectPoll();after.says='Signed in. Connecting it now.';
  lazyRun('signin',()=>{if(connectRun?.session===session)signinOpen(null,true,null,null,site,after)})}
-async function connectAnswer(value){const q=connectRun?.question;if(!q)return;try{connectRun={...connectRun,...await connectPost('connect_answer',{session:connectRun.session,question:q.id,value})}}catch(e){errCaught(e);toast(e.message,true)}renderConnectRun();connectPoll()}
+async function connectAnswer(value,tries=0){const q=connectRun?.question;if(!q)return;try{connectRun={...connectRun,...await connectPost('connect_answer',{session:connectRun.session,question:q.id,value})}}catch(e){errCaught(e);
+  if(e.offline&&q.google&&tries<5){await new Promise(ok=>setTimeout(ok,1500));if(connectRun?.question?.id===q.id)return connectAnswer(value,tries+1)}  // Google's code comes once
+  else toast(e.message,true)}renderConnectRun();connectPoll()}
 const connectClick=async e=>{const t=e.target;
  const ms=t.closest('[data-connect-ms]');if(ms){const to=ms.closest('form')?.dataset.msTo;if(to)connectMsGo(to);return}
  if(t.closest('[data-codex-signin]')){connectSignin=signinOf(codexSource(),'intro');$('#connect-add').dataset.sig='';renderConnectSignin();return}
