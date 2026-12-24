@@ -528,9 +528,14 @@ class Kept:
         """private_units for these units, read now; the calendars' series from what is kept of each meeting (series.py)."""
         meetings = {u for u in wanted if u.startswith('cal:')}
         kept = series.private_on(self, self._db, meetings) if meetings else None
-        rest = wanted - meetings if kept is not None else wanted
-        found = self._private_marks(self._unit_rows(rest, accounts), (set(), set(), set())) if rest else (set(), set(), set())
-        return tuple(a | b for a, b in zip(found, kept)) if kept is not None else found
+        if kept is None:
+            return self._private_marks(self._unit_rows(wanted, accounts), (set(), set(), set()))
+        rows = self._unit_rows(wanted - meetings, accounts) if wanted - meetings else []
+        alone = [int(u[3:]) for u in wanted if u.startswith('ev:') and u[3:].isdigit()]
+        if alone:  # meetings that repeat nothing: with every meeting read, they were among them
+            rows += self._db.execute("SELECT id,kind,metadata FROM events WHERE +kind='calendar.event' AND +deleted=0 AND +account_id IN (SELECT value FROM json_each(?)) "
+                                     'AND id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(self.accounts)), json.dumps(alone))).fetchall()
+        return tuple(a | b for a, b in zip(self._private_marks(rows, (set(), set(), set())), kept))
 
     def _unit_rows(self, wanted, accounts=()):
         """Every message whose unit can be one of these and that someone kept private can be on, opened (a superset:
@@ -606,10 +611,14 @@ class Kept:
             return tuple(unit in part for part in self.private_units)
         if unit not in asked['private']:
             # A Slack thread is found by its channel: all of it is read once, whichever of its threads is asked about next
-            group = ':'.join(unit.split(':')[:2]) if unit.startswith('sl:') else None
+            # (and all meetings, where series.py can't keep them)
+            group = ':'.join(unit.split(':')[:2]) if unit.startswith('sl:') else 'cal' if unit.startswith('cal:') else None
             found = asked['groups'].get(group) if group else None
+            if found is None and group == 'cal':
+                found = series.private_on(self, self._db, {unit})
+                group = None if found is not None else group
             if found is None:
-                found = self._units_private({unit})
+                found = self._private_marks(self._unit_rows({unit}), (set(), set(), set()))
                 if group:
                     asked['groups'][group] = found
             asked['private'][unit] = tuple(unit in part for part in found)

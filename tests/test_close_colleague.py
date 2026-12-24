@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from machine.graph import core as graph
+from machine.shared_graph import core as sg
 import test_graph as tg
 
 WHO = 'kim@initech.example'
@@ -86,6 +87,17 @@ class CloseColleague(unittest.TestCase):
                 found = {i['id'] for i in graph.timeline(db, 'email:' + WHO, 'meetings', limit=1000, most=1000)['items'] if i['type'] == 'event'}
                 kinds = {r[0] for r in db.execute("SELECT id FROM events WHERE kind IN ('meeting.notes','meeting.transcript','zoom.summary')")}
                 self.assertEqual(found & kinds, own | near)
+                self.assertEqual(sg._items(db, [c[0] for c in cal]), {c[0] for c in cal} | own)
+
+    def test_a_zoom_summary_of_a_meeting_stored_in_two_time_zones(self):
+        day = graph.parse_time(tg.NOW).date() if isinstance(tg.NOW, str) else tg.NOW.date()
+        day = (day - dt.timedelta(days=2)).isoformat()
+        self.add(*[{'account_id': 'work', 'source_id': f'zone-{n}', 'kind': 'calendar.event', 'occurred_at': day + at, 'title': 'Plan', 'body': '', 'deleted': False,
+                    'metadata': {'n': n, 'attendees': [{'email': WHO}, {'email': 'sam@acme.com', 'self': True}]}} for n, at in enumerate(('T05:00:00-05:00', 'T10:00:00+00:00'))],
+                 {'account_id': 'work', 'source_id': 'zoom-zone', 'kind': 'zoom.summary', 'occurred_at': day + 'T10:15:00+00:00', 'title': 'Call', 'body': '', 'deleted': False, 'metadata': {}})
+        self.build()
+        with self.store.connect() as db:
+            self.assertIn('zoom.summary', [i.get('kind') for i in graph.timeline(db, 'email:' + WHO, 'meetings')['items']])
 
     def test_notes_are_looked_up_by_their_own_ids(self):
         self.met(random.Random(8), 20)

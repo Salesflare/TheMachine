@@ -348,6 +348,72 @@ class Asks(unittest.TestCase):
             db.rollback()
         self.assertEqual(self.series(), {'cal:week3'})
 
+    def stored(self, source):
+        with self.own.store.connect() as db:
+            plain = db.cursor()
+            plain.row_factory = None  # unopened
+            return plain.execute('SELECT metadata FROM events WHERE source_id=?', (source,)).fetchone()[0]
+
+    def during(self, change, sql):
+        """The series, with this change by another connection right after the first read that starts so."""
+        real, done = series.stamps._raw, []
+
+        def raw(db, asked, args):
+            if not done and asked.startswith(sql):
+                done.append(change())
+            return real(db, asked, args)
+        with patch.object(series.stamps, '_raw', raw):
+            found = self.series()
+        self.assertTrue(done)
+        return found
+
+    def test_a_meeting_edited_while_it_is_read_and_put_back_later(self):
+        self.meetings()
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:' + VERA)
+        before = self.stored('cal-1')
+        opening = 'SELECT id,kind,metadata FROM events WHERE id IN'
+        self.assertEqual(self.during(lambda: self.rewrite('events', 'metadata', 'cal-1', attendees=[{'email': LEE}]), opening), set())
+        self.sql("UPDATE events SET metadata=? WHERE source_id='cal-1'", before)
+        self.assertEqual(self.stored('cal-1'), before)
+        self.assertEqual(self.series(), {'cal:week1'})
+
+    def test_a_meeting_replaced_between_what_is_kept_and_which_are_there(self):
+        self.meetings()
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:' + VERA)
+        self.assertEqual(self.series(), {'cal:week1'})
+        real, done = series._found, []
+
+        def found(*args):
+            if not done:
+                done.append(True)
+                self.sql("UPDATE events SET deleted=1 WHERE source_id='cal-1'")
+                self.rewrite('events', 'metadata', 'cal-5', attendees=[{'email': VERA}])
+            return real(*args)
+        with patch.object(series, '_found', found):
+            self.assertEqual(self.series(), {'cal:week1'})
+        self.assertTrue(done)
+
+    def test_a_meeting_that_repeats_nothing_asked_with_a_series(self):
+        self.meetings()
+        self.add(self.own, {'account_id': 'cal', 'source_id': 'once', 'kind': 'calendar.event', 'occurred_at': ago(2), 'title': 'Once', 'body': '', 'deleted': False,
+                            'metadata': {'attendees': [{'email': VERA}]}})
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:' + VERA)
+            once = 'ev:' + str(db.execute("SELECT id FROM events WHERE source_id='once'").fetchone()[0])
+        with self.own.store.connect() as db:
+            self.assertEqual(self.own.scopes(db)[FLEET].private_among({once, 'cal:week2'})[1], {once})
+
+    def test_where_the_series_can_not_be_kept_all_meetings_are_read_once(self):
+        self.meetings()
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:' + VERA)
+            scope = self.own.scopes(db)[FLEET].as_asked()
+            with patch.object(series, 'private_on', return_value=None), patch.object(sg.Scope, '_unit_rows', autospec=True, side_effect=sg.Scope._unit_rows) as read:
+                self.assertEqual([i for i in range(4) if scope.private_on(f'cal:week{i}', True)], [1])
+            self.assertEqual(read.call_count, 1)
+
     def test_a_kind_of_thread_it_has_no_key_for_is_never_guessed(self):
         """A thread of a kind added later has no lookup yet: then every message is read, as before."""
         self.thread()

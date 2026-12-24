@@ -1538,7 +1538,7 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
             current = timeutil.stamp()
             return {i for i, (at, k, _) in signals.items() if k in MESSAGE_KINDS and at <= current}
         # Zoom: the summary of a meeting on their calendar, matched on when it started.
-        meetings = sorted({parse_time(at) for at, k, _ in signals.values() if k in ('calendar.event', 'salesflare.meeting')})
+        meetings = sorted(parse_time(at) for at, k, _ in signals.values() if k in ('calendar.event', 'salesflare.meeting'))
         if meetings:
             for r in db.execute("SELECT id,occurred_at FROM events WHERE kind='zoom.summary' AND deleted=0 AND occurred_at>=? AND occurred_at<=?",
                                 ((meetings[0] - ZOOM_NEAR).isoformat(), (meetings[-1] + ZOOM_NEAR).isoformat())):
@@ -1549,15 +1549,8 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
     # Notes and transcripts added to one of their meetings (machine/meetings/meeting_notes.py)
     cal = sorted(e for e, (_, k, _) in signals.items() if k == 'calendar.event')
     if cal:
-        # By their own ids (the + keeps SQLite on those): joined to the meetings it read a whole account for each of them
-        # on a database without statistics, seconds for a close colleague
-        whose = dict(db.execute('SELECT id,account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(cal),)).fetchall())
-        added = {f'{prefix}:{e}': (kind_, whose.get(e)) for e in cal
-                 for prefix, kind_ in (('notes', 'meeting.notes'), ('machine-notes', 'meeting.notes'), ('transcript', 'meeting.transcript'))}
-        for r in db.execute('SELECT id,occurred_at,kind,account_id,source_id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) '
-                            'AND source_id IN (SELECT value FROM json_each(?)) AND +deleted=0', (json.dumps(sorted(set(whose.values()))), json.dumps(list(added)))):
-            if added[r['source_id']] == (r['kind'], r['account_id']):
-                add(r['id'], r['occurred_at'], r['kind'])
+        for r in notes_of(db, cal):
+            add(r['id'], r['occurred_at'], r['kind'])
     if only_events == 'meetings':
         return {i for i, (_, kind, _) in signals.items() if timeline_source(kind) == 'meetings'}
     ids = list(signals)
@@ -1621,6 +1614,17 @@ def recent_messages(db, node_id, limit=10, now=None):
     the ones their Graph page's timeline shows, from every identity merged into them. Nothing still to come."""
     found = timeline(db, node_id, ('email', 'chats', 'intercom', 'other'), 0, 100, now)  # Outlook mail is under other
     return [i['id'] for i in (found or {}).get('items', ()) if i['type'] == 'event' and i.get('kind') in MESSAGE_KINDS][:max(1, int(limit))]
+
+
+def notes_of(db, meetings):
+    """The notes and transcripts added to these meetings (machine/meetings/meeting_notes.py). By their own ids (the + keeps
+    SQLite on those): joined to the meetings it read a whole account for each of them on a database without statistics."""
+    whose = dict(db.execute('SELECT id,account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(meetings),)).fetchall())
+    added = {f'{prefix}:{e}': (kind, account) for e, account in whose.items()
+             for prefix, kind in (('notes', 'meeting.notes'), ('machine-notes', 'meeting.notes'), ('transcript', 'meeting.transcript'))}
+    return [r for r in db.execute('SELECT id,occurred_at,kind,account_id,source_id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) '
+                                  'AND source_id IN (SELECT value FROM json_each(?)) AND +deleted=0', (json.dumps(sorted(set(whose.values()))), json.dumps(list(added))))
+            if added[r['source_id']] == (r['kind'], r['account_id'])]
 
 
 def _meeting_copies(db, ids):
