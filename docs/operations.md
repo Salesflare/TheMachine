@@ -368,8 +368,8 @@ gets something from OpenClaw: work its own engine doesn't do yet, a model it can
 - **Google files and contacts:** a Google sign-in through `gog` that holds Drive or Contacts answers a to-do too, in its own area and reading only
   (`machine/sources/google_lookup.py`). The app asks; a run never gets the keyring password, so a plain `gog` command in a run has no sign-in.
 - **Calendars and sign-in codes:** a to-do can read the connected calendars for any days, and, while its browser is on a page that asks for one, the code that site just mailed
-  (`machine/app/live_reads.py`): only in the to-do's own area (of a calendar elsewhere only when the owner is busy), only for that site, at most 15 minutes old. The code goes
-  into the browser and nowhere else; it is not in the record, the log or the to-do. Older mail is found with `events` and `mailbox: true`.
+  (`machine/app/live_reads.py`): only in the to-do's own area (of a calendar elsewhere only when the owner is busy), only for that site, at most 15 minutes old. The model
+  never sees the code: it types a word that stands for it, and the browser fills in the code only in a field of that same site. It is not in the record, the log or the to-do. Older mail is found with `events` and `mailbox: true`.
 - **Web search:** with the model's own search, not the provider that is set up in OpenClaw.
 
 `assistant openclaw back` puts the bridge in again and OpenClaw's work back.

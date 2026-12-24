@@ -131,7 +131,10 @@ def _file(config, account, id, part, offset):
         text = _fetched(config, account, about)
     if not text:
         return {**out, 'note': 'It has no text to read here. Give the owner its link.'}
-    return {**out, 'text': text[offset:offset + PART], **({'more': f'Ask again with offset {offset + PART}.'} if len(text) > offset + PART else {})}
+    piece = text[offset:offset + PART]
+    while len(json.dumps(piece, ensure_ascii=False)) > PART + 500:  # as it is sent, quotes and line ends count double: nothing may fall off the end
+        piece = piece[:len(piece) * 9 // 10]
+    return {**out, 'text': piece, **({'more': f'Ask again with offset {offset + len(piece)}.'} if len(text) > offset + len(piece) else {})}
 
 
 def _fetched(config, account, about):

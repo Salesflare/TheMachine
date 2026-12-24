@@ -119,6 +119,21 @@ class ServiceLookup(unittest.TestCase):
         self.config['accounts'][0]['signals'] = False
         self.assertEqual([a['id'] for a in live_lookup.accounts(self.config)], ['crm'])
 
+    def test_what_is_kept_out_deeper_in_an_answer(self):
+        late = {**CONVERSATION, 'source': {**CONVERSATION['source'], 'body': '<p>' + 'word ' * 200 + 'divorce</p>'}}  # past what is shown of it
+        mail = {'type': 'email', 'email': {'subject': 'Hello', 'body': [{'type': 'text/html', 'content': '<p>The divorce papers</p>'}], 'addresses': {'from': {'email': 'a@b.example'}}}}
+        other = {'type': 'email', 'email': {'subject': 'Offer', 'body': [], 'addresses': {'from': {'email': 'a@b.example'}}}}
+        self.answers |= {'/conversations/search': {'conversations': [late]}, '/accounts/3/feed': [mail, other]}
+        self.assertEqual((len(self.look('intercom', 'conversations', 'word')['found']), len(self.look('salesflare', 'feed', id='3')['found'])), (1, 2))
+        for account in self.config['accounts']:
+            account['exclude'] = [{'text': ['divorce']}]
+        self.assertEqual(self.look('intercom', 'conversations', 'word')['found'], [])
+        self.assertEqual([r['email']['subject'] for r in self.look('salesflare', 'feed', id='3')['found']], ['Offer'])
+
+    def test_a_long_conversation_keeps_its_end(self):
+        text = live_lookup._ends('first ' + 'x' * 40_000 + ' latest')
+        self.assertTrue(text.startswith('first') and text.endswith('latest') and len(text) < 14_200)
+
     def test_a_refusal_says_what_to_do(self):
         for status, says in ((403, 'nothing the owner has to sign in for'), (404, 'nothing by that id'), (429, 'no more questions'), (401, 'Connections'), (None, 'no answer')):
             self.answers['/articles/9'] = SourceError('intercom', status)

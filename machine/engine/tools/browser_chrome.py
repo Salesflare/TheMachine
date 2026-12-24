@@ -653,6 +653,11 @@ class Chrome:
         element, _, session = self.element(tab, ref)
         self.call('DOM.scrollIntoViewIfNeeded', {'objectId': element['objectId']}, session)
 
+    def origin(self, tab, ref):
+        """The site of the page or frame this field is in, as it is now."""
+        element, frame, session = self.element(tab, ref)
+        return str(self.run(tab, frame, session, '(e) => String(e.ownerDocument.location.origin)', element) or '')
+
     def now(self, tab, ref):
         """What an element is now: {'kind', 'native': a list of the browser's own, 'checked'}; {} when it is gone."""
         try:

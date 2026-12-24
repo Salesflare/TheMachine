@@ -83,7 +83,7 @@ def call(run, call_id, name, arguments, tool):
     try:
         if tool is None:
             raise Refused(f'There is no tool {name[:60]}. You have: {", ".join(_has(run))}.')
-        params = parsed(arguments) if name == 'browser' else codes.clean(run, parsed(arguments))
+        params = codes.clean(run, parsed(arguments), codes.PLACE if name == 'browser' else codes.GONE)
         said = policy.load(run.config_path, run.config, web_search=lambda: 'web_search' in _has(run)).decide(kind, name, params, seen(run))
         if said.refused:
             raise Refused(said.refused)
@@ -104,6 +104,11 @@ def call(run, call_id, name, arguments, tool):
     error = None
     try:
         text = tool.do(run, name, params)
+        shown = codes.clean(run, str(text))
+        if shown != text:  # a page or a mail that says the code
+            said_so, text = text, type(text)(shown)
+            if hasattr(said_so, 'image'):
+                text.image = said_so.image
         run.seen.result(name, params, opened(text))
     except Exception as problem:  # noqa: BLE001 - a failed step is the model's to work with, never the end of the run
         error = words(problem)
