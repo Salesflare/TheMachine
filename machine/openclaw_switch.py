@@ -72,7 +72,8 @@ def needs(config, now=None, lean=False, unused=False, untried=True, busy=True):
 
 def rebuilding(config):
     """The night that OpenClaw's memory is rebuilt, for which we switched the owner's jobs off: only we switch them on again."""
-    held = config.get('database') and memory_rebuild.holding(Path(config['database']).expanduser().parent)
+    folder = config.get('database') and Path(config['database']).expanduser().parent
+    held = folder and (memory_rebuild.holding(folder) or (memory_rebuild.read_state(folder) or {}).get('jobs'))  # jobs: those not on again yet
     return ['OpenClaw is rebuilding its memory index, and The Machine turns your jobs there on again after it. Try again when it is done.'] if held else []
 
 
@@ -585,6 +586,8 @@ def used_again(path, config, run, sleep):
     openclaw_cli.closed = False
     if openclaw_off.unused(config) and (reasons := seen(config, running_here)):
         raise Refused(reasons)
+    if not openclaw_gateway.running(config, run):  # it takes our part in at its next start only, and until then nobody would do the work
+        raise Refused(['Your OpenClaw’s Gateway isn’t running, so The Machine works on without it. Start it, then try again: assistant openclaw back'])
     keep(path, to='back', unit=kept(path).get('unit') or GATEWAY, **{'from': 'unused'})
     if command(config, run, 'plugins', 'install', '--link', '--force', '--accept-capabilities', str(BRIDGE), timeout=300).returncode or \
             command(config, run, 'plugins', 'enable', BRIDGE_ID).returncode:
@@ -597,7 +600,10 @@ def used_again(path, config, run, sleep):
 
 
 def command(config, run, *words, timeout=120):
-    return run([str(config.get('openclaw') or 'openclaw'), *words], timeout=timeout)
+    # the OpenClaw whose settings we read, also where it isn't the one this shell means
+    named = {**({'OPENCLAW_CONFIG_PATH': str(openclaw_side.settings_file(config))} if config.get('openclaw_config') else {}),
+             **({'OPENCLAW_STATE_DIR': str(openclaw_gateway.state_dir(config))} if config.get('openclaw_state') else {})}
+    return run([str(config.get('openclaw') or 'openclaw'), *words], timeout=timeout, **({'env': {**os.environ, **named}} if named else {}))
 
 
 def in_openclaw(config):
@@ -699,6 +705,8 @@ def follow(path, want, run=onboarding.run, act=True, sleep=time.sleep, **wait):
 def toward(path, want, run, sleep, wait):
     """follow's changes. Why it isn't what was asked; [] when it is."""
     config, last = onboarding.load(path), kept(path)
+    if here(config) in ('unused', 'never'):  # chosen since follow looked
+        return ['The owner keeps OpenClaw for themselves here (assistant openclaw unused).']
     if (config.get(openclaw_off.WANT) or 'on') != want:  # first: from here on work that nobody can do waits instead of failing
         config[openclaw_off.WANT] = want
         if want == 'on':
