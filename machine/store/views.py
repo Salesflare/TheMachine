@@ -1117,9 +1117,16 @@ class ViewsStore(ConversationStore):
     def done_rows(self, db, titles=False, only=None):
         """Every done or dismissed card, the latest closed first, with its scope: light rows to count, filter and page.
         titles: also each one's title and who its messages went to (card_recipients), for a search. only: of these to-dos."""
-        rows = db.execute("SELECT s.id," + ("s.title,s.next_action," if titles else "") + "s.account_ids,s.area,coalesce((SELECT max(d.created_at) FROM decisions d WHERE d.suggestion_id=s.id AND d.choice IN ('complete','reject')),s.created_at) closed_at "
-                          f"FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.CLOSED)}{' AND s.id IN (SELECT value FROM json_each(?))' if only is not None else ''} "
-                          'ORDER BY closed_at DESC,s.id', (json.dumps(only),) if only is not None else ()).fetchall()
+        if titles:
+            rows = db.execute("SELECT s.id,s.title,s.next_action,s.account_ids,s.area,coalesce((SELECT max(d.created_at) FROM decisions d WHERE d.suggestion_id=s.id AND d.choice IN ('complete','reject')),"
+                              "s.created_at) closed_at FROM suggestions s WHERE s.status IN (SELECT value FROM json_each(?1)) AND (?2 IS NULL OR s.id IN (SELECT value FROM json_each(?2))) "
+                              'ORDER BY closed_at DESC,s.id', (json.dumps(todo_states.CLOSED), None if only is None else json.dumps(only))).fetchall()
+        else:  # in one row: the to-do list asks for all of them, and each row lets the background work go first
+            rows = [dict(zip(('id', 'account_ids', 'area', 'closed_at'), r)) for r in json.loads(db.execute(
+                "SELECT json_group_array(json_array(id,account_ids,area,closed_at)) FROM (SELECT s.id,s.account_ids,s.area,coalesce((SELECT max(d.created_at) FROM decisions d "
+                "WHERE d.suggestion_id=s.id AND d.choice IN ('complete','reject')),s.created_at) closed_at FROM suggestions s WHERE s.status IN (SELECT value FROM json_each(?1)) "
+                "AND (?2 IS NULL OR s.id IN (SELECT value FROM json_each(?2))) ORDER BY closed_at DESC,s.id)",
+                (json.dumps(todo_states.CLOSED), None if only is None else json.dumps(only))).fetchone()[0])]
         accounts, scopes = getattr(self, 'accounts', None), {}  # hundreds of done to-dos, a handful of accounts and areas: each worked out once
 
         def scope(ids, area):
