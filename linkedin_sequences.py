@@ -57,6 +57,7 @@ import i18n
 import timeutil
 from machine import feature_flags, reader_browser
 from machine.owner_error import OwnerError
+from machine import table_names
 from timeutil import in_hours, is_work_day, local_tz, now as now_iso
 
 READER = Path(__file__).resolve().parent / 'integrations' / 'linkedin_inbox.py'
@@ -978,7 +979,8 @@ def replied(db, rows):
     if not rows:
         return set()
     out = set()
-    for r in db.execute("SELECT occurred_at,metadata FROM events WHERE kind='linkedin.message' AND deleted=0 AND occurred_at>=?",
+    for r in db.execute(f"SELECT occurred_at,metadata FROM events WHERE account_id IN {table_names.ACCOUNTS} "
+                        "AND kind='linkedin.message' AND deleted=0 AND occurred_at>=?",
                         (min(r['started_at'] for r in rows),)):
         m = json.loads(r['metadata'] or '{}')
         if m.get('from_me') or m.get('group'):

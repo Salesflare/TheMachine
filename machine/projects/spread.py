@@ -232,7 +232,7 @@ def thread_project(db, name, event_ids):
     for r in db.execute("SELECT DISTINCT p.id,p.name,e.account_id,e.kind,e.metadata FROM (SELECT project_id pid,event_id FROM event_projects "
                         "UNION SELECT CAST(substr(node_id,9) AS INTEGER),event_id FROM graph_events WHERE node_id>='project:' AND node_id<'project;' AND probable=0) x "
                         "JOIN projects p ON p.id=x.pid JOIN events e ON e.id=x.event_id WHERE p.closed_at IS NULL AND p.board_id IS NOT NULL AND e.deleted=0 "
-                        "AND e.account_id IN (SELECT value FROM json_each(?))", (json.dumps(sorted({a for a, _ in keys})),)):
+                        "AND +e.account_id IN (SELECT value FROM json_each(?))", (json.dumps(sorted({a for a, _ in keys})),)):
         if (r['account_id'], graph.thread_key(r['kind'], _meta(r['metadata']))[0]) in keys:
             found.add((r['id'], r['name']))
     return next(iter(found))[1] if len(found) == 1 else name

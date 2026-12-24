@@ -13,6 +13,7 @@ import timeutil
 
 from machine.meetings.video_links import VIDEO_LINKS, join_link, video_call
 from machine.sources.mail_senders import HINT_MAILS, HINT_SOURCES, mails_from
+from machine import table_names
 
 SHOWN = 3      # at most this many suggestions
 ENOUGH = HINT_MAILS  # signals of one kind before it counts: the setup hints' bar for "mails you often"
@@ -75,7 +76,7 @@ def suggestions(db, sources, unfinished=(), now=None, accounts=None, *, visible=
     wanted = [name for name in LINK_RE if name in open_]
     if wanted:
         links = dict.fromkeys(wanted, 0)
-        for row in db.execute('SELECT * FROM events WHERE kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? '
+        for row in db.execute(f'SELECT * FROM events WHERE account_id IN {table_names.ACCOUNTS} AND kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? '
                               'AND (? IS NULL OR account_id IN (SELECT value FROM json_each(?))) ORDER BY occurred_at DESC LIMIT ?',
                               (json.dumps(MESSAGE_KINDS), since, ids, ids, MESSAGES_READ)):
             text = row['body'] if isinstance(row['body'], str) else ''
