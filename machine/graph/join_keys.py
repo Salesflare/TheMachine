@@ -30,7 +30,6 @@ import contextlib
 import json
 import re
 
-import timeutil
 from machine import forgotten_people, own_addresses
 from machine.mail_senders import bulk
 from machine.work_or_personal import own_life
@@ -341,7 +340,8 @@ def private_known_as(db, ids):
 
 def private_gone(db, ids, info, now):
     """Someone is about to be deleted permanently: when they are kept private (by hand, by their organization, or as
-    part of the owner's own life), the addresses they had are remembered as such, hashed, and the choice itself goes."""
+    part of the owner's own life), the addresses they had are remembered as such, hashed. The choice itself goes with
+    every other row that names them (deletion_reach.py)."""
     rows, ids = _private_rows(db), set(ids)
     if rows is None:
         return
@@ -349,11 +349,10 @@ def private_gone(db, ids, info, now):
     if theirs or info.get('org') in rows or own_life(info):
         every = ids.union(*(rows[node] | {node} for node in theirs))
         forgotten_people.remember_private(db, {i[6:].lower() for i in every if i.startswith('email:')}, now)
-    db.executemany('DELETE FROM share_private WHERE node_id=?', [(node,) for node in sorted(theirs)])
 
 
 def private_again(db, identifier):
     """Someone deleted while kept private, added back by the owner: private until they say otherwise."""
     from machine.shared_graph import core as shared_graph
     shared_graph.ensure(db)
-    db.execute('INSERT OR IGNORE INTO share_private(node_id,at,identifiers) VALUES(?,?,?)', (identifier, timeutil.now(), json.dumps([identifier])))
+    shared_graph.write_private(db, new={identifier: ()})

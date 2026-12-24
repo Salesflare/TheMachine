@@ -461,6 +461,15 @@ def set_hand(db, event_id, choice):
     return thread
 
 
+def write_private(db, gone=(), identifiers=None, new=None, by=None):
+    """share_private's rows after a build (private.store) or for someone back after a deletion: those that go, those with
+    other identifiers now ({node: identifiers}), and new ones, by the owner's hand or by='side' (private.by_side)."""
+    db.executemany('DELETE FROM share_private WHERE node_id=?', [(n,) for n in sorted(gone)])
+    db.executemany('UPDATE share_private SET identifiers=? WHERE node_id=?', [(json.dumps(sorted(ids)), n) for n, ids in (identifiers or {}).items()])
+    db.executemany('INSERT OR IGNORE INTO share_private(node_id,at,identifiers,by) VALUES(?,?,?,?)',
+                   [(n, now(), json.dumps(sorted(ids)), by) for n, ids in (new or {}).items()])
+
+
 def keep_private(db, node_id, on=True):
     node = str(node_id)  # a project made a moment ago (machine/projects/split.py) counts before the next build puts it in the graph
     if not (node[:8] == 'project:' and node[8:].isdigit() and db.execute('SELECT 1 FROM projects WHERE id=?', (int(node[8:]),)).fetchone()) \
@@ -473,8 +482,7 @@ def keep_private(db, node_id, on=True):
     if on:
         db.execute('INSERT OR REPLACE INTO share_private(node_id,at,identifiers) VALUES(?,?,?)', (node, now(), json.dumps(sorted(ids - {node}))))
     else:  # with every identifier kept with it, also as one of another choice: none of them holds again once they leave the Graph
-        db.executemany('DELETE FROM share_private WHERE node_id=?', [(i,) for i in sorted(ids)])
-        db.executemany('UPDATE share_private SET identifiers=? WHERE node_id=?', [(json.dumps(sorted(k - ids)), n) for n, k in kept.items() if n not in ids and k & ids])
+        write_private(db, ids, {n: k - ids for n, k in kept.items() if n not in ids and k & ids})
     return bool(on)
 
 
