@@ -12,6 +12,10 @@ HAS_TABLE = {'main': "SELECT 1 FROM main.sqlite_master WHERE type='table' AND na
              'here': "SELECT 1 FROM here.sqlite_master WHERE type='table' AND name=?"}  # the install an import goes into (machine/export/home.py)
 HAS_COLUMN = 'SELECT 1 FROM pragma_table_info(?,?) WHERE name=?'
 PLACE = re.compile(r'\{(table|columns|marks|new|value)\}')
+# Every account that has messages, one step in the index for each. With it in front, a few days of all accounts are read from
+# the index on account and time; without it SQLite reads the whole table on a database that has no statistics
+ACCOUNTS = ('(WITH RECURSIVE a(id) AS (SELECT min(account_id) FROM events UNION ALL SELECT (SELECT min(account_id) FROM events '
+            'WHERE account_id>a.id) FROM a WHERE a.id IS NOT NULL) SELECT id FROM a WHERE id IS NOT NULL)')
 
 
 def _quoted(name):

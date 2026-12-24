@@ -11,7 +11,7 @@ from pathlib import Path
 
 from machine.graph import core as graph
 import timeutil
-from seams import patch_everywhere
+from seams import flag_off, patch_everywhere
 
 from machine.app import inbox
 from machine.app.inbox_search import search
@@ -38,6 +38,10 @@ def mail(sender, title, thread, minutes_ago=30):
     return {'account_id': 'work', 'source_id': f'm{n}', 'kind': 'gmail.message', 'occurred_at': (NOW - dt.timedelta(minutes=minutes_ago)).isoformat(),
             'title': title, 'body': 'Body text.', 'deleted': False,
             'metadata': {'from': sender, 'to': OWNER, 'labels': ['INBOX'], 'message-id': f'<{n}@x.example>', 'thread_id': thread}}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class InboxAreas(unittest.TestCase):

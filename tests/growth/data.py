@@ -118,7 +118,7 @@ class Text:
         return max(1, min(most, int(rnd.lognormvariate(0, .9) * middle)))
 
 
-VERSION = 2  # 2: thousands of names instead of 3,000 pairs; Slack and Teams chats of two marked as the connectors mark them
+VERSION = 3  # 3: no statistics, as on a Machine; 2: thousands of names instead of 3,000 pairs; Slack and Teams chats of two marked as the connectors mark them
 
 
 def name(n):
@@ -441,8 +441,9 @@ def finish(store, settings, maker, made, with_todos=True):
         with store.connect() as db:
             db.isolation_level = None
             graph.build(db, settings, NOW.isoformat(), history=True)
+    # No ANALYZE: the app never runs it, so SQLite plans without statistics on every real Machine. With them these stores
+    # found an index where a Machine reads a whole table.
     with store.connect() as db:
-        db.execute('ANALYZE')
         made['people'] = len(maker.people)
         made['rows'] = {k: n for k, n in db.execute('SELECT kind,count(*) FROM events GROUP BY kind')}
         made['signals'] = db.execute('SELECT count(*) FROM events WHERE history=0').fetchone()[0]

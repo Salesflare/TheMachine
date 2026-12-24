@@ -231,7 +231,7 @@ def someone_answered(db, row, to, own):
     theirs = {a for x in to for a in graph_identifiers.known_addresses(db, x)}
     company = lambda address: address.rpartition('@')[2]
     companies = {company(a) for a in to} - graph.FREEMAIL - {company(a) for a in own}
-    for (data,) in db.execute("SELECT metadata FROM events WHERE +account_id=? AND kind='gmail.message' AND deleted=0 AND occurred_at>? "
+    for (data,) in db.execute("SELECT metadata FROM events WHERE +account_id=? AND +kind='gmail.message' AND deleted=0 AND +occurred_at>? "
                               "AND json_extract(metadata,'$.thread_id')=?", (row['account_id'], row['occurred_at'], json.loads(row['metadata']).get('thread_id'))):
         m = json.loads(data)
         sender = _address(m.get('from'))
@@ -1111,8 +1111,8 @@ class PromisesStore:
             done = {r[0] for r in db.execute("SELECT x.event_id FROM slipped x WHERE x.run_id IN (SELECT owner_run FROM analyses WHERE status='complete') OR x.offered_at>?", (ago(0.25),))}
             carded = {r[0] for r in db.execute("SELECT DISTINCT j.value FROM suggestions s, json_each(s.event_ids) j")}
             followed = follow_ups.covered(db)  # the owner's own emails there: automated follow-ups look after them (machine/people/follow_ups.py)
-            # +account_id: found by its thread (events_thread_id), a few rows, not every email of the account
-            later = ("SELECT 1 FROM events r WHERE +r.account_id=e.account_id AND r.kind='gmail.message' AND r.deleted=0 AND r.occurred_at>e.occurred_at "
+            # the +: found by its thread (events_thread_id), a few rows, not every email of the account or every later one
+            later = ("SELECT 1 FROM events r WHERE +r.account_id=e.account_id AND +r.kind='gmail.message' AND r.deleted=0 AND +r.occurred_at>e.occurred_at "
                      "AND json_extract(r.metadata,'$.thread_id')=json_extract(e.metadata,'$.thread_id') AND instr(r.metadata,'\"SENT\"')>0")
             # as stored: who it is from and to and its labels are plain. Only a mail these leave in is opened, for its question.
             plain = db.cursor()

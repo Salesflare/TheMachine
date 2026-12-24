@@ -179,6 +179,7 @@ class Enrichment(unittest.TestCase):
             another connection can write while it reads."""
             with self.store.connect() as db:
                 enrichment.pref(db, 'country_recheck')  # makes the table
+                db.execute('CREATE TABLE IF NOT EXISTS probe(x)')  # here: a table made during the read has the schema read again, in the write
                 db.execute('DELETE FROM enrich_prefs'); db.execute('DELETE FROM org_profiles')
                 for d in orgs + [f'other{i}.example' for i in range(extra)]:
                     enrichment.save(db, d, 'found', {'name': 'Some Org', 'country': 'gb', 'logo': 'https://media.example/l.png'}, earlier)
@@ -186,10 +187,10 @@ class Enrichment(unittest.TestCase):
 
             def tick():
                 steps[0] += 1
-                if steps[0] in (5, 50):  # inside the read, past where the start is first kept
+                if steps[0] <= 80:  # all through the read
                     other = sqlite3.connect(self.store.path, timeout=0)
                     try:
-                        other.execute("CREATE TABLE IF NOT EXISTS probe(x)"); other.execute('INSERT INTO probe VALUES(1)'); other.commit()
+                        other.execute('INSERT INTO probe VALUES(1)'); other.commit()
                     except sqlite3.OperationalError as error:
                         blocked.append(str(error))
                     finally:

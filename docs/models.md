@@ -255,7 +255,8 @@ your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it
 calls on your plan, with made-up messages; one of them looks on the web. `--pictures` adds five calls with made-up pictures.
 
 Pictures you add to a chat, or that a run opens, are shown to the model on your ChatGPT plan too, except by its small Spark models,
-which read words only. A picture over 3.7 MB or 8,000 pixels wide or high still goes to OpenClaw, which makes it smaller first.
+which read words only. A picture over 3.7 MB or 8,000 pixels wide or high is made smaller first, on your computer. One that
+can't be (a GIF or WebP, damaged, or over about 48 megapixels) goes to OpenClaw.
 
 ### What a skill gets for its commands
 

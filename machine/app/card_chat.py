@@ -747,7 +747,7 @@ class CardChatApp:
         for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a CROSS JOIN facts f ON f.id=a.fact_id CROSS JOIN decisions d ON d.id=f.decision_id '
                             'CROSS JOIN graph_nodes n ON n.id=a.node_id WHERE d.suggestion_id=? AND a.removed_at IS NULL ORDER BY a.created_at,a.node_id', (suggestion_id,)):
             about.setdefault(r['fact_id'], {'id': r['node_id'], 'name': clamp(r['name'], 80)})
-        for r in db.execute("SELECT f.id,f.kind,f.text,f.created_at,f.removed_at,f.merged_into FROM facts f JOIN decisions d ON d.id=f.decision_id "
+        for r in db.execute("SELECT f.id,f.kind,f.text,f.created_at,f.removed_at,f.merged_into FROM decisions d CROSS JOIN facts f ON d.id=f.decision_id "
                             "WHERE d.suggestion_id=? AND NOT EXISTS (SELECT 1 FROM facts o WHERE o.merged_into='fact:'||f.id) "
                             "ORDER BY f.created_at,f.id", (suggestion_id,)):
             into = str(r['merged_into'] or '')

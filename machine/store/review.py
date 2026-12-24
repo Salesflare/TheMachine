@@ -683,7 +683,7 @@ def board_replies_waiting(db, event_ids, owner_slack_ids=()):
             if not sender or ROBOT_SENDER.match(sender) or graph.bulk(sender) or AUTOMATED_LABELS & set(m.get('labels') or ()):
                 continue
         later = m.get('thread_id') and db.execute(
-            "SELECT 1 FROM events WHERE account_id=? AND kind=? AND deleted=0 AND occurred_at>? AND json_extract(metadata,'$.thread_id')=? LIMIT 1",
+            "SELECT 1 FROM events WHERE +account_id=? AND +kind=? AND deleted=0 AND +occurred_at>? AND json_extract(metadata,'$.thread_id')=? LIMIT 1",
             (r['account_id'], r['kind'], r['occurred_at'], str(m.get('thread_id') or ''))).fetchone()
         if later:
             continue  # a later message in the thread is the one to judge (or the owner answered)
@@ -773,7 +773,7 @@ def answered(db, row):
     if not m.get('thread_id'):
         return False
     theirs = None
-    for sent in db.execute("SELECT id,title,metadata FROM events WHERE +account_id=? AND kind='gmail.message' AND deleted=0 AND occurred_at>? "
+    for sent in db.execute("SELECT id,title,metadata FROM events WHERE +account_id=? AND +kind='gmail.message' AND deleted=0 AND +occurred_at>? "
                            "AND json_extract(metadata,'$.thread_id')=? AND instr(metadata,'\"SENT\"')>0",
                            (row['account_id'], row['occurred_at'], m['thread_id'])):
         if theirs is None:
@@ -1762,13 +1762,33 @@ class ReviewStore:
                   'next_row_offset': row_offset + len(shown) if row_offset + len(shown) < len(views) else None}
         return {'analysis_id': analysis_id, 'page': int(page), 'pages': pages, **result}
 
+    def refused_save(self, event_ids):
+        """A save for these messages was refused as about someone else: the review that has them is asked when it ends without a word
+        on what they need themselves (review_second_look)."""
+        with self.connect() as db:
+            begin_review_write(db)
+            for row in db.execute("SELECT id,items FROM analyses WHERE status='running'").fetchall():
+                items = json.loads(row['items'])
+                mine = [i for i in items if i['id'] in event_ids]
+                for item in mine:
+                    item['refused'] = True
+                if mine:
+                    db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items), row['id']))
+
     def second_look(self, analysis_id, owner_session, owner_run, reviewed_ids, no_todo, replies):
         """Once per claim: the review is asked about the messages it leaves without an answer (review_second_look), and once more when
-        it then puts one down to a to-do about someone else, or says the owner acts next on one it was not asked about (a question names
-        a dozen at most). That it asked, and why, is saved first, so the next finish is taken as
-        it is. Only with the flag review_who_next."""
+        it then puts one down to a to-do about someone else, says the owner acts next on one it was not asked about (a question names
+        a dozen at most), or is silent on one whose save the app refused. That it asked, and why, is saved first, so the next finish is taken as
+        it is. With the flag review_who_next (on by default)."""
         from machine.sources.coding_chats import private_evidence
         with self.connect() as db:
+            db.execute('PRAGMA busy_timeout=4000')  # the finish itself still has its full wait before the plugin's 30s HTTP deadline
+            try:
+                db.execute('BEGIN IMMEDIATE')
+            except sqlite3.OperationalError as error:
+                if db_busy(error):
+                    return  # never a finish lost over a question
+                raise
             row = db.execute("SELECT items,whys FROM analyses WHERE id=? AND status='running' AND owner_session IS ? AND owner_run IS ?",
                              (analysis_id, owner_session, owner_run)).fetchone()
             items = json.loads(row['items']) if row else []

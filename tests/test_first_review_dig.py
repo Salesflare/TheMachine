@@ -8,10 +8,14 @@ import datetime as dt, importlib.util, json, tempfile, time, unittest
 from pathlib import Path
 from unittest.mock import patch
 from pinned import pinned
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('first_review_dig_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class Runner:

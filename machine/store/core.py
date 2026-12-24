@@ -1083,23 +1083,55 @@ class StoreCore:
             try:
                 yield
             finally:
-                ready, self._ready = self._ready, None
+                with self._ROOM:
+                    ready, self._ready = self._ready, None
                 for db in ready:
                     db.close()
 
     # A few connections stay open for the next request or worker's round, while the service runs (keep_open). A new one
     # reads the whole schema at its first query, some 10 ms: a fifth of a person's page, half of its head.
     READY = 3
+    _ROOM = threading.Lock()
     _ready = None
 
     def _file(self):
         found = os.stat(self.path)
         return found.st_dev, found.st_ino  # a restore puts another file there
 
+    # One new connection at a time for the background, and one for the pages: reading the schema takes and gives back memory
+    # hundreds of thousands of times, under SQLite's one lock for it. Alone it is 20 ms; the fifty threads of a start
+    # took a second of the processors for each, and every page with them.
+    _OPENING = {True: threading.Lock(), False: threading.Lock()}
+
+    def _open(self, timing):
+        """A new connection, set up and its schema read; or one that came back while this waited its turn."""
+        began = time.monotonic()
+        with self._OPENING[timing is None]:
+            db = self._take_ready()
+            if db is not None:
+                return db
+            file = self._file() if self._ready is not None else None
+            db = sqlite3.connect(self.path, timeout=self.BUSY_TIMEOUT, factory=StoreConnection, check_same_thread=self._ready is None)
+            db.file, db.sealer, db.give_back = file, self.sealer, self._give_back if file else None
+            with contextlib.suppress(sqlite3.OperationalError):  # locked: its first query says so
+                db.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()  # reads the schema, as that query would
+        db.row_factory = sqlite3.Row
+        db.protected = self.protected
+        if self.sealer:
+            message_seal.attach(db, self.sealer)
+            db.execute('PRAGMA secure_delete=ON')  # a deleted or replaced message leaves no copy in a free page
+        db.kept_rows = db.row_factory
+        db.wipes = db.execute('PRAGMA secure_delete').fetchone()[0]
+        db.as_new = dict(db.__dict__)
+        if timing is not None:
+            timing['db_open'] = timing.get('db_open', 0) + time.monotonic() - began
+            timing['db_connections'] += 1
+        return db
+
     def _take_ready(self):
-        while self._ready:
+        while ready := self._ready:
             try:
-                db = self._ready.pop()
+                db = ready.pop()
             except IndexError:  # another thread took the last one
                 return None
             if db.file == self._file() and db.sealer is self.sealer and db.protected == self.protected:
@@ -1113,14 +1145,18 @@ class StoreCore:
         try:
             db.end_reads()
             if self._ready is not None and len(self._ready) < self.READY and not db.in_transaction and \
-                    not db.execute('SELECT 1 FROM temp.sqlite_master LIMIT 1').fetchone():
+                    not db.execute('SELECT 1 FROM temp.sqlite_master LIMIT 1').fetchone() and \
+                    db.execute('PRAGMA secure_delete').fetchone()[0] == db.wipes:  # a removal turned it on for itself
                 db.execute('PRAGMA shrink_memory')  # the pages it read
+                db.set_authorizer(None)
                 # What was read and kept on it (crm.aliases, by its own changes) doesn't know what other connections write
                 as_new = db.as_new
                 db.__dict__.clear()
                 db.__dict__.update(as_new, as_new=as_new)
-                self._ready.append(db)
-                return
+                with self._ROOM:  # others may have come back meanwhile
+                    if self._ready is not None and len(self._ready) < self.READY:
+                        self._ready.append(db)
+                        return
         except (sqlite3.Error, AttributeError):  # AttributeError: the service stopped meanwhile
             pass
         db.close()
@@ -1143,7 +1179,6 @@ class StoreCore:
             with self._connect() as db:
                 db.write_caller = sys._getframe(2).f_code  # past contextlib.__enter__, at the caller's with block
                 yield db
-            self._wake_runs(db)
             return
         started = time.monotonic()
         held = None
@@ -1152,7 +1187,6 @@ class StoreCore:
                 held = time.monotonic()
                 db.write_caller = sys._getframe(2).f_code
                 yield db
-            self._wake_runs(db)
         finally:
             done = time.monotonic()
             timing['db_held'] += done - (held or done)
@@ -1169,26 +1203,8 @@ class StoreCore:
     def _connect(self, timing=None, started=0.0):
         keeps = getattr(_ROUND, 'value', None) if timing is None else timing
         kept = None if keeps is None else keeps.setdefault('kept', {}).setdefault((str(self.path), id(self.sealer), self.protected), [])
-        db = kept.pop() if kept else self._take_ready() if kept is not None else None
-        if db is None:
-            file = self._file() if self._ready is not None else None
-            db = sqlite3.connect(self.path, timeout=self.BUSY_TIMEOUT, factory=StoreConnection, check_same_thread=self._ready is None)
-            db.file, db.sealer, db.give_back = file, self.sealer, self._give_back if file else None
-            if timing is not None:  # read the schema now, as its first query would: what a new connection costs a request
-                began = time.monotonic()
-                db.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()
-                timing['db_open'] = timing.get('db_open', 0) + time.monotonic() - began
-            db.row_factory = sqlite3.Row
-            db.protected = self.protected
-            if self.sealer:
-                message_seal.attach(db, self.sealer)
-                db.execute('PRAGMA secure_delete=ON')  # a deleted or replaced message leaves no copy in a free page
-            db.kept_rows = db.row_factory
-            db.as_new = dict(db.__dict__)
-            if timing is not None:
-                timing['db_connections'] += 1
-        else:  # kept from this request's last connect, or an earlier request's: as a new one would be
-            db.row_factory, db.isolation_level = db.kept_rows, ''
+        db = kept.pop() if kept else self._take_ready() or self._open(timing)
+        db.row_factory, db.isolation_level = db.kept_rows, ''  # kept from an earlier connect: as a new one would be
         version = db.execute('PRAGMA schema_version').fetchone()[0] if self.sealer and self.protected else None
         if version is not None and version != self._sealed_schema and (
                 timing is None or aside(self.guard_new_tables, 'sealed guards')) and self._guarding.acquire(blocking=False):
@@ -1223,16 +1239,19 @@ class StoreCore:
             self._outcome_triggers = db.keep_outcomes
         if timing is not None:  # opened and set up: waiting on a lock to read the schema counts here
             timing['db_wait'] += time.monotonic() - started
-        if kept is not None and (timing is None or db.reads is None and db.give_back):
+        if timing is None and (kept is not None or db.give_back) or kept is not None and db.reads is None and db.give_back:
             db.reads = []
         try:
             with db:
                 yield db
+            self._wake_runs(db)  # it is in; before the connection goes back, where the next one may take it at once
         finally:
             if timing is None:
                 db.end_reads()  # a round's next step starts on the database as it is then
             if kept is not None and not db.in_transaction:
                 kept.append(db)
+            elif kept is None and db.give_back:  # a thread with no round of its own (a connection's reads, a run)
+                db.give_back(db)
             else:
                 db.close()
 

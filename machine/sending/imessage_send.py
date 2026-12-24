@@ -37,8 +37,6 @@ def check(value, config, imessage_chats, reply_spots=None):
         raise OwnerError('Use the owner’s iMessage connection')
     result = {'kind': 'imessage', 'account_id': account['id']}
     if value.get('label'):
-        if value['label'] != 'Send' and not str(value['label']).startswith('Send '):
-            raise OwnerError('iMessage button labels must say Send, such as Send reply')
         result['label'] = value['label']
     chat = (imessage_chats or {}).get(str(value.get('chat_id') or ''))
     if not chat or chat.get('account_id') != account['id'] or not imessage.CHAT_GUID.fullmatch(str(value['chat_id'])):

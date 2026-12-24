@@ -33,6 +33,7 @@ import machine.sources.slack as machine_sources_slack
 import machine.text as machine_text
 from machine.sources import reading as sources
 import timeutil
+from seams import flag_off  # noqa: E402
 
 __getattr__ = assistant_on_use.handed_out('assistant', 'assistant')  # for the tests that still import it from here
 
@@ -48,6 +49,10 @@ def appointment(source='meeting', start='2026-10-12T09:00:00+02:00'):
             'start': {'dateTime': start}, 'end': {'dateTime': start.replace('09:00', '10:00')},
             'htmlLink': 'https://calendar.google.com/calendar/event?eid=example',
             'description': '<p>Prepare the pricing proposal</p>'}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class Invariants(unittest.TestCase):

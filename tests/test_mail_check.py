@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from seams import patch_everywhere
+from seams import flag_off, patch_everywhere
 
 from machine.todos import check_now
 
@@ -35,6 +35,10 @@ def other(account, kind, title, body, meta, minutes_ago=30):
     n = next(counter)
     return {'account_id': account, 'source_id': f'o{n}', 'kind': kind, 'occurred_at': (NOW - dt.timedelta(minutes=minutes_ago)).isoformat(),
             'title': title, 'body': body, 'deleted': False, 'metadata': meta}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class MailCheck(unittest.TestCase):

@@ -10,12 +10,15 @@
 //! Both begin with the protocol they speak: the app doesn't work with an engine of another one. New lines and new fields
 //! don't change it: either side passes over what it doesn't know.
 //!
+//! Started as `smaller <bytes>` it does one other thing and ends: it makes a picture smaller (picture.rs).
+//!
 //! It has no tools, reads and writes no files and keeps nothing: the provider's key comes with each start and goes with
 //! the run. Its stdin closed means the app is gone: it stops at once, whatever it was doing.
 //!
 //! Two threads only read and write lines, so neither a slow app nor a run ever holds up another run. All runs are tasks on
 //! one more: they wait for the network, they don't compute.
 mod model;
+mod picture;
 mod providers;
 mod run;
 
@@ -57,6 +60,11 @@ fn read(told: UnboundedSender<Value>) {
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
+    let words: Vec<String> = std::env::args().skip(1).collect();
+    if let [name, most] = words.as_slice() {
+        let done = name == "smaller" && most.parse().is_ok_and(picture::command);
+        std::process::exit(if done { 0 } else { 1 });
+    }
     let (say, lines) = mpsc::channel();
     let (tell, mut told) = tokio::sync::mpsc::unbounded_channel();
     std::thread::spawn(move || write(lines));

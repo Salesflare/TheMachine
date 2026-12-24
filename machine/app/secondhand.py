@@ -201,7 +201,9 @@ class SecondhandTemplate(routine_templates.Template):
     def secondhand_end(self, run, state, why=None, text=None, error=None):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if state == 'failed':
+            if error in ('secondhand_busy', 'secondhand_browser'):  # nothing was read yet: tried again later today
+                self.routine_failed(db, run['id'], error, self.routines_stamp())
+            elif state == 'failed':
                 routines.finish(db, run['id'], 'failed', self.routines_stamp(), why=why, error=error)
             else:
                 routines.report(db, run['id'], text=text, nothing=state == 'nothing', why=why, stamp=self.routines_stamp())

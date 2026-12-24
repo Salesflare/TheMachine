@@ -860,7 +860,7 @@ class Sending(unittest.TestCase):
         action = self.ready()
         self.assertEqual((action['chat_id'], action['to_name'], action['max_length']), ('7', 'Sam Whitlock', 4096))
         self.assertEqual(n.preview(action), 'Telegram message to Sam Whitlock\n\nYes, I am in for 10.')
-        for bad in ({'chat_id': '8'}, {'chat_id': '999'}, {'account_id': 'work'}, {'label': 'Post it'}, {'body': 'a' * 4097},
+        for bad in ({'chat_id': '8'}, {'chat_id': '999'}, {'account_id': 'work'}, {'body': 'a' * 4097},
                     {'body': ' '}, {'media': ['a.png']}):
             with self.assertRaises(ValueError, msg=bad):
                 self.save(**bad)

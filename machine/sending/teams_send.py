@@ -31,8 +31,6 @@ def check(value, config, teams_chats):
               'to_name': chat.get('name') or 'Teams chat', 'max_length': MAX_LENGTH}
     to_shown(result, chat)
     if value.get('label'):
-        if value['label'] != 'Send' and not value['label'].startswith('Send '):
-            raise OwnerError('Teams button labels must say Send, such as Send reply')
         result['label'] = value['label']
     body = value.get('body')
     if not isinstance(body, str) or not body.strip() or len(body) > MAX_LENGTH or '\x00' in body:

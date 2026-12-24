@@ -187,7 +187,7 @@ def replay(spec, seed):
                     used += cost
                     done = at + dt.timedelta(minutes=RUN_MINUTES)
                     timeutil.pin(done)
-                    store.finish_analysis(claim['analysis_id'], 'Reviewed', session, job)
+                    store.finish_analysis(claim['analysis_id'], 'Reviewed', session, job, released_ids=[])  # replays when reviews run, not what they answer
                     with store.connect() as db:
                         db.execute("UPDATE review_runs SET status='ok',finished_at=? WHERE run_id=?", (done.isoformat(), job))
                     for x in items:

@@ -1,11 +1,13 @@
 """Opening a person in the Graph: who each to-do is about is judged once and kept while nothing it was judged by changes
 (card_lead.not_theirs), an Intercom conversation is opened once per version of it, and both are made ahead after a build
 (App.graph_ready). Every kept answer is held against one worked out from nothing."""
+import gc
 import json
 import random
 import threading
 import time
 import unittest
+import weakref
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
@@ -243,6 +245,22 @@ class GraphOpen(unittest.TestCase):
             self.run_sql("UPDATE graph_state SET built_at='2099-01-01T00:00:00+00:00'")  # the next build
             self.app.graph_ready()
             judge.assert_called()
+
+    def test_python_looks_for_what_nothing_uses_before_the_page_and_loses_nothing(self):
+        """Its full look comes at the end of what is made ahead, not with the first page. What stayed then and is let go of
+        later is found at the next one."""
+        class Pair:
+            pass
+        self.app.stop, self.app.graph_dirty, self.app.fleet = threading.Event(), threading.Event(), None
+        self.addCleanup(gc.unfreeze)
+        one, other = Pair(), Pair()
+        one.other, other.one, gone = other, one, weakref.ref(one)
+        self.app.graph_ready()
+        self.assertGreater(gc.get_freeze_count(), 0)
+        del one, other
+        self.run_sql("UPDATE graph_state SET built_at='2099-01-01T00:00:00+00:00'")  # the next build
+        self.app.graph_ready()
+        self.assertIsNone(gone())
 
     def test_an_error_ahead_of_a_page_never_stops_the_graph_worker(self):
         self.app.stop, self.app.graph_dirty, self.app.fleet = threading.Event(), threading.Event(), None

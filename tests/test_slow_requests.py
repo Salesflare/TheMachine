@@ -13,9 +13,13 @@ from unittest.mock import patch
 import assistant as a
 from machine import timing
 from machine.store import review
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 import served  # noqa: E402
 from machine import speed_days  # noqa: E402
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class SlowRequests(unittest.TestCase):
@@ -30,6 +34,7 @@ class SlowRequests(unittest.TestCase):
         self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com', 'dashboard_host': 'machine.example:8443', 'port': 0, 'http_timeout': 1}
 
     def serve(self):
+        self.app.store.READY = 0  # each request opens its own, never one a start's step left: its count is in the lines
         return served.serve(self, a)
 
     def slow_action(self, *_args, **_kwargs):
@@ -177,6 +182,28 @@ class SlowRequests(unittest.TestCase):
             with self.assertNoLogs(a.LOG, 'INFO'):
                 ask()
                 time.sleep(0.2)
+
+    def test_a_question_that_finds_the_database_busy_is_skipped_and_the_finish_goes_on(self):
+        store, execute, waits = self.app.store, timing.StoreConnection.execute, []
+        store.config = {**store.config, 'review_who_next': True}
+        store.commit_page('test', {}, [{'account_id': 'test', 'kind': 'gmail.message', 'source_id': 'test',
+                                        'occurred_at': a.now(), 'title': 'Fixture', 'body': 'Fixture', 'metadata': {}, 'deleted': False}])
+        claim = store.begin_analysis(['test'])
+        with closing(sqlite3.connect(store.path)) as holder:
+            holder.execute('BEGIN IMMEDIATE')
+
+            def one_wait(db, sql, *args):
+                if sql == 'BEGIN IMMEDIATE':
+                    waits.append(execute(db, 'PRAGMA busy_timeout').fetchone()[0])
+                    if len(waits) == 1:
+                        execute(db, 'PRAGMA busy_timeout=20')
+                    else:
+                        holder.rollback()
+                return execute(db, sql, *args)
+
+            with patch.object(timing.StoreConnection, 'execute', one_wait):
+                self.assertEqual(store.finish_analysis(claim['analysis_id'], 'Fixture complete'), {'status': 'complete'})
+        self.assertEqual(waits[0], 4000)
 
     def test_finish_analysis_commits_after_its_first_lock_timeout(self):
         store = self.app.store

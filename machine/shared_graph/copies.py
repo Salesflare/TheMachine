@@ -23,8 +23,9 @@ def page(items, source, cursor, limit, now, most=100):
         except (TypeError, ValueError):
             return current
 
-    upcoming = sorted((i for i in items if when(i) > current), key=lambda i: (when(i), str(i['id'])))
-    items = sorted((i for i in items if when(i) <= current), key=lambda i: (when(i), str(i['id'])), reverse=True)
+    timed = [(when(i), str(i['id']), i) for i in items]  # once each: a close colleague's page has thousands
+    upcoming = [t[2] for t in sorted((t for t in timed if t[0] > current), key=lambda t: t[:2])]
+    items = [t[2] for t in sorted((t for t in timed if t[0] <= current), key=lambda t: t[:2], reverse=True)]
     offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit or 40), most))
     return {'items': items[offset:offset + limit], 'next': str(offset + limit) if len(items) > offset + limit else None,
             'upcoming': upcoming[:50] if not offset else [], 'sources': dict(counts), 'total': sum(counts.values())}
@@ -87,6 +88,62 @@ def _identity(db, event_id, kind, stored, at, account, source_id):
             _identities.clear()
         _identities[event_id] = kept
     return kept[1]
+
+
+_meetings = {}  # event id -> (mark, its title, its iCalUID or None), the two as hashes
+
+
+def meeting(db, event_id, title, stored):
+    """(title, iCalUID or None) of a meeting as hashes, to tell its copies by, from its stored values, still sealed. Kept as
+    _identity is."""
+    mark = hash((title, stored))
+    kept = _meetings.get(event_id)
+    if not kept or kept[0] != mark:
+        sealer = getattr(db, 'sealer', None)
+        title = sealer.open(title) if sealer else title
+        try:
+            metadata = sealer.open_json_object(stored) if sealer else json.loads(stored or '{}')
+        except ValueError:
+            metadata = {}
+        uid = metadata.get('ical_uid') if isinstance(metadata, dict) else None
+        kept = mark, hash(' '.join(str(title or '').split()).casefold()), hash(str(uid)) if uid else None
+        if len(_meetings) >= KEPT:
+            _meetings.clear()
+        _meetings[event_id] = kept
+    return kept[1:]
+
+
+def ahead(db, accounts, nodes, stop=lambda: False):
+    """Open, ahead of the first page that asks, what tells the copies apart on the Timelines of these people, closest first
+    (App.graph_ready). One that is kept already isn't read again; at most half of what is kept."""
+    from machine.graph import core as graph
+
+    by_account, most = {a['id']: a for a in accounts}, KEPT // 2
+    for node in nodes:
+        row = graph.resolve(db, node)
+        if not row:
+            continue
+        people = json.dumps(graph._timeline_people(db, row))
+        plain = db.cursor()
+        plain.row_factory = None  # as stored
+        ids = {r[0]: r[1] for r in plain.execute(
+            'SELECT e.id,e.kind FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id IN (SELECT value FROM json_each(?1)) AND e.deleted=0 UNION '
+            'SELECT e.id,e.kind FROM graph_history_events h JOIN events e ON e.id=h.event_id WHERE h.node_id IN (SELECT value FROM json_each(?1)) AND e.deleted=0', (people,))}
+        most -= len(ids)
+        if most < 0:
+            return
+        graph._meeting_copies(db, [i for i, kind in ids.items() if kind == 'calendar.event'])
+        new = [i for i, kind in ids.items() if kind in graph.MESSAGE_KINDS and i not in _identities]
+        for start in range(0, len(new), 500):
+            if stop():
+                return
+            for event_id, kind, account_id, source_id, at, metadata in plain.execute(
+                    'SELECT id,kind,account_id,source_id,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(new[start:start + 500]),)).fetchall():
+                if account_id in by_account:
+                    try:
+                        _identity(db, event_id, kind, metadata, at, by_account[account_id], source_id)
+                    except (AttributeError, TypeError, ValueError):
+                        continue
 
 
 def combine(db, items, accounts, section, fleet, team_view):

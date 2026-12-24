@@ -160,7 +160,7 @@ class Files(Case):
             self.assertIn("this model can't be shown one", said)
             self.assertIsNone(getattr(said, 'image', None))
         with mock.patch.object(documents, 'PICTURE', 5):
-            self.assertIn('up to', see(claude))
+            self.assertIn('could not be made smaller', see(claude))
         run = run_of('preparation', tools=('read',), way=claude)
         with mock.patch.object(documents, 'PICTURES', 2 * len(PNG)):
             got = [getattr(tools.call(run, 'c', 'read', '{"path": "photo.png"}'), 'image', None) for _ in range(3)]

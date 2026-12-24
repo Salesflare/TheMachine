@@ -12,7 +12,7 @@ import machine.store.review as store_review
 import models
 from unittest.mock import patch
 
-from seams import patch_everywhere
+from seams import flag_off, patch_everywhere
 from test_ai_access import Base, a
 HAS_MODEL = models.has_model
 
@@ -20,6 +20,10 @@ HAS_MODEL = models.has_model
 # title, results or the server's instructions
 SELLING = re.compile(r'\b(price|prices|pricing|plan|plans|trial|upgrade|subscribe|subscription|paid|pay|free|billing|discount|'
                      r'checkout|purchase|buy)\b|[$€£]', re.I)
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class GetStarted(Base):

@@ -22,8 +22,6 @@ def check(value, config, signal_chats, reply_spots=None):
         raise OwnerError('Use one of the owner’s Signal accounts')
     result = {'kind': 'signal', 'account_id': account['id']}
     if value.get('label'):
-        if value['label'] != 'Send' and not value['label'].startswith('Send '):
-            raise OwnerError('Signal button labels must say Send, such as Send reply')
         result['label'] = value['label']
     chat = (signal_chats or {}).get(str(value.get('chat_id') or ''))
     if not chat or chat.get('account_id') != account['id']:

@@ -259,13 +259,14 @@ class RequestsCloseTheirConnections(unittest.TestCase):
     def test_one_connection_per_request_and_the_next_request_uses_it(self):
         port = self.serve()
         opened = Opened(self)
-        mine = []
+        mine, used = [], []
 
         def many(*_args, **_kwargs):
             before = len(opened.connections)
             for _ in range(25):
                 with self.app.store.connect() as db:
                     db.execute('SELECT 1').fetchone()
+                    used.append(db)
             # Only the request's own thread: a background step may open one of its own meanwhile
             mine.extend(db for db, thread in zip(opened.connections[before:], opened.threads[before:]) if thread == threading.get_ident())
             return {'ok': True}
@@ -281,13 +282,16 @@ class RequestsCloseTheirConnections(unittest.TestCase):
             while len([l for l in logged.output if 'slow request' in l]) < 2 and time.monotonic() < deadline:
                 time.sleep(0.01)
         lines = [l for l in logged.output if 'slow request' in l]
-        self.assertEqual([int(l.split('db_connections=')[1]) for l in lines], [1, 0])  # was 25 each, then one each
-        self.assertEqual(len(mine), 1)
+        first, second = [int(l.split('db_connections=')[1]) for l in lines]
+        self.assertLessEqual(first, 1)  # was 25 each, then one each; none when the app's start left one ready
+        self.assertEqual(second, 0)
+        self.assertEqual(len(mine), first)
         # What stays open is one of the few the service keeps (Store.READY, tests/test_ready_connections.py), in no transaction
         self.assertLessEqual(len(self.app.store._ready), self.app.store.READY)
         # (a background step's own may be open at this very moment: it closes or keeps it when it ends)
-        self.assertIn(mine[0], self.app.store._ready)
-        self.assertFalse(mine[0].in_transaction)
+        self.assertEqual([len({id(db) for db in used[n:n + 25]}) for n in (0, 25)], [1, 1])
+        self.assertIn(used[-1], self.app.store._ready)
+        self.assertFalse(used[-1].in_transaction)
 
 
 class ModelReadyNeverWaits(unittest.TestCase):

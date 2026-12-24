@@ -12,7 +12,7 @@ import unittest.mock
 import help_chat
 from machine import chatgpt_plan
 from machine.runs import run_stamp
-from seams import patch_everywhere
+from seams import flag_off, patch_everywhere
 from machine.app import batch_review
 from machine.prompts import batch_review as prompts
 from machine.prompts.review import source_notes
@@ -20,6 +20,10 @@ from machine.prompts.review import source_notes
 spec = importlib.util.spec_from_file_location('review_batch_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class Runner:

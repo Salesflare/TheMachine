@@ -11,7 +11,7 @@ from pathlib import Path
 
 from machine.graph import core as graph
 import timeutil
-from seams import patch_everywhere
+from seams import flag_off, patch_everywhere
 
 from machine.app import inbox, inbox_timeline
 from machine import todo_states
@@ -37,6 +37,10 @@ def chat(text, chat_id, minutes_ago=30, kind='whatsapp.message', account='home',
     n = next(counter)
     return {'account_id': account, 'source_id': f'c{n}', 'kind': kind, 'occurred_at': (NOW - dt.timedelta(minutes=minutes_ago)).isoformat(),
             'title': 'Chat', 'body': text, 'deleted': False, 'metadata': {'chat_id': chat_id, **meta}}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class Inbox(unittest.TestCase):
@@ -1091,6 +1095,7 @@ def dump_views():
     test_inbox_todo_view_dashboard.mjs. Plus one conversation snoozed in the Inbox and one snoozed there that someone
     wrote in since (back on top, new, its to-do still under Later). All names and messages are made up."""
     case = Inbox('test_counts_are_the_rows_in_every_view')
+    setUpModule()  # called from the dashboard test, not by unittest
     case.setUp()
     try:
         case.later_scenario()

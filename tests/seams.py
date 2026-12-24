@@ -36,6 +36,13 @@ def _ours(file):
     return bool(path.name) and path.is_relative_to(ROOT) and 'site-packages' not in path.parts
 
 
+def flag_off(name):
+    """(setUpModule, tearDownModule) for a file about something else than this default-on flag: off unless a test sets it."""
+    from machine import feature_flags
+    patch = mock.patch.object(feature_flags, 'ON_BY_DEFAULT', feature_flags.ON_BY_DEFAULT - {name})
+    return patch.start, patch.stop
+
+
 def bindings(module, name, value):
     """The other loaded modules of this app that bind name to value itself."""
     found = []

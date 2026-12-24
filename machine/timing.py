@@ -40,6 +40,9 @@ _INDEXED_WRITE = re.compile(r'\s*(?:INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO
 SCHEMA_CHECK = 'DELETE FROM sqlite_sequence WHERE 0'
 
 
+READS_KEPT = 1000
+
+
 class StoreConnection(Connection):
     """Time writes after SQLite grants the lock, excluding acquisition wait. The first write of a transaction to an indexed
     table (INDEXED_TABLES) has the schema as it is then (SCHEMA_CHECK)."""
@@ -105,6 +108,8 @@ class StoreConnection(Connection):
         try:
             result = self._write(super().execute, sql, parameters)
             if self.reads is not None:
+                if len(self.reads) >= READS_KEPT:  # a long job asks thousands: the ones that are done go
+                    self.reads = [r for r in self.reads if r() is not None]
                 self.reads.append(weakref.ref(result))
         finally:
             self._write_released()

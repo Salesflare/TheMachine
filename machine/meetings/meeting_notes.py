@@ -24,7 +24,7 @@ import hashlib
 import json
 import re
 import i18n
-from machine import kinds as kind_rows
+from machine import kinds as kind_rows, table_names
 from machine.meetings.calendar_busy import LONGEST
 from machine.owner_error import OwnerError
 from machine.sources.calendar import shown_times
@@ -176,7 +176,7 @@ def for_event(db, event_id, day, kinds=KINDS):
     start = dt.date.fromisoformat(day)
     asked = json.dumps(list(kinds))
     rows = db.execute('SELECT id,kind,source_id,title,body,occurred_at,metadata FROM events WHERE kind IN (SELECT value FROM json_each(?)) AND deleted=0 '
-                      'AND occurred_at>=? AND occurred_at<? ORDER BY (SELECT min(key) FROM json_each(?) WHERE value=events.kind),occurred_at DESC',
+                      f'AND account_id IN {table_names.ACCOUNTS} AND occurred_at>=? AND occurred_at<? ORDER BY (SELECT min(key) FROM json_each(?) WHERE value=events.kind),occurred_at DESC,id',
                       (asked, (start - dt.timedelta(days=1)).isoformat(), (start + dt.timedelta(days=2)).isoformat(), asked)).fetchall()
     for notes in rows:
         found = match(db, dict(notes))

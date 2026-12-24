@@ -120,6 +120,8 @@ class ReviewSavesApp:
         try:
             with self.store.connect() as db:
                 proposals.refused(db, args, error)
+            if str(error).startswith(review_saves.OTHERS_GUIDANCE):
+                self.store.refused_save(args['event_ids'])
         except (sqlite3.Error, ValueError) as record_error:
             LOG.warning('proposal log error=%s', type(record_error).__name__)
 

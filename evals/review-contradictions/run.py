@@ -91,7 +91,7 @@ def seed(A, machine, folder, run, embed):
         claim = store.begin_analysis(accounts, 120, A.REVIEW_SESSION_PREFIX + 'seed', 'seed')
         if not claim.get('analysis_id'):
             break
-        store.finish_analysis(claim['analysis_id'], 'Reviewed', A.REVIEW_SESSION_PREFIX + 'seed', 'seed')
+        store.finish_analysis(claim['analysis_id'], 'Reviewed', A.REVIEW_SESSION_PREFIX + 'seed', 'seed', released_ids=[])  # not asked back: these are seeded as reviewed
     cases = {c['id']: c for c in machine['cases']}
     new = [cases[k]['message'] for k in run]
     for account in {m['account'] for m in new}:

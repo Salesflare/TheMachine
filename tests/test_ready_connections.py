@@ -80,6 +80,24 @@ class ReadyConnections(unittest.TestCase):
         self.round(lambda db: db.execute('CREATE TEMP TABLE mine(x)'))
         self.assertEqual(self.store._ready, [])
 
+    def test_a_run_queued_on_it_wakes_its_worker_once_it_is_in(self):
+        self.service()
+        for left in (self.store.READY, 0):  # given back, and closed because there is no room
+            self.store.READY = left
+            self.store.preparation_wake.clear()
+            self.round(lambda db: setattr(db, 'queued_run', True))
+            self.assertTrue(self.store.preparation_wake.is_set())
+        self.store.preparation_wake.clear()
+        self.round(self.titles)
+        self.assertFalse(self.store.preparation_wake.is_set())
+
+    def test_one_that_wipes_what_it_deletes_is_not_given_to_the_next(self):
+        self.store.sealer = None  # an install without message protection, where that is off
+        self.service()
+        plain = self.round(lambda db: db.execute('PRAGMA secure_delete').fetchone()[0])
+        self.round(lambda db: db.execute('PRAGMA secure_delete=OFF' if plain else 'PRAGMA secure_delete=ON'))
+        self.assertEqual(self.round(lambda db: db.execute('PRAGMA secure_delete').fetchone()[0]), plain)
+
     def test_a_failed_write_leaves_nothing_behind(self):
         self.service()
         with self.assertRaises(ZeroDivisionError):
@@ -131,6 +149,78 @@ class ReadyConnections(unittest.TestCase):
                 db.execute('SELECT 1')
         self.round(self.titles)
         self.assertIsNone(self.store._ready)
+
+
+class OutsideARound(ReadyConnections):
+    """The same for a thread with no round of its own (a connection's reads, a run): it uses the kept ones too, and leaves
+    nothing on them."""
+    def round(self, step, apart=False):
+        found = []
+
+        def run():
+            with self.store.connect() as db:
+                found.append(step(db))
+        if apart:
+            thread = threading.Thread(target=run)
+            thread.start()
+            thread.join(20)
+        else:
+            run()
+        return found[0]
+
+
+class OneAtATime(unittest.TestCase):
+    setUp, service, titles = ReadyConnections.setUp, ReadyConnections.service, ReadyConnections.titles
+
+    def test_the_background_opens_one_at_a_time_and_a_page_never_waits_for_it(self):
+        """Fifty threads that each read the schema at the same time fought over SQLite's memory lock: a second each."""
+        self.service()
+        busy, most, go, real = [], [], threading.Event(), sqlite3.connect
+
+        def slow(*args, **kwargs):
+            page = getattr(timing._REQUEST_TIMING, 'value', None) is not None
+            if not page:
+                busy.append(1)
+                most.append(len(busy))
+                go.wait(20)
+            try:
+                return real(*args, **kwargs)
+            finally:
+                if not page:
+                    busy.pop()
+        done, begin = [], threading.Barrier(9)
+
+        def work():
+            begin.wait(20)
+            with self.store.connect() as db:
+                done.append(len(self.titles(db)))
+        with mock.patch.object(sqlite3, 'connect', slow):
+            threads = [threading.Thread(target=work) for _ in range(8)]
+            for thread in threads:
+                thread.start()
+            begin.wait(20)
+            timing._REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0}  # a page, while they all wait
+            try:
+                with self.store.connect() as db:
+                    self.assertEqual(len(self.titles(db)), 5)
+                self.assertEqual(done, [])
+            finally:
+                timing.close_kept(timing._REQUEST_TIMING.value)
+                timing._REQUEST_TIMING.value = None
+                go.set()
+            for thread in threads:
+                thread.join(20)
+        self.assertEqual((done, max(most, default=1)), ([5] * 8, 1))
+        self.assertLessEqual(len(self.store._ready), self.store.READY)
+
+    def test_a_long_job_does_not_remember_every_question_it_asked(self):
+        with timing.round_connections(), self.store.connect() as db:
+            left = db.execute('SELECT id FROM events')
+            left.fetchone()
+            for _ in range(3 * timing.READS_KEPT):
+                db.execute('SELECT 1').fetchone()
+            self.assertLessEqual(len(db.reads), timing.READS_KEPT)
+            self.assertIn(left, [r() for r in db.reads])
 
 
 if __name__ == '__main__':

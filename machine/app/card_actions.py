@@ -292,6 +292,9 @@ class CardActionsApp:
         if args.get('job_id') and not held:
             with self.store.connect() as db:args={**args,'job_id':preparation_state.saving_run(db,args.get('suggestion_id'),args['job_id'])}
         try:saved=self.save_prepared(name,args,unsaved,held)
+        except next_actions.NotHere:
+            unsaved.pop(args.get('job_id'),None)  # never asked back (hand_back.lost)
+            raise
         except ValueError:
             hand_back.keep(unsaved,args.get('job_id'),args,next_actions.WAITING_KINDS)
             raise

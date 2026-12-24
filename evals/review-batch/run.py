@@ -150,7 +150,7 @@ def seed(A, machine, folder, batch, owner_md=False):
         claim = store.begin_analysis(accounts, 120, A.REVIEW_SESSION_PREFIX + 'seed', 'seed')
         if not claim.get('analysis_id'):
             break
-        store.finish_analysis(claim['analysis_id'], 'Reviewed', A.REVIEW_SESSION_PREFIX + 'seed', 'seed')
+        store.finish_analysis(claim['analysis_id'], 'Reviewed', A.REVIEW_SESSION_PREFIX + 'seed', 'seed', released_ids=[])  # not asked back: these are seeded as reviewed
     with store.connect() as db:
         ids = {r['source_id'].split('-', 1)[1]: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
         if db.execute('SELECT 1 FROM events WHERE analyzed_version<version LIMIT 1').fetchone():
