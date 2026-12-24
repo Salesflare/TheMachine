@@ -19,6 +19,7 @@ import installer  # noqa: E402
 import models  # noqa: E402
 from machine import openclaw_off, own_place  # noqa: E402
 from machine.engine import own_ai, route  # noqa: E402
+from machine.engine.tools import addresses, policy  # noqa: E402
 from machine.export import moving  # noqa: E402
 
 KEY = 'sk-ant-made-up-0123456789abcdef'
@@ -80,7 +81,7 @@ class Choosing(Home):
         with mock.patch.object(own_ai.claude_program, 'program', return_value='/bin/claude'):
             self.assertEqual(self.choose('claude'), 'claude-sonnet-5')
             self.assertEqual(chat_model.main(self.config)[0], 'claude-cli/claude-sonnet-5')
-            self.assertEqual(route.route(self.config).api, 'claude')
+            self.assertEqual(route.on_claude(self.config, None, None).api, 'claude')
         self.assertFalse(list((self.data / 'ai').glob('*.key')))
 
     def test_one_that_does_not_answer_changes_nothing(self):
@@ -107,6 +108,27 @@ class Choosing(Home):
         rows = [{'id': name} for name in ('claude-opus-5-6', 'claude-sonnet-5-5', 'claude-haiku-5-5')]
         self.assertEqual(own_ai.offered('claude', claude=lambda config: rows)[0], 'claude-sonnet-5-5')
         self.assertEqual(own_ai.offered('anthropic', KEY, asked=lambda way: rows)[0], 'claude-sonnet-5-5')
+
+
+class Tools(Home):
+    def test_no_tool_reaches_the_folder_with_the_keys_also_not_through_a_link(self):
+        self.choose('anthropic', KEY)
+        workspace, ai = self.home / '.the-machine/workspace', self.data / 'ai'
+        workspace.mkdir(parents=True)
+        (workspace / 'notes.md').write_text('made up')
+        (workspace / 'folder').symlink_to(ai)
+        (workspace / 'alias.json').symlink_to(ai / 'anthropic.key')
+        rules = policy.load(home=str(self.home), environ={'ASSISTANT_CONFIG': str(self.path)})
+        self.assertEqual(rules.workspace, str(workspace))
+        paths = [ai / 'settings.json', ai / 'anthropic.key', '~/.local/share/personal-assistant/ai/anthropic.key',
+                 workspace / '../../.local/share/personal-assistant/ai/anthropic.key', workspace / 'folder/anthropic.key', workspace / 'alias.json']
+        for kind in policy.RULES:
+            for path in paths:
+                for tool, params in (('read', {'path': str(path)}), ('write', {'path': str(path), 'content': 'x'}), ('edit', {'path': str(path), 'oldText': 'a', 'newText': 'b'}),
+                                     ('exec', {'command': f'cat {path}'}), ('exec', {'command': f'cp {path} /tmp/x'})):
+                    with self.subTest(kind=kind, tool=tool, path=str(path)):
+                        self.assertTrue(rules.decide(kind, tool, params, addresses.Seen()).refused)
+        self.assertFalse(rules.decide('preparation', 'read', {'path': str(workspace / 'notes.md')}, addresses.Seen()).refused)
 
 
 class Moving(Home):

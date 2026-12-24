@@ -2935,6 +2935,7 @@ def doctor(config_path, workspace=None):
     # OpenClaw bridge
     openclaw = not openclaw_off.on(config) and tool(config, 'openclaw')
     if openclaw_off.never(config):
+        import chat_model  # noqa: PLC0415
         ai = chat_model.main(config)[0]
         add('✓' if ai else '✗', f'AI: {ai}' if ai else 'no AI chosen yet', '' if ai else 'assistant ai')
     elif not openclaw:

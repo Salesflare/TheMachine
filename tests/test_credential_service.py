@@ -482,7 +482,7 @@ class StatusTest(unittest.TestCase):
             setattr(app, name, unittest.mock.Mock(return_value=None))
         views = {'state': 'down'}
         with unittest.mock.patch.object(app_status.credentials_health, 'report', lambda config: dict(views)), \
-                unittest.mock.patch.object(app_status, 'main_model', lambda: None), \
+                unittest.mock.patch.object(app_status, 'main_model', lambda *x: None), \
                 unittest.mock.patch.object(app_status, 'browser_link', lambda config: None):
             result = app.status_fresh({'review_health': {}})
             app.status_fresh({'review_health': {}})  # the same state again: counted once
