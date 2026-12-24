@@ -15,6 +15,7 @@ import machine.config as machine_config
 import machine.delivery.deliver as machine_delivery_deliver
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
+from machine import step_labels
 
 
 def setUpModule():  # these read snoozes landing at 09:00, the old default (now 08:00, before the 08:30 digest)
@@ -368,8 +369,16 @@ class NextActions(unittest.TestCase):
                         {'kind':'prepare','label':'Pay invoice','instructions':'Pay it'},
                         {'kind':'prepare','label':'Create event','instructions':'Add it'},
                         {'kind':'open','label':'Send email','url':'https://example.com'},
-                        {'kind':'prepare','label':'Change','instructions':'Anything'},self.draft(label='Draft reply')]:
+                        {'kind':'prepare','label':'Change','instructions':'Anything'}]:
             with self.assertRaises(ValueError):n.validate(invalid,config,['work'])
+
+    def test_a_sending_button_always_says_send(self):
+        """In the run's own words (the owner's language, or no name for a send) it is renamed, not refused: a refusal cost a Dutch owner a model call on every draft."""
+        config=self.app().config
+        for given,shown in {'Versturen':'Send','Antwort senden':'Send','送信':'Send','Verstuur het antwoord naar mevrouw Claes':'Send','Draft reply':'Send','Sender':'Send',
+                            'Reply':'Send','Send':'Send','Send reply':'Send reply','Send to Sam':'Send to Sam'}.items():
+            self.assertEqual(n.label(n.validate(self.draft(label=given),config,['work'])),shown,given)
+        self.assertEqual([step_labels.send_label(kind,'Reply on X') for kind in ('x','intercom','whatsapp')],['Reply on X','Reply on X','Send'])
 
     def test_a_last_step_says_what_it_does_and_what_goes_out(self):
         config=self.app().config
