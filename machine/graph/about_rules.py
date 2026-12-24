@@ -42,7 +42,7 @@ OPENING = 40       # words a document opens with
 START = 2          # words before a name a text starts with ("Called Ann Example"), its own title repeated aside
 TEXT_CHARS = 60_000
 TOKEN = re.compile(r'\w+')
-HOST = re.compile(r'(?:([\w.+-]+)@)?((?:[\w-]+\.)+[a-z][\w-]+)')  # an address or a domain, folded
+HOST = re.compile(r'(?<![\w-])(?:([\w.+-]{1,64})@)?((?:[\w-]{1,63}\.){1,8}[a-z][\w-]{1,62})')  # an address or a domain, folded; bounded as names in DNS and mail are
 Record = collections.namedtuple('Record', 'id kind name addresses domains org people orgs', defaults=((), (), None, (), ()))
 Word = collections.namedtuple('Word', 'text capital part glued start item')  # glued: only spaces before it; start: begins a sentence; item: in a list
 
@@ -94,7 +94,7 @@ def words_of(text):
             part += 1
         raw = m[0]
         if '\n' in between or not out:
-            item = bool(re.search(r'(?:^|\n)\s*[-*+•]\s', between + ' '))
+            item = bool(re.search(r'(?:^|\n)[^\S\n]*[-*+•]\s', between + ' '))
         out.append(Word(folding.fold(raw), raw[:1].isupper() or not raw[:1].islower() and raw[:1].isalpha(), part,
                         bool(out) and between.strip(' ') in ('', '-') and '\n' not in between, not out or bool(re.search(r'[.!?:\n]', between)), item))
         end = m.end()

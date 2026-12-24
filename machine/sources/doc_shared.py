@@ -29,7 +29,7 @@ UNNAMED = {'image', 'img', 'scan', 'scanned', 'document', 'doc', 'file', 'untitl
            'factura', 'receipt', 'screenshot', 'photo', 'whatsapp', 'copy', 'new', 'at', 'pdf', 'smime', 'winmail', 'noname', 'unnamed'}
 GOOGLE_MAIL = re.compile(r'(?i)^(?:drive-shares[\w-]*|comments|docs|sheets|slides|drive)-?noreply@(?:docs\.)?google\.com$|^drive-shares[\w-]*@google\.com$')
 MICROSOFT_MAIL = re.compile(r'(?i)@(?:[\w-]+\.)*sharepointonline\.com$')
-VIA = re.compile(r'\s*\([^()]*\)\s*$')  # "Ann Example (via Google Docs)"
+VIA = re.compile(r'(?<!\s)\s*\([^()]*\)\s*$')  # "Ann Example (via Google Docs)"
 QUOTED = re.compile(r'["“”„«](.{1,200})["“”»]')
 URL = re.compile(r'https://[^\s<>"\'`|\\]{8,2000}')
 NOTION = re.compile(r'(?:^|-)([0-9a-f]{32})$')
