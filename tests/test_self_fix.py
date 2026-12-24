@@ -17,7 +17,7 @@ import machine.config as machine_config
 import machine.faults as machine_faults
 import machine.main as machine_main
 import machine.sources.gateway as machine_sources_gateway
-import sources
+from machine.sources import reading as sources
 import sqlite3
 import timeutil
 

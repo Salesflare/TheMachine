@@ -28,9 +28,9 @@ import json
 import random
 import re
 
-import abilities
+from machine import abilities
 from machine.people import crm
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph
 from machine.store import history
 from timeutil import local_tz, now as now_iso
@@ -271,7 +271,7 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
     """One paced step for one account: {'wait': code} when it waits, else what this page did ({'seen', 'matched',
     'changed', 'noted', 'done'}) or {'error': code}. connected: whether the account is still connected (App.account_live),
     asked after the read: one disconnected meanwhile keeps nothing."""
-    from sources import SourceError
+    from machine.sources.reading import SourceError
     current = dt.datetime.fromisoformat(current or now_iso())
     stamp = current.isoformat()
     with connect() as db:

@@ -4,7 +4,8 @@ opens. Which ones is OpenClaw's own answer (modelVisible), as the app has it on 
 those itself, with what they are for (follow_ups.prep_skill_note).
 
 What can't be followed keeps the run on OpenClaw (`doubts`, for owner_settings.keeps): a list we don't have yet, and a skill
-OpenClaw lends a key of its own for the time of a run. A skill whose file isn't where its source says is named apart (`elsewhere`)."""
+OpenClaw lends a key of its own in a way we can't read (`lends`: those we can, for the run's commands; skill_env.py).
+A skill whose file isn't where its source says is named apart (`elsewhere`)."""
 from __future__ import annotations
 
 import json
@@ -13,6 +14,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from machine.engine.tools import skill_env
 from machine.skills import core as skills
 
 LAYER = 3
@@ -32,6 +34,7 @@ class Skills:
     text: str = ''
     doubts: dict = field(default_factory=dict)  # {why: the tools it is about}
     missing: list = field(default_factory=list)  # the names of those whose file was not found
+    lends: list = field(default_factory=list)  # skill_env.Lent of each that has variables or a key of its own
 
 
 def _folders(source, config, found, state, workspace):
@@ -68,13 +71,29 @@ def _place(name, folders):
     return None
 
 
-def _keyed(file, key):
-    """Whether this skill's settings go by that key instead of its name (skillKey, docs/tools/skills.md there)."""
+def _head(file):
+    """The top of its SKILL.md, up to the text."""
     try:
         with file.open(encoding='utf-8', errors='replace') as f:
-            return bool(re.search(r'\bskillKey["\']?\s*:\s*["\']?' + re.escape(key) + r'(?![\w.-])', f.read(20_000)))
+            found = skills.FRONTMATTER.match(f.read(20_000))
+            return found[1] if found else ''
     except OSError:
-        return False
+        return ''
+
+
+def _key(head):
+    """What this skill's settings go by instead of its name (skillKey, docs/tools/skills.md there), or None."""
+    found = re.search(r'\bskillKey["\']?\s*:\s*["\']?([\w.-]+)', head)
+    return found and found[1]
+
+
+def _lent(rows, files, key):
+    """The skills these settings are for. None: one we can't tell, for its file is not here."""
+    heads = {name: _head(file) for name, file in files.items()}
+    names = [name for name, head in heads.items() if (_key(head) or name) == key]
+    if not names and key in rows and key not in files and rows[key].get('modelVisible') is True:
+        return None
+    return [skill_env.Lent(name, key, str(rows[name].get('primaryEnv') or '').strip(), heads[name]) for name in names]
 
 
 def elsewhere(names, handed):
@@ -117,7 +136,7 @@ def of(config, found, state):
             out.doubts['the list of skills is not there yet'] = ('read',)
         return out
     workspace = Path((config or {}).get('openclaw_workspace') or state / 'workspace').expanduser()
-    groups, files = {}, []
+    groups, files = {}, {}
     entries = (found.get('skills') or {}).get('entries') or {}
     for name, row in sorted(rows.items()):
         if row.get('modelVisible') is not True or (entries.get(row.get('skillKey') or name) or {}).get('enabled') is False:  # off since that list was made
@@ -126,15 +145,20 @@ def of(config, found, state):
         if not place:
             out.missing.append(name)
             continue
+        files[name] = place[0] / place[1] / 'SKILL.md'
         if name == ITS_BROWSER and place[0] == state / 'plugin-skills':
             continue
-        files.append(place[0] / place[1] / 'SKILL.md')
         if not (row.get('source') == 'openclaw-workspace' and place[1].split('/')[0] == skills.FOLDER):
             groups.setdefault((row.get('source') in CAME, str(place[0])), []).append((name, place[1], row.get('description')))
+    if any('$include' in part for part in (found.get('skills') or {}, entries, *(e for e in entries.values() if isinstance(e, dict)))):  # kept in a file we don't read
+        out.doubts['skills.entries'] = ('exec',)
     for key, entry in entries.items():
         if isinstance(entry, dict) and entry.get('enabled') is not False and (entry.get('env') or entry.get('apiKey')):
-            if rows[key].get('modelVisible') is True if key in rows else any(_keyed(file, key) for file in files):  # not one that is gone
+            lent = _lent(rows, files, key)  # none: a skill that is gone
+            out.lends += lent or []
+            if lent is None or any(skill_env.doubt(config, found, one) for one in lent):
                 out.doubts[f'skills.entries.{key} has a key of its own'] = ('exec',)
+    out.lends.sort(key=lambda one: one.name)  # the first that sets a variable wins
     if out.missing:
         LOG.info('skills only OpenClaw can open: %d', len(out.missing))
     groups = sorted(groups.items())

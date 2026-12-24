@@ -18,24 +18,24 @@ import time
 from machine.runs import activity
 from machine.runs import activity_log
 import ai_access
-import bounces
-import chat_files
+from machine.people import bounces
+from machine import chat_files
 import chat_model
 from machine.learning import corrections
 import deletion_reach
 from machine.search import embeddings
-import enrichment
+from machine.sources import enrichment
 import error_feed
 from machine.runs import experience
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
-import handoff_mail
-import grant_history
+from machine.fleet import handoff_mail
+from machine import grant_history
 import help_topics
 from machine.skills import learned as learned_skills
 import linkedin_sequences
-import chat_groups
+from machine.sources import chat_groups
 from machine.learning import loop as learning_loop
 from machine import action_basis
 from machine.config import LOG
@@ -57,7 +57,7 @@ from machine.timing import StoreConnection, _REQUEST_TIMING, _ROUND, aside
 from machine.routines import mail_cleanup
 from machine.routines import reading_digest
 from machine.routines import discoveries
-import meet_link
+from machine.fleet import meet_link
 from machine.learning import memory_use
 from machine.runs import run_record
 from machine.runs import run_stamp
@@ -79,7 +79,7 @@ from machine.routines import asked as routine_asks
 from machine.routines import core as routines
 import retention
 import talk_live
-import task_pages
+from machine.fleet import task_pages
 from machine.todos import task_sync
 import team_learnings
 from timeutil import now
@@ -91,7 +91,7 @@ import timeutil
 
 def check_sealed(db):
     for table, column, _ in message_seal.sealed_columns(db):
-        for _ in db.execute(f'SELECT {column} FROM {table}'):
+        for _ in db.execute(message_seal.WHOLE[(table, column)]):
             pass
 
 
@@ -170,6 +170,8 @@ ENTITY_REFS = (('promises', 'who', 'entity_id'), ('fact_about', 'node_id', 'enti
 # Where a row names a project by its name, and the column next to it for the project's own id (projects.id, which a
 # project keeps through a rename): the same rules as ENTITY_REFS, with entity_ids on. A to-do keeps its project by name.
 PROJECT_REFS = (('suggestions', 'project', 'project_id'),)
+LINK_ENTITY = {table: f'UPDATE {table} SET {column}=? WHERE rowid=? AND {column} IS NULL' for table, _, column in ENTITY_REFS}
+LINK_PROJECT = {(table, column): f'UPDATE {table} SET {column}=? WHERE rowid=? AND {column} IS NULL' for table, _, column in PROJECT_REFS}
 
 
 def entity_columns(db):
@@ -189,8 +191,7 @@ def entity_columns(db):
 def entity_link(db, table, pairs, column=None):
     """Sets a row's permanent id once: pairs of (entity id, rowid). A row that has one keeps it, whatever is passed.
     column: a PROJECT_REFS one (a project's id); else the table's ENTITY_REFS column."""
-    column = {t: c for t, _, c in ENTITY_REFS}[table] if column is None else {(t, c): c for t, _, c in PROJECT_REFS}[table, column]
-    db.executemany(f'UPDATE {table} SET {column}=? WHERE rowid=? AND {column} IS NULL', pairs)
+    db.executemany(LINK_ENTITY[table] if column is None else LINK_PROJECT[table, column], pairs)
 
 
 def entity_unlink(db, gone):
@@ -419,7 +420,7 @@ class StoreCore:
             if 'retry_at' not in checkpoint_columns:
                 db.execute('ALTER TABLE checkpoints ADD COLUMN retry_at TEXT')
             review_columns = {r['name'] for r in db.execute('PRAGMA table_info(analyses)')}
-            for column in ['owner_session', 'owner_run', 'last_error', 'error_at', 'resumed_at', 'resumed_from', 'whys']:
+            for column in ['owner_session', 'owner_run', 'last_error', 'error_at', 'resumed_at', 'resumed_from', 'whys', 'refused']:
                 if column not in review_columns:
                     db.execute('ALTER TABLE analyses ADD COLUMN ' + column + ' TEXT')
             if 'attempts' not in review_columns:
@@ -437,7 +438,7 @@ class StoreCore:
             if 'auto' not in {r['name'] for r in db.execute('PRAGMA table_info(profile_runs)')}:
                 db.execute('ALTER TABLE profile_runs ADD COLUMN auto INTEGER NOT NULL DEFAULT 0')
             worker_columns = {r['name'] for r in db.execute('PRAGMA table_info(review_runs)')}
-            for column in ['retry_at', 'unavailable_since', 'error_phase', 'last_error', 'last_error_phase', 'error_at']:
+            for column in ['retry_at', 'unavailable_since', 'error_phase', 'last_error', 'last_error_phase', 'error_at', 'agent_why']:
                 if column not in worker_columns:
                     db.execute('ALTER TABLE review_runs ADD COLUMN ' + column + ' TEXT')
             if 'preview' not in worker_columns:
@@ -563,9 +564,9 @@ class StoreCore:
             # Git receipts survive a service restart before optional push/restart work.
             db.execute('CREATE TABLE IF NOT EXISTS merge_effects(action_id TEXT NOT NULL,operation TEXT NOT NULL,receipt TEXT NOT NULL,status TEXT NOT NULL,'
                        'updated_at TEXT NOT NULL,PRIMARY KEY(action_id,operation))')
-            db.execute(task_pages.SCHEMA)  # task pages offered or shared from handoffs by email (task_pages.py)
-            db.execute(meet_link.SCHEMA)  # booking links for meetings with someone without a Machine (meet_link.py), sealed at rest
-            handoff_mail.ensure(db)  # handoffs by email and their take links (handoff_mail.py)
+            db.execute(task_pages.SCHEMA)  # task pages offered or shared from handoffs by email (machine/fleet/task_pages.py)
+            db.execute(meet_link.SCHEMA)  # booking links for meetings with someone without a Machine (machine/fleet/meet_link.py), sealed at rest
+            handoff_mail.ensure(db)  # handoffs by email and their take links (machine/fleet/handoff_mail.py)
             team_learnings.ensure(db)  # learnings for The Machine team (team_learnings.py), with their use cases
             error_feed.ensure(db)  # error reports for The Machine team: signatures only (error_feed.py)
             activity.ensure(db)  # daily activity counts for the hosted health report (machine/runs/activity.py)
@@ -750,8 +751,8 @@ class StoreCore:
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
-            follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
-            bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
+            follow_ups.ensure(db)  # automated follow-ups on boards and projects (machine/people/follow_ups.py): new tables only
+            bounces.ensure(db)  # addresses that bounce (machine/people/bounces.py): new tables only
             recurring.ensure(db)  # recurring to-dos (machine/todos/recurring.py): new tables only
             routines.ensure(db)  # routines (machine/routines/core.py): new tables only
             routine_asks.ensure(db)  # routines asked for in a chat (machine/routines/asked.py): a new table, empty
@@ -769,9 +770,9 @@ class StoreCore:
             result_files.ensure(db)  # Do it result files kept as records (machine/runs/result_files.py): a new table, empty
             result_search.ensure(db)  # their parts, found by later work (machine/search/result_search.py): new tables, filled a batch at a time
             linkedin_sequences.ensure(db)  # LinkedIn sequences (linkedin_sequences.py): their tables, sent texts sealed; the welcome's moved in
-            chat_groups.ensure(db)  # a chat group's own picture and members from its source (chat_groups.py): a new table, empty
+            chat_groups.ensure(db)  # a chat group's own picture and members from its source (machine/sources/chat_groups.py): a new table, empty
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL
-            grant_history.ensure(db)  # what was allowed and when (grant_history.py): new tables, a record nothing reads to decide
+            grant_history.ensure(db)  # what was allowed and when (machine/grant_history.py): new tables, a record nothing reads to decide
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
             trip_notes.ensure(db)  # the bookings trips are built from (machine/knowledge/trip_notes.py): new tables only
@@ -1232,6 +1233,8 @@ class StoreCore:
 
     AHEAD_BLOCKERS = ("FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.status='cancelled' "
                       "AND trim(coalesce(p.reason,''))<>'' AND (s.status='pending' OR s.status='snoozed' AND s.resume_status='pending')")
+    COUNT_AHEAD_BLOCKERS = 'SELECT count(*) ' + AHEAD_BLOCKERS
+    BLOCK_AHEAD_AGAIN = "UPDATE preparations SET status='blocked' WHERE suggestion_id IN (SELECT p.suggestion_id " + AHEAD_BLOCKERS + ')'
 
     def keep_linked_number(self, jid):
         """graph.keep_linked_number, for the WhatsApp source."""
@@ -1297,13 +1300,13 @@ class StoreCore:
             db.execute('CREATE TABLE IF NOT EXISTS store_fixes(name TEXT PRIMARY KEY,at TEXT NOT NULL)')
             if db.execute('SELECT 1 FROM store_fixes WHERE name=?', (name,)).fetchone():
                 return 0
-            found = db.execute('SELECT count(*) ' + self.AHEAD_BLOCKERS).fetchone()[0]
+            found = db.execute(self.COUNT_AHEAD_BLOCKERS).fetchone()[0]
         if found:
             self.copy_before(name)
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT 1 FROM store_fixes WHERE name=?', (name,)).fetchone():
                 return 0
-            changed = db.execute("UPDATE preparations SET status='blocked' WHERE suggestion_id IN (SELECT p.suggestion_id " + self.AHEAD_BLOCKERS + ')').rowcount
+            changed = db.execute(self.BLOCK_AHEAD_AGAIN).rowcount
             db.execute('INSERT INTO store_fixes(name,at) VALUES(?,?)', (name, now()))
         return changed

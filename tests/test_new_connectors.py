@@ -9,7 +9,7 @@ import hashlib
 import machine.main as machine_main
 import machine.sources.android as machine_sources_android
 import machine.text as machine_text
-import sources
+from machine.sources import reading as sources
 import timeutil
 
 

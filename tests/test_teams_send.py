@@ -8,7 +8,7 @@ import unittest
 import machine.cards as machine_cards
 import machine.main as machine_main
 from machine.sources.connectors import CONNECTOR_HELPERS
-import ms_graph
+from machine.sources import ms_graph
 import next_actions as n
 from machine.sending import teams_send
 import test_ux as ux

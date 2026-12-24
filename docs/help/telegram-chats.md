@@ -3,7 +3,7 @@ title: Telegram chats
 area: connections
 summary: Your Telegram chats and small groups, read as a device of your own account. Replies only after you approve.
 covers: connector:telegram
-code: onboarding.py, telegram_mirror.py, telegram_store.py, next_actions.py
+code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
 ---
 ## What it reads
 

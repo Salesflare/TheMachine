@@ -10,7 +10,7 @@ still raises, so it is retried as before. read is for the read of one item (a do
 or closed to the owner is set aside the same way, as reading it again would stop the source there on every poll."""
 import collections
 
-from sources import SourceError
+from machine.sources.reading import SourceError
 
 ALL_REFUSED = 10  # a page of at least this many rows, every one refused: the source changed, so it fails visibly
 SKIPPED = object()  # what Skips.take gives for a row it set aside

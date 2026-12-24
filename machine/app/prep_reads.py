@@ -158,7 +158,7 @@ def review_brief(db, suggestion_id):
     own = source_ids(db, row)
     ids = newest(db, own, SOURCES)
     found = {r['id']: r for r in db.execute(
-        f"SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0", ids)} if ids else {}
+        "SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0", (json.dumps(list(ids)),))} if ids else {}
     web = str(row.get('dedupe_key') or '').startswith(DISCOVERED)  # written from web pages: marked so in every line
     mark = (lambda text: ai_access.untrusted(text, 'web')) if web else (lambda text: text)
     lines = ['- To-do: ' + mark(clamp(' '.join(str(row.get('title') or '').split()), 160))]

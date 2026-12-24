@@ -8,7 +8,7 @@ Each article is Markdown with a small front-matter block:
     area: connections
     summary: One line for the article list and search.
     covers: connector:gmail
-    code: onboarding.py, google_api.py
+    code: onboarding.py, machine/sources/google_api.py
     site: Connect Google
     ---
 
@@ -78,14 +78,14 @@ FEATURES = {
     'mobile-app': ('machine/notify.py', 'def app_push'),
     'weekly-recap': ('machine/app/recap.py', 'def weekly_recap'),
     'milestones': ('machine/store/done_milestones.py', 'LEVELS'),
-    'enrichment': ('enrichment.py', 'def '),
+    'enrichment': ('machine/sources/enrichment.py', 'def '),
     'network': ('machine/fleet/network.py', 'def '),
     'friends': ('machine/fleet/friends.py', 'def '),
     'family': ('machine/fleet/family.py', 'def '),
     'ask-to-review': ('machine/fleet/reviews.py', 'def apply_review'),
     'experiments': ('machine/experiments/ledger.py', 'def propose'),
     'handoffs': ('machine/fleet/requests.py', 'def '),
-    'task-pages': ('task_pages.py', 'def '),
+    'task-pages': ('machine/fleet/task_pages.py', 'def '),
     'saved-signins': ('dashboard.html', 'Saved sign-ins'),
     'self-hosted': ('install.sh', '#!'),
     'moving': ('moving.py', 'def '),
@@ -104,7 +104,7 @@ FEATURES = {
     'gbrain': ('gbrain.py', 'def '),
     'voice-input': ('voice_input.py', 'def pcm'),
     'omarchy': ('machine/omarchy.py', 'def theme'),
-    'follow-ups': ('follow_ups.py', 'def schedule'),
+    'follow-ups': ('machine/people/follow_ups.py', 'def schedule'),
     'talk-live': ('talk_live.py', 'def lines'),
     'recurring': ('machine/todos/recurring.py', 'def tick'),
     'email-composer': ('machine/app/mail.py', 'def compose_email_action'),

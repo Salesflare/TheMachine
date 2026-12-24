@@ -27,10 +27,11 @@ import json
 import re
 import unicodedata
 
-import crm_fixes
+from machine.people import crm_fixes
 from machine.graph import core as graph
 from machine.store import conversation
 from machine.mail_senders import addresses
+from machine.birth_dates import birthday_value  # noqa: F401 (handed out as birthdays.<name> too)
 
 CLOSE = 1.0  # graph.closeness: regular or close
 OWN_LIFE_CLOSE = 0.3  # family or a friend: occasional is enough
@@ -74,19 +75,6 @@ def name_in_title(title, birthday_event=False):
         if found:
             return found.group('name').strip(' -–:!.') or None
     return text if birthday_event and not re.search(r'\bbirthday\b', text, re.I) else None
-
-
-def birthday_value(text):
-    """(month, day) from a birthday kept as YYYY-MM-DD or MM-DD (--MM-DD too), or None."""
-    found = re.fullmatch(r'(?:\d{4}-|--)?(\d{2})-(\d{2})', str(text or '').strip())
-    if not found:
-        return None
-    month, day = int(found.group(1)), int(found.group(2))
-    try:
-        dt.date(2000, month, day)  # a leap year: 02-29 is a day
-    except ValueError:
-        return None
-    return month, day
 
 
 def on(day, value):

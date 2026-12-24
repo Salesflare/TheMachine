@@ -15,7 +15,7 @@ shop that writes under a name of two words. An app with its own connection on is
 import collections
 import re
 
-import abilities
+from machine import abilities
 from machine.people_names import PHONE_CHATS, plain_name
 from machine.services import android_apps
 

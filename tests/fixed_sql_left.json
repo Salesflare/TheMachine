@@ -1,0 +1,702 @@
+{
+ "agent_jobs.py": {
+  "latest": 1,
+  "result": 2,
+  "shown_sql": 6,
+  "stop_for_move": 1
+ },
+ "agent_remote.py": {
+  "target": 1
+ },
+ "ai_access.py": {
+  "check_args": 1,
+  "ensure": 4,
+  "people_free_at": 1,
+  "set_waiting": 1
+ },
+ "claude-plugin/uploader/journal_scrub.py": {
+  "scan": 3
+ },
+ "cli.py": {
+  "cmd_meeting_notes": 1
+ },
+ "connectors/ms_todo.py": {
+  "write": 1
+ },
+ "connectors/notion.py": {
+  "held": 1
+ },
+ "connectors/salesforce.py": {
+  "contacts_for": 2,
+  "read": 6
+ },
+ "connectors/todoist.py": {
+  "write": 1
+ },
+ "deletion_reach.py": {
+  "_children_first": 1,
+  "_columns": 1,
+  "gone": 29
+ },
+ "gbrain.py": {
+  "_record_allowed": 1,
+  "learnings": 1
+ },
+ "installer.py": {
+  "uninstall": 1
+ },
+ "journal_scrub.py": {
+  "scan": 3
+ },
+ "learnings.py": {
+  "export": 10
+ },
+ "linkedin_sequences.py": {
+  "_move": 1,
+  "people": 1,
+  "step": 1
+ },
+ "machine/ai/events.py": {
+  "briefings_ready": 1,
+  "todos_created": 1
+ },
+ "machine/ai/experience.py": {
+  "_rows": 1
+ },
+ "machine/ai/records.py": {
+  "_closed_here": 1,
+  "_facts": 2,
+  "settled": 1
+ },
+ "machine/app/action_runs.py": {
+  "active_work": 2
+ },
+ "machine/app/ai_access.py": {
+  "ai_brief_text": 1,
+  "ai_tool_get_todo": 1
+ },
+ "machine/app/ai_message_search.py": {
+  "_side_sql": 2
+ },
+ "machine/app/ask_memory.py": {
+  "meetings": 3
+ },
+ "machine/app/calendar.py": {
+  "calendar_starts": 2
+ },
+ "machine/app/claim_reply.py": {
+  "claimed_projects": 1,
+  "in_projects": 2
+ },
+ "machine/app/done_elsewhere.py": {
+  "done_elsewhere_found": 1
+ },
+ "machine/app/first_look.py": {
+  "first_dig": 1,
+  "first_look": 2,
+  "first_look_done": 4
+ },
+ "machine/app/graph_actions.py": {
+  "graph_action": 2,
+  "graph_timeline": 2,
+  "row_for": 2
+ },
+ "machine/app/handled_check.py": {
+  "member_of": 1
+ },
+ "machine/app/inbox.py": {
+  "_walk": 2,
+  "direct_person": 1
+ },
+ "machine/app/message_reply.py": {
+  "message_reply_alone": 1
+ },
+ "machine/app/model_pacing.py": {
+  "backfill_scores": 1
+ },
+ "machine/app/new_cards.py": {
+  "message_hits": 2,
+  "new_card": 1,
+  "owner_card_area": 1
+ },
+ "machine/app/one_turn.py": {
+  "one_turn_ask": 1,
+  "one_turn_note": 1
+ },
+ "machine/app/one_turn_change.py": {
+  "change_asked": 1,
+  "change_lesson": 1
+ },
+ "machine/app/preparation.py": {
+  "each_again": 1,
+  "retry_after_update": 1
+ },
+ "machine/app/promise_checks.py": {
+  "promise_check_run": 1
+ },
+ "machine/app/retained_facts.py": {
+  "_names": 1,
+  "_probes": 1,
+  "_session": 3,
+  "for_review": 2,
+  "since_session": 1
+ },
+ "machine/app/review.py": {
+  "first_cards_report": 1,
+  "owner_last_use": 1,
+  "review_steps": 1,
+  "start_preview": 1
+ },
+ "machine/app/review_facts.py": {
+  "about_waiting": 1,
+  "closeness": 1,
+  "waiting": 2
+ },
+ "machine/app/review_saves.py": {
+  "suggest_save_action": 1
+ },
+ "machine/app/review_status.py": {
+  "here": 1
+ },
+ "machine/app/search_ask.py": {
+  "search_ask_person_ids": 3
+ },
+ "machine/app/senders.py": {
+  "batch": 1
+ },
+ "machine/app/setup_nudge.py": {
+  "whatsapp_mails": 2
+ },
+ "machine/app/skills.py": {
+  "apply_skill_clusters": 1,
+  "propose_skill_from_notes": 3
+ },
+ "machine/app/talk.py": {
+  "known_addresses": 1
+ },
+ "machine/app/talk_steps.py": {
+  "talk_phrase": 3
+ },
+ "machine/app/task_sync.py": {
+  "adopt_tasks": 1
+ },
+ "machine/app/try_next.py": {
+  "signals": 1
+ },
+ "machine/briefings/earlier_notes.py": {
+  "since": 1
+ },
+ "machine/briefings/prep.py": {
+  "ensure": 2,
+  "evidence": 1,
+  "moved": 1,
+  "stale": 1
+ },
+ "machine/briefings/writer.py": {
+  "due": 1,
+  "file_emails": 1,
+  "mark": 1
+ },
+ "machine/browser.py": {
+  "task_page": 1
+ },
+ "machine/change_log.py": {
+  "forget": 4,
+  "history": 5
+ },
+ "machine/chat_files.py": {
+  "listed": 1
+ },
+ "machine/credentials/quiet.py": {
+  "_fresh_app_work": 3,
+  "openclaw_busy": 1
+ },
+ "machine/delivery/deliver.py": {
+  "deliver_one": 1,
+  "edit_card": 1,
+  "redraw": 1
+ },
+ "machine/export/chat_mirrors.py": {
+  "opens": 1
+ },
+ "machine/export/inventory.py": {
+  "_order": 1
+ },
+ "machine/export/knowledge.py": {
+  "stamps": 3
+ },
+ "machine/fleet/brief_todos.py": {
+  "_brief_target": 2
+ },
+ "machine/fleet/company_mail.py": {
+  "prepare": 2
+ },
+ "machine/fleet/contact.py": {
+  "shared_events": 1
+ },
+ "machine/fleet/core.py": {
+  "_work_last": 1,
+  "brief_facts": 3,
+  "claims_round": 1,
+  "handled_round": 2,
+  "meeting_round_in": 2,
+  "summary": 1,
+  "untold": 1
+ },
+ "machine/fleet/discovery.py": {
+  "network_contacts": 2,
+  "network_numbers": 2,
+  "network_reasons": 1
+ },
+ "machine/fleet/family_question_hold.py": {
+  "question_may": 1
+ },
+ "machine/fleet/friends.py": {
+  "friends_meeting_round": 2
+ },
+ "machine/fleet/log.py": {
+  "keep_all": 2
+ },
+ "machine/fleet/meet.py": {
+  "_meet_state": 1
+ },
+ "machine/fleet/meet_link.py": {
+  "meet_link_offers": 1
+ },
+ "machine/fleet/network.py": {
+  "ensure": 3
+ },
+ "machine/fleet/promises.py": {
+  "shared": 1
+ },
+ "machine/fleet/requests.py": {
+  "message_keys": 1,
+  "request_card": 2,
+  "retire_splits": 1
+ },
+ "machine/graph/board_reviews.py": {
+  "backfill_answer": 1,
+  "backfill_counterparts": 2,
+  "counterpart_keys": 1,
+  "fit_brief": 1,
+  "split_plan": 1
+ },
+ "machine/graph/chat_proof.py": {
+  "_bodies": 1
+ },
+ "machine/graph/core.py": {
+  "_has_column": 1,
+  "_meeting_copies": 1,
+  "_signals": 2,
+  "_watch": 4,
+  "card_people": 1,
+  "card_project_guess": 4,
+  "detail": 3,
+  "edits_state": 1,
+  "ensure": 3,
+  "fold_self_records": 4,
+  "for_events": 1,
+  "hide_warmup": 1,
+  "link_cards": 2,
+  "mark_resource": 1,
+  "open_between": 6,
+  "person_edit": 1,
+  "person_edits_for": 1,
+  "picture_links": 2,
+  "project_todos": 1,
+  "projects_for": 1,
+  "relate": 4,
+  "set_picture": 1,
+  "set_role": 2,
+  "signature_pairs": 1,
+  "spread": 1,
+  "timeline": 7
+ },
+ "machine/graph/doc_links.py": {
+  "link": 1,
+  "project_side": 1
+ },
+ "machine/graph/rows.py": {
+  "unnamed_titles": 1
+ },
+ "machine/graph/setup.py": {
+  "drop": 1
+ },
+ "machine/graph/show.py": {
+  "show_person_edit": 2
+ },
+ "machine/hand_back.py": {
+  "lost": 1
+ },
+ "machine/knowledge/core.py": {
+  "_phone_hits": 1,
+  "last_contact": 1,
+  "open_with": 2
+ },
+ "machine/knowledge/note_pages.py": {
+  "dated": 1
+ },
+ "machine/knowledge/trip_notes.py": {
+  "look": 1
+ },
+ "machine/learning/corrections.py": {
+  "_about": 1,
+  "_linked": 1,
+  "_node": 1,
+  "pending_work": 3,
+  "sources": 1
+ },
+ "machine/learning/history_notes.py": {
+  "arrived": 2,
+  "due": 2,
+  "first_together": 1,
+  "own_history": 2,
+  "own_since": 4,
+  "removed_events": 1,
+  "removed_near": 3,
+  "run": 1,
+  "since": 1,
+  "source_times": 2
+ },
+ "machine/learning/kept_lessons.py": {
+  "candidates": 1
+ },
+ "machine/learning/loop.py": {
+  "contexts": 1,
+  "evidence": 1,
+  "forget_events": 2,
+  "forget_facts": 3,
+  "outdated_since": 1
+ },
+ "machine/learning/memory_use.py": {
+  "last_used": 2,
+  "table": 2
+ },
+ "machine/learning/missed_work.py": {
+  "candidates": 1,
+  "carded": 1,
+  "reviews_said": 1
+ },
+ "machine/learning/source_quotes.py": {
+  "clear": 6
+ },
+ "machine/mail_senders.py": {
+  "list_unsubscribes": 1
+ },
+ "machine/notify.py": {
+  "drop_covered": 1,
+  "ensure": 2,
+  "there_since": 1
+ },
+ "machine/projects/about.py": {
+  "ensure": 1
+ },
+ "machine/projects/success.py": {
+  "_open_todos": 1,
+  "_put": 1,
+  "_waiting": 2,
+  "ensure": 1
+ },
+ "machine/run_counts.py": {
+  "report": 2
+ },
+ "machine/runs/activity.py": {
+  "owner_dates": 1,
+  "report": 3
+ },
+ "machine/runs/activity_log.py": {
+  "_connections": 3
+ },
+ "machine/runs/experience.py": {
+  "jobs": 1,
+  "messages": 1,
+  "quoting": 7
+ },
+ "machine/runs/result_files.py": {
+  "versions": 1
+ },
+ "machine/runs/run_import.py": {
+  "given_gone": 1
+ },
+ "machine/runs/run_record.py": {
+  "_started": 1,
+  "forget_runs": 1,
+  "unpack": 2
+ },
+ "machine/runs/run_stamp.py": {
+  "resolve": 1
+ },
+ "machine/search/attachment_passages.py": {
+  "scan": 1
+ },
+ "machine/search/embeddings.py": {
+  "pending": 1,
+  "rare_first": 7,
+  "title_ids": 1
+ },
+ "machine/search/newest.py": {
+  "rows": 8
+ },
+ "machine/search/passages.py": {
+  "backfill": 1,
+  "ensure": 1,
+  "reword": 1,
+  "texts": 1
+ },
+ "machine/search/result_search.py": {
+  "_names": 1
+ },
+ "machine/shared_graph/core.py": {
+  "drop_received": 1,
+  "graph_purge": 2
+ },
+ "machine/skills/core.py": {
+  "check_against": 1
+ },
+ "machine/skills/learned.py": {
+  "opened": 1
+ },
+ "machine/sources/enrichment.py": {
+  "contact_photos_step": 1,
+  "more_about": 1
+ },
+ "machine/sources/mail_senders.py": {
+  "mails_from": 2,
+  "only_in": 1
+ },
+ "machine/stamps.py": {
+  "watch_fleet_view": 3,
+  "watch_graph_shared": 1,
+  "watch_removals": 2
+ },
+ "machine/store/action_effects.py": {
+  "forget_events": 1
+ },
+ "machine/store/action_outcomes.py": {
+  "_events": 1,
+  "drop_unproven": 1,
+  "forget_events": 4,
+  "replies_due": 1
+ },
+ "machine/store/ahead_budget.py": {
+  "evidence": 1
+ },
+ "machine/store/ahead_hold.py": {
+  "from_review": 1
+ },
+ "machine/store/browsing_refs.py": {
+  "drop": 1,
+  "ensure": 5
+ },
+ "machine/store/cards.py": {
+  "brief_reword": 1,
+  "fill_owner_card": 2,
+  "own_life_evidence": 1,
+  "owner_card_alike": 1,
+  "report_seen": 1,
+  "same_matter_cards": 1,
+  "same_thread_card": 1
+ },
+ "machine/store/core.py": {
+  "__init__": 10,
+  "entity_columns": 12,
+  "entity_unlink": 4
+ },
+ "machine/store/decisions.py": {
+  "bill_paid": 1,
+  "looks_handled": 2,
+  "plan_changed": 1,
+  "review_body": 1
+ },
+ "machine/store/done_checks.py": {
+  "_baselines": 1,
+  "evidence_texts": 1
+ },
+ "machine/store/entities.py": {
+  "forget": 2,
+  "leaving": 2,
+  "link": 8,
+  "project_gone": 4
+ },
+ "machine/store/event_counts.py": {
+  "_counted": 3
+ },
+ "machine/store/events.py": {
+  "_calendar": 2,
+  "conversation_ids": 6,
+  "events": 1,
+  "meeting": 1,
+  "once_without": 1,
+  "phone_revoke": 1,
+  "readings": 1
+ },
+ "machine/store/facts.py": {
+  "close_facts": 1,
+  "fact_overturned": 1,
+  "fact_subjects": 1,
+  "index_facts": 1,
+  "mark_used": 1,
+  "remember_fact": 2,
+  "replaced_facts": 2
+ },
+ "machine/store/first_look.py": {
+  "first_action": 1,
+  "first_look_names": 2,
+  "first_tips": 2,
+  "first_useful": 2,
+  "first_value": 1,
+  "greeting": 2
+ },
+ "machine/store/first_pass.py": {
+  "forget": 1,
+  "open_threads": 1,
+  "skipped": 1
+ },
+ "machine/store/graph_history.py": {
+  "_open": 1
+ },
+ "machine/store/graph_promises.py": {
+  "whose": 1
+ },
+ "machine/store/inbox_state.py": {
+  "woke": 1
+ },
+ "machine/store/machine_cards.py": {
+  "machine_fix_views": 1
+ },
+ "machine/store/message_view.py": {
+  "_earlier_person": 1,
+  "conversation_info": 1
+ },
+ "machine/store/profile.py": {
+  "behaviour": 2,
+  "no_role_yet": 1,
+  "org_evidence": 2,
+  "own_messages": 1,
+  "role_evidence": 4
+ },
+ "machine/store/promises.py": {
+  "before_blocked": 1,
+  "cut_promise_titles": 1,
+  "owed_pending": 1,
+  "owner_dropped": 1,
+  "promise_settlement": 1,
+  "settle_promises": 4
+ },
+ "machine/store/proposals.py": {
+  "_redact": 2,
+  "count": 1,
+  "events_gone": 1,
+  "history": 5,
+  "keep_out": 2,
+  "resting_on": 1
+ },
+ "machine/store/result_checks.py": {
+  "carried_by": 1,
+  "claim": 1,
+  "given_up": 1
+ },
+ "machine/store/review.py": {
+  "begin_review_write": 2,
+  "board_replies_waiting": 2,
+  "boards_text": 1,
+  "claim_once": 1,
+  "most_promising": 1,
+  "names_to_check": 1,
+  "org_context": 1,
+  "role_lines": 3,
+  "unnamed_text": 1
+ },
+ "machine/store/review_catch_up.py": {
+  "full": 1
+ },
+ "machine/store/review_last_look.py": {
+  "decided": 2,
+  "set_aside_rows": 2
+ },
+ "machine/store/row_sides.py": {
+  "ensure": 1
+ },
+ "machine/store/runtime_items.py": {
+  "mark": 1
+ },
+ "machine/store/send_later.py": {
+  "replied": 1,
+  "watched": 1
+ },
+ "machine/store/views.py": {
+  "area_hint": 1,
+  "done_page": 1,
+  "event_views": 1,
+  "review_run_view": 1,
+  "skill_labels": 1,
+  "snapshot": 1,
+  "suggestion_result": 2
+ },
+ "machine/telegram_cache.py": {
+  "transcript_refs": 1
+ },
+ "machine/todo_kinds.py": {
+  "reading_ids": 1,
+  "reads": 1
+ },
+ "machine/todos/check_now.py": {
+  "_org_names": 1,
+  "reviewing": 1
+ },
+ "machine/todos/gap_note.py": {
+  "person": 1,
+  "unsynced": 1
+ },
+ "machine/todos/refunds.py": {
+  "arrived": 1
+ },
+ "machine/todos/still_needed.py": {
+  "annotate": 1,
+  "due": 1,
+  "folded": 1,
+  "last_touch": 6
+ },
+ "machine/todos/task_sync.py": {
+  "layout": 1,
+  "pending": 1,
+  "stored": 1,
+  "to_copy": 1
+ },
+ "machine/work_report.py": {
+  "report": 3
+ },
+ "message_seal.py": {
+  "_columns": 1,
+  "_protect": 1,
+  "_same_words": 1,
+  "_search_triggers": 1,
+  "_set_search": 3,
+  "_unprotect": 1,
+  "guard_column": 1
+ },
+ "retention.py": {
+  "_batches": 1,
+  "_calls": 1,
+  "give_back_space": 1
+ },
+ "sandbox/fixture.py": {
+  "build": 1
+ },
+ "scripts/test.py": {
+  "run_one": 1
+ },
+ "support.py": {
+  "_failures": 6
+ },
+ "team_learnings.py": {
+  "ensure": 4
+ },
+ "whatsapp_images.py": {
+  "waiting": 2
+ },
+ "work_removal.py": {
+  "_chunks": 2,
+  "_file_rows": 2
+ }
+}

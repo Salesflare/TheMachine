@@ -120,7 +120,7 @@ def forget_work(db, fleets=None):
         return 0
     if 'scope' not in {r[1] for r in db.execute('PRAGMA table_info(fleet_log)')}:
         return 0
-    sql, args = "DELETE FROM fleet_log WHERE notice_id IS NOT NULL AND scope='work'", []
-    if fleets is not None:
-        sql, args = sql + f" AND (fleet NOT GLOB 'fl_*' OR fleet IN ({','.join('?' * len(fleets)) or 'NULL'}))", list(fleets)
-    return db.execute(sql, args).rowcount
+    if fleets is None:
+        return db.execute("DELETE FROM fleet_log WHERE notice_id IS NOT NULL AND scope='work'").rowcount
+    return db.execute("DELETE FROM fleet_log WHERE notice_id IS NOT NULL AND scope='work' AND (fleet NOT GLOB 'fl_*' OR fleet IN (SELECT value FROM json_each(?)))",
+                      (json.dumps(list(fleets)),)).rowcount

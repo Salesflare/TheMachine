@@ -14,13 +14,13 @@ from unittest.mock import Mock, patch
 
 from connectors import intercom
 import assistant_on_use
-import follow_ups
+from machine.people import follow_ups
 import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import next_actions as n
 import onboarding
-import sources
+from machine.sources import reading as sources
 from test_connectors import Response
 from test_shared_connectors import shared_as
 import test_ux as ux

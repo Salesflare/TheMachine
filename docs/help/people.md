@@ -2,7 +2,7 @@
 title: People
 area: graph
 summary: Everyone you're in touch with: their page, summary and timeline, and how to add, edit, merge or delete someone.
-code: machine/graph/core.py, machine/people/crm.py, bounces.py, enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
 ---
 Everyone you're in touch with, closest first, from your messages and meetings. Newsletters, receipts and other mailings don't add anyone until you write back. They are under Hidden senders, below the list: Show as a person brings one in. Fields, tags and import work the same on all three lists, and each list has its own filters: see [The Graph](graph.md).
@@ -96,7 +96,7 @@ The menu at the start switches Reply, Reply all and Forward, and has **Edit subj
 
 Press Ctrl+Enter or ⌘Enter to send. Esc closes the card and keeps what you wrote as a draft; the trash icon discards it, with **Undo** for a few seconds.
 
-On a phone, or after **Pop out**, the back arrow returns to the thread and keeps what you wrote as a draft at its end. To drop it, choose **Discard draft** under ⋮.
+On a phone, or after **Pop out**, the subject and the first words of the email you answer stay above your text. Tap them to read the whole email. The back arrow returns to the thread and keeps what you wrote as a draft at its end. To drop it, choose **Discard draft** under ⋮.
 
 To send a file, press the paperclip: inside the WhatsApp or Intercom field, or at the top of an email reply. On a phone, the camera next to it takes a photo; in a chat it steps aside while you type. Files go by WhatsApp, Intercom and email; other chats send text only. Each file shows over the box with an × to remove it.
 

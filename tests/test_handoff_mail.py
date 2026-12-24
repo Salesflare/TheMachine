@@ -1,4 +1,4 @@
-"""Hand off by email to a colleague who isn't on The Machine (handoff_mail.py): only Work to-dos, only what the Team
+"""Hand off by email to a colleague who isn't on The Machine (machine/fleet/handoff_mail.py): only Work to-dos, only what the Team
 Graph shares, exactly the parts the owner ticked, the "Take this on in your own Machine" line and its setting, the
 promise that closes with the to-do, and the move into their Machine once they joined the Work Fleet through the link.
 A fake Network stands in for the control plane; nothing is sent anywhere (no email, Telegram or push)."""
@@ -9,9 +9,9 @@ import unittest
 from pathlib import Path
 
 from machine.runs import activity_log
-import handoff_mail
-import task_invites
-import task_pages
+from machine.fleet import handoff_mail
+from machine.fleet import task_invites
+from machine.fleet import task_pages
 import test_fleet_requests as tr
 from test_fleet import NOW
 

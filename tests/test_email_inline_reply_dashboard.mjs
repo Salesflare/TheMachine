@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
 import {alignAudit,checkAlign} from './align_audit.mjs';
-import {inkAudit} from './ink_audit.mjs';
+import {inkAudit,inkIn,INK_TOLERANCE} from './ink_audit.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // An email answered on a computer as in Gmail on the web (events-reply-inline.js gmCompose and gmBox; the thread's
@@ -24,7 +24,8 @@ const {chromium}=await import('./browser.mjs');
 // - Pop out: the whole pane, Back to the thread; the next Reply a card again.
 // - A window narrowed to a phone's turns the card into the whole-screen compose, the words and focus kept; widened
 //   again, the card.
-// - A phone: Reply opens the whole-screen compose as before.
+// - A phone: Reply opens the whole-screen compose, the subject and a line of the message answered over the words, which a
+//   tap opens.
 // Answers from the real handlers (tests/test_message_reply.py dump_channels, made-up messages); a stand-in server, so
 // nothing is ever sent. INLINE_SHOTS=dir saves screenshots (1440x900 and 1024x768 in four states, 2000x1080, 390x844,
 // light and dark) and runs every size; the ink and alignment audit runs on each state.
@@ -119,7 +120,22 @@ try{
    await win.locator('#send-thread .reply-acts [data-reply=""]').click();await rich.waitFor();
    assert.ok(!await seen('#send-thread')&&!await seen('.mg-card')&&await win.evaluate(d=>!d.classList.contains('mg-in')),`${why}: a phone's compose alone`);
    assert.equal(await win.locator('.snooze-heading>button:last-child').getAttribute('aria-label'),'Back',`${why}: Back at the top`);
-   await shot('compose');await context.close();continue}
+   // over the words: the subject and one line of the message answered; a tap opens it all, the words under it
+   const re=win.locator('.mg-re'),lines=async()=>re.evaluate(e=>[...e.querySelectorAll('summary>*')].filter(x=>x.checkVisibility()).map(x=>[x.textContent,x.getClientRects().length,x.offsetHeight<30]));
+   await page.waitForFunction(()=>document.querySelector('.mg-re [data-gist]')?.textContent);
+   const said=data.originals[`event=${ID}`].originals[0].body.trim();
+   assert.deepEqual(await lines(),[['The booth quote for the spring fair',1,true],[said,1,true]],`${why}: the subject and a line of what it answers`);
+   assert.ok(await re.evaluate(e=>e.getBoundingClientRect().bottom<=document.querySelector('#send-rich-body').getBoundingClientRect().top),`${why}: over the words`);
+   await shot('compose');await audit('compose');
+   // the header's icons, the back arrow too, on one line: their ink, as the arrow is drawn by a mask
+   {await win.evaluate(()=>document.activeElement?.blur());const boxes=await win.locator('.snooze-heading button').evaluateAll(l=>l.filter(e=>e.checkVisibility()).map(e=>{const b=e.getBoundingClientRect();return {name:e.ariaLabel,x:b.x+3,y:b.y+3,w:b.width-6,h:b.height-6}}));
+    const inks=await inkIn(page,{x:0,y:0,width,height:120},boxes),dots=inks[boxes.findIndex(b=>b.name==='More options')].y;assert.ok(boxes.some(b=>b.name==='Back'));
+    inks.forEach((i,n)=>audits.push({where:`compose ${why}`,item:`header ${boxes[n].name} on the menu dots`,off:i.y-dots,tol:INK_TOLERANCE+.01}))}
+   await re.locator('summary').click();await re.locator('.email-text').waitFor();
+   assert.equal((await re.locator('.email-body').innerText()).trim(),said,`${why}: a tap opens the message`);
+   assert.ok(!await seen('.mg-re .reply-gist')&&await rich.isVisible(),`${why}: its line gives way, the words still there`);
+   await shot('compose-open');await re.locator('summary').click();
+   await context.close();continue}
 
   // Reply: the card under the last message, the thread in view
   const opener=win.locator('#send-thread .reply-acts [data-reply=""]');await opener.click();await card.waitFor();await settle();
@@ -146,6 +162,7 @@ try{
   assert.equal(c.line,'Mila Under (mila@north.example)',`${why}: who it goes to as a line`);
   assert.match(c.label,/^Edit recipients, Mila Under/,`${why}: its name for a screen reader`);
   assert.ok(!c.chips&&!c.subject&&c.sig&&c.quote&&c.mode==='Reply mode',`${why}: no chips or subject; the signature and ••• ${JSON.stringify(c)}`);
+  assert.ok(!await seen('.mg-re'),`${why}: the thread is in view, so the card doesn't repeat it`);
   await audit('card');
 
   // the words, then the people as chips with Cc and Bcc
@@ -194,6 +211,7 @@ try{
   await win.locator('.mg-mode').click();await win.locator('.mg-menu [role=menuitem]',{hasText:'Pop out'}).click();
   assert.deepEqual([await seen('#send-thread'),await card.isVisible(),await win.locator('.snooze-heading>button:last-child').getAttribute('aria-label'),await page.evaluate(()=>document.activeElement?.id)],
    [false,false,'Back','send-rich-body'],`${why}: popped out`);
+  assert.ok(await seen('.mg-re'),`${why}: popped out, what it answers over the words`);
   await win.locator('.snooze-heading>button:last-child').click();await win.locator('#send-thread .mg-draft').waitFor();
   await win.locator('#send-thread .mg-draft').click();await card.waitFor();assert.ok(await seen('#send-thread'),`${why}: the next one inline`);
   await win.locator('.mg-trash').click();await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));

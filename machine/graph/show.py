@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph
 
 

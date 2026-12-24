@@ -17,11 +17,11 @@ from machine.graph import core as graph
 import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import mail_grants
+from machine.sources import mail_grants
 import next_actions as n
 import onboarding
 from machine.shared_graph import core as shared_graph
-import sources
+from machine.sources import reading as sources
 from test_connectors import Response
 import test_ux as ux
 
@@ -87,7 +87,7 @@ class GoogleFake:
             return Response(json.dumps({'body': {'content': [{'paragraph': {'elements': runs}}]}}).encode())
         if url.path == '/drive/v3/changes/startPageToken':
             return Response(json.dumps({'startPageToken': 'c0'}).encode())
-        if url.path == '/drive/v3/changes':  # Drive's changes since the token (doc_pages.py)
+        if url.path == '/drive/v3/changes':  # Drive's changes since the token (machine/sources/doc_pages.py)
             if self.changes and isinstance(self.changes[0], list):  # pages: one a call, the next page's token while more wait
                 found, self.changes = self.changes[0], self.changes[1:]
                 return Response(json.dumps({'changes': found, **({'nextPageToken': 'p' + str(len(self.requests))} if self.changes
@@ -131,7 +131,7 @@ class Google(unittest.TestCase):
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'google_broker': {'url': 'https://cp.example/api/google/token'},
                        'accounts': [GMAIL, ACCOUNT]}
         mail_grants.put(self.config, 'google', OWNER, 'refresh-1')
-        import google_api
+        from machine.sources import google_api
         google_api._tokens.clear()
         self.fake = GoogleFake(self)
         patch('urllib.request.OpenerDirector.open', side_effect=self.fake.respond).start()
@@ -289,7 +289,7 @@ class Microsoft(unittest.TestCase):
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'microsoft_broker': {'url': 'https://cp.example/api/microsoft/token'},
                        'accounts': [OUTLOOK, ACCOUNT]}
         mail_grants.put(self.config, 'microsoft', OWNER, 'refresh-1')
-        import ms_graph
+        from machine.sources import ms_graph
         ms_graph._tokens.clear()
         self.requests, self.changes, self.retired = [], [], None
         self.file = docx(comments=[('0', 'Robin Reviewer', 'Is this final?')], changes=[('1', 'Robin Reviewer', 'net 30')])
@@ -512,7 +512,7 @@ class Microsoft(unittest.TestCase):
             docs.parse_xml(b'<!DOCTYPE x SYSTEM "file:///etc/passwd"><x/>')
 
     def test_a_failed_call_names_its_endpoint_without_ids(self):
-        import ms_graph
+        from machine.sources import ms_graph
         source = docs.Microsoft(self.config, ACCOUNT, helpers_for())
         with patch.object(ms_graph, 'call', side_effect=ms_graph.GraphError('outlook', 400)), self.assertRaises(sources.SourceError) as raised:
             source.item('d1', 'i1')
@@ -552,7 +552,7 @@ class Reply(unittest.TestCase):
         self.config = {'database': str(Path(tmp.name) / 'events.sqlite'), 'google_broker': {'url': 'https://cp.example/api/google/token'},
                        'accounts': [GMAIL, ACCOUNT]}
         mail_grants.put(self.config, 'google', OWNER, 'refresh-1')
-        import google_api
+        from machine.sources import google_api
         google_api._tokens.clear()
         self.fake = GoogleFake(self)
         patch('urllib.request.OpenerDirector.open', side_effect=self.fake.respond).start()

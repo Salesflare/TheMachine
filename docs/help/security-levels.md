@@ -3,7 +3,7 @@ title: Security levels
 area: security
 summary: One switch, Standard or Careful, sets your security and privacy settings. A Work Fleet's admin picks one for the Fleet.
 covers: settings:security
-code: security_levels.py, dashboard.html, machine/fleet/core.py
+code: machine/security_levels.py, dashboard.html, machine/fleet/core.py
 order: 2
 ---
 ## Two levels

@@ -29,6 +29,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 
+import json
 from machine import own_addresses
 from machine.routines import offers as routine_offers
 from machine.routines import core as routines
@@ -72,7 +73,7 @@ def dashboard_no(db, key):
     what, _, name = key.partition(':')
     if what == 'source':
         rows = ['setup:' + r for r in rows_of(name)]
-        return db.execute(f"SELECT max(at) FROM milestones WHERE name IN ({','.join('?' * len(rows))})", rows).fetchone()[0]
+        return db.execute("SELECT max(at) FROM milestones WHERE name IN (SELECT value FROM json_each(?))", (json.dumps(list(rows)),)).fetchone()[0]
     if what == 'routine' and name in routine_offers.KEYS:
         routine_offers.ensure(db)
         row = db.execute("SELECT coalesce(decided_at,updated_at) FROM routine_offers WHERE key=? AND status='declined'", (name,)).fetchone()

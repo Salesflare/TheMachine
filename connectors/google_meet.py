@@ -1,8 +1,8 @@
 """Google Meet transcripts and Gemini notes, read with Meet's own Google sign-in.
 
 Meet signs in on its own, apart from Gmail and Calendar: The Machine's Google Meet app asks for two read-only scopes,
-and nothing else asks for them. Its refresh token is kept here (mail_grants.py, provider google_meet) and access tokens
-come from its own broker (google_meet_broker, google_api.py), as for Zoom. Gmail's and gog's scopes stay as they are.
+and nothing else asks for them. Its refresh token is kept here (machine/sources/mail_grants.py, provider google_meet) and access tokens
+come from its own broker (google_meet_broker, machine/sources/google_api.py), as for Zoom. Gmail's and gog's scopes stay as they are.
 
 - https://www.googleapis.com/auth/meetings.space.readonly: conference records, their participants, transcripts and
   transcript entries, and smart notes (the Meet REST API).
@@ -33,7 +33,7 @@ APP = 'Google Meet'
 MEET_SCOPE = 'https://www.googleapis.com/auth/meetings.space.readonly'
 DOCS_SCOPE = 'https://www.googleapis.com/auth/documents.readonly'
 SCOPES = (MEET_SCOPE, DOCS_SCOPE)
-PROVIDER = 'google_meet'  # its own sign-in and broker (google_api.py), never Gmail's
+PROVIDER = 'google_meet'  # its own sign-in and broker (machine/sources/google_api.py), never Gmail's
 SETUP = {
     'label': 'Google Meet',
     'what': 'Meeting transcripts and Gemini notes from Google Meet.',
@@ -79,7 +79,7 @@ def signin(config, account, helpers):
 
 class Source:
     def __init__(self, config, account, helpers):
-        import google_api
+        from machine.sources import google_api
         self.api, self.config, self.helpers = google_api, config, helpers
         self.signin = signin(config, account, helpers)
         self.people = {}  # participant resource name -> display name, for this run only

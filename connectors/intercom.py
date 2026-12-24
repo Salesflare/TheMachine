@@ -46,9 +46,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import google_links
+from machine import google_links
 from machine.mail_quotes import message_html
-from shared_connectors import received  # an account from a Fleet grant: someone else's token, read-only (plugin.received)
+from machine.shared_accounts import received  # an account from a Fleet grant: someone else's token, read-only (plugin.received)
 
 KINDS = {'intercom.conversation': 'Intercom'}
 # How each kind reads in the message viewer (email, chat, notification or card) and the app its link opens in

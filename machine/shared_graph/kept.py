@@ -7,6 +7,7 @@ import sqlite3
 
 from machine.graph import core as graph
 from machine import stamps
+from machine.shared_graph.private import conversation_of, thread_of
 import timeutil
 
 
@@ -79,6 +80,21 @@ def hash_index(db, keys, keyed):
     return index
 
 
+_RECORD_KEYS = {}  # {graph secret: {node id: the hash its record goes by}}, of the last ask: a node hashes the same each time
+
+
+def record_keys(db, secret, keyed):
+    """{node id: the hash its record is published by} (share_out's key) for the whole graph, kept until its nodes change;
+    then only the new ones are hashed. Not to be changed."""
+    def build():
+        before = _RECORD_KEYS.get(secret) or {}
+        found = {r[0]: before.get(r[0]) or keyed(secret, 'record|' + r[0]) for r in db.execute('SELECT id FROM graph_nodes')}
+        _RECORD_KEYS.clear()
+        _RECORD_KEYS[secret] = found
+        return found
+    return KEPT.get(('record_keys', secret), stamps.stamp(db, ('graph_who',)), build)
+
+
 def renewed(scope, db, memo, hold, private=None):
     """A copy of this shared_graph.Scope for another request on its connection: what depends on the time (the hold on threads the
     review just called) and the Slack conversations (from the sync checkpoints, which change all the time) read again,
@@ -115,3 +131,28 @@ def slack_places(db, accounts):
     except sqlite3.OperationalError:
         pass  # no Slack read yet
     return outside, connect, email, inside
+
+
+_THREADS = {}  # {(the database, the accounts): {message id: (a mark of it as stored, its thread, its conversation)}}, of each one's last ask
+
+
+def threads(db, accounts, since):
+    """[(message id, thread_of, conversation_of)] of the accounts' messages since then, oldest first. A message is opened
+    once, until what is stored of it changes; only those of the last ask are remembered."""
+    path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
+    key = (path, tuple(accounts))
+    before = _THREADS.get(key) or {}
+    cursor = db.cursor()
+    cursor.row_factory = None  # as stored: nothing sealed is opened
+    marks = {r[0]: hash(r[1:]) for r in cursor.execute(
+        'SELECT id,kind,metadata FROM events WHERE deleted=0 AND history=0 AND occurred_at>=? AND account_id IN (SELECT value FROM json_each(?)) '
+        'ORDER BY occurred_at', (since, json.dumps(accounts)))}
+    now = {i: before[i] for i, mark in marks.items() if i in before and before[i][0] == mark}
+    for r in db.execute('SELECT id,kind,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([i for i in marks if i not in now]),)):
+        metadata = json.loads(r['metadata'] or '{}')
+        now[r['id']] = (marks[r['id']], thread_of(r['kind'], metadata, r['id']), conversation_of(r['kind'], metadata))
+    if path:
+        if len(_THREADS) > 7 and key not in _THREADS:
+            _THREADS.clear()
+        _THREADS[key] = now
+    return [(i, *now[i][1:]) for i in marks if i in now]

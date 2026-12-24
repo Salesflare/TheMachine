@@ -122,7 +122,7 @@ def offer(db, node_id, value, source, now):
     --MM-DD, source its short name ('google', 'facebook', ...). Kept on the person's node as a record about them; the
     owner's word (set or removed on the page) always stays, and a source never overrides a higher one. Returns whether
     it changed anything."""
-    import enrichment
+    from machine.sources import enrichment
     from machine.graph import core as graph
     row = graph.resolve(db, str(node_id or ''))
     if not row or row['kind'] != 'person' or not parts(value) or not source or source == SOURCE:
@@ -131,7 +131,7 @@ def offer(db, node_id, value, source, now):
 
 
 def _put(db, identifier, value, now):
-    import enrichment
+    from machine.sources import enrichment
     enrichment.put_fact(db, identifier, FIELD, value, OWNER, SOURCE, now)
 
 
@@ -143,7 +143,7 @@ def set_birthday(db, node_id, args, now, code=None):
     if row['kind'] != 'person':
         raise OwnerError('A birthday is for a person')
     from machine.routines import birthdays
-    import enrichment
+    from machine.sources import enrichment
     ids = birthdays.person_ids(row['id'], json.loads(row['info'] or '{}'), code)
     if args.get('remove'):
         # Kept as removed (an empty value of the owner's), also when nothing else knows one now: a contact or an

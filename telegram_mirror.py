@@ -42,7 +42,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import portable  # noqa: E402
-import telegram_store as ts  # noqa: E402
+from machine.chat_stores import telegram_store as ts  # noqa: E402
 import timeutil
 
 DEVICE = 'The Machine'

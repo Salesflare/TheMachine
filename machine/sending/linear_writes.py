@@ -14,7 +14,7 @@ import json
 import re
 import uuid
 
-import doc_writes
+from machine.sending import doc_writes
 from machine.owner_error import OwnerError
 
 KIND = 'linear'
@@ -60,7 +60,7 @@ def issues_of(db, event_ids):
 def accounts(config, connector, helpers, area=None, home=()):
     """The owner's own Linear connections in this to-do's area that may write: {account_id: {name, writes}}. Those its
     own issues came in on (home) too, wherever its area is, for those issues only (outside: never a new issue)."""
-    import abilities  # noqa: PLC0415 - abilities imports next_actions, which imports this module
+    from machine import abilities  # noqa: PLC0415 - abilities imports next_actions, which imports this module
     out = {}
     for a in (config or {}).get('accounts') or ():
         if a.get('service') != SERVICE or a.get('shared') or not abilities.actions_on(a):

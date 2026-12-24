@@ -191,10 +191,19 @@ class Kept:
     def hand(self, thread, kind, metadata):
         """The owner's choice for a thread: its own, else Only you when they chose that for the conversation it is in
         (kept_conversations), so a message that arrives there later stays with them too."""
+        return self._hand(thread, conversation_of(kind, metadata) if self.kept_conversations else None)
+
+    def _hand(self, thread, conversation):
         hand = (self.calls.get(thread) or (None, None))[1]
-        if hand is None and self.kept_conversations and conversation_of(kind, metadata) in self.kept_conversations:
+        if hand is None and self.kept_conversations and conversation in self.kept_conversations:
             return 'private'
         return hand
+
+    def may_be_held(self, thread, conversation):
+        """Whether the held-back list (SharedGraph.held_back) can have a message of this thread (and conversation_of it): it
+        was called sensitive, or the owner chose Only you for it. visibility() says 'sensitive' only for the first and
+        held_back lists no other 'private'."""
+        return (self.calls.get(thread) or (None,))[0] == 'sensitive' or self._hand(thread, conversation) == 'private'
 
     def _field_private(self, value, memo):
         """Whether a from, to or cc value (as addresses reads it) has someone kept private on it. memo: by its text,

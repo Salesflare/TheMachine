@@ -15,7 +15,7 @@ blank, never the email or account). Nothing else is ever written: no other objec
 
 The sign-in is the owner's own (OAuth web server flow with PKCE, scopes api and refresh_token) through The Machine's
 Salesforce app at a token broker (a hosting control plane, like Zoom's); the refresh token lives on this Machine only
-(mail_grants.py) and is sent along for each short-lived access token. The broker answers POST {"email",
+(machine/sources/mail_grants.py) and is sent along for each short-lived access token. The broker answers POST {"email",
 "refresh_token"} with {"access_token", "instance_url", "expires_in"?, "refresh_token"?}:
 
     "salesforce_broker": {"url": "https://app.example.com/api/salesforce/token"},
@@ -79,7 +79,7 @@ def forget_token(email):
 
 def broker_token(config, account, helpers, fresh=False):
     """(access token, instance url) through the broker, sending the sign-in kept here and keeping a rotated one."""
-    import mail_grants
+    from machine.sources import mail_grants
     email = str(account.get('email') or '').strip().lower()
     if not email:
         raise helpers.SourceError('salesforce_no_email')
@@ -401,7 +401,9 @@ def contacts_for(source, emails, extra=None):
         chunk = [e for e in emails[start:start + 100] if re.fullmatch(r'[^@\s\'\\]{1,100}@[A-Za-z0-9.-]{1,200}', e)]
         if not chunk:
             continue
-        rows = source.query(CONTACTS.format(extra=', ' + extra if extra else '', emails=', '.join(quoted(e) for e in chunk), limit=200), 200)
+        # Salesforce's query language over REST has no bound values: each address passed the strict pattern above (no quotes, no
+        # backslashes) and is quoted, extra is a custom field's name in full (CUSTOM_FIELD), the limit a constant
+        rows = source.query(CONTACTS.format(extra=', ' + extra if extra else '', emails=', '.join(quoted(e) for e in chunk), limit=200), 200)  # nosec B608 - not our database, see above
         for row in rows:
             if '@' in str(row.get('Email') or '') and CONTACT.fullmatch(str(row.get('Id') or '')):
                 out.append({'id': row['Id'], 'email': str(row['Email']).lower(), 'name': row.get('Name') or '',

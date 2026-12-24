@@ -11,6 +11,7 @@ from datetime import date, timedelta
 from email.utils import parseaddr
 from time import monotonic
 
+from machine.experiments import questions
 from machine.knowledge import event_notes
 from machine.knowledge import living_pages
 from machine.knowledge import note_pages
@@ -38,6 +39,14 @@ def _sender(metadata, mine):
 
 class NotesApp:
     ACTIONS = {'living_page': 'living_action', 'page_request': 'page_request_action'}
+
+    def page_questions(self, db, account, brand):
+        """(the questions a service asks AI, their days) of a brand, kept while experiments are on (machine/experiments/questions.py);
+        None without. A page's numbers show them (machine/knowledge/page_figures.py)."""
+        if not questions.on(self.config) or not questions.has(db):
+            return None
+        listed, readings = questions.of(db, account['id'], brand), questions.readings(db, account['id'], brand)
+        return (listed, readings) if listed and readings else None
 
     def page_request_action(self, name, args, owner_dashboard):
         """assistant page-new: the to-do chat's agent read a request for a page in the owner's message, in any language.
@@ -109,7 +118,7 @@ class NotesApp:
         todos = sorted({str(x['data']['todo']) for x in found['lines'] if isinstance(x.get('data'), dict) and x['data'].get('todo')})
         if todos:  # a ticket's line opens its to-do, while it is there
             with self.store.connect() as db:
-                there = {r['id'] for r in db.execute(f"SELECT id FROM suggestions WHERE id IN ({','.join('?' * len(todos))})", todos)}
+                there = {r['id'] for r in db.execute("SELECT id FROM suggestions WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(todos)),))}
             for x in found['lines']:
                 todo = str((x.get('data') or {}).get('todo') or '')
                 if todo in there:

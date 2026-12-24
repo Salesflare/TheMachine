@@ -9,7 +9,7 @@ from pathlib import Path
 import machine.main as machine_main
 
 from machine.app.new_cards import ATTACH_KINDS  # noqa: E402
-import task_pages  # noqa: E402
+from machine.fleet import task_pages  # noqa: E402
 
 ACCOUNTS = [{'id': 'w', 'service': 'gmail', 'boundary': 'work:Acme'}, {'id': 'sl', 'service': 'slack', 'boundary': 'work:Acme', 'user_id': 'U0OWNER001'},
             {'id': 'tm', 'service': 'teams', 'boundary': 'work:Acme'}, {'id': 'wa', 'service': 'whatsapp', 'boundary': 'personal:me'},

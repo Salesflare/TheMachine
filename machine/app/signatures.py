@@ -1,11 +1,11 @@
 """Mail signatures in the service (machine/sending/signatures.py keeps them): Settings' view of each mailbox's signature, the one the
 mailbox itself has (Gmail's own, or Outlook's or Other email's from its sent mail) and the owner's changes. Moved out of assistant.App
 as is. A mixin of assistant.App (APP_MIXINS)."""
-import ms_graph
+from machine.sources import ms_graph
 import next_actions
 from machine.sending import signatures
 from machine.sending import smtp_mail
-from sources import credential, gog_read
+from machine.sources.reading import credential, gog_read
 from machine.owner_error import OwnerError
 
 

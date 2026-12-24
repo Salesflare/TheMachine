@@ -17,8 +17,8 @@ from machine.shared_graph import core as shared_graph
 import timeutil
 from machine.export import knowledge
 from machine.sources import slack as slack_source
-from machine.app import done_elsewhere, follow_ups, handled_check, promise_checks
-from machine.store import action_outcomes, events as store_events
+from machine.app import done_elsewhere, handled_check, promise_checks
+from machine.store import action_outcomes, events as store_events, newer_messages
 from machine import model_reply
 from pinned import pinned
 
@@ -796,7 +796,7 @@ class DoneElsewhere(unittest.TestCase):
         self.commit('work-slack', [slack('U0RILEY001', at(DONE, minutes=-20), 'Q3 numbers: revenue up 4%, costs flat.')]
                     + [slack('U0ANA00001', at(DONE, minutes=n), f'Chat line {n} about the offsite') for n in range(1, 21)])
         app = self.app(pick='revenue up 4%')
-        with patch.object(follow_ups, 'WINDOW_ROWS', 4), patch.object(handled_check, 'WINDOW_ROWS', 4), patch.object(promise_checks, 'WINDOW_ROWS', 4):
+        with patch.object(newer_messages, 'WINDOW_ROWS', 4), patch.object(handled_check, 'WINDOW_ROWS', 4), patch.object(promise_checks, 'WINDOW_ROWS', 4):
             for _ in range(8):
                 app.done_elsewhere_step()
         self.assertEqual(len(self.calls), 1)  # the passes before read past what was ruled out, no turn spent

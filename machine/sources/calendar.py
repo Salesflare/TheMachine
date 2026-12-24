@@ -11,17 +11,17 @@ import urllib.parse
 from zoneinfo import ZoneInfo
 
 from machine.sending import calendar_writes
-import google_api
-import google_links
+from machine.sources import google_api
+from machine import google_links
 from machine import mail_senders
 from machine import graph_lookups, people_names
 from machine.cards import undated_card
 from machine.sources.exclusions import calendar_title_excluded
 from machine.sources.rows import Skips
 from machine.text import without_tags
-import ms_graph
+from machine.sources import ms_graph
 from machine import own_addresses
-from sources import SourceError, gog_read
+from machine.sources.reading import SourceError, gog_read
 from timeutil import local_tz, now
 
 

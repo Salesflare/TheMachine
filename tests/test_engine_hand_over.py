@@ -40,6 +40,8 @@ class HandOver(test_engine_told_to_save.ToldToSave):
             now = dict(db.execute('SELECT job_id,session_job_id FROM preparations WHERE suggestion_id=?', (self.sid,)).fetchone())
         start = {'action': 'start', 'job_id': now['job_id'], 'session_job_id': now['session_job_id'], 'message': 'Do it'}
         self.assertFalse(app.own_loop().takes(start))
+        shown = [{'type': 'image', 'mimeType': 'image/png', 'fileName': 'photo.png', 'content': 'bWFkZSB1cA=='}]  # a picture goes along to OpenClaw
+        self.assertEqual(sessions.back(app.store.connect, {**start, 'attachments': shown}, 100_000)['attachments'], shown)
         sent = sessions.back(app.store.connect, start, 100_000)['message']
         self.assertIn(NOTES, sent)
         self.assertIn('it needs: a picture', sent)

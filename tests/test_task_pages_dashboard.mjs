@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// A handoff by email offers a task page (task_pages.py): nothing is made until the owner taps Add a task page, sees
+// A handoff by email offers a task page (machine/fleet/task_pages.py): nothing is made until the owner taps Add a task page, sees
 // exactly what the page shows, may leave parts out and pick the days, and taps Add to email. Then the card shows the
 // page's line with Stop sharing, and answers from the page show quoted, as text. No network beyond this fake server.
 const dashboard=await dashboardPage();

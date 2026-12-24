@@ -59,16 +59,15 @@ def slack_names(db, ids):
     ids = sorted({i for i in ids if isinstance(i, str) and re.fullmatch(r'[UW][A-Z0-9]{8,11}', i)})
     if not ids:
         return {}
-    marks = ','.join('?' * len(ids))
     try:
-        found_rows = db.execute(f'SELECT identifier,name,email FROM identity_names WHERE identifier IN ({marks})',
-                                ['slack:' + i for i in ids]).fetchall()
+        found_rows = db.execute('SELECT identifier,name,email FROM identity_names WHERE identifier IN (SELECT value FROM json_each(?))',
+                                (json.dumps(['slack:' + i for i in ids]),)).fetchall()
         names = {r[0].split(':', 1)[1]: r[1] for r in found_rows if r[1]}
         emails = {r[0].split(':', 1)[1]: str(r[2]).lower() for r in found_rows if r[2]}
         likes = ['%"slack:' + i + '"%' for i in ids] + ['%"email:' + e + '"%' for e in sorted(set(emails.values()))]
         rows = people_with(db, 'n.name,n.info', ['slack:' + i for i in ids] + ['email:' + e for e in sorted(set(emails.values()))],
-                           "SELECT name,info FROM graph_nodes WHERE kind='person' AND (" + ' OR '.join(['info LIKE ?'] * len(likes)) + ')', likes)
-        labels = {r[0]: r[1] for r in db.execute(f"SELECT user_id,label FROM slack_members WHERE label>'' AND user_id IN ({marks})", ids)}
+                           "SELECT name,info FROM graph_nodes WHERE kind='person' AND EXISTS(SELECT 1 FROM json_each(?) l WHERE info LIKE l.value)", (json.dumps(likes),))
+        labels = {r[0]: r[1] for r in db.execute("SELECT user_id,label FROM slack_members WHERE label>'' AND user_id IN (SELECT value FROM json_each(?))", (json.dumps(ids),))}
     except sqlite3.OperationalError:
         return {}  # no graph tables yet
     for name, info in rows:

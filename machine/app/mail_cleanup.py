@@ -46,18 +46,18 @@ import help_chat
 import model_service
 import i18n
 from machine.routines import mail_cleanup
-import ms_graph
+from machine.sources import ms_graph
 import next_actions
 from machine.routines import offers as routine_offers
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
 from machine import todo_areas
 from machine.routines import unsubscribe_page
-from enrichment import _Pinned
+from machine.sources.enrichment import _Pinned
 from machine.browser import browser_lease_script
 from machine.sources.gmail import Gmail
 from models import background_model
-from sources import credential, gog_read
+from machine.sources.reading import credential, gog_read
 from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil
@@ -572,7 +572,7 @@ class CleanupTemplate(routine_templates.Template):
         with self.store.connect() as db:
             row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()
             ids = json.loads(row['event_ids']) if row else []
-            return [r['metadata'] for r in db.execute('SELECT metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)] if ids else []
+            return [r['metadata'] for r in db.execute('SELECT metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))] if ids else []
 
     def cleanup_do(self, sid, numbers):
         metas = self.cleanup_metas(sid)

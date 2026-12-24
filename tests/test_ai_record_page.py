@@ -5,7 +5,7 @@ import datetime as dt
 import json
 
 from machine.people import crm_fields
-from machine.people import forgotten_people
+from machine import forgotten_people
 from machine.shared_graph import core as shared_graph
 from machine.owner_error import OwnerError
 from test_ai_access import Base, a

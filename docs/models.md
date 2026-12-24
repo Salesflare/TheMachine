@@ -252,7 +252,19 @@ real calls at its own address (`CHECKED` in `machine/engine/route.py`, each with
 A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback. While the main model's usage limit is reached and such a fallback works, new runs start in OpenClaw at once, and a to-do that was waiting for the limit's reset goes on there. When the AI service doesn't answer, the to-do waits and tries again without using up its own retries, or goes on with that fallback.
 To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
 your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes three
-calls on your plan, with made-up messages; one of them looks on the web.
+calls on your plan, with made-up messages; one of them looks on the web. `--pictures` adds five calls with made-up pictures.
+
+Pictures you add to a chat, or that a run opens, are shown to the model on your ChatGPT plan too, except by its small Spark models,
+which read words only. A picture over 3.7 MB or 8,000 pixels wide or high still goes to OpenClaw, which makes it smaller first.
+
+### What a skill gets for its commands
+
+OpenClaw lends a skill its own variables (`skills.entries.<skill>.env` in `openclaw.json`) and its key (`apiKey`, under the variable the
+skill names with `primaryEnv`) while a run works. Commands of a run in our own engine get the same: only for skills that run is offered,
+and never over a variable that is set already. The key may be written there or kept in a file of its own (a `file` provider with
+`mode: "singleValue"`, readable only by you, not a link). It is read when a command starts and goes into that command's environment
+only: if a command prints it, the AI and the kept output show `[redacted:secret]`. A key from a variable, a program or OpenClaw's own
+store keeps the run with OpenClaw; the app's log then says `skills.entries.<skill> has a key of its own`.
 
 ### Through OpenClaw
 

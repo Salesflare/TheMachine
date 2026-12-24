@@ -295,7 +295,7 @@ def snooze_due(due, due_at=None, work=False):
     return [moment.astimezone(dt.timezone.utc).isoformat(), i18n.t('Before it’s due · {}', when)]
 
 
-# The chat's Stop (Store.stop_chat): what the card says after, and a message that is only files (chat_files.py)
+# The chat's Stop (Store.stop_chat): what the card says after, and a message that is only files (machine/chat_files.py)
 CHAT_STOPPED = 'Stopped. Write what to do next, or tap Try again.'
 
 

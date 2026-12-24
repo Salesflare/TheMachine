@@ -155,11 +155,16 @@ try{
  await tab.goto(base+'#chat='+'1'.repeat(16));await tab.locator('#chat-log',{hasText:'Drafted the numbers for Robin.'}).waitFor();
  await tab.goto(base+'#graph');await tab.locator('#people-view',{hasText:'Robin Example'}).waitFor();
  // the chat, the Graph's counts and its People list, all kept before going offline
- await keptWhen(tab,k=>k?.rows['chat:'+'1'.repeat(16)]&&k.rows['get:api/graph']&&Object.keys(k.rows).some(r=>r.startsWith('get:api/graph/list?list=people')),'the chat and the Graph kept');
+ await keptWhen(tab,k=>k?.rows['chat:'+'1'.repeat(16)]&&k.rows['get:api/graph?part=lists']&&Object.keys(k.rows).some(r=>r.startsWith('get:api/graph/list?list=people')),'the chat and the Graph kept');
  mode='down';graphDown=true;
  await tab.goto(base+'#chat='+'1'.repeat(16));await tab.reload();await tab.locator('#chat-log',{hasText:'Drafted the numbers for Robin.'}).waitFor();
  // #graph opens People, whose own link (#graph=people) the page puts in the address once it shows: the reload opens that
  await tab.goto(base+'#graph');await until(tab,()=>location.hash==='#graph=people',null,'People open');
+ await tab.reload();await tab.locator('#people-view',{hasText:'Robin Example'}).waitFor();
+ // A copy from before the lists were asked apart (kept as the whole Graph) opens them too: the first open after an update
+ const moved=await tab.evaluate(async()=>{const name='get:api/graph',old=(await localCache.read(name+'?part=lists')).value;await localCache.put(name,{...old,boards:[]});
+  await new Promise((ok,no)=>{const r=indexedDB.open('tm-cache');r.onerror=()=>no(r.error);r.onsuccess=()=>{const tx=r.result.transaction('data','readwrite');tx.objectStore('data').delete(name+'?part=lists');tx.oncomplete=()=>{r.result.close();ok()};tx.onerror=()=>no(tx.error)}});
+  return !await localCache.read(name+'?part=lists')&&!!await localCache.read(name)});assert.ok(moved,'only the whole copy is left');
  await tab.reload();await tab.locator('#people-view',{hasText:'Robin Example'}).waitFor();
  await until(tab,()=>/^Offline · updated \d\d:\d\d$/.test(document.querySelector('#updated').textContent),null,'the offline line on the Graph');
  mode='ok';graphDown=false;

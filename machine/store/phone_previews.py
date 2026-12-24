@@ -3,7 +3,7 @@ import datetime as dt
 import json
 import re
 
-import abilities
+from machine import abilities
 from machine.graph import core as graph
 from machine.services import PHONE_READ_KINDS, android_apps
 from machine.sources.android import android_app_shown

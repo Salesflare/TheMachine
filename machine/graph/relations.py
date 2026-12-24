@@ -11,11 +11,11 @@ def _day(ordinal):
     return dt.date.fromordinal(ordinal).isoformat()
 
 
-def relation_links(pair_day, age, related, union, kept, links, nodes):
+def relation_links(pair_day, age, related, union, kept, links, nodes, part=None):
     """pair_day: strength.PairDays, or the lists' own (machine/graph/gather.py): totals."""
     # Relations a review or the owner read in the messages ("assistant of", "sister of", "introduced by").
     relations = {}
-    for r in related:
+    for r in related if part is None else [r for r in related if r['a'] in part.fresh or r['b'] in part.fresh]:
         a, b = union.find(r['a']), union.find(r['b'])
         if a != b and a in kept and b in kept:
             relations[tuple(sorted((a, b)))] = (a, b, r['relation'], 'owner' if r['source'] == 'owner' else 'review')

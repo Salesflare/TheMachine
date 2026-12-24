@@ -8,13 +8,13 @@ import sys
 import threading
 import time
 
-import abilities
+from machine import abilities
 import agent_jobs
 import browser_login
 import dashboard_parts
 from machine.search import embeddings
 import error_feed
-import grant_history
+from machine import grant_history
 from machine.actions import DASHBOARD_ACTIONS
 from machine.app import telegram_taps
 from machine import browser_control, browser_exit, peak_work, speed_days
@@ -29,7 +29,7 @@ from machine.faults import watch_faults
 from machine.web import loopback
 from machine.web.handler import make_handler
 from machine.web.serving import compress_body
-import shared_connectors
+from machine.fleet import shared_connectors
 import work_removal
 
 
@@ -123,7 +123,7 @@ class ServeApp:
             work_removal.prune(self.config)
         except Exception as error:  # noqa: BLE001 - never stops the service
             LOG.error('work removal settle error=%s', type(error).__name__)
-        try:  # permissions changed with no writer telling (config.json edited by hand): recorded as found (grant_history.py)
+        try:  # permissions changed with no writer telling (config.json edited by hand): recorded as found (machine/grant_history.py)
             grant_history.reconcile(self.store.connect, self.config)
         except Exception as error:  # noqa: BLE001 - a record only: never stops the service
             LOG.error('grant history reconcile error=%s', type(error).__name__)
@@ -186,7 +186,7 @@ class ServeApp:
         for account in accounts:
             if shared_connectors.covered_by(accounts, account):
                 continue  # it rests while the owner's own connection reads that workspace (its card says so)
-            # Brings in signals off (abilities.py): no sync; a Docs connection still checks what it may do, now and then
+            # Brings in signals off (machine/abilities.py): no sync; a Docs connection still checks what it may do, now and then
             threading.Thread(target=self.collector if abilities.signals_on(account) else self.ability_checker, args=(account,),
                              daemon=True).start()
         from machine.sources import coding_chats

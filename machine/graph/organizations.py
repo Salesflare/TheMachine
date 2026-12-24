@@ -1,9 +1,9 @@
 """Organizations people are in: the ones the owner added by hand, and stated organizations joined to
 the one with that name or domain, or standing on their own."""
 
-import enrichment
+from machine.sources import enrichment
 from machine.graph.core import folded_words, most_seen, named_org
-from machine import folding
+from machine import folding, table_names
 
 # Where an organization's id is kept besides what a build makes itself
 BUILT = ('graph_nodes', 'graph_links', 'graph_events')
@@ -36,17 +36,18 @@ def file_apart(db):
     moves = misfiled(db)
     tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if r[0] not in BUILT] if moves else ()
     for table in tables:
-        quoted = '"' + table.replace('"', '""') + '"'  # a name sqlite_master lists; the columns are the fixed ones above
-        for column in {c[1] for c in db.execute(f'PRAGMA table_info({quoted})')} & set(ID_COLUMNS):
+        for column in {c[0] for c in db.execute('SELECT name FROM pragma_table_info(?)', (table,))} & set(ID_COLUMNS):
+            put = table_names.sql(db, 'UPDATE OR IGNORE {table} SET {columns}=? WHERE {columns}=?', table, column)
             for old, new in moves.items():
-                db.execute(f'UPDATE OR IGNORE {quoted} SET {column}=? WHERE {column}=?', (new, old))
+                db.execute(put, (new, old))
                 if column == 'org':  # a project's or a to-do's: the id without its org:
-                    db.execute(f'UPDATE OR IGNORE {quoted} SET org=? WHERE org=?', (new[4:], old[4:]))
+                    db.execute(put, (new[4:], old[4:]))
     return len(moves)
 
 
 def place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names, edits, named, paying_names, profiles,
-                           said_orgs, inboxes, mailings, nodes, stated, strength):
+                           said_orgs, inboxes, mailings, nodes, stated, strength, part=None, others=()):
+    """part: only these people and their organizations; others: what part.others_in adds the rest of their people to."""
     # Organizations the owner added by hand stand even with nobody in them yet.
     for r in manual:
         if r['kind'] == 'org' and r['identifier'].startswith('org:named:'):
@@ -61,6 +62,8 @@ def place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names
         return (named.get('org:' + domain) or (said[0] if said else None)
                 or ({**(profiles.get(domain) or {}), **edits.get(domain, {})}).get('name')
                 or (most_seen(said_orgs[domain])[0] if said_orgs.get(domain) else None) or enrichment.readable_name(domain))
+    if part is not None:
+        part.others_in(members, named_orgs, inboxes, stated, org_name, *others)
     by_org_name = {}
     for domain in sorted(members):
         by_org_name.setdefault(folded_words(org_name(domain)), domain)
@@ -70,6 +73,9 @@ def place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names
     infos = {n[0]: n[9] for n in nodes}
     own = {folded_words(d.split('.')[0]) for d in owner.domains} - {''}
     by_org_name.pop('', None)  # a name without a letter or digit is no key
+    known = members
+    if part is not None:
+        by_org_name = known = part
     for node, said_org in stated.items():
         value = strength[node]
         if not named_org(said_org['org']):
@@ -78,7 +84,7 @@ def place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names
             infos[node]['colleague'] = True  # the owner's own company, as with an address at the owner's domain
             continue
         given = str(said_org['org_id'] or '')
-        domain = given[4:] if given.startswith('org:') and given[4:] in members else by_org_name.get(folded_words(said_org['org']))
+        domain = given[4:] if given.startswith('org:') and given[4:] in known else by_org_name.get(folded_words(said_org['org']))
         if domain:
             members[domain].append((node, value))
             org_id = 'org:' + domain

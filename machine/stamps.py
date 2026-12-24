@@ -15,9 +15,13 @@ import sqlite3
 import threading
 import timeutil
 
+from machine import table_names
+
 LAYER = 0  # change counters per table, so a request's answer is kept until its tables change
 
 IDENTIFIER = re.compile(r'[a-z][a-z0-9_]{0,62}')
+COUNTED = {op: f'CREATE TRIGGER {{new}} AFTER {op.upper()} ON {{table}} BEGIN UPDATE data_stamps SET n=n+1 WHERE name={{value}}; END'
+           for op in ('insert', 'update', 'delete')}
 
 
 def watch(db, tables):
@@ -29,18 +33,9 @@ def watch(db, tables):
         if table not in have:
             continue
         db.execute('INSERT OR IGNORE INTO data_stamps(name,n) VALUES(?,0)', (table,))
-        for op in ('insert', 'update', 'delete'):
+        for op, text in COUNTED.items():
             if f'stamp_{table}_{op}' not in made:
-                db.execute(_trigger_sql(table, op))
-
-
-def _trigger_sql(table, op):
-    """The counter trigger for one of the module's own table names (a plain identifier that exists, checked: never a
-    value from a request)."""
-    if not IDENTIFIER.fullmatch(table) or op not in ('insert', 'update', 'delete'):
-        raise ValueError(table)  # one of the module's own names, never shown
-    return (f"CREATE TRIGGER stamp_{table}_{op} AFTER {op.upper()} ON {table} BEGIN "
-            f"UPDATE data_stamps SET n=n+1 WHERE name='{table}'; END")
+                db.execute(table_names.sql(db, text, table, new=f'stamp_{table}_{op}'))
 
 
 # graph_who: graph_nodes as the sharing rules read it, who each person and organization is (id, kind, name and info

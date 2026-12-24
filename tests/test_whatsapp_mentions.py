@@ -10,7 +10,7 @@ from unittest.mock import patch
 import machine.main as machine_main
 import machine.sources.whatsapp as wa
 from machine.store import message_view
-import sources
+from machine.sources import reading as sources
 
 ACCOUNT = {'id': 'personal-whatsapp', 'store': '/nonexistent'}
 GROUP = '120363000000000001@g.us'

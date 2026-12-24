@@ -1,4 +1,4 @@
-// A doc write (doc_writes.py) on its to-do and in the review dialog: a new doc in full, or an edit as each paragraph
+// A doc write (machine/sending/doc_writes.py) on its to-do and in the review dialog: a new doc in full, or an edit as each paragraph
 // before and after, with what goes struck through and what comes in marked. A new private doc is made while the to-do
 // is prepared, and Open the doc leads its buttons (Store.make_new_docs, cardActions); an edit is written only after the owner confirms it in the
 // dialog, and only into the doc as it was when this was drafted (the server pins its version).

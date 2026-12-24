@@ -8,7 +8,7 @@ import math
 import re
 import unicodedata
 
-from machine.runs import change_log
+from machine import change_log
 from machine.people import contact_facts
 from machine.search import embeddings
 from machine.people import fact_links
@@ -500,8 +500,8 @@ def removed_like(db, decision_id, storage, about):
     again: facts and rules together (a forgotten fact restated as a rule is still forgotten), another storage only
     itself; about the same people when both say who. Newest last."""
     kinds = KNOWLEDGE if storage in KNOWLEDGE else (storage,)
-    rows = [dict(r) for r in db.execute(f'SELECT id,text,kind FROM facts WHERE decision_id=? AND kind IN ({",".join("?" * len(kinds))}) '
-                                        'AND removed_at IS NOT NULL AND merged_into IS NULL ORDER BY id', (str(decision_id), *kinds))]
+    rows = [dict(r) for r in db.execute('SELECT id,text,kind FROM facts WHERE decision_id=? AND kind IN (SELECT value FROM json_each(?)) '
+                                        'AND removed_at IS NOT NULL AND merged_into IS NULL ORDER BY id', (str(decision_id), json.dumps(kinds)))]
     if not about:
         return rows
     def same_people(row):

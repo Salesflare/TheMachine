@@ -45,20 +45,20 @@ import struct
 import sys
 import unicodedata
 
-from machine.runs import change_log
+from machine import change_log
 import locale_prefs
 from machine.runs import run_stamp
 import timeutil
 
 import deletion_reach
-import enrichment
+from machine.sources import enrichment
 from machine.runs import experience
-from machine.people import forgotten_people
+from machine import forgotten_people
 from machine.graph import join_keys as graph_joins
 from machine.graph import publish as graph_publish, resume as graph_resume
 import help_search
 from machine.people import lookalike
-from machine import mail_senders
+from machine import mail_senders, table_names
 import openclaw_records
 from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 from machine.people import person_summary
@@ -68,6 +68,7 @@ from machine.kinds import BROWSING, KINDS, of
 from machine.sources import phone_chats
 from machine.store import browsing_refs
 from machine.owner_error import OwnerError
+from machine.owner_identity import has_table as _table, Owner  # noqa: F401 (handed out as graph.<name> too)
 from machine.people_names import (  # noqa: F401 (handed out as graph.<name> too)
     address_shown, DOMAIN_NAME, folded_words, FREEMAIL, GENERIC_NAMES, HANDLE_NAME, handle_shown, incomplete_name,
     most_seen, name_words, named_org, person_name, plain_name, ROLE, room_like, shown_id, shown_name,
@@ -262,66 +263,6 @@ def ensure(db):
     change_log.ensure(db)  # what a write on a role, organization, name or details replaced (2026-11-29): a new table, empty
 
 
-class Owner:
-    """The owner's own identities, from the configured accounts and, with a database, the addresses found as theirs
-    (machine/own_addresses.py: aliases, their calendar, their profiles; never a shared one): never a person in the graph."""
-    def __init__(self, config, db=None):
-        from machine import own_addresses
-        accounts = config.get('accounts', [])
-        self.mail_primaries = own_addresses.mail_primaries(accounts)
-        self.emails = {str(a.get('email', '')).lower() for a in accounts if '@' in str(a.get('email', ''))}
-        for a in accounts:
-            self.emails |= {str(e).lower() for e in a.get('owner_emails') or () if '@' in str(e)}
-        self.emails |= {str(e).lower() for e in config.get('owner_emails') or ()}
-        self.excluded = own_addresses.excluded(db, config) if db is not None else own_addresses.configured(config)[1]
-        # The team's (Settings, Your addresses): never the owner, and never a person either; its mail still counts
-        self.team = own_addresses.team(db, config) if db is not None else set()
-        self.aliases = own_addresses.yours(db, config) if db is not None else set()
-        self.emails |= self.aliases
-        self.domains = {own_addresses.email_domain(e) for e in self.emails} - {''} - FREEMAIL  # an X handle (@acme) is no domain
-        if db is not None:  # and the ones the owner added as their company's too (acme.co next to acme.com)
-            self.domains |= own_addresses.domains(db) - FREEMAIL
-        self.slack = {a['user_id'] for a in accounts if a.get('service') == 'slack' and a.get('user_id')}
-        self.handles = {str(a.get('handle') or a.get('login') or '').lower() for a in accounts if a.get('service') in ('x', 'github')} - {''}
-        # The owner's own numbers: config owner_phones (top level or per account) and the ones kept for About you
-        numbers = [*(config.get('owner_phones') or ()), *(p for a in accounts for p in a.get('owner_phones') or ())]
-        if db is not None and _table(db, 'owner_numbers'):
-            numbers += [r[0] for r in db.execute('SELECT number FROM owner_numbers')]
-        self.phones = {digits for digits in (re.sub(r'\D', '', str(n)) for n in numbers) if len(digits) >= 8}
-        self.names = set()
-
-    def has(self, identifier):
-        """Whether a graph identifier is the owner's own: one of their addresses (aliases too), their number, their
-        Slack user or their GitHub login. Those always resolve to About you, never to a person."""
-        space, _, value = str(identifier or '').partition(':')
-        if space == 'email':
-            return value.strip().lower() in self.emails
-        if space == 'wa':
-            return value in self.phones
-        if space == 'slack':
-            return value in self.slack
-        if space == 'gh':
-            return value.lower() in self.handles
-        return False
-
-    def learn(self, signals):
-        """Addresses the owner sends from (aliases, an older personal address) and the name on them."""
-        for _, _, kind, _, m in signals:
-            if kind == 'gmail.message' and 'SENT' in (m.get('labels') or ()):
-                for name, addr in addresses(m.get('from'))[:1]:
-                    if addr in self.excluded:
-                        continue  # the owner said it isn't theirs
-                    self.emails.add(addr)
-                    if plain_name(name):
-                        self.names.add(plain_name(name))
-
-    def mine(self, address):
-        """The owner's own address, one they marked as the team's, or a shared role address (info@, support@) at the
-        owner's domains."""
-        return (address in self.emails or address in self.team
-                or (address.rsplit('@', 1)[-1] in self.domains and bool(ROLE.match(address))))
-
-
 EMAIL_ONLY = re.compile(r'[^\s@]+@[^\s@]+\.[^\s@]+')
 ORG_SAID = re.compile(r'\s+(?:[|/\-–—•·:@]|from|at)\s+(.+)$|\(([^)]+)\)\s*$')  # "Robin from Blue Harbor", "Kim (Initech)"
 ORG_LEGAL = re.compile(r'(?i)[\s,]+(?:inc|ltd|llc|bv|nv|gmbh|sa|sas|srl|ag|corp|co|plc|hq)\.?$')
@@ -362,7 +303,7 @@ def touches(kind, m, owner, wrote_to):
     """[(identifier, name, weight, role)] for one signal. Roles: 'owner' (the owner wrote to them),
     'them' (they wrote to the owner directly), 'met' (a meeting with the owner), 'seen' (present).
     A system or relay address is never one of them."""
-    return [t for t in (__import__('signal_store').touches(m, WEIGHTS) if kind == 'signal.message' else __import__('doc_pages').graph_touches(m, owner) if kind == 'docs.page' else _touches(kind, relayed(kind, m), owner, wrote_to)) if not (t[0].startswith('email:') and relay(t[0][6:]))]
+    return [t for t in (__import__('machine.chat_stores.signal_store', fromlist=['x']).touches(m, WEIGHTS) if kind == 'signal.message' else __import__('machine.sources.doc_pages', fromlist=['x']).graph_touches(m, owner) if kind == 'docs.page' else _touches(kind, relayed(kind, m), owner, wrote_to)) if not (t[0].startswith('email:') and relay(t[0][6:]))]
 
 
 def relayed(kind, m):
@@ -827,8 +768,10 @@ def _edits(db):
 def link_people(db, event_id, person_ids, at):
     """Link these people to one event now, in the caller's write: the graph_events rows a build makes for them ('about',
     direct). A build computing from an older read would drop them when it publishes: graph_edits makes it compute again."""
-    added = db.executemany("INSERT OR IGNORE INTO graph_events(node_id,event_id,at,probable,direct) "
-                           "SELECT id,?,?,0,1 FROM graph_nodes WHERE id=? AND kind='person'", [(event_id, at, i) for i in person_ids]).rowcount
+    from machine.graph import follow
+    with follow.moving(db, *person_ids, events=[event_id]):
+        added = db.executemany("INSERT OR IGNORE INTO graph_events(node_id,event_id,at,probable,direct) "
+                               "SELECT id,?,?,0,1 FROM graph_nodes WHERE id=? AND kind='person'", [(event_id, at, i) for i in person_ids]).rowcount
     if added and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='graph_edits'").fetchone():
         db.execute('UPDATE graph_edits SET n=n+1 WHERE id=1')
 
@@ -867,18 +810,20 @@ def _drop_unusable_profiles(db):
 def _build(db, config, now, team=(), kin=None, locked=True, history=False, still=None, lists=True):
     """Recompute graph_nodes, graph_links and graph_events. Returns a short summary. locked: in one write transaction
     throughout; else computed from a read snapshot and published only when no edit came meanwhile (Outdated). lists: from
-    the lists of who is on each message (machine/graph/fill.py) once they are ready; False reads every message."""
-    from machine.graph import setup  # a cycle at import time (setup imports graph)
+    the lists of who is on each message (machine/graph/fill.py) once they are ready, of only the people a change concerns
+    where that can be; False reads every message."""
+    from machine.graph import part, setup  # a cycle at import time (setup imports graph)
     temps = set(setup.temp_tables(db))
     try:
         if locked:
             db.execute('BEGIN IMMEDIATE')
-        return _build_in(db, config, now, team, kin, locked, history, still, lists)
+        return part.widening(lambda wider: _build_in(db, config, now, team, kin, locked, history, still, lists, wider),
+                             lambda: setup.end(db, temps), lists is True, not locked)
     finally:
         setup.end(db, temps)
 
 
-def _build_in(db, config, now, team, kin, locked, history=False, still=None, lists=False, snapshot=None):
+def _build_in(db, config, now, team, kin, locked, history=False, still=None, lists=False, wider=None, snapshot=None):
     # snapshot: (owner, signals, gathered), in a read transaction that stays open: only what a publish would write (machine/graph/held.py)
     from machine.graph.identities import history_rows, read_identities
     from machine.graph.reading import Reader
@@ -896,7 +841,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     from machine.graph.relations import relation_links
     from machine.graph.rows import event_and_unnamed_rows
     from machine.graph.laps import Laps
-    from machine.graph import fill, gather, kept as graph_kept, setup
+    from machine.graph import fill, follow, gather, kept as graph_kept, part as parts, setup
     started = timeutil.clock()
     lap = Laps()
     current = parse_time(now)
@@ -922,14 +867,15 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         before = setup.counters(db, signals_at)  # what this build is computed from (its mark)
         old = [] if gathered else history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon, stored=True)), owner, Reader(db)) if history else []
         past = {r[0] for r in old}
-        read = gathered.read if gathered else len(signals)
+        read = gathered.count() if gathered else len(signals)
         lap('setup')
         # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
         (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
-         owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past) if not gathered else gathered.identities(db, owner, config, current))
+         owner_events, headlines, keys, senders, wrote, call_only) = lap('identities', read_identities(db, signals, old, owner, current, config, past) if not gathered else gathered.identities(db, owner, config, current, kin, before, wider))
+        part = gathered.part if gathered else None  # only the people a change concerns (machine/graph/part.py), None: everyone
         del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
         union, manual, manual_people, joined, asked = lap('joins', join_identities(db, gathered or chat_proof.Read(per_event, senders), gone, names, keys, senders,
-                                                                                   (config.get('booking_links') or {}).values()))
+                                                                                   (config.get('booking_links') or {}).values(), part=part))
         del senders  # each part goes after its last reader: what a build holds at once is what a small server needs for it
         keys.joined(entities.on(config))
         (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
@@ -937,8 +883,10 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         messages = gathered or Messages(signals, per_event, past, event_people, direct_people, node_events, history_events, owner_events)
         (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
          unnamed, probable_rows) = lap('projects', place_on_projects(db, messages, config, current, age))
-        lap('decisions', weigh_decisions(db, current, projects, messages, age, heat_day, strength, live, manual_people, union))
+        decided = lap('decisions', weigh_decisions(db, current, projects, messages, age, heat_day, strength, live, manual_people, union, part))
         side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, messages, projects))
+        if part:
+            part.check_work(project_people, project_people_last, on_projects, project_side, decided)
         if not gathered:
             messages.signals = messages.per_event = None
         del per_event, signal_events, signals  # sides is their last reader: every event's entry and fields go before the people and publish passes
@@ -946,24 +894,26 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
          alike) = lap('people', person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_day, current, tz, listed,
                                              kept, node_events, mailings, appears, kin, thread_sides, on_projects, project_side,
                                              accounts, side_of_account, headlines, live_roles, next_meeting, manual_people,
-                                             history_events, live, joined, wrote, call_only))
+                                             history_events, live, joined, wrote, call_only, part))
         org_name, infos = lap('organizations', place_in_organizations(manual, named_orgs, owner, warmup, members, crm_names, edits,
                                                                       named, paying_names, profiles, said_orgs, inboxes, mailings,
-                                                                      nodes, stated, strength))
+                                                                      nodes, stated, strength, part, (last_day, live, history_events)))
         # Of two confusable domains, the one the owner wrote to, met or paid by comes first, whichever wrote first
         lap('lookalikes', lookalike.mark(nodes, messages.first_seen(strength), owner.domains, FREEMAIL,
-                                         {n for n, r in roles.items() if r.get('owner') or r.get('met')}, set(paying_names)))  # no review role, no "Same person?"
+                                         {n for n, r in roles.items() if r.get('owner') or r.get('met')}, gathered.paying(union.parent) if gathered else set(paying_names)))  # no review role, no "Same person?"
         same_rows, nodes, kept = lap('same_person', find_same_people(messages, project_people, alike, union, infos,
-                                                                     x_names, nodes, [config.get('owner_name'), *owner.names], asked))
+                                                                     x_names, nodes, [config.get('owner_name'), *owner.names], asked, part))
         messages.event_people = None
         del event_people
         lap('org_nodes', org_and_project_nodes(heat_day, history_events, live, named_orgs, said, manual, nodes, named, last_day,
                                                edits, links, members, inboxes, profiles, site_logos, org_name, paying_names,
                                                wrong, current, projects, project_events, tz, age, kept, project_people,
                                                project_people_last))
-        lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes))
+        lap('relations', relation_links(pair_day, age, related, union, kept, links, nodes, part))
         nodes, links, kept, event_rows, history_rows, unnamed_rows = lap('rows', event_and_unnamed_rows(
-            db, nodes, links, kept, messages, project_events, unnamed))
+            db, nodes, links, kept, messages, project_events, unnamed, part))
+        described = parts.of_build(gathered, union, nodes, strength, live, last_day, history_events, alike, members, inboxes, named_orgs, stated, org_name,
+                                   (project_people, project_people_last, on_projects, project_side, decided)) if gathered and follow.following(db) and not entities.on(config) else None
         if not locked:  # staged on this connection, still inside the read snapshot: a person at a time, each one's signals gone after
             graph_publish.stage_events(db, event_rows)
             graph_history.stage(db, history_rows)
@@ -972,7 +922,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
             del node_events, history_events, direct_people
         hidden = mailings.hidden(nodes)
         if not locked:  # what the publish will write, found in the snapshot too
-            compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows, bool(gathered and gathered.some_rows))
+            compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows, bool(gathered and gathered.some_rows), part and part.scope(nodes, links))
             graph_history.compare(db, bool(gathered and gathered.some_rows))
             lap('compare')
         took = int((timeutil.clock() - started).total_seconds() * 1000)
@@ -984,7 +934,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         if not locked:
             db.set_authorizer(None)  # the guard this try set, and only that: the connection has none of its own
     if snapshot:
-        return compared
+        return compared, described
     if not locked:  # the publish: a moment under the write lock, and only when nothing it was computed from changed
         db.execute('COMMIT')
         db.execute('BEGIN IMMEDIATE')
@@ -995,6 +945,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     holds = not locked and graph_publish.holds(before, pre)
     if gathered and (not holds or gathered.stale(db)):
         raise Outdated()  # it made only the rows that differ from what was there
+    noted = follow.noted(db)
     side_rows = side_changes(db, nodes, now)
     if side_rows is not None:
         db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
@@ -1005,21 +956,29 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     graph_joins.keep_private(db, private)
     graph_history.publish(db, history_rows, holds)
     graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
-    mailings.publish(db, hidden)  # Hidden senders, under People
+    mailings.publish(db, hidden, part and part.fresh)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, read, took))
     if gathered:
         gathered.published(db)
     fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
     mark = setup.mark(before, pre, setup.counters(db))  # before the fold: what it changes, the next build reads
+    rest = None
+    if described:
+        rest = parts.write(gathered, *described, config, kin, part, noted, mark)
+    elif not gathered:
+        parts.published(db, noted, pre, setup.counters(db))
     fold_self_records(db, owner, now)  # a person made from the owner's own address goes into About you (read as folded: identities.py)
     if still and not still():  # config.json's owner changed since this try read it (setup.build): all of it rolled back
         raise Outdated()
     db.execute('COMMIT')
     lap('publish')
-    return {'mark': mark,'people': sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
-            'links': len(links), 'signals': read, 'history': gathered.past if gathered else len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': len(same_rows),
+    if rest:
+        rest()
+        lap('kept')
+    return {'mark': mark,'people': db.execute("SELECT count(*) FROM graph_nodes WHERE kind='person'").fetchone()[0] if part else sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
+            'links': db.execute('SELECT count(*) FROM graph_links').fetchone()[0] if part else len(links), 'signals': read, 'history': gathered.past if gathered else len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': db.execute('SELECT count(*) FROM graph_same').fetchone()[0] if part else len(same_rows),
             'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking', 'leaddelta')), 'took_ms': took,
-            'passes_ms': lap.ms, 'from_lists': bool(gathered), **({'entities': stable} if stable else {})}
+            'passes_ms': lap.ms, 'from_lists': bool(gathered), 'again': len(part.people_now) if part else None, **({'entities': stable} if stable else {})}
 
 
 # Reading.
@@ -1309,6 +1268,11 @@ def _paged_where(db, name):
 STAGE = "CASE WHEN strength<0.3 THEN 3 WHEN trend IS NOT NULL AND trend<0.8 THEN 2 WHEN trend IS NULL OR trend>1.3 THEN 0 ELSE 1 END"
 SORTS = {'closest': 'strength DESC', 'last': 'last_at DESC', 'last_old': 'last_at IS NULL,last_at', 'name': 'name COLLATE NOCASE', 'stage': STAGE + ',strength DESC'}
 DEFAULT_SORT = {'projects': 'last', 'projects_done': 'last'}
+# Each list in each order, and Warm up's two: the text of page()'s query
+LISTS = {(name, sort): f'SELECT * FROM graph_nodes WHERE {where} ORDER BY {order},id LIMIT ? OFFSET ?'
+         for name, (where, _) in PAGED.items() for sort, order in SORTS.items()}
+WARMUP = {by_name: f'SELECT domain,name,source,created_at FROM hidden_domains WHERE hidden=1 ORDER BY {order} LIMIT ? OFFSET ?'
+          for by_name, order in ((True, 'coalesce(name,domain) COLLATE NOCASE,domain'), (False, 'created_at DESC,domain'))}
 
 
 def page(db, name, sort='', cursor=0, limit=30, filters=None):
@@ -1325,21 +1289,18 @@ def page(db, name, sort='', cursor=0, limit=30, filters=None):
     by_crm = bool(filters) or sort in crm.SORTS  # filtered, or in a CRM order (value, close date, size)
     offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit), 50))
     if name == 'warmup':
-        order = 'coalesce(name,domain) COLLATE NOCASE,domain' if sort == 'name' else 'created_at DESC,domain'
-        rows = [dict(r) for r in db.execute(f'SELECT domain,name,source,created_at FROM hidden_domains WHERE hidden=1 ORDER BY {order} LIMIT ? OFFSET ?',
-                                            (limit + 1, offset))]
+        rows = [dict(r) for r in db.execute(WARMUP[sort == 'name'], (limit + 1, offset))]
         items = rows[:limit]
     else:
-        where, args = _paged_where(db, name)
         total = None
         if by_crm:
             rows, total = crm.page_rows(db, name, filters, sort, limit + 1, offset)
         else:
-            rows = db.execute(f'SELECT * FROM graph_nodes WHERE {where} ORDER BY {SORTS[sort]},id LIMIT ? OFFSET ?', (*args, limit + 1, offset)).fetchall()
+            rows = db.execute(LISTS[(name, sort)], (*_paged_where(db, name)[1], limit + 1, offset)).fetchall()
         items = [node_view(r) for r in rows[:limit]]
         orgs = {v.get('org') for v in items if v.get('kind') == 'person' and v.get('org')}
         if orgs:  # the organization's name, not only its id
-            named = dict(db.execute(f"SELECT id,name FROM graph_nodes WHERE id IN ({','.join('?' * len(orgs))})", tuple(orgs)).fetchall())
+            named = dict(db.execute('SELECT id,name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(orgs)),)).fetchall())
             for v in items:
                 if v.get('org') in named:
                     v['org_name'] = named[v['org']]
@@ -1384,14 +1345,14 @@ def list_counts(db):
 # the tab asks on every open and every poll while it is open, and each was a pass over every node
 KEPT = stamps.Kept(8)
 
+COUNT_LISTS = 'SELECT ' + ','.join(f'coalesce(sum(({where})),0)' for where, _ in PAGED.values()) + ' FROM graph_nodes'
+
 
 def _node_counts(db):
     """{PAGED list: how many nodes it has}, all in one pass over the graph (one pass per list was some 130 ms), kept."""
-    wheres = [_paged_where(db, n) for n in PAGED]
-    args = tuple(a for _, found in wheres for a in found)
-    sql = 'SELECT ' + ','.join(f'coalesce(sum(({where})),0)' for where, _ in wheres) + ' FROM graph_nodes'
+    args = tuple(a for n in PAGED for a in _paged_where(db, n)[1])
     at = stamps.stamp(db, ('graph_nodes',))
-    found = dict(KEPT.get(('counts', args), at, lambda: dict(zip(PAGED, db.execute(sql, args).fetchone()))))
+    found = dict(KEPT.get(('counts', args), at, lambda: dict(zip(PAGED, db.execute(COUNT_LISTS, args).fetchone()))))
     KEPT.get('sidebar', at, lambda: {'person': found['people'], 'org': found['orgs'], 'project': found['projects']})  # counts() needs no pass of its own
     return found
 
@@ -1514,25 +1475,31 @@ def timeline_source(kind):
 
 
 def intercom_index(db):
-    """[(event_id, at, emails, contact_ids)] for every Intercom conversation, read once per change of the table."""
+    """[(event_id, at, emails, contact_ids)] for every Intercom conversation, newest first. Each is opened once per version
+    of it: when some changed, only those are read again."""
     key = (db.execute('PRAGMA database_list').fetchone()[2],
            *db.execute("SELECT COUNT(*),MAX(id),SUM(version) FROM events WHERE kind='intercom.conversation' AND deleted=0").fetchone())
-    if key[0] and _INTERCOM.get('key') == key:
-        return _INTERCOM['rows']
-    rows = []
-    for r in db.execute("SELECT id,occurred_at,metadata FROM events WHERE kind='intercom.conversation' AND deleted=0 ORDER BY occurred_at DESC LIMIT 20000"):
-        try:
-            m = json.loads(r['metadata'] or '{}')
-        except ValueError:
-            continue
-        m = relayed('intercom.conversation', m) if isinstance(m, dict) else {}
-        emails = {a for _, a in addresses(m.get('from'))[:1] if not relay(a)}
-        if '@' in str(m.get('contact_email') or ''):
-            emails.add(str(m['contact_email']).strip().lower())
-        ids = {str(i) for i in (m.get('contact_ids') or ()) if str(i).strip()}
-        rows.append((r['id'], r['occurred_at'], frozenset(emails), frozenset(ids)))
-    _INTERCOM.clear()
-    _INTERCOM.update(key=key, rows=rows)
+    kept = dict(_INTERCOM)  # one set of answers, also when another thread puts newer ones there meanwhile
+    if key[0] and kept.get('key') == key:
+        return kept['rows']
+    before = kept.get('each', {}) if key[0] and kept.get('key', ('',))[0] == key[0] else {}
+    now = db.execute("SELECT id,version,occurred_at FROM events WHERE kind='intercom.conversation' AND deleted=0 ORDER BY occurred_at DESC LIMIT 20000").fetchall()
+    each = {r['id']: before[r['id']] for r in now if r['id'] in before and before[r['id']][0] == r['version']}
+    new = [r['id'] for r in now if r['id'] not in each]
+    for start in range(0, len(new), 1000):
+        for r in db.execute('SELECT id,version,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(new[start:start + 1000]),)):
+            try:
+                m = json.loads(r['metadata'] or '{}')
+            except ValueError:
+                each[r['id']] = (r['version'], None, None)
+                continue
+            m = relayed('intercom.conversation', m) if isinstance(m, dict) else {}
+            emails = {a for _, a in addresses(m.get('from'))[:1] if not relay(a)}
+            if '@' in str(m.get('contact_email') or ''):
+                emails.add(str(m['contact_email']).strip().lower())
+            each[r['id']] = (r['version'], frozenset(emails), frozenset(str(i) for i in (m.get('contact_ids') or ()) if str(i).strip()))
+    rows = [(r['id'], r['occurred_at'], *each[r['id']][1:]) for r in now if r['id'] in each and each[r['id']][1] is not None]
+    _INTERCOM.update(key=key, rows=rows, each=each)
     return rows
 
 
@@ -1617,9 +1584,9 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
             for r in db.execute(f"SELECT DISTINCT s.id,s.title,s.status,s.created_at,s.due FROM ref_suggestion_events j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.ref IN ({marks}) "
                                 f"AND s.status IN ({','.join('?' * len(TIMELINE_CARDS))})", (*chunk, *TIMELINE_CARDS)):
                 cards[r['id']] = r
-            for one in not_theirs(db, list(cards), people) if kind in ('person', 'org') else ():
-                cards.pop(one)  # on it only as background (card_lead.about)
             promised += db.execute(f"SELECT id,direction,who,what,due,status,created_at FROM promises WHERE event_id IN ({marks})", chunk).fetchall()
+        for one in not_theirs(db, list(cards), people) if kind in ('person', 'org') else ():  # each to-do once: asked per 400 messages, a busy person's were judged over and over
+            cards.pop(one)  # on it only as background (card_lead.about)
         if kind == 'org':  # a card the owner made about this organization (New card, Who)
             for r in db.execute("SELECT metadata FROM events WHERE kind='owner.card' AND deleted=0"):
                 m = json.loads(r['metadata'] or '{}')
@@ -1765,7 +1732,7 @@ def fleet_marks(db, fleets, network=True):
 
 
 def network_marks(db, marks, fleets=None, people=None):
-    """The Fleet marks and the people found on the Network (discovery.py) with "Check which of my contacts have a
+    """The Fleet marks and the people found on the Network (machine/fleet/discovery.py) with "Check which of my contacts have a
     Machine" on: in no Fleet with the owner, yet they have a Machine. Only while the last lookup still found them
     (gone_at unset); they are no member of anything by it and get no name from it. Their 'network' says what the person
     page offers: can_add (a friend request, the way the Suggestions card's Connect sends it) or requested, never for
@@ -1792,7 +1759,7 @@ def network_marks(db, marks, fleets=None, people=None):
             listed = True
             asked |= {str(r.get('username') or '').lower() for r in f['requests'].get('out') or () if isinstance(r, dict)}
     marks = dict(marks or {})
-    # A row is an address, or a number (+15550100) found with a mutual reason (discovery.py, phone lookups)
+    # A row is an address, or a number (+15550100) found with a mutual reason (machine/fleet/discovery.py, phone lookups)
     addresses, numbers = sorted(e for e in found if not e.startswith('+')), sorted(e for e in found if e.startswith('+'))
     for node_id, email in (people or (lambda a, n: people_by_email(db, a) + people_by_phone(db, n)))(addresses, numbers):
         mark = marks.get(node_id) or {'name': '', 'machine': False, 'in': []}
@@ -1809,10 +1776,10 @@ def network_marks(db, marks, fleets=None, people=None):
 
 
 def with_bounces(db, result):
-    """Marks a person's email addresses that bounced (bounces.py) in a graph view: each email row gets bounced_at,
+    """Marks a person's email addresses that bounced (machine/people/bounces.py) in a graph view: each email row gets bounced_at,
     bounce_kind and bounce_event, and 'bounced' {address: when} says it for the list's addresses. A working address
     goes first, so it is the one shown and used; the bounced one stays, readable, after it."""
-    import bounces
+    from machine.people import bounces
     people = []
 
     def walk(value):
@@ -1965,7 +1932,7 @@ def _known_in(db, known, allowed, account_sides):
     from machine.store import facts as store_facts  # it imports graph
     if len(allowed) != 1 or not known:
         return list(known)
-    rows = {r['id']: dict(r) for r in db.execute(f"SELECT * FROM facts WHERE id IN ({','.join('?' * len(known))})", [f['id'] for f in known])}
+    rows = {r['id']: dict(r) for r in db.execute('SELECT * FROM facts WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([f['id'] for f in known]),))}
     store_facts.with_about(db, list(rows.values()))
     keep = {f['id'] for f in store_facts.area_facts(db, list(rows.values()), next(iter(allowed)), person_summary.accounts_of(account_sides))}
     return [f for f in known if f['id'] in keep]
@@ -2417,7 +2384,7 @@ def linked_number(jid):
 def keep_linked_number(db, jid, now):
     """The owner's own WhatsApp number, from the account they linked: kept in plain form on this Machine only
     (owner_numbers, source whatsapp), so it is theirs in the graph (About you) and they can be found by it on the
-    Network, hashed (discovery.py). Returns the number, or None."""
+    Network, hashed (machine/fleet/discovery.py). Returns the number, or None."""
     number = linked_number(jid)
     if number:
         db.execute('CREATE TABLE IF NOT EXISTS owner_numbers(number TEXT PRIMARY KEY,source TEXT NOT NULL,at TEXT NOT NULL)')
@@ -2520,7 +2487,7 @@ def org_domain(db, node_id):
 def org_edit(db, node_id, fields, now, actor='owner'):
     """The owner's own details for an organization. They win over what an enrichment service says and survive
     every refresh; an empty field gives that one back to the service. actor: who wrote it, for the change kept
-    (machine/runs/change_log.py): the owner, or `ai:<connection id>` for a connected AI."""
+    (machine/change_log.py): the owner, or `ai:<connection id>` for a connected AI."""
     if not db.in_transaction:
         db.execute('BEGIN IMMEDIATE')
     domain, fields = org_domain(db, node_id), fields if isinstance(fields, dict) else {}
@@ -2807,7 +2774,7 @@ def edits_state(db, node_id):
 
 
 def edits_restore(db, state):
-    """Put the owner's details back exactly as edits_state found them. What it replaces is kept first (machine/runs/change_log.py)."""
+    """Put the owner's details back exactly as edits_state found them. What it replaces is kept first (machine/change_log.py)."""
     after = {k: v[0] for k, v in state['rows'].items()}
     if state['kind'] == 'org':
         change_log.replace_each(db, 'org_edits', [state['domain']], after, timeutil.stamp(), 'owner', 'undo')
@@ -3388,9 +3355,10 @@ def save_board(db, args, now):
         kept = [n for n in before if n.casefold() in renamed]
         gone = {was: db.execute('SELECT id FROM projects WHERE board_id=? AND stage=? COLLATE NOCASE', (board_id, was)).fetchall() for was in before if was.casefold() not in renamed}
         names = {was: renamed[was.casefold()] for was in kept if renamed[was.casefold()] != was}
-        for table in ('projects', 'project_moves'):  # a renamed stage keeps its projects and past moves; one statement each, so a swap never collides
-            db.execute(f'UPDATE {table} SET stage=coalesce((SELECT value FROM json_each(?) WHERE key={table}.stage COLLATE NOCASE),stage) WHERE board_id=?', (json.dumps(names), board_id))
-        __import__('follow_ups').rename_stages(db, board_id, names)  # and its follow-up setting
+        # a renamed stage keeps its projects and past moves; one statement each, so a swap never collides
+        db.execute('UPDATE projects SET stage=coalesce((SELECT value FROM json_each(?) WHERE key=projects.stage COLLATE NOCASE),stage) WHERE board_id=?', (json.dumps(names), board_id))
+        db.execute('UPDATE project_moves SET stage=coalesce((SELECT value FROM json_each(?) WHERE key=project_moves.stage COLLATE NOCASE),stage) WHERE board_id=?', (json.dumps(names), board_id))
+        __import__('machine.people.follow_ups', fromlist=['x']).rename_stages(db, board_id, names)  # and its follow-up setting
         for was, rows in gone.items():  # removed stages (read before the renames) hand their projects to the nearest earlier stage that stays
             earlier = [n for n in kept if before.index(n) < before.index(was)]
             to = renamed[earlier[-1].casefold()] if earlier else stages[0]['name']
@@ -3414,9 +3382,8 @@ def save_board(db, args, now):
     if 'projects' in args:
         wanted = open_project_rows(db, args.get('projects'))
         ids = {r['id'] for r in wanted}
-        keep = f" AND id NOT IN ({','.join('?' * len(ids))})" if ids else ''
         removed = db.execute('UPDATE projects SET board_id=NULL,stage=NULL,stage_reason=NULL,stage_event_id=NULL,stage_by=NULL,stage_at=NULL,' + SORT_RESET +
-                             ' WHERE board_id=?' + keep, (board_id, *ids)).rowcount
+                             ' WHERE board_id=? AND id NOT IN (SELECT value FROM json_each(?))', (board_id, json.dumps(list(ids)))).rowcount
         added = 0
         for r in wanted:  # on this board now (a project is on one board); a review places it by its messages
             if r['board_id'] != board_id:
@@ -3537,13 +3504,13 @@ def save_project(db, args, now):
         db.execute('UPDATE projects SET notes=? WHERE id=?', (notes or None, pid))
     if 'people' in args:
         wanted = [str(x) for x in args.get('people') or [] if str(x).strip()]
-        known = {r[0] for r in db.execute(f"SELECT id FROM graph_nodes WHERE kind='person' AND id IN ({','.join('?' * len(wanted))})", wanted)} if wanted else set()
+        known = {r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))", (json.dumps(wanted),))} if wanted else set()
         if set(wanted) - known:
             raise OwnerError('Pick people from the list')
         db.execute('DELETE FROM project_people WHERE project_id=?', (pid,))
         db.executemany('INSERT OR IGNORE INTO project_people(project_id,node_id,created_at) VALUES(?,?,?)', [(pid, n, now) for n in wanted])
         if wanted:  # the people the owner took off stay off until the messages link them again
-            db.execute(f"DELETE FROM graph_links WHERE b=? AND kind='project' AND a NOT IN ({','.join('?' * len(wanted))})", (node, *wanted))
+            db.execute("DELETE FROM graph_links WHERE b=? AND kind='project' AND a NOT IN (SELECT value FROM json_each(?))", (node, json.dumps(wanted)))
     return {'node_id': node, 'name': db.execute('SELECT name FROM projects WHERE id=?', (pid,)).fetchone()['name'], 'created': not args.get('node_id')}
 
 
@@ -3745,7 +3712,7 @@ class _Everyone:
         return True
 
 
-_salt, forgotten_digest = forgotten_people.salt, forgotten_people.digest  # the tables are machine/people/forgotten_people.py's
+_salt, forgotten_digest = forgotten_people.salt, forgotten_people.digest  # the tables are machine/forgotten_people.py's
 
 
 def name_keys(name):
@@ -3771,10 +3738,6 @@ def from_forgotten(kind, m, owner, gone):
     """True when a signal is from a deleted person, or they are the only other one in it."""
     sender, others = event_parties(kind, m, owner)
     return bool((sender and gone(sender)) or (others and all(gone(i) for i in others)))
-
-
-def _table(db, name):
-    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone())
 
 
 def _scrub(text, needles):
@@ -3823,6 +3786,20 @@ def _messages_of(db, owner, gone, after=0):
     return found, after
 
 
+# What delete_person takes out of the tables that have rows about a person or their messages: (table, statement)
+FORGET_MESSAGE = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for table, column in (
+    ('event_vectors', 'event_id'), ('event_passages', 'event_id'), ('event_vector_skips', 'event_id'), ('event_projects', 'event_id'),
+    ('graph_events', 'event_id'), ('event_versions', 'event_id'), ('proposal_evidence', 'event_id'), ('events', 'id')))
+FORGET_PAIRS = tuple(f'DELETE FROM {table} WHERE a IN (SELECT value FROM json_each(?1)) OR b IN (SELECT value FROM json_each(?1))'
+                     for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations'))  # all in SCHEMA
+FORGET_IDENTIFIER = tuple((table, f'DELETE FROM {table} WHERE identifier IN (SELECT value FROM json_each(?))') for table in (
+    'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
+    'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts',
+    'role_corrections'))
+FORGET_FACT = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for table, column in (
+    ('fact_about', 'fact_id'), ('fact_vectors', 'fact_id'), ('forgotten_vectors', 'fact_id'), ('facts', 'id')))
+
+
 def delete_person(db, node_id, config, now):
     """Deletes a person permanently: their graph rows, links, aliases and addresses, looked-up details and photo link,
     relationship scores, the messages they sent or that were only between them and the owner, the notes learned about
@@ -3832,17 +3809,17 @@ def delete_person(db, node_id, config, now):
     if not row:
         raise ValueError('Unknown person')
     info = json.loads(row['info'] or '{}')
-    from machine.graph import fill  # noqa: PLC0415 - a cycle at import time (it imports graph)
+    from machine.graph import fill, part  # noqa: PLC0415 - a cycle at import time (they import graph)
     ids = sorted({str(i) for i in info.get('identifiers') or ()} | {row['id']})
     for r in db.execute('SELECT a,b FROM graph_merges WHERE same=1').fetchall():  # aliases joined by hand
         if r['a'] in ids or r['b'] in ids:
             ids = sorted(set(ids) | {r['a'], r['b']})
     emails = sorted({i.split(':', 1)[1].lower() for i in ids if i.startswith('email:')})
     if emails and _table(db, 'identity_names'):  # their other channels, known by their address
-        ids = sorted(set(ids) | {r[0] for r in db.execute('SELECT identifier FROM identity_names WHERE lower(email) IN (%s)' % ','.join('?' * len(emails)), emails)})
+        ids = sorted(set(ids) | {r[0] for r in db.execute('SELECT identifier FROM identity_names WHERE lower(email) IN (SELECT value FROM json_each(?))', (json.dumps(emails),))})
     names = {' '.join(str(row['name']).split())}
-    names |= {r[0] for r in db.execute('SELECT name FROM graph_names WHERE node_id IN (%s)' % ','.join('?' * len(ids)), ids)}
-    names |= {r[0] for r in db.execute('SELECT name FROM identity_names WHERE name IS NOT NULL AND identifier IN (%s)' % ','.join('?' * len(ids)), ids)}
+    names |= {r[0] for r in db.execute('SELECT name FROM graph_names WHERE node_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
+    names |= {r[0] for r in db.execute('SELECT name FROM identity_names WHERE name IS NOT NULL AND identifier IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
     full = {n for n in names if n and plain_name(n)}
     needles = sorted(full | set(emails))
     keys = set(ids).union(*map(name_keys, names))
@@ -3858,10 +3835,10 @@ def delete_person(db, node_id, config, now):
     if dropped and _table(db, 'events'):  # which were private, before their thread's marks go with them (the knowledge export)
         from machine.knowledge import core as knowledge
         knowledge.mark_private_gone(db, dropped, timeutil.now())
-    marks = ','.join('?' * len(ids))
-    for table, column in (('event_vectors', 'event_id'), ('event_passages', 'event_id'), ('event_vector_skips', 'event_id'), ('event_projects', 'event_id'), ('graph_events', 'event_id'), ('event_versions', 'event_id'), ('proposal_evidence', 'event_id'), ('events', 'id')):
+    their = (json.dumps(ids),)
+    for table, text in FORGET_MESSAGE:
         if _table(db, table):
-            db.executemany(f'DELETE FROM {table} WHERE {column}=?', [(i,) for i in dropped])
+            db.executemany(text, [(i,) for i in dropped])
     fill.empty(db)  # what the Graph's builds read: a mail of a group that stays has them too, and names they had before; made again without them
     if dropped and _table(db, 'analyses'):
         gone_events = set(dropped)
@@ -3876,14 +3853,14 @@ def delete_person(db, node_id, config, now):
                 db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items), review['id']))
                 review_whys.drop(db, review['id'], gone_events)
     # The graph: them, their links and scores, aliases, roles, where they work, relations, looked-up details.
-    db.execute(f'DELETE FROM graph_nodes WHERE id IN ({marks})', ids)
-    for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations'):  # all in SCHEMA
-        db.execute(f'DELETE FROM {table} WHERE a IN ({marks}) OR b IN ({marks})', ids + ids)
-    db.execute(f'DELETE FROM graph_events WHERE node_id IN ({marks})', ids)
-    db.execute(f'DELETE FROM graph_names WHERE node_id IN ({marks})', ids)
-    for table in ('identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles', 'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts', 'role_corrections'):
+    db.execute('DELETE FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', their)
+    for text in FORGET_PAIRS:
+        db.execute(text, their)
+    db.execute('DELETE FROM graph_events WHERE node_id IN (SELECT value FROM json_each(?))', their)
+    db.execute('DELETE FROM graph_names WHERE node_id IN (SELECT value FROM json_each(?))', their)
+    for table, text in FORGET_IDENTIFIER:
         if _table(db, table):
-            db.execute(f'DELETE FROM {table} WHERE identifier IN ({marks})', ids)
+            db.execute(text, their)
     if emails:
         db.executemany('DELETE FROM identity_names WHERE lower(email)=?', [(e,) for e in emails])
     person_summary.forget(db, ids)
@@ -3892,17 +3869,17 @@ def delete_person(db, node_id, config, now):
     entities.forget(db, ids)  # their permanent id and every row that names one of their identifiers
     change_log.forget(db, ids, dropped)  # what their role, organization, name or details were, and changes resting on their messages
     if _table(db, 'network_people'):
-        db.execute(f'DELETE FROM network_people WHERE node_id IN ({marks})', ids)
+        db.execute('DELETE FROM network_people WHERE node_id IN (SELECT value FROM json_each(?))', their)
         db.executemany('DELETE FROM network_people WHERE lower(email)=?', [(e,) for e in emails])
     # Learned notes about them, or that name them.
     facts = set()
     if _table(db, 'fact_about'):
-        facts |= {r[0] for r in db.execute(f'SELECT fact_id FROM fact_about WHERE node_id IN ({marks})', ids)}
+        facts |= {r[0] for r in db.execute('SELECT fact_id FROM fact_about WHERE node_id IN (SELECT value FROM json_each(?))', their)}
     if _table(db, 'facts'):
         facts |= {r['id'] for r in db.execute('SELECT id,text FROM facts').fetchall() if mentions(r['text'], needles)}
-        for table, column in (('fact_about', 'fact_id'), ('fact_vectors', 'fact_id'), ('forgotten_vectors', 'fact_id'), ('facts', 'id')):
+        for table, text in FORGET_FACT:
             if _table(db, table):
-                db.executemany(f'DELETE FROM {table} WHERE {column}=?', [(f,) for f in facts])
+                db.executemany(text, [(f,) for f in facts])
     # Cards stay as the owner's work, without their name or addresses.
     cards, about_them = 0, {}
     if _table(db, 'suggestions'):
@@ -3945,6 +3922,7 @@ def delete_person(db, node_id, config, now):
     # Every other row tied to them, their messages or their notes (inventory.LINKS)
     for kind, values in (('message', dropped), ('person', ids), ('fact', facts)):
         deletion_reach.gone(db, kind, values, origins=origins if kind == 'message' else None)
+    part.empty(db)  # what their going itself noted
     return {'identifiers': len(ids), 'events': len(dropped), 'facts': len(facts), 'cards': cards, 'needles': needles}
 
 
@@ -4038,15 +4016,14 @@ def put_back_person_rows(db, table, identifiers, rows):
     """Put a person's rows in one of FIX_PUT_BACK back as they were (rows: column -> value dicts saved before the fix)."""
     if table not in FIX_PUT_BACK:
         raise ValueError('Not a table a fix puts back')
-    columns = {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
+    columns = {r[0] for r in db.execute('SELECT name FROM pragma_table_info(?)', (table,))}
     if any(not isinstance(row, dict) or not row or set(row) - columns for row in rows):
         raise ValueError('Not a table a fix puts back')  # names come only from the table itself, never from stored text
     ids = [str(i) for i in identifiers]
     change_log.replace_each(db, table, ids, {str(r.get('identifier')): r.get(change_log.TABLES[table][1]) for r in rows}, timeutil.stamp(), 'owner', 'undo')
-    db.execute(f"DELETE FROM {table} WHERE identifier IN ({','.join('?' for _ in ids)})", ids)
+    db.execute(table_names.sql(db, 'DELETE FROM {table} WHERE identifier IN (SELECT value FROM json_each(?))', table), (json.dumps(ids),))
     for row in rows:
-        names = [c for c in row]
-        db.execute(f"INSERT INTO {table}({','.join(names)}) VALUES({','.join('?' for _ in names)})", [row[c] for c in names])
+        db.execute(table_names.sql(db, 'INSERT INTO {table}({columns}) VALUES({marks})', table, list(row), len(row)), list(row.values()))
 
 
 def drop_role_corrections(db, identifier, after_id):
@@ -4059,7 +4036,7 @@ def put_back_stage(db, project_id, fields, after_move_id):
     allowed = {'board_id', 'stage', 'stage_reason', 'stage_event_id', 'stage_by', 'stage_at', 'outcome', 'outcome_reason'}
     fields = {k: v for k, v in fields.items() if k in allowed}
     if fields:
-        db.execute('UPDATE projects SET ' + ','.join(f'{k}=?' for k in fields) + ' WHERE id=?', (*fields.values(), int(project_id)))
+        db.execute(table_names.sql(db, 'UPDATE projects SET ({columns})=({marks}) WHERE id=?', 'projects', list(fields), len(fields)), (*fields.values(), int(project_id)))
     db.execute('DELETE FROM project_moves WHERE project_id=? AND id>?', (int(project_id), int(after_move_id)))
 
 

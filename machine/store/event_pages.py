@@ -1,4 +1,4 @@
-"""A page of `events` read before the write lock, checked again under it (bounces.py, action_outcomes.py)."""
+"""A page of `events` read before the write lock, checked again under it (machine/people/bounces.py, action_outcomes.py)."""
 import json
 
 

@@ -24,7 +24,7 @@ ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
 import ai_access  # noqa: E402
-import doc_pages  # noqa: E402
+from machine.sources import doc_pages  # noqa: E402
 from machine.search import embeddings  # noqa: E402
 import machine.main as machine_main  # noqa: E402
 from machine.search import passages  # noqa: E402

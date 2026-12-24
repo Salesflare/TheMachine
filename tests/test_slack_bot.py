@@ -24,7 +24,7 @@ from machine.store import decision_rows
 from machine.fleet import network
 import model_service
 from machine.fleet import network_crypto as nc
-import sources
+from machine.sources import reading as sources
 import timeutil
 import work_removal
 

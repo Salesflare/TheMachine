@@ -6,7 +6,7 @@ import unittest
 
 from machine.fleet import core as fleet
 from machine.fleet import mail_wake
-import ms_graph
+from machine.sources import ms_graph
 import machine.main as machine_main
 
 NOW = dt.datetime(2026, 12, 8, 10, 0, tzinfo=dt.timezone.utc)

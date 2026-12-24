@@ -236,14 +236,17 @@ def _basis_line(db, basis):
             'ahead': i18n.t('Prepared ahead, by itself')}.get(kind) or i18n.t('No approval recorded')
 
 
+# The sends of some kinds, newest first, by whether this Machine has follow-up sends to say which are one
+_JOBS = {follow_ups: 'SELECT j.id,j.suggestion_id,j.payload,j.status,j.error,j.source,j.created_at,j.updated_at,s.title,j.basis,j.approval_id,j.retry_at,'
+         + ('(SELECT 1 FROM follow_up_sends f WHERE f.job_id=j.id) fu ' if follow_ups else '0 fu ')
+         + "FROM action_jobs j LEFT JOIN suggestions s ON s.id=j.suggestion_id WHERE json_extract(j.payload,'$.kind') IN (SELECT value FROM json_each(?)) "
+           'ORDER BY j.created_at DESC LIMIT ?' for follow_ups in (True, False)}
+
+
 def _jobs(db, config, limit, tables, kinds):
     accounts = {a.get('id'): a for a in (config or {}).get('accounts') or [] if isinstance(a, dict)}
     follow_ups = 'follow_up_sends' in tables
-    rows = db.execute('SELECT j.id,j.suggestion_id,j.payload,j.status,j.error,j.source,j.created_at,j.updated_at,s.title,j.basis,j.approval_id,j.retry_at,'
-                      + ('(SELECT 1 FROM follow_up_sends f WHERE f.job_id=j.id) fu ' if follow_ups else '0 fu ')
-                      + 'FROM action_jobs j LEFT JOIN suggestions s ON s.id=j.suggestion_id '
-                      "WHERE json_extract(j.payload,'$.kind') IN (" + ','.join('?' * len(kinds)) + ') '
-                      'ORDER BY j.created_at DESC LIMIT ?', (*kinds, limit)).fetchall()
+    rows = db.execute(_JOBS[follow_ups], (json.dumps(list(kinds)), limit)).fetchall()
     blocks = {}
     if 'activity_blocks' in tables and rows:
         for b in db.execute('SELECT job_id,at,reason FROM activity_blocks WHERE job_id IN (SELECT value FROM json_each(?)) '

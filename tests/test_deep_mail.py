@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from machine.sources import imap_mail  # noqa: E402
-import ms_graph  # noqa: E402
+from machine.sources import ms_graph  # noqa: E402
 from machine.sources import gmail  # noqa: E402
 
 HEAD = 'Subject: Numbers\r\nFrom: Sam <sam@example.org>\r\nTo: owner@example.com\r\nMessage-ID: <one@example.org>\r\nMIME-Version: 1.0\r\n'

@@ -276,13 +276,14 @@ def on_page(db, service, account_ids, ids):
     accounts = [str(a) for a in account_ids]
     if not ids or not accounts or service not in SERVICES:
         return {}
-    marks = ','.join('?' * len(accounts))
-    columns = 'SELECT id,account_id,source_id,kind,title,metadata FROM events WHERE deleted=0 AND kind=? AND account_id IN (' + marks + ')'
+    within = json.dumps(accounts)
     rows = {r['source_id'][len(SOURCE):]: r for r in db.execute(
-        columns + f' AND source_id IN ({",".join("?" * len(ids))})', (kind_of(service), *accounts, *(SOURCE + i for i in ids)))}
+        'SELECT id,account_id,source_id,kind,title,metadata FROM events WHERE deleted=0 AND kind=? AND account_id IN (SELECT value FROM json_each(?)) '
+        'AND source_id IN (SELECT value FROM json_each(?))', (kind_of(service), within, json.dumps([SOURCE + i for i in ids])))}
     found = {i: rows[i] for i in ids if i in rows}
     if service in ALIASED and len(found) < len(ids):
-        for row in db.execute(columns + ' ORDER BY id DESC LIMIT ?', (kind_of(service), *accounts, SCAN_MAX)):
+        for row in db.execute('SELECT id,account_id,source_id,kind,title,metadata FROM events WHERE deleted=0 AND kind=? AND account_id IN (SELECT value FROM json_each(?)) '
+                              'ORDER BY id DESC LIMIT ?', (kind_of(service), within, SCAN_MAX)):
             for alias in _page_ids(json.loads(row['metadata'] or '{}')) & (set(ids) - set(found)):
                 found[alias] = row
     out = {}
@@ -387,7 +388,7 @@ def side_of(area):
 def copiers(accounts):
     """The task-app connections (their ids) that get a copy of every open to-do, across every task app: each whose Can
     do things is on."""
-    import abilities  # noqa: PLC0415 - abilities imports this module
+    from machine import abilities  # noqa: PLC0415 - abilities imports this module
     return [str(a['id']) for a in accounts or () if a.get('service') in SERVICES and abilities.actions_on(a)]
 
 

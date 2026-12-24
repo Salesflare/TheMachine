@@ -1,6 +1,6 @@
 // Scheduling between Machines (machine/fleet/meet.py, machine/app/meet.py): a time two Machines agreed shows on the to-do with Book it,
 // Other time and Not needed; the invite goes out only once both owners tapped Book it. The setting sits in the Network pane.
-// No Machine there (meet_link.py): the email draft carries a booking link, and a time picked on it is a to-do with
+// No Machine there (machine/fleet/meet_link.py): the email draft carries a booking link, and a time picked on it is a to-do with
 // Book it and Not needed (role link, state picked).
 const meetOpen=s=>!!s.meet&&(s.meet.state==='proposed'||s.meet.state==='picked')&&!closed(s)&&s.status!=='snoozed';
 const LINK_LINES={open:'Booking link in the email draft. {} can pick a time.',picked:'{} picked a time on the booking link.',booked:'Booked through the booking link.',closed:'The booking link ended.',expired:'The booking link ended.'};

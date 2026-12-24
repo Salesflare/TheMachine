@@ -29,7 +29,8 @@ class HomeScreenApp(unittest.TestCase):
     def test_the_installed_app_is_a_share_target_for_new_to_do(self):
         # Share to The Machine from an installed dashboard (Android): sw.js takes the post and opens New to-do. Before it
         # does (or without it) the Machine only sends the browser to the dashboard, signed in or not, and reads nothing.
-        import http.client, chat_files, test_owner_boundary
+        import http.client, test_owner_boundary
+        from machine import chat_files
         target = json.loads((machine_config.ROOT / 'manifest.webmanifest').read_text())['share_target']
         self.assertEqual((target['action'], target['method'], target['enctype']), ('share-target', 'POST', 'multipart/form-data'))
         accept = set(target['params']['files'][0]['accept'])

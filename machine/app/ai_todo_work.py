@@ -7,7 +7,7 @@ import re
 
 import agent_jobs
 import ai_access
-import chat_files
+from machine import chat_files
 import journal_scrub
 import timeutil
 import preparation_state

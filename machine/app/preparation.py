@@ -13,13 +13,13 @@ import uuid
 from pathlib import Path
 
 import browser_login
-import chat_files
+from machine import chat_files
 import chat_model
 from machine.learning import corrections
 from machine.search import embeddings
 import error_feed
-import follow_ups
-import github_route
+from machine.people import follow_ups
+from machine.sending import github_route
 import i18n
 import models
 from machine.app.graph_actions import account_services
@@ -231,7 +231,7 @@ def card_sources(db, suggestion_id):
     """The messages a to-do came from, [(event_id, account_id)] in its order (at most 20: the first and the newest)."""
     row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     ids = newest(db, [int(i) for i in browsing_refs.kept(db, json.loads(row['event_ids'] or '[]'))], 20) if row else []  # never the owner's browsing
-    where = {r[0]: r[1] for r in db.execute('SELECT id,account_id FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)} if ids else {}
+    where = {r[0]: r[1] for r in db.execute('SELECT id,account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),))} if ids else {}
     return [(i, where[i]) for i in ids if i in where]
 
 
@@ -726,7 +726,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             going={j['suggestion_id'] for j in queued if j['limit_over']}-picked
             queued=[j for j in queued if j['suggestion_id'] not in picked]
             ahead_first=not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone()
-            # Automated follow-ups go last (follow_ups.py): after every other queued preparation, and only while usage has room for them
+            # Automated follow-ups go last (machine/people/follow_ups.py): after every other queued preparation, and only while usage has room for them
             following={r[0] for r in db.execute("SELECT suggestion_id FROM follow_up_cards WHERE state='open'")} if queued else set()
             # The very first draft prepared ahead (ahead_first): the to-do someone has waited on longest goes first
             # (Store.card_waiting_since), so it is ready when the new owner arrives
@@ -1229,7 +1229,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 start.add('newer',newer_activity_lines(found),start_message.NEWER,lambda:request.pop('_newer_reads',None))
         except Exception as error:LOG.error('newer activity error=%s',type(error).__name__)
         start.mark('newer')
-        try:  # an automated follow-up: which one, its channel, what earlier ones said (follow_ups.py)
+        try:  # an automated follow-up: which one, its channel, what earlier ones said (machine/people/follow_ups.py)
             start.add('follow_up',self.follow_up_lines(job['suggestion_id'])+changing,start_message.OWNER)
         except Exception as error:LOG.error('follow-up lines error=%s',type(error).__name__)
         try:  # a recurring to-do: how the previous one went (machine/todos/recurring.py)

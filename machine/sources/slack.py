@@ -21,7 +21,7 @@ import urllib.request
 
 from machine import graph_lookups, slack_names, stamps
 from machine.sources.slack_text import slack_body
-from sources import SourceError, credential, rate_limited, transient
+from machine.sources.reading import SourceError, credential, rate_limited, transient
 from timeutil import now
 
 

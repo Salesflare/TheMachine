@@ -242,7 +242,7 @@ class LiveRemoval(unittest.TestCase):
             return {}
         self.assertEqual(self.app.google_photos_step(read), 0)
         self.assertTrue(reads)
-        import enrichment
+        from machine.sources import enrichment
         with self.app.store.connect() as db:
             self.assertTrue(enrichment.contact_run_due(db, 'google:owner@example.com', '2026-12-01T00:00:00+00:00'))  # not marked done
         reads.clear()
@@ -383,7 +383,7 @@ class LiveRemoval(unittest.TestCase):
     def test_a_mailbox_search_keeps_nothing_by_itself_stops_and_rests(self):
         import threading
         import machine.app.mail as machine_app_mail
-        from sources import SourceError
+        from machine.sources.reading import SourceError
         stop, read, asked = threading.Event(), [], []
 
         class Mailbox:
@@ -417,7 +417,7 @@ class LiveRemoval(unittest.TestCase):
             self.assertEqual(len(asked), before)
 
     def test_cached_access_tokens_and_imap_login_trouble_go_with_the_account(self):
-        import google_api
+        from machine.sources import google_api
         from machine.sources import imap_mail
         from machine.sources.connectors import load_connector
         home = {'id': 'home', 'service': 'gmail', 'transport': 'broker', 'email': 'owner@example.com'}
@@ -431,7 +431,7 @@ class LiveRemoval(unittest.TestCase):
         zoom._tokens['owner@example.com'] = ('old', time.monotonic() + 3600)
         imap_mail._login_trouble['mail'] = 2
         self.addCleanup(google_api._tokens.clear)
-        with patch('mail_grants.forget'):
+        with patch('machine.sources.mail_grants.forget'):
             for account_id in ('home', 'meet', 'mail'):
                 self.assertTrue(self.remove(account_id)['live'])
         self.assertEqual(list(google_api._tokens), [('google', 'other@example.com', 'gmail.readonly')])

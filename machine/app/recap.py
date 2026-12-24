@@ -11,7 +11,7 @@ import sqlite3
 import subprocess
 import threading
 
-import bounces
+from machine.people import bounces
 from machine.routines import goals
 from machine.graph import core as graph
 import i18n
@@ -33,7 +33,7 @@ from machine.store.first_look import FirstLookStore
 from machine.store.profile import recap_day
 from machine.text import encoded
 from machine import notify
-import security_levels
+from machine import security_levels
 from machine.todos import still_needed
 import team_learnings
 from timeutil import local_tz, now

@@ -26,7 +26,7 @@ import urllib.request
 
 from machine.routines import birthdays_facebook
 import browser_login
-import enrichment
+from machine.sources import enrichment
 import i18n
 from machine import todo_areas
 from machine.browser import browser_lease_script

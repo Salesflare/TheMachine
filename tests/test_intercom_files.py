@@ -10,12 +10,12 @@ import unittest
 
 from connectors import intercom
 from machine.owner_error import OwnerError
-import follow_ups
+from machine.people import follow_ups
 import machine.cards as machine_cards
 import machine.main as machine_main
 from machine.store import decisions
 import next_actions as n
-import sources
+from machine.sources import reading as sources
 import test_intercom_replies as replies
 
 PDF, CSV = b'%PDF-1.4 made-up list', b'name,amount\nexample,1\n'

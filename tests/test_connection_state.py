@@ -1,4 +1,4 @@
-"""How a connection is doing (machine/app/connection_state.py), against tests/fixtures/connection_states.json: the one
+"""How a connection is doing (machine/connection_state.py), against tests/fixtures/connection_states.json: the one
 table the dashboard's connectorHealth is held to as well (test_connection_state.mjs)."""
 import datetime as dt
 import json
@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from machine.app import ask_connections, connection_state
+from machine import connection_state
+from machine.app import ask_connections
 
 TABLE = json.loads((Path(__file__).parent / 'fixtures' / 'connection_states.json').read_text(encoding='utf-8'))
 

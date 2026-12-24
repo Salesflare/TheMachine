@@ -257,7 +257,7 @@ class NeverTheSame(unittest.TestCase):
 
 
 class DisconnectedRows(unittest.TestCase):
-    """Disconnected lately (mail_grants.py receipts) names its rows like the cards above: every sign-in provider there
+    """Disconnected lately (machine/sources/mail_grants.py receipts) names its rows like the cards above: every sign-in provider there
     is, kept under an address or under ids (Slack's team and user, Stripe's account), never reads as a key."""
 
     def receipts(self, provider):
@@ -266,7 +266,7 @@ class DisconnectedRows(unittest.TestCase):
                 {'provider': provider, 'email': 'acct_1abc234', 'at': '2026-11-05T10:00:00+00:00', 'state': 'pending'}]
 
     def test_every_provider_reads_as_a_name_and_its_kind(self):
-        import mail_grants
+        from machine.sources import mail_grants
         for provider in mail_grants.PROVIDERS:
             with self.subTest(provider=provider):
                 rows = names.disconnected_rows(self.receipts(provider))

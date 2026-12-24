@@ -49,6 +49,7 @@ class Settings:
         self.tool_servers = []  # the names of those that are on, for tools/mcp.py
         self.skills = ''  # the skills OpenClaw offers, for the start of a run that has `read` (tools/skill_list.py)
         self.skills_there = []  # and the names of those only OpenClaw can open
+        self.lends = []  # those with variables or a key of their own, for the run's commands (tools/skill_env.py)
         self.openclaw = False  # whether a run can be handed to OpenClaw (tools/hand_over.py)
         self.fetch = {}  # the limits of web_fetch the owner set: maxRedirects, maxResponseBytes, timeoutSeconds
         self.rules, self.closed, self.unmapped = [], set(), {}  # unmapped: {setting: the tools it is about, None for all}
@@ -97,7 +98,7 @@ def of(config, way=None, skills=True):
         out.search = search.by(config, found, {**os.environ, **route.environment(config, found)}, way) if isinstance(found, dict) else ''
         if skills:
             offered = skill_list.of(config, found or {}, state)
-            out.skills, out.skills_there = offered.text, offered.missing
+            out.skills, out.skills_there, out.lends = offered.text, offered.missing, offered.lends
             out.unmapped.update(offered.doubts)
     except (AttributeError, TypeError, ValueError):  # not the shape OpenClaw itself accepts
         out.unmapped['openclaw.json'] = None

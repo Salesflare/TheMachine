@@ -69,7 +69,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertEqual(theirs(self.mem, 'team_mail', 'tag'), theirs(self.adm, 'team_mail', 'tag'))  # as a teammate who was never out
         self.assertEqual(theirs(self.mem, 'team_records', 'rid'), theirs(self.adm, 'team_records', 'rid'))
         with self.mem.store.connect() as db:
-            self.assertEqual([p['name'] for p in self.mem.team_overview(db, {})['people']].count('Lee Park'), 1)
+            self.assertEqual([p['name'] for p in self.mem.team_overview(db)['people']].count('Lee Park'), 1)
 
     def test_someone_taken_out_loses_what_the_team_shared_with_them_and_only_that(self):
         self.olive_mail()
@@ -86,7 +86,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertIn(DEAL, self.received(self.mem))
         self.assertIn('Kim asks about a pilot', self.received(self.mem))
         with self.mem.store.connect() as db:
-            self.assertEqual({p['name'] for p in self.mem.team_overview(db, {})['people']} & {'Lee Park', 'Kim Vale'}, {'Lee Park', 'Kim Vale'})
+            self.assertEqual({p['name'] for p in self.mem.team_overview(db)['people']} & {'Lee Park', 'Kim Vale'}, {'Lee Park', 'Kim Vale'})
 
         def own_data(box):
             with box.store.connect() as db:
@@ -110,7 +110,7 @@ class SharedGraphMore(base.SharedGraph):
         self.assertNotIn('Sale: Buyer', self.projects_of(self.mem))
         self.assertEqual(own_data(self.mem), before)  # Mo's own mail, people, to-dos and what Mo shared: as they were
         with self.mem.store.connect() as db:
-            names = {p['name'] for p in self.mem.team_overview(db, {})['people']}
+            names = {p['name'] for p in self.mem.team_overview(db)['people']}
             self.assertNotIn('Kim Vale', names)  # known only through the team: gone
             lee = db.execute("SELECT name FROM graph_nodes WHERE id='email:lee@client.example'").fetchone()
             self.assertEqual(lee['name'], 'Lee Park')  # known to Mo too: Mo's own record of Lee stays
@@ -1172,9 +1172,9 @@ class SharedGraphMore(base.SharedGraph):
         self.assertIn(DEAL, self.received(self.mem))
 
     def test_a_documents_own_text_never_goes_also_on_a_board_shared_by_name(self):
-        """A Google Doc's or Word file's text (docs.page, doc_pages.py) is the owner's knowledge: on a project of a board
+        """A Google Doc's or Word file's text (docs.page, machine/sources/doc_pages.py) is the owner's knowledge: on a project of a board
         shared with a chosen teammate, the board's threads go, the document's title and text never."""
-        import doc_pages
+        from machine.sources import doc_pages
         board = self.deal_board()
         account = {'id': 'own-docs', 'service': 'docs', 'boundary': 'work:Acme', 'email': 'own1@acme.example'}
         self.own.config['accounts'] += [account]
@@ -1416,7 +1416,7 @@ class SharedGraphMore(base.SharedGraph):
             self.adm.remove_learning(FLEET, 'f' * 32)
 
     def test_the_learnings_switch_turns_team_learnings_off_and_takes_back_what_went(self):
-        import security_levels
+        from machine import security_levels
         self.learn_mail()
         evidence, names = self.learn_evidence(self.own)
         self.learn_run(self.own, evidence, names, [self.REFUNDS])

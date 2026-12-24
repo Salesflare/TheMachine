@@ -45,7 +45,7 @@ CONNECTOR_HISTORY = services.of(flag='history')  # a connector with its own hist
 def kind(account, config=None):
     """How a connection's history is read ('mail', 'calendar', 'whatsapp', 'slack', 'connector'), None: it has none.
     Docs has history only while its documents are kept (config's doc_pages flag, doc_pages.enabled)."""
-    import doc_pages  # noqa: PLC0415
+    from machine.sources import doc_pages  # noqa: PLC0415
     service = account.get('service', 'gmail')
     return ('mail' if service in MAIL else 'calendar' if service in CALENDAR else 'whatsapp' if service in WHATSAPP
             else 'slack' if service == 'slack' else 'connector' if service in CONNECTOR_HISTORY
@@ -209,8 +209,8 @@ def progress(db, account_ids):
     if not account_ids:
         return {}
     return {r[0]: {'back_to': str(r[2])[:7] if r[2] else None, 'done': bool(r[3]), 'kept': r[1]} for r in db.execute(
-        "SELECT account_id,kept,oldest,done_at FROM history_backfill WHERE updated_at<>'' AND account_id IN (" + ','.join('?' * len(account_ids)) + ')',
-        list(account_ids))}
+        "SELECT account_id,kept,oldest,done_at FROM history_backfill WHERE updated_at<>'' AND account_id IN (SELECT value FROM json_each(?))",
+        (json.dumps(list(account_ids)),))}
 
 
 def card(config, account, choice):
@@ -226,8 +226,8 @@ def calendar_start(db, account_ids):
     else None (the Calendar keeps its first-read start). A walk to "all" (its target the FLOOR) reaches its oldest row."""
     if not account_ids:
         return None
-    rows = db.execute("SELECT done_at,state,oldest FROM history_backfill WHERE updated_at<>'' AND account_id IN (" + ','.join('?' * len(account_ids)) + ')',
-                      list(account_ids)).fetchall()
+    rows = db.execute("SELECT done_at,state,oldest FROM history_backfill WHERE updated_at<>'' AND account_id IN (SELECT value FROM json_each(?))",
+                      (json.dumps(list(account_ids)),)).fetchall()
     if len(rows) < len(set(account_ids)) or any(not r[0] for r in rows):
         return None
     targets = [json.loads(r[1]).get('target') for r in rows]
@@ -239,8 +239,8 @@ def calendar_coming(db, account_ids):
     """True while one of these calendars' backfill started and hasn't reached its depth."""
     if not account_ids:
         return False
-    return bool(db.execute("SELECT 1 FROM history_backfill WHERE done_at IS NULL AND updated_at<>'' AND account_id IN (" + ','.join('?' * len(account_ids)) + ')',
-                           list(account_ids)).fetchone())
+    return bool(db.execute("SELECT 1 FROM history_backfill WHERE done_at IS NULL AND updated_at<>'' AND account_id IN (SELECT value FROM json_each(?))",
+                           (json.dumps(list(account_ids)),)).fetchone())
 
 
 def before(text, days):

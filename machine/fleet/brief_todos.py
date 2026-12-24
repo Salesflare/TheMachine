@@ -329,7 +329,6 @@ class BriefTodos:
         client threads only), where there is one."""
         if not accounts or not domain:
             return []
-        marks = ','.join('?' * len(accounts))
         ids, names = [], {}
         if org:  # the people of the organization: mail, chats, Intercom, a shared CRM inbox
             for name, info in db.execute("SELECT n.name,n.info FROM graph_links l JOIN graph_nodes n ON n.id=l.a WHERE l.b=? AND l.kind='member' AND n.kind='person'", (org,)):
@@ -342,13 +341,13 @@ class BriefTodos:
         if not ids:
             return []
         try:
-            lines = {r[0]: r[1] for r in db.execute(f"SELECT event_id,line FROM share_lines WHERE event_id IN ({','.join('?' * len(ids))})", ids)}
+            lines = {r[0]: r[1] for r in db.execute('SELECT event_id,line FROM share_lines WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
         except sqlite3.OperationalError:  # no Team Graph here
             lines = {}
         out = []
-        for r in db.execute(f"SELECT id,title,occurred_at,metadata FROM events WHERE id IN ({','.join('?' * len(ids))}) AND deleted=0 "
-                            f"AND account_id IN ({marks}) AND occurred_at<=? ORDER BY occurred_at DESC LIMIT ?",
-                            (*ids, *accounts, timeutil.stamp(), limit)):
+        for r in db.execute("SELECT id,title,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 "
+                            "AND account_id IN (SELECT value FROM json_each(?)) AND occurred_at<=? ORDER BY occurred_at DESC LIMIT ?",
+                            (json.dumps(list(ids)), json.dumps(list(accounts)), timeutil.stamp(), limit)):
             m = json.loads(r['metadata'] or '{}')
             sender = str(m.get('from') or '')
             name = ' '.join(sender.split('<')[0].replace('"', '').split()) if '<' in sender else ''

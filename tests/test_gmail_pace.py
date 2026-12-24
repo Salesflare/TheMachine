@@ -13,7 +13,7 @@ import machine.app.sync as machine_app_sync
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 from seams import patch_everywhere
-import sources
+from machine.sources import reading as sources
 
 ACCOUNT = {'id': 'work-gmail', 'service': 'gmail', 'transport': 'gog', 'email': 'owner@example.com'}
 

@@ -47,7 +47,7 @@ Two ways in:
 
 Scope: data:read_write (Todoist's narrowest for reading tasks and adding The Machine's own); never the delete scopes.
 
-Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card)."""
+Abilities (machine/abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card)."""
 import contextlib
 import datetime as dt
 import hashlib
@@ -62,7 +62,7 @@ import urllib.parse
 import urllib.request
 import uuid
 
-import abilities
+from machine import abilities
 from machine import kinds as kind_rows
 from machine.dashboard_link import dashboard_link
 from machine.credentials import vault

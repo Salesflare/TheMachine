@@ -8,7 +8,7 @@ import sqlite3
 import uuid
 
 import agent_jobs
-import chat_files
+from machine import chat_files
 from machine.graph import core as graph
 import i18n
 from machine.cards import card_task
@@ -22,7 +22,7 @@ from machine.text import body_after_title
 from machine.learning import missed_work
 import next_actions
 from machine import own_addresses
-from sources import mail_account, MAIL_SERVICES
+from machine.sources.reading import mail_account, MAIL_SERVICES
 from timeutil import now
 from machine import todo_areas
 from machine.owner_error import OwnerError
@@ -194,7 +194,7 @@ class NewCardsApp:
             found = {r['id']: r['account_id'] for r in db.execute(
                 f"SELECT id,account_id FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(attach)) or 'NULL'})", attach)}
             nodes = {r['id']: dict(r) for r in db.execute(
-                f"SELECT id,kind,name FROM graph_nodes WHERE id IN ({','.join('?' * len(wanted)) or 'NULL'})", wanted)}
+                "SELECT id,kind,name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(wanted)),))}
         if set(found) != set(attach) or not set(found.values()) <= known:
             raise OwnerError('That message is no longer there')
         if set(nodes) != set(wanted):

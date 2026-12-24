@@ -1,4 +1,4 @@
-"""Documents where they matter (machine/graph/doc_links.py, doc_pages.py `people`, graph.touches): a kept document is on the people
+"""Documents where they matter (machine/graph/doc_links.py, machine/sources/doc_pages.py `people`, graph.touches): a kept document is on the people
 who own it and edited it last, so on their organization too; on a project whose message links it, or whose name is its
 title; listed on those records' dashboard pages, on the record's side only; and read first by a to-do about them, in
 the to-do's area only. Never across Work and Personal, never in an agent's record read. Made-up people and documents."""
@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 from machine.graph import doc_links
-import doc_pages
+from machine.sources import doc_pages
 from machine.graph import core as graph
 import machine.main as machine_main
 

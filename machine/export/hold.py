@@ -30,7 +30,8 @@ def _has(db, table):
 def hold(db, at, since, keys=False, source=None):
     """Hold the pending work of an imported main database. `at`: now; `since`: the export's moment. Returns
     {what: count} of what it held. Run once, with the service stopped, before it starts on the imported data."""
-    import agent_jobs, ai_access, follow_ups  # noqa: E401  (their own tables, written by them)
+    import agent_jobs, ai_access  # noqa: E401  (their own tables, written by them)
+    from machine.people import follow_ups
     from machine import notify
     from machine.runs import activity_log
     db.row_factory = db.row_factory or sqlite3.Row  # follow_ups reads rows by name
@@ -73,12 +74,12 @@ def hold(db, at, since, keys=False, source=None):
 
 
 def hold_telegram(db, at):
-    """The Telegram chats store's outbox (telegram_store.py): what waited to go out stops, with the same line."""
-    import telegram_store
+    """The Telegram chats store's outbox (machine/chat_stores/telegram_store.py): what waited to go out stops, with the same line."""
+    from machine.chat_stores import telegram_store
     return telegram_store.hold_outbox(db, MOVED_SEND, at) if _has(db, 'outbox') else 0
 
 
 def hold_signal(db, at):
-    """The Signal store's outbox (signal_store.py): what waited to go out stops, with the same line."""
-    import signal_store
+    """The Signal store's outbox (machine/chat_stores/signal_store.py): what waited to go out stops, with the same line."""
+    from machine.chat_stores import signal_store
     return signal_store.hold_outbox(db, MOVED_SEND, at) if _has(db, 'signal_outbox') else 0

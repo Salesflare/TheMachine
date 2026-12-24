@@ -1,5 +1,5 @@
 """Confirm an Outlook reply before moving its conversation out of the inbox."""
-import ms_graph
+from machine.sources import ms_graph
 
 SNOOZE_LABEL = 'Snoozed'
 

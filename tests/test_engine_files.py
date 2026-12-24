@@ -19,7 +19,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import follow_ups  # noqa: E402
+from machine.people import follow_ups  # noqa: E402
 import models  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import commands, files, policy  # noqa: E402
@@ -34,7 +34,7 @@ from test_file_text import pdf, stream, two_pages  # noqa: E402
 
 PNG = b'\x89PNG\r\n\x1a\n made up'
 # What each kind's start and instructions are written in; a new kind adds its own here
-PROMPTS = {'preparation': ('PREPARATION.md', 'chat_files.py', 'follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py'),
+PROMPTS = {'preparation': ('PREPARATION.md', 'machine/chat_files.py', 'machine/people/follow_ups.py'), 'review': ('AGENTS.md', 'machine/prompts/review.py'),
            'profile': ('machine/prompts/profile.py', 'machine/prompts/review.py'),
            'routine': ('machine/app/routines.py',), 'skills': ('machine/app/skills.py', 'machine/prompts/profile.py')}
 TOLD_TO_READ = re.compile(r'(?i)\bread (?:the file|it by its path|by path|documents with your tools)|`saved`')
@@ -151,10 +151,11 @@ class Files(Case):
         claude = Route('https://api.anthropic.com/v1', 'k', 'claude-opus-5-6', 'anthropic', api='messages')
         said = see(claude)
         self.assertEqual((said, said.image, documents.url(said.image)[:22]), (f'The picture {path} (png) is with this answer.', PNG, 'data:image/png;base64,'))
+        self.assertEqual(see(Route('https://chatgpt.com/x', 'k', 'gpt-6-sol', 'openai', api='chatgpt')).image, PNG)
         included = Route('https://cloud.example/ai/v1', 'k', 'gpt-6-luna', 'included')
         with mock.patch.object(models, 'takes_images', lambda config, ref: ref == 'included/gpt-6-luna'):
             self.assertEqual(see(included).image, PNG)
-        for blind in (None, included, Route('http://127.0.0.1:11434', '', 'x', 'ollama', api='ollama'), Route('https://chatgpt.com/x', 'k', 'gpt-6-sol', 'openai', api='chatgpt')):
+        for blind in (None, included, Route('http://127.0.0.1:11434', '', 'x', 'ollama', api='ollama'), Route('https://chatgpt.com/x', 'k', 'gpt-5.3-codex-spark', 'openai', api='chatgpt')):
             said = see(blind)
             self.assertIn("this model can't be shown one", said)
             self.assertIsNone(getattr(said, 'image', None))
@@ -171,7 +172,7 @@ class Files(Case):
         for name, kind in with_a_start.items():
             told = [file for file in {*PROMPTS[name], *(p for p in kind.parts if p != 'USER.md')} if TOLD_TO_READ.search((ROOT / file).read_text(encoding='utf-8'))]
             self.assertTrue('read' in kind.tools or not told, f'{name} has no `read` but is told to read files in {told}')
-        self.assertTrue(TOLD_TO_READ.search((ROOT / 'chat_files.py').read_text(encoding='utf-8')))
+        self.assertTrue(TOLD_TO_READ.search((ROOT / 'machine/chat_files.py').read_text(encoding='utf-8')))
         self.assertTrue(TOLD_TO_READ.search((ROOT / 'PREPARATION.md').read_text(encoding='utf-8')))
 
     def test_a_folder_in_parts(self):

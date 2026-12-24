@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import bounces
+from machine.people import bounces
 import timeutil
 from seams import patch_everywhere  # noqa: E402
 from test_follow_ups import FakeOutbox, GMAIL
@@ -17,7 +17,7 @@ import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 from machine.store import action_outcomes, proposals
 from machine.store.decisions import draft_saved
-import sources
+from machine.sources import reading as sources
 import talk_live
 
 T0 = '2026-10-19T09:00:00+00:00'

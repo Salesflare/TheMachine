@@ -24,13 +24,13 @@ import sqlite3
 import threading
 import time
 
-import abilities
+from machine import abilities
 from machine.search import attachment_passages
 from machine import peak_work
 from machine.meetings import bookings
-import bounces
+from machine.people import bounces
 from machine.todos import check_now
-import doc_pages
+from machine.sources import doc_pages
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.knowledge import trip_notes
@@ -40,12 +40,13 @@ from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
 from machine.timing import StepCpu
 from machine.sources.salesflare import Salesflare, salesflare_confirm, salesflare_reread_email
-from machine.sources import bounce_backfill, read_gaps, signal_chats, telegram
+from machine.people import bounce_backfill
+from machine.sources import read_gaps, signal_chats, telegram
 from machine.sources.exclusions import routine_rules
 from machine.sources.gmail import past
 from machine.sources.rows import SKIPPED, Skips
 from machine.sources.whatsapp import page_rows
-from sources import SourceError, rate_limited, upstream_busy
+from machine.sources.reading import SourceError, rate_limited, upstream_busy
 from timeutil import local_tz, now
 from machine import todo_areas
 
@@ -715,9 +716,9 @@ class HistoryApp:
         if refs:
             with self.store.connect() as db:
                 held = {r[0]: (r[1], r[2]) for r in db.execute(
-                    'SELECT e.source_id,e.id,e.occurred_at FROM events e WHERE e.account_id=? AND e.source_id IN (' + ','.join('?' * len(refs)) + ') '
+                    'SELECT e.source_id,e.id,e.occurred_at FROM events e WHERE e.account_id=? AND e.source_id IN (SELECT value FROM json_each(?)) '
                     'AND NOT EXISTS (SELECT 1 FROM trip_bookings b WHERE b.event_id=e.id) '
-                    'AND NOT EXISTS (SELECT 1 FROM trip_pending p WHERE p.event_id=e.id AND p.text IS NOT NULL)', (account['id'], *refs))}
+                    'AND NOT EXISTS (SELECT 1 FROM trip_pending p WHERE p.event_id=e.id AND p.text IS NOT NULL)', (account['id'], json.dumps(list(refs))))}
         found, booked = [], []
         for ref in refs:
             if ref not in held:
@@ -1047,8 +1048,8 @@ class HistoryApp:
             return 0, None, False
         refs = [r['id'] for r in page.get('messages') or [] if isinstance(r, dict) and r.get('id')]
         with self.store.connect() as db:
-            have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (' + ','.join('?' * len(refs)) + ')',
-                                             (account['id'], *refs))} if refs else set()
+            have = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
+                                             (account['id'], json.dumps(list(refs))))} if refs else set()
         events, skipped = [], Skips('invalid_message')  # a message it can't take is counted, as the live sync does: the page goes on
         failed = None
         for ref in refs:

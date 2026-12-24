@@ -117,6 +117,17 @@ class Outcomes(unittest.TestCase):
         self.send(done_when=None)
         self.assertEqual(self.suggestion()['status'], 'completed')
 
+    def test_a_closed_to_do_no_longer_waits_in_its_chat(self):
+        self.send()
+
+        def chat():
+            with self.store.connect() as db:
+                return json.dumps(self.app().card_chat_service(db, self.sid), ensure_ascii=False)
+        self.assertIn('Waiting for the result: ' + RESULT, chat())
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='completed' WHERE id=?", (self.sid,))
+        self.assertNotIn('Waiting for the result', chat())
+
     def test_after_send_it_waits_closes_on_the_result_and_comes_back_when_stalled(self):
         self.send()
         row = self.suggestion()

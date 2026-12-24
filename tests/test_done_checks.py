@@ -11,7 +11,7 @@ from seams import patch_everywhere  # noqa: E402
 from machine.store import done_checks, outcomes  # noqa: E402
 from machine.store.cards import return_waiting  # noqa: E402
 from machine.app import done_checks as app_checks  # noqa: E402
-from sources import SourceError
+from machine.sources.reading import SourceError
 import timeutil
 
 URL = 'https://partner.example/best-crm-tools'

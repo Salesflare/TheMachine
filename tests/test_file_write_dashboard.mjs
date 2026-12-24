@@ -1,4 +1,4 @@
-// An edit to a linked Google Sheet or Slides file (file_writes.py) on its to-do: a sheet's cells before and after, new
+// An edit to a linked Google Sheet or Slides file (machine/sending/file_writes.py) on its to-do: a sheet's cells before and after, new
 // rows and a new tab's cells, a slide's text before and after, a new slide; Review changes opens a dialog that confirms
 // that revision only; one Google's drive.file can't reach yet shows Give access. Synthetic data, a
 // local fixture server, nothing written.

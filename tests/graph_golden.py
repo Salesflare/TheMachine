@@ -24,7 +24,7 @@ COUNTERS = {'graph_edits'}  # the publish fence (graph._watch): how many writes 
 def rows(db):
     """{table: sorted rows} of every graph_* table a build writes: not the lists it reads (machine/graph/lists.py, fill.py)."""
     from machine.graph import lists
-    out, read_from = {}, {*lists.OF_MESSAGES, 'graph_who', 'graph_lists', 'graph_touched', 'graph_kept', 'graph_left'}
+    out, read_from = {}, {*lists.OF_MESSAGES, 'graph_who', 'graph_lists', 'graph_about', 'graph_touched', 'graph_kept', 'graph_left'}
     for table in [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'graph%' ORDER BY name")
                   if r[0] not in COUNTERS and r[0] not in read_from]:
         columns = [r[1] for r in db.execute(f'PRAGMA table_info({table})') if r[1] not in CLOCK.get(table, ())]

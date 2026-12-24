@@ -63,10 +63,10 @@
 .reply-acts button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 18px;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text)}
 @media(max-width:560px){.reply-acts button{flex:1 1 0;padding:0 8px}}
 #send-dialog.reply-mail:not(.mail-read) #send-title{display:none}
-#send-dialog.reply-mail:not(.mail-read):not(#_):not(#_):not(#_) .snooze-heading>button:last-child{display:inline-grid;place-items:center;align-self:center;order:-1;width:36px;height:36px;min-width:0;margin:0 0 0 -6px;padding:0;font-size:0}
+#send-dialog.reply-mail:not(.mail-read):not(#_):not(#_):not(#_) .snooze-heading>button:last-child{display:inline-grid;place-content:center;align-self:center;order:-1;width:36px;height:36px;min-width:0;margin:0 0 0 -6px;padding:0;font-size:0}
 #send-dialog.reply-mail:not(.mail-read) .snooze-heading>button:last-child::before{content:'';width:22px;height:22px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10 3 5 8l5 5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #send-dialog:has(#send-thread) .snooze-heading .reply-clip{width:36px;height:36px;margin-left:auto;border-radius:50%}
-#send-dialog:has(#send-thread) .snooze-heading .reply-clip svg{width:21px;height:21px}
+#send-dialog:has(#send-thread) .snooze-heading .reply-clip svg{width:21px;height:21px;translate:0 -.5px}
 #send-dialog:not(#_):where(.gm-on) .snooze-heading .reply-clip~button{margin-left:0}
 #send-dialog.reply-mail:has(#send-thread) .send-top{border-top:0}
 .mg-menu{position:fixed;z-index:5;padding:4px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgb(0 0 0/.16)}

@@ -4,7 +4,7 @@ with its exact revision; what the voice can't do is said before it is offered. A
 import json
 import re
 
-import doc_writes
+from machine.sending import doc_writes
 import next_actions
 import readback
 import talk_live

@@ -210,11 +210,11 @@ class Served(Dashboard):
     @unittest.skipUnless(sys.platform.startswith('linux'), 'looked up on Linux')
     def test_the_service_tells_the_doctor_whether_it_can_look_callers_up(self):
         config = {**self.app.config, 'port': self.serve()}
-        with mock.patch('sources.credential', return_value=self.app.token):
+        with mock.patch('machine.sources.reading.credential', return_value=self.app.token):
             self.assertIs(local_caller.service_looks_up(config), True)
             with mock.patch.object(local_caller, 'TABLES', ('/nonexistent', '/nonexistent')):
                 self.assertIs(local_caller.service_looks_up(config), False)
-        with mock.patch('sources.credential', return_value='wrong'):
+        with mock.patch('machine.sources.reading.credential', return_value='wrong'):
             self.assertIsNone(local_caller.service_looks_up(config))  # only the service's own token is told
 
 

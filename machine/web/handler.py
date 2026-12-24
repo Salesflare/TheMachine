@@ -20,16 +20,14 @@ import urllib.request
 import ai_access
 import browser_viewer
 from machine.sending import calendar_writes
-import chat_files
-import chat_groups
+from machine import chat_files
+from machine.sources import chat_groups
 from machine.people import crm
-from machine.people import crm_fields
-from machine.people import crm_import
 from machine.search import embeddings
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.graph import core as graph
-from machine.graph import updates as graph_updates
+from machine.graph import boards as graph_boards
 import i18n
 import locale_prefs
 from machine.setup import login_import
@@ -51,8 +49,9 @@ from machine.store import card_explanations, decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
-from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, waited
+from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, view_is, waited
 from machine.web import comments
+from machine.web import graph_page
 from machine.web import status_delta
 from machine.web import local_caller, local_sign_in, newest, passkey
 from machine.web import serving
@@ -82,11 +81,10 @@ import next_actions
 from machine import notify
 from machine.people import places
 from machine.todos import priority
-from machine.people import record_log
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import logos as shared_graph_logos
 from machine.todos import task_sync
-from sources import SourceError
+from machine.sources.reading import SourceError
 from timeutil import now
 import voice_input
 import whatsapp_images
@@ -216,6 +214,11 @@ main{{max-width:900px;margin:auto}}h1{{font-size:24px}}pre{{background:#292c33;p
 <pre>{detail}</pre></main></body></html>'''
 
 
+def record_word(node):
+    """'person', 'org' or 'project': a Graph record's kind by its id, for the slow-request line."""
+    return {'org': 'org', 'project': 'project'}.get(node.partition(':')[0], 'person')
+
+
 def make_handler(app):
     """The Handler class for the dashboard server of this App (the closure App.serve had)."""
     searches = newest.Newest()  # Search as you type: the newest only (newest.py)
@@ -280,6 +283,8 @@ def make_handler(app):
             path = urllib.parse.urlsplit(getattr(self, 'path', '') or '').path[:80]
             speed_days.note('slow_list' if path.rstrip('/').endswith('/api/status') else 'slow_other', total)
             phases = ''.join(f' {name}={seconds:.1f}s' for name, seconds in timing.get('phases', {}).items())
+            if timing.get('view'):  # which of the pages on one path it was (Graph: mine, team, a person): a fixed word, never whose
+                phases = f' view={timing["view"]}' + phases
             LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs app_cpu=%.1fs core_wait=%.1fs db_wait=%.1fs db_held=%.1fs%s db_connections=%d',
                         self.command, path, self.action_name or '-', total, time.thread_time() - timing['cpu'],
                         time.process_time() - timing['app_cpu'], core_wait() - timing['core_wait'], timing['db_wait'], timing['db_held'],
@@ -893,10 +898,12 @@ def make_handler(app):
                     team.pop('rows', None)
                     self.output(200, found)
                 elif view == 'team' and app.fleet and not query.strip():
-                    mine = app.graph_action({'limit': 15})
+                    view_is('team')
                     with app.store.connect() as db:
-                        found = app.fleet.team_overview(db, mine)
-                        found['held'] = app.fleet.held_back(db)
+                        with phase('graph_team'):
+                            found = app.fleet.team_overview(db)
+                        with phase('graph_held'):
+                            found['held'] = app.fleet.held_back(db)
                     found.update(warmup=[])
                     self.output(200, found)
                 elif view == 'projects':  # open projects to put a to-do on (the project picker on a to-do)
@@ -910,102 +917,26 @@ def make_handler(app):
                 elif node and app.about_you_node(node):  # the owner's own record, also by one of their addresses
                     self.output(200, {**app.about_you(), 'can_share': app.contact_shareable()})  # Share my contact
                 elif node and params.get('part', [''])[0] == 'head':  # the record's head first; its timeline comes with the whole page
+                    view_is(record_word(node) + '_head')
                     found = app.graph_action({'node_id': node, 'limit': 10, 'events': 1})
                     found.update(owners=app.owner_choices(), recent=[], head_only=True)
                     if found.get('kind') == 'person':
                         found['invite'] = app.person_invite(found)  # Invite to The Machine
                     self.output(200, found)
                 elif node:
-                    # a run of chat messages is one row; the event ids only (lines: False), as the timeline below shows them
-                    found = app.graph_action({'node_id': node, 'limit': 10, 'events': 120, 'lines': False})
-                    found['owners'] = app.owner_choices()
-                    rows = app.store.events([a['id'] for a in app.config['accounts']], event_ids=[int(i) for i in found['recent']])
-                    found['documents'] = app.record_documents(found['id'])  # its Documents, on its side (machine/graph/doc_links.py)
-                    if found.get('kind') == 'person':
-                        found['invite'] = app.person_invite(found)  # Invite to The Machine (family_invites.person_invite)
-                    try:  # Recent changes: what The Machine changed or learned about it, each with its source (machine/people/record_log.py)
-                        with app.store.connect() as db:
-                            found['log'] = record_log.recent(db, graph.resolve(db, found['id']))
-                    except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
-                        LOG.info('recent changes error=%s', type(error).__name__)
-                    if found.get('kind') == 'project':  # its follow-ups: on or not, the next one, what went out (follow_ups.py)
-                        try:
-                            with app.store.connect() as db:
-                                found['follow_up'] = app.follow_up_project(db, found['id'])
-                        except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
-                            LOG.info('follow-up detail error=%s', type(error).__name__)
-                    if app.fleet and found.get('kind') == 'person':  # sharing a contact (machine/people/contact_share.py)
-                        try:
-                            with app.store.connect() as db:
-                                found['shared_by'] = app.fleet.contact_mark(db, found['id'])
-                            found['can_share'] = app.contact_shareable()
-                        except (fleet.Off, sqlite3.Error, OSError, ValueError, KeyError, TypeError) as error:
-                            LOG.info('contact share detail error=%s', type(error).__name__)
-                    if app.fleet:  # the Shared Graph: Keep private, what teammates know
-                        try:
-                            with app.store.connect() as db:
-                                labels = app.fleet.thread_labels(db, rows)
-                                if labels or app.fleet.is_private(db, node):
-                                    found['keep_private'] = app.fleet.is_private(db, node)
-                                    found['shared_with_team'] = app.fleet.record_shared(db, node)
-                                found['team'] = app.fleet.team_for(db, found['id'], refs=True)[1]
-                        except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
-                            LOG.info('shared graph detail error=%s', type(error).__name__)
-                    # The timeline: every source, newest first, a page at a time (/api/graph/timeline for the next).
-                    team = found.get('team') or {}
-                    found['timeline'] = app.graph_timeline(found['id'], params.get('source', [''])[0], whose=params.get('whose', ['team'])[0], team=team)
-                    found['recent'] = found['timeline'].pop('items')
-                    found['slack_links'] = app.slack_links(found)
-                    if app.fleet and 'keep_private' not in found and any(r.get('share') for r in found['recent']):
-                        with app.store.connect() as db:
-                            found['keep_private'] = app.fleet.is_private(db, node)
-                            found['shared_with_team'] = app.fleet.record_shared(db, node)
-                    team.pop('rows', None)
-                    self.output(200, found)
-                else:
-                    found = app.graph_action({'limit': 15})
+                    view_is(record_word(node))
+                    source, whose = params.get('source', [''])[0], params.get('whose', ['team'])[0]
+                    self.output(200, graph_page.SAME.answer(('record', str(app.store.path), node, source, whose),
+                                                            lambda: graph_page.record(app, node, source, whose)))
+                elif params.get('part', [''])[0] == 'pick':  # what a dialog about a project or a person picks from
                     with app.store.connect() as db:
-                        found['boards'] = graph.boards(db, now())  # the Projects board view
-                        found['board_suggestions'] = graph.board_suggestions(db)  # "Start a board for …?", saved by the owner or not
-                        found['project_names'] = [{'id': 'project:' + str(r['id']), 'name': r['name'], 'board_id': r['board_id']} for r in db.execute(
-                            'SELECT id,name,board_id FROM projects WHERE closed_at IS NULL ORDER BY name COLLATE NOCASE LIMIT 2000')]  # the board editor's picker
-                        found['person_names'] = [{'id': r['id'], 'name': r['name']} for r in db.execute(
-                            "SELECT id,name FROM graph_nodes WHERE kind='person' AND name<>'' ORDER BY strength DESC LIMIT 1500")]  # the project dialog's people picker
-                        found['org_doubles'] = crm.org_doubles(db, 12)  # "Same organization?"
-                        found['last_import'] = crm_import.last(db)  # "Undo last import"
-                        found['crm_fields'] = crm_fields.fields(db)  # the owner's own fields per record type
-                        found['tags'] = crm_fields.tags_in_use(db)  # for the filter sheet
-                        found['org_countries'] = crm.countries_in_use(db)  # the Organizations filter's Country
-                        found['describe'] = app.can_describe()  # the search field also takes a description (graph_describe)
-                        found['currency'] = app.currency()  # project values are in it
-                        try:  # what The Machine updated today: the quiet line on top of each list (machine/graph/updates.py)
-                            found['updated_today'] = graph_updates.today(db)
-                        except (sqlite3.Error, ValueError) as error:
-                            LOG.info('updated today error=%s', type(error).__name__)
-                        if app.fleet:
-                            try:  # contacts teammates, friends and Family shared here, waiting for Add or Dismiss (machine/people/contact_share.py)
-                                found['contacts_in'] = app.fleet.contacts_in()
-                            except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
-                                LOG.info('contacts in error=%s', type(error).__name__)
-                            try:
-                                found['sharing'] = app.fleet.sharing()  # the Shared Graph: Mine or Team, and when sharing starts
-                                names = app.fleet.member_names()
-                                shared_graph.ensure(db)
-                                for b in found['boards']:  # who a board is shared with by name (Share board…)
-                                    b['shared_with'] = [{'fleet': f, 'member': m, 'name': names.get((f, m), 'A teammate')}
-                                                        for f, m in shared_graph.shared_with(db, 'board', b['id'])] if b['visibility'] == 'people' else []
-                                went = app.fleet.projects_went(db, [p['id'] for b in found['boards'] if b['visibility'] in ('team', 'people') for p in b['projects']])
-                                for b in found['boards']:  # what stays with the owner on a board the team sees: kept private, or someone of their own life
-                                    if went is not None and b['visibility'] in ('team', 'people'):
-                                        for p in b['projects']:
-                                            if p['id'] not in went:
-                                                p['held'] = True
-                                        b['held'] = sum(1 for p in b['projects'] if p.get('held'))
-                                found['teammates'] = [{'fleet': f, 'member': m, 'name': name} for (f, m), name in
-                                                      sorted(app.fleet.graph_teammates().items(), key=lambda x: x[1].lower())]
-                            except (sqlite3.Error, ValueError, KeyError, TypeError):
-                                pass
-                    found['owners'] = app.owner_choices()  # who can own a record: the Work Fleet
+                        self.output(200, {'board_list': graph_boards.board_list(db), 'person_names': graph_boards.person_names(db)})
+                else:
+                    # part=lists: People or Organizations is on screen, so without every project of every board (most of
+                    # the time and of the answer) and the pickers' names. Projects, and a page from before, ask for it all.
+                    lists = params.get('part', [''])[0] == 'lists'
+                    view_is('mine_lists' if lists else 'mine')
+                    found = graph_page.SAME.answer(('mine', str(app.store.path), lists), lambda: graph_page.mine(app, lists))
                     # The Graph tab sends its last token back (?since=, graph-tabs.js): only what changed comes
                     self.output(200, status_delta.changes(found, params.get('since', [''])[0], status_delta.GRAPH))
             except (ValueError, sqlite3.OperationalError):
@@ -1171,7 +1102,7 @@ def make_handler(app):
             app.export_download(self, path.query)
 
         def get_api_chat_file(self, path):
-            # a file the owner added to a chat message (chat_files.py)
+            # a file the owner added to a chat message (machine/chat_files.py)
             try:
                 with app.store.connect() as db:
                     file_id = urllib.parse.parse_qs(path.query).get('id', [''])[0]

@@ -203,3 +203,24 @@ def boards(db, now):
                     'sorting': sum(1 for i in items if i['sorting']), 'default': bool(b['is_default']), 'maybes': graph_board_reviews.board_maybes(db, b['id'])})
         out[-1]['backfill'] = graph_board_reviews.backfill_view(db, b['id'], now, out[-1]['maybes'])
     return out
+
+
+def board_list(db):
+    """Every board without its projects, in the same order as boards(): what a picker or a filter shows. deal: a project
+    on it has a value or an expected close date."""
+    return [{'id': b['id'], 'name': b['name'], 'side': bool(b['side']), 'visibility': b['visibility'] or 'team', 'default': bool(b['is_default']),
+             'stages': json.loads(b['stages']) + ([{'name': graph.STALLED, 'side': True}] if b['side'] else []), 'deal': bool(b['deal'])} for b in db.execute(
+                 'SELECT *,EXISTS(SELECT 1 FROM projects p WHERE p.board_id=boards.id AND p.closed_at IS NULL AND (p.value IS NOT NULL OR p.close_date IS NOT NULL '
+                 "AND p.close_date<>'')) deal FROM boards ORDER BY is_default DESC,id")]
+
+
+def project_names(db):
+    """The open projects by name, for the board editor's picker."""
+    return [{'id': 'project:' + str(r['id']), 'name': r['name'], 'board_id': r['board_id']} for r in db.execute(
+        'SELECT id,name,board_id FROM projects WHERE closed_at IS NULL ORDER BY name COLLATE NOCASE LIMIT 2000')]
+
+
+def person_names(db):
+    """The closest people by name, for the project dialog's picker and Same person."""
+    return [{'id': r['id'], 'name': r['name']} for r in db.execute(
+        "SELECT id,name FROM graph_nodes WHERE kind='person' AND name<>'' ORDER BY strength DESC LIMIT 1500")]

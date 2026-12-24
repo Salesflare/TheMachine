@@ -90,6 +90,8 @@ CHANNELS = ('email', 'message', 'meeting')
 WHAT = ('reply', 'promise_by_owner', 'promise_to_owner', 'deadline', 'request', 'none')
 # The conversation a signal is in, from metadata keys kept in the clear when messages are sealed (message_seal.PLAIN_METADATA)
 THREAD_KEYS = (('thread_id', 'mail'), ('conversation_id', 'chat'), ('chat_id', 'chat'), ('channel_id', 'chat'))
+_LATER = {key: f"SELECT kind,metadata FROM events WHERE account_id=? AND json_extract(metadata,'$.{key}')=? AND occurred_at>? AND id!=? "
+          'AND deleted=0 LIMIT 50' for key, _ in THREAD_KEYS}  # in the same conversation, after a message
 CHAT_NEAR_DAYS = 3       # in a chat, a to-do on a message this close counts as the same matter
 
 # Made-up signals with a known answer (no real names, like the sandbox): the evaluator's accuracy, measured blind in
@@ -410,15 +412,14 @@ def views(db, items, own=frozenset()):
     out = {}
     if not ids:
         return out
-    for r in db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids):
+    for r in db.execute('SELECT id,account_id,kind,occurred_at,title,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(ids)),)):
         m = _metadata(r)
         key = thread_of(r, m)
         sender = None if mine(r, m, own) else (m.get('sender_display') or m.get('from') or m.get('chat_name') or m.get('channel_name') or 'someone')
         after = False
         if key:
             field, value = key[2].split(':', 1)
-            for x in db.execute(f"SELECT kind,metadata FROM events WHERE account_id=? AND json_extract(metadata,'$.{field}')=? AND occurred_at>? AND id!=? "
-                                'AND deleted=0 LIMIT 50', (r['account_id'], value, r['occurred_at'], r['id'])):
+            for x in db.execute(_LATER[field], (r['account_id'], value, r['occurred_at'], r['id'])):
                 if mine(x, _metadata(x), own):
                     after = True
                     break
@@ -553,7 +554,7 @@ def calibration(db, upto=None):
     if upto and upto not in audits:
         audits.append(upto)
     made = [(bool(r['expected']), bool(r['said'])) for r in db.execute(
-        'SELECT expected,said FROM missed_audit_calibration WHERE audit_id IN (' + ','.join('?' * len(audits)) + ')', audits)] if audits else []
+        'SELECT expected,said FROM missed_audit_calibration WHERE audit_id IN (SELECT value FROM json_each(?))', (json.dumps(list(audits)),))] if audits else []
     labels = [r[0] for r in db.execute("SELECT label FROM missed_audit_items WHERE work=1 AND label IN ('real','not')")]
     synthetic = accuracy(made)
     owner = {'n': len(labels), 'precision': labels.count('real') / len(labels) if labels else None}

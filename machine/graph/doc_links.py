@@ -1,4 +1,4 @@
-"""Documents where they matter: a kept document (docs.page, doc_pages.py) linked to the projects it belongs to, and the
+"""Documents where they matter: a kept document (docs.page, machine/sources/doc_pages.py) linked to the projects it belongs to, and the
 documents a person's, an organization's or a project's page lists and a to-do's preparation reads.
 
 - People: the Graph links a document to who owns it and who edited it last (graph.touches, from doc_pages' `people`),
@@ -74,7 +74,7 @@ def scan(db):
         return 0
     wanted = [r['id'] for r in passed if r['kind'] in MESSAGE_KINDS]  # only messages are opened
     rows = db.execute('SELECT id,title,body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(wanted),)).fetchall() if wanted else []
-    import google_links  # noqa: PLC0415
+    from machine import google_links  # noqa: PLC0415
     found = []
     for r in rows:
         text = f"{r['title'] or ''}\n{r['body'] or ''}"

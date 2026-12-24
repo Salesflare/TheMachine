@@ -1,7 +1,7 @@
 """Sign in with Google, Microsoft or Zoom for a paired self-hosted Machine, started on its own dashboard as Sign in with
 Intercom is (test_device_connect.py). The control plane seals the refresh token for this Machine's own key; here
 onboarding.connect_grant checks each account with a real read as the address it signed in as before keeping it, keeps the
-token only here (mail_grants.py), and gets access tokens from the control plane it is paired with, over its own device
+token only here (machine/sources/mail_grants.py), and gets access tokens from the control plane it is paired with, over its own device
 token, sending the refresh token along each time. Disconnecting the last account on a sign-in forgets it, here and
 there. No live calls: the reads are stubbed and the control plane is a fake."""
 import io
@@ -14,9 +14,9 @@ from unittest.mock import patch
 
 import assistant
 from machine.fleet import core as fleet
-import google_api
+from machine.sources import google_api
 import machine.app.fleet as assistant_fleet
-import mail_grants
+from machine.sources import mail_grants
 from machine.fleet import network_crypto as nc
 import onboarding
 from test_connectors import a

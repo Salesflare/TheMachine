@@ -8,8 +8,8 @@ import datetime as dt
 import itertools
 import json
 
-import abilities
-import follow_ups
+from machine import abilities
+from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.learning import history_notes
 import message_seal

@@ -11,7 +11,7 @@ reads it, with the message as its evidence) and returned for the dashboard to se
 confirm_action, the one way a draft goes out. Its outbox, Activity line and outcome are a sent draft's. Nothing is
 sent here. The record is done once the send went through; a linked to-do counts the send separately.
 
-Files the window uploaded (chat_files.py, under its own draft key) go with a reply whose send path carries them
+Files the window uploaded (machine/chat_files.py, under its own draft key) go with a reply whose send path carries them
 (machine/kinds.py SENDS files: a WhatsApp reply one, the words its caption; an email up to five); the draft keeps them as
 any draft's attachments. Forward (forward:true, an email only) is a new email to
 whoever the window names, without the reply's thread headers, the email under the words as Gmail forwards it
@@ -24,10 +24,10 @@ import os
 import secrets
 import shutil
 
-import chat_files
-import chat_groups
+from machine import chat_files
+from machine.sources import chat_groups
 from machine.todos import check_now
-import follow_ups
+from machine.people import follow_ups
 import help_chat
 import i18n
 from machine.sources import mail_attachments
@@ -35,7 +35,7 @@ from machine import mail_senders
 import next_actions
 from machine import own_addresses
 from machine.sending import signatures
-import slack_send
+from machine.sending import slack_send
 import timeutil
 from machine import model_reply, owner_name, reply_target, todo_states
 from machine.app import inbox
@@ -49,7 +49,7 @@ from machine.store import inbox_threads, message_view, send_later, sent_echo
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from machine.text import shown_body
 from models import has_model
-from sources import credential
+from machine.sources.reading import credential
 
 BEFORE, AFTER = 8, 4   # messages around the one answered that the draft's turn reads
 TIMEOUT = 45           # seconds the draft's turn may take
@@ -310,7 +310,7 @@ class MessageReplyApp:
             if found['kind'] != 'email':
                 out['to'] = self.message_group_title(event_id) or self.message_reply_who(event_id, out['follow_up'])
             pic = found['kind'] != 'email' and self.message_group_pic(event_id)
-            if pic:  # the group's own picture, from its source (chat_groups.py); never a member's
+            if pic:  # the group's own picture, from its source (machine/sources/chat_groups.py); never a member's
                 out['pic'] = pic
             if found['kind'] == 'whatsapp' and (names := self.mention_names(found['account_id'], found['chat_id'])):
                 out['mention'] = names  # "@" in the box lists them (events-mention-picker.js)
@@ -612,7 +612,7 @@ class MessageReplyApp:
         return {'suggestion_id': card['id'], 'revision': action['revision'], 'from_options': action.get('from_options') or []}
 
     def message_reply_files(self, args, event_id, found, forward):
-        """What the reply carries: (the window's uploads as [(id, name, bytes)], chat_files.py under the window's own draft
+        """What the reply carries: (the window's uploads as [(id, name, bytes)], machine/chat_files.py under the window's own draft
         key; a forward's email attachments as [(name, bytes)], read live: exactly those the window still shows, `keep`)."""
         uploads = []
         if args.get('files'):

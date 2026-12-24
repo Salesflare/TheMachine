@@ -388,6 +388,7 @@ class BatchReviewApp:
                 read = self.batch_read(run_id, session, parts, extras)
             except HandOver as why:  # nothing recorded yet: the run is the agent turn's from its start
                 self.__dict__.pop('_batch_claim', None)
+                self._batch_handed = why.args[0]  # for its report (review_loop.WHY)
                 LOG.info('batch review handed over to an agent turn in this run reason=%s', why.args[0])
                 return None
             started = now()

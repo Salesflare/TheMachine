@@ -141,6 +141,13 @@ def _with_label(label, role):
     return f'{label}, {role}' if len(label) + len(role) <= 58 else label
 
 
+SHOWN = browser_history.SHOWN.format(e='events')
+# What was searched or opened: the newest, those in some days, and the pages opened between two times, first to last
+_BROWSED = f'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind=? AND deleted=0 AND {SHOWN} ORDER BY occurred_at DESC LIMIT ?'
+_BROWSED_IN = f'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind=? AND deleted=0 AND {SHOWN} AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT ?'
+_OPENED_AFTER = f"SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind='browser.visit' AND deleted=0 AND {SHOWN} AND occurred_at>? AND occurred_at<? ORDER BY occurred_at LIMIT ?"
+
+
 class Until(threading.Event):
     """An Event that is also set once its seconds are over: a search whose page closed ends by itself too."""
 
@@ -256,9 +263,9 @@ class SearchAskApp:
             ids = embeddings.fts_ids(db, browsing, question, limit * 10 if days else limit * 3,
                                      **({'kinds': kinds, 'browsing_days': days} if matches_only else {}))
             days_rows = [(r[0], r[1]) for r in db.execute(  # newest first; kind and time are plain, nothing opened
-                f"SELECT id,kind FROM events WHERE account_id IN ({','.join('?' * len(browsing))}) AND kind IN ({','.join('?' * len(kinds))}) "
-                'AND deleted=0 AND ' + browser_history.SHOWN.format(e='events') + ' AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT ?',
-                (*browsing, *kinds, days[0], days[1] or now(), DAYS_BROWSING))] if days and not matches_only else []
+                "SELECT id,kind FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) "
+                f'AND deleted=0 AND {SHOWN} AND occurred_at>=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT ?',
+                (json.dumps(list(browsing)), json.dumps(list(kinds)), days[0], days[1] or now(), DAYS_BROWSING))] if days and not matches_only else []
         rows = self.store.events(browsing, event_ids=ids, kinds=kinds) if ids else []
         if matches_only and rows:
             with self.store.connect() as db:
@@ -281,13 +288,11 @@ class SearchAskApp:
         newest); a page or search that repeats is one (search_ask.collapse). With searches, each one's pages opened after
         it come too: at most FOLLOW, within FOLLOW_MINUTES and before the next one. nomatch: none is about the subject."""
         kind, cap = ('browser.search', WEB_SEARCHES) if what == 'searches' else ('browser.visit', WEB_PAGES)
-        marks = ','.join('?' * len(browsers))
-        sql, args = f'SELECT id FROM events WHERE account_id IN ({marks}) AND kind=? AND deleted=0 AND {browser_history.SHOWN.format(e="events")}', [*browsers, kind]
-        if days:
-            sql, args = sql + ' AND occurred_at>=? AND occurred_at<?', [*args, days[0], days[1] or now()]
+        asked = json.dumps(list(browsers))
         with self.store.connect() as db:
             matched = embeddings.fts_ids(db, browsers, about, cap * 10) if about else []
-            newest = [r[0] for r in db.execute(sql + ' ORDER BY occurred_at DESC LIMIT ?', (*args, WEB_WINDOW))]
+            newest = [r[0] for r in (
+                db.execute(_BROWSED_IN, (asked, kind, days[0], days[1] or now(), WEB_WINDOW)) if days else db.execute(_BROWSED, (asked, kind, WEB_WINDOW)))]
         place = {e: n for n, e in enumerate(matched)}
         rows = search_ask.collapse(sorted((r for r in self.store.events(browsers, event_ids=matched, kinds=[kind]) if not days or self.search_ask_in(r, days)),
                                           key=lambda r: place[r['id']]) if matched else [])[:cap]
@@ -305,9 +310,7 @@ class SearchAskApp:
             for r in rows:
                 start = dt.datetime.fromisoformat(str(r['occurred_at']).replace('Z', '+00:00'))
                 until = min([(start + dt.timedelta(minutes=FOLLOW_MINUTES)).isoformat(), *(t for t in times if t > r['occurred_at'])])
-                after[r['id']] = [x[0] for x in db.execute(
-                    f"SELECT id FROM events WHERE account_id IN ({marks}) AND kind='browser.visit' AND deleted=0 AND {browser_history.SHOWN.format(e='events')} AND occurred_at>? AND occurred_at<? "
-                    'ORDER BY occurred_at LIMIT ?', (*browsers, r['occurred_at'], until, FOLLOW * 3))]
+                after[r['id']] = [x[0] for x in db.execute(_OPENED_AFTER, (asked, r['occurred_at'], until, FOLLOW * 3))]
         pages = {p['id']: p for p in self.store.events(browsers, event_ids=[i for ids in after.values() for i in ids], kinds=['browser.visit'])} \
             if any(after.values()) else {}
         followed = [p for r in rows for p in search_ask.collapse([pages[i] for i in after[r['id']] if i in pages])[:FOLLOW]]
@@ -339,12 +342,10 @@ class SearchAskApp:
         accounts = self.search_ask_within(area, only)
         if not accounts:
             return []
-        marks = ','.join('?' * len(accounts))
-        kinds = ','.join('?' * len(graph.MESSAGE_KINDS))
         with self.store.connect() as db:
             ids = [r[0] for r in db.execute(
-                f'SELECT id FROM events WHERE account_id IN ({marks}) AND kind IN ({kinds}) AND deleted=0 AND occurred_at>=? AND occurred_at<? '
-                'ORDER BY occurred_at DESC LIMIT ?', (*accounts, *graph.MESSAGE_KINDS, days[0], days[1], PERSON_ROWS))]
+                'SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? AND occurred_at<? '
+                'ORDER BY occurred_at DESC LIMIT ?', (json.dumps(list(accounts)), json.dumps(list(graph.MESSAGE_KINDS)), days[0], days[1], PERSON_ROWS))]
         rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
         return spread(self.search_ask_keep(rows, area), search_ask.SCOPED_SOURCES)
 
@@ -355,9 +356,9 @@ class SearchAskApp:
             return []
         with self.store.connect() as db:
             ids = [r[0] for r in db.execute(
-                f"SELECT id FROM events WHERE account_id IN ({','.join('?' * len(accounts))}) AND kind IN ({','.join('?' * len(graph.MESSAGE_KINDS))}) "
+                "SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND kind IN (SELECT value FROM json_each(?)) "
                 'AND deleted=0 AND occurred_at>=? AND occurred_at<=? ORDER BY occurred_at DESC LIMIT ?',
-                (*accounts, *graph.MESSAGE_KINDS, days[0] if days else '', min(now(), days[1] or now()) if days else now(), limit))]
+                (json.dumps(list(accounts)), json.dumps(list(graph.MESSAGE_KINDS)), days[0] if days else '', min(now(), days[1] or now()) if days else now(), limit))]
         rows = self.store.events(accounts, event_ids=ids, kinds=list(graph.MESSAGE_KINDS)) if ids else []
         rows.sort(key=lambda r: r['occurred_at'], reverse=True)
         return self.search_ask_keep(rows, area)

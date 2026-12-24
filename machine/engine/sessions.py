@@ -54,7 +54,7 @@ def elsewhere(db, session, job, ours):
 
 
 def had_pictures(db, suggestion):
-    """Whether a message of the owner's in this to-do came with a picture (chat_files.py; not a to-do's own files, which every run hears of)."""
+    """Whether a message of the owner's in this to-do came with a picture (machine/chat_files.py; not a to-do's own files, which every run hears of)."""
     return (db.execute('PRAGMA table_info(chat_files)').fetchone() is not None
             and db.execute("SELECT 1 FROM chat_files WHERE suggestion_id=? AND decision_id IS NOT NULL AND decision_id NOT LIKE 'card:%' AND mime LIKE 'image/%' LIMIT 1",
                            (suggestion,)).fetchone() is not None)

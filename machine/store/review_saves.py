@@ -51,8 +51,8 @@ def slug(text, words=6):
 def derived_key(db, event_ids, title):
     """account:thread:title-words, from the first message of the to-do's evidence: the same matter in the same thread
     gets the same key, so a later review updates its to-do instead of making a second one."""
-    row = db.execute(f"SELECT account_id,source_id,metadata FROM events WHERE id IN ({','.join('?' * len(event_ids))}) ORDER BY id LIMIT 1",
-                     event_ids).fetchone()
+    row = db.execute("SELECT account_id,source_id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id LIMIT 1",
+                     (json.dumps(list(event_ids)),)).fetchone()
     if not row:
         return None
     try:
@@ -73,7 +73,7 @@ def ready(db, args):
     if missing:
         hint = ' Put the to-do in title and body, not in suggestion.' if 'suggestion' in args else ''
         raise ValueError(f"suggest needs {' and '.join(missing)}: a short title and a body of about three sentences.{hint}")
-    known = {r[0]: r[1] for r in db.execute(f"SELECT id,kind FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)}
+    known = {r[0]: r[1] for r in db.execute("SELECT id,kind FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),))}
     if set(ids) - set(known):
         raise ValueError(f'Unknown event_ids {sorted(set(ids) - set(known))}: use the ids begin_analysis or events gave you')
     browsing_refs.refuse(db, ids, ValueError)
@@ -88,8 +88,8 @@ def failed_since(db, event_ids, since):
     ids = [i for i in event_ids if isinstance(i, int) and not isinstance(i, bool)]
     if not ids:
         return set()
-    return {r[0] for r in db.execute(f"SELECT event_id FROM review_save_failures WHERE event_id IN ({','.join('?' * len(ids))}) AND failed_at>=?",
-                                     (*ids, since))}
+    return {r[0] for r in db.execute("SELECT event_id FROM review_save_failures WHERE event_id IN (SELECT value FROM json_each(?)) AND failed_at>=?",
+                                     (json.dumps(list(ids)), since))}
 
 
 def failed(db, event_ids, error):
@@ -113,8 +113,7 @@ def take(db, event_ids, since):
     ensure(db)
     if not event_ids:
         return set()
-    marks = ','.join('?' * len(event_ids))
-    held = {r[0] for r in db.execute(f"SELECT event_id FROM review_save_failures WHERE event_id IN ({marks}) AND failed_at>=? "
-                                     "AND failed_at>coalesce(held_at,'') AND tries<=?", (*event_ids, since, MAX_TRIES))}
-    db.execute(f'UPDATE review_save_failures SET held_at=? WHERE event_id IN ({marks})', (now(), *event_ids))
+    held = {r[0] for r in db.execute("SELECT event_id FROM review_save_failures WHERE event_id IN (SELECT value FROM json_each(?)) AND failed_at>=? "
+                                     "AND failed_at>coalesce(held_at,'') AND tries<=?", (json.dumps(list(event_ids)), since, MAX_TRIES))}
+    db.execute('UPDATE review_save_failures SET held_at=? WHERE event_id IN (SELECT value FROM json_each(?))', (now(), json.dumps(list(event_ids))))
     return held

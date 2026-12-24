@@ -8,7 +8,7 @@ the cards they asked for keep room:
   reviews of new signals (`signals`) are not paced per day: they go on until WEEK_CAP, so what came in today is looked
   at today, while heavier work (a board's look through the history, drafts prepared ahead, the profile) keeps the
   daily share;
-- automated follow-ups (follow_ups.py) pause first: at FOLLOW_UP_PAUSE in the 5-hour window and FOLLOW_UP_ROOM
+- automated follow-ups (machine/people/follow_ups.py) pause first: at FOLLOW_UP_PAUSE in the 5-hour window and FOLLOW_UP_ROOM
   percent before the day's weekly share, so the owner's to-dos and the other background work keep room. A follow-up
   that reached its longest wait goes ahead like other background work (`late`);
 - a usage limit a run hit (the provider said so): everything the service starts waits until the reset it named, or

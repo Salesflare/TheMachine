@@ -72,7 +72,7 @@ def name(area, accounts=None):
     capitalized."""
     raw = str(area).partition(':')[2].strip()
     if accounts:
-        from work_or_personal import company_of, made_from_domain
+        from machine.work_or_personal import company_of, made_from_domain
         if made_from_domain({'accounts': list(accounts)}, raw):
             return next((str(a.get('email')).strip().lower().rpartition('@')[2] for a in accounts if isinstance(a, dict)
                          and company_of(a.get('email')).casefold() == raw.casefold()), raw)

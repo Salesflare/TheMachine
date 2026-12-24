@@ -88,7 +88,7 @@ class SubscriptionsTemplate(routine_templates.Template):
         if not row:
             return []
         ids = json.loads(row[0] or '[]')
-        for (meta,) in db.execute(f"SELECT metadata FROM events WHERE id IN ({','.join('?' * len(ids))})", ids) if ids else ():
+        for (meta,) in db.execute("SELECT metadata FROM events WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),)) if ids else ():
             m = subscriptions._meta(meta)
             if m.get('subs'):
                 return [r for r in m.get('rows') or () if isinstance(r, dict)]

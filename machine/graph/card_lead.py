@@ -9,7 +9,8 @@
   Ben" in the text is a time, not a person;
 - everybody else is background: Do it still hears of them as that (graph.context_lines), nothing else names them.
 
-By structure and names only, worked out when read: no word lists, nothing stored, so older to-dos follow it too.
+By structure and names only: no word lists, nothing stored, so older to-dos follow it too. A person's page asks it for
+every to-do around them, so a verdict is kept in memory until something it was made from changes (_judged).
 
 Who comes first: the sender of its main source (its first event, the message the review says the matter is
 about), so a colleague of theirs on copy, or a teammate closer to the owner from a meeting on it, never leads its
@@ -20,8 +21,8 @@ import re
 import sqlite3
 import unicodedata
 
-from machine import folding, kinds
-from machine.graph.core import MESSAGE_KINDS, addresses, relayed, resolve, thread_key
+from machine import folding, kinds, stamps
+from machine.graph.core import MESSAGE_KINDS, PERSON_ID, addresses, relayed, resolve, thread_key
 from machine.mail_senders import automated, bulk
 from machine.people_names import address_shown, handle_shown
 from machine.sources import phone_chats
@@ -93,23 +94,55 @@ def chat_name(row):
     return ((row or {}).get('metadata') or {}).get(phone_chats.KEY, {}).get('chat')
 
 
-def _wrote(db, row):
+class _Seen:
+    """What about() asks again and again for the same names, texts and senders, worked out once for the to-dos judged in one go."""
+
+    def __init__(self, db, nodes=None):
+        self.db, self.words, self.nodes, self.colleagues = db, {}, {} if nodes is None else nodes, {}
+        self.asked = set()  # the identifiers node() was asked for
+
+    def plain(self, value):
+        """The words of a name or text without accents, as _named compares them."""
+        found = self.words.get(value)
+        if found is None:
+            found = self.words[value] = re.findall(r'\w+', folding.ACCENTS.sub('', unicodedata.normalize('NFKD', str(value or ''))))
+        return found
+
+    def said(self, value):
+        """The same as one line to look a name up in."""
+        return f" {' '.join(self.plain(value))} "
+
+    def node(self, identifier):
+        """The id of the node this identifier is (resolve), or None."""
+        self.asked.add(identifier)
+        if identifier not in self.nodes:
+            found = resolve(self.db, identifier)
+            self.nodes[identifier] = found and found['id']
+        return self.nodes[identifier]
+
+    def colleague(self, row):
+        if row['id'] not in self.colleagues:
+            self.colleagues[row['id']] = colleague(row)
+        return self.colleagues[row['id']]
+
+
+def _wrote(seen, row):
     """Whether a person wrote this message to the owner, or the owner to them, also while the Graph has nobody for it. A
     Slack id the Graph doesn't know is the owner's own, or a bot's."""
     kind, m = row['kind'], row['metadata']
     if m.get('bot_id') or m.get('subtype') == 'bot_message' or automated(m):
         return False
-    return bool(chat_name(row)) or any(bool(resolve(db, i)) if i.startswith('slack:') else not (i.startswith('email:') and bulk(i[6:]))
+    return bool(chat_name(row)) or any(bool(seen.node(i)) if i.startswith('slack:') else not (i.startswith('email:') and bulk(i[6:]))
                                        for i in lead_identifiers(kind, m))
 
 
-def _writers(db, row, there):
+def _writers(seen, row, there):
     """Who wrote this message to the owner, of the people on it (there): nobody for a meeting, a notice or their own."""
     m = row['metadata']
     if (row['kind'] not in (*MESSAGE_KINDS, phone_chats.KIND) or m.get('from_me') is True or 'SENT' in (m.get('labels') or ())
-            or not m.get(phone_chats.KEY, {}).get('said', True) or not _wrote(db, row)):
+            or not m.get(phone_chats.KEY, {}).get('said', True) or not _wrote(seen, row)):
         return set()
-    found = {n['id'] for i in lead_identifiers(row['kind'], m) if (n := resolve(db, i))}
+    found = {n for i in lead_identifiers(row['kind'], m) if (n := seen.node(i))}
     return found or (set(there) if len(there) == 1 else set())  # a kind whose message names its sender only in the Graph
 
 
@@ -119,16 +152,16 @@ def _thread(row):
     return (chat['app'], phone_chats.fold(chat['chat'])) if chat else thread_key(row['kind'], row['metadata'])[0]
 
 
-def _named(name, text, first_too):
+def _named(name, text, first_too, seen=None):
     """Whether a text has this name as written: whole, or (first_too) by its first name alone."""
-    plain = lambda value: re.findall(r'\w+', folding.ACCENTS.sub('', unicodedata.normalize('NFKD', str(value or ''))))  # noqa: E731
-    said, own = f" {' '.join(plain(text))} ", plain(name)
+    seen = seen or _Seen(None)
+    said, own = seen.said(text), seen.plain(name)
     return bool(own) and (f" {' '.join(own)} " in said or first_too and len(own[0]) > 1 and f' {own[0]} ' in said)
 
 
-def in_full(name, title):
+def in_full(name, title, seen=None):
     """Whether the title has this whole name, more than a first name."""
-    return ' ' in str(name or '').strip() and _named(name, title, False)
+    return ' ' in str(name or '').strip() and _named(name, title, False, seen)
 
 
 def titled_first(people, card):
@@ -153,10 +186,11 @@ def words(card):
     return f"{card.get('title') or ''} . {who}", str(card.get('body') or '')
 
 
-def about(db, ids, links, card, rows=None):
+def about(db, ids, links, card, rows=None, seen=None):
     """(the people a to-do is not about, the events that are only background, the event its matter came from) for the
     rule above. links: rows of the people on its events (id, name, info, event_id, direct); card: its
-    title, body and awaiting; rows: evidence() the caller read already."""
+    title, body and awaiting; rows: evidence() the caller read already; seen: a _Seen shared by the to-dos judged together."""
+    asked = seen or _Seen(db)
     ids = list(dict.fromkeys(ids))
     judged = ids[:EVIDENCE]
     rows = {i: rows[i] for i in judged if i in rows} if rows is not None else evidence(db, judged)
@@ -172,29 +206,30 @@ def about(db, ids, links, card, rows=None):
     alone = {node: bool(n.split()) and firsts.count(n.split()[0]) == 1 for node, n in everyone.items()}  # two Sams: only the full name says which
 
     raised = next((i for i in judged if i in rows and rows[i]['kind'] != 'owner.card'), None)
-    titled = {i for i in rows if any(_named(everyone[n], title, alone[n]) for n in on.get(i, ())) or _named(chat_name(rows[i]), title, True)}
+    titled = {i for i in rows if any(_named(everyone[n], title, alone[n], asked) for n in on.get(i, ())) or _named(chat_name(rows[i]), title, True, asked)}
 
     def matter(i):
         """Whether an event is somebody's (the rule's first point)."""
         if rows[i]['kind'] in MEETINGS:
             there = on.get(i, {}).values()
-            return bool(there) and not (len(there) > 1 and all(colleague(r) for r in there)) and (i == raised or i in titled)
-        return bool(on.get(i)) or _wrote(db, rows[i])
+            return bool(there) and not (len(there) > 1 and all(asked.colleague(r) for r in there)) and (i == raised or i in titled)
+        return bool(on.get(i)) or _wrote(asked, rows[i])
     candidates = [i for i in judged if i in rows and matter(i)]
     main = next(iter(candidates), raised if raised is not None and rows[raised]['kind'] in MEETINGS else None)  # the team's own meeting, with nothing else
     if main is not None and main not in titled:
         meeting = lambda i: rows[i]['kind'] in MEETINGS  # noqa: E731
-        fits = titled if meeting(main) else {i for i in titled if any(in_full(everyone[n], title) for n in on.get(i, ())) or in_full(chat_name(rows[i]), title)}
+        fits = titled if meeting(main) else {i for i in titled if any(in_full(everyone[n], title, asked) for n in on.get(i, ())) or in_full(chat_name(rows[i]), title, asked)}
         main = next((i for i in sorted(candidates, key=meeting) if i in fits and not (meeting(i) and meeting(main))), main)
     thread = main is not None and _thread(rows[main])
     core = {i for i in rows if i == main or rows[i]['kind'] == 'owner.card' or thread and _thread(rows[i]) == thread}
     core |= {i for i in judged if i not in rows}  # gone from the store: nothing to judge it by
     met = {i for i in rows if rows[i]['kind'] in MEETINGS}
-    kept, seen = set().union(*(_writers(db, rows[i], on.get(i, ())) for i in rows)), {}
+    kept, seen = set().union(*(_writers(asked, rows[i], on.get(i, ())) for i in rows)), {}
     for r in links:
         seen.setdefault(r['id'], set()).add(r['event_id'])
+    whole = f'{title} . {body}'
     for node, events in seen.items():
-        if events & core or _named(everyone[node], title if events <= met else f'{title} . {body}', alone[node]):
+        if events & core or _named(everyone[node], title if events <= met else whole, alone[node], asked):
             kept.add(node)
     people = {}
     for r in links:
@@ -220,25 +255,133 @@ def apart(db, ids, card, rows=None):
     return about(db, ids, links(db, ids), card, rows)[:2] if ids and card else (set(), set())
 
 
+# {to-do id: (mark, the people it is only background to, the identifiers looked up for it, whose they were)}, of the to-dos
+# judged in this process. A verdict holds while all it was made from is the same (_marks, _whose), so a changed to-do,
+# message or person is judged again and the rest is not, also after a Graph build that changed other people.
+_JUDGED, JUDGED_MOST = {}, 5000
+# {to-do id: (everybody on it, everybody it is only background to)} as long as nothing at all changed in what they are
+# read from (READ): a page asks twice, for the record and its timeline, and a page opened again asks the same.
+# Stamp and answers are one value, so a page on another thread never puts an older answer under a newer stamp.
+_SURE = {'now': (None, {})}
+READ = ('events', 'graph_events', 'graph_nodes', 'graph_identifiers', 'suggestions')
+_WHOSE = {'now': (None, {})}  # {identifier: node id or None} (resolve), of the Graph's people as they are now
+
+
+def _stored(db, sql, *args):
+    """The rows of a read as they are stored: nothing sealed is opened."""
+    cursor = db.cursor()
+    cursor.row_factory = None
+    return cursor.execute(sql, args).fetchall()
+
+
+def _marks(db, cards, held, on, people):
+    """{to-do id: a mark of what its verdict is made from}: its words, who is on its messages with their names and whether
+    they are a colleague, and those messages as stored."""
+    try:
+        said = {r[0]: hash(r[1:]) for r in _stored(
+            db, 'SELECT id,kind,metadata,CASE WHEN kind=? THEN title END,CASE WHEN kind=? THEN body END FROM events WHERE id IN (SELECT value FROM json_each(?))',
+            phone_chats.KIND, phone_chats.KIND, json.dumps(sorted({i for card in cards for i in held[card['id']][:EVIDENCE]})))}
+    except sqlite3.OperationalError:
+        return {}  # a bare graph without the events table
+    who = {node: (r['name'], colleague(r)) for node, r in people.items()}
+    there = {i: hash(tuple((node, direct, who[node]) for node, direct in rows if node in who)) for i, rows in on.items()}
+    return {card['id']: hash((card['title'], card['body'], card['awaiting'], tuple(held[card['id']]), tuple(said.get(i) for i in held[card['id']][:EVIDENCE]),
+                              tuple(there.get(i) for i in held[card['id']]))) for card in cards}
+
+
+def _whose(db, identifiers):
+    """{identifier: node id or None} (resolve) for at least these, kept until the Graph's people change; None in a
+    transaction or without that counter (stamps.py): then nothing is kept."""
+    at = stamps.stamp(db, ('graph_nodes',))
+    if at is None:
+        return None
+    kept, nodes = _WHOSE['now']
+    if kept != at:
+        nodes = {}
+        _WHOSE['now'] = (at, nodes)
+    asked = json.dumps(sorted(set(identifiers) - nodes.keys()))
+    found = {i: None for i in json.loads(asked)}
+    if found:
+        try:
+            for identifier, node in _stored(db, 'SELECT i.identifier,n.id FROM graph_identifiers i JOIN graph_nodes n ON n.id=i.node_id '
+                                                "WHERE n.kind='person' AND i.identifier IN (SELECT value FROM json_each(?)) ORDER BY n.rowid DESC", asked):
+                found[identifier] = node if PERSON_ID.fullmatch(identifier) else None  # as resolve: the first of them
+        except sqlite3.OperationalError:
+            return nodes  # a database without the table: asked one by one (resolve)
+        found.update({r[0]: r[0] for r in _stored(db, 'SELECT id FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', asked)})
+        nodes.update(found)
+    return nodes
+
+
 def not_theirs(db, cards, nodes):
     """Of these to-dos (id, title, body, awaiting, event_ids), the ids that only touch these people as background."""
-    held, nodes = {}, set(nodes)
+    return {card for card, (there, away) in _judged(db, cards, set(nodes)).items() if there <= away}
+
+
+def judge(db, ids):
+    """These to-dos judged ahead (App.graph_ready), so opening a person right after a start or a Graph build finds them done."""
+    _judged(db, db.execute('SELECT id,title,body,awaiting,event_ids FROM suggestions WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall())
+
+
+def _judged(db, cards, nodes=None):
+    """{to-do id: (which of these people are on it, everybody it is only background to)} of the to-dos any of them is on
+    (nodes None: anybody). A to-do is judged once, until something it was judged by changes."""
+    at, out = stamps.stamp(db, READ), {}
+    kept, sure = _SURE['now']
+    if at is None or kept != at or len(sure) > JUDGED_MOST:
+        sure = {}
+        if at is not None:
+            _SURE['now'] = (at, sure)
+    here = lambda everyone: everyone if nodes is None else everyone & nodes  # noqa: E731
+    cards = list(cards)
+    for card in cards:
+        if (known := sure.get(card['id'])) and here(known[0]):
+            out[card['id']] = here(known[0]), known[1]
+    cards = [card for card in cards if card['id'] not in sure]
+    if not cards:
+        return out
+    held = {}
     for card in cards:
         try:
             held[card['id']] = [i for i in json.loads(card['event_ids'] or '[]') if isinstance(i, int)]
         except (ValueError, TypeError):
             held[card['id']] = []
-    rows, on = evidence(db, {i for ids in held.values() for i in ids[:EVIDENCE]}), {}
-    for r in links(db, sorted({i for ids in held.values() for i in ids})):
-        on.setdefault(r['event_id'], []).append(r)
-    out = set()
-    for card in cards:
-        ids = held[card['id']]
-        found = [r for i in dict.fromkeys(ids) for r in on.get(i, ())]
-        there = nodes & {r['id'] for r in found}
-        if there and there <= about(db, ids, found, dict(card), rows)[0]:
-            out.add(card['id'])
-    return out
+    on, people = {}, {}  # event id -> its (node, direct) rows; node id -> the person
+    for event, node, direct in _stored(db, 'SELECT event_id,node_id,direct FROM graph_events WHERE event_id IN (SELECT value FROM json_each(?)) ORDER BY event_id,node_id',
+                                       json.dumps(sorted({i for ids in held.values() for i in ids}))):
+        on[event] = (*on.get(event, ()), (node, direct))
+    for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))",
+                        (json.dumps(sorted({node for rows in on.values() for node, _ in rows})),)):
+        people[r['id']] = {'id': r['id'], 'name': r['name'], 'info': r['info']}
+    everyone = {card: frozenset(people.keys() & {node for i in ids for node, _ in on.get(i, ())}) for card, ids in held.items()}
+    there = {card: here(found) for card, found in everyone.items()}
+    cards = [dict(card) for card in cards if there[card['id']]]
+    known = [_JUDGED[card['id']] for card in cards if card['id'] in _JUDGED]
+    nodes_of = _whose(db, {i for kept in known for i in kept[2]})
+    marks = {} if nodes_of is None else _marks(db, cards, held, on, people)
+    away = {}
+    for card, mark in marks.items():
+        kept = _JUDGED.get(card)
+        if kept and kept[0] == mark and kept[3] == tuple(nodes_of.get(i, '') for i in kept[2]):
+            away[card] = kept[1]
+    new = [card for card in cards if card['id'] not in away]
+    if new:
+        rows, seen = evidence(db, {i for card in new for i in held[card['id']][:EVIDENCE]}), _Seen(db, nodes_of)
+        judged = {}
+        for card in new:
+            ids = held[card['id']]
+            seen.asked = set()
+            found = [{**people[node], 'event_id': i, 'direct': direct} for i in dict.fromkeys(ids) for node, direct in on.get(i, ()) if node in people]
+            away[card['id']] = frozenset(about(db, ids, found, card, rows, seen)[0])
+            if marks:
+                asked = tuple(sorted(seen.asked))
+                judged[card['id']] = (marks[card['id']], away[card['id']], asked, tuple(seen.nodes[i] for i in asked))
+        if len(_JUDGED) + len(judged) > JUDGED_MOST:
+            _JUDGED.clear()
+        _JUDGED.update(judged)
+    if nodes is not None:  # a page's: made ahead, the next message in would end it before anybody asks
+        sure.update({card: (everyone[card], found) for card, found in away.items()})
+    return {**out, **{card: (there[card], found) for card, found in away.items()}}
 
 
 def is_meeting(db, event_id, first=None):

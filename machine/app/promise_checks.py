@@ -9,8 +9,8 @@ import threading
 import time
 import uuid
 
-import bounces
-from machine.runs import change_log
+from machine.people import bounces
+from machine import change_log
 from machine.graph import core as graph
 import i18n
 import next_actions
@@ -20,7 +20,7 @@ from machine.kinds import SENDS
 from machine.prompts.result_check import data as prompt_data
 from machine.sources.calendar import company_domains
 from machine.store.evidence_moments import Moments
-from machine.store.cards import add_paragraph, conversation_where, follow_up_due, promise_closed_at, same_matter_cards, same_thread_card
+from machine.store.cards import CONVERSATIONS, add_paragraph, follow_up_due, own_conversation, promise_closed_at, same_matter_cards, same_thread_card
 from machine.store.promises import (AFTER_THEIRS, OWED_CHECK_HOURS, fit_title, owed_pending, promise_card as promise_todo,
                                     promise_logged, promise_open_card, promise_text, promise_title, promise_who_named, settle_owed)
 from machine.store.review import CARD_OPEN, own_message
@@ -39,7 +39,7 @@ PROMISE_CARDS_PER_DAY = 5
 
 
 def _kept(db, promise_id, reason):
-    """An open promise closes as kept, with what shows it; the note it replaces is kept first (machine/runs/change_log.py). True
+    """An open promise closes as kept, with what shows it; the note it replaces is kept first (machine/change_log.py). True
     when it was still open."""
     change_log.change_rows(db, 'promises', db.execute("SELECT * FROM promises WHERE id=? AND status='open'", (promise_id,)), {'note': reason}, now(), 'review')
     return db.execute("UPDATE promises SET status='kept',note=?,updated_at=? WHERE id=? AND status='open'", (reason, now(), promise_id)).rowcount
@@ -90,18 +90,20 @@ def join_todo(db, p, todo_id, after):
         add_paragraph(db, todo_id, line)
 
 
+_OWN_LAST = {which: f'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE {where} AND +account_id=? AND +kind=? AND +occurred_at>? '
+                    'AND +occurred_at<=? AND deleted=0 ORDER BY +occurred_at DESC,id DESC' for which, where in CONVERSATIONS.items()}
+
+
 def owner_last_word(db, watch, owner_slack_ids=()):
     """The owner's own latest message in the conversation someone else's promise was made in, after it: what a "Waiting
     on" to-do rests on ("I wrote them last"), so the to-do leads with it and its source opens it. None when they haven't
     written there since."""
     if not isinstance(watch, dict) or not watch.get('since') or not watch.get('account_id'):
         return None
-    own = conversation_where(watch)
+    own = own_conversation(watch)
     if not own:
         return None
-    return next((e for e in map(dict, db.execute(
-        f'SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE {own[0]} AND +account_id=? AND +kind=? AND +occurred_at>? '
-        'AND +occurred_at<=? AND deleted=0 ORDER BY +occurred_at DESC,id DESC', (*own[1], watch['account_id'], watch['kind'], watch['since'], now())))
+    return next((e for e in map(dict, db.execute(_OWN_LAST[own[0]], (*own[1], watch['account_id'], watch['kind'], watch['since'], now())))
         if own_message(e, owner_slack_ids)), None)
 
 
@@ -121,6 +123,11 @@ def newest_since(found, limit, own=None):
         kept = {x['id'] for x in own}
         found = own + sorted((x for x in found if x['id'] not in kept), key=lambda x: x['at'])[len(kept) - limit:]
     return sorted(found, key=lambda x: x['at'])
+
+
+_ELSEWHERE = ('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM graph_events g JOIN events e ON e.id=g.event_id '
+              'WHERE g.direct=1 AND g.node_id IN (SELECT value FROM json_each(:people)) AND e.deleted=0 AND e.occurred_at>:after AND e.occurred_at<=:until '
+              f'AND e.kind IN (SELECT value FROM json_each(:kinds)) AND {action_outcomes.ONLY_UNJUDGED} ORDER BY e.occurred_at DESC LIMIT :most')
 
 
 def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), limit=8, people=(), after='', until=None, keep=None, only=None):
@@ -152,11 +159,8 @@ def activity_since(db, event_ids, owner_slack_ids=(), teammates=(), domains=(), 
         return found
     teammates = {str(e).lower(): name for e, name in dict(teammates).items()} if teammates else {}
     seen = set(ids) | {x['id'] for x in found}
-    extra, values = action_outcomes.unjudged(only)
-    rows = db.execute('SELECT DISTINCT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM graph_events g JOIN events e ON e.id=g.event_id '
-                      f"WHERE g.direct=1 AND g.node_id IN ({','.join('?' * len(people))}) AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? "
-                      f"AND e.kind IN ({','.join('?' * len(ELSEWHERE_KINDS))}) {extra} ORDER BY e.occurred_at DESC LIMIT ?",
-                      (*people, latest, until or now(), *ELSEWHERE_KINDS, *values, limit * 3 if keep is None else WINDOW_ROWS)).fetchall()
+    rows = db.execute(_ELSEWHERE, {'people': json.dumps(people), 'after': latest, 'until': until or now(), 'kinds': json.dumps(ELSEWHERE_KINDS),
+                                   'most': limit * 3 if keep is None else WINDOW_ROWS, **action_outcomes.unjudged(only)}).fetchall()
     for e in rows:
         if e['id'] in seen:
             continue

@@ -134,10 +134,10 @@ def older(db, cards, stamp, tz=dt.timezone.utc, known=None):
     news = {c['id']: known['news'].get(c['id']) for c in rows} if known else last_touch(db, rows, tz, news=True)
     ids = [c['id'] for c in rows]
     for n in range(0, len(ids), 400):
-        chunk, marks = ids[n:n + 400], ','.join('?' * min(400, len(ids) - n))
-        for r in db.execute(f"SELECT suggestion_id,max(at) FROM todo_moves WHERE reason='snooze_over' AND suggestion_id IN ({marks}) GROUP BY suggestion_id "
-                            f"UNION ALL SELECT ref,max(decided_at) FROM recap_items WHERE kind=? AND status='kept' AND ref IN ({marks}) GROUP BY ref",
-                            [*chunk, KIND, *chunk]):
+        chunk = json.dumps(ids[n:n + 400])
+        for r in db.execute("SELECT suggestion_id,max(at) FROM todo_moves WHERE reason='snooze_over' AND suggestion_id IN (SELECT value FROM json_each(?)) GROUP BY suggestion_id "
+                            "UNION ALL SELECT ref,max(decided_at) FROM recap_items WHERE kind=? AND status='kept' AND ref IN (SELECT value FROM json_each(?)) GROUP BY ref",
+                            (chunk, KIND, chunk)):
             d = _at(r[1])
             if d and (news.get(r[0]) is None or d > news[r[0]]):
                 news[r[0]] = d

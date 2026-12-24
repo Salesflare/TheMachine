@@ -16,9 +16,9 @@ import machine.main as machine_main
 import machine.sources.gmail as gmail
 from machine.sources import signal_chats, telegram, whatsapp
 from machine.store import history
-import signal_store
-import sources
-import telegram_store
+from machine.chat_stores import signal_store
+from machine.sources import reading as sources
+from machine.chat_stores import telegram_store
 import test_live_arrival
 
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)

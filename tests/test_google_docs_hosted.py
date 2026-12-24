@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from connectors import docs
-import mail_grants
+from machine.sources import mail_grants
 import onboarding
 import test_connector_docs as t
 import machine.main as machine_main
@@ -33,7 +33,7 @@ class Connector(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.config = {**HOSTED, 'database': str(Path(tmp.name) / 'events.sqlite'), 'accounts': [ACCOUNT]}
         mail_grants.put(self.config, 'google_docs', t.OWNER, 'refresh-1')
-        import google_api
+        from machine.sources import google_api
         google_api._tokens.clear()
         self.fake = t.GoogleFake(self)
         self.fake.granted = {docs.DOCS_SCOPE, docs.FILE_SCOPE}
@@ -52,7 +52,7 @@ class Connector(unittest.TestCase):
     def test_it_creates_and_edits_with_documents_and_drive_file(self):
         self.assertEqual(docs.writes_on(self.config, ACCOUNT, _helpers()), {'create', 'edit'})
         self.fake.granted = {docs.FILE_SCOPE}
-        import google_api
+        from machine.sources import google_api
         google_api._tokens.clear()
         self.assertEqual(docs.writes_on(self.config, ACCOUNT, _helpers()), {'create'})
 

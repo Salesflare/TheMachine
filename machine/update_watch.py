@@ -111,9 +111,9 @@ def signatures(found):
     out = []
     named = lambda step: f"install.{found['part']}" if step == 'install' and found.get('part') else step
     if found['failed']:
-        out.append(('UpdateFailed', f"update failed: {named(found['step'])}"))
+        out.append(('UpdateFailed', ': '.join(('update failed', named(found['step'])))))
     if found['behind']:
-        out.append(('UpdateBehind', f"update behind: {named(found['why'])}"))
+        out.append(('UpdateBehind', ': '.join(('update behind', named(found['why'])))))
     return out
 
 

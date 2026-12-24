@@ -6,7 +6,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 import {quiet} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Shared connections on the Fleet tab (shared_connectors.py): an admin shares Intercom with the members they tick, says OK
+// Shared connections on the Fleet tab (machine/fleet/shared_connectors.py): an admin shares Intercom with the members they tick, says OK
 // to a later joiner, confirms an admin, replaces the token after someone left; a member's Connections card says who
 // shares it, with no Reconnect or Disconnect. Never scrolls sideways (390px and 1440px).
 const dashboard=await dashboardPage();

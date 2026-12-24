@@ -128,14 +128,13 @@ def slack_members(db, people):
     """{Slack member id: graph person} for these people (graph_identifiers, else their identifiers in the graph)."""
     if not people:
         return {}
-    marks = ','.join('?' * len(people))
     try:
-        rows = db.execute(f"SELECT identifier,node_id FROM graph_identifiers WHERE node_id IN ({marks}) AND identifier LIKE 'slack:%'", people).fetchall()
+        rows = db.execute("SELECT identifier,node_id FROM graph_identifiers WHERE node_id IN (SELECT value FROM json_each(?)) AND identifier LIKE 'slack:%'", (json.dumps(list(people)),)).fetchall()
     except sqlite3.Error:
         rows = []
     if not rows:
         try:
-            rows = [(i, r['id']) for r in db.execute(f'SELECT id,info FROM graph_nodes WHERE id IN ({marks})', people)
+            rows = [(i, r['id']) for r in db.execute('SELECT id,info FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(people)),))
                     for i in json.loads(r['info'] or '{}').get('identifiers') or () if isinstance(i, str) and i.startswith('slack:')]
         except (sqlite3.Error, ValueError):
             return {}
@@ -159,7 +158,7 @@ def shared_conversations(db, people, channels, days=DAYS, limit=CONVERSATIONS):
     firsts = {}
     if people and members:
         firsts = {r['id']: (graph.name_words(r['name']) or [''])[0] for r in db.execute(
-            f"SELECT id,name FROM graph_nodes WHERE id IN ({','.join('?' * len(people))})", people)}
+            'SELECT id,name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(people)),))}
     ids_of = {}
     for member, person in members.items():
         ids_of.setdefault(person, []).append(member)
@@ -178,18 +177,25 @@ def shared_conversations(db, people, channels, days=DAYS, limit=CONVERSATIONS):
             if who:
                 found.setdefault((account_id, c['id']), set()).update(who)
     if members:
-        marks = ','.join('?' * len(members))
         for row in db.execute("SELECT account_id,json_extract(metadata,'$.channel_id') channel,json_extract(metadata,'$.user_id') user FROM events "
-                              f"WHERE kind='slack.message' AND deleted=0 AND occurred_at>=? AND json_extract(metadata,'$.user_id') IN ({marks}) "
-                              'GROUP BY 1,2,3', (days_ago(days), *members)):
+                              "WHERE kind='slack.message' AND deleted=0 AND occurred_at>=? AND json_extract(metadata,'$.user_id') IN (SELECT value FROM json_each(?)) "
+                              'GROUP BY 1,2,3', (days_ago(days), json.dumps(list(members)))):
             if row['channel'] and row['account_id'] in channels:
                 found.setdefault((row['account_id'], row['channel']), set()).add(members[row['user']])
     ranked = sorted(found.items(), key=lambda x: len(x[1]), reverse=True)
     return [(account, channel, len(who)) for (account, channel), who in ranked[:limit]]
 
 
+# A Slack conversation's messages in a window, newest first, by whether it is short (thread_rows: read by its key's index)
+_IN_CHANNEL = {short: 'SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE '
+               + ("+e.account_id=:account AND +e.kind='slack.message'" if short else "e.account_id=:account AND e.kind='slack.message'")
+               + " AND e.deleted=0 AND e.occurred_at>:after AND e.occurred_at<=:until AND json_extract(e.metadata,'$.channel_id')=:channel "
+                 "AND (:theirs IS NULL OR json_extract(e.metadata,'$.user_id') IN (SELECT value FROM json_each(:theirs))) "
+                 f'AND {action_outcomes.ONLY_UNJUDGED} ORDER BY e.occurred_at DESC LIMIT :most' for short in (True, False)}
+
+
 def plain_names(db, people):
-    names = {r['id']: r['name'] for r in db.execute(f"SELECT id,name FROM graph_nodes WHERE id IN ({','.join('?' * len(people))})", people)} if people else {}
+    names = {r['id']: r['name'] for r in db.execute('SELECT id,name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(people)),))} if people else {}
     return ', '.join(graph.handle_shown(names[p]) for p in people if names.get(p)) or 'them'
 
 
@@ -345,19 +351,16 @@ class HandledCheckApp:
         kinds = {(a, c['id']): c.get('type') for a, listed in channels.items() for c in listed}
         members = slack_members(db, people)
         seen = set(ids) | {x['id'] for x in found}
-        extra, values = action_outcomes.unjudged(only)
+        asked = {'until': until or now(), 'most': limit if keep is None else WINDOW_ROWS, **action_outcomes.unjudged(only)}
         for account_id, channel_id, _ in shared_conversations(db, people, channels):
             channel = kinds.get((account_id, channel_id)) == 'channel'  # it holds many matters; a DM or group DM is one conversation
             latest = max(moments.everywhere if channel else moments.channel(account_id, 'slack.message', channel_id), after)
             # in a channel only their messages are read: the channel's others crowd nothing out
-            theirs = f"AND json_extract(e.metadata,'$.user_id') IN ({','.join('?' * len(members))}) " if channel else ''
+            theirs = json.dumps(list(members)) if channel else None
             if channel and not members:
                 continue
-            plus = thread_rows.plus(db, 'channel_id', channel_id)
-            for e in db.execute(f"SELECT e.id,e.account_id,e.kind,e.occurred_at,e.metadata,e.version FROM events e WHERE {plus}e.account_id=? AND {plus}e.kind='slack.message' "
-                                f"AND e.deleted=0 AND e.occurred_at>? AND e.occurred_at<=? AND json_extract(e.metadata,'$.channel_id')=? {theirs}{extra} "
-                                'ORDER BY e.occurred_at DESC LIMIT ?', (account_id, latest, until or now(), channel_id, *(members if channel else ()), *values,
-                                                                        limit if keep is None else WINDOW_ROWS)):
+            for e in db.execute(_IN_CHANNEL[thread_rows.short(db, 'channel_id', channel_id)],
+                                {**asked, 'account': account_id, 'after': latest, 'channel': channel_id, 'theirs': theirs}):
                 m = json.loads(e['metadata'] or '{}')
                 if e['id'] in seen or (channel and m.get('user_id') not in members):
                     continue
@@ -393,8 +396,8 @@ class HandledCheckApp:
             return Hold(names, pending)
         with self.store.connect() as db:
             found = self.handled_since(db, ids, people)
-            accounts = sorted({r[0] for r in db.execute(f"SELECT DISTINCT account_id FROM events WHERE id IN ({','.join('?' * len(found))})",
-                                                         [x['id'] for x in found])}) if found else []
+            accounts = sorted({r[0] for r in db.execute('SELECT DISTINCT account_id FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                                         (json.dumps([x['id'] for x in found]),))}) if found else []
         shown = self.__dict__.setdefault('_handled_shown', {}).setdefault(key, set())
         reads = getattr(self, 'run_reads', None)
         if reads and not held:  # read whole in this run already, in its start or by itself: never sent back for those

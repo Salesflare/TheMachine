@@ -6,7 +6,7 @@ import sqlite3
 import unittest
 from unittest import mock
 
-import follow_ups
+from machine.people import follow_ups
 import test_feedback_prompts
 import test_fleet
 import test_follow_ups

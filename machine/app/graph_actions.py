@@ -12,22 +12,22 @@ import sqlite3
 import time
 from pathlib import Path
 
-import chat_groups
+from machine.sources import chat_groups
 from machine.people import crm
 from machine.people import crm_fields
-import crm_fixes
+from machine.people import crm_fixes
 from machine.people import crm_import
 from machine.graph import doc_links
 from machine.search import attachment_passages, embeddings, languages
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
-from machine.people import forgotten_people
+from machine import forgotten_people
 from machine.todos import gap_note
 import gbrain
 from machine.graph import card_lead, core as graph
-from machine.graph import apart as graph_apart, fill as graph_fill, labels
+from machine.graph import apart as graph_apart, fill as graph_fill, follow as graph_follow, labels
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
@@ -38,8 +38,8 @@ import linkedin_sequences
 from machine import ai_text, apart, mail_senders, openclaw_cli, speed_days
 from machine.runs import note_history
 from machine.people import person_summary
-import signal_store
-import telegram_store
+from machine.chat_stores import signal_store
+from machine.chat_stores import telegram_store
 from machine.actions import CRM_ACTIONS
 from machine.app import ask_memory
 from machine.app import claim_reply
@@ -64,7 +64,7 @@ from machine.projects import split as project_split
 from machine.runs import result_files
 from machine.projects import spread as project_spread
 from machine.projects import success as project_success
-from sources import gog_read, SourceError
+from machine.sources.reading import gog_read, SourceError
 from timeutil import local_day, local_tz, now
 import work_removal
 from machine.owner_error import OwnerError
@@ -73,9 +73,10 @@ from machine.owner_error import OwnerError
 GRAPH_CHECK_SECONDS = 60  # how often the graph worker looks for a change to the owner's Fleets or a first import's signals
 GRAPH_EVERY_SECONDS = 1800  # the timed rebuild; new profiles and messages wait for it, edits never do (graph_dirty)
 GRAPH_CHECK_MESSAGE = 2400  # bytes a build from the messages may need for each, at most (measured: 1,900 to 2,300)
-GRAPH_CHECKED_SECONDS = 3600  # between two checks with graph_lists on compare: each makes the whole Graph twice
+GRAPH_CHECKED_SECONDS = 3600  # between two checks with graph_lists on compare or changed-checked: each makes the whole Graph twice
 GRAPH_CHECK_SHARE = 8    # a daily check may take an eighth of the memory; more: it goes in parts
 GRAPH_FILL_SECONDS = 20    # filling the lists a build reads, between builds (machine/graph/fill.py)
+GRAPH_READY_SLICE = 25    # to-dos judged at a time ahead of a page (graph_ready): some 50 ms
 GRAPH_RETRY_SECONDS = 5   # a build that met edits on the way or couldn't get a slot: the next try
 GRAPH_LOCK_AFTER = 1800   # this long without a published build: the last try holds the write lock (graph.build lock_last)
 GRAPH_SLOW_MS = 10_000    # a build that takes this long logs its passes' times (slow_build_line)
@@ -248,7 +249,7 @@ def _has_salt(db):
 def forget_in_chats(config, gone, only=None, linkedin=(), salt=None, ids=()):
     """Delete permanently in the stores the Telegram and Signal mirrors keep: every person there whose identifier
     the Machine now keeps out (gone, graph.forgotten) loses their chats and messages, and the mirror keeps nothing new
-    from them (chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_sequences.forget_sends; linkedin: the
+    from them (machine/chat_stores/chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_sequences.forget_sends; linkedin: the
     person's own keys, linkedin_sequences.send_keys; on a retry the owed ones in `only`, hashed with salt). only: these account ids. A store that can't be opened
     is logged and owed (retry_chats). ids: the identifiers of the person deleted now, kept out of every mirror's store
     too, also one where they never wrote (a silent group member). Returns (how many messages went, the account ids of
@@ -609,7 +610,7 @@ class GraphActionsApp:
     def invite_mailbox(self, db, node_id):
         """The mailbox an invite to The Machine goes out from: one that can send what the owner approves (Gmail or
         Outlook, Can do things on), in the area the person belongs to (owner_card_area) when there is one; else None."""
-        import abilities
+        from machine import abilities
         import next_actions
         from machine.app.new_cards import owner_card_area
         accounts = self.config.get('accounts', [])
@@ -788,6 +789,12 @@ class GraphActionsApp:
         with self.store.connect() as db:
             return doc_links.for_record(db, node, self.config)
 
+    def graph_unfollowed(self):
+        """Once graph_lists is no longer 'changed' nothing is noted for the next build (machine/graph/follow.py), whether one is due or not."""
+        if graph_fill.mode(self.config, getattr(self, 'config_path', None)) not in graph_fill.CHANGED:
+            with self.store.connect() as db:
+                graph_follow.unfollow(db)
+
     def graph_build(self, lock_last=True, apart=False, keep=False):
         """apart: in a process of its own (machine/graph/apart.py), as the graph worker builds, so page requests don't wait on it
         for Python; in this one where no child can run. keep: no build while nothing it reads changed since the last one
@@ -795,7 +802,8 @@ class GraphActionsApp:
         GRAPH_KEEP_SECONDS, after which a build counts the time gone by: {'skipped': True}."""
         args = (self.config, now(), self.fleet_addresses(), self.fleet_circles())
         saved = getattr(self, 'config_path', None)  # each try builds from the owner config.json has (graph_setup.build)
-        lists = graph_fill.mode(self.config, saved) == 'on'
+        mode = graph_fill.mode(self.config, saved)
+        lists = mode in ('on', *graph_fill.CHANGED)
         inputs = _inputs(args, graph_setup.owner_config(args[0], saved)[1])
         kept = self.__dict__.get('graph_mark')
         if keep and kept and kept[0] == inputs and time.monotonic() - kept[2] < GRAPH_KEEP_SECONDS:
@@ -805,6 +813,8 @@ class GraphActionsApp:
         self.graph_mark = self.graph_kept = None
         with self.store.connect() as db:
             graph_resume.clear(db)  # stopped from here on: the next start builds
+            db.commit()
+            (graph_follow.follow if mode in graph_fill.CHANGED else graph_follow.unfollow)(db)
         # each try in a child of its own, which reads config.json's owner itself: the same tries as here
         built = graph_setup.build(None, *args, True, lock_last, run=lambda locked: graph_apart.run(
             self.store, *args, history=True, lock_last=locked, tries=0 if locked else 1, saved=saved, lists=lists)) if apart else None
@@ -820,20 +830,21 @@ class GraphActionsApp:
 
     def graph_check(self, at):
         """After a timed build: the lists builds read, held against the messages. Once a day, and not in the busy hours of the
-        night; once an hour with graph_lists on compare. at: that build's now: a meeting begun since is no difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review. Only counts are logged, never whose;
-        and once when none could be done for a day."""
+        night; once an hour with graph_lists on compare, and on changed-checked, there never beside a Do it or a review.
+        at: that build's now: a meeting begun since is no difference. On a Machine with room for one heavy thing at a time it stops for a Do it or a review.
+        Only counts are logged, never whose; and once when none could be done for a day."""
         saved, differs, how = getattr(self, 'config_path', None), None, ''
         try:
             mode, gives_way = graph_fill.mode(self.config, saved), openclaw_cli.SLOTS == 1
             local = graph.parse_time(now()).astimezone(local_tz())
             with self.store.connect() as db:
                 due, messages = graph_fill.check_due(db, day := local.date().isoformat())
-                if mode == 'off' or local.hour < 5 or messages is None or mode != 'compare' and not due:
+                if mode == 'off' or local.hour < 5 or messages is None or mode not in ('compare', 'changed-checked') and not due:
                     return
-            if mode == 'compare':
+            if mode == 'compare' or not due:
                 if time.monotonic() - self.__dict__.get('graph_checked_at', -GRAPH_CHECKED_SECONDS) < GRAPH_CHECKED_SECONDS:
                     return
-                how = 'compare'
+                how, gives_way = ('compare', gives_way) if mode == 'compare' else ('changed', True)
             else:
                 fits = messages * GRAPH_CHECK_MESSAGE <= (openclaw_cli.memory_bytes() or 0) / GRAPH_CHECK_SHARE
                 how = 'full' if fits else 'part'
@@ -1067,6 +1078,8 @@ class GraphActionsApp:
         wait, built, seen, published, again = 30, 0.0, None, time.monotonic(), False
         self.graph_worker_on = True  # graph_later hands its rebuilds here
         while not self.stop.is_set():
+            with contextlib.suppress(sqlite3.OperationalError):  # busy: the next minute
+                self.graph_unfollowed()
             dirty = self.graph_dirty.wait(min(wait, GRAPH_CHECK_SECONDS))
             if self.stop.is_set():
                 return
@@ -1087,6 +1100,7 @@ class GraphActionsApp:
                     continue
             if not dirty and time.monotonic() - built < wait and fresh == seen:
                 self.graph_fill()
+                self.graph_ready()
                 continue
             # for the log: the first one here, a try after edits met on the way, a change that asked for it (graph_dirty), the
             # Fleets or a new install's signals, a slice of history taken in, or the half hour
@@ -1137,6 +1151,38 @@ class GraphActionsApp:
             except Exception as error:
                 LOG.error('graph error=%s', type(error).__name__)
                 wait = 1800
+
+    def graph_ready(self):
+        """What the first person opened after a start or a Graph build would wait for, made ahead: who each to-do is about
+        (card_lead.judge), the Intercom conversations by address and what teammates shared. Once per build; each part and
+        slice of to-dos on a connection of its own, with a moment for page requests in between. Never beside a Do it or a
+        review: the rest is for the next minute."""
+        try:
+            with self.store.connect() as db:
+                at = (db.execute('SELECT built_at FROM graph_state WHERE id=1').fetchone() or [None])[0]
+            if at is None or at == self.__dict__.get('graph_ready_at'):
+                return
+            with self.store.connect() as db:
+                if apart.running(db, self.config):
+                    return
+                graph.intercom_index(db)
+                ids = [r[0] for r in db.execute('SELECT id FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT ?',
+                                                (json.dumps(graph.TIMELINE_CARDS), card_lead.JUDGED_MOST // 2))]
+            for start in range(0, len(ids), GRAPH_READY_SLICE):
+                if self.stop.wait(0.05):
+                    return
+                with self.store.connect() as db:
+                    if apart.running(db, self.config):
+                        return
+                    card_lead.judge(db, ids[start:start + GRAPH_READY_SLICE])
+            if getattr(self, 'fleet', None):
+                with self.store.connect() as db:
+                    if apart.running(db, self.config):
+                        return
+                    self.fleet.graph_ready(db)
+            self.graph_ready_at = at
+        except Exception as error:  # noqa: BLE001 - the page works it out itself, as before, and the Graph's builds go on
+            LOG.info('graph ready error=%s', type(error).__name__)
 
     def gap_lines(self, suggestion_id):
         """What isn't known about the people on a task, from synced signals only (machine/todos/gap_note.py), for a preparation."""
@@ -1218,7 +1264,7 @@ class GraphActionsApp:
         said=bool(lines and self.config.get('related_area'))
         if said:
             with self.store.connect() as db:
-                asked=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(ids))+') AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',ids).fetchone()
+                asked=db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 ORDER BY occurred_at DESC LIMIT 1',(json.dumps(list(ids)),)).fetchone()
             query=related_query(row['title'],[asked['title'],asked['body']] if asked else [],RELATED_ASKED)
             lines=[line+(f': "{words}"' if (words:=related_words(rows[i],query)) else '') for line,i in zip(lines,[i for i,_ in found if i in rows])]
         how='by meaning' if semantic else 'by words'
@@ -1235,8 +1281,8 @@ class GraphActionsApp:
         message, which holds the questions, by the rarest of them all and newer first, and only what the gate lets through."""
         skip={int(i) for i in event_ids}
         with self.store.connect() as db:
-            newest=db.execute('SELECT title,body FROM events WHERE id IN ('+','.join('?'*len(skip))+') AND deleted=0 '
-                              'ORDER BY occurred_at DESC LIMIT ?',(*skip,RELATED_TITLES)).fetchall() if skip else []
+            newest=db.execute('SELECT title,body FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 '
+                              'ORDER BY occurred_at DESC LIMIT ?',(json.dumps(list(skip)),RELATED_TITLES)).fetchall() if skip else []
             titles=[r['title'] for r in newest]
             if gate and newest:
                 check=gate(db)
@@ -1248,7 +1294,7 @@ class GraphActionsApp:
             query=related_query(title,titles)
             if not query:return []
             hits=[i for i in embeddings.fts_ids(db,accounts,query,limit*3+len(skip),signals_only=True) if i not in skip]
-            rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN ('+','.join('?'*len(hits))+')',hits)} if hits else {}
+            rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',(json.dumps(hits),))} if hits else {}
         return [(i,None) for i in hits if i in rows and not related_noise(rows[i])][:limit]
 
     def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False, visible=None):

@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-import ms_graph
+from machine.sources import ms_graph
 import next_actions as n
 from machine import own_addresses as oa
 import test_next_actions as tn

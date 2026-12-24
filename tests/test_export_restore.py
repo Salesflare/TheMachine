@@ -75,6 +75,17 @@ class Restore(unittest.TestCase):
                                           workspace=self.space, openclaw_home=self.claw, source='local')
         return archive, manifest
 
+    def test_a_table_added_later_comes_along_whatever_its_name(self):
+        odd = '"new ""notes"" {marks} {}; DROP TABLE events; --"'
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute(f'CREATE TABLE {odd}(note TEXT)')
+            db.execute(f"INSERT INTO {odd} VALUES('kept')")
+        archive, _ = self.export()
+        new = self.tmp / 'new'
+        moving.import_(archive, new / 'data/config.json', passphrase=PASSPHRASE, workspace=new / 'workspace', openclaw_home=new / 'openclaw')
+        with closing(sqlite3.connect(new / 'data/events.sqlite')) as db:
+            self.assertEqual(db.execute(f'SELECT note FROM {odd}').fetchall(), [('kept',)])
+
     def test_an_export_restores_into_an_empty_folder_and_reads_with_its_key(self):
         self.assertEqual(len(self.before), 3)
         self.assertNotIn(CANARY.encode(), files(self.db))  # sealed at rest before the export
