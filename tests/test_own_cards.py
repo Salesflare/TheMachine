@@ -283,11 +283,37 @@ class OwnCards(unittest.TestCase):
                 c['browser_open'] = bool(store.tab_look['tabs'])
                 if n == 3:
                     store.tab_look['tabs'] = []
+            if timely:
+                timely[0].update(c['id'] for c in cards)  # as looking at a tab does (timeutil.look)
         with patch.object(views.ViewsStore, '_card_views', closing):
             self.shown()
             self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
             self.shown()
         self.assertIsNone(own_cards.OWN_CARDS.stopped)
+
+    def test_a_tab_closed_since_excuses_no_view_that_saw_none(self):
+        self.config['own_cards'] = 'compare'
+        self.store.tab_look = {'at': 1, 'base': 'x', 'tabs': [1]}
+        self.shown()
+        self.spoil('Wrong')
+        self.store.tab_look['tabs'] = []
+        self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
+        with self.assertLogs('machine.store.own_cards', 'ERROR'):
+            self.shown()
+
+    def test_a_to_do_from_a_meetings_notes_is_the_only_one_made_again_for_the_time(self):
+        start, end = self.moment - dt.timedelta(minutes=30), self.moment + dt.timedelta(minutes=30)
+        meeting = {'account_id': 'work', 'source_id': 'meeting', 'kind': 'calendar.event', 'occurred_at': start.isoformat(), 'title': 'Board meeting', 'body': 'We agreed on the plan.',
+                   'deleted': False, 'metadata': {'end_at': end.isoformat(), 'updated': self.moment.isoformat(), 'status': 'confirmed'}}
+        self.store.commit_page('work', {}, [meeting])
+        with self.store.connect() as db:
+            event = db.execute("SELECT id FROM events WHERE source_id='meeting'").fetchone()[0]
+        todo = self.store.suggest('notes', 'Send the plan', 'Agreed in the meeting.', [event])['id']
+        self.write("UPDATE suggestions SET source_line='Source: notes from Board meeting' WHERE id=?", todo)
+        self.shown()
+        self.moment += dt.timedelta(hours=1); timeutil.pin(self.moment)
+        shown, made = self.made()
+        self.assertEqual((made, shown), ({todo}, self.from_nothing()))
 
     def test_what_is_kept_has_a_limit(self):
         self.shown()

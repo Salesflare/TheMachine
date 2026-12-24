@@ -166,7 +166,7 @@ class OwnCards:
         fields, tabs = collections.Counter(), _tabs(store)
         for card in given:
             one, now = held.cards[card['id']], full[card['id']]
-            if one.added == now or one.tabs != tabs:
+            if one.added == now or one.until is not None and one.tabs != tabs:  # one that saw no tab has no such excuse either
                 continue
             if stop():
                 return
