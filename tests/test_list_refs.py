@@ -111,7 +111,10 @@ class ListRefs(unittest.TestCase):
 
     def test_the_registry_knows_each_side_table(self):
         self.assertEqual(set(inventory.LIST_ROWS), set(list_refs.MIRRORS))
-        self.assertEqual({(t, c) for t, c in inventory.LIST_ROWS.values()}, {(l.table, l.column) for l in inventory.links() if l.json})
+        lists = {(l.table, l.column) for l in inventory.links() if l.json}
+        self.assertEqual({(t, c) for t, c in inventory.LIST_ROWS.values()}, lists - set(inventory.SMALL_LISTS))
+        self.assertLessEqual(set(inventory.SMALL_LISTS), lists)
+        self.assertTrue(all(inventory.SMALL_LISTS.values()), 'each with its reason')
         self.assertLessEqual(set(list_refs.MIRRORS), set(inventory.TABLES))
         self.assertEqual(set(list_refs.FILL), set(list_refs.MIRRORS))
         self.assertEqual(set(list_refs.HOLDING), set(list_refs.MIRRORS))

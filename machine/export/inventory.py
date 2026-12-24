@@ -640,6 +640,10 @@ LEDGER = _names('analyses events event_versions source_deletions private_gone')
 # The ids of a '[]' list as rows (machine/store/list_refs.py), {side table: (table, column)}: a deletion reaches the
 # list, and the list's triggers take its rows along, so a side table has no line in LINKS of its own
 LIST_ROWS = {mirror: (table, column) for mirror, (table, _keys, column) in list_refs.MIRRORS.items()}
+# '[]' lists without a side table, and why: a deletion reads the table whole for them (deletion_reach.py)
+SMALL_LISTS = {
+    ('share_private', 'identifiers'): 'a row per person, organization or project the owner keeps private, each with a few addresses: read whole wherever it is used',
+}
 # Tables whose linked rows a path's own code decides on, by a rule of its own (deletion_reach.py leaves them)
 OWN = {
     'suggestions': "a to-do is the owner's work: Delete permanently takes the person's name and addresses out of it, "
