@@ -255,14 +255,17 @@ def _ids(db, node):
         return []
     if row['kind'] == 'project':
         pid = int(row['id'].split(':', 1)[1])
-        sql = 'SELECT event_id FROM event_projects WHERE project_id=? UNION SELECT event_id FROM graph_events WHERE node_id=? AND probable=0'
-        return [r[0] for r in db.execute(sql, (pid, row['id']))]
+        sql = ('SELECT json_group_array(event_id) FROM (SELECT event_id FROM event_projects WHERE project_id=? '
+               'UNION SELECT event_id FROM graph_events WHERE node_id=? AND probable=0)')
+        return json.loads(db.execute(sql, (pid, row['id'])).fetchone()[0])
     people = [row['id']] if row['kind'] == 'person' else [r[0] for r in db.execute(
         "SELECT a FROM graph_links WHERE b=? AND kind='member'", (row['id'],))] if row['kind'] == 'org' else []
     out = []
-    for table in ('graph_events', 'graph_history_events'):
+    # each list in one row: a close contact has thousands, and each row read waits for the other work in the process
+    for sql in ('SELECT json_group_array(event_id) FROM graph_events WHERE node_id IN (SELECT value FROM json_each(?))',
+                'SELECT json_group_array(event_id) FROM graph_history_events WHERE node_id IN (SELECT value FROM json_each(?))'):
         try:
-            out += [r[0] for r in db.execute(f"SELECT event_id FROM {table} WHERE node_id IN (SELECT value FROM json_each(?))", (json.dumps(people),))]
+            out += json.loads(db.execute(sql, (json.dumps(people),)).fetchone()[0])
         except sqlite3.OperationalError:
             continue  # no history table on a bare graph
     return out
