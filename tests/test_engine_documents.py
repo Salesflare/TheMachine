@@ -133,10 +133,19 @@ class Whole(test_own_loop.Base):
         self.assertNotIn("shown the picture here", sent)  # once is enough
 
     def test_a_chat_on_a_chatgpt_sign_in_of_our_own(self):
-        """Its model isn't given pictures yet: OpenClaw's while that is there, and without it the model hears so and the picture stays here."""
-        fake = FakeModel([says("I can't see it.")])
+        """Its model is shown the picture. A Spark model isn't: OpenClaw's while that is there, and without it the model hears so and the picture stays here."""
+        fake = FakeModel([says('A lamp.')])
         app = self.app(fake)
         way = dataclasses.replace(fake.route, api='chatgpt', provider='openai', client='made-up')
+        self.assertTrue(documents.sees(app.config, way))
+        with mock.patch.object(runner, 'route', lambda *a, **k: way):
+            self.assertEqual(chat(self, app)['status'], 'ok')
+        self.assertIn(SENT[:60], json.dumps(fake.asked[0]))
+        (self.folder / 'chat').rename(self.folder / 'seen')
+        self.job = 'd' * 32
+        fake = FakeModel([says("I can't see it.")])
+        app = self.app(fake)
+        way = dataclasses.replace(fake.route, api='chatgpt', provider='openai', client='made-up', model='gpt-5.3-codex-spark')
         with mock.patch.object(runner, 'route', lambda *a, **k: way):
             self.assertIsNone(chat(self, app))
             (self.folder / 'chat').rename(self.folder / 'before')

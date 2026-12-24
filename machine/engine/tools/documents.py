@@ -16,7 +16,7 @@ PDF_CHARS = 400_000  # of a PDF's text; of an Office file the reader keeps FILE_
 PICTURE = 3_700_000  # bytes: Anthropic takes 5 MB of base64 for one
 SIDE = 8000  # pixels: Anthropic refuses a picture wider or higher (a screenshot of a whole page can be)
 PICTURES = 15_000_000  # bytes of all pictures of one run: they go along with each of its model calls
-APIS = ('responses', 'messages', 'claude')  # the ways that take a picture in a tool's answer; `chatgpt` was never tried
+APIS = ('responses', 'messages', 'chatgpt', 'claude')  # the ways that take a picture in a tool's answer
 NAMES = {'pdf': 'PDF', 'word': 'Word file', 'sheet': 'workbook', 'slides': 'presentation'}
 
 

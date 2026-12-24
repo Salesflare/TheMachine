@@ -151,10 +151,11 @@ class Files(Case):
         claude = Route('https://api.anthropic.com/v1', 'k', 'claude-opus-5-6', 'anthropic', api='messages')
         said = see(claude)
         self.assertEqual((said, said.image, documents.url(said.image)[:22]), (f'The picture {path} (png) is with this answer.', PNG, 'data:image/png;base64,'))
+        self.assertEqual(see(Route('https://chatgpt.com/x', 'k', 'gpt-6-sol', 'openai', api='chatgpt')).image, PNG)
         included = Route('https://cloud.example/ai/v1', 'k', 'gpt-6-luna', 'included')
         with mock.patch.object(models, 'takes_images', lambda config, ref: ref == 'included/gpt-6-luna'):
             self.assertEqual(see(included).image, PNG)
-        for blind in (None, included, Route('http://127.0.0.1:11434', '', 'x', 'ollama', api='ollama'), Route('https://chatgpt.com/x', 'k', 'gpt-6-sol', 'openai', api='chatgpt')):
+        for blind in (None, included, Route('http://127.0.0.1:11434', '', 'x', 'ollama', api='ollama'), Route('https://chatgpt.com/x', 'k', 'gpt-5.3-codex-spark', 'openai', api='chatgpt')):
             said = see(blind)
             self.assertIn("this model can't be shown one", said)
             self.assertIsNone(getattr(said, 'image', None))
