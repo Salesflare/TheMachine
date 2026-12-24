@@ -5,10 +5,12 @@ import datetime as dt
 import json
 
 import timeutil
-from machine import todo_states
+from machine import said_values, todo_states
 from machine.sources.gmail import MAIL_KINDS
 from machine.store import review_saves, review_wait
+from machine.text import unquoted
 
+READ = 6000  # characters of a message its values are read from
 SHOWN = 12  # messages named per reason; the rest are not asked about
 WAITING = ('waiting', 'still_waiting')
 SAVED = ('SELECT 1 FROM ref_suggestion_events WHERE ref=?', 'SELECT 1 FROM promises WHERE event_id=?')
@@ -21,6 +23,8 @@ REASONS = {
     'owner_next': 'no to-do, while your line says the owner acts next or names a to-do that is not open',
     'no_answer': 'nothing saved and no line about it',
     'open_todo': 'newer than an open to-do of the same conversation, which still says what it said before',
+    'not_on_it': 'your line says an open to-do covers it, but the message gives what that to-do lacks. When that changes what the owner does, by when or '
+                 'for how much, save it on that to-do',
     'others_todo': 'the to-do your line names is about someone else. If another open to-do says it already, name that one; if none does and '
                    'its own sender needs something from the owner, suggest a new to-do for them, without that card_id',
 }
@@ -34,17 +38,21 @@ def _lines(no_todo):
     return [n for n in no_todo if isinstance(n, dict) and str(n.get('event_id') or '').isdigit()] if isinstance(no_todo, list) else []
 
 
-def owner_next(db, batch, no_todo):
+def owner_next(db, batch, no_todo, ours=False):
     """The no_todo lines that can't stand as they are: next says the owner acts next, or names a to-do that isn't open, and the
-    message is on no to-do and no promise. {event_id: the line}; a line without next is left alone."""
+    message is on no to-do and no promise. In our own engine (ours) someone else's promise is no answer to "the owner acts next":
+    they wait for the owner first ("send me your IBAN, then I'll pay it back"). {event_id: the line}; a line without next is left alone."""
     found = {}
     for line in _lines(no_todo):
         event_id, who = int(line['event_id']), str(line.get('next') or '').strip()
         if event_id not in batch or who.lower() in ('', 'other', 'nobody'):
             continue
         card = db.execute('SELECT status FROM suggestions WHERE id=?', (who,)).fetchone()
-        if not (card and card['status'] in todo_states.OPEN) and not any(db.execute(q, (event_id,)).fetchone() for q in SAVED):
-            found[event_id] = f"\"{' '.join(str(line.get('why') or '').split())[:200]}\" (next: {who[:60]})"
+        if card and card['status'] in todo_states.OPEN or db.execute(SAVED[0], (event_id,)).fetchone():
+            continue
+        promised = [r[0] for r in db.execute('SELECT direction FROM promises WHERE event_id=?', (event_id,))]
+        if not promised or ours and who.lower() == 'owner' and set(promised) == {'theirs'}:
+            found[event_id] = f"\"{' '.join(str(line.get('why') or '').split())[:200]}\" (next: {who[:60]}" + ("; only the other person's promise is saved)" if promised else ')')
     return found
 
 
@@ -58,6 +66,28 @@ def others_todo(db, batch, no_todo, about_other):
         if card and card['status'] in todo_states.OPEN and not any(db.execute(q, (event_id,)).fetchone() for q in SAVED) and about_other(card['id'], event_id):
             found[event_id] = f"your line names to-do {card['id']} \"{str(card['title'] or '')[:80]}\""
     return found
+
+
+def not_on_it(db, batch, no_todo):
+    """The no_todo lines that name an open to-do as covering a message with an amount, a date, a time or another number that is
+    nowhere on that to-do or in what it was made of (machine/said_values.py). {event_id: that to-do and what it lacks}"""
+    found = {}
+    for line in _lines(no_todo):
+        event_id = int(line['event_id'])
+        card = event_id in batch and db.execute('SELECT * FROM suggestions WHERE id=?', (str(line.get('next') or '').strip(),)).fetchone()
+        row = card and card['status'] in todo_states.OPEN and not db.execute(SAVED[0], (event_id,)).fetchone() and _message(db, event_id)
+        if not row:
+            continue
+        made_of = db.execute('SELECT e.title,e.body,e.occurred_at FROM ref_suggestion_events j JOIN events e ON e.id=j.ref WHERE j.suggestion_id=? ORDER BY e.occurred_at DESC LIMIT 20', (card['id'],)).fetchall()
+        says = [' '.join(str(card[k] or '') for k in ('title', 'body', 'due', 'due_at', 'outcome', 'next_action')), *(f"{e['title']}\n{str(e['body'] or '')[:READ]}\n{str(e['occurred_at'])[:10]}" for e in made_of)]
+        new = said_values.lacks(unquoted(str(row['body'] or '')[:READ], str(row['title'] or '')), says, dt.date.fromisoformat(str(row['occurred_at'])[:10]))
+        if new:
+            found[event_id] = f"to-do {card['id']} \"{str(card['title'] or '')[:80]}\" lacks {', '.join(new[:6])}"
+    return found
+
+
+def _message(db, event_id):
+    return db.execute('SELECT title,body,occurred_at FROM events WHERE id=? AND deleted=0', (event_id,)).fetchone()
 
 
 def decided(db, event_ids, no_todo):
@@ -126,9 +156,10 @@ def _untouched(db, row):
     return None
 
 
-def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_other=lambda card_id, event_id: False, asked=None):
+def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_other=lambda card_id, event_id: False, asked=None, ours=False):
     """{event_id: (reason, what the review is told)}. hidden: messages it may not be asked about. asked: the messages it was
-    asked about before, None when it wasn't asked yet; then only what it can't have meant is."""
+    asked about before, None when it wasn't asked yet; then only what it can't have meant is. ours: a run of our own engine, which
+    is asked two more things: their promise alone, and a to-do that lacks what the message says (measured there, 2026-12-24)."""
     batch = {i['id'] for i in items if not i.get('excluded')} - set(hidden)
     if not batch:
         return {}
@@ -144,12 +175,14 @@ def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_othe
             found.setdefault(event_id, (reason, f"{event_id} \"{str(rows[event_id]['title'] or '')[:80]}\"" + (f': {more}' if more else '')))
     for event_id, line in others_todo(db, batch, no_todo, about_other).items():
         ask(event_id, 'others_todo', line)
-    for event_id, line in owner_next(db, batch - (asked or set()), no_todo).items():  # said twice, it is meant
+    for event_id, line in owner_next(db, batch - (asked or set()), no_todo, ours).items():  # said twice, it is meant
         ask(event_id, 'owner_next', line)
     for event_id in sorted({i['id'] for i in items if i.get('refused') and i.get('asked_next') != 'refused'} & batch - saved - answered):  # the app's own word (Store.refused_save)
         ask(event_id, 'refused')
     if asked is not None:
         return found
+    for event_id, line in (not_on_it(db, batch - set(found), no_todo) if ours else {}).items():
+        ask(event_id, 'not_on_it', line)
     for event_id in sorted(review_saves.failed_since(db, sorted(batch), since) - saved - answered):
         ask(event_id, 'not_saved')
     if reviewed_ids is not None:

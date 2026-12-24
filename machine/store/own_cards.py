@@ -4,10 +4,14 @@ All views were kept as one answer, so a press on one to-do made every other agai
 large history. What a press writes are rows that belong to one to-do (OWN): they are compared per to-do. A change to any
 other table a view reads (views.CARD_TABLES) still makes all of them, and so does a message one of them reads.
 
+What a view says from the clock ("Older", "Ahead", a gap's days) is made for the whole list each time (ViewsStore._card_clock).
+A view that looked at the clock elsewhere, at a file or at an open tab (timeutil.look) is kept for two minutes, as all were.
+
 config.json's own_cards: 'on'; 'compare': all are made each time, as before, and the kept ones are only held against
 them; 'off'. On 'on' they are held against a full build once an hour, on the side. A view that differs is an error in the
 log (which fields, never what they say), and from then on all are made each time for the rest of the day."""
 import collections
+import datetime as dt
 import hashlib
 import json
 import logging
@@ -20,7 +24,8 @@ from machine import stamps
 
 LOG = logging.getLogger(__name__)
 CHECK_SECONDS = 3600  # between two checks on 'on', and between two log lines
-MOST_KEPT, MOST_READS = 600, 3000  # views and reads of messages kept for one list (Done's pages add theirs): over it, all are made and kept anew
+MOST_KEPT, MOST_HOURS = 600, 6  # views kept for one list (Done's pages add theirs), and for how long: over it, all are made and kept anew
+KEPT_LISTS = 4
 CHECK_AFTER, CHECK_SOME = 20, 20  # seconds after the list was given, and how many to-dos before it looks whether somebody asks for one
 # The tables whose rows belong to one to-do, and those rows, written out in full: a row changed in any column makes its
 # to-do's view again (tests/test_own_cards.py holds the columns against the tables'). In one row each, as each row read
@@ -47,8 +52,8 @@ ROWS = {
 }
 OWN = ('suggestions', *ROWS)
 
-One = collections.namedtuple('One', 'mark added moment tabs')  # a view: its rows' mark, what was added, when, and the open browser tabs it saw
-Held = collections.namedtuple('Held', 'at cards reads')  # ({table: counter}, {to-do: One}, the reads of messages (stamps.Reads))
+One = collections.namedtuple('One', 'mark added moment tabs until')  # a view: its rows' mark, what was added, when, the open browser tabs it saw, and the two minutes it holds for (None: any)
+Held = collections.namedtuple('Held', 'at cards reads first')  # ({table: counter}, {to-do: One}, the reads of messages (stamps.Reads), how many those were at first)
 
 
 def mode(config):
@@ -82,9 +87,9 @@ class OwnCards:
             self.told, self.checked = time.monotonic(), {}  # the last line; {half: when it was last checked}
             self.counts, self.because = collections.Counter(), collections.Counter()
 
-    def make(self, store, db, cards, jobs, key, at, copied, reads_of, again=False, listed=False):
+    def make(self, store, db, cards, jobs, key, minutes, at, copied, reads_of, again=False, listed=False):
         """Makes the views card_views asks for, in `cards` themselves: all, or on 'on' only those whose own rows changed.
-        key: (its two minutes, all else they are made from); at: {table: counter}; again: a message one reads is known to have changed.
+        key: all else they are made from; minutes: which two minutes it is; at: {table: counter}; again: a message one reads is known to have changed.
         listed: this is the whole to-do list, the one the check is for.
         Gives (what was added to each, the reads of messages it rests on)."""
         how, holds = mode(getattr(store, 'config', None)), getattr(store, 'preparation_holds', None) if jobs else None
@@ -92,29 +97,32 @@ class OwnCards:
         moment, today = timeutil.clock(), timeutil.today()
         with self.lock:
             base, stopped = self.held.get(key), self.stopped == today
-        if base and (len(base.cards) > MOST_KEPT or len(base.reads.asked or ()) > MOST_READS):
+        # the reads of views made again since stay among them: started anew once they are twice as many
+        if base and (len(base.cards) > MOST_KEPT or len(base.reads.asked or ()) > 2 * base.first + 200):
             base = None
         moved = self._moved(base, at, db, reads_of, again) if base and mine else ()
         base = None if moved or not mine else base
-        same = {c['id'] for c in cards if (one := base.cards.get(c['id'])) and one.mark == mine[c['id']]} if base else set()
+        same = {c['id'] for c in cards if (one := base.cards.get(c['id'])) and one.mark == mine[c['id']] and one.until in (None, minutes)
+                and abs(moment - one.moment) < dt.timedelta(hours=MOST_HOURS)} if base else set()
         partly = how == 'on' and not stopped and bool(same)
         makes = [c for c in cards if c['id'] not in same] if partly else cards
         # what they were given, for a check: taken now, as each half adds to them
         due = listed and partly and time.monotonic() - self.checked.get(jobs, -CHECK_SECONDS) >= CHECK_SECONDS
         given = copied(cards) if due or same and how == 'compare' else None
         before = _tabs(store)
-        added, reads = self._built(store, db, makes, jobs, copied, reads_of)
+        added, reads, timely = self._built(store, db, makes, jobs, copied, reads_of)
         tabs = before if before == _tabs(store) else None  # looked at again halfway: which one each saw isn't known
         if mine is None:
-            return [added[c['id']] for c in cards], reads
-        new = {i: One(mine[i], a, moment, tabs) for i, a in added.items()}
+            clock, seen = self._clock(store, db, cards, jobs, copied, reads_of)
+            return [{**added[c['id']], **clock[c['id']]} for c in cards], reads.joined(seen)
+        new = {i: One(mine[i], a, moment, tabs, minutes if i in timely else None) for i, a in added.items()}
         for c in cards:
             if partly and c['id'] in same:
                 c.update(copied(base.cards[c['id']].added))
-        held = Held(at, {**(base.cards if base else {}), **new}, base.reads.joined(reads) if base else reads)
+        held = Held(at, {**(base.cards if base else {}), **new}, base.reads.joined(reads) if base else reads, base.first if base else len(reads.asked or ()))
         with self.lock:
-            self.held = {k: v for k, v in self.held.items() if k[0] == key[0]}  # an earlier two minutes' are never asked for again
-            self.held[key] = held
+            self.held.pop(key, None)
+            self.held = dict([*self.held.items(), (key, held)][-KEPT_LISTS:])  # the settings changed: the ones from before go
             self.counts.update(some=int(partly), all=int(not partly), made=len(makes), kept=len(cards) - len(makes))
             self.because.update(moved)
         if given and not partly:
@@ -122,15 +130,25 @@ class OwnCards:
         elif due:
             self._check_soon(store, given, jobs, held, copied, reads_of, holds)
         self._tell(how)
-        return [held.cards[c['id']].added for c in cards], held.reads
+        clock, seen = self._clock(store, db, cards, jobs, copied, reads_of)
+        return [{**held.cards[c['id']].added, **clock[c['id']]} for c in cards], held.reads.joined(seen)
 
     @staticmethod
     def _built(store, db, cards, jobs, copied, reads_of):
-        before = copied(cards)
+        """({to-do: what was added to it}, the reads of messages for it, the to-dos that looked at more than the database)."""
+        before, timely = copied(cards), set()
         with stamps.Reads(reads_of).noted(db) as reads:
             if cards:
-                store._card_views(db, cards, jobs)
-        return {c['id']: copied({k: v for k, v in c.items() if k not in b or b[k] != v}) for c, b in zip(cards, before)}, reads
+                store._card_views(db, cards, jobs, timely)
+        return {c['id']: copied({k: v for k, v in c.items() if k not in b or b[k] != v}) for c, b in zip(cards, before)}, reads, timely
+
+    @staticmethod
+    def _clock(store, db, cards, jobs, copied, reads_of):
+        before = [dict(c) for c in cards]
+        with stamps.Reads(reads_of).noted(db) as reads:
+            if not jobs:
+                store._card_clock(db, cards)
+        return {c['id']: copied({k: v for k, v in c.items() if k not in b or b[k] is not v and b[k] != v}) for c, b in zip(cards, before)}, reads
 
     @staticmethod
     def _moved(base, at, db, reads_of, again=False):
@@ -143,17 +161,19 @@ class OwnCards:
         return []
 
     def _compare(self, store, db, given, jobs, held, full, at, copied, reads_of, listed=True, stop=lambda: False):
-        """The kept views of `given` held against `full`. One that only the clock changed ("Older" since a minute ago) is
-        no difference: made again as if at the moment the kept one was, it is the same."""
+        """The kept views of `given` held against `full`. Of one that looked at the clock, what only time changed is no
+        difference: made again as if at the moment the kept one was, it is the same. One that didn't has no such excuse."""
         fields, tabs = collections.Counter(), _tabs(store)
         for card in given:
             one, now = held.cards[card['id']], full[card['id']]
-            if one.added == now or one.tabs != tabs:
+            if one.added == now or one.until is not None and one.tabs != tabs:  # one that saw no tab has no such excuse either
                 continue
             if stop():
                 return
-            with timeutil.as_if(one.moment):
-                then = self._built(store, db, [copied(card)], jobs, copied, reads_of)[0][card['id']]
+            then = now
+            if one.until is not None:
+                with timeutil.as_if(one.moment):
+                    then = self._built(store, db, [copied(card)], jobs, copied, reads_of)[0][card['id']]
             if then != one.added:
                 fields.update(k for k in then.keys() | one.added.keys() if then.get(k) != one.added.get(k) or (k in then) != (k in one.added))
         if fields and _counters(db, at) != at:

@@ -76,7 +76,17 @@ PINNED = None  # the moment pin() fixed (an aware datetime), or None for the rea
 PIN_NEEDS_A_ZONE = 'pin() takes a datetime with a time zone, so the moment is not ambiguous'  # for developers, not shown
 
 
-_AS_IF = threading.local()  # this thread's own moment, while it makes something again as it was then (as_if)
+_AS_IF = threading.local()  # this thread's own moment, while it makes something again as it was then (as_if); looks: looked()
+
+
+def look():
+    """Noted by what this thread reads that can change with nothing changed in the database: the clock, a file, an open tab."""
+    _AS_IF.looks = getattr(_AS_IF, 'looks', 0) + 1
+
+
+def looked():
+    """How often this thread did (look): the same number before and after means what was made in between holds until its data changes."""
+    return getattr(_AS_IF, 'looks', 0)
 
 
 @contextlib.contextmanager
@@ -91,6 +101,7 @@ def as_if(when):
 
 def clock(tz=dt.timezone.utc):
     """The current time, aware in `tz` (UTC by default); `tz=None` gives naive local time, as datetime.now() does."""
+    look()
     at = getattr(_AS_IF, 'when', None) or PINNED
     if at is None:
         return dt.datetime.now(tz)
@@ -99,6 +110,7 @@ def clock(tz=dt.timezone.utc):
 
 def today():
     """The current local date, as date.today() gives it."""
+    look()
     return dt.date.today() if PINNED is None and getattr(_AS_IF, 'when', None) is None else clock(None).date()
 
 

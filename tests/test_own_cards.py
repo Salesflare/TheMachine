@@ -66,9 +66,9 @@ class OwnCards(unittest.TestCase):
         """(the list, which to-dos were made again for it)."""
         seen, real = [], views.ViewsStore._card_views
 
-        def noted(store, db, cards, jobs):
+        def noted(store, db, cards, jobs, *timely):
             seen.extend(c['id'] for c in cards)
-            return real(store, db, cards, jobs)
+            return real(store, db, cards, jobs, *timely)
         with patch.object(views.ViewsStore, '_card_views', noted):
             return self.shown(), set(seen)
 
@@ -86,12 +86,9 @@ class OwnCards(unittest.TestCase):
     def test_anything_else_makes_them_all_again(self):
         def config():
             self.store.config = {**self.config, 'timezone': 'Asia/Tokyo'}
-
-        def two_minutes():
-            self.moment += dt.timedelta(seconds=views.CARD_KEEP_S)
         for name, change in (('a project', lambda: self.write("INSERT INTO projects(name,created_at) VALUES('Launch','2026-11-01')")),
                              ('a message a to-do rests on', lambda: self.write("UPDATE events SET title='Other' WHERE id=?", self.events[3])),
-                             ('the settings', config), ('two minutes', two_minutes)):
+                             ('the settings', config)):
             self.shown(); change()
             shown, made = self.made()
             self.assertEqual((name, made), (name, set(self.todos)))
@@ -135,10 +132,33 @@ class OwnCards(unittest.TestCase):
             whole.append(self.cost())
             self.write("UPDATE suggestions SET due='2027-01-01' WHERE id=?", self.todos[1])
             press.append(self.cost())
-        self.assertEqual(press[0], press[1])
+        self.assertEqual([(b - a) / self.TODOS for a, b in zip(*press)], [0, 0], press)
         per = [(b - a) / self.TODOS for a, b in zip(*whole)]
         self.assertLessEqual(per[0], QUERIES_PER_TODO, whole)
         self.assertLessEqual(per[1], ROWS_PER_TODO, whole)
+
+    def test_time_alone_makes_none_again_and_what_it_changes_shows(self):
+        self.write("UPDATE suggestions SET due='2026-11-20' WHERE id=?", self.todos[1])
+        before = self.shown()
+        for step in (dt.timedelta(minutes=3), dt.timedelta(hours=5)):
+            self.moment += step; timeutil.pin(self.moment)
+            shown, made = self.made()
+            self.assertEqual((made, shown), (set(), self.from_nothing()))
+        self.moment = NOW + dt.timedelta(days=5); timeutil.pin(self.moment)  # within a week of its date
+        shown = self.shown()
+        self.assertEqual(shown, self.from_nothing())
+        self.assertGreater(json.loads(shown[self.todos[1]])['priority_points'], json.loads(before[self.todos[1]])['priority_points'])
+
+    def test_a_linked_file_is_looked_at_again_after_two_minutes(self):
+        folder = Path(self.temp.name) / 'memory/assistant'; folder.mkdir(parents=True)
+        (folder / 'plan.md').write_text('Plan')
+        with patch.object(views, 'WORKSPACE', Path(self.temp.name)):
+            self.write("UPDATE suggestions SET body='See memory/assistant/plan.md' WHERE id=?", self.todos[4])
+            self.assertEqual(len(json.loads(self.shown()[self.todos[4]])['result_files']), 1)
+            (folder / 'plan.md').unlink()
+            self.moment += dt.timedelta(minutes=3); timeutil.pin(self.moment)
+            shown, made = self.made()
+        self.assertEqual((made, json.loads(shown[self.todos[4]])['result_files']), ({self.todos[4]}, []))
 
     def test_every_column_of_a_to_dos_own_rows_is_compared(self):
         with self.store.connect() as db:
@@ -148,7 +168,7 @@ class OwnCards(unittest.TestCase):
                 self.assertEqual({c for c in columns if f'({c})' not in said and f'.{c})' not in said} - {'id'} , set(), f'{table}: add the new column to own_cards.ROWS')
             columns = {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}
         given = []
-        with patch.object(views.ViewsStore, '_card_views', lambda store, db, cards, jobs: given.extend(set(c) for c in cards)):
+        with patch.object(views.ViewsStore, '_card_views', lambda store, db, cards, jobs, *timely: given.extend(set(c) for c in cards)):
             self.store.snapshot([])
         self.assertTrue(given)
         self.assertEqual([columns - c for c in given if columns - c], [], 'the list gives each to-do whole, or a change in what is left out is not seen')
@@ -257,17 +277,43 @@ class OwnCards(unittest.TestCase):
         self.store.tab_look = {'at': 1, 'base': 'x', 'tabs': [1]}
         real = views.ViewsStore._card_views
 
-        def closing(store, db, cards, jobs):
-            real(store, db, cards, jobs)
+        def closing(store, db, cards, jobs, *timely):
+            real(store, db, cards, jobs, *timely)
             for n, c in enumerate(cards):
                 c['browser_open'] = bool(store.tab_look['tabs'])
                 if n == 3:
                     store.tab_look['tabs'] = []
+            if timely:
+                timely[0].update(c['id'] for c in cards)  # as looking at a tab does (timeutil.look)
         with patch.object(views.ViewsStore, '_card_views', closing):
             self.shown()
             self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
             self.shown()
         self.assertIsNone(own_cards.OWN_CARDS.stopped)
+
+    def test_a_tab_closed_since_excuses_no_view_that_saw_none(self):
+        self.config['own_cards'] = 'compare'
+        self.store.tab_look = {'at': 1, 'base': 'x', 'tabs': [1]}
+        self.shown()
+        self.spoil('Wrong')
+        self.store.tab_look['tabs'] = []
+        self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
+        with self.assertLogs('machine.store.own_cards', 'ERROR'):
+            self.shown()
+
+    def test_a_to_do_from_a_meetings_notes_is_the_only_one_made_again_for_the_time(self):
+        start, end = self.moment - dt.timedelta(minutes=30), self.moment + dt.timedelta(minutes=30)
+        meeting = {'account_id': 'work', 'source_id': 'meeting', 'kind': 'calendar.event', 'occurred_at': start.isoformat(), 'title': 'Board meeting', 'body': 'We agreed on the plan.',
+                   'deleted': False, 'metadata': {'end_at': end.isoformat(), 'updated': self.moment.isoformat(), 'status': 'confirmed'}}
+        self.store.commit_page('work', {}, [meeting])
+        with self.store.connect() as db:
+            event = db.execute("SELECT id FROM events WHERE source_id='meeting'").fetchone()[0]
+        todo = self.store.suggest('notes', 'Send the plan', 'Agreed in the meeting.', [event])['id']
+        self.write("UPDATE suggestions SET source_line='Source: notes from Board meeting' WHERE id=?", todo)
+        self.shown()
+        self.moment += dt.timedelta(hours=1); timeutil.pin(self.moment)
+        shown, made = self.made()
+        self.assertEqual((made, shown), ({todo}, self.from_nothing()))
 
     def test_what_is_kept_has_a_limit(self):
         self.shown()
@@ -309,17 +355,31 @@ class OwnCards(unittest.TestCase):
         self.shown(); self.store.decide(self.todos[4], 'complete', '', 'd5', 'dashboard')
         self.assertEqual(self.made()[1], {self.todos[4]})
 
-    def test_what_only_time_changed_is_no_difference(self):
+    def test_what_only_time_changed_is_a_difference_unless_the_view_says_it_looked_at_the_clock(self):
         self.config['own_cards'] = 'compare'
-        self.moment = dt.datetime(2026, 11, 9, 23, 59, tzinfo=timeutil.local_tz()); timeutil.pin(self.moment)
-        self.write("UPDATE suggestions SET due='2026-11-17'")
-        with patch.object(views, 'CARD_KEEP_S', 10 ** 6):
-            before = self.shown()
-            self.moment += dt.timedelta(minutes=2); timeutil.pin(self.moment)  # due within a week now (priority.DUE_DAYS)
-            self.store.decide(self.todos[0], 'complete', '', 'd1', 'dashboard')
-            after = self.shown()
-        self.assertNotEqual(before[self.todos[3]], after[self.todos[3]])
-        self.assertIsNone(own_cards.OWN_CARDS.stopped)
+        real = views.ViewsStore._card_views
+        for says in (True, False):
+            own_cards.OWN_CARDS.clear(); views.CARDS.clear()
+
+            def telling(store, db, cards, jobs, *timely):
+                looks = timeutil.looked()
+                real(store, db, cards, jobs, *timely)
+                self.assertEqual(timeutil.looked(), looks, 'a plain to-do looks at nothing else')
+                for c in cards:
+                    c['hour'] = timeutil.clock().hour
+                    if says and timely:
+                        timely[0].add(c['id'])
+            with patch.object(views.ViewsStore, '_card_views', telling), patch.object(views, 'CARD_KEEP_S', 10 ** 8):
+                self.shown()
+                self.moment += dt.timedelta(hours=1); timeutil.pin(self.moment)
+                self.store.decide(self.todos[says], 'complete', '', f'd{says}', 'dashboard')
+                if says:
+                    self.shown()
+                else:
+                    with self.assertLogs('machine.store.own_cards', 'ERROR') as told:
+                        self.shown()
+                    self.assertIn('hour=', told.output[0])
+            self.assertEqual(own_cards.OWN_CARDS.stopped is None, says)
 
 
 if __name__ == '__main__':

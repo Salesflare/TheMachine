@@ -105,7 +105,7 @@ import timeutil
 
 # What card_views adds to the to-dos, kept between status polls (each 30 s) while none of the tables it reads changed (on
 # a quiet Machine, between polls only Connections' sync tables do), the to-dos' own rows, the accounts and the config are the same and within
-# CARD_KEEP_S (what it works out from the clock: "3 days ago", Still needed?). CARD_TABLES: all it reads (a test checks
+# CARD_KEEP_S (what it works out from the clock: Older, Still needed?; then only that is worked out again: own_cards.py). CARD_TABLES: all it reads (a test checks
 # that). Kept as deep copies: the status changes what it is handed, never the kept copy.
 CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'decision_annotations', 'decision_asks', 'decisions', 'digest_items', 'draft_edits', 'email_bounces',
                'events', 'experiment_steps', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
@@ -414,10 +414,11 @@ def unlisted(db, cards):
             c['source_line'] = c['source_line'][:found.start(1)] + who + c['source_line'][found.end(1):]
 
 
-def source_marks(db, cards):
+def source_marks(db, cards, timely=None):
     """Each source line's icon from the event the line names (cards.source_lead): its kind, account and, for a phone
     notification, its app (todos-logos.js sourceMark), so "WhatsApp to Sam (+2 more)" never wears the mark of an
-    email among the other messages. None when no event fits; the dashboard then reads the line's words."""
+    email among the other messages. None when no event fits; the dashboard then reads the line's words. timely: a set to put
+    each to-do in whose line needed the clock (a meeting's notes: whether it has ended)."""
     held = {c['id']: [i for i in json.loads(c.get('event_ids') or '[]') if isinstance(i, int)] for c in cards if c.get('source_line')}
     ids = sorted({i for v in held.values() for i in v})
     rows = {r['id']: dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE id IN '
@@ -425,11 +426,14 @@ def source_marks(db, cards):
     for card in cards:
         if card['id'] not in held:
             continue
+        looks = timeutil.looked()
         try:  # only a meeting's notes need the meeting looked up (meeting_mail.lead); any other line names its lead's kind
             meeting = str(card['source_line']).startswith('Source: notes from ')
             lead = source_lead([rows[i] for i in held[card['id']] if i in rows], card['source_line'], db if meeting else None)
         except (sqlite3.Error, ValueError, TypeError):
             lead = None
+        if timely is not None and timeutil.looked() != looks:
+            timely.add(card['id'])
         if lead:
             m = json.loads(lead['metadata'] or '{}')
             card['source_mark'] = {'kind': lead['kind'], 'account_id': lead['account_id'],
@@ -749,6 +753,7 @@ class ViewsStore(ConversationStore):
         """Only owner-workspace reports explicitly linked by this task are served. pre: card_reads for a list of cards."""
         files=[]
         for match in re.findall(r'memory/assistant/[^\s<>"\)]+', suggestion['body']):
+            timeutil.look()  # whether it is there
             relative=match.rstrip('.,;]')
             candidate=(WORKSPACE/relative).resolve()
             if candidate.is_relative_to((WORKSPACE/'memory/assistant').resolve()) and candidate.is_file() and candidate.suffix.lower() in ('.md','.txt','.pdf'):
@@ -893,6 +898,7 @@ class ViewsStore(ConversationStore):
         """Whether a task's page (task_page) is open in the Machine's browser now: its own tab (by DevTools ID, while the
         run did not close it), else a tab on that same address. The open tabs are read at most every TAB_LOOK seconds,
         for all cards at once; a browser that can't be reached has none open."""
+        timeutil.look()
         base=(browser_login.endpoints(self.config) or [None])[0]
         if not base:return False
         look=self.__dict__.setdefault('tab_look',{'at':None,'base':None,'tabs':[]})
@@ -971,8 +977,8 @@ class ViewsStore(ConversationStore):
         def build():
             built.append(1)
             # what every to-do's view is made from beside its own rows, for the ones made again alone (own_cards.py)
-            rest = inputs[-1], digest([v for n, v in enumerate(inputs[:-1]) if n not in (1, 5)] + [tables, at[0]])
-            return own_cards.OWN_CARDS.make(self, db, cards, jobs, rest, counters, copied, CARD_READS, again=bool(read_again), listed=listed)
+            rest = digest([v for n, v in enumerate(inputs[:-1]) if n not in (1, 5)] + [tables, at[0]])
+            return own_cards.OWN_CARDS.make(self, db, cards, jobs, rest, inputs[-1], counters, copied, CARD_READS, again=bool(read_again), listed=listed)
 
         def holds(before, value):
             (had, (path, counts)), (now_path, now_counts) = before, at
@@ -988,10 +994,15 @@ class ViewsStore(ConversationStore):
             for card, added in zip(cards, copied(kept)):
                 card.update(added)
 
-    def _card_views(self, db, cards, jobs):
+    def _card_views(self, db, cards, jobs, timely=None):
+        """timely: a set to put each to-do in whose view read the clock, a file or an open tab (timeutil.look). With it the
+        first half leaves out _card_clock, which its caller runs over the whole list."""
+        looks = timeutil.looked()
         if not jobs:
             source_lines_shown(db, cards)  # a Slack DM by the person's name, never a raw chat handle
-            source_marks(db, cards)  # the line's icon is the named message's own
+            before = timeutil.looked()
+            source_marks(db, cards, timely)  # the line's icon is the named message's own
+            looks += timeutil.looked() - before  # noted there, by to-do
             based_on_views(db, cards)  # "Based on Sam in #ops": the teammate's input the draft follows, with its link
             self.machine_fix_views(db, cards)  # a to-do from the computer's logs with a safe fix offers Do it
             labels = {r['suggestion_id']: skill_labels(r) for r in db.execute("SELECT suggestion_id,target_id,target_name FROM skill_clusters WHERE status IN ('pending','declined')")}
@@ -1011,8 +1022,6 @@ class ViewsStore(ConversationStore):
                 if card['id'] in back:
                     card['reopened_at'] = back[card['id']]
             projects = {}  # a project's chip, read once per name
-            gaps = gap_note.Lines(db, [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
-                                  lambda e: own_message(e, self.owner_user_ids), now())
             resting = set()
             for c in cards:
                 try:
@@ -1034,13 +1043,6 @@ class ViewsStore(ConversationStore):
                 except (sqlite3.Error, ValueError, TypeError):
                     pass
                 suggestion['source_line'] = source_kind_shown(suggestion.get('source_line'))  # last: its icon and lookalike read the stored word
-                if suggestion['status'] in gap_note.OPEN_STATUSES and suggestion.get('people'):
-                    try:  # one short line on what isn't known about them, only where it helps (gap_note.card_gap)
-                        gap = gaps.of(suggestion['people'])
-                        if gap:
-                            suggestion['gap'] = gap
-                    except (sqlite3.Error, ValueError, TypeError, KeyError):
-                        pass
                 if suggestion.get('project'):  # its project's page, for the chip on the to-do
                     try:
                         if suggestion['project'] not in projects:
@@ -1075,14 +1077,13 @@ class ViewsStore(ConversationStore):
                 next(c for c in cards if c['id'] == sid)['files'] = files  # what the owner made it with (New to-do)
             for sid, photos in whatsapp_images.of_cards(db, {'database': str(self.path)}, cards).items():
                 next(c for c in cards if c['id'] == sid)['photos'] = photos  # a WhatsApp photo it came from (machine/sources/whatsapp_images.py)
-            recurring.annotate(db, cards, timeutil.clock(local_tz()).date())  # "Repeats monthly" (machine/todos/recurring.py)
             routine_asks.annotate(db, cards)  # a routine asked for on it: "Repeats weekly", with a link to it (machine/routines/asked.py)
             calendar_clashes.annotate(db, cards)  # the other side of a calendar clash, for the owner only (machine/meetings/calendar_clashes.py)
-            still_needed.annotate(db, cards, now(), local_tz())  # "Still needed?" on a to-do untouched for a week (machine/todos/still_needed.py)
-            stamp = now()
-            known = priority.annotate(db, cards, stamp, local_tz())  # which open ones come ahead (machine/todos/priority.py), after their weight above
-            still_needed.older(db, cards, stamp, local_tz(), known)  # Older: nothing new on it for a week (machine/todos/still_needed.py)
             outcomes.result_summaries(cards)  # closed because its result came: it says the result, not the wait (outcomes.py)
+            if timely is None:
+                self._card_clock(db, cards)
+            elif timeutil.looked() != looks:
+                timely.update(c['id'] for c in cards)
             return
         few = len(cards) <= 200  # a Done page: only its own; the status payload: all at once
         # shown: its status as every view shows it, a stuck run that a Claude Code or Codex job took over after it is not
@@ -1093,7 +1094,10 @@ class ViewsStore(ConversationStore):
         pre['areas']=todo_areas.areas(getattr(self,'accounts',None) or [])
         replies = sent_echo.todo_replies(db, [c['id'] for c in cards if c['status'] in todo_states.OPEN])
         checking = {r['job_id'] for r in preparation_state.checking(db)}
+        if timely is not None and timeutil.looked() != looks:
+            timely.update(c['id'] for c in cards)
         for suggestion in cards:
+            looks = timeutil.looked()
             job=found.get(suggestion['id'])
             if job and job['job_id'] in checking and suggestion['status'] == 'prepared':  # its draft shows before Slack is read (draft_first.py)
                 suggestion['checking'] = i18n.t('Still checking Slack')
@@ -1121,6 +1125,27 @@ class ViewsStore(ConversationStore):
             suggestion.update(self.suggestion_result(suggestion, db, pre))
             if 'next_actions' in suggestion:
                 suggestion['next_actions'] = next_actions.todo_visible(suggestion['next_actions'])
+            if timely is not None and timeutil.looked() != looks:
+                timely.add(suggestion['id'])
+
+    def _card_clock(self, db, cards):
+        """What a view shows from the clock, after its first half: made for the whole list each time, so the rest of a view can
+        stay as long as its data does (own_cards.py). Sets values of its own on each to-do, changes none in place."""
+        stamp = now()
+        gaps = gap_note.Lines(db, [a.get('service', 'gmail') for a in getattr(self, 'accounts', None) or []],
+                              lambda e: own_message(e, self.owner_user_ids), stamp)
+        for suggestion in cards:
+            if suggestion['status'] in gap_note.OPEN_STATUSES and suggestion.get('people'):
+                try:  # one short line on what isn't known about them, only where it helps (gap_note.card_gap)
+                    gap = gaps.of(suggestion['people'])
+                    if gap:
+                        suggestion['gap'] = gap
+                except (sqlite3.Error, ValueError, TypeError, KeyError):
+                    pass
+        recurring.annotate(db, cards, timeutil.clock(local_tz()).date())  # "Repeats monthly" (machine/todos/recurring.py)
+        still_needed.annotate(db, cards, stamp, local_tz())  # "Still needed?" on a to-do untouched for a week (machine/todos/still_needed.py)
+        known = priority.annotate(db, cards, stamp, local_tz())  # which open ones come ahead (machine/todos/priority.py), after their weight above
+        still_needed.older(db, cards, stamp, local_tz(), known)  # Older: nothing new on it for a week (machine/todos/still_needed.py)
 
     def card_reads(self, db, cards):
         return card_reads(db, cards)
