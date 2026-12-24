@@ -91,7 +91,7 @@ class TrelloTests(unittest.TestCase):
     def test_someone_put_on_a_card_reads_as_its_assignment(self):
         made = lambda kind: trello.event({'id': 'boards'}, {'id': 'a1', 'type': kind, 'date': '2026-10-18T12:00:00Z', 'data': {
             'card': {'id': 'c1', 'name': 'Book the stand'}, 'member': {'id': 'm1', 'name': 'Sam Lee'}}}, {'id': 'b1', 'name': 'Launch'}, sources)['body']
-        self.assertIn("Assigned: this card is Sam Lee's to do from now on", made('addMemberToCard'))
+        self.assertIn("Assigned: this card was given to Sam Lee: a to-do for them, what its title says", made('addMemberToCard'))
         self.assertNotIn('Assigned:', made('removeMemberFromCard'))
         self.assertEqual(trello.read_as('trello.action', '', made('addMemberToCard'), {})['body'], 'Added Sam Lee')
 
