@@ -1415,6 +1415,87 @@ FOUND_RANKED = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_searc
 FOUND_NEWEST = f'SELECT e.id FROM event_search JOIN events e ON e.id=event_search.rowid WHERE event_search MATCH :words AND {FITS} ORDER BY e.occurred_at DESC,e.id DESC LIMIT :limit'
 
 
+WORD_SEEN = 'SELECT count(*) FROM event_search WHERE event_search MATCH ?'
+WORD_SCORES = 'SELECT rowid,rank FROM event_search WHERE event_search MATCH ? AND rowid>=?'
+WORD_NEWEST = 'SELECT min(rowid) FROM (SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT ?)'
+FITTING = f'SELECT e.id FROM events e WHERE e.id IN (SELECT value FROM json_each(:found)) AND {FITS}'
+MANY_MATCHES, PROBE = 5000, 2000  # below so many matches all are ranked; so many are scored first
+COMMON_SHARE, WORTH, MOST_SETS, BEST_MOST, BEST_WORDS = .1, .3, 24, 200, 16  # best_by_words says None past these
+
+
+def heavy_sets(weights, need):
+    """The smallest sets (places in `weights`, heaviest first) that weigh more than `need` together, or None past MOST_SETS."""
+    out, rest = [], [sum(weights[i:]) for i in range(len(weights) + 1)]
+
+    def go(i, have, left):
+        if left < 0:
+            out.append(have)
+            return len(out) <= MOST_SETS
+        if i == len(weights) or rest[i] <= left:
+            return True
+        return go(i + 1, [*have, i], left - weights[i]) and go(i + 1, have, left)
+    return out if go(0, [], need) else None
+
+
+def best_by_words(db, words, asked, limit, visible=None):
+    """What ranking every match gives (FOUND_RANKED), without scoring every match, or None when that is the quicker way.
+
+    bm25 gives a word at most 2.2 times its weight, and a common word weighs little. So the scores of a few messages (with the
+    rarest words, or the newest) set a bar, and only messages whose words together can still reach it are scored: nothing the
+    full ranking has in its first `limit` is missed. A list of a word's messages is read twice for each time the word is in a
+    question to the index (its weight, then the matches): that is what `read` adds up."""
+    match, seen, weight = functools.partial(message_seal.match, db), {}, {}
+    full, times = asked['words'], collections.Counter(words)  # a word asked twice counts twice
+    if limit > BEST_MOST or len(times) > BEST_WORDS:
+        return None
+    total = db.execute('SELECT max(id) FROM events').fetchone()[0] or 0
+    for word in times:
+        if (one := match([word], '')) and (n := db.execute(WORD_SEEN, (one,)).fetchone()[0]):
+            seen[word], weight[word] = n, times[word] * (max(1e-6, math.log((total - n + .5) / (n + .5))) if n < total else 1e-6)
+    words, every = sorted(weight, key=weight.get, reverse=True), sum(n * times[w] for w, n in seen.items())
+    if every <= MANY_MATCHES or seen[words[0]] > COMMON_SHARE * every:
+        return None
+
+    def scores(few):
+        """{id: score} of the messages this finds, by all the words: its own part, which counts twice, taken off again."""
+        once = dict(db.execute(WORD_SCORES, (few, 0)).fetchall())
+        return {i: score - once[i] for i, score in db.execute(WORD_SCORES, (f'({few}) AND ({full})', 0))} if once else {}
+
+    def fitting(found, most):
+        order = sorted(found, key=lambda i: (round(found[i], 9), i))
+        fits = set()
+        for start in range(0, len(order), 1000):
+            fits.update(r[0] for r in db.execute(FITTING, {**asked, 'found': json.dumps(order[start:start + 1000])}))
+            if visible is None and len(fits) >= most:
+                break
+        order = [i for i in order if i in fits]
+        return order[:most] if visible is None else list(itertools.islice(iter_visible(db, order, visible), most))
+    rare = [w for w, n in zip(words, itertools.accumulate(seen[w] for w in words)) if n <= PROBE]
+    probe = scores(match(rare, ' OR ')) if sum(seen[w] for w in rare) >= limit else \
+        dict(db.execute(WORD_SCORES, (full, db.execute(WORD_NEWEST, (full, PROBE)).fetchone()[0])).fetchall())
+    first = fitting(probe, limit)
+    if len(first) < limit:
+        return None  # a narrow search
+    bar = -probe[first[-1]] - 1e-9
+    need, weights = bar / 2.2 * (1 - 1e-9), [weight[w] for w in words]
+    # Either all with one of the words that the others can't do without, or with one of the smallest sets that can
+    keep, light = len(words), 0.0
+    while keep > 1 and light + weights[keep - 1] <= need:
+        keep -= 1
+        light += weights[keep]
+    ways = [(6 * sum(seen[w] for w in words[:keep]), match(words[:keep], ' OR '))]
+    keep, light = len(words), 0.0
+    while (sets := heavy_sets(weights[:keep], need - light)) is None:  # too many: the lightest count as there
+        keep -= 1
+        light += weights[keep]
+    if sets and [] not in sets:
+        ways.append((4 * sum(seen[words[i]] for s in sets for i in s), ' OR '.join(f"({match([words[i] for i in s], ' AND ')})" for s in sets)))
+    read, few = min(ways)
+    if read > WORTH * 3 * every:
+        return None
+    return fitting({i: score for i, score in scores(few).items() if -score >= bar}, limit)
+
+
 def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None,
             days=None, match=None, newest=False, skip=()):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
@@ -1428,6 +1509,8 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
              'browsed_since': browsing_days[0] if browsing_days else None, 'browsed_until': browsing_days[1] if browsing_days else None,
              'skip': json.dumps(list(skip)) if skip else None}
     asked |= {'words': match or message_seal.match(db, words, ' OR '), 'limit': limit if visible is None else -1}
+    if not (newest or match or only_ids is not None) and (best := best_by_words(db, words, asked, limit, visible)) is not None:
+        return best
     rows = (r[0] for r in db.execute(FOUND_NEWEST if newest else FOUND_RANKED, asked))
     return list(rows if visible is None else itertools.islice(iter_visible(db, rows, visible), limit))
 
