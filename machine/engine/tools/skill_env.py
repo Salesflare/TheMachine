@@ -20,9 +20,10 @@ from machine.engine import route
 LAYER = 3
 LOG = logging.getLogger(__name__)
 HIDDEN = '[redacted:secret]'  # as journal_scrub writes it
-LEAST = 6  # characters of a key that is looked for in what a command says
+LEAST = 4, 6  # characters of what is looked for in what a command says: an apiKey, and a variable that is named like a secret (HIDE)
 MOST = 1 << 20  # bytes of a key file, OpenClaw's usual
 SECRET = re.compile(r'(API_KEY|TOKEN|PASSWORD|PRIVATE_KEY|SECRET|_ADMIN_KEY)$|^AWS_SECRET_KEY$', re.I)
+HIDE = re.compile(SECRET.pattern + r'|_KEY$|_PWD$|(?<!BY)PASS|CREDENTIAL', re.I)
 UNSURE = re.compile(r'_KEY$|^(OPENCLAW|CLAW|VAULT|GOOGLE_CLOUD|GCLOUD)_', re.I)  # some of these OpenClaw's plugins keep to themselves: which ones is theirs to say
 REDACTED = {'__OPENCLAW_REDACTED__', 'REDACTED', 'xoxb-REDACTED', 'xapp-REDACTED', '***', '[redacted]', '[REDACTED]', '<redacted>', '[REDACTED_PRIVATE_KEY]', '[REDACTED CREDENTIAL]'}
 # The names OpenClaw never sets for a skill (its host-env-security-policy.json)
@@ -190,7 +191,7 @@ def variables(config, lends):
                 its[name] = there[name]  # OpenClaw's commands have that one; ours start with few of the app's variables
         for name, value in its.items():
             out.setdefault(name, value)
-            if len(value) >= LEAST and (value == given or SECRET.search(name) or name.upper().endswith('_KEY')):
+            if len(value) >= LEAST[0] and value == given or len(value) >= LEAST[1] and HIDE.search(name):
                 hidden.add(value)
     return out, tuple(sorted(hidden, key=len, reverse=True))
 

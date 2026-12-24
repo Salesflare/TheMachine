@@ -113,6 +113,19 @@ class SkillEnv(Case):
         for place in (*said, *files, *log.output, repr(kept), repr(vars(run.switched)), repr(run.switched.lends)):
             self.assertNotIn(KEY, place)
 
+    def test_which_values_are_hidden(self):
+        env = {'MYSQL_PWD': 'made-up-1', 'DB_PASS': 'made-up-2', 'DBPASSWORD': 'made-up-3', 'MY_CREDENTIALS': 'made-up-4', 'BYPASS': 'made-up-5', 'SHEETS_BACKEND': 'made-up-6', 'MY_PASSPHRASE': 'file'}
+        self.openclaw({'env': env, 'apiKey': 'k3y!'})
+        said = self.ask(self.run_now(), 'echo "$MYSQL_PWD $DB_PASS $MY_CREDENTIALS $BYPASS $SHEETS_BACKEND $MY_PASSPHRASE $SHEETS_API_KEY"')
+        self.assertEqual(said, '[redacted:secret] [redacted:secret] [redacted:secret] made-up-5 made-up-6 file [redacted:secret]\n')
+
+    def test_settings_in_another_file(self):
+        """An $include: what is in it can't be seen here."""
+        for skills in ({'$include': './skills.json5'}, {'entries': {'$include': './entries.json5'}}, {'entries': {'sheets': {'$include': './sheets.json5'}}}):
+            Path(self.home, '.openclaw/openclaw.json').write_text(json.dumps({'skills': skills}))
+            found = owner_settings.of(self.config)
+            self.assertEqual((found.keeps(['exec']), found.keeps(['read'])), (['skills.entries'], []), skills)
+
     def test_what_only_looks_like_the_start_of_a_key_is_said(self):
         self.openclaw({'apiKey': FILE})
         self.assertEqual(self.ask(self.run_now(), 'echo made; printf made-up'), 'made\nmade-up')

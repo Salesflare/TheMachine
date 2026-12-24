@@ -150,6 +150,8 @@ def of(config, found, state):
             continue
         if not (row.get('source') == 'openclaw-workspace' and place[1].split('/')[0] == skills.FOLDER):
             groups.setdefault((row.get('source') in CAME, str(place[0])), []).append((name, place[1], row.get('description')))
+    if any('$include' in part for part in (found.get('skills') or {}, entries, *(e for e in entries.values() if isinstance(e, dict)))):  # kept in a file we don't read
+        out.doubts['skills.entries'] = ('exec',)
     for key, entry in entries.items():
         if isinstance(entry, dict) and entry.get('enabled') is not False and (entry.get('env') or entry.get('apiKey')):
             lent = _lent(rows, files, key)  # none: a skill that is gone
