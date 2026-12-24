@@ -110,6 +110,9 @@ class Newest(unittest.TestCase):
                 with self.subTest(walked=walked, who=who, among=among and len(among), words=words, oldest=oldest, before=before, accounts=accounts), \
                         mock.patch.multiple(newest, STRETCH=20, LOOKED=walked):
                     self.assertEqual(newest.first_ids(db, accounts, [KINDS[0], *KINDS[2:]], 30, before=before, oldest=oldest, who=who, among=among, match=match), wanted)
+                    if who is not None and among is None and match is None:  # before the index of From and To is made
+                        with mock.patch.object(newest, 'by_name', return_value=False):
+                            self.assertEqual(newest.first_ids(db, accounts, [KINDS[0], *KINDS[2:]], 30, before=before, oldest=oldest, who=who), wanted)
 
     def test_the_walk_searches_the_time_index_between_its_bounds(self):
         with self.store(50).connect() as db:

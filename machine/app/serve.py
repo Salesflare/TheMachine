@@ -12,7 +12,7 @@ from machine import abilities
 import agent_jobs
 import browser_login
 import dashboard_parts
-from machine.search import embeddings
+from machine.search import embeddings, newest
 import error_feed
 from machine import grant_history
 from machine.actions import DASHBOARD_ACTIONS
@@ -245,6 +245,7 @@ class ServeApp:
         try:
             preparation_state.calls_index(self.store.connect)
             kinds_held.fill(self.store.connect)
+            newest.late(self.store.connect)
             if embeddings.settings(self.config):
                 embeddings.left_indexes(self.store.connect)
         except sqlite3.Error as error:  # a busy or full disk: the next start makes it

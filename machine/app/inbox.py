@@ -33,9 +33,11 @@ from __future__ import annotations
 
 import datetime as dt
 import heapq
+import itertools
 import json
 import uuid
 
+from machine.search import newest
 from machine.sources import chat_groups
 from machine.todos import check_now
 from machine.graph import core as graph
@@ -101,6 +103,57 @@ def _walk(db, account_id, kinds, before):
         before = (rows[-1]['occurred_at'], rows[-1]['id'])
 
 
+# Every Slack direct message's channel (D...), from one to the next in its index: as many steps as there are channels
+SLACK_DMS = ("WITH RECURSIVE c(id) AS (SELECT min(json_extract(metadata,'$.channel_id')) FROM events "
+             "WHERE json_extract(metadata,'$.channel_id') IS NOT NULL AND json_extract(metadata,'$.channel_id')>='D' "
+             "UNION ALL SELECT (SELECT min(json_extract(metadata,'$.channel_id')) FROM events "
+             "WHERE json_extract(metadata,'$.channel_id') IS NOT NULL AND json_extract(metadata,'$.channel_id')>c.id) FROM c WHERE c.id<'E') "
+             "SELECT id FROM c WHERE id<'E'")
+SLACK_DM = (f"SELECT {COLUMNS} FROM events WHERE {THREAD_SQL['channel_id']}=? AND +account_id=? AND kind='slack.message' AND deleted=0 "
+            'ORDER BY occurred_at DESC,id DESC')
+# An account's mail that can be with one person only, newest first, from the index of From and To: they are in one of the
+# two, or those have nobody but the owner (they can be in Cc or Bcc, which a sealed database's SQL can't see)
+MAIL_WITH = ("SELECT id FROM events INDEXED BY events_from_to WHERE account_id=:account AND deleted=0 AND kind IN (SELECT value FROM json_each(:kinds)) "
+             "AND (lower(json_extract(metadata,'$.from')) IS NOT NULL OR lower(json_extract(metadata,'$.to')) IS NOT NULL) "
+             "AND (instr(lower(json_extract(metadata,'$.from')),:key) OR instr(lower(json_extract(metadata,'$.to')),:key) "
+             "OR ((instr(coalesce(lower(json_extract(metadata,'$.from')),''),'@')=0 "
+             "OR EXISTS(SELECT 1 FROM json_each(:own) WHERE instr(lower(json_extract(metadata,'$.from')),value))) "
+             "AND (instr(coalesce(lower(json_extract(metadata,'$.to')),''),'@')=0 "
+             "OR EXISTS(SELECT 1 FROM json_each(:own) WHERE instr(lower(json_extract(metadata,'$.to')),value))))) "
+             "ORDER BY occurred_at DESC,id DESC")
+BY_ID = f'SELECT {COLUMNS} FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC'
+
+
+def _mail_with(db, account, kinds, key, own):
+    """The account's mail that can be with just this person: the newest CHUNK, then only what MAIL_WITH finds."""
+    walk = _walk(db, account, kinds, None)
+    if not newest.by_name(db) or not all(a.isascii() for a in (key, *own)):  # not made yet; SQLite's small letters are ASCII only
+        yield from walk
+        return
+    first = list(itertools.islice(walk, CHUNK))
+    yield from first
+    if len(first) < CHUNK:
+        return
+    seen = {r['id'] for r in first}
+    ids = [r[0] for r in db.execute(MAIL_WITH, {'account': account, 'kinds': json.dumps(kinds), 'key': key, 'own': json.dumps(sorted(own))})
+           if r[0] not in seen]
+    for i in range(0, len(ids), CHUNK):
+        yield from db.execute(BY_ID, (json.dumps(ids[i:i + CHUNK]),)).fetchall()
+
+
+def _slack_dm(db, account, channel, user):
+    """The newest Inbox message of this direct message channel when it is with this member. A channel has one other
+    person: the first message that names someone else settles it."""
+    for row in db.execute(SLACK_DM, (channel, account)):
+        meta = _meta(row)
+        other = graph.slack_dm_user(meta)
+        if other and other != user:
+            return None
+        if other and last_word(row['kind'], meta, row['title']):
+            return row
+    return None
+
+
 def direct_person(db, source, key, own):
     """Newest Inbox message with just this identity, in the same account. Match identities on opened rows:
     a sealed database's SQL can't see all the recipients or a Slack DM's partner."""
@@ -109,12 +162,10 @@ def direct_person(db, source, key, own):
     if channel == EMAIL and key.lower() not in own and '@' in key:
         def matches(m):
             return {a for f in ('from', 'to', 'cc', 'bcc') for _, a in mail_senders.addresses(m.get(f))} - own == {key.lower()}
-        kinds = tuple(k for k in KINDS if channel_of(k) == EMAIL)
-        rows = _walk(db, account, kinds, None)
+        rows = _mail_with(db, account, tuple(k for k in KINDS if channel_of(k) == EMAIL), key.lower(), own)
     elif kind == 'slack.message':
-        def matches(m):
-            return not message_view.in_group(kind, m) and graph.slack_dm_user(m) == key
-        rows = _walk(db, account, (kind,), None)
+        found = [r for (channel,) in db.execute(SLACK_DMS).fetchall() if (r := _slack_dm(db, account, channel, key))]
+        return {'event': max(found, key=lambda r: (r['occurred_at'], r['id']))['id']} if found else {}
     elif channel in ('whatsapp', 'telegram'):
         def matches(m):
             return not message_view.in_group(kind, m)

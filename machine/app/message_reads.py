@@ -20,6 +20,7 @@ from machine.store import events as event_store
 from machine.store.review import REVIEW_PAGE_CHARS, own_message
 from machine import answer_size
 from machine.text import encoded
+from machine.timing import view_is
 import timeutil
 
 AROUND_DEFAULT, AROUND_MAX = 5, 10      # messages on each side of the one asked about
@@ -225,6 +226,10 @@ class MessageReadsApp:
                 near = event_store.conversation_ids(db, first, '0000', '9999', PERSON_MESSAGES)
             among = set(near) if among is None else among & set(near)
         words = ' '.join(str(args.get('words') or '').split())[:200]
+        asked = (('person_unknown', unknown is not None), ('person_known', args.get('person') and unknown is None), ('conversation', first),
+                 ('days', after or before), ('channel', args.get('channel')), ('kinds', args.get('kinds') is not None),
+                 ('sent_by', sent_by), ('words', words), ('oldest', oldest))
+        view_is('+'.join(word for word, given in asked if given) or 'all')  # for the slow-request line: what it asks by, never whom or what
         if not ids or not kinds:
             return {'messages': [], 'note': UNTRUSTED}
         with self.store.connect() as db:

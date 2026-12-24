@@ -47,6 +47,29 @@ SORT_DAYS_OLDEST = ("SELECT id FROM events WHERE account_id IN (SELECT value FRO
                     "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') AND occurred_at<coalesce(:before,'~') "
                     "AND (:who IS NULL OR instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
                     "ORDER BY occurred_at,id LIMIT :limit")
+# A name in From or To: from an index that has both, small letters, so no message is read to look. The words as the index has them
+INDEXES = {
+    'events_from_to': "CREATE INDEX IF NOT EXISTS events_from_to ON events(account_id,kind,occurred_at,lower(json_extract(metadata,'$.from')),lower(json_extract(metadata,'$.to'))) "
+                      "WHERE deleted=0 AND (lower(json_extract(metadata,'$.from')) IS NOT NULL OR lower(json_extract(metadata,'$.to')) IS NOT NULL)",
+    # A channel's or a chat's messages by its id (plain with message protection on): sharing asks, for the threads on a page,
+    # whether someone kept private is in the conversation (shared_graph_private.Kept._unit_rows), without a pass over every
+    # message. With the time in it, a busy channel's newest messages are read without sorting all it ever had (inbox_threads)
+    'events_channel': "CREATE INDEX IF NOT EXISTS events_channel ON events(json_extract(metadata,'$.channel_id'),occurred_at) "
+                      "WHERE json_extract(metadata,'$.channel_id') IS NOT NULL",
+    'events_chat': "CREATE INDEX IF NOT EXISTS events_chat ON events(json_extract(metadata,'$.chat_id'),occurred_at) "
+                   "WHERE json_extract(metadata,'$.chat_id') IS NOT NULL"}
+REPLACED = {'events_from_to': 'DROP INDEX IF EXISTS events_from_to', 'events_channel': 'DROP INDEX IF EXISTS events_channel',
+            'events_chat': 'DROP INDEX IF EXISTS events_chat'}
+NAMED_NEWEST = ("SELECT id FROM events INDEXED BY events_from_to WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
+                "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') AND occurred_at<coalesce(:before,'~') "
+                "AND (lower(json_extract(metadata,'$.from')) IS NOT NULL OR lower(json_extract(metadata,'$.to')) IS NOT NULL) "
+                "AND (instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
+                "ORDER BY occurred_at DESC,id DESC LIMIT :limit")
+NAMED_OLDEST = ("SELECT id FROM events INDEXED BY events_from_to WHERE account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
+                "AND kind IN (SELECT value FROM json_each(:kinds)) AND occurred_at>=coalesce(:after,'') AND occurred_at<coalesce(:before,'~') "
+                "AND (lower(json_extract(metadata,'$.from')) IS NOT NULL OR lower(json_extract(metadata,'$.to')) IS NOT NULL) "
+                "AND (instr(lower(json_extract(metadata,'$.from')),:who) OR instr(lower(json_extract(metadata,'$.to')),:who)) "
+                "ORDER BY occurred_at,id LIMIT :limit")
 # Some messages only, by their ids or by their words: + keeps SQLite from going through the accounts for them
 AMONG_NEWEST = ("SELECT id FROM events WHERE id IN (SELECT value FROM json_each(:among)) AND +account_id IN (SELECT value FROM json_each(:accounts)) AND deleted=0 "
                 "AND kind IN (SELECT value FROM json_each(:kinds)) AND +occurred_at>=coalesce(:after,'') AND +occurred_at<coalesce(:before,'~') "
@@ -122,11 +145,41 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
             walked = float('-inf')  # and these match already
 
 
+def ensure(db):
+    """At a start: a new database's indexes. One with messages keeps those it has, and late makes the rest."""
+    empty = not db.execute('SELECT 1 FROM events LIMIT 1').fetchone()
+    for name, sql in INDEXES.items():
+        if empty or name != 'events_from_to':
+            db.execute(sql)
+
+
+def late(connect):
+    """The indexes a database with messages lacks, or has from before the time was in them: once, while pages are answered
+    (serve.late_indexes); what asks does without until then. The messages are read through first, which holds up nobody:
+    making an index holds the write lock, and most of its time is reading from the disk."""
+    with connect() as db:
+        have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='index' AND instr(sql,'occurred_at')")}
+        missing = [name for name in INDEXES if name not in have]
+        if missing:
+            db.execute('SELECT sum(length(metadata)) FROM events NOT INDEXED').fetchone()
+    for name in missing:
+        with connect() as db:  # both or neither: until the new one is there, the old one answers
+            db.execute('BEGIN IMMEDIATE')
+            db.execute(REPLACED[name])
+            db.execute(INDEXES[name])
+
+
+def by_name(db):
+    """Whether a name can be looked for in the index of From and To."""
+    return db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='events_from_to'").fetchone() is not None
+
+
 def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=False, who=None, among=None, match=None):
     """The ids of the first `limit` messages of these kinds, newest first or oldest first (after: from then on, before:
     until then). who: small letters that are in From or To. among: only these ids. match: only with these words (an FTS
     expression). Without ids or words the same walk, from either end. What these accounts hardly have: past
-    LOOKED messages (more on a large store) one query sorts all there is of it, which reads every message of the accounts."""
+    LOOKED messages (more on a large store, unless a name is asked for: that has its index) one query sorts all there is
+    of it, which reads every message of the accounts."""
     accounts, after, before = kinds_held.accounts(db, dict.fromkeys(accounts), kinds), after or None, before or None
     asked = {'after': after, 'before': before, 'limit': limit, 'who': who, 'match': match,
              'kinds': json.dumps(list(kinds)), 'accounts': json.dumps(list(accounts)), 'among': json.dumps(list(among or ()))}
@@ -136,11 +189,13 @@ def first_ids(db, accounts, kinds, limit, *, after=None, before=None, oldest=Fal
         return [r[0] for r in db.execute(WORDS_OLDEST if oldest else WORDS_NEWEST, asked)]
     walks = [db.execute(WALK_OLDEST if oldest else WALK_NEWEST, {'account': a, 'after': after, 'before': before}) for a in accounts]
     walk = heapq.merge(*(map(tuple, w) for w in walks), reverse=not oldest)
-    most = max(LOOKED, (db.execute('SELECT max(id) FROM events').fetchone()[0] or 0) // LOOKED_SHARE)
+    named = who is not None and by_name(db)
+    most = LOOKED if named else max(LOOKED, (db.execute('SELECT max(id) FROM events').fetchone()[0] or 0) // LOOKED_SHARE)
     found, walked, size = [], 0, STRETCH
     while len(found) < limit and (stretch := [i for _, i in itertools.islice(walk, size)]):
         if walked >= most:
-            last, first = (SORT_DAYS_NEWEST, SORT_DAYS_OLDEST) if after or before else (SORT_NEWEST, SORT_OLDEST)
+            last, first = ((NAMED_NEWEST, NAMED_OLDEST) if named else (SORT_DAYS_NEWEST, SORT_DAYS_OLDEST) if after or before
+                           else (SORT_NEWEST, SORT_OLDEST))
             return [r[0] for r in db.execute(first if oldest else last, asked)]
         keep = {r[0] for r in db.execute(OF_KINDS, {**asked, 'ids': json.dumps(stretch)})}
         found += [i for i in stretch if i in keep]

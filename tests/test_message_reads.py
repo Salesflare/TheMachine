@@ -4,6 +4,7 @@ import json
 import re
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from machine.graph import core as graph
@@ -154,6 +155,12 @@ class MessageReads(unittest.TestCase):
     def test_filter_by_person_through_the_graph(self):
         with self.store.connect() as db:
             graph.build(db, {'accounts': self.app.config['accounts'], 'embeddings': {'enabled': False}}, timeutil.now())
+        f = lambda **a: self.app.action('filter_messages', {'account_ids': 'all', **a})
+        with mock.patch.object(reads, 'view_is') as said:  # the slow-request line has what it asked by, never whom or what
+            f(person='kim@initech.example', sent_by='others', after='2026-01-01')
+            f(person='nobody@nowhere.example', words='budget', channel='email', order='oldest')
+            f()
+        self.assertEqual([c.args[0] for c in said.call_args_list], ['person_known+days+sent_by', 'person_unknown+channel+words+oldest', 'all'])
         got = self.app.action('filter_messages', {'account_ids': 'all', 'person': 'kim@initech.example', 'sent_by': 'others'})
         self.assertTrue(got['messages'])
         self.assertTrue(all('kim@initech.example' in m['from'] for m in got['messages']))
