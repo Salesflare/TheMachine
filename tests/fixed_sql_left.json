@@ -99,7 +99,6 @@
  "machine/app/graph_actions.py": {
   "graph_action": 2,
   "graph_timeline": 2,
-  "related_by_words": 1,
   "row_for": 2
  },
  "machine/app/handled_check.py": {
@@ -288,7 +287,6 @@
  "machine/graph/core.py": {
   "_has_column": 1,
   "_meeting_copies": 1,
-  "_node_counts": 1,
   "_signals": 2,
   "_watch": 4,
   "card_people": 1,
@@ -308,7 +306,6 @@
   "project_todos": 1,
   "projects_for": 1,
   "relate": 4,
-  "save_board": 2,
   "set_picture": 1,
   "set_role": 2,
   "signature_pairs": 1,

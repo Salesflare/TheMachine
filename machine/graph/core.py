@@ -1345,14 +1345,14 @@ def list_counts(db):
 # the tab asks on every open and every poll while it is open, and each was a pass over every node
 KEPT = stamps.Kept(8)
 
+COUNT_LISTS = 'SELECT ' + ','.join(f'coalesce(sum(({where})),0)' for where, _ in PAGED.values()) + ' FROM graph_nodes'
+
 
 def _node_counts(db):
     """{PAGED list: how many nodes it has}, all in one pass over the graph (one pass per list was some 130 ms), kept."""
-    wheres = [_paged_where(db, n) for n in PAGED]
-    args = tuple(a for _, found in wheres for a in found)
-    sql = 'SELECT ' + ','.join(f'coalesce(sum(({where})),0)' for where, _ in wheres) + ' FROM graph_nodes'
+    args = tuple(a for n in PAGED for a in _paged_where(db, n)[1])
     at = stamps.stamp(db, ('graph_nodes',))
-    found = dict(KEPT.get(('counts', args), at, lambda: dict(zip(PAGED, db.execute(sql, args).fetchone()))))
+    found = dict(KEPT.get(('counts', args), at, lambda: dict(zip(PAGED, db.execute(COUNT_LISTS, args).fetchone()))))
     KEPT.get('sidebar', at, lambda: {'person': found['people'], 'org': found['orgs'], 'project': found['projects']})  # counts() needs no pass of its own
     return found
 
@@ -3376,9 +3376,8 @@ def save_board(db, args, now):
     if 'projects' in args:
         wanted = open_project_rows(db, args.get('projects'))
         ids = {r['id'] for r in wanted}
-        keep = f" AND id NOT IN ({','.join('?' * len(ids))})" if ids else ''
         removed = db.execute('UPDATE projects SET board_id=NULL,stage=NULL,stage_reason=NULL,stage_event_id=NULL,stage_by=NULL,stage_at=NULL,' + SORT_RESET +
-                             ' WHERE board_id=?' + keep, (board_id, *ids)).rowcount
+                             ' WHERE board_id=? AND id NOT IN (SELECT value FROM json_each(?))', (board_id, json.dumps(list(ids)))).rowcount
         added = 0
         for r in wanted:  # on this board now (a project is on one board); a review places it by its messages
             if r['board_id'] != board_id:

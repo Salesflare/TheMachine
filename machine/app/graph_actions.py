@@ -1260,7 +1260,7 @@ class GraphActionsApp:
             query=related_query(title,titles)
             if not query:return []
             hits=[i for i in embeddings.fts_ids(db,accounts,query,limit*3+len(skip),signals_only=True) if i not in skip]
-            rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN ('+','.join('?'*len(hits))+')',hits)} if hits else {}
+            rows={r['id']:r for r in db.execute('SELECT id,kind,title,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',(json.dumps(hits),))} if hits else {}
         return [(i,None) for i in hits if i in rows and not related_noise(rows[i])][:limit]
 
     def related(self, accounts, event_ids=(), query='', limit=8, exclude=(), timeout=30, signals_only=False, visible=None):
