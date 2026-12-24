@@ -18,7 +18,7 @@ The bar shows full once what's left of the month is too little for the next requ
 
 On Included, fewer to-dos come drafted ahead, paced so they never use up the month.
 
-**Your own** uses your ChatGPT, Claude or other AI sign-in. **Connect your own model** opens Your AI on your account, where you sign in. Until something of your own is connected, Included keeps working. When the month's included use is gone and you have no AI of your own yet, **Connect your own model** shows there too.
+**Your own** uses your ChatGPT, Claude or other AI sign-in. **Connect your own model** opens Your AI on your account, where you sign in. Until something of your own is connected, **AI** says so and Included keeps working. When the month's included use is gone and you have no AI of your own yet, **Connect your own model** shows there too.
 
 Switching to Included after your own plan's limit is reached lets work go on right away: your plan's limits don't hold Included.
 

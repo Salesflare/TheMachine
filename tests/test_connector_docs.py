@@ -645,6 +645,18 @@ class Hosted(unittest.TestCase):
         self.assertFalse(machine_sources_connectors.docs_unset({'service': 'docs', 'error': 'docs_not_connected', 'last_success': '2026-10-27T08:00:00Z'}))  # it worked: say so
         self.assertFalse(machine_sources_connectors.docs_unset({'service': 'gmail', 'error': 'docs_not_connected'}))
 
+    def test_every_hosted_link_away_opens_its_own_row_by_the_word_on_its_button(self):
+        # HOSTED_LEAVING: the control plane's own test (tests/test_remove_links.py there) holds the same anchors and words
+        # and finds the row and its button behind each
+        hosted_leaving = {
+            '#google': ({'service': 'gmail'}, False), '#microsoft': ({'service': 'outlook'}, False),
+            '#google-docs': ({'service': 'docs', 'provider': 'google'}, True), '#docs': ({'service': 'docs', 'provider': 'microsoft'}, True),
+            '#teams': ({'service': 'teams', 'provider': 'microsoft'}, True), '#ms-todo': ({'service': 'ms_todo', 'provider': 'microsoft'}, True)}
+        for anchor, (account, remove) in hosted_leaving.items():
+            found = machine_sources_connectors.reconnect_help({'id': 'x', 'transport': 'broker', **account}, 'https://cp.example/setup', True)
+            self.assertEqual((found['account_page'], found.get('remove_there', False), found.get('disconnect_here', False)),
+                             ('https://cp.example/setup' + anchor, remove, False), anchor)
+
     def test_no_link_to_a_consent_the_account_page_does_not_offer(self):
         manage = self.hosted['manage_url']
         self.assertNotIn('account_page', machine_sources_connectors.reconnect_help(ACCOUNT, manage, machine_sources_connectors.docs_offered(self.hosted)))

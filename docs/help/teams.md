@@ -52,7 +52,7 @@ On your own computer, once it's [paired with your account](friends.md#a-machine-
 
 ## Remove it
 
-In the dashboard: **Connections**, open Microsoft Teams, **Details**, then **Disconnect**. What it already brought in stays.
+In the dashboard: **Connections**, open Microsoft Teams, **Details**, then **Disconnect**. On a hosted Machine, **Remove ↗** opens it on your setup page: press **Remove** there. What it already brought in stays.
 
 ## Revoke it in Microsoft
 
