@@ -224,7 +224,7 @@ def review_steps(db, run, agent_db=None, limit=8):
     calls = transcript_tool_calls(REVIEW_SESSION_PREFIX + run['run_id'], agent_db, limit=limit, scan=120)
     wanted = [str((c[2].get('args') or {}).get('node_id')) for c in calls if isinstance(c[2].get('args'), dict) and (c[2]['args'].get('node_id'))]
     if wanted:
-        labels = {r['id']: r['name'] for r in db.execute(f"SELECT id,name FROM graph_nodes WHERE id IN ({','.join('?' * len(wanted))})", wanted)}
+        labels = {r['id']: r['name'] for r in db.execute('SELECT id,name FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(wanted),))}
     steps += [{'at': at, 'title': review_step_title(name, arguments, labels)} for at, name, arguments in calls]
     steps.sort(key=lambda x: x['at'], reverse=True)
     cards = db.execute('SELECT count(*) FROM suggestions WHERE created_at>=?', (run['started_at'],)).fetchone()[0]
@@ -1588,8 +1588,8 @@ class ReviewApp:
                     with self.store.connect() as db:
                         row = db.execute('SELECT items FROM analyses WHERE id=?', (result['analysis_id'],)).fetchone()
                         ids = [i['id'] for i in json.loads(row['items']) if not i.get('excluded')] if row else []
-                        result['team'] = [r[0] for r in db.execute(f"SELECT id FROM events WHERE id IN ({','.join('?' * len(ids))}) AND account_id IN "
-                                                                   f"({','.join('?' * len(team))}) ORDER BY id", (*ids, *team))] if ids else []
+                        result['team'] = [r[0] for r in db.execute('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND account_id IN (SELECT value FROM json_each(?)) '
+                                                                   'ORDER BY id', (json.dumps(ids), json.dumps(list(team))))] if ids else []
                         if result['team']:  # the groups unsure threads already have: reuse a name for the same kind of thread
                             shared_graph.ensure(db)
                             result['share_groups'] = shared_graph.groups(db)

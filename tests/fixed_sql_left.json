@@ -145,8 +145,7 @@
  "machine/app/review.py": {
   "first_cards_report": 1,
   "owner_last_use": 1,
-  "review_steps": 2,
-  "signals_action": 2,
+  "review_steps": 1,
   "start_preview": 1
  },
  "machine/app/review_facts.py": {
@@ -503,9 +502,7 @@
  },
  "machine/store/core.py": {
   "__init__": 10,
-  "check_sealed": 2,
   "entity_columns": 12,
-  "entity_link": 3,
   "entity_unlink": 4
  },
  "machine/store/decisions.py": {
@@ -603,17 +600,14 @@
   "given_up": 1
  },
  "machine/store/review.py": {
-  "analysis_page": 1,
   "begin_review_write": 2,
   "board_replies_waiting": 2,
   "boards_text": 1,
-  "card_waiting_since": 1,
   "claim_once": 1,
   "most_promising": 1,
   "names_to_check": 1,
   "org_context": 1,
   "role_lines": 3,
-  "same_chat": 1,
   "unnamed_text": 1
  },
  "machine/store/review_catch_up.py": {

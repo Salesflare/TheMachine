@@ -91,7 +91,7 @@ import timeutil
 
 def check_sealed(db):
     for table, column, _ in message_seal.sealed_columns(db):
-        for _ in db.execute(f'SELECT {column} FROM {table}'):
+        for _ in db.execute(message_seal.WHOLE[(table, column)]):
             pass
 
 
@@ -170,6 +170,8 @@ ENTITY_REFS = (('promises', 'who', 'entity_id'), ('fact_about', 'node_id', 'enti
 # Where a row names a project by its name, and the column next to it for the project's own id (projects.id, which a
 # project keeps through a rename): the same rules as ENTITY_REFS, with entity_ids on. A to-do keeps its project by name.
 PROJECT_REFS = (('suggestions', 'project', 'project_id'),)
+LINK_ENTITY = {table: f'UPDATE {table} SET {column}=? WHERE rowid=? AND {column} IS NULL' for table, _, column in ENTITY_REFS}
+LINK_PROJECT = {(table, column): f'UPDATE {table} SET {column}=? WHERE rowid=? AND {column} IS NULL' for table, _, column in PROJECT_REFS}
 
 
 def entity_columns(db):
@@ -189,8 +191,7 @@ def entity_columns(db):
 def entity_link(db, table, pairs, column=None):
     """Sets a row's permanent id once: pairs of (entity id, rowid). A row that has one keeps it, whatever is passed.
     column: a PROJECT_REFS one (a project's id); else the table's ENTITY_REFS column."""
-    column = {t: c for t, _, c in ENTITY_REFS}[table] if column is None else {(t, c): c for t, _, c in PROJECT_REFS}[table, column]
-    db.executemany(f'UPDATE {table} SET {column}=? WHERE rowid=? AND {column} IS NULL', pairs)
+    db.executemany(LINK_ENTITY[table] if column is None else LINK_PROJECT[table, column], pairs)
 
 
 def entity_unlink(db, gone):
@@ -1232,6 +1233,8 @@ class StoreCore:
 
     AHEAD_BLOCKERS = ("FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.status='cancelled' "
                       "AND trim(coalesce(p.reason,''))<>'' AND (s.status='pending' OR s.status='snoozed' AND s.resume_status='pending')")
+    COUNT_AHEAD_BLOCKERS = 'SELECT count(*) ' + AHEAD_BLOCKERS
+    BLOCK_AHEAD_AGAIN = "UPDATE preparations SET status='blocked' WHERE suggestion_id IN (SELECT p.suggestion_id " + AHEAD_BLOCKERS + ')'
 
     def keep_linked_number(self, jid):
         """graph.keep_linked_number, for the WhatsApp source."""
@@ -1297,13 +1300,13 @@ class StoreCore:
             db.execute('CREATE TABLE IF NOT EXISTS store_fixes(name TEXT PRIMARY KEY,at TEXT NOT NULL)')
             if db.execute('SELECT 1 FROM store_fixes WHERE name=?', (name,)).fetchone():
                 return 0
-            found = db.execute('SELECT count(*) ' + self.AHEAD_BLOCKERS).fetchone()[0]
+            found = db.execute(self.COUNT_AHEAD_BLOCKERS).fetchone()[0]
         if found:
             self.copy_before(name)
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT 1 FROM store_fixes WHERE name=?', (name,)).fetchone():
                 return 0
-            changed = db.execute("UPDATE preparations SET status='blocked' WHERE suggestion_id IN (SELECT p.suggestion_id " + self.AHEAD_BLOCKERS + ')').rowcount
+            changed = db.execute(self.BLOCK_AHEAD_AGAIN).rowcount
             db.execute('INSERT INTO store_fixes(name,at) VALUES(?,?)', (name, now()))
         return changed

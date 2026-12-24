@@ -885,6 +885,15 @@ def begin_review_write(db):
             db.execute(f'PRAGMA busy_timeout={timeout}')
 
 
+# A chat's messages just before one of them, or just after: {(the metadata key of its chat, after): text}. The key is in
+# the text, as the indexes on it are (ReviewStore.CHAT_KEYS, same_chat).
+SAME_CHAT = {(key, after): f"SELECT id,occurred_at,body,metadata FROM events WHERE account_id=? AND kind=? AND json_extract(metadata,'$.{key}')=? "
+                           f"AND deleted=0 AND {window} LIMIT ?"
+             for key in ('channel_id', 'chat_id', 'conversation_id')
+             for after, window in ((True, 'occurred_at>? AND occurred_at<=? ORDER BY occurred_at'),
+                                   (False, 'occurred_at<? AND occurred_at>=? ORDER BY occurred_at DESC'))}
+
+
 class ReviewStore:
     """Store methods for a review pass: claiming signals, the context it reads, and keeping its result."""
 
@@ -1297,8 +1306,7 @@ class ReviewStore:
         ids = json.loads(card['event_ids'] or '[]')
         if not ids:
             return None
-        rows = [dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND id IN ('
-                                            + ','.join('?' * len(ids)) + ')', ids)]
+        rows = [dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))]
         return self.waiting_since(db, rows)
 
     owner_wrote_in = staticmethod(owner_wrote_in)  # the function above
@@ -1388,10 +1396,7 @@ class ReviewStore:
             return []
         at = dt.datetime.fromisoformat(row['occurred_at'])
         edge = (at + dt.timedelta(hours=hours) if after else at - dt.timedelta(hours=hours)).isoformat()
-        window = 'occurred_at>? AND occurred_at<=? ORDER BY occurred_at' if after else 'occurred_at<? AND occurred_at>=? ORDER BY occurred_at DESC'
-        return [dict(e) for e in db.execute(f"SELECT id,occurred_at,body,metadata FROM events WHERE account_id=? AND kind=? AND json_extract(metadata,'$.{key}')=? "
-                                            f"AND deleted=0 AND {window} LIMIT ?",
-                                            (row['account_id'], row['kind'], metadata[key], row['occurred_at'], edge, limit))]
+        return [dict(e) for e in db.execute(SAME_CHAT[key, bool(after)], (row['account_id'], row['kind'], metadata[key], row['occurred_at'], edge, limit))]
 
     def conversation_context(self, rows, limit=4, hours=48, shown=None):
         """Up to four earlier messages from the same chat for each Slack/WhatsApp signal, so a
@@ -1722,7 +1727,7 @@ class ReviewStore:
                 raise ValueError('Unknown analysis')
             items = json.loads(row['items'])
             ids = [i['id'] for i in items if not i.get('excluded') and i.get('page', 0) == int(page)]
-            rows = {r['id']: r for r in slack_named(db, [dict(r) for r in db.execute('SELECT * FROM events WHERE id IN (' + ','.join('?' * len(ids)) + ')', ids)])} if ids else {}
+            rows = {r['id']: r for r in slack_named(db, [dict(r) for r in db.execute('SELECT * FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))])} if ids else {}
         pages = max((i.get('page', 0) for i in items), default=0) + 1
         context = self.conversation_context([rows[i] for i in ids if i in rows])
         later = self.conversation_later([rows[i] for i in ids if i in rows])

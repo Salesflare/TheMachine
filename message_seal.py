@@ -833,6 +833,7 @@ _NEXT_ROWS = {(t, c): f'SELECT rowid,{c} FROM {t} WHERE rowid>? ORDER BY rowid L
 _PUT = {(t, c): f'UPDATE {t} SET {c}=? WHERE rowid=?' for t, c, _ in _ALL_SEALED}
 _CLEAR = {(t, c): f"SELECT rowid,{c} FROM {t} WHERE typeof({c})='text' AND {c}!=''" + (f' AND mc_is_sealed_json({c})=0' if j else '')
           for t, c, j in _ALL_SEALED}
+WHOLE = {(t, c): f'SELECT {c} FROM {t}' for t, c, _ in _ALL_SEALED}  # every value of a column (machine/store/core.py check_sealed)
 # A few sealed values of a column (message_keyring.sealed_checks)
 SOME_SEALED = {(t, c): f'SELECT {c} FROM {t} WHERE ' + (f"typeof({c})='text' AND instr({c},'{SEALED_KEY}')" if j else f"typeof({c})='blob'") + ' LIMIT 3'
                for t, c, j in _ALL_SEALED}
