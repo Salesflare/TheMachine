@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {waitForAction} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A change in Google Drive on a to-do (machine/sending/drive_writes.py): the card and the review say what, from where, to where, with which
@@ -47,7 +48,7 @@ try{
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    if(shots)await page.screenshot({path:`${shots}/drive-review-${i}-${width}.png`});
    assert.equal(calls.filter(c=>c.action==='confirm_action').length,0,'nothing before the press');
-   await page.locator('#send-confirm').click();for(let n=0;n<100&&!calls.some(c=>c.action==='confirm_action');n++)await page.waitForTimeout(20);
+   await page.locator('#send-confirm').click();await waitForAction(calls,'confirm_action');
    assert.deepEqual(calls.filter(c=>c.action==='confirm_action').map(c=>[c.args.suggestion_id,c.args.revision]),[[cards[i].id,cards[i].next_action.revision]]);
    await page.locator('#send-dialog').waitFor({state:'hidden'})}
   await context.close()}
