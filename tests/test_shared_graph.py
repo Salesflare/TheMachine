@@ -707,6 +707,49 @@ class SharedGraph(unittest.TestCase):
             self.assertEqual(sg.visibility(db, again, {**dict(db.execute("SELECT * FROM events WHERE source_id='work-31'").fetchone()),
                                                        'metadata': {'from': 'lee@client.example', 'to': 'own1@acme.example', 'thread_id': 't-mixed'}}), 'team')
 
+    def test_someone_kept_private_stays_private_once_they_are_not_in_the_graph(self):
+        """The Graph reads 400 days back. Someone silent for longer leaves it with the next build, and the owner's Keep
+        private went with their record: an old thread with them, and new mail until a build had them again, could go."""
+        self.olive_mail()
+        self.add(self.own,
+                 mail('work', 50, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Old kickoff', 'With Vera on it.', 420, 't-long', cc='vera@secret.example'),
+                 mail('work', 51, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Re: Old kickoff', 'Vera said her budget is 90k.', 1, 't-long'))
+        with self.own.store.connect() as db:
+            db.execute("INSERT INTO share_private(node_id,at) VALUES('email:vera@secret.example',?)", (timeutil.now(),))
+            self.assertIsNone(db.execute("SELECT 1 FROM graph_nodes WHERE id='email:vera@secret.example'").fetchone())
+        # new mail with her on it, in a thread that goes, before any build
+        self.own.store.commit_page('work', {}, [mail('work', 52, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Re: Renewal quote', 'Vera joins us.', 0, 't-renewal',
+                                                     cc='Vera Stone <Vera@secret.example>')])
+        self.judge(self.own, ('work-51', 'client', 'Lee passed on the budget'), ('work-52', 'client', 'Lee added Vera'))
+        with self.own.store.connect() as db:
+            gate = self.own.team_gate(db, FLEET)
+            rows = {r['source_id']: dict(r) for r in db.execute('SELECT source_id,id,account_id,kind,metadata FROM events')}
+            self.assertEqual([gate(rows[s]) for s in ('work-51', 'work-52', 'work-1')], [False, False, False])  # a teammate's question
+            by_hand = sg.shared_graph_private.kept_by_hand(db)
+            self.assertEqual([by_hand(rows[s]) for s in ('work-50', 'work-52', 'work-1')], [True, True, False])
+        self.assertEqual(self.labels(self.own)['work-51']['view'], 'private')
+        self.rounds()
+        for box in (self.adm, self.mem):
+            sent = json.dumps(self.team(box) + self.team(box, 'team_mail'))
+            self.assertNotIn('Vera', sent)
+            self.assertNotIn('Old kickoff', sent)
+
+    def test_keep_private_of_someone_gone_follows_who_has_the_address_now_and_turns_off_whole(self):
+        self.olive_mail()
+        lost = lambda db: sg.shared_graph_private.left_the_graph(db, {r[0] for r in db.execute('SELECT node_id FROM share_private')})
+        with self.own.store.connect() as db:
+            db.executemany('INSERT INTO share_private(node_id,at) VALUES(?,?)', [(n, timeutil.now()) for n in (
+                'email:vera@secret.example', 'org:gone.example', 'org:named:some-club', 'project:9', 'email:lee.old@client.example')])
+            db.execute("INSERT INTO graph_merges(a,b,same,created_at) VALUES('email:vera@secret.example','email:vera@other.example',1,?)", (timeutil.now(),))
+            info = json.loads(db.execute("SELECT info FROM graph_nodes WHERE id='email:lee@client.example'").fetchone()[0])
+            info['identifiers'] = ['email:lee@client.example', 'email:lee.old@client.example']  # Lee has it now, and Lee is not private
+            db.execute("UPDATE graph_nodes SET info=? WHERE id='email:lee@client.example'", (json.dumps(info),))
+            self.assertEqual(lost(db), {'vera@secret.example', 'vera@other.example', '@gone.example'})
+            sg.keep_private(db, 'email:lee@client.example')
+            sg.keep_private(db, 'email:lee@client.example', False)
+            db.execute("DELETE FROM graph_nodes WHERE id='email:lee@client.example'")
+            self.assertNotIn('lee.old@client.example', lost(db))
+
     def test_the_messages_read_for_someone_kept_private_give_what_reading_every_message_gives(self):
         """Only the messages they can be on are opened and checked (Scope._read). The same threads as opening every
         message, however they are on one: in cc on an old imported message, by Slack member id, in a Teams chat, as a
