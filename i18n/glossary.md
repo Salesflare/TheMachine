@@ -133,6 +133,8 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 
 | Key | Meaning |
 |---|---|
+| `Low thinking` | How long the model thinks before it answers, shown under a chat's message box with no label beside it. In Dutch the label comes with it: "Denktijd: kort", and so for the other levels (geen, heel kort, kort, gemiddeld, lang, heel lang, aanpasbaar, maximaal, ultra). |
+| `Low thinking (a level)` | The same level under the label Thinking. In Dutch only the level: "Kort", and so for the others. |
 | `Pick a key` | The empty choice in LinkedIn welcome’s Adds people picker. A key is the credential made in Settings, Apps, under Add a key. |
 | `{} with Read & edit.` | The placeholder is the linked action Add a key. Read & edit is the name of the access level in Settings, Apps. |
 | `Use {} for their first name.` | A hint above the three LinkedIn welcome text boxes. The placeholder is the literal token `{first_name}`, which the writer can use in any box. |
@@ -251,7 +253,7 @@ The Inbox chip *To do* means the conversation still needs an action from the own
 | Careful / Standard (security) | Voorzichtig / Standaard | Prudent / Standard | Vorsichtig / Standard | Prudente / Estándar | Prudente / Standard | Cuidadoso / Padrão | 谨慎 / 标准 | 慎重 / 標準 | 신중 / 표준 | Осторожно / Стандарт |
 | Fleet rules | Fleet-regels | règles Fleet | Fleet-Regeln | reglas de Fleet | regole Fleet | regras do Fleet | Fleet 规则 | Fleet のルール | Fleet 규칙 | правила Fleet |
 | sign in / sign out | inloggen / uitloggen | se connecter / se déconnecter | anmelden / abmelden | iniciar sesión / cerrar sesión | accedi / esci | entrar / sair | 登录 / 退出登录 | ログイン / ログアウト | 로그인 / 로그아웃 | войти / выйти |
-| thinking (a model's level) | denkwerk | réflexion | Nachdenken | razonamiento | ragionamento | raciocínio | 思考 | 思考 | 사고 | размышление |
+| thinking (a model's level) | denktijd | réflexion | Nachdenken | razonamiento | ragionamento | raciocínio | 思考 | 思考 | 사고 | размышление |
 
 ## Open questions for the maintainer
 

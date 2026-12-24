@@ -6,6 +6,9 @@ const modelName=id=>{const parts=String(id||'').split('/').pop().replace(/[-_](\
 // The model and thinking level chats use (chat_model.py): Settings, Model sets the default; the pill under a to-do
 // chat's or Help's message box sets that chat's own. Only what the sign-in offers, each model with its own levels.
 const THINKING={off:'No thinking',minimal:'Minimal thinking',low:'Low thinking',medium:'Medium thinking',high:'High thinking',xhigh:'Extra high thinking',adaptive:'Adaptive thinking',max:'Max thinking',ultra:'Ultra thinking'};
+// The same levels under a "Thinking" label (Settings, the menu): keys of their own, since a language may need only the level there
+const THINK_LEVEL={off:'No thinking (a level)',minimal:'Minimal thinking (a level)',low:'Low thinking (a level)',medium:'Medium thinking (a level)',high:'High thinking (a level)',xhigh:'Extra high thinking (a level)',adaptive:'Adaptive thinking (a level)',max:'Max thinking (a level)',ultra:'Ultra thinking (a level)'};
+const thinkLevel=l=>THINK_LEVEL[l]?t(THINK_LEVEL[l]):l||'';
 // In the menu only, as a second line: Ultra runs helpers alongside, so it says what it costs
 const THINK_HINT={ultra:'Slower, uses more of your plan'};
 const LEVEL_ORDER=Object.keys(THINKING),CHEV=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>`;
@@ -19,7 +22,7 @@ function cmResolve(own){const cm=state.chat_model;if(!cm)return null;const p={..
  return {model,thinking:cmNearest(p.thinking||cm.main?.thinking||e?.default,e?.levels)}}
 function cmCurrent(kind){const cm=state.chat_model;if(kind==='default')return cm?.default;if(kind==='help')return helpModel?cmResolve(helpModel):cm?.help||cm?.default;return cmResolve(chat?.model)}
 // A picker is a button that opens the app's menu (cmMenu) with what it can pick: [{value,label,hint,group}]
-function cmChoices(which,cur){if(which==='think')return (cmEntry(cur.model)?.levels||[]).map(l=>({value:l,label:THINKING[l]||l,hint:THINK_HINT[l]}));
+function cmChoices(which,cur){if(which==='think')return (cmEntry(cur.model)?.levels||[]).map(l=>({value:l,label:thinkLevel(l),hint:THINK_HINT[l]}));
  const ms=state.chat_model?.models||[],many=new Set(ms.map(m=>m.ref.split('/')[0])).size>1,one=ref=>({value:ref,label:modelName(ref),group:many?ref.split('/')[0]:'',name:true});
  // Each provider once, its models under it, in the order the Gateway first lists each provider
  const order=[...new Set(ms.map(m=>m.ref.split('/')[0]))],sorted=[...ms].sort((a,b)=>order.indexOf(a.ref.split('/')[0])-order.indexOf(b.ref.split('/')[0]));
@@ -43,7 +46,7 @@ function cmSwap(box,h){if(cmOpen?.box===box||box.dataset.html===String(h))return
 function cmPaint(kind){const box=$(kind==='help'?'#help-model':'#chat-model');if(box)cmSwap(box,cmPill(kind))}
 function renderChatModel(){const cm=state.chat_model,box=$('#model-chats');if(!box||cmOpen?.box===box)return;box.hidden=!cm?.known||!cm.models.length;if(box.hidden)return;
  const cur=cm.default||{},levels=cmEntry(cur.model)?.levels||[];
- cmSwap(box,html`${html`<div class="section-head"><h2>Chats</h2><p>What to-do chats and Help use. Each chat can pick its own under its message box.</p></div><div class="list settings-list"><div><span class="grow"><strong>Model</strong><small>Only models your sign-in offers.</small></span>${cmTrigger('default','model',cmOurs('default',cur)?t('Included AI'):modelName(cur.model),'select-like',html` translate="no"`)}</div>`}${levels.length>1?html`<div><span class="grow"><strong>Thinking</strong><small>More thinking is slower and uses more of your plan.</small></span>${cmTrigger('default','think',THINKING[cur.thinking]||cur.thinking||'','select-like')}</div>`:''}</div>`)}
+ cmSwap(box,html`${html`<div class="section-head"><h2>Chats</h2><p>What to-do chats and Help use. Each chat can pick its own under its message box.</p></div><div class="list settings-list"><div><span class="grow"><strong>Model</strong><small>Only models your sign-in offers.</small></span>${cmTrigger('default','model',cmOurs('default',cur)?t('Included AI'):modelName(cur.model),'select-like',html` translate="no"`)}</div>`}${levels.length>1?html`<div><span class="grow"><strong>${t('Thinking (a level)')}</strong><small>More thinking is slower and uses more of your plan.</small></span>${cmTrigger('default','think',thinkLevel(cur.thinking),'select-like')}</div>`:''}</div>`)}
 // Saves a pick: Settings' default, Help's own (for this Help chat only) or the open to-do chat's own
 async function cmSave(kind,which,value){const cur=cmCurrent(kind)||{};
  const next=which==='model'?{model:value,thinking:cmNearest(cur.thinking,cmEntry(value)?.levels)}:{model:cur.model,thinking:value};
@@ -74,7 +77,7 @@ function cmMenuClose(focus){const m=$('#cm-menu');if(!m||m.hidden)return;if(m.hi
 function cmMenuOpen(b,last){const kind=b.dataset.cmKind,which=b.dataset.cmPick,L=cmLists[kind],cur=L?{}:cmCurrent(kind)||{},sel=L?L.value():which==='model'?cur.model:cur.thinking,box=L?b.parentElement:b.closest('#chat-model,#help-model,#model-chats');
  let m=$('#cm-menu');if(!m){m=document.createElement('div');m.id='cm-menu';m.className='fact-menu-list cm-menu';m.setAttribute('role','menu');m.hidden=true;if(m.showPopover)m.popover='manual'}
  // In the trigger's dialog (outside a modal dialog nothing takes the focus), as a popover so the dialog never clips it
- const host=b.closest('dialog[open]')||document.body;if(m.parentNode!==host)host.append(m);m.setAttribute('aria-label',L?L.label:which==='model'?'Model':'Thinking');
+ const host=b.closest('dialog[open]')||document.body;if(m.parentNode!==host)host.append(m);m.setAttribute('aria-label',L?L.label:which==='model'?'Model':t('Thinking (a level)'));
  // A provider's models sit in a group under its heading, so a heading never reads as the line under the model above it
  const item=c=>html`<button type="button" role="menuitemradio" aria-checked="${c.value===sel}" data-cm-value="${c.value}"${c.name?html` translate="no"`:''}>${raw(CM_CHECK)}<span>${c.label}</span>${c.hint?html`<small>${c.hint}</small>`:''}</button>`;
  const groups=[];for(const c of L?L.choices():cmChoices(which,cur)){const g=groups.at(-1);if(g&&g.name===c.group)g.items.push(c);else groups.push({name:c.group,items:[c]})}
