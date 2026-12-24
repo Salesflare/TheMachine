@@ -142,9 +142,9 @@ ERRORS = {'android': {'android_offline': ('Your phone isn’t connected', 'open 
 FALLBACK = 'try again in a minute; if it keeps failing, use Something\'s wrong?'  # a code with no words of its own: shown everywhere, hosted too
 
 
-class SetupError(Exception):  # the owner reads message and fix; learn: a help page ('android#a-section'); code: for the log
+class SetupError(Exception):  # the owner reads message and fix; learn: a help page ('android#a-section'); code: for the log; open: {'url', 'name'} of the page to do it on
     def __init__(self, message, fix='', learn='', code=''):
-        self.message, self.fix, self.learn, self.code = message, fix, learn, str(code or '')
+        self.message, self.fix, self.learn, self.code, self.open = message, fix, learn, str(code or ''), None
         super().__init__(message + (f' (fix: {fix})' if fix else ''))
 
 
@@ -942,7 +942,7 @@ def same_signin(config, account):
     email = str(account.get('signin') or account.get('email') or account.get('handle') or '').strip().lower()  # signin: google_api.adopt
     if '@' not in email:
         return [account]
-    return [a for a in config.get('accounts', []) if a is account or 'shop' not in (a.get('service'), account.get('service')) and str(a.get('signin') or a.get('email') or a.get('handle') or '').strip().lower() == email]
+    return [a for a in config.get('accounts', []) if a is account or not {'shop', 'search_console'} & {a.get('service'), account.get('service')} and str(a.get('signin') or a.get('email') or a.get('handle') or '').strip().lower() == email]
 
 
 def set_boundary(config_path, account_id, boundary):

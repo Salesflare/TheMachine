@@ -224,7 +224,7 @@ SAMPLES = {
                              'Clicks: 40\nImpressions: 1,000\nClick rate: 4.0%\nAverage position: 14.3',
                              **{'brand': 'acme.example', 'day': '2026-11-15', 'source_url': 'https://search.google.com/search-console/performance/search-analytics?resource_id=sc-domain%3Aacme.example'}),
     'search_console.trend': ev('search', 'trend:1', 'search_console.trend', 'acme.example in Google Search, last 28 days',
-                               'Clicks: 1,120 (up 12% from 1,000)\nClicks by week, from: 2026-11-02 270, 2026-11-09 280\nTop searches: example tools (200 clicks · 900 impressions · position 1.2)',
+                               'Clicks: 1,120 (up 12% from 1,000)\nClicks by week (first day): 2026-11-02 270, 2026-11-09 280\nTop searches: example tools (200 clicks · 900 impressions · position 1.2)',
                                **{'brand': 'acme.example', 'from': '2026-10-19', 'to': '2026-11-15', 'source_url': 'https://search.google.com/search-console/performance/search-analytics?resource_id=sc-domain%3Aacme.example'}),
     'trakkr.day': ev('trakkr', 'day:1', 'trakkr.day', 'Example Tools AI visibility, 2026-11-15',
                      'Visibility score: 42.3 of 100\nPresence: 61.0% of AI answers mention it\nCompetitors: Rival One 55.0',

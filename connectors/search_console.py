@@ -47,7 +47,8 @@ SETUP = {
     'errors': {
         'search_console_signin_expired': ('Google ended this sign-in', 'connect Search Console again'),
         'search_console_permission': ('Google didn’t give access to Search Console', 'start again, and leave Search Console ticked on Google’s page'),
-        'search_console_api_disabled': ('Search Console is off in your Google Cloud project', 'turn on the Google Search Console API in that project, then connect again'),
+        'search_console_api_disabled': ('Google’s Search Console API is off in your Google Cloud project',
+                                        'open Google Cloud, press Enable, wait a minute, then try again'),
         'search_console_no_site': ('This Google account has no sites in Search Console', 'pick the account you open Search Console with'),
         'search_console_network': ('Google didn’t answer', 'try again in a minute'),
         'search_console': ('Google didn’t answer as expected', 'try again in a minute')},
@@ -254,7 +255,7 @@ def trend_text(site, days, last, queries, pages):
         if days and start >= days[0][0]:
             weeks.append(f'{start} {count(sum(d[1] for d in days if start <= d[0] <= end))}')
     if len(weeks) > 1:
-        lines.append('Clicks by week, from: ' + ', '.join(weeks))
+        lines.append('Clicks by week (first day): ' + ', '.join(weeks))
     name = lambda page: page_name(site, page)
     more, fewer = moved(*queries)
     page_more, page_fewer = moved(*pages, name)

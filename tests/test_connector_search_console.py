@@ -52,12 +52,12 @@ def name(key):
 def tokens():
     return [json.loads(f.read_text()) for f in sorted(ring.glob('_gogcli_key_v1_*')) if f.read_text().startswith('{')] if ring.exists() else []
 if args[:3] == ['auth', 'credentials', 'list']:
-    print(json.dumps({'clients': [{'client': f.stem.removeprefix('credentials-'), 'path': str(f), 'default': False, 'client_secret_in_keyring': True} for f in sorted(data.glob('credentials-*.json'))]}))
+    print(json.dumps({'clients': [{'client': 'default' if f.stem == 'credentials' else f.stem.removeprefix('credentials-'), 'path': str(f), 'default': False, 'client_secret_in_keyring': True} for f in sorted(data.glob('credentials*.json'))]}))
 elif args[:2] == ['auth', 'list']:
     print(json.dumps({'accounts': tokens()}))
 elif args[:2] == ['auth', 'add']:
     email, client = args[2], flag('--client')
-    if not name(f'client/{client}/client-secret').exists():
+    if not name(f'client/{client}/client-secret').exists() or not (data / ('credentials.json' if client == 'default' else f'credentials-{client}.json')).exists():
         stop('no client secret')
     scopes = {'searchconsole': 'webmasters.readonly' if '--readonly' in args else 'webmasters'}[flag('--services')]
     if flag('--step') == '1':
@@ -134,7 +134,7 @@ class Asked:
         wanted = self.answers.pop(0)
         if isinstance(wanted, Exception):
             raise wanted
-        return wanted
+        return wanted(self) if callable(wanted) else wanted
 
 
 BACK = 'http://127.0.0.1:1/oauth2/callback?state=s&code=c'
@@ -244,9 +244,27 @@ class Connecting(Base):
 
     def test_the_api_off_in_their_project_says_what_to_turn_on(self):
         self.world(api_off=True)
-        with self.assertRaisesRegex(onboarding.SetupError, 'off in your Google Cloud project'):
+        with self.assertRaisesRegex(onboarding.SetupError, 'off in your Google Cloud project') as caught:
             self.connect('Work · Acme', SAM, BACK)
+        self.assertIn('press Enable', caught.exception.fix)
+        self.assertEqual(caught.exception.open, {'url': 'https://console.cloud.google.com/apis/library/searchconsole.googleapis.com', 'name': 'Google Cloud'})
         self.nothing_left()
+        # with the project's number in the Google app's ID: that project's own page
+        (self.main / 'credentials-work.json').write_text('{"installed": {"client_id": "123456789012-madeup.apps.googleusercontent.com"}}')
+        self.before = self.snapshot()
+        with self.assertRaises(onboarding.SetupError) as caught:
+            self.connect('Work · Acme', SAM, BACK)
+        self.assertEqual(caught.exception.open['url'], 'https://console.developers.google.com/apis/api/searchconsole.googleapis.com/overview?project=123456789012')
+
+    def test_with_the_api_off_a_sign_in_that_holds_it_is_not_asked_again(self):
+        account, _ = self.connect('Work · Acme', SAM, BACK)
+        self.world(api_off=True)
+        ui = Asked(reconnect=True)
+        with self.assertRaisesRegex(onboarding.SetupError, 'off in your Google Cloud project'):
+            onboarding.connect(self.path, 'search_console', ui, account_id=account['id'], restart=False)
+        self.assertIsNone(ui.google)
+        self.world(api_off=False)  # turned on: the sign-in it had works again
+        self.assertEqual(sc.Source(json.loads(self.path.read_text()), account, self.helpers).sites(), ['sc-domain:acme.example'])
 
     def test_an_older_gog_is_stopped_before_it_signs_in(self):
         self.world(old_gog=True)
@@ -254,6 +272,50 @@ class Connecting(Base):
             self.connect('Work · Acme', SAM, BACK)
         self.assertFalse([c for c in self.calls() if c['args'][:2] == ['auth', 'add']])
         self.nothing_left()
+
+    def test_the_google_app_gog_calls_default(self):
+        (self.main / 'credentials-work.json').rename(self.main / 'credentials.json')
+        self.ring('client/work/client-secret').rename(self.ring('client/default/client-secret'))
+        self.before = self.snapshot()
+        with patch.object(onboarding, 'gog_accounts', lambda gog: [(SAM, 'default')]):
+            account, _ = self.connect('Work · Acme', SAM, BACK)
+        self.assertEqual((account['client'], account['sites']), ('default', ['sc-domain:acme.example']))
+
+    def test_another_address_after_a_disconnect_reads_from_its_own_folder(self):
+        first, _ = self.connect('Work · Acme', SAM, BACK)
+        store = machine_main.Store(self.root / 'data' / 'events.sqlite')
+        sc.sync(store, json.loads(self.path.read_text()), first, self.helpers)
+        onboarding.disconnect(self.path, first['id'])
+        second, _ = self.connect('Work · Acme', KIM, BACK)
+        self.assertNotEqual(second['id'], first['id'])
+        self.assertEqual(sc.Source(json.loads(self.path.read_text()), second, self.helpers).sites(), ['sc-domain:acme.example'])
+        self.assertEqual([p.name for p in (self.root / 'data' / 'credentials' / 'search-console').iterdir()], [sc.home_of(self.config, second['id']).name])
+
+    def test_redoing_it_in_a_terminal_keeps_its_google_account(self):
+        account, _ = self.connect('Work · Acme', SAM, BACK)
+        again, ui = self.connect(f'redo {account["id"]} ({SAM})')
+        self.assertEqual((again['id'], again['email']), (account['id'], SAM))
+        self.assertNotIn('Which Google account do you use for Search Console?', [prompt for prompt, _ in ui.seen])
+
+    def test_cancel_while_google_answers_connects_nothing_and_keeps_what_was(self):
+        def cancelled(ui):
+            ui.cancelled = True
+            return BACK
+        with self.assertRaisesRegex(onboarding.SetupError, 'Stopped'):
+            self.connect('Work · Acme', SAM, cancelled)
+        self.nothing_left()
+        account, _ = self.connect('Work · Acme', SAM, BACK)
+        self.world(ended=True, sites={'sc-domain:acme.example': 40, 'sc-domain:pots.example': 2})
+        home = sc.home_of(self.config, account['id'])
+        was = {f.name: f.read_bytes() for f in home.rglob('*') if f.is_file()}
+
+        def back(ui):
+            self.world(ended=False)
+            return BACK
+        with self.assertRaisesRegex(onboarding.SetupError, 'Stopped'):  # signed in again, then stopped at the sites
+            self.connect(back, onboarding.SetupError('Stopped'), account_id=account['id'], reconnect=True)
+        self.assertEqual({f.name: f.read_bytes() for f in home.rglob('*') if f.is_file()}, was)
+        self.assertEqual([p.name for p in home.parent.iterdir()], [home.name])
 
     def test_no_sites_or_cancelling_at_the_sites_leaves_no_sign_in(self):
         self.world(sites={'sc-domain:acme.example': 40}, unverified=['sc-domain:acme.example'])
@@ -304,6 +366,10 @@ class Connecting(Base):
         names = lambda config: [s['name'] for s in onboarding.catalog(config)]
         self.assertIn('search_console', names(self.config))
         self.assertNotIn('search_console', names({**self.config, 'manage_url': 'https://account.example'}))
+        from machine.knowledge import page_figures  # nor does a page ask to connect it
+        offered = lambda **config: page_figures.connected(types.SimpleNamespace(config={'accounts': [], **config}), None, None)['not_connected']
+        self.assertIn('search_console', offered())
+        self.assertNotIn('search_console', offered(manage_url='https://account.example'))
         self.path.write_text(json.dumps({**self.config, 'manage_url': 'https://account.example'}))
         with self.assertRaisesRegex(onboarding.SetupError, 'isn’t available'):
             self.connect('Work · Acme')
@@ -317,6 +383,13 @@ class Held(Base):
         account, ui = self.connect('Work · Acme', SAM)
         self.assertEqual((account['own_signin'], ui.google), (False, None))
         self.assertEqual(self.snapshot(), before)
+
+    def test_work_or_personal_is_its_own_and_not_the_addresss(self):
+        account, _ = self.connect('Work · Acme', SAM, BACK)
+        self.assertEqual(onboarding.set_boundary(self.path, account['id'], 'personal'), [account['id']])
+        self.assertEqual(onboarding.set_boundary(self.path, 'work-gmail', 'Acme'), ['work-gmail', 'work-calendar'])
+        boundaries = {a['id']: a['boundary'] for a in json.loads(self.path.read_text())['accounts']}
+        self.assertEqual((boundaries[account['id']], boundaries['work-gmail']), ('personal:me', 'work:Acme'))
 
     def test_one_that_only_says_it_holds_it_gets_the_consent(self):
         self.ring(f'token:work:{SAM}').write_text(json.dumps({**self.token(SAM), 'scopes': [*MAIL, READONLY], 'ticked': False}))
@@ -341,6 +414,21 @@ class Reading(Base):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute('SELECT * FROM events WHERE kind=? ORDER BY occurred_at', ('search_console.' + kind,))]
 
+    def test_a_teams_graph_never_gets_the_figures(self):
+        from machine.fleet import shared_connectors
+        from machine.shared_graph import core as shared_graph
+        self.sync()
+        with self.store.connect() as db:
+            shared_graph.ensure(db)
+            work = shared_graph.Scope(db, ['acme-search'], ['acme.example'], [SAM])  # a Work account, shared with the Work Fleet
+            personal = shared_graph.Scope(db, ['another-account'], ['acme.example'], [SAM])  # a Personal one isn't among its accounts
+            for row in self.rows('day') + self.rows('trend'):
+                self.assertEqual(shared_graph.visibility(db, work, row), 'private')
+                self.assertIsNone(shared_graph.visibility(db, personal, row))
+            records, threads, _, _ = shared_graph.collect(db, work, b'k' * 32, b's' * 32)
+            self.assertEqual((records, threads), ({}, {}))
+        self.assertFalse(shared_connectors.shareable(self.account))  # and the connection can't be shared either
+
     def test_first_run_stores_a_month_and_an_overview_as_reviewed_reference(self):
         self.sync()
         days, [trend] = self.rows('day'), self.rows('trend')
@@ -350,7 +438,7 @@ class Reading(Base):
         lines = dict(line.split(': ', 1) for line in trend['body'].splitlines())
         self.assertEqual(lines['Clicks'], '1,120 (the same as before, 1,120)')
         self.assertEqual(lines['Average position'], '14.3 (was 14.3; lower is better)')
-        self.assertTrue(lines['Clicks by week, from'].endswith('2026-11-11 280'))
+        self.assertTrue(lines['Clicks by week (first day)'].endswith('2026-11-11 280'))
         self.assertEqual(lines['Searches with more clicks'], 'best crm 2026 (34 clicks, was 20), acme, the maker (12 clicks, was 0)')
         self.assertEqual(lines['Searches with fewer clicks'], 'old name (0 clicks, was 30)')
         self.assertEqual(lines['Pages with fewer clicks'], '/pricing?plan=a (40 clicks, was 80)')

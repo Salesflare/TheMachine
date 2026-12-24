@@ -1338,6 +1338,7 @@ def shape(kind, o, m):
     title = o.get('title') or ''
     if kind in kinds.FIGURE_KINDS:
         o.pop('from', None)  # the first day of what it covers (its `from`), never a sender
+        o['figures'] = True  # its days read as dates (events-message.js figureDays)
     if kind == 'linkedin.message':
         o['body'] = chat_caption(kind, o['body'], m)
         if not o.get('deleted') and m.get('attachments'):

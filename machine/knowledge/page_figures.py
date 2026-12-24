@@ -171,7 +171,8 @@ def connected(app, db, withheld):
         found = brand_source(service, account, brand, rows, sum(b[0] == service for b in brands) > 1, app.page_questions(db, account, brand))
         if found:
             out.setdefault(found['id'], dict(found, state=state, updated=since, since=since))
-    offered = {s: dict(name=names.service_name(s), what=services.SWITCHES[s][0]) for s in SERVICES}
+    offered = {s: dict(name=names.service_name(s), what=services.SWITCHES[s][0]) for s in SERVICES
+               if s != 'search_console' or not app.config.get('manage_url')}  # hosted: nothing to connect it with (onboarding.catalog)
     have = {offered[s]['what'] for s in there if s in offered}
     return dict(services=out, reading=reading, records={s: offered[s]['what'] for s in RECORDS if s in there and s in offered},
                 not_connected={s: v for s, v in offered.items() if s not in there},

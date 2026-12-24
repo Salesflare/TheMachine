@@ -31,7 +31,7 @@ It works on a Machine on your own computer, once Gmail or Google Calendar is con
 3. Pick the Google account you open Search Console with, and allow access on Google's page.
 4. Pick your sites. When Search Console has a whole domain, its separate addresses are part of it and aren't listed.
 
-If it says Search Console is off in your Google Cloud project, turn on the **Google Search Console API** in the project your Google app is in, then connect again. If Google ends the sign-in later, Search Console in **Connections** asks you to sign in again.
+If it says the Search Console API is off in your Google Cloud project, press **Open Google Cloud** there. Sign in with the account that made your Google app, press **Enable**, wait a minute, then press **Try again**. If Google ends the sign-in later, Search Console in **Connections** asks you to sign in again.
 
 To follow other sites, open Search Console in **Connections**, **Details**, and press **Reconnect**.
 
