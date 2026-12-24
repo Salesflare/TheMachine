@@ -36,7 +36,7 @@ Un onglet sans contenu est masqué.
 
 La version utilisée par votre Machine. Les mises à jour s’installent automatiquement. Lorsqu’une nouvelle version est prête sur une Machine hébergée, **Mettre à jour** l’installe immédiatement. L’opération prend quelques minutes et vos données sont conservées. **Code source** ouvre le code de la version installée.
 
-Sur votre propre ordinateur, une tâche planifiée installe chaque nouvelle version signée sur Linux, Windows et macOS. Une tâche vous en informe si une mise à jour échoue ou a plus d’une semaine de retard. Consultez [Exécuter The Machine sur votre propre ordinateur](self-hosted-setup.md).
+Sur votre propre ordinateur, une tâche planifiée installe chaque nouvelle version signée sur Linux, Windows et macOS. Une tâche vous en informe si une mise à jour échoue ou a plus d’une semaine de retard. Consultez [Lancer The Machine sur votre ordinateur](self-hosted-setup.md).
 
 ## Recherche par le sens
 

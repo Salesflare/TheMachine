@@ -1,38 +1,36 @@
 ---
 title: Trakkr
 area: connections
-summary: Acompanhe as pontuações diárias de como as respostas de IA mencionam sua marca, com o Trakkr. Ele só lê os dados.
+summary: Pontuações diárias da Trakkr sobre como as respostas de IA mencionam sua marca. A integração só consulta dados.
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove
-translated: a5897258e8152dc0
+translated: a6b5993db8d62830
 ---
-## O que ele lê
+## O que ela lê
 
-As pontuações que o Trakkr registra para suas marcas nas respostas de IA, como ChatGPT, Claude, Perplexity e Gemini: os últimos 30 dias quando você conecta e, depois, cada novo dia.
+As pontuações que a Trakkr registra para suas marcas em respostas de IA, como ChatGPT, Claude, Perplexity e Gemini: os últimos 30 dias quando você conecta a integração e, depois, cada novo dia.
 
-Para cada dia: sua pontuação de visibilidade (de 0 a 100; quanto mais cedo as respostas de IA mencionarem você, maior a pontuação), presença (quantas respostas mencionam você), sua posição média e as menções, além das pontuações dos concorrentes. A cada dia, também é atualizado um resumo dos últimos 30 dias, com sua pontuação por modelo de IA e os sites mais citados pelas respostas de IA.
+Para cada dia: sua pontuação de visibilidade (de 0 a 100; quanto mais cedo as respostas de IA mencionarem você, maior a pontuação), presença (quantas respostas mencionam você), sua posição média e o número de menções, além das pontuações dos concorrentes. A cada dia, ela também atualiza um resumo dos últimos 30 dias, com sua pontuação por modelo de IA e os sites mais citados nas respostas de IA.
 
-[Páginas](pages.md) e o chat podem usar esses números e vinculá-los como fontes. Eles nunca criam tarefas.
+Pergunte sobre esses números no chat ou encontre-os na Busca. Eles nunca geram tarefas.
 
-## O que ele pode fazer
+## O que ela pode fazer
 
-Nada. O Trakkr só lê os dados e nunca altera suas marcas, prompts ou configurações.
+Nada na Trakkr. Ela só consulta dados e nunca altera suas marcas, prompts ou configurações.
 
-## O que ele pede
+## O que ela solicita
 
-Uma chave de API do Trakkr. A API do Trakkr está incluída no plano Scale. Ela lê até cinco marcas ativas às quais a chave tem acesso.
+Uma chave de API da Trakkr. A API da Trakkr está incluída no plano Scale. Ela consulta até cinco marcas ativas que a chave pode acessar.
 
 ## Conectar
 
-1. No Trakkr: **Exports**, **API keys**. Crie uma chave e copie-a.
-2. No painel: **Conexões**, **+ Adicionar**, Trakkr. No seu próprio computador, `assistant connect trakkr` também pede a chave.
-3. Cole a chave, mantenha **Trabalho** (ou escolha **Pessoal**) e clique em **Conectar**.
+1. Na Trakkr: **Exportações**, **Chaves de API**. Crie uma chave e copie-a.
+2. No painel: **Conexões**, **Análises**, Trakkr. No seu próprio computador, `assistant connect trakkr` também solicita a chave.
+3. Cole a chave, mantenha **Trabalho** (ou escolha **Pessoal**) e pressione **Conectar**.
 
-A chave é verificada na hora, e a conexão recebe o nome da sua marca. Se o Trakkr deixar de aceitar a chave, ele pedirá uma nova em **Conexões**.
-
-O Trakkr está sendo testado primeiro em algumas Machines, então talvez ainda não apareça em **+ Adicionar**.
+A integração verifica a chave na hora e dá à conexão o nome da sua marca. Se mais tarde a Trakkr rejeitar a chave, a Trakkr em **Conexões** solicitará uma nova.
 
 ## Remover
 
-No painel: **Conexões**, abra o Trakkr, **Detalhes** e, em seguida, **Desconectar**. O que já foi importado continua disponível.
+No painel: **Conexões**, abra a Trakkr, **Detalhes** e depois **Desconectar**. O que ela já importou continua.
