@@ -387,7 +387,7 @@ def seed_summaries(app):
 def seed_export(app):
     """Settings, Export: openssl can't start here (guard.py), so the export writes a made-up file with a manifest of the
     sandbox's own counts. Import works as on a Machine up to the passphrase, which no made-up file opens."""
-    import moving
+    from machine.export import moving
     from machine import table_names
     from machine.export import inventory
 

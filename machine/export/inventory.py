@@ -85,7 +85,7 @@ _BY_PART = {
         hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt owner_numbers person_edits person_facts person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
-        project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
+        project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
         board_fits board_offers board_suggestions side_changes side_rule self_record_backups crm_fields crm_tags crm_values
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
         mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
@@ -219,7 +219,9 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     doc_passages message:event_id*
     attachment_files message:event_id account:account_id
     event_passages message:event_id*
-    doc_mentions message:event_id
+    doc_mentions message:event_id person:who@
+    doc_about person:node_id message:event_id
+    doc_about_state message:event_id
     mail_met message:event_id person:who@
     event_projects message:event_id
     event_search message:rowid
@@ -565,6 +567,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     recall_files: the names of the owner's notes files (sealed) and when they changed; a file that is gone takes its row out
     recall_passages: the words the index matches on, as passage_search's, of run_turns, talk_lines and the notes files, by their ids; a deleted or emptied line takes its rows out by triggers, a file at the next minute's step
     recall_search: no rows of its own: the word index (FTS5, external content) of recall_passages, kept in step with its rows by triggers
+    event_vector_changes: ids of messages whose vector changed or went, so the search in memory drops it too; the oldest go by themselves
     recall_vectors: numbers only, one row per recall_passages row, removed with it by a trigger
     result_passage_state: the ids of kept result versions already split (machine/search/result_search.py), no text
     pacing_prefs: settings
@@ -669,7 +672,7 @@ def links(kind=None):
 # SQLite's own bookkeeping and an FTS index's inner tables: copied with their database, never counted on their own
 INNER = re.compile(r'^sqlite_|_(?:data|idx|docsize|config|content)$')
 
-# Copies of a database, by name: the one pattern the nightly rotation (retention.py), the export (moving.py) and
+# Copies of a database, by name: the one pattern the nightly rotation (retention.py), the export (machine/export/moving.py) and
 # databases() below share. Any file: events.sqlite.bak-20261020, events.sqlite.before-merge,
 # events.pre-fix-20261020T101010Z.sqlite3. A database file also with a dash or an underscore, dated or not:
 # events-before-port-20261116.sqlite, events-pre-fix.db, events_before_x.sqlite. Not `prepared` or `preview`.
@@ -702,7 +705,7 @@ DATA_FILES = {
 DATA_STAYS = {'presses'}
 
 # Under the home folder, outside the data folder: (path relative to home, part, what it is). Files there move along
-# and come back to the same place; OpenClaw's databases are merged with the new install's sign-ins (moving.py).
+# and come back to the same place; OpenClaw's databases are merged with the new install's sign-ins (machine/export/moving.py).
 HOME_AREAS = [
     ('.openclaw/agents/*/agent/openclaw-agent.sqlite', 'conversations', "Your AI's conversations, memory index and goals"),
     ('.openclaw/agents/*/sessions', 'conversations', "Your AI's conversation transcripts"),
@@ -717,7 +720,7 @@ HOME_AREAS = [
 ]
 
 # OpenClaw's own tables that hold sign-ins and keys: they stay out of an export without keys, and an import keeps the
-# new install's own (moving.py)
+# new install's own (machine/export/moving.py)
 OPENCLAW_SECRET = re.compile(r'secret|auth_profile|apns|identity_key|revision_key|token|credential|device_pair|pairing_request')
 
 # What can't move, and why. `after` is what the owner does after an import.
@@ -890,7 +893,7 @@ def walk(config_path, workspace=None, openclaw_home=None, files=True, row_data=T
     the install's key. Keys and tokens (moving.plan's secrets) are never in it. The rows of OpenClaw's databases are
     left to OpenClaw's own format; their files are listed."""
     import message_seal
-    import moving
+    from machine.export import moving
     config_path = Path(config_path).expanduser()
     for name, path in databases(config_path):
         key = message_seal.load_key(path)

@@ -12,9 +12,9 @@ import test_ux  # noqa: F401  (puts the app on the path)
 import machine.main as machine_main
 import next_actions
 from machine.runs import run_record
-import talk_live
+from machine import talk_live
 import timeutil
-import work_removal
+from machine import work_removal
 from machine.store import action_outcomes, first_pass, proposals
 from pinned import pinned
 

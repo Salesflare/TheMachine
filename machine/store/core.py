@@ -32,6 +32,7 @@ from machine.graph import core as graph
 from machine.graph import boards as graph_boards
 from machine.fleet import handoff_mail
 from machine import grant_history
+from machine import voice_prefs
 import help_topics
 from machine.skills import learned as learned_skills
 import linkedin_sequences
@@ -78,14 +79,13 @@ from machine.todos import recurring
 from machine.routines import asked as routine_asks
 from machine.routines import core as routines
 import retention
-import talk_live
+from machine import talk_live
 from machine.fleet import task_pages
 from machine.todos import task_sync
 import team_learnings
 from timeutil import now
-import voice_input
-import whatsapp_images
-import whatsapp_voice
+from machine.sources import whatsapp_images
+from machine.sources import whatsapp_voice
 import timeutil
 
 
@@ -659,7 +659,7 @@ class StoreCore:
             whatsapp_images.ensure(db)
             whatsapp_voice.ensure(db)
             chat_model.initialize(db)
-            voice_input.initialize(db)
+            voice_prefs.initialize(db)
             talk_live.initialize(db)
             proposals.ensure(db)
             decision_rows.ensure(db)
@@ -748,6 +748,9 @@ class StoreCore:
             db.execute("CREATE INDEX IF NOT EXISTS events_background_mail_time ON events(kind,occurred_at) WHERE deleted=0 AND (kind='gmail.message' OR kind='slack.message')")
             db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
+            from machine.graph import doc_about, doc_links  # noqa: PLC0415 - the Graph reads this store
+            doc_links.ensure(db)  # the documents in messages, and what kept documents are about: new columns and tables, filled a little at a time
+            doc_about.ensure(db)
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)

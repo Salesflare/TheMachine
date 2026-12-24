@@ -31,7 +31,7 @@ from pathlib import Path
 from machine.fleet import core as fleet
 from machine.fleet import network
 import onboarding
-import service
+from machine.setup import service
 from machine.owner_error import OwnerError
 
 LOG = logging.getLogger('personal-assistant')

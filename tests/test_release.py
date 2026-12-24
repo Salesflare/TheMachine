@@ -471,6 +471,61 @@ class Releases(unittest.TestCase):
                 self.assertRaisesRegex(SystemExit, 'still not in OpenClaw'):
             release.main(['update', '--install'])
 
+    def open_setup(self):
+        """./install.sh asking its questions in another process."""
+        setup = subprocess.Popen([sys.executable, '-c', 'import sys; from machine.setup import open_setup\n'
+                                  'with open_setup.held(sys.argv[1]): print("open", flush=True); sys.stdin.read()', str(self.app)],
+                                 cwd=HERE, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.addCleanup(setup.communicate)
+        self.addCleanup(setup.kill)
+        self.assertEqual(setup.stdout.readline(), 'open\n')
+        return setup
+
+    def test_the_nightly_update_gives_an_open_setup_one_night(self):
+        installs, real = [], subprocess.run
+
+        def fake(args, **kwargs):
+            if str(args[0]).endswith('install.sh'):
+                installs.append(args[1:])
+                return subprocess.CompletedProcess(args, 0)
+            return real(args, **kwargs)
+
+        def night(*more, terminal=False):
+            with mock.patch.object(release, 'busy', return_value=False), mock.patch.object(release.subprocess, 'run', fake), \
+                    mock.patch.object(release.sys, 'stdin', mock.Mock(isatty=lambda: terminal)), contextlib.redirect_stdout(io.StringIO()) as said:
+                release.main(['update', *(more or ['--install'])])
+            return run('git', 'rev-parse', 'HEAD', cwd=self.app), said.getvalue()
+        two = self.commit('two')
+        self.tag('release-20261021-1200')
+        first = self.open_setup()
+        at, said = night()
+        self.assertNotEqual(at, two)
+        self.assertIn('a setup (./install.sh) is open in a terminal: trying again next time', said)
+        self.assertEqual((installs, release.read_update()['outcome']), ([], 'busy'))
+        self.assertEqual(night()[0], two)  # left open for days: the next night it goes in
+        self.assertEqual(len(installs), 1)
+        three = self.commit('three')
+        self.tag('release-20261022-1200')
+        self.assertEqual(night()[0], three)  # and every night after
+        first.kill()
+        first.wait()
+        four = self.commit('four')
+        self.tag('release-20261023-1200')
+        self.assertTrue((self.app / '.git/machine-setup-open').exists())  # what a killed setup leaves holds nothing up
+        self.assertEqual(night()[0], four)
+        five = self.commit('five')
+        self.tag('release-20261024-1200')
+        self.open_setup()  # another setup gets its own night, not an update someone starts by hand
+        self.assertEqual(night()[0], four)
+        at, said = night(terminal=True)
+        self.assertEqual(at, five)
+        self.assertIn('A setup (./install.sh) is open in a terminal. The update goes on', said)
+        six = self.commit('six')
+        self.tag('release-20261025-1200')
+        at, said = night('--tag', 'release-20261025-1200')
+        self.assertEqual(at, six)
+        self.assertIn('The update goes on', said)
+
     def test_cut_signs_origin_main_with_the_key_and_verifies_it(self):
         sha = self.commit('two')
         release.main(['cut', '--key', str(self.key), '--no-push'])

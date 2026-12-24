@@ -65,6 +65,17 @@ class GraphUpdates(unittest.TestCase):
         self.assertEqual([(x['name'], x['change']) for x in found['orgs']['items']], [('Client Co', {'kind': 'fact', 'text': 'Prefers calls in the morning'})])
         self.assertEqual(found['people']['count'], 0)
 
+    def test_a_person_known_by_their_role_is_found_also_once_their_role_changes(self):
+        def known(role):
+            with self.store.connect() as db:
+                db.execute("UPDATE graph_nodes SET info=json_set(info,'$.role_id',?) WHERE id=?", (role, SAM))
+        with self.store.connect() as db:
+            db.execute("INSERT INTO person_roles(identifier,role,source,created_at) VALUES('role:ops@client.example','head of ops','review','2026-11-04T09:00:00+00:00')")
+        self.assertEqual(self.today()['people']['count'], 0)
+        for role, count in (('role:ops@client.example', 1), ('role:other@client.example', 0), ('role:ops@client.example', 1)):
+            known(role)
+            self.assertEqual(self.today()['people']['count'], count, role)
+
     def test_an_identifier_finds_the_person_it_now_belongs_to(self):
         with self.store.connect() as db:  # Sam's second address, joined to Sam's record
             db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps({'identifiers': [SAM, 'email:sam@home.example']}), SAM))

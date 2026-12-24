@@ -1,7 +1,7 @@
-"""qr.py, the small QR encoder for the mobile app's connect code. The expected codes come from the qrcode package
+"""machine/qr.py, the small QR encoder for the mobile app's connect code. The expected codes come from the qrcode package
 (8.2, byte mode, level M, the same mask forced); each is kept as a hash of its rows, so this test needs no package."""
 import hashlib, unittest
-import qr
+from machine import qr
 
 KNOWN = [  # (text, mask, version, sha256 of the rows joined by newlines, first 24 hex)
     ('a', 0, 1, 'ad65f877bf9411d14b0b2efb'),

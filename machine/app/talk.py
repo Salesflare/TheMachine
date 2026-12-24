@@ -1,4 +1,4 @@
-"""Talk in the service (refactor PR 21; talk_live.py and the voice side do the rest): Talk's view and readiness, its
+"""Talk in the service (refactor PR 21; machine/talk_live.py and the voice side do the rest): Talk's view and readiness, its
 actions and tools, the drafts it makes and sends, what it recalls and records, and the lookups it shows. Moved out of
 assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
@@ -34,11 +34,11 @@ from machine.store.promises import promise_state
 from machine.store import decision_rows, proposals
 from machine.text import _address, clamp
 import next_actions
-import readback
+from machine import readback
 from machine import security_levels
-import talk_live
+from machine import talk_live
 from timeutil import local_tz, now
-import voice_input
+from machine.voice import voice_input
 from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil
@@ -113,7 +113,7 @@ class TalkApp(TalkSteps):
 
     @property
     def talk(self):
-        """Talk live's open conversations (talk_live.py)."""
+        """Talk live's open conversations (machine/talk_live.py)."""
         if getattr(self, '_talk', None) is None:
             self._talk = talk_live.Talk({**self.config, '_node': node_bin(self.config)})
         return self._talk
@@ -148,7 +148,7 @@ class TalkApp(TalkSteps):
         return found['ready'] if found else None
 
     def talk_action(self, name, args):
-        """A live conversation in a to-do's chat (talk_live.py). Only what it reads and what both sides said pass here;
+        """A live conversation in a to-do's chat (machine/talk_live.py). Only what it reads and what both sides said pass here;
         the audio goes directly between the browser and OpenAI."""
         env = self.talk_env()
         if name == 'talk_status':

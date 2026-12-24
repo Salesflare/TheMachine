@@ -1,4 +1,4 @@
-"""Voice labels (voice_labels.py, voice_labels_worker.py; an owner-only experiment on top of Listen all day): the
+"""Voice labels (machine/voice/voice_labels.py, machine/voice/voice_labels_worker.py; an owner-only experiment on top of Listen all day): the
 owner's profile comes only from their own Voice input clips, stays a private file next to the database and goes with
 one press; a Listen all day chunk is split into turns, each turn transcribed on its own, and the transcript and notes
 prompt say who said what. Other voices live only in the piece's memory. No model runs here: the worker's pipe is a
@@ -19,9 +19,9 @@ a = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(a)
 
 from machine.briefings import writer as meeting_writer  # noqa: E402
-import voice_input  # noqa: E402
-import voice_labels  # noqa: E402
-import voice_labels_worker as worker  # noqa: E402
+from machine.voice import voice_input  # noqa: E402
+from machine.voice import voice_labels  # noqa: E402
+from machine.voice import voice_labels_worker as worker  # noqa: E402
 from machine import actions  # noqa: E402
 from pinned import pinned  # noqa: E402
 from seams import patch_everywhere  # noqa: E402
@@ -36,7 +36,7 @@ def wav_b64(seconds):
 
 
 class FakeWorker:
-    """voice_labels_worker.py's side of the pipe: ready, then one answer per request, from `answer(head)`."""
+    """machine/voice/voice_labels_worker.py's side of the pipe: ready, then one answer per request, from `answer(head)`."""
 
     def __init__(self, answer):
         self.answer, self.asked = answer, []
@@ -132,7 +132,7 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual(self.labels.profile_path.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.labels.view(), {'clips': 3, 'seconds': 24, 'labels': True})
         command, kw = self.started[0]
-        self.assertTrue(command[-3].endswith('voice_labels_worker.py'))
+        self.assertTrue(command[-3].endswith('machine/voice/voice_labels_worker.py'))
         self.assertEqual(command[-1], str(voice_labels.THREADS))
         if os.name != 'nt':
             self.assertIn('nice', command[0])          # below the Machine's own work

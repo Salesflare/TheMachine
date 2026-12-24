@@ -1,4 +1,4 @@
-"""Whether the built-in backup of a self-hosted Machine (backup.py) still makes snapshots, for the owner's one to-do.
+"""Whether the built-in backup of a self-hosted Machine (machine/backup/core.py) still makes snapshots, for the owner's one to-do.
 
 A night that failed is tried again hours later (backup.due), so one failure says nothing. Once no snapshot succeeded for
 DAYS and at least TRIES tries in a row failed, the last of them within a day, the owner gets one to-do with the reason

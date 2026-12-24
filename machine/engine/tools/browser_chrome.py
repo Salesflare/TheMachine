@@ -70,6 +70,10 @@ class Tab:
         self.acted = False  # something was clicked or typed here
         self.worked = False  # the last step was work, so a tab it opened is too
         self.controls = {}  # {number: what the page's script says of a control}, of its last reading
+        self.put = {}       # {number: what the run wrote there since its last reading}
+        self.theirs = {}    # {number: what the owner put there}, until the run was told so when it would write over it
+        self.typed = []     # the numbers of those it still has to hear of
+        self.looked = 0     # when the page was last read (time.monotonic)
         self.secret = {}    # {number: whether what is typed there may be a password or a code}, of this page
         self.went = None    # the first page asked for since the last click: (method, address)
         self.denied = None  # why the page it was led to is not opened

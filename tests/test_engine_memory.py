@@ -14,7 +14,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT)]
 from machine.runs import run_record  # noqa: E402
-import talk_live  # noqa: E402
+from machine import talk_live  # noqa: E402
 from machine.engine import tools  # noqa: E402
 from machine.engine.tools import memory  # noqa: E402
 from machine.search import embeddings, recall_index  # noqa: E402
@@ -129,10 +129,23 @@ class Memory(unittest.TestCase):
 
     def test_a_part_the_model_refuses_is_not_asked_again(self):
         self.note('MEMORY.md', 'Takes the train to work.')
-        with mock.patch.object(embeddings, 'embed', side_effect=embeddings.EmbeddingError('http_400')) as asked:
+
+        def refuses(settings, texts, *more):  # this part only: what refuses every text is the model's own fault (embeddings.blame)
+            if any('train' in text for text in texts):
+                raise embeddings.EmbeddingError('http_400')
+            return meaning(settings, texts, *more)
+        with mock.patch.object(embeddings, 'embed', side_effect=refuses) as asked:
             self.fill(settings=MODEL)
+            first = asked.call_count
             self.fill(settings=MODEL)
-            self.assertEqual(asked.call_count, 1)
+            self.assertEqual(asked.call_count, first)
+
+    def test_a_model_that_refuses_everything_sets_no_part_aside(self):
+        self.note('MEMORY.md', 'Takes the train to work.')
+        with mock.patch.object(embeddings, 'embed', side_effect=embeddings.EmbeddingError('http_400')):
+            self.assertRaises(embeddings.EmbeddingError, self.fill, settings=MODEL)
+        with self.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM recall_vectors').fetchone()[0], 0)
 
     def test_conversations_only_where_openclaw_searches_them_too(self):
         self.said('We picked the blue tiles.')

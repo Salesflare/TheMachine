@@ -97,8 +97,8 @@ from timeutil import local_tz, now
 from machine.todos import task_sync
 from machine import todo_areas
 from machine.todos import org as todo_org
-import whatsapp_images
-import whatsapp_voice
+from machine.sources import whatsapp_images
+from machine.sources import whatsapp_voice
 from machine import todo_kinds, todo_states
 from machine.owner_error import OwnerError
 import timeutil
@@ -619,7 +619,7 @@ class ViewsStore(ConversationStore):
             ids = [aliases[i]['id'] if i in aliases else i for i in ids]
             own = own_addresses.yours(db, self.config) if rows else set()
             photos = {r['id']: whatsapp_images.shown(db, {'database': str(self.path)}, json.loads(r['metadata']))
-                      for r in rows if r['kind'] == 'whatsapp.message'}  # a WhatsApp photo the Machine kept (whatsapp_images.py)
+                      for r in rows if r['kind'] == 'whatsapp.message'}  # a WhatsApp photo the Machine kept (machine/sources/whatsapp_images.py)
             # a chat sender's own photo beside their name, as the Inbox and their page show it (a group message links its
             # sender alone: message_view.event_people)
             senders = message_view.event_people(db, [r['id'] for r in rows if r['kind'] in CHAT_KINDS])
@@ -669,7 +669,7 @@ class ViewsStore(ConversationStore):
                 shows = re.search(r'(?m)^Shows: (.+)$', said[1]) if len(said) > 1 else None
                 photo['alt'] = shows[1][:300] if shows else ''
             text, heard = whatsapp_voice.said(body, m) if r['kind'] == 'whatsapp.message' else (body, None)
-            if heard is not None:  # a voice note written down (whatsapp_voice.py): its chip, then what was said
+            if heard is not None:  # a voice note written down (machine/sources/whatsapp_voice.py): its chip, then what was said
                 body = (text + '\n\n' if text else '') + heard
             media = {} if photo else {'media': 'voice', 'media_seconds': m['voice'].get('seconds') or 0} if heard is not None else message_view.media_shown(r['kind'], m, body)  # a photo not kept, a video: its chip
             if r['kind'] == 'whatsapp.message' and m.get('mentions'):  # "@Name" shown as a mention
@@ -1063,7 +1063,7 @@ class ViewsStore(ConversationStore):
             for sid, files in chat_files.of_cards(db, [c['id'] for c in cards if c.get('origin') == 'owner']).items():
                 next(c for c in cards if c['id'] == sid)['files'] = files  # what the owner made it with (New to-do)
             for sid, photos in whatsapp_images.of_cards(db, {'database': str(self.path)}, cards).items():
-                next(c for c in cards if c['id'] == sid)['photos'] = photos  # a WhatsApp photo it came from (whatsapp_images.py)
+                next(c for c in cards if c['id'] == sid)['photos'] = photos  # a WhatsApp photo it came from (machine/sources/whatsapp_images.py)
             recurring.annotate(db, cards, timeutil.clock(local_tz()).date())  # "Repeats monthly" (machine/todos/recurring.py)
             routine_asks.annotate(db, cards)  # a routine asked for on it: "Repeats weekly", with a link to it (machine/routines/asked.py)
             calendar_clashes.annotate(db, cards)  # the other side of a calendar clash, for the owner only (machine/meetings/calendar_clashes.py)
@@ -1425,7 +1425,7 @@ class ViewsStore(ConversationStore):
                         if control['connected'] and b['id'] == control['device'] else b for b in live]
                 channel_health = {'transport': 'extension', 'browsers': live, 'browser_prepare': browser_history.prepare_on(self.config),
                                   **({'browser_waiting': True} if browser_history.waiting(live) else {})}
-            if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (whatsapp_images.py)
+            if account.get('service') == 'whatsapp' and not account.get('shared'):  # Read photos (machine/sources/whatsapp_images.py)
                 channel_health = {'photos': whatsapp_images.view(db, account), 'history': whatsapp_history(account)}
             if account.get('service') == 'slack':
                 from machine import reaction_send

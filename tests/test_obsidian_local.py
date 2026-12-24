@@ -600,7 +600,7 @@ class Setup(unittest.TestCase):
 
     def test_the_owner_stops_the_old_sync_and_it_is_checked(self):
         unit = 'obsidian-headless-sync.service'
-        with mock.patch('service.disable_now') as off, mock.patch.object(local, 'running_syncs', side_effect=[[(41, unit), (42, None)], []]):
+        with mock.patch('machine.setup.service.disable_now') as off, mock.patch.object(local, 'running_syncs', side_effect=[[(41, unit), (42, None)], []]):
             ui = UI(yes=True)
             local.take_over(ui, self.root)
         off.assert_not_called()  # never a whole unit turned off by the Machine

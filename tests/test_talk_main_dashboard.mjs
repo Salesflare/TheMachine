@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Talk (talk_live.py, the main conversation): Talk in the sidebar (the drawer on a phone) starts one live conversation
+// Talk (machine/talk_live.py, the main conversation): Talk in the sidebar (the drawer on a phone) starts one live conversation
 // about whatever needs the owner. Its bar floats at the bottom of the page, and sits in a to-do's chat when one is open.
 // The voice lists every open to-do with its state (what needs the owner first), opens one (the screen follows), and works on the one on screen: the
 // Machine is told which (talk_focus), and the send rules are those of a to-do's own Talk live. A to-do that comes in is

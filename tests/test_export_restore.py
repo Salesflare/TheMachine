@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import machine.main as machine_main
 import message_seal
-import moving
+from machine.export import moving
 from machine.export import inventory
 
 CANARY = 'Quillorbit'  # in every message's text; never readable in a sealed database or the archive

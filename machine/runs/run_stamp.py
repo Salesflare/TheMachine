@@ -46,7 +46,7 @@ import re
 import sqlite3
 import uuid
 
-from machine.run_call import bound, current, OWN_SESSION_PREFIXES, REVIEW_PREFIX, RUN, stamp  # noqa: F401 (handed out as run_stamp.<name>)
+from machine.run_call import bound, columns, current, OWN_SESSION_PREFIXES, REVIEW_PREFIX, RUN, stamp, STAMP_COLUMNS, STAMPED_TABLES  # noqa: F401 (handed out as run_stamp.<name>)
 from machine.runs import run_record
 
 LOG = logging.getLogger('personal-assistant')
@@ -55,13 +55,6 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS prompt_parts(hash TEXT PRIMARY KEY,name TE
           'chars INTEGER NOT NULL DEFAULT 0,first_at TEXT NOT NULL)')
 NAME = re.compile(r'[a-z0-9_.:-]{1,80}', re.I)
 
-STAMP_COLUMNS = ('run_id TEXT', 'run_attempt INTEGER')  # on each table whose rows the AI writes (columns)
-# The tables that carry them (columns): a new one is added here, so no table name from a caller reaches the SQL
-STAMPED_TABLES = ('facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations', 'person_summaries', 'skills',
-                  'whatsapp_photos', 'whatsapp_voice_notes')
-_COLUMN_SQL = {table: (f'PRAGMA table_info("{table}")',
-                       tuple((column.split()[0], f'ALTER TABLE "{table}" ADD COLUMN {column}') for column in STAMP_COLUMNS))
-               for table in STAMPED_TABLES}
 MESSAGES_LIMIT = 4000  # assistant messages read from one review session at most (models)
 WINDOWS_LIMIT = 8      # windows of one session (a compaction or reset opens a new one)
 
@@ -154,21 +147,6 @@ def nightly(connect):
         return db.execute("DELETE FROM prompt_parts WHERE hash NOT IN (SELECT version FROM run_inputs WHERE kind='instructions') "
                           "AND hash NOT IN (SELECT j.value FROM run_inputs i, json_each(CASE WHEN i.kind='packed' THEN i.version ELSE '[]' END) j "
                           "WHERE i.kind='packed')").rowcount
-
-
-def columns(db, *tables):
-    """The stamp columns (run_id, run_attempt) on tables whose rows the AI writes, added once; old rows stay NULL. A
-    table that isn't there is skipped. Its owner fills them as it writes a row (stamp). Only the tables in
-    STAMPED_TABLES: the statements are fixed text built from that list, never from the caller's string."""
-    for table in tables:
-        try:
-            info, adds = _COLUMN_SQL[table]
-        except (KeyError, TypeError):
-            raise ValueError(repr(table)) from None  # not in STAMPED_TABLES
-        have = {r[1] for r in db.execute(info)}
-        for name, sql in adds:
-            if have and name not in have:
-                db.execute(sql)
 
 
 def direct(db, config, kind, at, code_version, asked=None, reported=None):

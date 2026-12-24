@@ -22,7 +22,7 @@ import machine.main as machine_main
 import onboarding
 from machine import security_levels
 import team_learnings
-import work_removal
+from machine import work_removal
 from machine.app import card_chat
 
 NOW = dt.datetime(2026, 11, 28, 9, 0, tzinfo=dt.timezone.utc)
@@ -269,9 +269,9 @@ class Linked(Base):
 class NotAnAuthority(Base):
     """Current policy stays the only authority: the history is written and never read to decide."""
     WRITES = {'ensure', 'note', 'meta_saved', 'config_saved', 'reconcile', 'link_action', 'link_ai_call', 'forget_work', 'note_restore'}
-    # A restore only: a snapshot holds settings older than the history, so backup.py carries the newest rows in its
+    # A restore only: a snapshot holds settings older than the history, so machine/backup/core.py carries the newest rows in its
     # journal and takes back what they say was removed or turned off (never turns anything on). Nowhere else.
-    RESTORE = ('backup.py', {'newest', 'held', 'config_default'})
+    RESTORE = ('machine/backup/core.py', {'newest', 'held', 'config_default'})
 
     def test_no_code_reads_the_history_or_uses_what_a_write_returns(self):
         problems = []
@@ -395,7 +395,7 @@ CONFIG_WRITERS = {
     ('machine/app/card_chat.py', 'save_hours'): 'reports it (config_saved)',
     ('installer.py', 'setup_config'): 'the first config.json, before the service ever started: its first start records it (reconcile)',
     ('installer.py', 'activate'): 'the installer turning delivery on, service stopped: the next start records it (reconcile)',
-    ('moving.py', '_publish'): 'an import onto a new computer, service stopped: the next start records it (reconcile)',
+    ('machine/export/moving.py', '_publish'): 'an import onto a new computer, service stopped: the next start records it (reconcile)',
 }
 REPORTS = {'note', 'meta_saved', 'config_saved'}
 

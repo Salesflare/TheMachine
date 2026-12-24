@@ -34,6 +34,7 @@ FOLDERS = (
     'machine/people',
     'machine/routines',
     'machine/sending',
+    'machine/voice',
 )
 # One that has to stay put together, with why: {(file, function): reason}
 STAYS = {}

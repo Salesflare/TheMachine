@@ -11,7 +11,7 @@ from machine.cards import CHAT_HANDLE, chat_plain_name
 from machine.text import _address, clamp, intercom_note, own_part
 import next_actions
 import preparation_state
-import talk_live
+from machine import talk_live
 from timeutil import local_tz, now
 
 LAYER = 1

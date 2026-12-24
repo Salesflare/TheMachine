@@ -1,4 +1,4 @@
-"""Talk live (talk_live.py): the session the Gateway makes, the offer handed on once, the limit, the transcript in the
+"""Talk live (machine/talk_live.py): the session the Gateway makes, the offer handed on once, the limit, the transcript in the
 to-do's chat, the read-only tools, and approving one draft by voice (a confirm question, then a clear yes). OpenAI and the Gateway never run here: talk-live-run.mjs is stubbed."""
 import importlib.util
 import datetime as dt
@@ -1220,7 +1220,7 @@ class Api(unittest.TestCase):
         self.assertEqual(asked['draft']['text'], 'Hi Dana, Friday it is.')
         self.assertTrue(asked['say'].startswith(t.SAY['read']))
 
-    # What goes out is what was read: every person and file, every number and "not", the rest closely (readback.py)
+    # What goes out is what was read: every person and file, every number and "not", the rest closely (machine/readback.py)
 
     def read_and_yes(self, voice, end=True, **change):
         """The voice was handed the unseen draft, said `voice` and asked; the owner said yes. Returns (handed, answer)."""

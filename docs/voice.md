@@ -2,7 +2,7 @@
 
 The mic in the dashboard's message boxes (a to-do's chat, New to-do, Help, and changing a draft) writes what the owner
 says into the box. It never sends anything: the owner reads it, edits it and sends it. The help article is
-[docs/help/voice-input.md](help/voice-input.md); the code is `voice_input.py`, `voice_worker.py` and the `mic*`
+[docs/help/voice-input.md](help/voice-input.md); the code is `machine/voice/voice_input.py`, `machine/voice/voice_worker.py` and the `mic*`
 functions in `dashboard/todos-chat-voice.js`. Spoken conversations are a different feature: [Talk live](talk-live.md).
 
 ## How a clip travels
@@ -39,7 +39,7 @@ else makes it read again.
   connected later switches to it by itself, and a Machine with OpenAI never downloads the local model. When OpenAI
   refuses a clip (a ChatGPT plan without audio), the service stops offering it for an hour and uses this Machine.
 - **On this Machine**: [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 1.2.1 on CTranslate2,
-  int8 on the CPU, in `voice_worker.py`. The service starts the worker on the first clip and stops it after 5 minutes
+  int8 on the CPU, in `machine/voice/voice_worker.py`. The service starts the worker on the first clip and stops it after 5 minutes
   without one, so its memory is free again. The package install runs at a lower priority (`nice -n 10`,
   below-normal priority on Windows); the worker runs at the normal priority, since the owner is waiting on it. Clips go through it one at a
   time. The language is the one picked in Settings, or detected among the app's languages. The worker
@@ -54,11 +54,11 @@ else makes it read again.
   **Automatic** falls back to this Machine.
 
 On Included AI, WhatsApp voice notes go through the control plane instead, whatever OpenClaw lists as configured
-(`whatsapp_voice.included`, flag `whatsapp_voice_included`, on by default). When it says not now (the month's voice share
+(`voice_notes.included`, flag `whatsapp_voice_included`, on by default). When it says not now (the month's voice share
 or the minute's limit), nothing is downloaded or asked until its Retry-After, at most an hour. Dictation never goes there:
 it stays on the Machine.
 
-WhatsApp voice notes (`whatsapp_voice.py`) otherwise take the same `openclaw infer audio transcribe` CLI without `--model`, at
+WhatsApp voice notes (`machine/voice/voice_notes.py`) otherwise take the same `openclaw infer audio transcribe` CLI without `--model`, at
 the same lower priority, never the local engine: it has no decoder for their Ogg Opus. OpenClaw names no cause when one
 fails, so a clip that fails waits 5 minutes, then 30 minutes, 2 hours and 6 hours, while the others go on. A failure
 costs it a try only when it is clearly its own: since its last one, at least 3 other clips went through, and 4 times as
@@ -161,7 +161,7 @@ faster-whisper it is.
 An owner-only experiment, `listen_voice_labels` in config.json on top of `wear_listen_all_day`
 ([configuration](configuration.md)): Listen all day's transcripts say who said what, so the notes give each promise
 to the person who made it. Everything runs on the Machine; no audio or voice data leaves it. The code is
-`voice_labels.py` (the service's side) and `voice_labels_worker.py` (the model).
+`machine/voice/voice_labels.py` (the service's side) and `machine/voice/voice_labels_worker.py` (the model).
 
 - **The owner's voice profile** comes only from their own Voice input clips: after a clip's text is back, the clip
   (3 s or longer) adds to the profile in the background, one at a time. The profile is one list of 256 numbers (the

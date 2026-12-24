@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Talk (talk_live.py) hears the owner in their own languages: the session is set up with them (transcription), noise
+// Talk (machine/talk_live.py) hears the owner in their own languages: the session is set up with them (transcription), noise
 // reduction and low-eagerness turns; a transcript that is noise (marks only, another script, an unsure short line) is
 // left out of the transcript, out of the voice's memory, and the voice's reply to it is stopped and dropped. A Dutch
 // sentence still counts. The voice's lines lose their em dashes. The "Talking about" card shows a whole email draft:

@@ -13,8 +13,8 @@ that is already installed (deploy/release-signers), so a pushed commit alone nev
   python3 scripts/release.py verify    check a release tag (default: the newest) against deploy/release-signers
   python3 scripts/release.py update    self-hosted: move this checkout to the newest signed release, then ./install.sh
                                         (a first ./install.sh does this step by itself: first_install)
-                                        (--install: only when nothing runs, and runs ./install.sh itself; the daily
-                                        update timer that install.sh sets up calls this)
+                                        (--install: only when nothing runs and no setup is open, and runs ./install.sh
+                                        itself; the daily update timer that install.sh sets up calls this)
   python3 scripts/release.py minimum   move the oldest release scripts/get-machine.sh installs on to the newest signed
                                         one (the daily translation job runs this and adds it to its pull request)
 
@@ -655,6 +655,27 @@ def busy(tries=40, sleep=time.sleep):
     return True
 
 
+def held_up(args):
+    """(why the files stay as they are tonight or '', the open setup it is for or ''): work that runs, or ./install.sh asking
+    its questions in a terminal (machine/setup/open_setup.py), which would load the rest of itself from other files. A setup
+    gets one night; still open the next time, the update goes in. By hand, whoever starts it decides: it only says so."""
+    if args.install and busy():
+        return 'something is running', ''
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from machine.setup import open_setup
+    setup = open_setup.opened(ROOT)
+    if not setup:
+        return '', ''
+    if not args.install or sys.stdin.isatty():
+        print('A setup (./install.sh) is open in a terminal. The update goes on; if that setup then stops on an error, run it again.')
+        return '', ''
+    if read_update().get('waited_for') == setup:
+        print('A setup (./install.sh) is still open since the last night. The update goes on.')
+        return '', setup
+    return 'a setup (./install.sh) is open in a terminal', setup
+
+
 # The installer as the nightly update runs it: a changed bridge never goes in as a swap inside the running Gateway,
 # only on a quiet night with the Gateway restarted around it; until then it waits and the install still ends well
 # (installer.py staged_swap). A bridge that keeps failing becomes one owner to-do, never a failed update unit.
@@ -678,18 +699,20 @@ def read_update():
     return state if isinstance(state, dict) else {}
 
 
-def note_update(outcome, step='', pending=None, part=''):
+def note_update(outcome, step='', pending=None, part='', waited_for=''):
     """Writes how this run went (STATE); `part`: which part of a failed install. `pending`: whether a moved-to release
-    still needs its full install (None keeps what was there; a current run clears it). Never stops an update: a folder
-    it cannot write only goes unnoted."""
+    still needs its full install (None keeps what was there; a current run clears it). `waited_for`: the open setup a
+    night was given to (held_up), kept for the next runs. Never stops an update: a folder it cannot write only goes unnoted."""
     try:
         path = ROOT / git('rev-parse', '--git-path', STATE).stdout.strip()
         before = read_update()
         stamp = dt.datetime.now().astimezone().isoformat(timespec='seconds')
         current = stamp if outcome == 'current' else before.get('current_at')
         pending = False if outcome == 'current' else bool(before.get('install_pending')) if pending is None else pending
+        waited_for = waited_for or before.get('waited_for')
         path.write_text(json.dumps({'tried': stamp, 'outcome': outcome, 'step': step, 'current_at': current,
-                                    'install_pending': pending, **({'part': part} if part else {})}) + '\n')
+                                    'install_pending': pending, **({'part': part} if part else {}),
+                                    **({'waited_for': waited_for} if waited_for else {})}) + '\n')
     except (OSError, SystemExit):
         pass
 
@@ -723,10 +746,11 @@ def update(args):
         if git('merge-base', '--is-ancestor', sha, 'HEAD', check=False).returncode == 0:
             print(f'Already on {tag} or newer.')
             pending = bool(read_update().get('install_pending'))
-            if args.install and busy():
+            why, setup = held_up(args) if args.install else ('', '')
+            if why:
                 if pending:  # its install has not gone through: not current yet
-                    print(f'{tag} still needs its install, but something is running: trying again next time.')
-                    note_update('busy')
+                    print(f'{tag} still needs its install, but {why}: trying again next time.')
+                    note_update('busy', waited_for=setup)
                     return
             elif args.install and pending:
                 # git moved here, but ./install.sh failed last time: the whole install again, until it goes through
@@ -745,11 +769,12 @@ def update(args):
             elif pending:
                 print('Its install has not gone through yet: run ./install.sh')
                 return
-            note_update('current')
+            note_update('current', waited_for=setup)
             return
-        if args.install and busy():
-            print(f'{tag} is ready, but something is running: trying again next time.')
-            note_update('busy')
+        why, setup = held_up(args)
+        if why:
+            print(f'{tag} is ready, but {why}: trying again next time.')
+            note_update('busy', waited_for=setup)
             return
         step = 'move'
         before = git('rev-parse', 'HEAD').stdout.strip()

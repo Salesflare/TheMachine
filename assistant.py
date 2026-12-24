@@ -80,12 +80,12 @@ from machine.runs import activity
 from machine.runs import activity_log
 import error_feed
 import mimetypes
-import work_removal
+from machine import work_removal
 import retention
 from machine import chat_files
-import talk_live
-import voice_input
-import whatsapp_images
+from machine import talk_live
+from machine.voice import voice_input
+from machine.sources import whatsapp_images
 from machine import security_levels
 from machine.skills import core as skills
 from machine.fleet import handoff_mail
@@ -110,7 +110,7 @@ from machine.meetings import meeting_notes
 from machine.briefings import writer as meeting_writer
 from machine.fleet import meet_link
 from machine.people import places
-import qr
+from machine import qr
 from machine.sources.reading import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT_SERVICES, SourceError, credential, gog_read,  # noqa: F401
                      gog_signed_in_since, gog_signin_command, gog_token_path, mail_account, mailbox_name, owner_credential,
                      rate_limited, transient, upstream_busy)  # reading the owner's sources: errors, credentials, Google and Microsoft
@@ -127,7 +127,7 @@ from machine.todos import recurring
 from machine.todos import still_needed
 from machine.upkeep import pacing
 import portable
-import service
+from machine.setup import service
 import dashboard_parts
 import ai_access
 from machine.app.agents import AgentsApp

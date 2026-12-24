@@ -1,6 +1,7 @@
 """The Shared Graph (machine/shared_graph/core.py, docs/shared-graph.md): a Work Fleet's Machines share their Work records, timelines
 and client threads, sealed Machine to Machine. A fake Network stands in for the control plane, honest or not: it keeps
 the sealed blobs until every Machine they were sealed for took them, and can't read, change, replay or forge them. No network, no model."""
+import collections
 import contextlib
 import copy
 import datetime as dt
@@ -707,6 +708,49 @@ class SharedGraph(unittest.TestCase):
             self.assertEqual(sg.visibility(db, again, {**dict(db.execute("SELECT * FROM events WHERE source_id='work-31'").fetchone()),
                                                        'metadata': {'from': 'lee@client.example', 'to': 'own1@acme.example', 'thread_id': 't-mixed'}}), 'team')
 
+    def test_someone_kept_private_stays_private_once_they_are_not_in_the_graph(self):
+        """The Graph reads 400 days back. Someone silent for longer leaves it with the next build, and the owner's Keep
+        private went with their record: an old thread with them, and new mail until a build had them again, could go."""
+        self.olive_mail()
+        self.add(self.own,
+                 mail('work', 50, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Old kickoff', 'With Vera on it.', 420, 't-long', cc='vera@secret.example'),
+                 mail('work', 51, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Re: Old kickoff', 'Vera said her budget is 90k.', 1, 't-long'))
+        with self.own.store.connect() as db:
+            db.execute("INSERT INTO share_private(node_id,at) VALUES('email:vera@secret.example',?)", (timeutil.now(),))
+            self.assertIsNone(db.execute("SELECT 1 FROM graph_nodes WHERE id='email:vera@secret.example'").fetchone())
+        # new mail with her on it, in a thread that goes, before any build
+        self.own.store.commit_page('work', {}, [mail('work', 52, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Re: Renewal quote', 'Vera joins us.', 0, 't-renewal',
+                                                     cc='Vera Stone <Vera@secret.example>')])
+        self.judge(self.own, ('work-51', 'client', 'Lee passed on the budget'), ('work-52', 'client', 'Lee added Vera'))
+        with self.own.store.connect() as db:
+            gate = self.own.team_gate(db, FLEET)
+            rows = {r['source_id']: dict(r) for r in db.execute('SELECT source_id,id,account_id,kind,metadata FROM events')}
+            self.assertEqual([gate(rows[s]) for s in ('work-51', 'work-52', 'work-1')], [False, False, False])  # a teammate's question
+            by_hand = sg.shared_graph_private.kept_by_hand(db)
+            self.assertEqual([by_hand(rows[s]) for s in ('work-50', 'work-52', 'work-1')], [True, True, False])
+        self.assertEqual(self.labels(self.own)['work-51']['view'], 'private')
+        self.rounds()
+        for box in (self.adm, self.mem):
+            sent = json.dumps(self.team(box) + self.team(box, 'team_mail'))
+            self.assertNotIn('Vera', sent)
+            self.assertNotIn('Old kickoff', sent)
+
+    def test_keep_private_of_someone_gone_follows_who_has_the_address_now_and_turns_off_whole(self):
+        self.olive_mail()
+        lost = lambda db: sg.shared_graph_private.left_the_graph(db, {r[0] for r in db.execute('SELECT node_id FROM share_private')})
+        with self.own.store.connect() as db:
+            db.executemany('INSERT INTO share_private(node_id,at) VALUES(?,?)', [(n, timeutil.now()) for n in (
+                'email:vera@secret.example', 'org:gone.example', 'org:named:some-club', 'project:9', 'email:lee.old@client.example')])
+            db.execute("INSERT INTO graph_merges(a,b,same,created_at) VALUES('email:vera@secret.example','email:vera@other.example',1,?)", (timeutil.now(),))
+            info = json.loads(db.execute("SELECT info FROM graph_nodes WHERE id='email:lee@client.example'").fetchone()[0])
+            info['identifiers'] = ['email:lee@client.example', 'email:lee.old@client.example']  # Lee has it now, and Lee is not private
+            db.execute("UPDATE graph_nodes SET info=? WHERE id='email:lee@client.example'", (json.dumps(info),))
+            self.assertEqual(lost(db), {'vera@secret.example', 'vera@other.example', '@gone.example'})
+            sg.keep_private(db, 'email:lee@client.example')
+            sg.keep_private(db, 'email:lee@client.example', False)
+            db.execute("DELETE FROM graph_nodes WHERE id='email:lee@client.example'")
+            self.assertNotIn('lee.old@client.example', lost(db))
+
     def test_the_messages_read_for_someone_kept_private_give_what_reading_every_message_gives(self):
         """Only the messages they can be on are opened and checked (Scope._read). The same threads as opening every
         message, however they are on one: in cc on an old imported message, by Slack member id, in a Teams chat, as a
@@ -1070,6 +1114,67 @@ class SharedGraph(unittest.TestCase):
             with patch.object(self.mem, '_team_graph') as again:
                 self.mem.team_graph(db)
                 again.assert_not_called()
+
+    def test_after_a_restart_the_team_is_made_ahead_when_a_page_asked_for_it_lately(self):
+        from machine import timing
+        from machine.shared_graph import kept
+        self.olive_mail()
+        self.rounds()
+        made = lambda: [k for k in kept.KEPT.items if k[0] == 'team_graph']
+
+        def ready():
+            kept.KEPT.clear()  # as after a restart
+            self.mem.__dict__.pop('team_asked', None)
+            with self.mem.store.connect() as db:
+                self.mem.graph_ready(db)
+            return bool(made())
+        with self.mem.store.connect() as db:
+            self.mem.team_graph(db)  # a background round, not a page
+            self.mem.graph_ready(db)
+        self.assertFalse(ready())
+        with patch.object(timing._REQUEST_TIMING, 'value', collections.defaultdict(int, read=True), create=True), self.mem.store.connect() as db:
+            self.mem.team_graph(db)
+        with self.mem.store.connect() as db:
+            self.mem.graph_ready(db)
+        self.assertTrue(ready())
+        self.mem.set_meta('graph_team_asked', '2020-01-01')
+        self.assertFalse(ready())
+
+    def test_a_teammates_news_opens_only_the_records_that_changed(self):
+        """Held against a read of everything: one changed, one gone, one new, and one kind for another."""
+        from machine.shared_graph import kept, logos
+        self.olive_mail()
+        self.rounds()
+
+        def read(fresh):
+            if fresh:
+                kept._RECORDS.clear()
+                kept.KEPT.clear()
+            with self.mem.store.connect() as db, patch.object(logos, 'without_picture', wraps=logos.without_picture) as opened:
+                return kept.team_records(db), opened.call_count
+
+        def change(sql, *args):
+            with self.mem.store.connect() as db:
+                sg.ensure(db)
+                db.execute(sql, args)
+        put = 'INSERT OR REPLACE INTO team_records(fleet,member,rid,kind,body,at) VALUES(?,?,?,?,?,?)'
+        fleet, who = next((f, m) for f, m in self.mem.team_sources())
+        row = lambda rid, kind, **body: (put, fleet, who, rid, kind, json.dumps({'r': rid, 'k': kind, 'name': rid, **body}), '2026-10-01')
+        change(*row('p1', 'person', photo_h='a' * 32, photo_key='b' * 32, photo_img='aGk='))
+        change(*row('o1', 'org', d=['h1'], logo_h='c' * 32, logo_key='d' * 32, logo_img='aG8='))
+        read(True)
+        for step, opened in ((row('p1', 'person', role='Buyer'), 1), (row('p2', 'person'), 1), (("DELETE FROM team_records WHERE rid='p2'",), 0),
+                             (row('o1', 'project', board='Sales'), 1), (row('o1', 'org', d=['h1'], logo_h='c' * 32, logo_key='d' * 32, logo_img='aG8='), 1),
+                             (("UPDATE team_records SET member='mem9' WHERE rid='p1'",), 1), (("UPDATE team_records SET at='2026-10-02'",), 0)):
+            change(*step)
+            found, count = read(False)
+            self.assertEqual(count, opened, step)
+            self.assertEqual(found, read(True)[0], step)
+        self.assertNotIn('logo_img', next(r for _, _, r in found['items']['org'] if r['r'] == 'o1'))
+        self.assertEqual(found['pictures']['by_d'], {'h1': 'd' * 32})
+        with self.mem.store.connect() as db:
+            self.assertEqual(logos.photo(db, 'd' * 32), (b'ho', 'image/png'))
+            self.assertIsNone(logos.photo(db, 'b' * 32))  # its record has none any more
 
     def test_the_team_view_answers_before_the_first_graph_round(self):
         """The Team view on a Machine with no graph secret yet (no Graph round since it joined) and its share tables

@@ -40,8 +40,8 @@ from machine.sources.reading import CALENDAR_SERVICES, gog_signed_in_since, MAIL
 from timeutil import now
 import preparation_state
 from machine.todos import task_sync
-import whatsapp_images
-import whatsapp_voice
+from machine.sources import whatsapp_images
+from machine.sources import whatsapp_voice
 from machine.owner_error import OwnerError
 from machine import peak_work, todo_states
 

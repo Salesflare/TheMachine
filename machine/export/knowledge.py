@@ -2,7 +2,7 @@
 database (docs/knowledge-export.md has the layout and the schema, version SCHEMA_VERSION; docs/help/knowledge-export.md
 the owner's side).
 
-Separate from the full export (moving.py, `assistant export`), which moves a whole Machine to another computer. This
+Separate from the full export (machine/export/moving.py, `assistant export`), which moves a whole Machine to another computer. This
 one is for reading: Markdown notes (one file per person, organization and project, the owner's profile, skills, team
 briefs and a README.md that tells an AI how to use the folder), JSONL records and CSV tables.
 
@@ -41,7 +41,7 @@ from machine.people import crm_fields
 import gbrain
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
-import moving
+from machine.export import moving
 from machine.people import person_summary
 from machine import security_levels
 from machine.sending import signatures

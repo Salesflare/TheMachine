@@ -14,7 +14,7 @@ ROOT = Path(__file__).parent.parent
 from machine.learning import memory_use  # noqa: E402
 import retention  # noqa: E402
 from machine.search import ask as search_ask  # noqa: E402
-import work_removal  # noqa: E402
+from machine import work_removal  # noqa: E402
 from machine.app import preparation as preparation_app, review as review_app, search_ask as ask_app  # noqa: E402
 from machine.app import ask_memory  # noqa: E402
 from machine.app.recall import recall  # noqa: E402

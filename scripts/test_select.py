@@ -282,7 +282,7 @@ class Repo:
 
     def named_by(self, path):
         """The files that name this one: its path, or its file name, or (outside the root) its folder, as text. A Python
-        file counts when it's quoted as a file ('cli.py') or imported by name from another language (python -c 'import qr')."""
+        file counts when it's quoted as a file ('cli.py') or imported by name from another language (python -c 'from machine import qr')."""
         if path in self._named:
             return self._named[path]
         name, folder = Path(path).name, str(Path(path).parent)

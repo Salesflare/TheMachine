@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Read photos (whatsapp_images.py) on the dashboard: a to-do from a WhatsApp photo shows it as a thumbnail, its chat
+// Read photos (machine/sources/whatsapp_images.py) on the dashboard: a to-do from a WhatsApp photo shows it as a thumbnail, its chat
 // shows it in the message, a tap opens it large and Escape closes it; only this Machine's own photos (inline data: or
 // api/whatsapp-photo) ever reach an <img>. The WhatsApp connection has Read photos, then Also in personal chats, and
 // each posts whatsapp_photos with both. A made-up 1x1 PNG; no WhatsApp.

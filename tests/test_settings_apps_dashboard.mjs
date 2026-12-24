@@ -34,8 +34,8 @@ const DESK_FILES={windows:DL+'setup.exe',mac:'https://apps.apple.com/app/id68298
 const DESK_LABEL={windows:'Download',mac:'Mac App Store',linux:'Download'};
 const STORE={published:true,ios:IOS,android:PLAY,phones:0};
 const OWN='https://machine.example.ts.net/',OWN_LINK='computer.themachine.app://connect?u='+encodeURIComponent(OWN);
-// A real code for the connect link (qr.py, as push.phone_app makes it)
-const OWN_QR=JSON.parse(execFileSync('python3',['-c','import json,qr,sys;print(json.dumps(qr.encode(sys.argv[1])))',OWN_LINK],{cwd:new URL('..',import.meta.url)}).toString());
+// A real code for the connect link (machine/qr.py, as push.phone_app makes it)
+const OWN_QR=JSON.parse(execFileSync('python3',['-c','import json,sys;from machine import qr;print(json.dumps(qr.encode(sys.argv[1])))',OWN_LINK],{cwd:new URL('..',import.meta.url)}).toString());
 const HOSTED={hosted:true},SELF={hosted:false,url:OWN,link:OWN_LINK,qr:OWN_QR};
 const SIGNIN='The app signs in with your account.',SIGNIN_NET='The app signs in with your account on The Machine Network.';
 const dashboard=await dashboardPage();

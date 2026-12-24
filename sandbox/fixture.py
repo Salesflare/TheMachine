@@ -182,7 +182,7 @@ STORIES = [
                                (655, False, 'I can bring the long rope if you bring coffee.')]),
      # Prepared with nothing ready, only a call of the owner's: Needs you, with that question (machine/cards.py needs_owner)
      'outcome': {'state': 'needs_you', 'needs': 'Are you in for climbing with Sam on Saturday at 10?'}},
-    # A photo Read photos read (whatsapp_images.py): the bill as a picture, what it says in the to-do
+    # A photo Read photos read (machine/sources/whatsapp_images.py): the bill as a picture, what it says in the to-do
     {'key': 'bill', 'family': True, 'status': 'pending', 'minutes': 470,
      'title': 'Pay the boiler repair by November 14', 'body': 'Robin sent a photo of the Hollis Heating invoice: €240 for the boiler repair, due November 14.',
      'chat': ('Robin Morgan', [(500, False, 'The boiler bill came, can you pay it?'),
@@ -657,7 +657,7 @@ def build(profile):
         {'from': f"{OWNER['name']} <{OWNER['email']}>", 'to': robin_work, 'cc': robin_home, 'labels': ['SENT'], 'thread_id': 't-school',
          'message-id': '<t-school.1@lumenlabs.example>', 'source_url': 'https://mail.example/#inbox/t-school'}, 'story:same:1')
     for n, (minutes, mine, text, seconds) in enumerate(((1400, False, 'Home by 7, shall I get pizza?', 0), (1390, True, 'Yes please', 0), (300, False, 'On my way', 0),
-                                                        # a voice note, written down (whatsapp_voice.py; load.py load_voice)
+                                                        # a voice note, written down (machine/sources/whatsapp_voice.py; load.py load_voice)
                                                         (298, False, 'Traffic is fine, so I should be there in twenty minutes. I got the bread and the candles, and they still had the blue ones.', 11))):
         add('home-whatsapp', 'whatsapp.message', minutes, 'Robin Morgan', 'Sent audio' if seconds else text, {'chat_name': 'Robin Morgan', 'chat_id': 'robin-morgan@chat.example', 'from_me': mine,
             'from': 'You' if mine else 'Robin Morgan', 'sender_id': None if mine else 'robin-morgan@chat.example', 'group': False, 'message_id': f'wa-same{n}',

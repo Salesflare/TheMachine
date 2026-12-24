@@ -21,8 +21,8 @@ from machine.sources import read_gaps
 from machine.text import encoded
 from machine.sources.reading import NO_PROGRAM, SourceError
 from timeutil import local_tz, now
-import whatsapp_images
-import whatsapp_voice
+from machine.sources import whatsapp_images
+from machine.sources import whatsapp_voice
 from machine.owner_error import OwnerError
 
 

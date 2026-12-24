@@ -59,7 +59,21 @@ Installed from their own package sources only when you use the feature that need
 | [pyasn1](https://github.com/pyasn1/pyasn1) 0.6.5 | used by rsa | BSD-2-Clause |
 | [qrcode](https://github.com/lincolnloop/python-qrcode) 8.2 | the Telegram login QR code | BSD-3-Clause |
 | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) 1.2.1 and the packages pinned in `pins/voice-requirements.txt` (without its media decoder, PyAV and FFmpeg), installed into their own virtualenv on first use | voice input on your own Machine, with a Whisper model from Hugging Face (`Systran/faster-whisper-small` or `-base`) | MIT; each package keeps its own license |
-| [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34-LM speaker model, trained on VoxCeleb, as ONNX from Hugging Face (`csukuangfj/speaker-embedding-models`, pinned revision), downloaded only with the `listen_voice_labels` experiment on | telling voices apart in Listen all day, on your own Machine (`voice_labels.py`) | CC BY 4.0, WeSpeaker authors |
+| [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34-LM speaker model, trained on VoxCeleb, as ONNX from Hugging Face (`csukuangfj/speaker-embedding-models`, pinned revision), downloaded only with the `listen_voice_labels` experiment on | telling voices apart in Listen all day, on your own Machine (`machine/voice/voice_labels.py`) | CC BY 4.0, WeSpeaker authors |
+
+## The search program
+
+With `meaning_search` on, The Machine downloads a small program of its own (`search-core/`, in Rust) from this repository's releases. These packages are built into it, unmodified. Each is used under the MIT License, whose text is under [OpenClaw](#openclaw) above, with these copyright notices where the package has one:
+
+| Package | Copyright |
+| --- | --- |
+| [memmap2](https://github.com/RazrFalcon/memmap2-rs) | Copyright (c) 2020 Yevhenii Reizner, Copyright (c) 2015 Dan Burkert |
+| [serde_json](https://github.com/serde-rs/json), [serde_core](https://github.com/serde-rs/serde), [itoa](https://github.com/dtolnay/itoa), [zmij](https://github.com/dtolnay/zmij) | none in the package |
+| [memchr](https://github.com/BurntSushi/memchr) | Copyright (c) 2015 Andrew Gallant |
+| [libc](https://github.com/rust-lang/libc) and the Rust standard library | Copyright (c) The Rust Project Developers |
+| [musl](https://musl.libc.org), on Linux | Copyright (c) 2005-2020 Rich Felker, et al. |
+
+Its model, EmbeddingGemma 300M in 4 bits as [ggml-org](https://huggingface.co/ggml-org/embeddinggemma-300M-qat-q4_0-GGUF) publishes it, is not part of this repository. The Machine downloads it from there and converts it on your computer. It is provided under the [Gemma Terms of Use](https://ai.google.dev/gemma/terms), kept next to the model with a notice of the change (`pins/Gemma-Terms.txt`).
 
 ## Source Serif 4
 

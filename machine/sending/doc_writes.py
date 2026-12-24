@@ -13,7 +13,7 @@ doc in the owner's own Drive or OneDrive, shared with nobody, so nothing goes to
 shows its link (2026-11-03). Sharing it is a step after it, drafted for the owner's OK. An edit to an existing doc
 shows each change as before and after and runs only after the owner's Save and its confirm, or at once when the owner's
 own chat message asked for that change (do_now, 2026-11-06). Never with send_now; by voice the whole change is read aloud first and needs a clear yes
-(talk_live.py). If making the new doc fails, it waits as Review and create, like before.
+(machine/talk_live.py). If making the new doc fails, it waits as Review and create, like before.
 
 - create {op: create, account_id, title, body}: a new doc from plain text. A line starting with "# ", "## " or "### "
   is a heading, every other line a paragraph. Google: a Google Doc in the owner's My Drive (the drive.file scope, or

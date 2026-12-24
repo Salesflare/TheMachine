@@ -20,6 +20,7 @@ import urllib.parse
 import urllib.request
 
 from machine import graph_lookups, slack_names, stamps
+from machine.sources import doc_shared
 from machine.sources.slack_text import slack_body
 from machine.sources.reading import SourceError, credential, rate_limited, transient
 from timeutil import now
@@ -327,6 +328,9 @@ def slack_event(account, channel, raw, names=None):
                 'source_url': 'https://' + account['slack_host'] + '/archives/' + channel['id'] +
                               '/p' + ts.replace('.', '').ljust(16, '0'),
                 'truncated': len(body) > 40000}
+    named = doc_shared.slack_named(stamp)
+    if named:  # the documents it links or carries, by name (machine/sources/doc_shared.py)
+        metadata[doc_shared.DOCUMENTS] = named
     if channel.get('external'):
         metadata['slack_connect'] = True  # shared with another company (Slack Connect): may be a client conversation
     from machine.reactions import SLACK_EMOJI

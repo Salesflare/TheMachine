@@ -20,7 +20,7 @@ import error_feed
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.config import LOG
-from machine.sources import browser_history
+from machine.sources import browser_history, doc_shared
 from machine import quotes, table_names, telegram_cache
 from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
 from machine.sources.calendar import (
@@ -228,7 +228,7 @@ MAIL_KINDS = event_kinds.of(timeline='email')
 HTML_BODY_REREADS = event_kinds.of(flag='body_spacing_reread')
 ANDROID_KINDS = event_kinds.of(service='android')  # the phone's notifications and calls (connected_app_repeats)
 # What collecting a mail says about how its text was read, not what the mail is
-READ_AS = ('truncated', 'quoted_history_chars', 'quoted_history_shortened', 'unreadable', verified_sender.KEY)
+READ_AS = ('truncated', 'quoted_history_chars', 'quoted_history_shortened', 'unreadable', verified_sender.KEY, doc_shared.DOCUMENTS)
 
 
 def notice_off_todos(db, event_id, account):
@@ -260,7 +260,7 @@ def mail_digest_event(event):
         return event
     # These are kept alongside a message, never a new version of one already read.
     return {**event, 'metadata': {k: v for k, v in event['metadata'].items()
-                                  if k not in (verified_sender.KEY, 'unreadable') and not (k == 'attachments' and not v)}}
+                                  if k not in (verified_sender.KEY, 'unreadable', doc_shared.DOCUMENTS) and not (k == 'attachments' and not v)}}
 
 
 def reread(old, event):
@@ -834,6 +834,9 @@ class EventsStore:
                 if isinstance(digest_event.get('metadata'), dict) and quotes.KEY in digest_event['metadata']:
                     # which message it quotes is kept beside: a reread adds it to a message stored before, never a new version
                     digest_event = {**digest_event, 'metadata': {k: v for k, v in digest_event['metadata'].items() if k != quotes.KEY}}
+                if isinstance(digest_event.get('metadata'), dict) and doc_shared.DOCUMENTS in digest_event['metadata']:
+                    # the names of the documents it links, the same: seen as it comes in, never a new version
+                    digest_event = {**digest_event, 'metadata': {k: v for k, v in digest_event['metadata'].items() if k != doc_shared.DOCUMENTS}}
                 digest = hashlib.sha256(encoded(digest_event).encode()).hexdigest()
                 if given and not how:  # an edit past what the body keeps is a new version too
                     digest = hashlib.sha256((digest + encoded(given)).encode()).hexdigest()
@@ -883,6 +886,13 @@ class EventsStore:
                         if not stamp:
                             self.update_event_details(db, old['id'], {**before, 'reaction_counts': counts,
                                                                       'reaction_observed_at': event['metadata']['reaction_observed_at']})
+                    names = event['metadata'].get(doc_shared.DOCUMENTS)
+                    if names and not event['deleted'] and json.loads(old['metadata']).get(doc_shared.DOCUMENTS) != names:
+                        # its documents by name, on a message stored before they were kept: read again
+                        from machine.graph import doc_links  # the Graph reads this store
+                        kept = json.loads(db.execute('SELECT metadata FROM events WHERE id=?', (old['id'],)).fetchone()[0])
+                        self.update_event_details(db, old['id'], {**kept, doc_shared.DOCUMENTS: names})
+                        doc_links.read_again(db, old['id'])
                     continue
                 changed.add(event['source_id'])
                 seal = self.sealer.seal if self.protected else (lambda value: value)

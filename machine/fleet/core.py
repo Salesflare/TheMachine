@@ -1647,7 +1647,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         # id; titles are its items' titles as the brief shows them, for the push's body.
         self.last['briefs'] = 0.0
         self.notify_brief = None
-        # remove_work(item) removes a Work Fleet's company data from this Machine and returns the counts (work_removal.py)
+        # remove_work(item) removes a Work Fleet's company data from this Machine and returns the counts (machine/work_removal.py)
         self.remove_work = None
         # task_pages() brings in answers from task pages (task_pages.TaskPages.round)
         self.task_pages = None
@@ -3237,7 +3237,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
 
     def removals_round(self, clock=None):
         """Removed from a Work Fleet, or left it, while keeping this Machine: the control plane asks, through the
-        Network, to remove that company's work accounts and what they brought in (work_removal.py). This also works
+        Network, to remove that company's work accounts and what they brought in (machine/work_removal.py). This also works
         once this Machine is in no Fleet any more. Each request is done once and its counts reported back."""
         import time
         stamp = (clock or time.monotonic)()

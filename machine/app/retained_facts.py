@@ -345,10 +345,12 @@ def _session(db, session):
     if not runs:
         return None, {}
     marks = ','.join('?' for _ in runs)
+    # by the to-do too, which the use log has an index on (+: not by another one): by its run alone, all of the log was read
+    of = f'suggestion_id IN (SELECT suggestion_id FROM preparation_runs WHERE job_id IN ({marks})) AND run_id IN ({marks})'
     start = db.execute(f'SELECT min(started_at) FROM preparation_runs WHERE job_id IN ({marks})', runs).fetchone()[0]
-    read = db.execute(f"SELECT max(at) FROM memory_use WHERE purpose='preparation' AND run_id IN ({marks})", runs).fetchone()[0]
+    read = db.execute(f"SELECT max(at) FROM memory_use WHERE {of} AND +purpose='preparation'", runs * 2).fetchone()[0]
     given = {(r[0], r[1]): r[2] for r in db.execute(
-        f"SELECT kind,row_id,max(at) FROM memory_use WHERE kind IN ('fact','rule') AND run_id IN ({marks}) GROUP BY kind,row_id", runs)}
+        f"SELECT kind,row_id,max(at) FROM memory_use WHERE {of} AND +kind IN ('fact','rule') GROUP BY +kind,+row_id", runs * 2)}
     return max(filter(None, (start, read)), default=None), given
 
 

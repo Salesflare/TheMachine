@@ -13,11 +13,14 @@ import datetime as dt
 import json
 import sqlite3
 
+from machine import stamps
 import timeutil
 
 KINDS = {'person': 'people', 'org': 'orgs', 'project': 'projects'}
 LISTED = 20   # changed records listed per kind, newest first; the line counts them all
 SCAN = 2000   # rows read per source and day at most: a day of a big first look stays a quick read
+
+ROLES = stamps.Kept(1)  # [(role id, node id, kind, name)] of the people known by their role
 
 
 def since(now=None):
@@ -62,7 +65,7 @@ def _changes(db, start):
                        'ORDER BY created_at DESC LIMIT ?', (loose, SCAN)):
         from machine.graph import core as graph
         out += [(r[0], r[2], {'kind': 'joined', 'shown': graph.shown_id(r[1], {})}), (r[1], r[2], {'kind': 'joined', 'shown': graph.shown_id(r[0], {})})]
-    for r in _rows(db, "SELECT c.node_id,c.after,c.at FROM side_changes c JOIN graph_nodes n ON n.id=c.node_id WHERE c.at>=? AND c.after IN ('work','personal') "
+    for r in _rows(db, "SELECT c.node_id,c.after,c.at FROM side_changes c CROSS JOIN graph_nodes n ON n.id=c.node_id WHERE c.at>=? AND c.after IN ('work','personal') "
                        "AND json_extract(n.info,'$.side')=c.after AND coalesce(json_extract(n.info,'$.side_by'),'')!='owner' ORDER BY c.at DESC LIMIT ?", (loose, SCAN)):
         out.append((r[0], r[2], {'kind': 'side', 'side': r[1]}))
     for r in _rows(db, "SELECT project_id,stage,at FROM project_moves WHERE source!='owner' AND at>=? ORDER BY at DESC LIMIT ?", (loose, SCAN)):
@@ -89,8 +92,13 @@ def _nodes(db, identifiers):
             found.setdefault(r[0], r[1:])
         left = json.dumps(sorted(set(identifiers) - set(found)))
     if left != '[]':
-        for r in _rows(db, "SELECT json_extract(info,'$.role_id'),id,kind,name FROM graph_nodes WHERE json_extract(info,'$.role_id') IN (SELECT value FROM json_each(?))", (left,)):
-            found.setdefault(r[0], r[1:])
+        # looked for in every node, on each page of each list: kept until who is in the graph changes
+        roles = ROLES.get('role ids', stamps.stamp(db, ('graph_who',)), lambda: [tuple(r) for r in _rows(
+            db, "SELECT json_extract(info,'$.role_id') role,id,kind,name FROM graph_nodes WHERE json_extract(info,'$.role_id') IS NOT NULL", ())])
+        left = set(json.loads(left))
+        for r in roles:
+            if r[0] in left:
+                found.setdefault(r[0], r[1:])
     return found
 
 

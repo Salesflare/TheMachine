@@ -41,8 +41,6 @@ import os
 import re
 import secrets
 import sqlite3
-import struct
-import sys
 import unicodedata
 
 from machine import change_log
@@ -63,11 +61,13 @@ import openclaw_records
 from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 from machine.people import person_summary
 from machine import services as service_registry, stamps, todo_states
+from machine.search import embeddings
 from machine.graph_lookups import not_resources, resources, slack_names, SOURCE_NAMES  # noqa: F401 (handed out as graph.<name> too)
 from machine.kinds import BROWSING, KINDS, of
 from machine.sources import phone_chats
 from machine.store import browsing_refs
 from machine.owner_error import OwnerError
+from machine.work_or_personal import account_side, OWN_LIFE, own_life  # noqa: F401 (handed out as graph.<name> too)
 from machine.owner_identity import has_table as _table, Owner  # noqa: F401 (handed out as graph.<name> too)
 from machine.people_names import (  # noqa: F401 (handed out as graph.<name> too)
     address_shown, DOMAIN_NAME, folded_words, FREEMAIL, GENERIC_NAMES, HANDLE_NAME, handle_shown, incomplete_name,
@@ -198,7 +198,6 @@ WORK_VERDICTS = {'client', 'sensitive', 'internal'}  # the sharing review's call
 # Why a person is Personal because they are part of the owner's own life, not because of what their threads are about:
 # the owner said so, they're in the owner's Family or Friends, or what they are to the owner is family or a friend.
 # A Work Fleet never gets them (shared_graph.Scope); the owner marking them Work is the only way out.
-OWN_LIFE = ('owner', 'network', 'relation')
 
 
 def ensure(db):
@@ -534,23 +533,6 @@ def side_changes(db, nodes, now):
     return out
 
 
-def account_side(account):
-    """'work' or 'personal' for one connected account, the way its cards are labeled (assistant.suggestion_scope): its
-    own scope when set, else its boundary (work:... or personal:...). None for the server itself and for an account
-    that was never placed."""
-    scope = account.get('scope')
-    if scope in ('work', 'personal'):
-        return scope
-    kind = str(account.get('boundary') or '').partition(':')[0]
-    return kind if kind in ('work', 'personal') else None
-
-
-def own_life(info):
-    """Whether a person (a graph_nodes info) is Personal as part of the owner's own life (OWN_LIFE): the owner said so,
-    they're in Family or Friends, or they're family or a friend. Never shared with a Work Fleet."""
-    return info.get('side') == 'personal' and info.get('side_why') in OWN_LIFE
-
-
 def circles(fleets):
     """{address: {'work', 'family', 'friends'}} for the members of the owner's Fleets, Family and Friends (fleets: the
     directory by Fleet id, as fleet.Fleet.fleets() gives it), the way fleet_marks matches them; never the owner."""
@@ -704,9 +686,9 @@ def load_vectors(db, event_ids, settings=None):
     out = {}
     for eid, blob, model, dims in rows:
         namespace = namespace or (model, dims)
-        if (model, dims) != namespace or dims < 1 or len(blob) != dims * 4:
+        if (model, dims) != namespace or dims < 1 or embeddings.dims_of(blob) != dims:
             continue
-        vector = array.array('f', blob if sys.byteorder == 'little' else struct.pack('>%df' % dims, *struct.unpack('<%df' % dims, blob)))
+        vector = array.array('f', embeddings.floats(blob))
         if math.isfinite(sum(vector)):  # a float32 sum never overflows: finite only when every value is (a NaN or inf carries through)
             out[eid] = vector  # 4 bytes a value, not a float object each: a year of signals' vectors in ~15 MB, not ~120
     return out
@@ -2975,13 +2957,19 @@ def org_key(org_id):
     return org_id[4:] if org_id.startswith('org:') and len(org_id) > 4 else None
 
 
+@functools.lru_cache(maxsize=1)
+def _domains(identifiers):
+    """What follows the last @ of each: the boards ask for hundreds of domains, each compared with every colleague before."""
+    return frozenset(i.rpartition('@')[2] for i in identifiers if '@' in i)
+
+
 def own_domain(db, key, colleagues=None):
     """The owner's own company: their colleagues are at it, so it is never a project's counterpart. colleagues: what
     colleagues() read once, for a caller that asks for many organizations (fill_orgs)."""
     tail = '@' + str(key or '')
     if colleagues is not None:
         orgs, identifiers = colleagues
-        return 'org:' + str(key or '') in orgs or any(i.endswith(tail) for i in identifiers)
+        return 'org:' + str(key or '') in orgs or (tail[1:] in _domains(identifiers) if '@' not in tail[1:] else any(i.endswith(tail) for i in identifiers))
     return bool(db.execute("SELECT 1 FROM graph_nodes WHERE kind='person' AND json_extract(info,'$.colleague') IS 1 "
                            "AND json_extract(info,'$.org')=? LIMIT 1", ('org:' + str(key or ''),)).fetchone()) or bool(
         db.execute("SELECT 1 FROM graph_nodes n, json_each(n.info,'$.identifiers') j WHERE n.kind='person' "

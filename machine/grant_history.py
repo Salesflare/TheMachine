@@ -558,7 +558,7 @@ def forget_work(db, fleets=None):
     return gone + db.execute('DELETE FROM action_grants WHERE grant_id NOT IN (SELECT id FROM grant_history)').rowcount
 
 
-# ------------------------------------------------------------------ a backup's journal (backup.py)
+# ------------------------------------------------------------------ a backup's journal (machine/backup/core.py)
 # The one reader outside this module, and only for a restore: a snapshot brings back settings older than the history
 # says, so a restore takes back what the newest row says was removed or turned off (never turns anything on), then
 # notes what it did. Today's settings still decide everything else (tests/test_grant_history.py NotAnAuthority).

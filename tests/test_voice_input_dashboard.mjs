@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Voice input (voice_input.py): the mic in the to-do chat's box, New to-do and Help. Tap to talk and tap Done, or hold
+// Voice input (machine/voice/voice_input.py): the mic in the to-do chat's box, New to-do and Help. Tap to talk and tap Done, or hold
 // it; the recording bar shows Cancel, the clock and Done; the clip goes to the Machine as 16 kHz mono WAV; the text
 // lands in the box and nothing is sent. The first time, the Machine gets its engine ready while the page waits. The
 // browser's microphone and MediaRecorder are stand-ins here (window.__mic decides what the microphone does), so the

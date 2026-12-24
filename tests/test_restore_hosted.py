@@ -5,7 +5,7 @@ unless the restore is restricted. Made-up data only, in a temporary folder (test
 import json
 import shutil
 
-import backup
+from machine.backup import core as backup
 from machine import main as machine_main
 from test_backup import LEE, NOW, Machine
 

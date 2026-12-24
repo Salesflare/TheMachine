@@ -22,7 +22,6 @@ import time
 
 from machine.graph import core as graph
 from machine.people import logo_image
-from machine import stamps
 from machine.fleet import network_crypto as nc
 from machine.shared_graph import kept as shared_graph_kept
 
@@ -165,24 +164,12 @@ def carry(record, kept):
 
 
 def pictures(db):
-    """{'png': {key: PNG}, 'by_d': {domain hash: key}} of teammates' organization logo and person photo pictures
-    (by_d: logos only), kept until team_records changes."""
-    def build():
-        out = {'png': {}, 'by_d': {}}
-        try:
-            rows = db.execute("SELECT body FROM team_records WHERE kind IN ('org','person')").fetchall()
-        except sqlite3.OperationalError:
-            return out
-        for row in rows:
-            body = json.loads(row['body'])
-            name = field(body)
-            key, img = body.get(f'{name}_key'), body.get(f'{name}_img')
-            if name and HEX.fullmatch(str(key)) and isinstance(img, str):
-                out['png'][key] = nc.unb64(img)
-                for h in (body.get('d') or ()) if name == 'logo' else ():
-                    out['by_d'].setdefault(h, key)
-        return out
-    return shared_graph_kept.KEPT.get(('team pictures',), stamps.stamp(db, ('team_records',)), build)
+    """{'png': {key: its row in team_records}, 'by_d': {domain hash: key}} of teammates' organization logo and person
+    photo pictures (by_d: logos only), kept until team_records changes."""
+    try:
+        return shared_graph_kept.team_records(db)['pictures']
+    except sqlite3.OperationalError:
+        return {'png': {}, 'by_d': {}}  # no team here
 
 
 def url(key):
@@ -203,13 +190,22 @@ def by_domain(db, org):
     return next((url(by_d[h]) for h in org.get('d') or () if h in by_d), None)
 
 
-def without_pictures(items):
-    """Teammates' records [(fleet, member, record)] without the pictures themselves: photo() serves them."""
-    return [(f, m, {k: v for k, v in body.items() if k not in ('logo_img', 'photo_img')}) for f, m, body in items]
+def without_picture(record):
+    """A teammate's record without the picture itself: photo() serves it."""
+    return {k: v for k, v in record.items() if k not in ('logo_img', 'photo_img')}
+
+
+def picture_key(record):
+    """The key of the picture this record carries, or None."""
+    name = field(record)
+    key = record.get(f'{name}_key')
+    return key if name and HEX.fullmatch(str(key)) and isinstance(record.get(f'{name}_img'), str) else None
 
 
 def photo(db, key):
     """(PNG, type) of a teammate's organization logo or person photo picture by its key, for the dashboard
     (api/person-photo), or None."""
-    png = pictures(db)['png'].get(key) if HEX.fullmatch(str(key or '')) else None
-    return (png, 'image/png') if png else None
+    at = pictures(db)['png'].get(key) if HEX.fullmatch(str(key or '')) else None
+    row = db.execute('SELECT body FROM team_records WHERE rowid=?', (at,)).fetchone() if at is not None else None
+    record = json.loads(row['body']) if row else {}
+    return (nc.unb64(record[f'{field(record)}_img']), 'image/png') if picture_key(record) == key else None

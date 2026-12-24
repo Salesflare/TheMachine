@@ -23,7 +23,7 @@ protects against reading the database without that account: a copied database fi
 file, someone signed in as another user. It does not protect against root on the same server, which can read the key
 or the running app's memory; nor against what other programs keep (OpenClaw's session transcripts, a chat bridge's
 own store). A phone notification waiting for the app (android_inbox) is sealed by the Gateway's plugin, or by the upload from The Machine app (machine/sources/phone_app.py), both INBOX. Backups and exports carry the key with the database, so they stay readable for the owner.
-The built-in backup (backup.py) never carries the key itself: it carries the key sealed with the owner's recovery key
+The built-in backup (machine/backup/core.py) never carries the key itself: it carries the key sealed with the owner's recovery key
 (RECOVERY_NAME, below), which only the owner holds.
 
 A hosting layer may keep the key off the disk instead (`held_elsewhere`): `message-content.key` is then a link to a file
@@ -62,6 +62,7 @@ MAGIC = b'\x00\xffMC1\x00'
 # It opens as any sealed value does, to the same text, byte for byte, so every reader takes both forms.
 PACKED_MAGIC = b'\x00\xffMZ1\x00'
 FILE_MAGIC = b'\x00\xffMF1\x00'  # a sealed file: an email attachment kept on disk (machine/sources/mail_attachments.py)
+VECTOR_MAGIC = b'\x00\xffMV1\x00'  # a sealed vector (machine/search/embeddings.py stored): opens to bytes, not to a str
 NONCE, TAG = 16, 16
 # Opened values kept per key: up to 4 KB each (a body or a long draft is opened each time), 2048 of each kind
 KEEP_OPENED = (4096, 2048)
@@ -108,10 +109,10 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'fleet_in': ('question', 'draft'),'fleet_out': ('question', 'answer'), 'network_replies': ('body',),
            'task_pages': ('record',), 'meet_links': ('record',), 'handoff_mails': ('record',), 'recaps': ('text',), 'chat_stops': ('text',),  # a stopped chat reply's partial text
            'chat_files': ('name',),
-           'whatsapp_photos': ('description', 'text'),  # what the Machine read in a WhatsApp photo (whatsapp_images.py)  # a file's name the owner added to a chat message (machine/chat_files.py)
-           'whatsapp_voice_notes': ('text',),  # what was said in a WhatsApp voice note, written down (whatsapp_voice.py)
+           'whatsapp_photos': ('description', 'text'),  # what the Machine read in a WhatsApp photo (machine/sources/whatsapp_images.py)  # a file's name the owner added to a chat message (machine/chat_files.py)
+           'whatsapp_voice_notes': ('text',),  # what was said in a WhatsApp voice note, written down (machine/sources/whatsapp_voice.py)
            'chat_groups': ('members',),  # a chat group's members as its source lists them: names and numbers (machine/sources/chat_groups.py)
-           'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (talk_live.py)
+           'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (machine/talk_live.py)
            'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (machine/runs/run_record.py)
            'runtime_items': ('item',),  # a to-do session as our own engine's model gets it: start, tool results, replies (machine/store/runtime_items.py)
            'runs': ('steps',),  # a to-do run's step lines: the sites it was on, its own titles for steps (run_record.ran)
@@ -123,6 +124,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'section_topics': ('note',), 'note_writeups': ('page',), 'folder_overviews': ('page',), 'topic_routes': ('note', 'title'),
            'recurring_series': ('text',), 'recurring_offers': ('title', 'text'),  # a recurring to-do's words (machine/todos/recurring.py)
            'outcomes': ('note',),  # the line the judging code had on what came of an action (machine/store/action_outcomes.py)
+           'doc_mentions': ('title', 'url'),  # a document a message links or carries, by its name (machine/graph/doc_links.py)
            'action_effects': ('url',),  # a link a provider gave back for what it made, which can carry its title (machine/store/action_effects.py)
            'proposal_revisions': ('title', 'body', 'reason'),  # a to-do as it read in an earlier version, and why one was not made (machine/store/proposals.py)
            'opportunity_facts': ('facts',),  # what the weekly pass across threads read in a thread, with quotes (machine/routines/opportunities.py)
@@ -379,7 +381,7 @@ def wait_for_key(database, say=print, every=5, limit=None, protect=False, waitin
 
 # The recovery key (docs/configuration.md#backup): one key the owner prints or stores away from the Machine. It is
 # never written to the disk here. What is kept is the message key sealed with it (RECOVERY_NAME, next to the database,
-# so every backup carries it) and, with backups on, the backup repository's password derived from it (backup.py). With
+# so every backup carries it) and, with backups on, the backup repository's password derived from it (machine/backup/core.py). With
 # the printed key alone a restore opens the backup repository and then the message key.
 RECOVERY_NAME = 'message-content.recovery'
 RECOVERY_BYTES = 32  # 256 random bits: 52 letters and digits, then a group that catches a typo
@@ -553,6 +555,19 @@ class Sealer:
             raise SealError('A sealed attachment did not open: wrong key or a damaged file')
         return (int.from_bytes(sealed, 'little') ^ int.from_bytes(self._stream(nonce, len(sealed)), 'little')).to_bytes(len(sealed), 'little')
 
+    def seal_vector(self, data):
+        nonce = os.urandom(NONCE)
+        sealed = self._xor(nonce, data)
+        return VECTOR_MAGIC + nonce + sealed + self._tag(nonce, sealed, VECTOR_MAGIC)
+
+    def open_vector(self, value):
+        """Its bytes. Not kept (KEEP_OPENED): a search reads some hundreds, other ones each time."""
+        at = len(VECTOR_MAGIC)
+        nonce, sealed, tag = value[at:at + NONCE], value[at + NONCE:-TAG], value[-TAG:]
+        if len(value) < at + NONCE + TAG or not hmac.compare_digest(tag, self._tag(nonce, sealed, VECTOR_MAGIC)):
+            raise SealError('A sealed vector did not open: wrong key or a damaged database')
+        return self._xor(nonce, sealed)
+
     def seal_inbox(self, text):
         """Text waiting in android_inbox (INBOX), as the Gateway's plugin seals it: The Machine app's uploads
         (machine/sources/phone_app.py), and tests."""
@@ -615,7 +630,8 @@ class Sealer:
 
     def open_any(self, value):
         if type(value) is bytes:
-            return self.open(value)
+            # a plain vector's length is a multiple of four, or one more, so none is taken for a sealed one
+            return self.open_vector(value) if len(value) % 4 == 3 and value.startswith(VECTOR_MAGIC) else self.open(value)
         if type(value) is str:
             return self.open_json(value)
         return value
@@ -1052,8 +1068,12 @@ def _protect(db):
 
 
 def _reword(db, sealer):
-    """The passage indexes' words (machine/search/passages.py, machine/search/result_search.py), hashed with the key or plain again."""
+    """The passage indexes' words (machine/search/passages.py, machine/search/result_search.py), hashed with the key or plain again, and
+    the vectors that are sealed where messages are (machine/search/embeddings.py)."""
     tables = _tables(db)
+    if 'event_vectors' in tables:
+        from machine.search import embeddings  # noqa: PLC0415 - it imports this module
+        embeddings.reseal(db, sealer)
     if 'doc_passages' in tables:
         from machine.search import passages  # noqa: PLC0415 - it imports this module
         passages.reword(db, sealer)

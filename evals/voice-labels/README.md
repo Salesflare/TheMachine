@@ -1,6 +1,6 @@
 # Voice labels eval
 
-How well `voice_labels_worker.py` tells the owner ("You") and other people apart in Listen all day pieces, and what
+How well `machine/voice/voice_labels_worker.py` tells the owner ("You") and other people apart in Listen all day pieces, and what
 it costs the Machine. `run.py` builds 60 synthetic conversations from mini LibriSpeech dev-clean-2 (public read
 speech, CC BY 4.0; 26 speakers, no one connected to The Machine) with known turns:
 

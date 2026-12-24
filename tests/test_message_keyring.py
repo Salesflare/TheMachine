@@ -25,7 +25,7 @@ import browser_login
 from machine.sources import mail_grants
 import message_keyring
 import message_seal
-import moving
+from machine.export import moving
 import machine.main as machine_main
 import machine.web.waiting as machine_web_waiting
 

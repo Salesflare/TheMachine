@@ -16,8 +16,8 @@ const {chromium}=await import('./browser.mjs');
 // The browser's install, permission and push parts are stand-ins here. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 const now=new Date().toISOString();
-// Real codes for the store links (qr.py, as assistant.phone_app_nudge makes them)
-const codes=JSON.parse(execFileSync('python3',['-c','import json,qr;print(json.dumps([qr.encode(u) for u in ("https://apps.example.test/ios","https://play.example.test/android","https://example.test/app")]))'],{cwd:new URL('..',import.meta.url)}).toString());
+// Real codes for the store links (machine/qr.py, as assistant.phone_app_nudge makes them)
+const codes=JSON.parse(execFileSync('python3',['-c','import json;from machine import qr;print(json.dumps([qr.encode(u) for u in ("https://apps.example.test/ios","https://play.example.test/android","https://example.test/app")]))'],{cwd:new URL('..',import.meta.url)}).toString());
 const STORE={ios:'https://apps.example.test/ios',android:'https://play.example.test/android',phones:0,qr_ios:codes[0],qr_android:codes[1]};
 const FRESH={closed:false,dismissed:[],phones:0,whatsapp:false,calendar:true,mail_accounts:1,add:'google',more:false,memory:true};  // the import row: test_memory_import_dashboard.mjs
 let setupHints=[],phoneStore=STORE,setup={...FRESH},manage='https://app.example.test/setup',firstLook=null,desktop=null;

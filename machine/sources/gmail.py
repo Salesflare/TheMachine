@@ -10,7 +10,7 @@ import urllib.parse
 
 from machine.meetings import bookings
 from machine import bounce_reports
-from machine.sources import google_api
+from machine.sources import doc_shared, google_api
 from machine import reactions
 from machine.config import LOG
 from machine.sources.exclusions import email_subject_excluded
@@ -239,6 +239,9 @@ def message_event(account, raw, config=None, *, filtered_bounces=False):
     # Sealed at rest with the rest of what a message says (not in message_seal.PLAIN_METADATA). Empty: it had none, so
     # the checks that close a to-do can say so; a message collected before has no list, and then nobody can tell.
     metadata['attachments'] = attachment_names(raw.get('payload'))
+    chips = doc_shared.chips('\n'.join(bodies['text/html']))
+    if chips:  # the documents it links by name (machine/sources/doc_shared.py): its text no longer says which words were the name
+        metadata[doc_shared.DOCUMENTS] = chips
     booked = bookings.read(bodies['text/html'])
     if booked:  # a booking's structured data (flights, hotels, trains, cars): the trip notes are built from it (machine/knowledge/trip_notes.py)
         metadata['bookings'] = booked

@@ -313,7 +313,6 @@
   "timeline": 7
  },
  "machine/graph/doc_links.py": {
-  "link": 1,
   "project_side": 1
  },
  "machine/graph/rows.py": {
@@ -692,10 +691,7 @@
  "team_learnings.py": {
   "ensure": 4
  },
- "whatsapp_images.py": {
-  "waiting": 2
- },
- "work_removal.py": {
+ "machine/work_removal.py": {
   "_chunks": 2,
   "_file_rows": 2
  }

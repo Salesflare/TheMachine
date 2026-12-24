@@ -6,7 +6,7 @@ import logging
 import ai_access
 import i18n
 import next_actions
-import talk_live
+from machine import talk_live
 import timeutil
 from machine.action_basis import ai_send, can_undo_send
 from machine.store.decisions import delivery_rows, delivery_state

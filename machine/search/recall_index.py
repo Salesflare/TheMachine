@@ -15,7 +15,6 @@ from __future__ import annotations
 import datetime as dt
 import heapq
 import json
-import math
 from pathlib import Path
 
 from machine.search import embeddings, passages
@@ -206,11 +205,13 @@ def _vectors(connect, workspace, settings):
         parts = _texts(db, workspace, [tuple(r) for r in found])
     work = [(number, embeddings.document(part['title'] or part['head'] or 'none', part['text'])) for number, part in parts.items()]
     done, failed = embeddings.embed_isolating(settings, work, [text for _, text in work]) if work else ([], [])
-    kept = [(row[0], model, dims, embeddings.pack(vector)) for row, vector in done] + [(row[0], model, dims, None) for row, _ in failed]
+    embeddings.blame(settings, done, failed)  # none went through: the program or the server, not these texts
+    kept = [(row[0], model, dims, None) for row, _ in failed]
     kept += [(r[0], model, dims, None) for r in found if r[0] not in parts]  # its file changed: its new parts are on their way
-    if kept:
+    if kept or done:
         with connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            kept += [(row[0], model, dims, embeddings.stored(db, settings, vector)) for row, vector in done]
             db.executemany('INSERT OR REPLACE INTO recall_vectors(id,model,dims,vector) SELECT ?1,?2,?3,?4 WHERE EXISTS(SELECT 1 FROM recall_passages WHERE id=?1)', kept)
     return len(found) == VECTORS
 
@@ -271,7 +272,7 @@ def search(db, workspace, query, sources, limit, asked_vector=None, settings=Non
             rows[r[0]] = tuple(r)
     if asked_vector:
         # one after another from the disk: nothing of it stays in memory
-        scored = ((math.sumprod(asked_vector, embeddings.floats(r[1])), r[0]) for r in db.execute(
+        scored = ((embeddings.closeness(asked_vector, r[1]), r[0]) for r in db.execute(
             'SELECT v.id,v.vector FROM recall_vectors v JOIN recall_passages p ON p.id=v.id WHERE v.model=? AND v.dims=? AND v.vector IS NOT NULL '
             'AND p.source IN (SELECT value FROM json_each(?))', (settings.get('model', ''), len(asked_vector), named)))
         floor = float(settings.get('query_floor', embeddings.QUERY_FLOOR))

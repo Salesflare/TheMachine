@@ -65,6 +65,30 @@ class BoardTruth(unittest.TestCase):
             self.assertEqual(self.tile(db, node)['next'], 'Await call booking')
             self.assertNotIn('next_meeting', graph.page(db, 'projects')['items'][0])
 
+    def test_a_call_is_opened_once_and_every_change_of_it_is_followed(self):
+        """Each open of Projects opened every sealed calendar event of every project. Held against a read from nothing."""
+        old, _, _ = self.mails()
+        self.event('2026-10-20T10:00:00+00:00', key='call', created='2026-10-15T11:00:00+00:00')
+        with self.store.connect() as db:
+            node = self.place(db, old, next_step='Await call booking')
+            graph.label(db, [db.execute("SELECT id FROM events WHERE source_id='call'").fetchone()[0]], 'Sample trial', 'review', WHEN)
+        self.build()
+
+        def step(fresh=False):
+            if fresh:
+                project_next._MEETINGS.clear()
+            with self.store.connect() as db, patch.object(project_next, '_meeting', wraps=project_next._meeting) as opened:
+                return self.tile(db, node)['next'], opened.call_count
+        first, _ = step(fresh=True)
+        self.assertRegex(first, '^Call on ')
+        self.assertEqual(step(), (first, 0))
+        for stamp, meta in (('2026-10-22T10:00:00+00:00', {}), ('2026-10-22T10:00:00+00:00', {'status': 'cancelled'}),
+                            ('2026-10-22T10:00:00+00:00', {'attendees': []}), ('2026-10-20T10:00:00+00:00', {})):
+            self.event(stamp, key='call', created='2026-10-15T11:00:00+00:00', **meta)
+            now, opened = step()
+            self.assertEqual((opened, now), (1, step(fresh=True)[0]), meta)
+        self.assertEqual(now, first)
+
     def test_a_drag_keeps_stage_and_older_messages_cannot_overwrite_newer_steps(self):
         old, mid, _ = self.mails()
         with self.store.connect() as db:

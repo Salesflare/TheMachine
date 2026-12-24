@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / 'tests'))
 from machine.export import chat_mirrors  # noqa: E402
 import graph_equality as g  # noqa: E402
 import timeutil  # noqa: E402
-import work_removal  # noqa: E402
+from machine import work_removal  # noqa: E402
 from machine.apart import running  # noqa: E402
 from machine.app import graph_actions  # noqa: E402
 from machine.app.graph_actions import GraphActionsApp  # noqa: E402
@@ -443,6 +443,7 @@ class Switch(Base):
         self.app = mock.Mock(store=self.store, config=g.CONFIG, config_path=self.path, spec=['store', 'config', 'config_path', 'graph_fill_room'])
         self.app.graph_fill_room = True
         self.app.fleet_addresses, self.app.fleet_circles = set, dict
+        self.app._graph_build = lambda *args: GraphActionsApp._graph_build(self.app, *args)
 
     def set(self, value):
         self.path.write_text(json.dumps({**{k: v for k, v in g.CONFIG.items() if k in setup.IDENTITY}, **({} if value is None else {'graph_lists': value})}))

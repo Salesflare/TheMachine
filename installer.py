@@ -11,7 +11,7 @@
     ./install.sh --dry-run           check prerequisites and show what would be written; changes nothing
     ./install.sh --plan --json       a first install as named steps, and --step <name> to run one (machine/setup/steps.py)
 
-Linux runs the service as a systemd user unit, macOS as a launchd agent (service.py). On Windows, run
+Linux runs the service as a systemd user unit, macOS as a launchd agent (machine/setup/service.py). On Windows, run
 install.ps1: it sets up WSL2 and runs this installer inside it.
 
 In a terminal, a healthy install goes on to connect each source (onboarding.py: sign-ins,
@@ -51,9 +51,9 @@ import message_seal
 import models
 import onboarding
 from machine.engine import host as engine_host, release as engine_release
-from machine.setup import bytecode, nightly, openclaw_pin
+from machine.setup import bytecode, nightly, open_setup, openclaw_pin
 from machine.setup.nightly import health
-import service
+from machine.setup import service
 from machine.setup import steps as setup_steps
 from machine import bridge_wait, claude_signin, openclaw_off, openclaw_switch, services, update_watch
 from machine.dashboard_link import dashboard_link
@@ -2435,6 +2435,11 @@ def main(argv=None):
             os.execv(sys.executable, [sys.executable, str(ROOT / 'installer.py'), *(sys.argv[1:] if argv is None else argv)])
     if args.step:
         return setup_steps.step(sys.modules[__name__], paths, args)
+    with open_setup.held(ROOT) if interactive else contextlib.nullcontext():  # the nightly update waits while it asks
+        return install(args, paths, interactive, unattended)
+
+
+def install(args, paths, interactive, unattended):
     if not paths.config.exists():
         say('Setting up a Machine of your own on this computer.\n')
     if interactive:

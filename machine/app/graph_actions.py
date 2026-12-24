@@ -9,6 +9,7 @@ import json
 import logging
 import re
 import sqlite3
+import threading
 import time
 from pathlib import Path
 
@@ -66,7 +67,7 @@ from machine.projects import spread as project_spread
 from machine.projects import success as project_success
 from machine.sources.reading import gog_read, SourceError
 from timeutil import local_day, local_tz, now
-import work_removal
+from machine import work_removal
 from machine.owner_error import OwnerError
 
 
@@ -161,7 +162,7 @@ def forget_in_notes(root, needles):
 def delete_person_everywhere(store, config, node_id, workspace=None):
     """Delete permanently (graph.delete_person), then what kept their words elsewhere: the log of what prompts read,
     earlier versions of their to-dos, procedures waiting for a check, and the lines of the agent's memory notes that
-    name them. The owner's Delete permanently and a restore that applies a later deletion (backup.py) both use it."""
+    name them. The owner's Delete permanently and a restore that applies a later deletion (machine/backup/core.py) both use it."""
     with store.connect() as db:
         sequenced = linkedin_sequences.whose(db, node_id)  # read while the Graph still knows their LinkedIn profile
         known = person_identifiers(db, node_id)  # their chat ids, for every mirror, also one that never saw them write
@@ -778,8 +779,7 @@ class GraphActionsApp:
     def doc_links_step(self):
         """Kept documents onto their projects (machine/graph/doc_links.py), before a build. A failure only logs: the build goes on."""
         try:
-            with self.store.connect() as db:
-                return doc_links.step(db, self.config, now())
+            return doc_links.step(self.store, self.config, now())
         except Exception as error:  # noqa: BLE001
             LOG.warning('doc links error=%s', type(error).__name__)
             return {}
@@ -796,6 +796,16 @@ class GraphActionsApp:
                 graph_follow.unfollow(db)
 
     def graph_build(self, lock_last=True, apart=False, keep=False):
+        """_graph_build, known to be under way meanwhile (computer_needed)."""
+        here = threading.get_ident()
+        builds = self.__dict__.setdefault('graph_builds', set())
+        builds.add(here)
+        try:
+            return self._graph_build(lock_last, apart, keep)
+        finally:
+            builds.discard(here)
+
+    def _graph_build(self, lock_last=True, apart=False, keep=False):
         """apart: in a process of its own (machine/graph/apart.py), as the graph worker builds, so page requests don't wait on it
         for Python; in this one where no child can run. keep: no build while nothing it reads changed since the last one
         here (graph_setup.unchanged: the database's change counters, the config and the owner's Fleets), for up to

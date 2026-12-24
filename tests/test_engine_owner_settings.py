@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine.engine import tools  # noqa: E402
 from machine.engine.kinds import KINDS  # noqa: E402
-from machine.engine.tools import mcp_settings, memory, owner_settings  # noqa: E402
+from machine.engine.tools import hand_over, mcp_settings, memory, owner_settings  # noqa: E402
 from test_engine_gate import Case, run_of  # noqa: E402
 
 ALL = ('assistant_signals', 'read', 'ls', 'write', 'edit', 'exec', 'process', 'web_fetch', 'web_search', 'memory_search', 'browser', 'linear__issues')
@@ -107,10 +107,10 @@ class OwnerSettings(Case):
         for on in (None, False, 'yes'):
             said = self.of({'gateway': {'auth': {'token': 'made-up'}}}, sys.executable, on)
             do = {t['name']: t['description'] for t in tools.tools_for(KINDS['preparation'], said)}
-            self.assertNotIn('browser', do, on)
-            self.assertIn('work in a browser', do['hand_over'])
+            self.assertEqual(do['browser'], hand_over.STAND_IN['description'], on)
+            self.assertNotIn('work in a browser', do['hand_over'])  # its own tool hands it over
             self.assertEqual([said.keeps(KINDS[kind].tools) for kind in ('preparation', 'review', 'profile', 'routine')], [[], [], [], [owner_settings.NO_BROWSER]])
-            self.assertEqual(self.of({'gateway': {'auth': {'token': 'made-up'}}}, browser=on).keeps(KINDS['preparation'].tools), [owner_settings.NO_BROWSER])  # nobody to hand it to
+            self.assertEqual(self.of({'gateway': {'auth': {'token': 'made-up'}}}, browser=on).keeps(KINDS['preparation'].tools), [])  # nobody to hand it to: told so at its first call
         self.assertIn('browser', {t['name'] for t in tools.tools_for(KINDS['preparation'], self.of({'gateway': {'auth': {'token': 'made-up'}}}, sys.executable))})
 
     def test_everything_reads_the_same_settings(self):

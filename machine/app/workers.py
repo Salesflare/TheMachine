@@ -10,7 +10,7 @@ import threading
 import time
 
 from machine import abilities
-import backup
+from machine.backup import core as backup
 from machine import chat_files
 from machine.search import embeddings
 from machine.sources import enrichment
@@ -444,7 +444,7 @@ class WorkersApp:
                 graph_actions.retry_chats(self.store, self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('chat store delete retry error=%s', type(error).__name__)
-            try:  # the built-in backup, when it is on: before retention, so a copy made before a change is kept as a snapshot first (backup.py)
+            try:  # the built-in backup, when it is on: before retention, so a copy made before a change is kept as a snapshot first (machine/backup/core.py)
                 if backup.settings(self.config)['on'] and getattr(self, 'config_path', None):
                     peak_work.mark('backup')(backup.step)(self.config_path, timeutil.clock(), local_tz())
                 on = backup.settings(self.config)['on']
@@ -472,6 +472,16 @@ class WorkersApp:
                 passages.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('passages backfill error=%s', type(error).__name__)
+            try:  # the documents in messages, older ones back from the newest, a few seconds each ten minutes (machine/graph/doc_links.py)
+                from machine.graph import doc_links
+                doc_links.walk(self.store, self.config)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('documents in messages error=%s', type(error).__name__)
+            try:  # which people, organizations and projects the kept documents and notes are about (machine/graph/doc_about.py)
+                from machine.graph import doc_about
+                doc_about.step(self.store, self.config)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('documents about records error=%s', type(error).__name__)
             try:  # Do it results kept before they were found by later work (machine/search/result_search.py): a batch each ten minutes
                 from machine.search import result_search
                 result_search.backfill(self.store)

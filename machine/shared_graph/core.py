@@ -269,7 +269,7 @@ def canon(value):
 
 def keyed(key, value):
     """A keyed hash: an address or domain as teammates' Machines can match it and the Network can't enumerate it."""
-    return hmac.new(nc.unb64(key, 32) if isinstance(key, str) else key, str(value).strip().lower().encode(), hashlib.sha256).hexdigest()[:32]
+    return hmac.digest(nc.unb64(key, 32) if isinstance(key, str) else key, str(value).strip().lower().encode(), 'sha256').hex()[:32]
 
 
 # ---------------------------------------------------------------- blobs
@@ -463,7 +463,10 @@ def keep_private(db, node_id, on=True):
     if on:
         db.execute('INSERT OR REPLACE INTO share_private(node_id,at) VALUES(?,?)', (str(node_id), now()))
     else:
-        db.execute('DELETE FROM share_private WHERE node_id=?', (str(node_id),))
+        # with what it was set under before a join gave them another id: that one would hold again once they leave the Graph
+        row = db.execute('SELECT info FROM graph_nodes WHERE id=?', (node,)).fetchone()
+        ids = json.loads(row[0] or '{}').get('identifiers') or [] if row else []
+        db.execute('DELETE FROM share_private WHERE node_id IN (SELECT value FROM json_each(?))', (json.dumps([node, *ids]),))
     return bool(on)
 
 
@@ -563,7 +566,7 @@ class Scope(shared_graph_private.Kept):
         self._private_found, self._private_memo = {}, None  # private_units: shared by this scope's copies (granted)
         self.hold = (timeutil.clock() - dt.timedelta(seconds=HOLD)).isoformat(timespec='seconds')
         self.fresh = {r[0] for r in db.execute('SELECT thread FROM share_threads WHERE hand IS NULL AND sorted_at>?', (self.hold,))}
-        self.private_ids = set()
+        self.private_ids = shared_graph_private.left_the_graph(db, self.kept)
         self.team_ids = set()  # rules the owner said yes to: "always share client threads with X" (for threads the review was unsure of)
         for key, choice in db.execute('SELECT key,choice FROM share_rules'):
             (self.private_ids if choice == 'private' else self.team_ids).add(key)
@@ -2769,8 +2772,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         """Teammates' records of one kind, as [(fleet, member, record)]."""
         ensure(db)
         # kept until a teammate's record changes: the owner's own Graph moves far more often (team_graph matches them again then)
-        return shared_graph_kept.KEPT.get(('team_items', kind), stamps.stamp(db, ('team_records',)), lambda: logos.without_pictures(
-            [(r['fleet'], r['member'], json.loads(r['body'])) for r in db.execute('SELECT fleet,member,body FROM team_records WHERE kind=?', (kind,))]))
+        return shared_graph_kept.team_records(db)['items'][kind]
 
     def hash_index(self, db):
         """{hash: local node id} for this Machine's own people (by address) and organizations (by domain), with every
@@ -2785,6 +2787,8 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         """The team's entities: [{key, kind, local (node id or None), sources: [(fleet, member, record)]}], matched by
         hashed address, hashed domain, or board and name. Kept until what it is made of changes (stamps.py); the same
         list is handed to each caller, which reads it only."""
+        if (getattr(_REQUEST_TIMING, 'value', None) or {}).get('read'):
+            self.team_asked = True  # a page: made ahead from here on (graph_ready)
         at = stamps.stamp(db, ('graph_who', 'team_records', 'team_sources', 'projects', 'boards', 'board_suggestions'))
         keys = tuple(k['key'] for ref in self.work_fleets() for k in self.graph_keys(ref).values())  # what hash_index hashes with
         return shared_graph_kept.KEPT.get(('team_graph', tuple(kinds), keys), at, lambda: self._team_graph(db, kinds, self.hash_index(db)))

@@ -11,8 +11,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import model_key  # noqa: E402
-import voice_input  # noqa: E402
-import whatsapp_voice  # noqa: E402
+from machine.voice import voice_input  # noqa: E402
+from machine.voice import voice_notes  # noqa: E402
 from machine.app.voice import VoiceApp  # noqa: E402
 from machine.engine import hearing  # noqa: E402
 from test_engine_route import Settings  # noqa: E402
@@ -43,7 +43,7 @@ class Sound(Settings):
 
     def heard(self):
         """(a WhatsApp voice note, a clip of the owner's) as text, with OpenClaw's command as given"""
-        return (whatsapp_voice.transcribe(self.config, self.note, self.openclaw_asked),
+        return (voice_notes.transcribe(self.config, self.note, self.openclaw_asked),
                 voice_input.openai_transcribe(self.config, self.folder / 'clips', b'\0\0' * 1600, 'nl', self.openclaw_asked)['text'])
 
     def test_with_a_key_of_their_own(self):
@@ -56,9 +56,9 @@ class Sound(Settings):
         self.assertTrue(b'gpt-4o-transcribe' in clip and b'\r\nnl\r\n' in clip and b'RIFF' in clip)  # the model voice input has today
         self.assertFalse((self.folder / 'clips').exists())  # no clip on disk
         never = mock.Mock(side_effect=AssertionError)
-        self.assertTrue(voice_input.openai_ready(self.config, never) and whatsapp_voice.ready(self.config, never))
+        self.assertTrue(voice_input.openai_ready(self.config, never) and voice_notes.ready(self.config, never))
         seen = {}
-        whatsapp_voice.transcribe(self.config, self.note, never, seen)
+        voice_notes.transcribe(self.config, self.note, never, seen)
         self.assertEqual(seen, {'provider': 'openai', 'model': 'gpt-transcribe'})
 
     def test_everyone_else_keeps_todays_way(self):
@@ -130,7 +130,7 @@ class Sound(Settings):
             with self.subTest(problem):
                 self.sent.clear()
                 self.fails, app._voice_openai = problem, (float('inf'), True)
-                self.assertIsNone(whatsapp_voice.transcribe(self.config, self.note, self.openclaw_asked))
+                self.assertIsNone(voice_notes.transcribe(self.config, self.note, self.openclaw_asked))
                 self.assertEqual(len(self.sent), 1)
                 self.assertEqual(app.voice_transcribe(b'\0\0' * 1600, 1, {'engine': 'auto', 'model': 'small', 'language': ''}), ({'text': 'on this Machine'}, 'local'))
                 self.assertEqual(len(self.sent), 2)

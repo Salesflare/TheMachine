@@ -6,8 +6,8 @@ import re
 
 from machine.sending import doc_writes
 import next_actions
-import readback
-import talk_live
+from machine import readback
+from machine import talk_live
 from machine import todo_states
 from machine.cards import todo_state
 from machine.chat import chat_name, chat_person

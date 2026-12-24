@@ -513,7 +513,7 @@ class ToDos(unittest.TestCase):
 
     def test_a_source_of_the_machines_own_is_named_as_the_owner_knows_it_never_by_its_unit(self):
         import onboarding
-        import service
+        from machine.setup import service
         from machine.setup import signal_setup
         from machine import services
         signal = {'id': 'personal-signal', 'service': 'signal'}

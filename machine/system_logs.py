@@ -162,7 +162,7 @@ def named(findings, config):
     """The findings with The Machine's own source units named as the owner knows the source: 'Signal' for
     the-machine-personal-signal.service (service.source_unit, machine/services.py's name), never the unit. The key
     stays as detect made it, so a to-do raised before keeps its place in the quiet time."""
-    import service
+    from machine.setup import service
     from machine import services
     names = {}
     for account in config.get('accounts') or ():

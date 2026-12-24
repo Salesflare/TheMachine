@@ -1,5 +1,5 @@
 """The accounts the owner disconnected: what they brought in stays, so leaving a Work Fleet later can still tell whose it is
-(work_removal.py). onboarding.save, which every disconnect goes through (the dashboard's and a hosted Machine's account
+(machine/work_removal.py). onboarding.save, which every disconnect goes through (the dashboard's and a hosted Machine's account
 page), notes each in config.json's `left_accounts`: its id, service, who it is there (address, workspace, user) and Work
 or Personal marking. Never a secret, nor anything it read. No table.
 

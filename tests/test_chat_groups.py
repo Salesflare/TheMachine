@@ -22,10 +22,10 @@ from machine.sources import chat_groups
 from machine.export import chat_mirrors
 from machine.sources import enrichment
 from machine.graph import core as graph
-import backup
+from machine.backup import core as backup
 from machine import forgotten_people
 import machine.main as machine_main
-import moving
+from machine.export import moving
 from machine.chat_stores import signal_store
 import telegram_mirror as tm
 from machine.chat_stores import telegram_store as ts

@@ -26,7 +26,7 @@ from machine.app.new_cards import owner_card_area
 from machine.store import decision_rows, proposals
 from machine.store.core import checkpoint
 import next_actions
-import talk_live
+from machine import talk_live
 from machine.todos import task_sync
 from timeutil import WORK_HOURS, local_tz, now
 from machine import todo_areas

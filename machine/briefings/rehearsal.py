@@ -4,7 +4,7 @@ import re
 
 import i18n
 from machine.briefings import prep as meeting_prep
-import talk_live
+from machine import talk_live
 from machine import model_reply
 
 

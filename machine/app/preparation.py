@@ -74,7 +74,7 @@ import preparation_state
 from machine.app import shop_todos
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
-import talk_live
+from machine import talk_live
 from timeutil import local_tz, now
 from machine import todo_areas
 from machine import owner_name
@@ -969,6 +969,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                         return
             if turn and self.change_done(job,turn):return  # their Change is in the draft, saved and on record already, or not wanted anymore
             if not turn and (self.chat_one_turn if chat else self.one_turn)(job,request,start,card,time.monotonic()-begun):return  # a plain reply: done, saved and on record already
+            start.mark('turn')  # what asking for one turn took, or waiting for it
             if self.open_draft_ended(job):return  # written on opening, or not at all (draft_on_open.py)
         built=time.monotonic()
         result=self.resend(request,runner,lambda:self.still_starting(job)) if action=='start' else runner(request)

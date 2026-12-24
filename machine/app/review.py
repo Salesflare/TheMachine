@@ -45,7 +45,7 @@ from machine.app.preparation import PROMPT_LIMIT
 from preparation_state import REVIEW_FAILURE_PHASES, REVIEW_FAILURES, REVIEW_REASONS, SIGNIN_REASONS
 from machine.app.prep_reads import ALREADY_READ, QUERY_NOT_APPLIED, RunReads, read_once
 from machine.app.recall import recall
-from machine.sources import browser_history, coding_chats
+from machine.sources import browser_history, coding_chats, doc_shared
 from machine.app.senders import REPLY_CUT, REPLY_RESERVE
 from machine.browser import AGENT_DB, STEP_NAMES, transcript_tool_calls
 from machine.config import LOG, RULE_FILES, WORKSPACE
@@ -383,6 +383,7 @@ def metadata_page(row, offset):
     title, a folder) come inside <untrusted>, as in its view (machine/store/review.py untrusted_note)."""
     from machine.store.review import note_source, untrusted_note
     metadata = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'] or '{}')
+    metadata = {k: v for k, v in metadata.items() if k != doc_shared.DOCUMENTS}  # for the owner's pages only (review.REVIEW_METADATA_SKIP)
     if note_source(row['kind']):
         metadata = untrusted_note({'title': '', 'body': ''}, metadata, note_source(row['kind']))[1]
     if row['kind'] == 'linkedin.message' and metadata.get('attachments'):

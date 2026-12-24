@@ -321,7 +321,7 @@ class Goals(unittest.TestCase):
         self.assertIn('goals to-do view error=OperationalError', log.output[0])
 
     def test_a_goal_started_now_needs_one_message_and_a_photos_words_are_never_quoted(self):
-        import whatsapp_images
+        from machine.sources import whatsapp_images
         self.mail('p', 'Starting a pottery course next week, booked ten Tuesday classes.', days=1)
         self.mail('p', 'Look at this one\n\n' + whatsapp_images.MARK + '\nShows: A screenshot of a chat.\nText in it: I am learning to fly this year', days=2)
 

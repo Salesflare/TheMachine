@@ -23,7 +23,7 @@ from types import SimpleNamespace
 
 from test_credential_broker import DAY, Base
 import installer
-import service
+from machine.setup import service
 import timeutil
 from machine.app import status as app_status
 from machine.credentials import CHATGPT, handover, health, quiet

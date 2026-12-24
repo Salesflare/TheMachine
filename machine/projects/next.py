@@ -2,6 +2,7 @@
 import collections
 import datetime as dt
 import json
+import sys
 
 from machine import change_log
 from machine.graph import core as graph
@@ -16,93 +17,118 @@ MEETINGS = tuple(k for k in kinds.of(family=kinds.MEETING) if k.endswith('.event
 NOTES = tuple(meeting_notes.KINDS)
 BATCH, TRIES = 6, 3
 
-# Use indexes from the selected projects outward. The explicit labels are live even before a Graph rebuild.
+# Use indexes from the selected projects outward. The explicit labels are live even before a Graph rebuild. UNION: most
+# messages are linked both ways, and each is a row of a very large table to read.
 LINKED = """WITH picked AS (SELECT p.id,p.stage_event_id FROM json_each(?) j JOIN projects p ON p.id=j.value),
 linked AS (
  SELECT p.id pid,e.event_id FROM picked p CROSS JOIN event_projects e ON e.project_id=p.id
- UNION ALL SELECT p.id,g.event_id FROM picked p CROSS JOIN graph_events g ON g.node_id='project:'||p.id AND g.probable=0
- UNION ALL SELECT id,stage_event_id FROM picked WHERE stage_event_id IS NOT NULL
+ UNION SELECT p.id,g.event_id FROM picked p CROSS JOIN graph_events g ON g.node_id='project:'||p.id AND g.probable=0
+ UNION SELECT id,stage_event_id FROM picked WHERE stage_event_id IS NOT NULL
 )"""
+
+
+_MEETINGS = {}  # {(a calendar event's id, a mark of it as stored): _meeting}: each is opened once, until it changes
+MEETINGS_KEPT = 10_000
+
+
+def _meeting(e, m):
+    """What a board needs of a calendar event: (its identity, start, end, when it was booked, the domains of who else is
+    on it), the last four None for one that is canceled or takes the whole day."""
+    start = graph.parse_time(e['occurred_at'])
+    key = (m.get('ical_uid') or e['source_id'], start)
+    if m.get('status') in ('cancelled', 'canceled') or m.get('isCancelled') or m.get('all_day'):
+        return key, None, None, None, ()
+    attendees = m.get('attendees') or []
+    self_emails = {a.get('email', '').lower() for a in attendees if a.get('self')}
+    people = {a['email'].lower() for a in [*attendees, m.get('organizer') or {}]
+              if a.get('email') and not (a.get('self') or a.get('resource') or a.get('responseStatus') == 'declined')}
+    try:
+        end = graph.parse_time(m.get('end_at'))
+    except ValueError:
+        end = start + dt.timedelta(hours=1)
+    try:
+        booked = graph.parse_time(m.get('created'))
+    except ValueError:
+        booked = graph.parse_time(e['ingested_at'])
+    return key, start, end, booked, tuple({sys.intern(address.partition('@')[2]) for address in people - self_emails} - {''})
+
+
+def _meetings(db, ids):
+    """{event id: (its version, *_meeting)} of these calendar events."""
+    cursor = db.cursor()
+    cursor.row_factory = None  # as stored: nothing sealed is opened
+    marks = {r[0]: (r[1], (r[0], hash(r[2:]))) for r in cursor.execute(
+        'SELECT id,version,source_id,occurred_at,ingested_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
+    found = {i: made for i, (_, mark) in marks.items() if (made := _MEETINGS.get(mark))}
+    if len(_MEETINGS) > MEETINGS_KEPT:
+        _MEETINGS.clear()
+    for e in db.execute('SELECT id,source_id,occurred_at,ingested_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                        (json.dumps([i for i in marks if i not in found]),)):
+        found[e['id']] = _MEETINGS[marks[e['id']][1]] = _meeting(e, json.loads(e['metadata']))
+    return {i: (marks[i][0], *made) for i, made in found.items()}
 
 
 def activity(db, projects, now, identity=False):
     """Latest contact/message, review evidence and a project-linked calendar occurrence, in one pass."""
     if not projects:
         return {}
-    out, seen = collections.defaultdict(dict), set()
+    out, held_by, notes_of = collections.defaultdict(dict), collections.defaultdict(list), collections.defaultdict(list)
     current, colleagues, domains = graph.parse_time(now), None, {}
-    args = (json.dumps(projects), json.dumps(graph.MESSAGE_KINDS), now,
-            json.dumps(MEETINGS + NOTES))
+    args = (json.dumps(projects), json.dumps(graph.MESSAGE_KINDS), now, json.dumps(MEETINGS), json.dumps(NOTES))
     for e in db.execute(LINKED + """,
         summary AS MATERIALIZED (
           SELECT l.pid,
                  max(CASE WHEN e.occurred_at<=?3 THEN e.occurred_at||'|'||printf('%020d',e.id) END) last,
                  max(CASE WHEN e.occurred_at<=?3 AND e.kind IN (SELECT value FROM json_each(?2))
                           THEN e.occurred_at||'|'||printf('%020d',e.id) END) message,
-                 json_group_array(e.id) FILTER (WHERE e.kind IN (SELECT value FROM json_each(?4))) meetings
+                 json_group_array(e.id) FILTER (WHERE e.kind IN (SELECT value FROM json_each(?4))) meetings,
+                 json_group_array(e.id) FILTER (WHERE e.kind IN (SELECT value FROM json_each(?5))) notes
           FROM linked l CROSS JOIN events e ON e.id=l.event_id WHERE e.deleted=0 GROUP BY l.pid
         )
-        SELECT s.pid,e.id,e.kind,e.occurred_at,e.ingested_at,e.version,NULL meeting,
+        SELECT s.pid,s.meetings,s.notes,e.id,e.occurred_at,e.version,
                (json_extract(e.metadata,'$.from_me') IS 1 OR EXISTS(
                 SELECT 1 FROM json_each(e.metadata,'$.labels') WHERE value='SENT')) mine,
-               CAST(substr(s.last,instr(s.last,'|')+1) AS INTEGER) last_id,substr(s.last,1,instr(s.last,'|')-1) last_at,
-               NULL source_id,NULL title,NULL body
-        FROM summary s LEFT JOIN events e ON e.id=CAST(substr(s.message,instr(s.message,'|')+1) AS INTEGER) WHERE s.last IS NOT NULL
-        UNION ALL
-        SELECT s.pid,e.id,e.kind,e.occurred_at,e.ingested_at,e.version,e.metadata,NULL,NULL,NULL,e.source_id,e.title,e.body
-        FROM summary s CROSS JOIN json_each(s.meetings) m CROSS JOIN events e ON e.id=m.value
-        """, args):
-        p = out[e['pid']]
+               CAST(substr(s.last,instr(s.last,'|')+1) AS INTEGER) last_id,substr(s.last,1,instr(s.last,'|')-1) last_at
+        FROM summary s LEFT JOIN events e ON e.id=CAST(substr(s.message,instr(s.message,'|')+1) AS INTEGER)
+        """, args).fetchall():
+        for i in json.loads(e['meetings']):
+            held_by[i].append(e['pid'])
+        for i in json.loads(e['notes']):
+            notes_of[i].append(e['pid'])
         if e['last_id']:
+            p = out[e['pid']]
             p['last'] = (e['last_id'], e['last_at'])
             if e['id']:
                 p['message'] = (e['occurred_at'], e['id'], e['mine'])
                 p['review'] = (e['occurred_at'], e['id'], e['version'])
-            continue
-        key = (e['pid'], e['id'])
-        if key in seen:
-            continue
-        seen.add(key)
-        m = json.loads(e['meeting'])
-        if identity:
-            p.setdefault('meetings', set()).add(meeting_key(db, e, m))
-        if e['kind'] in NOTES:
+    for e in db.execute('SELECT id,kind,occurred_at,ingested_at,version,metadata,source_id,title,body FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                        (json.dumps(list(notes_of)),)):
+        key = meeting_key(db, e, json.loads(e['metadata'])) if identity else None
+        for pid in notes_of[e['id']]:
+            p = out[pid]
+            if identity:
+                p.setdefault('meetings', set()).add(key)
             if e['occurred_at'] <= now:
                 note = (max(e['occurred_at'], e['ingested_at']), e['id'], e['version'])
                 p['note'] = max(p.get('note', note), note)
+    for i, (version, key, start, end, booked, with_) in _meetings(db, list(held_by)).items():
+        for pid in held_by[i] if identity else ():
+            out[pid].setdefault('meetings', set()).add(key)
+        if not with_:
             continue
-        if m.get('status') in ('cancelled', 'canceled') or m.get('isCancelled') or m.get('all_day'):
-            continue
-        start = graph.parse_time(e['occurred_at'])
-        attendees = m.get('attendees') or []
-        self_emails = {a.get('email', '').lower() for a in attendees if a.get('self')}
-        people = {a['email'].lower() for a in [*attendees, m.get('organizer') or {}]
-                  if a.get('email') and not (a.get('self') or a.get('resource') or a.get('responseStatus') == 'declined')}
         if colleagues is None:
             colleagues = graph.colleagues(db)
-        outside = False
-        for address in people - self_emails:
-            domain = address.partition('@')[2]
+        for domain in with_:
             if domain not in domains:
                 domains[domain] = graph.own_domain(db, domain, colleagues)
-            if domain and not domains[domain]:
-                outside = True
-                break
-        if not outside:
+        if all(domains[domain] for domain in with_):
             continue
-        try:
-            end = graph.parse_time(m.get('end_at'))
-        except ValueError:
-            end = start + dt.timedelta(hours=1)
-        if end > current:
-            try:
-                booked = graph.parse_time(m.get('created'))
-            except ValueError:
-                booked = graph.parse_time(e['ingested_at'])
-            p.setdefault('calls', []).append((start, e['id'], booked))
-        elif end <= current:
-            held = (end.isoformat(), e['id'], e['version'])
-            p['held'] = max(p.get('held', held), held)
+        for pid in held_by[i]:
+            if end > current:
+                out[pid].setdefault('calls', []).append((start, i, booked))
+            else:
+                held = (end.isoformat(), i, version)
+                out[pid]['held'] = max(out[pid].get('held', held), held)
     return out
 
 

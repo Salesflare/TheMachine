@@ -31,8 +31,8 @@ from machine.sources.slack import slack_named, slack_plain
 from machine.sources import coding_chats
 from machine.store import message_view, review_wait, review_whys
 import timeutil
-import whatsapp_images
-import whatsapp_voice
+from machine.sources import whatsapp_images
+from machine.sources import whatsapp_voice
 
 REST_SECONDS = 60             # after a check ends, a new press within this long shows it instead of starting another
 READ_WAIT = 180               # the sources' reads, at most this long

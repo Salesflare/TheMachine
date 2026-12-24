@@ -1,4 +1,4 @@
-"""Voice input (voice_input.py): the clip checks, Settings, the first-use preparation, the local worker, the OpenAI path
+"""Voice input (machine/voice/voice_input.py): the clip checks, Settings, the first-use preparation, the local worker, the OpenAI path
 and the API. Whisper itself never runs here: the worker, pip and the downloads are stubbed."""
 import base64
 import hashlib
@@ -270,7 +270,7 @@ class Preparation(unittest.TestCase):
 class Packages(unittest.TestCase):
     def test_the_list_is_exactly_what_the_worker_needs(self):
         """No media decoder: a clip is PCM, and what decodes files (av brings FFmpeg) only adds holes to patch. The list is
-        installed with --no-deps, so a package missing here is missing there: run voice_worker.py for real on a change."""
+        installed with --no-deps, so a package missing here is missing there: run machine/voice/voice_worker.py for real on a change."""
         names = {line.split('==')[0].lower() for line in v.REQUIREMENTS.read_text().splitlines() if '==' in line}
         self.assertEqual(names, {'anyio', 'click', 'ctranslate2', 'faster-whisper', 'filelock', 'flatbuffers', 'fsspec', 'h11',
                                  'hf-xet', 'httpcore2', 'httpx2', 'huggingface_hub', 'idna', 'numpy', 'onnxruntime',
@@ -291,7 +291,7 @@ class Packages(unittest.TestCase):
             for name, code in fakes.items():
                 (Path(temp) / f'{name}.py').write_text(code)
             request = json.dumps({'bytes': 4, 'language': None, 'languages': ['en', 'nl']}).encode() + b'\n' + b'\1\0\2\0'
-            done = subprocess.run([sys.executable, str(ROOT / 'voice_worker.py'), 'model'], input=request, capture_output=True,
+            done = subprocess.run([sys.executable, str(ROOT / 'machine/voice/voice_worker.py'), 'model'], input=request, capture_output=True,
                                   timeout=60, env={**os.environ, 'PYTHONPATH': temp})
         self.assertEqual([json.loads(line) for line in done.stdout.splitlines()],
                          [{'ready': True}, {'text': 'no decoder', 'language': 'nl'}], done.stderr)
@@ -312,7 +312,7 @@ class DefaultModel(unittest.TestCase):
 
 
 class FakeWorker:
-    """voice_worker.py's side of the pipe: says it's ready, then answers each clip."""
+    """machine/voice/voice_worker.py's side of the pipe: says it's ready, then answers each clip."""
 
     def __init__(self, answer):
         self.answer, self.requests = answer, []
@@ -369,7 +369,7 @@ class Worker(unittest.TestCase):
             self.voice.transcribe(frames, 'small', 'de', 60)
         self.assertEqual(len(self.started), 1)
         command = self.started[0]
-        self.assertTrue(command[1].endswith('voice_worker.py'))   # at the normal priority: the owner is waiting on it
+        self.assertTrue(command[1].endswith('machine/voice/voice_worker.py'))   # at the normal priority: the owner is waiting on it
         (first, sent), (second, _) = self.worker.requests
         self.assertEqual(sent, frames)
         self.assertEqual(first, {'bytes': len(frames), 'language': None, 'languages': list(v.LANGUAGES)})

@@ -9,9 +9,9 @@ from unittest.mock import patch
 
 import locale_prefs
 import model_key
-import voice_input
+from machine.voice import voice_input
 from machine import gpt_live
-import talk_live
+from machine import talk_live
 import test_talk_live as base
 
 ANSWER, OFFER, SID, t = base.ANSWER, base.OFFER, base.SID, base.t

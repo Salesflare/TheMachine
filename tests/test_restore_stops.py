@@ -10,9 +10,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import backup
+from machine.backup import core as backup
 import message_seal
-import moving
+from machine.export import moving
 import onboarding
 from machine.app import graph_actions
 from machine.export import home as home_export

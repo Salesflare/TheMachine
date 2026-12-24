@@ -11,7 +11,7 @@ from unittest import mock
 from machine.fleet import core as fleet
 from machine.fleet import log as fleet_log
 import machine.main as machine_main
-import work_removal
+from machine import work_removal
 from test_fleet import CONFIG, FakeRelay
 
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)

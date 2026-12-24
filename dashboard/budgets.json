@@ -1,5 +1,5 @@
 {
-  "first_load": 298300,
+  "first_load": 298400,
   "lazy": {
     "touch": 1300,
     "looks": 2300,
@@ -51,7 +51,7 @@
     "pages": 4600,
     "pageblocks": 6550,
     "pagechange": 5850,
-    "graph": 103200,
+    "graph": 103300,
     "help": 8700,
     "kept": 4860,
     "keptbox": 1100,

@@ -16,7 +16,7 @@ from machine.graph import join_keys as graph_joins
 import machine.main as machine_main
 from machine.store import core, entities
 from machine.shared_graph import core as shared_graph
-import work_removal
+from machine import work_removal
 
 NOW = tg.NOW
 ANN, ANN_SLACK = 'email:ann@client.com', 'slack:U0ANN'

@@ -133,7 +133,8 @@ Work records are shared by default:
   threads. It needs nobody's OK. Someone kept private on any message of a conversation keeps all of it with the owner,
   also the replies they are no longer on. A reply that went before this rule is taken back at the next share.
   Who is on a message is read from the message as opened, never from what SQLite sees of a sealed one (cc, a
-  meeting's guests and the kind of chat are sealed), so this holds with message protection on.
+  meeting's guests and the kind of chat are sealed), so this holds with message protection on. The choice
+  outlives the record: someone who left the Graph (silent for over 400 days, or deleted) stays private by their address.
 - **Held back:** colleagues (people at the Fleet's own domains) are never shared as records, and neither is a person
   whose reviewed threads are all sensitive.
 
@@ -360,7 +361,7 @@ shared stays with the team. Let back in, they get what the team shares now, each
 - What they shared stays with the Fleet, shown as "via Sam (left)". No other mail of theirs is kept for the company or
   sealed to admins.
 - What they got from the Fleet is removed from their Machine once it sees it's no longer in the Fleet (`_graph_forget`,
-  as `work_removal.py` does for company data). What they already read can't be unread.
+  as `machine/work_removal.py` does for company data). What they already read can't be unread.
 - Someone taken out but still in the Fleet loses what the team shared with them too, and keeps their own data (see
   Taking back). Nothing is sealed to them any more: their Machine removes it on the admin's signed `remove`.
 

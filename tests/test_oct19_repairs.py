@@ -55,7 +55,7 @@ class AttributableWhatsApp(unittest.TestCase):
 
 
 try:
-    import moving
+    from machine.export import moving
 except ImportError:
     moving=None  # private installation has no customer export/import feature
 

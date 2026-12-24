@@ -197,7 +197,7 @@ class DashboardTest(unittest.TestCase):
     def test_voice_input_reads_its_languages_from_the_table(self):
         """The mic's menu, the browser's speech tags and Whisper's codes all come from LANGUAGE_TABLE: every spoken
         language with a tag, in the menu's order (Latin A to Z, then Cyrillic, then the table's order)."""
-        import voice_input
+        from machine.voice import voice_input
         mic = locale_prefs.mic_languages()
         self.assertEqual([[c, n] for c, n, _ in mic],
                          [['de', 'Deutsch'], ['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'],

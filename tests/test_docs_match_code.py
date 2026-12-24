@@ -22,7 +22,7 @@ DOCS = ROOT / 'docs'
 READ = re.compile(r"(?:\b(?:self\.app\.config|self\.config|app\.config|config)|\(config or \{\}\))(?:\.get\(|\.setdefault\(|\.pop\(|\[)\s*['\"]([a-z][a-z0-9_]*)['\"]")
 # Keys read through a variable called config that is another program's config, with where
 NOT_OURS = {
-    'commands': "OpenClaw's openclaw.json (moving.py, who may talk to the bot)",
+    'commands': "OpenClaw's openclaw.json (machine/export/moving.py, who may talk to the bot)",
 }
 # Sources the diagram in docs/architecture.md names by another name than their label (onboarding.label)
 DIAGRAM_NAMES = {

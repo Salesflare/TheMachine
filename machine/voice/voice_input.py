@@ -16,7 +16,7 @@ WAV in the browser, and posts it (voice_transcribe). Engines (Settings, Voice in
   quiet (the service's voice_warm_worker; `prepare`): its own virtualenv next to the database (voice/env), the exact
   packages in pins/voice-requirements.txt (every one pinned by hash, wheels only, without a media decoder, installed at a
   lower priority), and the model from Hugging Face at a pinned revision, each file checked against its SHA-256. The
-  model runs in voice_worker.py, started when the owner taps the mic and stopped after IDLE_SECONDS without a clip.
+  model runs in machine/voice/voice_worker.py, started when the owner taps the mic and stopped after IDLE_SECONDS without a clip.
   Clips go to it one at a time over a pipe.
 
 While the owner talks, the dashboard sends what they said so far at each pause (a part), so most of it is written
@@ -51,8 +51,9 @@ from pathlib import Path
 import locale_prefs
 from machine.owner_error import OwnerError
 from machine import feature_flags, openclaw_cli
+from machine.voice_prefs import calls_on, initialize, keep, LIVE_ALL, LIVE_MORE, LIVE_VOICES, TALK_VOICES, tally  # noqa: F401 (handed out as voice_input.<name> too)
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 REQUIREMENTS = ROOT / 'pins' / 'voice-requirements.txt'
 MAX_SECONDS = 120          # the dashboard stops recording here; a little more is allowed for the browser's rounding
 RATE = 16000
@@ -61,15 +62,6 @@ IDLE_SECONDS = 300
 FREE_BYTES = 2 * 1024 ** 3   # room the preparation needs: packages about 0.4 GB, the small model 0.5 GB, and slack
 # Voice input's languages as Whisper names them (ISO 639-1), A to Z: locale_prefs.LANGUAGE_TABLE's, as the menu offers them
 LANGUAGES = tuple(sorted(code for code, _, _ in locale_prefs.mic_languages()))
-# Talk live's voices (OpenAI Realtime, gpt-realtime). ChatGPT's Cove isn't one of them (only GPT-Live through a
-# ChatGPT sign-in has it); Cedar, calm and low, is the closest, so it's the default. Samples: brand/voices/<name>.mp3.
-TALK_VOICES = ('cedar', 'marin', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse', 'alloy')
-# Talk on GPT-Live (machine/gpt_live.py) offers four, by the owner's language: two that speak all of them, then two made for
-# that language where there are. OpenAI has no native voice for the others; five of its voices are refused on Azure.
-LIVE_VOICES = ('cedar', 'marin')   # the first is the default
-LIVE_MORE = {'': ('gleam', 'meridian'), 'de': ('nuri', 'flitz'), 'fr': ('brise', 'sillage'), 'es': ('calandria', 'compas'),
-             'pt': ('bossa', 'tempo'), 'ja': ('harema', 'shida'), 'ko': ('noeul', 'meridian')}
-LIVE_ALL = tuple(dict.fromkeys((*LIVE_VOICES, *(v for more in LIVE_MORE.values() for v in more))))
 ENGINES = ('auto', 'local', 'openai')   # auto: OpenAI when this Machine has OpenAI, else this Machine
 OPENAI_MODEL = 'openai/gpt-4o-transcribe'
 HF = 'https://huggingface.co/{repo}/resolve/{revision}/{name}'
@@ -118,10 +110,6 @@ class NotReady(Exception):
     """The local engine isn't prepared yet; the dashboard shows the preparation and sends the clip when it's done."""
 
 
-def initialize(db):
-    db.execute('CREATE TABLE IF NOT EXISTS voice_prefs(key TEXT PRIMARY KEY, value TEXT NOT NULL)')
-
-
 def prefs(db):
     """The owner's choices in Settings, Voice input: engine, model, language ('' detects it) and Talk live's voice."""
     kept = dict(db.execute('SELECT key,value FROM voice_prefs').fetchall())
@@ -167,32 +155,8 @@ def set_prefs(db, args, openai_ok):
             raise OwnerError('Pick one of the voices')
         changes['talk_voice_live'] = args['talk_voice_live']
     for key, value in changes.items():
-        db.execute('INSERT INTO voice_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
-                   (key, value))
+        keep(db, key, value)
     return prefs(db)
-
-
-def calls_on(db, key, day, add=0):
-    """A day's transcription calls kept under key as "<day> <calls>" (a new day starts at 0); add counts more first.
-    WhatsApp voice notes count theirs here, toward their daily cap."""
-    row = db.execute('SELECT value FROM voice_prefs WHERE key=?', (key,)).fetchone()
-    kept, _, calls = str(row[0] if row else '').partition(' ')
-    count = (int(calls) if kept == day and calls.isdigit() else 0) + add
-    if add:
-        db.execute('INSERT INTO voice_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
-                   (key, f'{day} {count}'))
-    return count
-
-
-def tally(db, key, add=0):
-    """A running count kept under key; add counts more first. WhatsApp voice notes count their calls that worked and
-    failed here, to tell a clip's own failure from the provider's."""
-    row = db.execute('SELECT value FROM voice_prefs WHERE key=?', (key,)).fetchone()
-    count = (int(row[0]) if row and str(row[0]).isdigit() else 0) + add
-    if add:
-        db.execute('INSERT INTO voice_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
-                   (key, str(count)))
-    return count
 
 
 def engine_for(prefs, openai_ok):
@@ -446,7 +410,7 @@ class Voice:
         self.stop()
         threads = max(1, min(4, (os.cpu_count() or 2)))
         # At the normal priority, unlike the preparation: the owner is waiting on it
-        command = [str(python_in(self.env)), str(ROOT / 'voice_worker.py'), str(self.model_dir(model)), str(threads)]
+        command = [str(python_in(self.env)), str(ROOT / 'machine/voice/voice_worker.py'), str(self.model_dir(model)), str(threads)]
         process = self.popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              cwd=str(self.root))
         self.worker = (process, model)

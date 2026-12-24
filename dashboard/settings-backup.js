@@ -1,4 +1,4 @@
-// Settings, Export, Backup (machine/app/backup_settings.py, backup.py, docs/configuration.md#backup): the built-in
+// Settings, Export, Backup (machine/app/backup_settings.py, machine/backup/core.py, docs/configuration.md#backup): the built-in
 // nightly backup of a self-hosted Machine, one EXPORT_OPTIONS entry. Set up asks where it goes; the answer carries the
 // recovery key once, held only in this page (bk.key) until I saved it, with Print and Save as file. Nothing keeps
 // it: a reload or another device never sees it again. New key makes another one the same way. Hosted: the server backs

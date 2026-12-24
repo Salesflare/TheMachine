@@ -14,7 +14,7 @@ Before that is lost, and right after each write, the to-do as it reads is append
 - `proposal_evidence`: what a revision rested on, one row per message with the version of it read then. A reference
   to another record is always a row with its id and version in columns, never a JSON list, so whatever deletes by
   `event_id` or `suggestion_id` reaches it without knowing this module.
-- Shown is not a table here: `draft_seen` (talk_live.py) says which revision a draft was presented under, apart from
+- Shown is not a table here: `draft_seen` (machine/talk_live.py) says which revision a draft was presented under, apart from
   when it was made (`made_at`) and from being sent to a page or a phone, which is recorded nowhere: a status poll or
   a notification proves nothing about a reader. A row is written only on a signal that the client really presented
   it (SIGNALS). A revision with no row was not "not shown": its state is unknown.
@@ -41,7 +41,7 @@ import uuid
 
 import next_actions
 from machine.runs import run_stamp
-import talk_live
+from machine import talk_live
 from machine.kinds import BROWSING
 from machine.store import row_sides
 from timeutil import now
