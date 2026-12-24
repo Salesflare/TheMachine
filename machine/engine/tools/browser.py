@@ -42,7 +42,7 @@ BACK = ('(The owner had control of this browser and gave it back: you can click 
 BEFORE = 'Not done yet: the owner had control of this browser since you last read the page, and can have changed it or done this step already.'
 MIDWAY = 'The owner used this browser in the middle of this step, and is done now. The step, or the first part of several, can be done already.'
 
-THEIR_FIELDS = 'The owner filled in {} themselves: that stays, also where the task says something else. Name the difference in your answer.'
+THEIR_FIELDS = 'The owner filled in {} themselves: leave that as it is, and name it in your answer where the task says something else. All the rest of the task is still yours to do.'
 LEFT = 'Not written over: {} has what the owner put there themselves. Leave it so, and name the difference in your answer. Only if they asked you to change just that, do it again.'
 
 KINDS = browser_record.KINDS
@@ -258,7 +258,7 @@ class Browser:
         self.chrome.settle(tab)
         tab.lines = lines = self.look(tab)
         tab.shown = tab.loads
-        return Said(f'{why} Go on from how it is now, and never do again what is done.\n{self.head(tab)}\n{self.page(tab, lines)}')
+        return Said(f'{why} Go on from how it is now: do what the task still misses, and never do again what is done.\n{self.head(tab)}\n{self.page(tab, lines)}')
 
     # --- connection and tabs
 
