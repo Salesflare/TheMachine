@@ -30,6 +30,7 @@ class SlowRequests(unittest.TestCase):
         self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com', 'dashboard_host': 'machine.example:8443', 'port': 0, 'http_timeout': 1}
 
     def serve(self):
+        self.app.store.READY = 0  # each request opens its own, never one a start's step left: its count is in the lines
         return served.serve(self, a)
 
     def slow_action(self, *_args, **_kwargs):
