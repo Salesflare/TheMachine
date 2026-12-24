@@ -42,7 +42,7 @@ from machine.runs import going
 from machine.web import local_sign_in, passkey
 import timeutil
 
-_spec = importlib.util.spec_from_file_location('moving', Path(__file__).resolve().with_name('moving.py'))
+_spec = importlib.util.spec_from_file_location('machine.export.moving', Path(__file__).resolve().parent / 'machine/export/moving.py')
 moving = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(moving)
 

@@ -1,6 +1,6 @@
 """The database's schema version: `PRAGMA user_version` says which schema a database is at, and `schema_migrations`
 keeps one row per step that brought it there (its number, what it was, when, what it did). An export's manifest
-carries it (moving.py), so an archive says which schema wrote it, and a newer program opening an older database
+carries it (machine/export/moving.py), so an archive says which schema wrote it, and a newer program opening an older database
 knows where it starts.
 
 Tables are made with CREATE TABLE IF NOT EXISTS and columns added when missing, so the schema needs no numbered step

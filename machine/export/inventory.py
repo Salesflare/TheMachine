@@ -669,7 +669,7 @@ def links(kind=None):
 # SQLite's own bookkeeping and an FTS index's inner tables: copied with their database, never counted on their own
 INNER = re.compile(r'^sqlite_|_(?:data|idx|docsize|config|content)$')
 
-# Copies of a database, by name: the one pattern the nightly rotation (retention.py), the export (moving.py) and
+# Copies of a database, by name: the one pattern the nightly rotation (retention.py), the export (machine/export/moving.py) and
 # databases() below share. Any file: events.sqlite.bak-20261020, events.sqlite.before-merge,
 # events.pre-fix-20261020T101010Z.sqlite3. A database file also with a dash or an underscore, dated or not:
 # events-before-port-20261116.sqlite, events-pre-fix.db, events_before_x.sqlite. Not `prepared` or `preview`.
@@ -702,7 +702,7 @@ DATA_FILES = {
 DATA_STAYS = {'presses'}
 
 # Under the home folder, outside the data folder: (path relative to home, part, what it is). Files there move along
-# and come back to the same place; OpenClaw's databases are merged with the new install's sign-ins (moving.py).
+# and come back to the same place; OpenClaw's databases are merged with the new install's sign-ins (machine/export/moving.py).
 HOME_AREAS = [
     ('.openclaw/agents/*/agent/openclaw-agent.sqlite', 'conversations', "Your AI's conversations, memory index and goals"),
     ('.openclaw/agents/*/sessions', 'conversations', "Your AI's conversation transcripts"),
@@ -717,7 +717,7 @@ HOME_AREAS = [
 ]
 
 # OpenClaw's own tables that hold sign-ins and keys: they stay out of an export without keys, and an import keeps the
-# new install's own (moving.py)
+# new install's own (machine/export/moving.py)
 OPENCLAW_SECRET = re.compile(r'secret|auth_profile|apns|identity_key|revision_key|token|credential|device_pair|pairing_request')
 
 # What can't move, and why. `after` is what the owner does after an import.
@@ -890,7 +890,7 @@ def walk(config_path, workspace=None, openclaw_home=None, files=True, row_data=T
     the install's key. Keys and tokens (moving.plan's secrets) are never in it. The rows of OpenClaw's databases are
     left to OpenClaw's own format; their files are listed."""
     import message_seal
-    import moving
+    from machine.export import moving
     config_path = Path(config_path).expanduser()
     for name, path in databases(config_path):
         key = message_seal.load_key(path)

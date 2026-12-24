@@ -25,7 +25,7 @@ from machine.graph import core as graph
 import backup
 from machine import forgotten_people
 import machine.main as machine_main
-import moving
+from machine.export import moving
 from machine.chat_stores import signal_store
 import telegram_mirror as tm
 from machine.chat_stores import telegram_store as ts

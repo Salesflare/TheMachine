@@ -3,7 +3,7 @@ title: Cancel or delete
 area: account
 summary: Cancel any time. Export first if you like; your data is deleted {grace_days} days later, backups included.
 covers:
-code: moving.py
+code: machine/export/moving.py
 site: Cancel subscription, Subscribe again, Withdraw from contract here, Wipe everything now, Delete my account
 order: 2
 ---

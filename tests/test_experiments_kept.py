@@ -10,7 +10,7 @@ import unittest
 from machine.routines import goals
 import machine.main as machine_main
 import message_seal
-import moving
+from machine.export import moving
 import test_backup
 from machine.experiments import ledger
 from machine.owner_error import OwnerError

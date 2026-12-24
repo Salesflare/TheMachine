@@ -992,7 +992,7 @@ def _farm_entry(source, target):
 def to_copy(items, place):
     """The bytes putting `items` (moving.plan) together in `place` really writes: every database, and what is on another
     file system, where no hard link can be. A sparse file's holes take none."""
-    import moving  # noqa: PLC0415
+    from machine.export import moving  # noqa: PLC0415
     device, total = os.stat(place).st_dev, 0
     for kind, path, _ in items:
         with contextlib.suppress(OSError):  # gone or closed by now: stage() skips or names it
@@ -1120,7 +1120,7 @@ def stage(config_path, place, now, workspace=None, openclaw_home=None, home=None
     the journal, the message key sealed with the recovery key). An ordinary file gone since it was listed is skipped;
     one that can't be read is named in backup.json's `unreadable`. NoRoom, before anything is copied, when it doesn't fit
     on the disk. Returns backup.json's content."""
-    import moving  # noqa: PLC0415
+    from machine.export import moving  # noqa: PLC0415
     from machine.export import home as elsewhere  # noqa: PLC0415
     from machine.main import Store  # noqa: PLC0415
     config_path = Path(config_path).expanduser()
@@ -1537,7 +1537,7 @@ def _open_tree(tree, key):
 def _take_back(data, before, placed, place=None):
     """A restore that failed after it began putting things in place: everything it put there goes again
     (moving.take_back, which an import that fails half way uses too)."""
-    import moving  # noqa: PLC0415
+    from machine.export import moving  # noqa: PLC0415
     moving.take_back(data, before, placed, place)
 
 
@@ -1556,7 +1556,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
     (_take_back). A crash or power cut can't: the install then has connected sources, and the next restore refuses
     until the owner moves its data folder aside. The service must be stopped (moving.offline_target). Returns what
     was restored and applied."""
-    import moving  # noqa: PLC0415
+    from machine.export import moving  # noqa: PLC0415
     from machine.main import Store  # noqa: PLC0415
     now = now or timeutil.clock()
     config_path = Path(config_path).expanduser()

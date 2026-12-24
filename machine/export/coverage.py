@@ -1,7 +1,7 @@
 """Where every table of The Machine's database goes in Knowledge for another AI (machine/knowledge/core.py), or why it stays out.
 
 tests/test_knowledge_export.py fails when a module creates a table that is in none of these, so new knowledge can't
-be added without deciding whether the export carries it. The full export (moving.py) carries every table as is."""
+be added without deciding whether the export carries it. The full export (machine/export/moving.py) carries every table as is."""
 
 # Exported: the table -> where it shows up (records/<name>.jsonl and the Markdown notes built from them)
 EXPORTED = {

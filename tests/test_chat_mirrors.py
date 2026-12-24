@@ -13,7 +13,7 @@ from unittest import mock
 
 from machine.export import chat_mirrors
 import message_seal
-import moving
+from machine.export import moving
 from machine.chat_stores import signal_store as ss
 from machine.chat_stores import telegram_store as ts
 

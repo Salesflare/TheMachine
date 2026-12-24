@@ -19,7 +19,7 @@ import unittest.mock
 ROOT = Path(__file__).resolve().parent.parent
 import learnings
 import message_seal
-import moving
+from machine.export import moving
 import plain_columns
 from machine.store import review_whys
 from seams import patch_everywhere  # noqa: E402

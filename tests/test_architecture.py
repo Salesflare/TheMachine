@@ -336,7 +336,7 @@ def clock_reads(tree_nodes):
 # (install, backup, moving, support: they copy or rewrite the file) stay; the list may only shrink.
 CONFIG_FILE_READ = re.compile(r'config_path|\.config\b|config\.json')
 RAW_CONFIG_READERS = frozenset({'assistant.py', 'backup.py', 'backup_review.py', 'installer.py', 'machine/app/backup_settings.py',
-                                'moving.py', 'retention.py', 'machine/setup/steps.py', 'support.py'})
+                                'machine/export/moving.py', 'retention.py', 'machine/setup/steps.py', 'support.py'})
 
 
 def raw_config_reads(tree_nodes):

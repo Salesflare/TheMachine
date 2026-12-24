@@ -13,7 +13,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-import moving
+from machine.export import moving
 from machine.app import export as export_app
 from machine.export import staged as staged_import
 

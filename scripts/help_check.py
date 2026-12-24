@@ -88,7 +88,7 @@ FEATURES = {
     'task-pages': ('machine/fleet/task_pages.py', 'def '),
     'saved-signins': ('dashboard.html', 'Saved sign-ins'),
     'self-hosted': ('install.sh', '#!'),
-    'moving': ('moving.py', 'def '),
+    'moving': ('machine/export/moving.py', 'def '),
     'knowledge-export': ('machine/export/knowledge.py', 'def collect'),
     'support-bundle': ('cli.py', "'support-bundle'"),
     'keyboard': ('dashboard.html', 'Search and commands'),

@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import message_seal
-import moving
+from machine.export import moving
 
 HAS_OPENSSL = shutil.which('openssl') is not None
 

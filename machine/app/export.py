@@ -26,7 +26,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
-import moving
+from machine.export import moving
 import portable
 from machine import peak_work
 from machine.export import staged as staged_import

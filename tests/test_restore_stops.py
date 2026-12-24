@@ -12,7 +12,7 @@ from unittest import mock
 
 import backup
 import message_seal
-import moving
+from machine.export import moving
 import onboarding
 from machine.app import graph_actions
 from machine.export import home as home_export

@@ -1,4 +1,4 @@
-"""The round trip (moving.py, machine/export/): a fully seeded install is exported, imported into a fresh one, and
+"""The round trip (machine/export/moving.py, machine/export/): a fully seeded install is exported, imported into a fresh one, and
 every table and every file is compared. They must be the same, apart from the documented exceptions (EXCEPTIONS,
 docs/moving.md): what an import holds so nothing goes out by itself, and the new install's own sign-ins.
 
@@ -20,7 +20,7 @@ from contextlib import closing
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import message_seal  # noqa: E402
-import moving  # noqa: E402
+from machine.export import moving  # noqa: E402
 from machine.export import hold, home as elsewhere, inventory  # noqa: E402
 from machine.store import schema_version  # noqa: E402
 

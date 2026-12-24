@@ -29,7 +29,7 @@ from machine.app import backup_settings, graph_actions
 from machine.owner_error import OwnerError
 from machine.store import events as event_store
 import message_seal
-import moving
+from machine.export import moving
 import onboarding
 from pinned import pinned
 

@@ -13,7 +13,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-import moving
+from machine.export import moving
 import portable
 from machine.setup import service
 import timeutil

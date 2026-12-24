@@ -11,7 +11,7 @@ the disk holds a key that opens them). Without a message key (message protection
 browser-logins.enc with a key of their own next to it (browser-logins.key, readable by this user only). Fallback files
 use 600,000 PBKDF2 rounds on write and still open older 100,000-round files. Once there is a message key they move over
 and the old file and its key are overwritten and removed. Saved sign-ins are
-listed and forgotten on the dashboard; a move (moving.py) only takes them along with a passphrase. One-time codes are
+listed and forgotten on the dashboard; a move (machine/export/moving.py) only takes them along with a passphrase. One-time codes are
 never saved.
 
 Accounts: a site can have several saved sign-ins, each a named account ("Work", "Personal"), each bound to exact

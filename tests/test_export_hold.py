@@ -15,7 +15,7 @@ from seams import patch_everywhere  # noqa: E402
 spec = importlib.util.spec_from_file_location('assistant_export_hold', Path(__file__).parent.parent / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.export import hold  # noqa: E402
-import moving  # noqa: E402
+from machine.export import moving  # noqa: E402
 
 NOW = '2026-11-06T09:00:00+00:00'
 EXPORTED = '2026-11-01T12:00:00+00:00'
