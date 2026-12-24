@@ -843,10 +843,12 @@ def write(g, changed, made, domains, weights, config, kin, part, noted, mark):
     follow.noted_until(db, due, about, noted[1])
     of = {**state_now(g, config, kin), 'mark': {k: v for k, v in (mark or {}).items() if k not in FOLLOWED}, 'watched': follow.watched(db), 'weights': weights}
     rows, others = list(changed.items()), {k: v for k, v in lists.state(db).items() if k not in (KEPT, WRITING)}
+    edits = graph._edits(db)  # each message deleted moves it (stamps.watch_removals), so none went between the snapshot and here
 
     def put(made, gone):
         stored.write(made, gone)
-        follow.emptied_since(db)
+        if graph._edits(db) != edits:
+            follow.emptied_since(db)
 
     def last():
         put({}, _gone(g, stored, made))

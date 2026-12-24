@@ -131,7 +131,7 @@ check against the messages goes in parts. `graph_lists: changed-checked` does so
 differs is counted in the log, by table (`graph lists checked how=changed`), and a build over everyone follows at once.
 
 **Deleted.** With the last message of a person, or the last with a name of theirs, their row is emptied in the transaction that
-deletes it, by a trigger, and once more after each piece a build writes, for what went since that build read the messages; the next build then goes over everyone, because whom they touched is no longer known. When more than
+deletes it, by a trigger, and once more after each piece a build writes, when anything was deleted since that build read the messages; the next build then goes over everyone, because whom they touched is no longer known. When more than
 500 messages changed since the last build (an account is removed), a deletion takes every row instead: working out whom each one
 leaves without a message would hold the write lock too long. Of someone
 deleted for good every row, mark and note goes, also when an older version does it: they go whenever the lists are emptied.

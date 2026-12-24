@@ -391,6 +391,13 @@ class Pieces(Part):
                     self.assertIsNotNone(self.again())
                     g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 3), 'Quilla Vex <quilla@once.example>', g.OWNER)])
 
+    def test_messages_that_only_come_in_meanwhile_are_not_gone_over(self):
+        self.everyone()
+        come = lambda _: g.put(self.store, {}, [self.rows.row(self.rows.when(0, 3))])
+        with mock.patch.object(follow, 'emptied_since', side_effect=AssertionError), mock.patch.object(part.time, 'sleep', come):
+            self.build()
+        self.assertIsNotNone(self.again())
+
     def test_stopped_in_between_the_next_is_over_everyone(self):
         self.everyone()
         with mock.patch.object(part.time, 'sleep', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
