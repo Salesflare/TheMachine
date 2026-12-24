@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 import chat_model
+import model_fallback
 import models
 import onboarding
 import openclaw_records
@@ -638,7 +639,7 @@ def plan_sign_in(path):
     from machine.engine import own_move
     config = onboarding.load(path)
     done = own_chatgpt.status(config)
-    if not own_move.here(config) or openclaw_off.never(config) or done.get('signed_in') and done.get('background') or not any(own_move.on_plan(config, ref) for ref in used_models(config)):
+    if not own_move.here(config) or openclaw_off.never(config) or done.get('signed_in') and done.get('background') or not any(own_move.on_plan(config, ref) for ref in (*used_models(config), *model_fallback.configured(config)[1])):
         return ''
     if not own_chatgpt.offered(config):
         settle(path, {own_chatgpt.FLAG: True})  # this one too
@@ -653,14 +654,28 @@ def used_again(path, config, run, sleep, force=False):
         raise Refused(reasons)
     if not openclaw_gateway.running(config, run):  # it takes our part in at its next start only, and until then nobody would do the work
         raise Refused(['Your OpenClaw’s Gateway isn’t running, so The Machine works on without it. Start it, then try again: assistant openclaw back'])
-    before = kept(path).get('before')  # without a record only what says that OpenClaw is the owner's alone goes
-    keep(path, to='back', unit=kept(path).get('unit') or GATEWAY, **{'from': 'unused'}, **({} if before is None else {'before': before}))
+    last = kept(path)
+    before, now = last.get('before'), last.get('now') or {name: config[name] for name in own_move.NAMES if name in config}  # without a record only what says that OpenClaw is the owner's alone goes
+    more = {'unit': last.get('unit') or GATEWAY, **({} if before is None else {'before': before})}
+    keep(path, to='back', now=now, **{'from': 'unused'}, **more)
+
+    def as_it_was(why):
+        """Refused, with The Machine at work without OpenClaw as before, its own AI and keys too."""
+        if now.get(openclaw_off.FLAG) != openclaw_off.UNUSED:  # a switch to `unused` that was cut off before it counted: OpenClaw still does the work
+            raise Refused([why + '. Try again: assistant openclaw back'])
+        command(config, run, 'plugins', 'disable', BRIDGE_ID)
+        moved = {name: value for name, value in onboarding.load(path).items() if name in own_move.NAMES} != now
+        if moved:
+            settle(path, now, own_move.NAMES)
+        up = app_up(run, sleep) if moved else service.active(run=run)
+        keep(path, to='unused', done=True, **more)
+        raise Refused([why + (', so The Machine works on without it.' if up else ', and The Machine is not running now. Everything is as it was: look at assistant doctor.') + ' Try again: assistant openclaw back'])
     if command(config, run, 'plugins', 'install', '--link', '--force', '--accept-capabilities', str(BRIDGE), timeout=300).returncode or \
             command(config, run, 'plugins', 'enable', BRIDGE_ID).returncode:
-        raise Refused(['OpenClaw did not take The Machine’s part in, so The Machine works on without it. Try again: assistant openclaw back'])
+        as_it_was('OpenClaw did not take The Machine’s part in')
     settle(path, {name: value for name, value in (before or {}).items() if name != openclaw_off.FLAG}, (openclaw_off.FLAG, openclaw_off.AI) if before is None else own_move.NAMES)
     if not app_up(run, sleep):
-        raise Refused(['The Machine did not start. Try again: assistant openclaw back'])
+        as_it_was('The Machine did not start with OpenClaw')
     own_move.forget(path)
     new_buttons(config)
     record(path).unlink(missing_ok=True)

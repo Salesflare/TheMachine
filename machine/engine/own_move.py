@@ -6,6 +6,7 @@ OpenClaw's files are only read and it keeps its own copy. A sign-in never comes 
 is signed in to here and a Claude plan stays with its own `claude` program. What isn't about the model stays in OpenClaw's folder and is
 still read there: the assistant's notes and skills, the rules for its tools, and the tool servers with their keys (KEEP, lost)."""
 import dataclasses
+import functools
 import json
 import os
 import re
@@ -14,10 +15,12 @@ from pathlib import Path
 import chat_model
 import model_fallback
 import models
-from machine import openclaw_off, own_place
+import onboarding
+from machine import claude_signin, openclaw_off, own_place
 from machine.credentials import openclaw_side, own_chatgpt
 from machine.credentials.vault import write_private
 from machine.engine import account, own_ai, route
+from machine.engine.tools import owner_settings
 
 ENGINE = {'own_loop': True, 'own_loop_browser': True, 'own_loop_kinds': list(own_place.KINDS)}  # nobody else does the work then
 NAMES = (openclaw_off.FLAG, openclaw_off.AI, *ENGINE)  # what the switch changes in config.json, and puts back
@@ -28,6 +31,7 @@ ENTRY = ('baseUrl', 'api', 'authHeader')
 ROW = ('id', 'name', 'api', 'reasoning', 'input', 'contextWindow', 'contextTokens', 'maxTokens', 'compat', 'cost')
 GOES_ON = 'goes_on_without'  # in our file: the owner knows that OpenClaw's folder is gone (without)
 RULES = 'tool_rules'  # in our file: OpenClaw's had rules for tools, so without it nobody knows them any more
+STAYS = 'In OpenClaw only The Machine’s plugin is turned off. Its own AI, keys, tools and files stay as they are.'
 KEEP = 'Keep OpenClaw’s folder ({}). The Machine still reads your assistant’s notes and skills, its rules for tools and your tool servers there. OpenClaw itself may stop.'
 
 
@@ -39,7 +43,7 @@ class Refused(Exception):
 class Taken:
     settings: dict
     keys: dict = dataclasses.field(default_factory=dict, repr=False)  # {file: key}
-    tries: dict = dataclasses.field(default_factory=dict)  # {provider: its first model here}: each is asked one question before the switch
+    tries: list = dataclasses.field(default_factory=list)  # (provider, model), one for each key, header and plan: each is asked one question before the switch
     left: list = dataclasses.field(default_factory=list)  # models that can't come along
 
 
@@ -64,6 +68,19 @@ def on_plan(config, ref):
         or any(isinstance(p, dict) and p.get('provider') == 'openai' and p.get('mode') in ('oauth', 'token') for p in named))
 
 
+def plan_of(config, ref):
+    """'claude' or 'chatgpt' for a model that one of the owner's plans pays for."""
+    return 'claude' if chat_model.claude_code(config, ref) else 'chatgpt' if on_plan(config, ref) else None
+
+
+def signed_in(config, plan):
+    """Whether this computer has a sign-in to that plan that The Machine can use by itself."""
+    if plan == 'claude':
+        return bool((claude_signin.read(config) or {}).get('signed_in'))
+    said = own_chatgpt.status(config)
+    return bool(said.get('signed_in') and said.get('background'))
+
+
 def _part(value, *names):
     for name in names:
         value = value.get(name) if isinstance(value, dict) else None
@@ -78,32 +95,39 @@ def take(config, used, place):
     out, providers, files = Taken({}), {}, []
     main, more = model_fallback.configured(config)
     beside = [f'{models.INCLUDED}/{row["id"]}' for row in _part(entries, models.INCLUDED).get('models') or [] if isinstance(row, dict) and row.get('id')][:1]
-    comes = set()
+    comes, asks, ready = set(), set(), functools.cache(lambda plan: signed_in(config, plan))
 
     def kept(provider, value):
         """A key in a file of its own, and how the settings point to it."""
-        name = re.sub('[^A-Za-z0-9_-]', '_', provider)
-        while name in files:
+        name = re.sub('[^a-z0-9_-]', '_', provider.lower())  # one name on a Mac's disk too
+        while name in files or name + '.key' in own_ai.TRYING or os.path.lexists(place / f'{name}.key'):  # there already: not ours
             name += '-2'
         files.append(name)
         out.keys[name + '.key'] = value
         return {'source': 'file', 'provider': name, 'id': 'value'}
 
+    def ask(provider, ref, what=None):
+        if (provider, what) not in asks:
+            asks.add((provider, what))
+            out.tries.append((provider, ref))
+
     for ref in dict.fromkeys(r.partition('@')[0] for r in (main, *used, *more, *models.image_route(config), *beside) if r and '/' in r):
         provider, _, model = ref.partition('/')
         entry = _part(entries, provider)
-        if chat_model.claude_code(config, ref):
-            out.tries.setdefault('claude', ref)
-        elif on_plan(config, ref):
-            out.tries.setdefault('chatgpt', ref)
-        elif provider in providers or provider == 'ollama' and not entry.get('baseUrl'):
-            out.tries.setdefault(provider, ref)
-        elif entry.get('baseUrl') and route.own_entry(config, theirs, entry, provider, model):
-            providers[provider] = _entry(config, theirs, entry, lambda value, provider=provider: kept(provider, value))
-            out.tries[provider] = ref
-        elif not entry.get('baseUrl') and provider in route.PROVIDERS and (key := route.stored(config, theirs, provider, route.PROVIDERS[provider][2])):
-            providers[provider] = {'api': own_ai.API.get(route.PROVIDERS[provider][0], 'openai-completions'), 'apiKey': kept(provider, key)}
-            out.tries[provider] = ref
+        plan = plan_of(config, ref)
+        if plan and (ref == main.partition('@')[0] or ref in used or ready(plan)):  # one the work runs on is a reason to refuse, not to leave out (openclaw_switch.engine)
+            ask(plan, ref)
+        elif not plan and provider == 'ollama' and not entry.get('baseUrl'):
+            ask(provider, ref)
+        elif not plan and entry.get('baseUrl') and route.own_entry(config, theirs, entry, provider, model):
+            if provider not in providers:
+                providers[provider] = _entry(config, theirs, entry, lambda value, provider=provider: kept(provider, value))
+            row = next((row for row in entry.get('models') or [] if isinstance(row, dict) and row.get('id') == model), {})
+            ask(provider, ref, json.dumps([row.get('api'), row.get('headers')], sort_keys=True))
+        elif not plan and not entry.get('baseUrl') and provider in route.PROVIDERS and (key := route.stored(config, theirs, provider, route.PROVIDERS[provider][2])):
+            if provider not in providers:
+                providers[provider] = {'api': own_ai.API.get(route.PROVIDERS[provider][0], 'openai-completions'), 'apiKey': kept(provider, key)}
+            ask(provider, ref)
         else:
             out.left.append(ref)
             continue
@@ -118,7 +142,7 @@ def take(config, used, place):
     mine = [{name: row[name] for name in AGENT if name in row} for row in listed if isinstance(row, dict) and row.get('id') == 'main']
     out.settings = {'agents': {'defaults': ours, **({'list': mine} if mine else {})}, 'models': {'providers': providers},
                     'secrets': {'providers': {name: {'source': 'file', 'path': own_ai.at_home(place / f'{name}.key'), 'mode': 'singleValue'} for name in files}},
-                    RULES: bool(theirs.get('tools') or any(isinstance(row, dict) and row.get('tools') for row in listed))}
+                    RULES: bool(theirs.get('tools') or any(isinstance(row, dict) and row.get('tools') for row in listed)) or owner_settings.limited(config)}
     return out
 
 
@@ -148,13 +172,15 @@ def told(config, used, path):
     """What the owner reads before they say yes: what comes along, what doesn't, and what stays where it is."""
     found = take(config, used, folder(path))
     out, signed = [], own_chatgpt.status(config).get('signed_in')
-    for provider, ref in found.tries.items():
+    for provider, ref in found.tries:
         name = own_ai.NAMES.get(provider) or {models.INCLUDED: 'Included AI', 'ollama': 'Ollama'}.get(provider, provider)
         out.append({'chatgpt': f'{ref} goes on with The Machine’s own sign-in to your ChatGPT plan' + ('.' if signed else ', once you sign in: assistant openclaw sign-ins'), 'claude': f'{ref} goes on through Claude Code, with your sign-in there.'}.get(
             provider, f'{ref} comes along' + (f' with your key for {name}' if provider != models.INCLUDED and _part(found.settings, 'models', 'providers', provider).get('apiKey') else '') + '.'))
-    if found.left:
-        out.append('These stay in OpenClaw, and The Machine no longer uses them: ' + ', '.join(found.left) + '.')
-    return [*out, 'From then on you choose The Machine’s AI in Settings, Model. A change in OpenClaw no longer reaches it, and OpenClaw keeps its own keys.',
+    for ref in found.left:
+        first = {'chatgpt': ' To take it along, sign in to ChatGPT for The Machine first: assistant openclaw sign-ins',
+                 'claude': ' To take it along, sign in to Claude Code first: claude auth login'}.get(plan_of(config, ref), '')
+        out.append(f'{ref} stays behind in OpenClaw, and The Machine no longer uses it.{first}')
+    return [*out, 'From then on you choose The Machine’s AI in Settings, Model. A change in OpenClaw no longer reaches it.', STAYS,
             KEEP.format(own_ai.at_home(openclaw_side.settings_file(config).parent))]
 
 
@@ -162,17 +188,17 @@ def bring(config, used, path, prove):
     """The settings and keys written beside everything, and each key and address asked one short question. What config.json should say then;
     Refused with nothing left behind. prove(config): what still speaks against it, once the AI is ours."""
     place = folder(path)
+    forget(path)
     found = take(config, used, place)
     new = {**ENGINE, openclaw_off.FLAG: openclaw_off.UNUSED, openclaw_off.AI: str(place / 'settings.json')}
     after = {**config, **new}
-    forget(path)
     try:
         place.mkdir(mode=0o700, parents=True, exist_ok=True)
         os.chmod(place, 0o700)
+        write_private(place / 'settings.json', (json.dumps(found.settings, indent=2) + '\n').encode())  # first: it names the files that are ours (forget)
         for name, key in found.keys.items():
             write_private(place / name, key.encode())
-        write_private(place / 'settings.json', (json.dumps(found.settings, indent=2) + '\n').encode())
-        for provider, ref in found.tries.items():
+        for provider, ref in found.tries:
             if provider in ('chatgpt', 'claude'):  # a plan that is only there for when the main model fails needs its sign-in, no question
                 ok, why = own_ai.answers(after, provider) if ref == own_ai.chosen(after) else (True, None)
             else:
@@ -191,11 +217,17 @@ def bring(config, used, path, prove):
 
 
 def forget(path):
-    """Our copy of the settings and keys goes, on the way back and after a try that failed. A link is the owner's own arrangement."""
-    place = folder(path)
-    for file in (place / 'settings.json', *(place / name for name in own_ai.TRYING), *place.glob('*.key')):
-        if not file.is_symlink():
+    """Our copy of the settings and keys goes, on the way back and after a try that failed: only the key files our settings.json names, and none
+    that OpenClaw's settings name too. A link is the owner's own arrangement."""
+    place, config = folder(path), onboarding.load(path)
+    ours, theirs = (_key_files(found) for found in (route.settings({**config, openclaw_off.AI: str(place / 'settings.json')}), route.theirs(config)))
+    for file in (*(file for file in ours if file.parent == place), *(place / name for name in own_ai.TRYING), place / 'settings.json'):
+        if file not in theirs and not file.is_symlink():
             file.unlink(missing_ok=True)
+
+
+def _key_files(settings):
+    return {Path(row['path']).expanduser() for row in _part(settings, 'secrets', 'providers').values() if isinstance(row, dict) and isinstance(row.get('path'), str)}
 
 
 def lost(config):

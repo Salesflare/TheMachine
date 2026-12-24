@@ -195,6 +195,60 @@ class Moving(Home):
                 self.assertEqual((self.now(), self.ours()), ({**self.config, **own, 'timezone': 'UTC'}, set()))
                 self.assertFalse(openclaw_switch.record(self.path).exists())
 
+    def test_a_way_back_that_does_not_start_leaves_it_working_without_openclaw(self):
+        self.unused()
+        there, files = self.now(), self.ours()
+        starts = iter((False, True))
+        with mock.patch.object(openclaw_switch, 'app_up', lambda run, sleep: next(starts)), self.assertRaises(openclaw_switch.Refused) as said:
+            self.back()
+        self.assertIn('The Machine works on without it', said.exception.reasons[0])
+        self.assertEqual((self.now(), self.ours(), route.way_to(self.now()).key), (there, files, KEY))
+        self.assertEqual((self.ran[-1], openclaw_switch.state(self.path, self.run_it)['unfinished']), ('disable', None))
+        self.fails = ('enable',)
+        with self.assertRaises(openclaw_switch.Refused):
+            self.back()
+        self.assertEqual((self.now(), self.ours(), self.ran[-1]), (there, files, 'disable'))
+        self.fails = ()
+        with mock.patch.object(openclaw_switch, 'app_up', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.back()  # cut off once config.json is OpenClaw's again
+        starts = iter((False, True))
+        with mock.patch.object(openclaw_switch, 'app_up', lambda run, sleep: next(starts)), self.assertRaises(openclaw_switch.Refused):
+            self.back()
+        self.assertEqual((self.now(), self.ours()), (there, files))
+        self.back()
+        self.assertEqual((self.now(), self.ours()), (self.config, set()))
+
+    def test_only_its_own_files_go(self):
+        ai = self.data / 'ai'
+        ai.mkdir()
+        (ai / 'mine.key').write_text(OTHER)
+        (ai / 'other.key').write_text('x' * 20)
+        self.openclaw('mine/big', models={'providers': {'mine': {**MINE, 'apiKey': {'source': 'file', 'provider': 'k', 'id': 'value'}}}},
+                      secrets={'providers': {'k': {'source': 'file', 'path': str(ai / 'mine.key'), 'mode': 'singleValue'}}})
+        self.fails = ('mine/big',)
+        self.refused('didn’t answer')
+        self.fails = ()
+        self.unused()
+        self.assertEqual(self.ours(), {'settings.json', 'mine.key', 'other.key', 'mine-2.key', 'mine-2-2.key'})
+        self.back()
+        self.assertEqual((self.ours(), (ai / 'mine.key').read_text(), route.way_to(self.now()).key), ({'mine.key', 'other.key'}, OTHER, OTHER))
+
+    def test_no_name_of_a_provider_is_that_of_a_try(self):
+        self.openclaw('trying/big', ['Trying/big'], models={'providers': {'trying': MINE, 'Trying': MINE}})
+        self.unused()
+        own_ai.tidy(self.now())  # as at a start
+        self.assertEqual((route.way_to(self.now()).key, route.way_to(self.now(), 'Trying', 'big').key), (OTHER, OTHER))
+        self.assertEqual(len({name.lower() for name in self.ours()} - set(own_ai.TRYING)), 5)
+
+    def test_each_key_and_header_is_asked_once(self):
+        rows = [{'id': 'big'}, {'id': 'same'}, {'id': 'team', 'headers': {'X-Team': 'another-made-up-header'}}]
+        self.openclaw('mine/big', ['mine/same', 'mine/team'], models={'providers': {'mine': {**MINE, 'models': rows}}})
+        self.fails = ('mine/team',)
+        self.refused('mine/team didn’t answer')
+        self.fails, self.asked = (), []
+        self.unused()
+        self.assertEqual([ref for ref, *_ in self.asked], ['mine/big', 'mine/team'])
+
     def test_one_that_was_cut_off_is_finished_or_undone(self):
         for where in ('settle', 'in_openclaw', 'new_buttons'):
             for then in (self.unused, self.back):
@@ -310,6 +364,21 @@ class Plans(Home):
         self.assertEqual((asked.call_args.args[1], self.ours()), ('claude', {'settings.json'}))
         self.assertTrue(chat_model.claude_code(self.now(), chat_model.main(self.now())[0]))
 
+    def test_a_plan_that_only_stands_in_stays_behind_without_a_sign_in_here(self):
+        claude = lambda signed: mock.patch.object(own_move.claude_signin, 'read', return_value={'signed_in': signed})  # noqa: E731
+        self.openclaw('anthropic/claude-opus-5-5', ['openai/gpt-6.2-sol', 'claude-cli/claude-sonnet-5'], auth={'profiles': {'openai:a': {'provider': 'openai', 'mode': 'oauth'}}})
+        with self.plan(signed_in=False), claude(False):
+            said = self.refused('openai/gpt-6.2-sol stays behind', agreed=False)
+            self.assertTrue(any(s.startswith('claude-cli/claude-sonnet-5 stays behind') and s.endswith('claude auth login') for s in said))
+            self.assertIn('Settings, Model', openclaw_switch.plan_sign_in(self.path))
+            self.unused()
+            self.assertEqual(model_fallback.configured(self.now()), ('anthropic/claude-opus-5-5', []))
+            self.back()
+        with self.plan(signed_in=True, background=True), claude(True):
+            self.assertNotIn('stays behind', ' '.join(self.refused('--yes', agreed=False)))
+            self.unused()
+            self.assertEqual(model_fallback.configured(self.now())[1], ['openai/gpt-6.2-sol', 'claude-cli/claude-sonnet-5'])
+
     def test_two_keys_for_one_provider_are_not_taken_for_a_plan(self):
         self.openclaw('openai/gpt-6.2-sol', auth={'profiles': {n: {'provider': 'openai', 'mode': 'api_key'} for n in 'ab'}})
         self.assertFalse(own_move.on_plan(self.config, 'openai/gpt-6.2-sol'))
@@ -339,6 +408,26 @@ class Gone(Home):
         self.unused()  # --yes: on without what was in it
         self.assertEqual((own_move.lost(config), notes.is_dir()), ('', True))
         self.assertFalse(owner_settings.of(config, route.way_to(config)).keeps(['read']))
+
+    def test_everything_that_was_off_there_is_remembered_not_only_tools(self):
+        off = {'browser': {'browser': {'enabled': False}}, 'sandbox': {'agents': {'defaults': {'model': {'primary': 'mine/big'}, 'sandbox': {'mode': 'all'}}}},
+               'memory': {'memory': {'search': {'enabled': False}}}, 'plugin': {'plugins': {'deny': ['bundle-mcp']}}, 'skill': {'skills': {'entries': {'weather': {'enabled': False}}}},
+               'addresses': {'browser': {'ssrfPolicy': {'allowedHostnames': ['a.example']}}}, 'approvals': {}, 'nothing': {}}
+        for name, settings in off.items():
+            with self.subTest(name):
+                self.openclaw('mine/big', tools={}, **settings)
+                db = self.theirs / 'state/openclaw.sqlite'
+                if name == 'approvals':
+                    db.parent.mkdir()
+                    with contextlib.closing(sqlite3.connect(db)) as there, there:
+                        there.execute('CREATE TABLE exec_approvals_config(raw_json TEXT)')
+                        there.execute('INSERT INTO exec_approvals_config VALUES(?)', (json.dumps({'version': 1, 'defaults': {'ask': 'always'}}),))
+                self.unused()
+                (self.theirs / 'openclaw.json').unlink()
+                db.unlink(missing_ok=True)
+                self.assertEqual(own_move.ruled(self.now()), name != 'nothing')
+                self.assertEqual(bool(owner_settings.of(self.now(), route.way_to(self.now())).keeps(['browser', 'read'])), name != 'nothing')
+                self.back()
 
     def test_the_command_says_it_in_words(self):
         self.unused()

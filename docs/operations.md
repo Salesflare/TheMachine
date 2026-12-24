@@ -357,15 +357,16 @@ gets something from OpenClaw: work its own engine doesn't do yet, a model it can
 On a computer of your own The Machine takes its AI over first (`machine/engine/own_move.py`). Without `--yes` the command only says what comes along, what
 needs a sign-in, what stays behind and what does less. With it, the main model, its fallbacks, the models for pictures and Included AI are copied
 into `ai/` beside `config.json` (0700): `settings.json` in the format of `openclaw.json`, and one 0600 file per key. Only keys for those models are
-copied, and OpenClaw keeps its own. Each key and address then answers one short question. If one doesn't, the copy is deleted and OpenClaw stays in use. Only then does
+copied, and OpenClaw keeps its own. A fallback on a ChatGPT or Claude plan without a sign-in here stays behind, and the list names it. Each key, extra header and address then answers one short question. If one doesn't, the copy is deleted and OpenClaw stays in use. Only then does
 `config.json` change, in one step: `ai_settings` names the copy, and `own_loop`, `own_loop_kinds` and `own_loop_browser` go on. The values from before are in
-`openclaw-switch.json`, and `assistant openclaw back` puts them back and deletes the copy. A ChatGPT plan needs The Machine's own sign-in first
+`openclaw-switch.json`, and `assistant openclaw back` puts them back and deletes the copy, once The Machine runs that way; if it doesn't start, the copy is used again and the plugin is off again. In OpenClaw
+only The Machine's plugin changes (`openclaw plugins disable`, and `install` and `enable` with `back`, which OpenClaw writes in its own settings): its AI, keys, tools and files stay as they are. A ChatGPT plan needs The Machine's own sign-in first
 (`assistant openclaw sign-ins` gives the link); OpenClaw's is never copied. A Machine that was `unused` already does all this with the same command. On a hosted
 Machine the AI stays where the hosting service puts it.
 
 **Keep OpenClaw's folder.** Its program and Gateway may stop, but the notes and skills, the rules for tools and the tool servers are still read there. If
-`openclaw.json` or the workspace is missing, the dashboard, `assistant doctor` and `assistant openclaw status` say so. To-dos wait then if there were rules for tools, because nobody
-knows which tools were off; `assistant openclaw unused --yes` goes on without what was in the folder. What both still share:
+`openclaw.json` or the workspace is missing, the dashboard, `assistant doctor` and `assistant openclaw status` say so. To-dos wait then if anything was switched off or limited there (tools, the browser, memory, a skill, approvals), because nobody
+knows what was off; `assistant openclaw unused --yes` goes on without what was in the folder. What both still share:
 
 - **Settings:** all but the AI is still read from `openclaw.json`, never written there.
 - **The browser:** the same Chrome profile. Whoever needs it first starts it, the other joins. The Machine closes one it started once no page is open in it.

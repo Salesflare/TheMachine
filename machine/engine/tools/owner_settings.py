@@ -123,6 +123,22 @@ def of(config, way=None, skills=True):
     return out
 
 
+def limited(config):
+    """Whether something there holds a tool, a skill or memory back. Without those files nobody knows that any more (own_move.py)."""
+    out = Settings()
+    try:
+        found = json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8'))
+        _read(out, found, config)
+        skills_off = any(isinstance(entry, dict) and entry.get('enabled') is False for entry in _part(_part(found, 'skills'), 'entries').values())
+        _approvals(out, openclaw_gateway.state_dir(config) / 'state' / 'openclaw.sqlite')
+        addresses = _part(found, 'browser').get('ssrfPolicy')  # followed when a page opens (browser_start.refused)
+        return bool(out.rules or out.closed or out.unmapped or out.fetch or skills_off or addresses or not memory.reach(config)[0])
+    except FileNotFoundError:
+        return False
+    except (OSError, ValueError, AttributeError, TypeError):  # there, and not to be read
+        return True
+
+
 def _read(out, found, config):
     if not isinstance(found, dict) or '$include' in found:
         out.unmapped['openclaw.json'] = None
