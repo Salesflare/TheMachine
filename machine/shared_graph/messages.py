@@ -19,6 +19,7 @@ import json
 import threading
 from pathlib import Path
 
+import message_seal
 
 STRETCH, PARTS = 32, 8
 MOST_KEPT = 4_000_000  # bytes, for all Work Fleets together
@@ -225,6 +226,7 @@ class _Opening:
         self.rules, self.scope, self.memo = private, scope, {}
         self.anyone, self.domains = scope._anyone_private(), scope._domains()
         self.members = set(json.loads(scope._members()))
+        self.sealer = getattr(scope._db, 'sealer', None)
 
     def _readable(self, kind, metadata):
         """Whether someone private can be on this chat or Slack message, by what is stored readable."""
@@ -245,15 +247,13 @@ class _Opening:
             mail, chat = kind in rules.MAIL, kind == 'slack.message' or kind in rules.CHATS
             if not mail and not (self.anyone and (linked or not chat or self._readable(kind, metadata))):
                 continue
-            e = opened((event, kind, metadata))
-            e = {'id': event, 'kind': kind, 'metadata': e[2] or '{}'}
-            maybe = self.anyone and (linked or chat or scope._maybe(e['metadata'], self.domains)
-                                     or scope.private_ids.gone is not None and scope._gone_on(e['metadata']))
-            if not mail and not maybe:
-                continue
-            read = json.loads(e['metadata'])
+            if type(metadata) is not str:
+                metadata = opened((event, kind, metadata))[2] or '{}'
+            read, texts = message_seal.opened_member(metadata, self.sealer)
+            maybe = self.anyone and (linked or chat or any(
+                scope._maybe(t, self.domains) or scope.private_ids.gone is not None and scope._gone_on(t) for t in texts))
             if mail:
                 marks.add(thread_mark(rules.thread_of(kind, read, event)) | bool(scope.owner_side(read) or not rules.automated_message(read)))
             if maybe:
-                scope._mark(e, read, private, self.memo)
+                scope._mark({'id': event, 'kind': kind}, read, private, self.memo)
         return sorted(marks), private if any(private) else None
