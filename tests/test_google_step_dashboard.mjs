@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {quiet,settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Google's page in a setup with the owner's own Google app (dashboard/connections-google.js): a phone's browser reads
@@ -46,7 +47,7 @@ try{
    await page.goto(at+'/#connections');
    const pane=page.locator('#connect-add');await pane.locator('.connect-google').waitFor();
    const text=async()=>(await pane.innerText()).replace(/\s+/g,' ');
-   const shot=async name=>{if(!shots)return;await page.mouse.move(3,height-3);await page.waitForTimeout(500);await page.screenshot({path:`${shots}/${name}-${width}-${scheme}.png`});
+   const shot=async name=>{if(!shots)return;await page.mouse.move(3,height-3);await quiet(page);await page.screenshot({path:`${shots}/${name}-${width}-${scheme}.png`});
     const at=await pane.evaluate(el=>[...el.querySelectorAll('h3,.alert,.connect-google p,.connect-google li>span,.connect-google label,.connect-google input,.connect-google button,.connect-google a,[data-connect-stop]')].map(e=>{const r=e.getBoundingClientRect();return [e.tagName+' '+e.textContent.trim().slice(0,22),...[r.left,r.right,r.top,r.bottom].map(x=>Math.round(x*10)/10)]}));
     console.log(name,width,scheme,JSON.stringify(at))};
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
@@ -76,7 +77,7 @@ try{
   { // a poll lost while the phone was on Google's page doesn't end the setup
    const {context,page,pane}=await open(AWAY,run(2));
    drop=1;const before=polls;
-   for(let i=0;i<150&&(drop||polls<before+2);i++)await page.waitForTimeout(100);
+   await settled(()=>!drop&&polls>=before+2,true,'it asks again after a lost poll');
    assert.equal(drop,0);assert.equal(await pane.locator('.connect-google').count(),1);assert.equal(await pane.locator('.alert').count(),0);
    await context.close();
   }
