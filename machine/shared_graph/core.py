@@ -463,7 +463,10 @@ def keep_private(db, node_id, on=True):
     if on:
         db.execute('INSERT OR REPLACE INTO share_private(node_id,at) VALUES(?,?)', (str(node_id), now()))
     else:
-        db.execute('DELETE FROM share_private WHERE node_id=?', (str(node_id),))
+        # with what it was set under before a join gave them another id: that one would hold again once they leave the Graph
+        row = db.execute('SELECT info FROM graph_nodes WHERE id=?', (node,)).fetchone()
+        ids = json.loads(row[0] or '{}').get('identifiers') or [] if row else []
+        db.execute('DELETE FROM share_private WHERE node_id IN (SELECT value FROM json_each(?))', (json.dumps([node, *ids]),))
     return bool(on)
 
 
@@ -563,7 +566,7 @@ class Scope(shared_graph_private.Kept):
         self._private_found, self._private_memo = {}, None  # private_units: shared by this scope's copies (granted)
         self.hold = (timeutil.clock() - dt.timedelta(seconds=HOLD)).isoformat(timespec='seconds')
         self.fresh = {r[0] for r in db.execute('SELECT thread FROM share_threads WHERE hand IS NULL AND sorted_at>?', (self.hold,))}
-        self.private_ids = set()
+        self.private_ids = shared_graph_private.left_the_graph(db, self.kept)
         self.team_ids = set()  # rules the owner said yes to: "always share client threads with X" (for threads the review was unsure of)
         for key, choice in db.execute('SELECT key,choice FROM share_rules'):
             (self.private_ids if choice == 'private' else self.team_ids).add(key)

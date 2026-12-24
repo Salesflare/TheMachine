@@ -140,6 +140,27 @@ def with_fleet(db, suggestion_id):
     return any(db.execute(sql, args).fetchone() for table, sql, args in checks if table in tables)
 
 
+def left_the_graph(db, nodes):
+    """The addresses and '@domain's of those kept private (nodes: share_private's ids) who are not in the Graph now: silent
+    longer than it reads back (graph.HORIZON_DAYS), or deleted. The owner's choice outlives the record: their old threads and
+    what comes with them on it from now on stay private, also before the next build. An address that is on someone in the
+    Graph follows that person's own choice instead. With the addresses the owner joined to theirs by hand."""
+    asked = {n for n in nodes if n.startswith(('email:', 'org:')) and not n.startswith('org:named:')}
+    lost = asked - {r[0] for r in db.execute('SELECT id FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(asked)),))}
+    if not lost:
+        return set()
+    joined, more = [tuple(r) for r in db.execute('SELECT a,b FROM graph_merges WHERE same=1')], True
+    while more:
+        more = {x for pair in joined if lost.intersection(pair) for x in pair if x.startswith('email:')} - lost
+        lost |= more
+    marks = json.dumps(sorted(lost))
+    lost -= {r[0] for r in db.execute("SELECT i.value FROM graph_nodes n, json_each(n.info,'$.identifiers') i WHERE n.kind='person' "
+                                      'AND i.value IN (SELECT value FROM json_each(?))', (marks,))}
+    lost -= {'org:' + str(r[0]) for r in db.execute("SELECT json_extract(info,'$.domain') FROM graph_nodes WHERE kind='org' "
+                                                    "AND 'org:'||json_extract(info,'$.domain') IN (SELECT value FROM json_each(?))", (marks,))}
+    return {n[6:].lower() if n.startswith('email:') else '@' + n[4:].lower() for n in lost}
+
+
 def kept_by_hand(db):
     """row -> whether someone the owner always keeps private is on this message: a person or organization with Keep
     private (share_private), or an address or domain with that rule (share_rules). For a few rows: a Scope reads far more."""
@@ -149,6 +170,7 @@ def kept_by_hand(db):
     except sqlite3.OperationalError:
         return lambda row: False  # no Shared Graph here
     if nodes:
+        keys |= left_the_graph(db, nodes)
         marks = json.dumps(sorted(nodes))
         for r in db.execute("SELECT id,info FROM graph_nodes WHERE kind IN ('person','org') AND (id IN (SELECT value FROM json_each(?1)) "
                             "OR json_extract(info,'$.org') IN (SELECT value FROM json_each(?1)))", (marks,)).fetchall():
