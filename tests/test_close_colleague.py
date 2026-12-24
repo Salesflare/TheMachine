@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from machine.graph import core as graph
+from machine.shared_graph import copies
 from machine.shared_graph import core as sg
 import test_graph as tg
 
@@ -18,7 +19,7 @@ def copies_before(rows):
     """_meeting_copies as it was, from every meeting opened."""
     seen, out = {}, {}
     for i, title, at, m in rows:
-        keys = {('when', at, ' '.join(title.split()).casefold()), *([('uid', m['ical_uid'], at)] if m.get('ical_uid') else [])}
+        keys = [('when', at, ' '.join(title.split()).casefold()), *([('uid', m['ical_uid'], at)] if m.get('ical_uid') else [])]
         kept = next((seen[k] for k in keys if k in seen), None)
         if kept is None:
             out[i], kept = [], i
@@ -48,6 +49,43 @@ class CloseColleague(unittest.TestCase):
             found = graph._meeting_copies(db, [r[0] for r in rows])
         self.assertEqual(found, copies_before(rows))
         self.assertTrue(any(found.values()) and [] in found.values() and None in found.values())
+
+    def test_a_meeting_is_opened_once_until_it_changes(self):
+        self.met(random.Random(5))
+        with self.store.connect() as db:
+            ids = [r[0] for r in db.execute("SELECT id FROM events WHERE kind='calendar.event' ORDER BY id")]
+            before = graph._meeting_copies(db, ids)
+            with patch.object(copies, 'hash', side_effect=hash, create=True) as made:
+                self.assertEqual(graph._meeting_copies(db, ids), before)
+                marks = made.call_count
+            kept = next(i for i, same in before.items() if same)
+            other = before[kept][0]
+            m = json.loads(db.execute('SELECT metadata FROM events WHERE id=?', (other,)).fetchone()[0])
+            m.pop('ical_uid', None)
+            db.execute("UPDATE events SET title='Something else',metadata=? WHERE id=?", (json.dumps(m), other))
+            with patch.object(copies, 'hash', side_effect=hash, create=True) as made:
+                now = graph._meeting_copies(db, ids)
+            self.assertIn(made.call_count - marks, (1, 2))  # its title, and an iCalUID when it has one
+            rows = [(r['id'], r['title'], r['occurred_at'], json.loads(r['metadata'])) for r in db.execute("SELECT * FROM events WHERE kind='calendar.event' ORDER BY id")]
+        self.assertEqual(now, copies_before(rows))
+        self.assertEqual(now[other], [])
+
+    def test_what_is_opened_ahead_is_what_the_page_asks(self):
+        self.add(*[tg.mail(d, f'Kim <{WHO}>', 'sam@acme.com') for d in range(1, 9)])
+        self.met(random.Random(9), 40)
+        accounts = [{'id': 'work'}, {'id': 'home'}]
+        copies._identities.clear()
+        copies._meetings.clear()
+        with self.store.connect() as db:
+            mails = [r[0] for r in db.execute("SELECT e.id FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND e.kind='gmail.message'", ('email:' + WHO,))]
+            copies.ahead(db, accounts, ['email:' + WHO, 'email:nobody@initech.example'])
+            self.assertTrue(copies._meetings and mails and set(mails) <= set(copies._identities))
+            kept = {**copies._identities}, {**copies._meetings}
+            graph.timeline(db, 'email:' + WHO, combine=lambda items: copies.combine(db, items, accounts, None, None, False))
+            self.assertEqual((copies._identities, copies._meetings), kept)
+            copies._identities.clear()
+            copies.ahead(db, accounts, ['email:' + WHO], stop=lambda: True)
+            self.assertFalse(copies._identities)
 
     def test_a_meeting_at_an_hour_of_its_own_is_not_opened(self):
         self.met(random.Random(6), 30)
