@@ -834,6 +834,7 @@
  "{} is not the system’s own",
  "{} is over {} MB: change it with a command.",
  "{} is over {} MB: too big for read.",
+ "{} is too big a picture for read, and it could not be made smaller. Tell the owner so in your result; don't guess what is in it.",
  "{} is {}, not this to-do’s area ({}). Never put its doc there. {}",
  "{} is {}, {} bytes: read gives text only.",
  "{} needs the owner to sign in again (OpenClaw’s settings, MCP).",
