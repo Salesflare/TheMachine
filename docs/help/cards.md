@@ -34,7 +34,7 @@ Right after what's due soon come the to-dos that matter most, and the ones losin
 
 With [goals](dashboard.md) on, a to-do that moves one of your goals forward comes before others not due soon, with **Helps:** and the goal under it.
 
-**Looks done** means your Machine found a sign that the work is finished. While it's still open, **Reopen** puts it back on your list, and your Machine learns from it. These never show as late. When a message shows it's done, it closes by itself after a day, with **Undo**. Otherwise it waits for your **Mark done**.
+**Looks done** means your Machine found a sign that the work is finished. While it's still open, **Reopen** puts it back on your list, and your Machine learns from it. These never show as late. When a message shows it's done, it closes by itself after a day, with **Undo**. For a snoozed to-do that day starts when its snooze ends. Otherwise it waits for your **Mark done**.
 
 If a message shows the work was done before the scheduled first notification, the to-do closes with **Undo** and the notification is canceled.
 

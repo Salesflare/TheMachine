@@ -160,6 +160,37 @@ class LookDone(unittest.TestCase):
         self.assertIn('Closed by itself: Sam replied on Tuesday', lines)
         self.assertEqual(self.close_at('2026-11-10T11:00:00+00:00'), [])  # once
 
+    def snoozed_hint(self):
+        """Snoozed on the 9th until the 13th at 08:00; a message on the 10th makes it look done."""
+        with patch_everywhere(timeutil, 'now', return_value='2026-11-09T10:00:00+00:00'):
+            self.store.decide(self.sid, 'snooze', '', 'later', 'dashboard', snoozed_until='2026-11-13T08:00:00+00:00')
+        self.hinted(at='2026-11-10T10:00:00+00:00')
+        self.assertEqual(self.close_at('2026-11-12T10:00:00+00:00'), [])
+        self.assertEqual(self.row()['status'], 'snoozed')
+
+    def test_a_snoozed_one_gets_its_day_once_it_is_back(self):
+        # It closed the moment its snooze was over: the day had run out while nobody saw it (2026-12-24)
+        self.snoozed_hint()
+        with self.store.connect() as db:  # a first notification that never went out doesn't hurry it: the owner snoozed it
+            db.execute("UPDATE suggestions SET deliver_after='2026-11-14T08:05:00+00:00' WHERE id=?", (self.sid,))
+            db.execute("UPDATE deliveries SET status='queued',message_id=NULL,last_notified_at=NULL WHERE suggestion_id=?", (self.sid,))
+        with patch_everywhere(timeutil, 'now', return_value='2026-11-13T08:01:00+00:00'):
+            self.assertEqual(self.store.wake_snoozed(), 1)
+        self.assertTrue(machine_cards.looks_done(self.row()))
+        self.assertEqual(self.close_at('2026-11-13T08:02:00+00:00'), [])
+        self.assertEqual(self.close_at('2026-11-14T07:59:00+00:00'), [])
+        self.assertEqual(self.close_at('2026-11-14T08:02:00+00:00'), [self.sid])
+        self.assertEqual(self.close_at('2026-11-14T09:00:00+00:00'), [])  # once
+
+    def test_a_snoozed_one_can_be_put_back_in_that_day(self):
+        self.snoozed_hint()
+        with patch_everywhere(timeutil, 'now', return_value='2026-11-13T08:01:00+00:00'):
+            self.store.wake_snoozed()
+        with patch_everywhere(timeutil, 'now', return_value='2026-11-13T12:00:00+00:00'):
+            self.store.decide(self.sid, 'not_done', '', 'nd1', 'dashboard')
+        self.assertEqual(self.close_at('2026-11-20T10:00:00+00:00'), [])
+        self.assertEqual(self.row()['status'], 'pending')
+
     def test_undo_makes_it_a_normal_to_do_that_stays_open(self):
         self.hinted()
         self.close_at('2026-11-10T10:30:00+00:00')
