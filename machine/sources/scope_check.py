@@ -36,8 +36,10 @@ def _domain(address):
 def people_written_to(db, account):
     """The addresses the owner wrote to from this mailbox, in their newest SENT_LOOKED_AT messages there."""
     own = str(account.get('email') or '').strip().lower()
+    # +kind: by this account's own messages. By kind it read every mail on the Machine for a mailbox that has few, one just
+    # connected, before the first list came
     rows = db.execute("SELECT json_extract(metadata,'$.from'),json_extract(metadata,'$.to') FROM events WHERE account_id=? "
-                      "AND kind='gmail.message' AND deleted=0 ORDER BY occurred_at DESC LIMIT ?", (account.get('id'), ROWS_LOOKED_AT))
+                      "AND +kind='gmail.message' AND deleted=0 ORDER BY occurred_at DESC LIMIT ?", (account.get('id'), ROWS_LOOKED_AT))
     found, sent = set(), 0
     for sender, to in rows:
         if email.utils.parseaddr(str(sender or ''))[1].lower() != own:

@@ -50,6 +50,19 @@ class ScopeCheck(unittest.TestCase):
         self.sent('gi@gmail.com')
         self.assertEqual(self.hints(), [])
 
+    def test_a_mailbox_with_little_mail_reads_its_own_only(self):
+        """One just connected, beside years of another mailbox's: that whole one was read, 30 s from the disk."""
+        self.sent(*FRIENDS)
+        with self.store.connect() as db:
+            db.executemany("INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) "
+                           "VALUES('other',?,'gmail.message','2026-11-07T10:00:00+00:00','','','{}','h','2026-11-07T10:00:00+00:00')", [(f'o{n}',) for n in range(3000)])
+        steps = []
+        with self.store.connect() as db:
+            db.set_progress_handler(lambda: steps.append(1), 100)
+            self.assertEqual(scope_check.people_written_to(db, self.account), set(FRIENDS))
+            db.set_progress_handler(None, 0)
+        self.assertLess(len(steps), 40)  # some 200 with the other's
+
     def test_a_guessed_personal_one_whose_mail_is_work_asks_to_change_it_to_work(self):
         self.account.update(boundary='personal:me', boundary_by='guess')
         self.sent(*CLIENTS)
