@@ -458,7 +458,6 @@
   "more_about": 1
  },
  "machine/sources/mail_senders.py": {
-  "mails_from": 2,
   "only_in": 1
  },
  "machine/stamps.py": {
