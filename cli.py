@@ -740,7 +740,7 @@ def cmd_openclaw(config, args):
     problem, setup = [], openclaw_switch.onboarding
     try:
         if args.state != 'status':
-            getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean') else {}))
+            getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean') else {'force': args.now}))
     except openclaw_switch.Refused as refused:
         problem = refused.reasons
     except setup.SetupError as error:
@@ -1581,6 +1581,7 @@ def parser():
     c = add('openclaw', 'Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (lean), or bring it back', cmd_openclaw)
     c.add_argument('state', choices=('status', 'off', 'lean', 'back'))
     c.add_argument('--yes', action='store_true', help='with off or lean: you know what does less without OpenClaw (status lists it)')
+    c.add_argument('--now', action='store_true', help='with back: at once, also when work goes on, which is cut off then')
     c = add('hours', 'Your work hours: work days, when The Machine may message you, when snoozes land, the digest and time zone', cmd_hours)
     c.add_argument('--days', help='work days, like mon-fri, sun-thu or mon,tue,thu')
     c.add_argument('--start', help='messages from this time, like 08:00')
