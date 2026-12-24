@@ -8,7 +8,7 @@ import threading
 import time
 import weakref
 
-from machine import busy_threads, peak_work, speed_days
+from machine import busy_threads, page_first, peak_work, speed_days
 from machine.config import LOG
 from message_seal import Connection
 
@@ -263,27 +263,34 @@ def close_kept(timing):
 
 class StepCpu:
     """The CPU time each step of a worker's loop used, one log line every STEP_CPU_SECONDS: which part keeps a worker busy
-    when no single step is slow. `other` is what the loop used outside its steps. Only the worker's own thread counts."""
+    when no single step is slow. `other` is what the loop used outside its steps. Only the worker's own thread counts.
+    apart: each step stands on its own, so a page somebody waits for goes before it (page_first.after_you)."""
 
-    def __init__(self, worker):
+    def __init__(self, worker, apart=False):
+        self.apart = apart
         self.worker, self.thread, self.parts, self.rounds = worker, None, {}, 0
 
     def begin(self):
         """At the start of each round: the line when it is due."""
         stamp, cpu, thread = time.monotonic(), time.thread_time(), threading.get_ident()
         if thread != self.thread:
-            self.thread, self.parts, self.rounds, self.since, self.cpu = thread, {}, 0, stamp, cpu
+            self.thread, self.parts, self.rounds, self.since, self.cpu, self.gave = thread, {}, 0, stamp, cpu, page_first.gave()
         elif stamp - self.since >= STEP_CPU_SECONDS:
             total = cpu - self.cpu
             parts = sorted(((k, v) for k, v in self.parts.items() if v >= 0.05), key=lambda p: -p[1])
             speed_days.note('cpu', total)
+            gave, self.gave = page_first.gave() - self.gave, page_first.gave()
             LOG.info('worker cpu worker=%s seconds=%.0f rounds=%d cpu=%.1fs parts=%s', self.worker, stamp - self.since, self.rounds, total,
-                     ','.join(f'{k}:{v:.1f}' for k, v in [*parts, ('other', max(0.0, total - sum(self.parts.values())))]))
+                     ','.join(f'{k}:{v:.1f}' for k, v in [*parts, ('other', max(0.0, total - sum(self.parts.values())))])
+                     + (f' gave_way={gave:.1f}s' if gave >= 0.05 else ''))
             self.parts, self.rounds, self.since, self.cpu = {}, 0, stamp, cpu
         self.rounds += 1
 
     @contextlib.contextmanager
-    def step(self, part):
+    def step(self, part, waits=True):
+        """waits=False: somebody waits for this very step (a pressed Do it's result)."""
+        if self.apart and waits:
+            page_first.after_you()
         began = time.thread_time()
         busy_threads.began(part)
         try:

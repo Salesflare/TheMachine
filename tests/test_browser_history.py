@@ -1066,7 +1066,7 @@ class Machine(unittest.TestCase):
 
     def test_the_nightly_retention_leaves_browser_history_alone(self):
         source = (ROOT / 'machine/app/workers.py').read_text()
-        self.assertNotIn('browser_history', source.split('def retention_worker', 1)[1].split('def ', 1)[0])
+        self.assertNotIn('browser_history', source.split('def retention_round', 1)[1].split('def ', 1)[0])
         self.assertFalse(hasattr(bh, 'expire'))
 
     def test_the_inbox_leaves_only_with_its_events(self):

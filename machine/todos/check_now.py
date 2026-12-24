@@ -21,7 +21,7 @@ import sqlite3
 import threading
 import time
 
-from machine import abilities
+from machine import abilities, page_first
 from machine.graph import core as graph
 from machine.cards import group_sender
 from machine.services import MAIL, SERVICES, android_apps
@@ -393,6 +393,11 @@ class Check:
 
 
 def run(check, app):
+    with page_first.needed():  # its collectors and the review wait for no page meanwhile
+        _run(check, app)
+
+
+def _run(check, app):
     """The check itself, on its own thread: wake the resting sources, wait for their reads, ask for a review, wait for
     it, end. `app` is the service (assistant.App): its collectors, review worker, store and stop."""
     try:

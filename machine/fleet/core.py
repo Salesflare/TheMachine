@@ -88,7 +88,7 @@ from machine.fleet import trust as fleet_trust
 from machine.fleet import learnings as fleet_learnings
 from machine.fleet import promises as fleet_promises
 from machine.search import embeddings
-from machine import bot, services, todo_states
+from machine import bot, page_first, services, todo_states
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_address, dashboard_link
 import timeutil
@@ -3174,6 +3174,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         stamp = time.monotonic()
         if stamp - self.last['claims'] > CLAIMS_EVERY or not wait:
             self.last['claims'] = stamp
+            page_first.after_you()  # some 4 s of the thread's own time, every few minutes
             self.timed('claims', self.claims_round)
             self.timed('handled', self.handled_round)
         if stamp - self.last['meetings'] > MEETINGS_EVERY or not wait:
@@ -3535,6 +3536,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
     def run(self, stop):
         backoff = away = 0
         while not stop.is_set():
+            page_first.after_you()
             self.step_cpu().begin()
             try:
                 with self.round_reads():

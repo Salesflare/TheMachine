@@ -32,7 +32,7 @@ import re
 import unicodedata
 
 import message_seal
-from machine import kinds
+from machine import kinds, page_first
 from machine.doc_blocks import csv_blocks, DOC_CHARS, HEADING, text_blocks  # noqa: F401 (handed out as passages.<name> too)
 
 KINDS = kinds.of(flag='notes')  # the kinds split into passages: every notes kind (a new one joins by its flag)
@@ -315,6 +315,7 @@ def backfill(store, batch=BATCH):
     for kind in KINDS:
         while done < batch:
             want = min(CHUNK, batch - done)
+            page_first.after_you()
             with store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 # the kind spelled out (one of KINDS, never input): only then may SQLite read its partial index

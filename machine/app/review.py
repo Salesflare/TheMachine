@@ -1245,7 +1245,7 @@ class ReviewApp:
                 seconds = self.review_tick()
 
     def review_worker(self):
-        others, cpu = 0.0, StepCpu('review')
+        others, cpu = 0.0, StepCpu('review', apart=True)
         for _ in self.review_rounds():
             cpu.begin()
             try:

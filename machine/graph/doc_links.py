@@ -31,7 +31,7 @@ import re
 import sqlite3
 import time
 
-from machine import apart, mail_senders
+from machine import apart, mail_senders, page_first
 from machine.graph import core as graph
 from machine.kinds import of
 from machine.sources import doc_shared
@@ -168,6 +168,9 @@ def walk(store, config, seconds=WALK_SECONDS):
     transaction, for a few seconds and never while a Do it or a review runs. Returns how many events were passed."""
     until, count = time.monotonic() + seconds, 0
     while True:
+        gave = page_first.gave()
+        page_first.after_you()
+        until += page_first.gave() - gave
         with store.connect() as db:
             done = 0 if apart.running(db, config) else scan(db, PART)
         count += done

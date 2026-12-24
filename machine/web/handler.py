@@ -31,7 +31,7 @@ from machine.graph import boards as graph_boards
 import i18n
 import locale_prefs
 from machine.setup import login_import
-from machine import busy_threads, own_addresses, speed_days
+from machine import busy_threads, own_addresses, page_first, speed_days
 from machine.runs import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
@@ -255,6 +255,8 @@ def make_handler(app):
                 if prefix and (self.path == prefix or self.path.startswith(prefix + '/') or self.path.startswith(prefix + '?')):
                     rest = self.path[len(prefix):]
                     self.path = rest if rest.startswith('/') else '/' + rest
+            if ok and (self.command == 'GET' and self.path.startswith('/api/') or self.headers.get('X-CSRF-Token')):
+                page_first.asked()  # the dashboard's: background work lets it go first
             _REQUEST_TIMING.value['read'] = ok and self.command == 'GET'  # a read: what it reads twice can be kept (Fleet.meta)
             return ok
 
@@ -277,8 +279,10 @@ def make_handler(app):
             read: from the disk, for this request. busy and the waits after it: machine/busy_threads.py."""
             timing, _REQUEST_TIMING.value = getattr(_REQUEST_TIMING, 'value', None), None
             close_kept(timing)  # the connections it kept between its store.connect calls
+            page_first.answered(bool((timing or {}).get('view')) and str(getattr(self, 'path', '')).startswith('/api/graph'))
             if self.started is None or timing is None:
                 return
+            busy_threads.answered(timing.get('view'), time.thread_time() - timing['cpu'])
             total = time.monotonic() - self.started - timing.get('waited', 0)  # a wait on purpose is not slowness
             if total < SLOW_REQUEST_SECONDS:
                 if line := slow_page(timing, total):

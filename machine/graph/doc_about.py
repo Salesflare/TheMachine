@@ -19,7 +19,7 @@ import hashlib
 import json
 import time
 
-from machine import apart, kinds
+from machine import apart, kinds, page_first
 from machine.graph import about_rules
 import timeutil
 
@@ -97,6 +97,7 @@ def names_hash(found):
 
 def step(store, config, limit=STEP, pause=PAUSE):
     """One background step. Returns how many documents were read."""
+    page_first.after_you()  # before the names are read: one changed meanwhile would be saved as it was
     before = (timeutil.clock() - dt.timedelta(hours=AGAIN_HOURS)).isoformat()
     with store.connect() as db:
         todo = [r[0] for r in db.execute(WAITING, (limit,))]

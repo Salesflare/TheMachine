@@ -46,7 +46,7 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, child_oom, feature_flags, notify_again, openclaw_off, run_status, staged_files
+from machine import action_basis, child_oom, feature_flags, notify_again, openclaw_off, page_first, run_status, staged_files
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
@@ -1502,6 +1502,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def preparation_worker(self):
         for _ in rounds(self.stop, 5):
+            page_first.after_you()  # what the owner pressed has a worker of its own (prep_starts.preparation_press_worker)
             try:self.ahead_hold_step()
             except Exception as error:loop_failed(LOG,'drafts ahead',error)
             try:self.ahead_rank_step()

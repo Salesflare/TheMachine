@@ -25,7 +25,7 @@ import sqlite3
 import threading
 import time
 
-from machine import abilities
+from machine import abilities, page_first
 from machine.search import attachment_passages
 from machine import peak_work
 from machine.meetings import bookings
@@ -219,6 +219,7 @@ class HistoryApp:
         lowest_priority()
         wait = STEP_GAP_SECONDS
         while not self.stop.wait(wait):
+            page_first.after_you()
             self.history_cpu().begin()
             try:
                 wait = STEP_GAP_SECONDS if self.history_step() or self.history_why in SHORT_WAITS else WAIT_SECONDS

@@ -43,7 +43,7 @@ from machine.todos import task_sync
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
 from machine.owner_error import OwnerError
-from machine import peak_work, todo_states
+from machine import page_first, peak_work, todo_states
 
 
 SALESFLARE_RESTART_SPREAD = 180  # seconds: team Machines restarted together start their Salesflare rounds apart
@@ -1114,6 +1114,7 @@ class SyncApp:
                 break  # Check now may wake a collector, but cannot bring its next read inside the minute
             fast = False
             completion_rest = False
+            page_first.after_you()  # at a start some fifty begin just as every open page gets its first list
             try:
                 with self.store.connect() as db:
                     row = db.execute('SELECT retry_at,error,error_at,failures FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()

@@ -17,7 +17,7 @@ import error_feed
 from machine import grant_history
 from machine.actions import DASHBOARD_ACTIONS
 from machine.app import telegram_taps
-from machine import browser_control, browser_exit, peak_work, speed_days
+from machine import browser_control, browser_exit, busy_threads, peak_work, speed_days
 from machine.browser import AGENT_DB
 from machine.config import LOG
 from machine.delivery import telegram_bot
@@ -257,7 +257,8 @@ class ServeApp:
         it, and beside some fifty threads that all begin at once it took 10 to 30 s on a Machine with a lot of data,
         where alone it takes a few. Waits for it FIRST_LIST seconds at most; the event it returns is set once it is made."""
         def make():
-            began, cpu = time.monotonic(), time.thread_time()
+            busy_threads.look()
+            began, cpu, read = time.monotonic(), time.thread_time(), busy_threads.disk_read()
             try:
                 self.status_kept(DONE_FIRST)
                 self.status_quality()  # and the figures that go with the first answer
@@ -267,7 +268,8 @@ class ServeApp:
             finally:
                 made.set()
                 if time.monotonic() - began > FIRST_LIST_SLOW:
-                    LOG.info('first to-do list slow seconds=%.1f cpu=%.1f', time.monotonic() - began, time.thread_time() - cpu)
+                    LOG.info('first to-do list slow seconds=%.1f cpu=%.1f read=%.0fMB%s', time.monotonic() - began, time.thread_time() - cpu,
+                             ((busy_threads.disk_read() or 0) - (read or 0)) / 1e6, busy_threads.line(began))
         made, end = threading.Event(), time.monotonic() + FIRST_LIST
         threading.Thread(target=make, name='first-list', daemon=True).start()
         self.list_wait(made, end)

@@ -607,19 +607,19 @@ class ActionRunsApp:
     def follow_worker(self):
         """Follows up on promises, to-dos and what was sent, one check after the other. What it approves by a rule goes to the outbox, never out from here."""
         promised = owed = styled = followed = handled = held = 0
-        cpu = StepCpu('follow')
+        cpu = StepCpu('follow', apart=True)
         for _ in rounds(self.stop, 3):
             cpu.begin()
+            if time.monotonic() - held >= 10:
+                held = time.monotonic()
+                try:
+                    with cpu.step('held', waits=False):self.held_step()  # a run's save held for Slack's reads lands once they are in (handled_check.py)
+                except Exception as error:loop_failed(LOG,'held save',error)
             if self.__dict__.get('_owed_due') or time.monotonic() - owed >= 60:
                 owed = time.monotonic()
                 try:
                     with cpu.step('owed'):self.owed_step()
                 except Exception as error:loop_failed(LOG,'owed check',error)
-            if time.monotonic() - held >= 10:
-                held = time.monotonic()
-                try:
-                    with cpu.step('held'):self.held_step()  # a run's save held for Slack's reads lands once they are in (handled_check.py)
-                except Exception as error:loop_failed(LOG,'held save',error)
             if time.monotonic() - promised >= 60:
                 promised = time.monotonic()
                 try:
