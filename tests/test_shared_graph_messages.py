@@ -267,6 +267,8 @@ class Messages(unittest.TestCase):
         self.accounts.append('wa')
         for seed in range(6):
             at = random.Random(seed)
+            most = mock.patch.object(messages, 'MOST_KEPT', (4_000_000, 700)[seed % 2])  # 700: some of the accounts asked for fit, all of them don't
+            most.start(); self.addCleanup(most.stop); messages._KEPT.clear()
             self.add(*(self.random_message(at) for _ in range(90)))
             other = a.Store(self.path, protect=self.PROTECT)  # as another process has it: its own connections
             for n in range(45):
@@ -281,7 +283,7 @@ class Messages(unittest.TestCase):
                 if at.random() < .1:  # by way of the publish's own process
                     messages.keep(self.accounts, child._loads(child._dumps(messages.handed(self.accounts))))
                 self.ask((seed, n))
-                self.assertLessEqual(len(messages._KEPT), messages.MOST)
+                self.assertLessEqual(sum(r.size() for r in messages._KEPT.values()), messages.MOST_KEPT)
 
     def test_a_change_of_its_own_that_is_undone_leaves_nothing(self):
         self.keep('email:vera@secret.example')
@@ -316,6 +318,21 @@ class Messages(unittest.TestCase):
         self.keep('email:bo@buyer.example')
         self.assertEqual(self.opened(), 401)
         self.assertEqual(self.opened(), 0)
+
+    def test_a_mailbox_over_the_limit_is_opened_in_full_each_time_and_keeps_nothing(self):
+        self.keep('email:vera@secret.example')
+        self.filled(400)
+        self.add(self.mail('vera@secret.example'), self.mail('no-reply@audit.example', 't-2'))
+        messages._KEPT.clear()
+        with mock.patch.object(messages, 'MOST_KEPT', 1500):
+            for _ in range(2):
+                self.assertEqual(self.opened(), 402)
+                self.assertEqual(sum(r.size() for r in messages._KEPT.values()), 0)
+            automated, units = self.ask()
+            messages.keep(self.accounts, child._loads(child._dumps(messages.handed(self.accounts))))
+            self.assertEqual(self.ask(), (automated, units))
+        self.assertIn('gm:t-1', units[0])
+        self.assertIn('gm:t-2', automated)
 
     def test_what_another_version_found_is_not_used(self):
         self.filled(40)

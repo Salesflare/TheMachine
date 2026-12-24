@@ -8,6 +8,9 @@ out, edited, moved to another account, or now linked to someone private. A diges
 read, so an answer can't be older than its messages. Everything else the answer depends on (who is private, the accounts,
 whose side is the owner's, the rules' own code) is in the key: with any of it different, every message is opened.
 
+At most MOST_KEPT bytes are kept, whatever the size of the mailbox (a million messages or so): for a larger one nothing
+is, and every message is opened at each question, as it was for all.
+
 The publish's own process (apart.py) gets what is kept and hands back what it found."""
 import array
 import bisect
@@ -18,7 +21,7 @@ from pathlib import Path
 
 
 STRETCH, PARTS = 32, 8
-MOST = 2  # Work Fleets whose messages are remembered at once
+MOST_KEPT = 4_000_000  # bytes, for all Work Fleets together
 _KEPT, _LOCK = {}, threading.Lock()  # {accounts: _Read}
 
 
@@ -41,6 +44,16 @@ def thread_mark(thread):
     return int.from_bytes(hashlib.blake2b(thread.encode('utf-8', 'surrogatepass'), digest_size=8).digest(), 'big') & ~1
 
 
+def _stored(rows):
+    """A digest of [(id, kind, metadata as stored, linked)]."""
+    said = hashlib.blake2b(digest_size=16)
+    for event, kind, metadata, linked in rows:
+        text = (metadata or '').encode('utf-8', 'surrogatepass') if type(metadata) is not bytes else metadata
+        said.update(b'%d %s %d %d %d ' % (event, kind.encode(), linked, metadata is None, len(text)))
+        said.update(text)
+    return said.digest()
+
+
 class Threads:
     """A set of threads, by their marks: asked, never listed."""
 
@@ -61,45 +74,72 @@ class Threads:
 class _Read:
     """What one pass over the messages found, by stretch in the order of the ids: its number, its digest, where its
     marks end in marks (thread_mark, plus 1 when somebody wrote in it), and private {number: (by address, by an item's
-    people, by link)}. automated: the marks of the threads nobody wrote in."""
+    people, by link)}. over: there was too much to keep, so only the answer is: the threads somebody wrote in, and the
+    other ones."""
 
-    def __init__(self, key):
-        self.key, self.numbers, self.digests, self.ends = key, array.array('q'), bytearray(), array.array('q')
-        self.marks, self.private, self.automated = array.array('Q'), {}, array.array('Q')
+    def __init__(self, key, over=False):
+        self.key, self.numbers, self.digests, self.ends = key, array.array('Q'), bytearray(), array.array('I')
+        self.marks, self.private, self.units_kept = array.array('Q'), {}, 0
+        self.over, self.wrote, self.others = over, set(), set()
+
+    def size(self):
+        return 8 * len(self.marks) + 28 * len(self.numbers) + 150 * self.units_kept
 
     def add(self, number, digest, marks, private):
+        if private:
+            self.private[number] = private
+            self.units_kept += sum(map(len, private))
+        if self.over:
+            self._answer(marks)
+            return
         self.numbers.append(number)
         self.digests += digest
         self.marks.extend(marks)
         self.ends.append(len(self.marks))
-        if private:
-            self.private[number] = private
+        if self.size() > MOST_KEPT:
+            self.over, marks = True, self.marks
+            self.numbers, self.digests, self.ends, self.marks = array.array('Q'), bytearray(), array.array('I'), array.array('Q')
+            self._answer(marks)
+
+    def _answer(self, marks):
+        for mark in marks:
+            if mark & 1:
+                self.wrote.add(mark - 1)
+                self.others.discard(mark - 1)
+            elif mark not in self.wrote:
+                self.others.add(mark)
 
     def stretch(self, at):
         return self.marks[self.ends[at - 1] if at else 0:self.ends[at]]
 
-    def done(self):
+    def automated(self):
+        """The marks of the threads nobody wrote in, in order."""
+        if self.over:
+            return array.array('Q', sorted(self.others))
         found = array.array('Q')
         for part in range(PARTS):  # an eighth of the threads at a time: all of them as Python sets took some 15 MB more
             these = {m for m in self.marks if (m >> 1) % PARTS == part}
             found.extend(m for m in these if not m & 1 and m + 1 not in these)
-        self.automated = array.array('Q', sorted(found))
-        return self
+        return array.array('Q', sorted(found))
 
     def units(self):
         """New sets each time: a scope may change its own."""
         return tuple(set().union(*(p[i] for p in self.private.values())) for i in range(3))
 
+    def kept(self):
+        """This, to go by at the next question: of one that is too large, only that it is."""
+        return _Read(self.key, True) if self.over else self
+
     def plain(self):
         """As plain values, for the pipe to another process (machine/apart.py)."""
-        return {'key': self.key, 'digests': bytes(self.digests), 'private': self.private,
-                **{name: getattr(self, name).tobytes() for name in ('numbers', 'ends', 'marks', 'automated')}}
+        return {'key': self.key, 'over': self.over, 'digests': bytes(self.digests), 'private': self.private, 'units': self.units_kept,
+                **{name: getattr(self, name).tobytes() for name in ('numbers', 'ends', 'marks')}}
 
     @classmethod
     def of(cls, plain):
-        read = cls(plain['key'])
-        read.digests, read.private = bytearray(plain['digests']), plain['private']
-        for name in ('numbers', 'ends', 'marks', 'automated'):
+        read = cls(plain['key'], plain['over'])
+        read.digests, read.private, read.units_kept = bytearray(plain['digests']), plain['private'], plain['units']
+        for name in ('numbers', 'ends', 'marks'):
             getattr(read, name).frombytes(plain[name])
         return read
 
@@ -119,8 +159,8 @@ def keep(accounts, plain):
 def _keep(accounts, read):
     with _LOCK:
         _KEPT.pop(frozenset(accounts), None)
-        while len(_KEPT) >= MOST:
-            del _KEPT[next(iter(_KEPT))]
+        while _KEPT and (len(_KEPT) > 7 or read.size() + sum(r.size() for r in _KEPT.values()) > MOST_KEPT):
+            del _KEPT[next(iter(_KEPT))]  # the one asked for longest ago
         _KEPT[frozenset(accounts)] = read
 
 
@@ -137,15 +177,16 @@ def read(scope):
         before = _KEPT.get(accounts)
     if before is not None and before.key != key:
         before = None
-    now, opening = _Read(key), _Opening(scope)
-    at, changed = 0, before is None
+    now, opening = _Read(key, before is not None and before.over), _Opening(scope)
+    before, at = None if now.over else before, 0
+    changed = before is None
     cursor = scope._db.cursor()
     opened, cursor.row_factory = cursor.row_factory, None  # as stored: nothing is opened to see what changed
 
     def finish(number, rows):
         nonlocal at, changed
-        digest = _digest(rows)
-        if before is not None:
+        digest = None if now.over else _stored(rows)
+        if before is not None and not now.over:
             while at < len(before.numbers) and before.numbers[at] < number:
                 at, changed = at + 1, True  # its messages are gone
             if at < len(before.numbers) and before.numbers[at] == number:
@@ -167,11 +208,10 @@ def read(scope):
     if rows:
         finish(number, rows)
     if changed or at < len(before.numbers):
-        now.done()
-        _keep(accounts, now)
+        _keep(accounts, now.kept())
     else:
         now = before
-    return Threads(now.automated), now.units()
+    return Threads(now.automated()), now.units()
 
 
 class _Opening:
@@ -188,9 +228,13 @@ class _Opening:
 
     def _readable(self, kind, metadata):
         """Whether someone private can be on this chat or Slack message, by what is stored readable."""
-        plain = json.loads(metadata or '{}')
+        if type(metadata) is not str:
+            return True  # not as it is stored today: opened
         if kind == 'slack.message':
-            return plain.get('user_id') in self.members
+            return any(u in metadata for u in self.members) and json.loads(metadata).get('user_id') in self.members
+        if not (self.scope._maybe(metadata, self.domains) or self.scope.private_ids.gone is not None and self.scope._gone_on(metadata)):
+            return False  # their domain isn't even in it: not parsed for the many they are not on
+        plain = json.loads(metadata)
         return any(self.scope._field_private(plain.get(f), self.memo) for f in ('from', 'to'))
 
     def stretch(self, rows, opened):
