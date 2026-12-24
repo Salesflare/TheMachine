@@ -628,6 +628,11 @@ class Gathered:
         fades, last, total, cap = {}, {}, collections.defaultdict(int), PAIR_UNIT // 2
 
         mine = None if self.part is None else {root for n in self.mine for root in (self.it.root(n), self.root.get(n, n))}
+        if mine is not None:  # two on one message joined or told apart: it says more or less of the others on it too (lists.pairs)
+            others = {n for (a, b, _), steps in change.items() if steps and a not in mine and b not in mine for n in (a, b)}
+            if others:
+                self.who.read(others)
+                raise parts.Wider({self.id(n) for n in others})
 
         def kept_pairs():
             yield from self.rows('SELECT a,b,day,steps FROM graph_pairs', 'SELECT a,b,day,steps FROM graph_pairs WHERE a IN (SELECT value FROM json_each(?))', mine)

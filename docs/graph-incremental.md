@@ -111,7 +111,7 @@ trigger, no note (`machine/graph/follow.py` makes them before the first build on
 the CRM said something else of (`graph_about`, noted by triggers: the table and one of 4,096 groups of ids, never whom; the
 build takes everyone of that group). With them, whoever those can touch: the same full name or
 LinkedIn profile, a phone number in a mail, a domain that looks like theirs, the small projects a name on a work and a personal
-contact shares, two of one name who were both with somebody now joined or told apart, and a chat and an address that may be one person's: only when the address is written in a chat, or a meeting
+contact shares, two of one name who were both with somebody now joined or told apart, the others on a message with two now joined or told apart, and a chat and an address that may be one person's: only when the address is written in a chat, or a meeting
 with it was made in the week after a message in that chat.
 
 **What the others are asked.** `graph_person` keeps per person what the passes ask of somebody who is not made again: their

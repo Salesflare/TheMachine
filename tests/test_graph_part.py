@@ -645,6 +645,17 @@ class Followed(Part):
         self.assertIsNotNone(self.again())
         self.assertEqual(asked(), 0)
 
+    def test_the_others_on_a_message_with_two_told_apart(self):
+        """How much a message says of two people goes by how many are on it, up to eight: joining two of them changes it for the rest."""
+        those = ['quilla@north.example', 'bram@south.example', *(f'kit{i}@east{i}.example' for i in range(7))]
+        g.put(self.store, {}, [self.rows.mail(self.rows.when(1, 5), 'Ann Moss <ann@west.example>', g.OWNER, cc=', '.join(those[:many - 1])) for many in (4, 9)])
+        self.again()
+        with self.store.connect() as db:
+            graph.merge(db, 'email:' + those[1], 'email:' + those[0], True, NOW, source='owner')
+        self.assertIsNotNone(self.again())
+        self.write('DELETE FROM graph_merges')
+        self.assertIsNotNone(self.again())
+
     def test_messages_moved_by_something_else_go_over_everyone(self):
         self.again()
         self.write('DELETE FROM graph_events WHERE node_id=?', self.someone())
