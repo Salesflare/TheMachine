@@ -92,9 +92,17 @@ Android, a Gmail link, which opens in the Gmail app when it is installed. Only t
 
 On a self-hosted Machine the owner can sign in with ChatGPT in Settings, Model (docs/credential-broker.md, "Our own sign-in"). OpenAI's page
 comes back only to `127.0.0.1`, which is the phone. So when that page's address leaves for the browser, the app listens on the port in it
-(`SignInAnswer`), for one answer with the state of that address, 5 minutes at most, and gives it to the dashboard as `machinesignin`. On iOS it
+(`SignInAnswer`), for one answer with the state of that address, 10 minutes at most, and gives it to the dashboard as `machinesignin`. On iOS it
 opens in the sign-in sheet; on Android in the browser, with a `shortService` (`SignInForeground`) so Android doesn't freeze the app meanwhile. The app
 keeps and logs nothing: the code is worth nothing without the verifier, which never leaves the Machine.
+
+Google's page in a setup with the owner's own Google app (Gmail, Google Calendar, Search Console) comes back to `127.0.0.1` too, and is caught the
+same way: only `accounts.google.com`, at `/oauth2/callback` on the port in its address, given to the dashboard as `machinegoogle`. The page knows by
+`machinePhone.googleSignIn` (`machineDesktop.googleSignIn` in the desktop app) that it needs no paste step.
+
+The event's `detail` is what came back; `''` when the page was closed (iOS); `null` when the app doesn't listen: its time ran out, or the port is
+taken. The dashboard then offers to open Google again or paste the address. Cancel there goes to `computer.themachine.app://sign-in-stopped`,
+which ends the listener. The answer only goes to the Machine the sign-in was started on.
 
 ## Push
 

@@ -51,7 +51,7 @@
     <string name="record_waiting">Aguardando conexão. Será enviada sozinha.</string>
     <string name="record_sign_in">Primeiro entre na sua Machine pelo app.</string>
     <string name="record_discard_failed">Não foi possível descartar esta gravação. Tente novamente.</string>
-    <string name="chatgpt_channel">Login no ChatGPT</string>
-    <string name="chatgpt_waiting">Aguardando seu login no ChatGPT</string>
-    <string name="chatgpt_back">Voltar para The Machine</string>
+    <string name="signin_channel">Login</string>
+    <string name="signin_waiting">Aguardando seu login</string>
+    <string name="signin_back">Voltar para The Machine</string>
 </resources>

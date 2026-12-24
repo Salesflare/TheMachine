@@ -103,6 +103,16 @@ fn port(want: u16) -> Option<TcpListener> {
     }
 }
 
+/// Waits for a listener that was just ended to let go of its port, half a second at most.
+pub fn freed(want: u16) {
+    for _ in 0..10 {
+        if port(want).is_some() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 /// Each request on its own, so one that says nothing doesn't keep the browser's waiting. `came`: the address's query, of the
 /// one path that is asked for; whether it was the answer.
 pub fn listen(want: u16, path: String, lasts: Duration, over: Arc<AtomicBool>, came: impl Fn(&str) -> bool + Send + Sync + 'static) -> Option<u16> {
@@ -129,10 +139,12 @@ pub fn listen(want: u16, path: String, lasts: Duration, over: Arc<AtomicBool>, c
     Some(port)
 }
 
-/// What the browser's tab says then. Nothing of the sign-in is in it, and nothing of it is kept.
+/// What the browser's tab says then. Nothing of the sign-in is in it, nothing of it is kept, and its address goes from the bar.
 const THERE: &str = "<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>The Machine</title>\
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:light-dark(#f8f7f3,#1b1c1f);color:light-dark(#222,#eee);color-scheme:light dark;font:17px system-ui,sans-serif}</style>\
-<p>Back to The Machine. You can close this tab.";
+<p>Back to The Machine. You can close this tab.<script>history.replaceState(null,'','/')</script>";
+/// Of its one script, for the page's policy.
+const SCRIPT: &str = "sha256-/pjm5mjVC8qSf3E2vn/Jvti9PA65a7Nkc8TYEuKfhyQ=";
 
 fn answer(mut stream: TcpStream, port: u16, path: &str, came: &dyn Fn(&str) -> bool) -> std::io::Result<()> {
     stream.set_nonblocking(false)?;
@@ -150,7 +162,7 @@ fn answer(mut stream: TcpStream, port: u16, path: &str, came: &dyn Fn(&str) -> b
     let (state, page) = if done { ("200 OK", THERE) } else { ("404 Not Found", "") };
     stream.write_all(format!(
         "HTTP/1.1 {state}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n\
-         Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n{page}",
+         Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src '{SCRIPT}'; frame-ancestors 'none'\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n{page}",
         page.len()
     ).as_bytes())
 }
@@ -203,6 +215,25 @@ mod tests {
     fn link(u: &str) -> String {
         let u: String = url::form_urlencoded::byte_serialize(u.as_bytes()).collect();
         format!("{SCHEME}://signed-in?u={u}")
+    }
+
+    #[test]
+    fn the_same_port_again_right_after_it_ended() {
+        let over = Arc::<AtomicBool>::default();
+        let at = listen(0, "x".into(), Duration::from_secs(60), over.clone(), |_| false).unwrap();
+        assert!(listen(at, "x".into(), Duration::from_secs(60), Arc::default(), |_| false).is_none());
+        over.store(true, Ordering::Relaxed);
+        freed(at);
+        let again = Arc::<AtomicBool>::default();
+        assert_eq!(listen(at, "x".into(), Duration::from_secs(60), again.clone(), |_| false), Some(at));
+        again.store(true, Ordering::Relaxed);
+    }
+
+    #[test]
+    fn the_page_takes_the_code_out_of_the_address() {
+        let script = THERE.split_once("<script>").unwrap().1.split_once("</script>").unwrap().0;
+        assert_eq!(script, "history.replaceState(null,'','/')");
+        assert_eq!(SCRIPT, format!("sha256-{}", base64::engine::general_purpose::STANDARD.encode(Sha256::digest(script))));
     }
 
     #[test]

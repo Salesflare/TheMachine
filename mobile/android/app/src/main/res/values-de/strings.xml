@@ -51,7 +51,7 @@
     <string name="record_waiting">Wartet auf eine Verbindung. Wird von selbst gesendet.</string>
     <string name="record_sign_in">Melde dich zuerst in der App bei deiner Machine an.</string>
     <string name="record_discard_failed">Die Aufnahme konnte nicht verworfen werden. Versuche es erneut.</string>
-    <string name="chatgpt_channel">Anmeldung bei ChatGPT</string>
-    <string name="chatgpt_waiting">Wartet auf deine ChatGPT-Anmeldung</string>
-    <string name="chatgpt_back">Zurück zu The Machine</string>
+    <string name="signin_channel">Anmeldung</string>
+    <string name="signin_waiting">Wartet auf deine Anmeldung</string>
+    <string name="signin_back">Zurück zu The Machine</string>
 </resources>

@@ -922,6 +922,10 @@ public class MachineShellPlugin extends Plugin {
         String scheme = url.getScheme();
         String host = url.getHost() == null ? "" : url.getHost().toLowerCase();
         if ("https".equals(scheme) && host.equals(bridge.getHost())) return false; // the app's own pages
+        if (SignInAnswer.STOPPED.equals(url.toString())) { // Cancel in the dashboard
+            if (signInAnswer != null) signInAnswer.stop();
+            return true;
+        }
         if (signingOut && "https".equals(scheme) && portOf(url) == 443) {
             String path = url.getPath();
             // The dashboard's POST ends its session. Let the account's one-time link end its WebView session too.
@@ -958,28 +962,37 @@ public class MachineShellPlugin extends Plugin {
         return true;
     }
 
-    private SignInAnswer signInAnswer; // the ChatGPT sign-in going on: one at a time
+    private SignInAnswer signInAnswer; // the sign-in to ChatGPT or Google going on: one at a time
 
-    /** OpenAI's sign-in page leaves for the browser: its answer comes back to this phone, and goes to the dashboard. */
+    /** OpenAI's or Google's sign-in page leaves for the browser: its answer comes back to this phone, and goes to the dashboard. */
     private void signInAnswer(Uri url) {
         SignInAnswer next = SignInAnswer.of(url.toString());
         if (next == null) return;
         if (signInAnswer != null) signInAnswer.stop();
         signInAnswer = next;
         Context app = getContext().getApplicationContext();
-        String back = SCHEME + "://back", words = android.text.Html.escapeHtml(app.getString(R.string.chatgpt_back));
+        String of = machine(), back = SCHEME + "://back", words = android.text.Html.escapeHtml(app.getString(R.string.signin_back));
         // The browser may want a press before it opens an app, so there is a link too
         String page = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>The Machine</title>"
             + "<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:18px system-ui,sans-serif;color-scheme:light dark}</style>"
-            + "<a href=\"" + back + "\">" + words + "</a><script>location.replace(\"" + back + "\")</script>";
-        boolean listens = next.listen(page, query -> bridge.executeOnMainThread(() -> {
-            if (machinePageOpen()) {
-                bridge.getWebView().evaluateJavascript("dispatchEvent(new CustomEvent('machinesignin',{detail:" + JSONObject.quote(query) + "}))", null);
-            }
-        }), () -> bridge.executeOnMainThread(() -> {
-            if (signInAnswer == next) SignInForeground.stop(app);
-        }));
+            + "<a href=\"" + back + "\">" + words + "</a><script>history.replaceState(null,\"\",\"/\");location.replace(\"" + back + "\")</script>";
+        boolean listens = next.listen(page, query -> bridge.executeOnMainThread(() -> signInCame(of, next.event, JSONObject.quote(query))),
+            late -> bridge.executeOnMainThread(() -> {
+                if (signInAnswer != next) return;
+                SignInForeground.stop(app);
+                if (late) signInCame(of, next.event, "null");
+            }));
         if (listens) SignInForeground.start(app);
+        else { // its port is taken
+            SignInForeground.stop(app); // an earlier one's
+            signInCame(of, next.event, "null");
+        }
+    }
+
+    /** To the dashboard of the Machine that sign-in was started on, never another's. null: the app doesn't listen (any more). */
+    private void signInCame(String of, String event, String detail) {
+        if (of == null || !of.equals(machine()) || !machinePageOpen()) return;
+        bridge.getWebView().evaluateJavascript("dispatchEvent(new CustomEvent('" + event + "',{detail:" + detail + "}))", null);
     }
 
     /** The saved Machine's own page is the one open. */
