@@ -100,6 +100,10 @@ class DirectPersonTests(unittest.TestCase):
         with again.connect() as db:
             self.assertNotIn('occurred_at', db.execute("SELECT sql FROM sqlite_master WHERE name='events_channel'").fetchone()[0])
             self.assertFalse(newest.by_name(db))
+        with mock.patch.object(newest, 'READ_AGAIN', -1):  # too large for the memory: no write waits for it
+            newest.late(again.connect)
+        with again.connect() as db:
+            self.assertFalse(newest.by_name(db))
         newest.late(again.connect)
         with again.connect() as db:
             made = db.execute('PRAGMA schema_version').fetchone()[0]

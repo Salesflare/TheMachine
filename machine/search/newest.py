@@ -9,7 +9,9 @@ from __future__ import annotations
 import heapq
 import itertools
 import json
+import time
 
+from machine.config import LOG
 from machine.sources import browser_history
 from machine.store import kinds_held
 
@@ -145,6 +147,10 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
             walked = float('-inf')  # and these match already
 
 
+READ_ALL = "SELECT count(json_extract(metadata,'$.from')) FROM events NOT INDEXED"
+READ_AGAIN = 3  # seconds
+
+
 def ensure(db):
     """At a start: a new database's indexes. One with messages keeps those it has, and late makes the rest."""
     empty = not db.execute('SELECT 1 FROM events LIMIT 1').fetchone()
@@ -156,12 +162,19 @@ def ensure(db):
 def late(connect):
     """The indexes a database with messages lacks, or has from before the time was in them: once, while pages are answered
     (serve.late_indexes); what asks does without until then. The messages are read through first, which holds up nobody:
-    making an index holds the write lock, and most of its time is reading from the disk."""
+    making an index holds the write lock, and most of its time is reading from the disk. A second read says how long that
+    will be, some three times as long at most: a database too large for this computer's memory would keep every write
+    waiting for minutes, so it goes on without."""
     with connect() as db:
         have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='index' AND instr(sql,'occurred_at')")}
         missing = [name for name in INDEXES if name not in have]
         if missing:
-            db.execute('SELECT sum(length(metadata)) FROM events NOT INDEXED').fetchone()
+            db.execute(READ_ALL).fetchone()
+            began = time.monotonic()
+            db.execute(READ_ALL).fetchone()
+            if time.monotonic() - began > READ_AGAIN:
+                LOG.info('message indexes left out: the database is too large for the memory here')
+                return
     for name in missing:
         with connect() as db:  # both or neither: until the new one is there, the old one answers
             db.execute('BEGIN IMMEDIATE')
