@@ -449,10 +449,14 @@ jobs:
   clean-install:
     # The Machine installed for real on a computer that never had OpenClaw (tests/clean_install.py): the engine's program is fetched
     # and checked, the service runs, Help and Do it answer, and an update goes in. Our own runners have OpenClaw and no systemd
-    # for a person, so this small job runs on GitHub's: weekly and by hand, not on each push.
+    # for a person, so this small job runs on GitHub's, on a Mac as well (under a minute): weekly and by hand, not on each push.
     needs: plan
     if: (inputs.portable_only || 'none') == 'none' && (github.event.schedule == '17 5 * * 1' || github.event_name == 'workflow_dispatch' && !inputs.own_runner)
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -463,11 +467,12 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.22.1'
-      - name: Install, use and update
+      - if: runner.os == 'Linux'
         run: |
           sudo loginctl enable-linger "$USER"  # this user's own systemd
           for _ in $(seq 50); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep .2; done
-          /usr/bin/python3 tests/clean_install.py
+      - name: Install, use and update
+        run: ${{ runner.os == 'Linux' && '/usr/bin/' || '' }}python3 tests/clean_install.py  # Ubuntu's own Python
 
   gate:
     # The check main's rules require, under the name it had before the shards: green only when the plan and every

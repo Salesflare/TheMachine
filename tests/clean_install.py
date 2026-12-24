@@ -1,5 +1,5 @@
 """The Machine installed for real on a computer without OpenClaw: `python3 tests/clean_install.py` on a clean Ubuntu, as a normal user with
-systemd of their own (the clean-install job in .github/workflows/ci.yml). Never on a computer with a Machine: it refuses there.
+systemd of their own, or a clean Mac (the clean-install jobs in .github/workflows/ci.yml). Never on a computer with a Machine: it refuses there.
 
 It installs this checkout, looks at what is there, answers Help and a to-do's Do it with a made-up model on this computer, installs
 again as the nightly update does, and fails when anything names or makes something of OpenClaw's."""
@@ -81,7 +81,7 @@ def main():
     (notes / 'garden.md').write_text('Garden notes')
     config['accounts'] = [{'id': 'obsidian-1', 'service': 'obsidian', 'scope': 'personal', 'boundary': 'personal:me', 'transport': 'local', 'path': str(notes), 'vault': str(notes)}]
     (DATA / 'config.json').write_text(json.dumps(config, indent=2))
-    ran('systemctl', '--user', 'restart', 'personal-assistant')
+    ran('assistant', 'service', 'restart')
     address = f'http://127.0.0.1:{config["port"]}'
 
     def call(path, body=None, **headers):
@@ -118,7 +118,8 @@ def main():
     assert 'OpenClaw' not in call('/api/status', **signed)[0], 'the dashboard names OpenClaw'
     ran('./install.sh', '--from-main', '--non-interactive')
     assert not (HOME / '.openclaw').exists(), 'made a folder of OpenClaw\'s'
-    log = subprocess.run(['journalctl', '--user', '-u', 'personal-assistant', '--no-pager'], env=ENV, capture_output=True, text=True).stdout
+    log = subprocess.run(['assistant', 'service', 'logs', '-n', '2000'], env=ENV, capture_output=True, text=True).stdout
+    assert log.strip(), 'the service keeps no log'
     assert 'Traceback' not in log, log[-4000:]
     print('A Machine without OpenClaw: installed, answered, started a to-do and updated.')
 
