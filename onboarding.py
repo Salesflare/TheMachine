@@ -949,7 +949,7 @@ def same_signin(config, account):
 def set_boundary(config_path, account_id, boundary):
     """The owner marks a sign-in Work (work:<Company>) or Personal: this account and the others on the same address
     get that boundary, marked as the owner's own choice (boundary_by: owner), which a Work Fleet's removal follows
-    (work_removal.py). Returns the ids changed."""
+    (machine/work_removal.py). Returns the ids changed."""
     config = load(config_path)
     account = next((a for a in config.get('accounts', []) if a.get('id') == account_id), None)
     if not account:

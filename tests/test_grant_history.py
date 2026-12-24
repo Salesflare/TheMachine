@@ -22,7 +22,7 @@ import machine.main as machine_main
 import onboarding
 from machine import security_levels
 import team_learnings
-import work_removal
+from machine import work_removal
 from machine.app import card_chat
 
 NOW = dt.datetime(2026, 11, 28, 9, 0, tzinfo=dt.timezone.utc)

@@ -13,7 +13,7 @@ import machine.main as machine_main
 import onboarding
 from machine.sources import reading as sources
 
-import work_removal  # noqa: E402
+from machine import work_removal  # noqa: E402
 
 NOW = '2026-10-21T10:00:00+00:00'
 ACCOUNTS = [

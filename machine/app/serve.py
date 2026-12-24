@@ -30,7 +30,7 @@ from machine.web import loopback
 from machine.web.handler import make_handler
 from machine.web.serving import compress_body
 from machine.fleet import shared_connectors
-import work_removal
+from machine import work_removal
 
 
 # Compressed pages and scripts kept (packed_page): a page, its main script and each LAZY group's file, twice over (a

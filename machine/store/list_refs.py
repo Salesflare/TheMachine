@@ -28,7 +28,7 @@ on another unique column (suggestions.dedupe_key): every reader joins the list t
 read, and the key's next write clears them.
 
 Only ids: no words, nothing sealed. Deletion reaches the list (inventory.LINKS); its trigger takes the rows along. The
-ref column is named apart from event_id and account_id so the sweeps that delete by those names (work_removal.py,
+ref column is named apart from event_id and account_id so the sweeps that delete by those names (machine/work_removal.py,
 events.py) leave a side table to its list."""
 import json
 

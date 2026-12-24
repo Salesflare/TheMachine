@@ -963,7 +963,7 @@ class Protected(unittest.TestCase):
         memory.write_bytes(saved)
         self.assertTrue(message_seal.wait_for_key(self.path, say=said.append, every=0.01, limit=0.03))
         self.assertTrue(machine_main.Store(self.path).protected)
-        import work_removal
+        from machine import work_removal
         config = Path(self.temp.name) / 'config.json'
         config.write_text(json.dumps({'database': str(self.path), 'accounts': []}))
         folder = work_removal.backup(config, {'database': str(self.path), 'accounts': []})

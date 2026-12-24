@@ -24,7 +24,7 @@ from machine.app import whatsapp_images as whatsapp_images_app
 from machine.voice import voice_notes
 from machine.sources import whatsapp_voice as v
 from machine import openclaw_cli
-import work_removal
+from machine import work_removal
 import machine.main as machine_main
 import machine.sources.whatsapp as machine_sources_whatsapp
 from machine.app import graph_actions

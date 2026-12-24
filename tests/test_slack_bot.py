@@ -26,7 +26,7 @@ import model_service
 from machine.fleet import network_crypto as nc
 from machine.sources import reading as sources
 import timeutil
-import work_removal
+from machine import work_removal
 
 FLEET, OTHER_FLEET = 'fl_' + 'a' * 16, 'fl_' + 'b' * 16
 TEAM, ME, MATE, BOT = 'T0ACME0001', 'U0OWNER001', 'U0MATE0001', 'U0BOT00001'

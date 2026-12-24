@@ -23,7 +23,7 @@ from machine.learning import memory_use
 import retention
 from machine.skills import core as skills
 import timeutil
-import work_removal
+from machine import work_removal
 from machine.app import retained_facts
 
 ACCOUNTS = [{'id': 'w', 'boundary': 'work:acme.example', 'email': 'owner@acme.example'}]

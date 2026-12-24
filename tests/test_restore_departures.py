@@ -22,7 +22,7 @@ from machine import grant_history
 import message_seal
 import machine.main as machine_main
 import onboarding
-import work_removal
+from machine import work_removal
 
 NOW = dt.datetime(2026, 11, 29, 9, 0, tzinfo=dt.timezone.utc)
 LEFT, STAYS = 'fl_' + 'a' * 16, 'fl_' + 'b' * 16

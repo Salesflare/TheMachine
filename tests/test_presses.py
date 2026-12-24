@@ -16,7 +16,7 @@ import machine.main as machine_main
 from machine.app import presses
 from machine.owner_error import OwnerError
 import timeutil
-import work_removal
+from machine import work_removal
 
 
 def note_age(kept, path):

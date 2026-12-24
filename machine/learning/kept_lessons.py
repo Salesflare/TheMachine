@@ -1,6 +1,6 @@
 """The owner's own lessons at leaving a Work Fleet (keep_own_lessons, on by default): docs/fleet.md.
 
-When a company's work data leaves this Machine (work_removal.py), everything learned from notes on its to-dos goes
+When a company's work data leaves this Machine (machine/work_removal.py), everything learned from notes on its to-dos goes
 with it. That includes lessons that are about the owner and not about the company: how they like to write, that
 they never book meetings on Friday afternoon. Such a lesson can stay, without anything it came from, for the owner
 to keep. With `"keep_own_lessons": false` in config.json nothing here runs and a removal deletes every lesson.

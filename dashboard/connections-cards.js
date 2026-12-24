@@ -562,7 +562,7 @@ const docsWritesLine=c=>{if(c.actions===false)return '';const w=c.docs_writes||[
 const reconnectLabel=c=>connectLabel(c)||(/:not_set_up$/.test(c.error)?'Connect':!/docs_not_connected/.test(c.error)?'Reconnect':c.docs_provider==='microsoft'?'Connect Microsoft documents':'Connect Google Docs');
 function reconnectButton(c,label=reconnectLabel(c),cls='browser-link'){return c.code_note?'':c.hosted_signin&&state.manage_url?hostedReconnect(c,label,cls):c.account_page?html`<a class="head-link" href="${safeHref(c.account_page)}" target="_blank" rel="noopener">${label} ↗</a>`:c.connect_name?html`<button type="button" class="${cls}" data-reconnect="${c.connect_name}" data-account="${c.id}"${c.signin?html` data-signin-source="${c.signin}"`:''}>${label}</button>`:''}
 // Work (with its company) or Personal: the owner marks each sign-in. Leaving a Work Fleet removes that company's work
-// accounts from this Machine (work_removal.py); personal ones stay.
+// accounts from this Machine (machine/work_removal.py); personal ones stay.
 // A company by how the Machine names it (work_or_personal.work_labels): plain Work when its name was only made from a domain; any personal boundary is Personal
 const scopeLabel=b=>{b=String(b||'');const named=/^work:./.test(b)&&Object.prototype.hasOwnProperty.call(state.work_labels||{},b)?String(state.work_labels[b]):'';
  return named?named.replace(/^Work(?= · |$)/,t('Work')):/^work:./.test(b)?t('Work')+' · '+b.slice(5):b==='work'?t('Work'):/^personal\b/.test(b)?t('Personal'):''};

@@ -14,7 +14,7 @@ import next_actions
 from machine.runs import run_record
 from machine import talk_live
 import timeutil
-import work_removal
+from machine import work_removal
 from machine.store import action_outcomes, first_pass, proposals
 from pinned import pinned
 

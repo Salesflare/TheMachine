@@ -389,7 +389,7 @@ OTHER_WRITERS = {
                     'machine/export/hold.py', 'sandbox/load.py'},  # sandbox: the demo's sends made in one click
     'agent_jobs': {'agent_remote.py', 'assistant.py', 'sandbox/load.py'},
     'agent_result_receipts': {'agent_remote.py'},
-    'analyses': {'machine/graph/core.py', 'machine/app/review.py', 'sandbox/load.py', 'work_removal.py'},
+    'analyses': {'machine/graph/core.py', 'machine/app/review.py', 'sandbox/load.py', 'machine/work_removal.py'},
     'board_backfill_asks': {'machine/graph/board_reviews.py'},  # a review's board checks, moved out of machine/graph/core.py (its line budget)
     'board_backfills': {'machine/graph/board_reviews.py', 'sandbox/load.py'},
     'board_fit_undo': {'machine/graph/board_reviews.py'},
@@ -401,7 +401,7 @@ OTHER_WRITERS = {
     'checkpoints': {'machine/app/sync.py', 'sandbox/load.py'},
     'crm_fields': {'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: its own CRM fields
     'crm_tags': {'machine/people/crm_import.py', 'evals/marketplace-skills/run.py', 'evals/graph-filters/run.py'},  # the evals' made-up Machine: tags as a build leaves them
-    'decisions': {'machine/graph/core.py', 'work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
+    'decisions': {'machine/graph/core.py', 'machine/work_removal.py'},  # they delete and scrub; every row is written by machine/store/decision_rows.py (DecisionRows)
     'deliveries': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/browser.py',
                    'machine/app/card_actions.py', 'machine/app/follow_ups.py', 'machine/app/preparation.py',
                    'machine/delivery/deliver.py', 'machine/export/hold.py', 'machine/store/faults.py',
@@ -411,7 +411,7 @@ OTHER_WRITERS = {
     'enrich_prefs': {'machine/security_levels.py'},
     'event_projects': {'machine/graph/board_reviews.py', 'machine/projects/split.py'},  # Split up moves threads between projects (machine/graph/core.py is at its line budget); graph_board_reviews: Add on a maybe
     'event_search': {'assistant.py'},
-    'events': {'sandbox/load.py', 'work_removal.py'},
+    'events': {'sandbox/load.py', 'machine/work_removal.py'},
     'experiments': {'sandbox/load.py'},  # the sandbox's running test: started eleven days ago
     # kept_lessons: detaches a lesson inside the removal's own transaction and deletes unkept ones, also on a plain
     # connection at service start (work_removal.prune), where there is no Store to ask
@@ -491,7 +491,7 @@ OTHER_WRITERS = {
     'suggestions': {'machine/fleet/core.py', 'machine/people/follow_ups.py', 'machine/graph/core.py', 'machine/app/action_runs.py', 'machine/app/feedback.py',
                     'machine/app/mail.py', 'machine/app/new_cards.py', 'machine/app/promise_checks.py',
                     'machine/delivery/deliver.py', 'machine/store/faults.py', 'sandbox/load.py', 'machine/app/skills.py',
-                    'work_removal.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
+                    'machine/work_removal.py', 'evals/marketplace-skills/run.py'},  # the eval's made-up Machine: ready drafts on its to-dos
     'sync_activity': {'retention.py', 'sandbox/load.py'},
     'team_learning_prefs': {'machine/security_levels.py'},
     'thread_snoozes': {'machine/app/action_runs.py', 'machine/app/workers.py'},

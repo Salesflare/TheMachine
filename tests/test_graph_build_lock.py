@@ -128,7 +128,7 @@ class Lock(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM probe').fetchone()[0], 2)
 
     def test_work_removed_while_it_computes_is_never_published_back(self):
-        import work_removal
+        from machine import work_removal
 
         def purge(other, n):
             if n == 1:  # the first build ever: no person yet for the removal to take out of the graph
@@ -144,7 +144,7 @@ class Lock(unittest.TestCase):
 
     def test_work_removed_from_an_account_with_no_messages_sends_a_running_build_back(self):
         """Its to-dos and their decisions (a project's) go with no message deleted: the purge moves the fence itself."""
-        import work_removal
+        from machine import work_removal
         self.build()
 
         def purge(other, n):
@@ -157,7 +157,7 @@ class Lock(unittest.TestCase):
         self.assertEqual(len(calls), 2)  # computed again from after the removal
 
     def test_work_removed_right_after_the_signals_are_read_is_never_published_back(self):
-        import work_removal
+        from machine import work_removal
         real, reads = graph._signals, []
 
         def signals(db, horizon, *rest):

@@ -686,7 +686,7 @@ def _departed(store, config_path, config, lists, key):
         config['accounts'] = [a for a in config.get('accounts') or [] if a not in removed]
         onboarding.save(config_path, config, by='admin' if data else 'owner')
     if data or left:
-        import work_removal  # noqa: PLC0415
+        from machine import work_removal  # noqa: PLC0415
         work_removal.replay(config, [a for a in removed if str(a['id']) in data], data, store, left)
         onboarding.save(config_path, config, by='admin')  # their own sign-ins are out of it now
     return len(removed)

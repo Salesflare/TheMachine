@@ -15,7 +15,7 @@ import machine.main as machine_main
 import message_seal
 from machine import talk_live
 import test_graph as tg
-import work_removal
+from machine import work_removal
 from machine.store import proposals
 from pinned import pinned
 

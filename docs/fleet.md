@@ -589,7 +589,7 @@ personal sources stay. The invite page says so before you join, and the confirma
   asked once it is updated.
 - You get an email once it is done: "Your work accounts from Acme were disconnected and their data removed."
 
-The code is in `work_removal.py`.
+The code is in `machine/work_removal.py`.
 
 ### Lessons about how you work
 

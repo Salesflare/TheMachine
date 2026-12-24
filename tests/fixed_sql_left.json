@@ -692,7 +692,7 @@
  "team_learnings.py": {
   "ensure": 4
  },
- "work_removal.py": {
+ "machine/work_removal.py": {
   "_chunks": 2,
   "_file_rows": 2
  }

@@ -649,7 +649,7 @@ class Shared(unittest.TestCase):
         self.assertTrue(any(x.get('shared', {}).get('origin') for x in self.own.config['accounts']))  # the owner's own stays
 
     def test_work_removal_takes_a_shared_account_and_its_token_file(self):
-        import work_removal
+        from machine import work_removal
         self.vouch_admin()
         self.own.share('intercom', FLEET, ['mem3'])
         self.run_all()

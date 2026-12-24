@@ -80,7 +80,7 @@ from machine.runs import activity
 from machine.runs import activity_log
 import error_feed
 import mimetypes
-import work_removal
+from machine import work_removal
 import retention
 from machine import chat_files
 from machine import talk_live
