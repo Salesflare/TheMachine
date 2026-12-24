@@ -86,6 +86,53 @@ class Choosing(Home):
         way = route.route(self.config)
         self.assertEqual((way.api, way.base_url, way.key, way.model, way.kind()), ('messages', 'https://api.anthropic.com/v1', KEY, 'claude-sonnet-5', 'anthropic'))
 
+    THINKS = {'anthropic': ('claude-opus-5-5', 'medium'), 'openai': ('gpt-6.2-sol', 'medium'), 'google': ('gemini-3.8-flash', 'medium'),
+              'mistral': ('mistral-medium-latest', None), 'openrouter': ('anthropic/claude-sonnet-5', 'medium')}  # None: it thinks as it does by itself
+
+    def with_key(self, provider, model):
+        own_ai.choose(self.config, provider, KEY, model, check=lambda *a: (True, None))
+
+    def thinks(self, provider, model, effort):
+        way = route.way_to(self.config, provider, model)
+        self.assertEqual((way.effort, way.key, way.kind(), way.sized), (effort, KEY, provider, True))
+        with mock.patch.dict(os.environ, {'OPENCLAW_CONFIG_PATH': str(self.home / 'theirs.json'), 'OPENCLAW_STATE_DIR': str(self.home / 'theirs')}):
+            (self.home / 'theirs.json').write_text(json.dumps({'env': {route.PROVIDERS[provider][2][0]: KEY}}))
+            self.assertEqual(route.way_to({}, provider, model), way)  # the same key in OpenClaw
+
+    def test_a_model_on_a_key_thinks_as_much_as_with_that_key_in_openclaw(self):
+        self.assertEqual(set(self.THINKS), set(own_ai.KEYS))
+        for provider, (model, effort) in self.THINKS.items():
+            with self.subTest(provider):
+                self.with_key(provider, model)
+                self.thinks(provider, model, effort)
+
+    def test_a_key_saved_the_old_way_thinks_after_the_next_start(self):
+        path = self.data / 'ai/settings.json'
+        for provider, (model, effort) in self.THINKS.items():
+            with self.subTest(provider):
+                self.with_key(provider, model)
+                new = json.loads(path.read_text())
+                old = json.loads(path.read_text())
+                old['models']['providers'][provider].update(baseUrl=route.PROVIDERS[provider][1], models=[{'id': model}])
+                path.write_text(json.dumps(old))
+                self.assertNotEqual(route.way_to(self.config, provider, model).effort, effort or 'none')
+                app = OwnAiApp()
+                app.config = self.config
+                app.own_ai_tidy()
+                self.assertEqual((json.loads(path.read_text()), stat.S_IMODE(path.stat().st_mode)), (new, 0o600))
+                self.thinks(provider, model, effort)
+
+    def test_an_address_of_the_owners_own_stays_as_they_set_it(self):
+        path, rows = self.data / 'ai/settings.json', [{'id': 'big', 'contextWindow': 90_000}]
+        own_ai.choose(self.config, 'anthropic', KEY, 'big', check=lambda *a: (True, None), entry={'baseUrl': 'https://api.anthropic.com/v1', 'api': 'anthropic-messages', 'models': rows})
+        before = path.read_bytes()
+        own_ai.tidy(self.config)
+        self.assertEqual(path.read_bytes(), before)
+        for text in ('', '[]', '{"models": {"providers": {"openai": 1}}}'):
+            path.write_text(text)
+            own_ai.tidy(self.config)
+            self.assertEqual(path.read_text(), text)
+
     def test_claude_runs_through_its_own_program(self):
         with mock.patch.object(own_ai.claude_program, 'program', return_value='/bin/claude'):
             self.assertEqual(self.choose('claude'), 'claude-sonnet-5')

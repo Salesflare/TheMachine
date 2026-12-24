@@ -26,7 +26,7 @@ from pathlib import Path
 import chat_model
 import model_fallback
 import models
-from machine import feature_flags, openclaw_gateway
+from machine import feature_flags, openclaw_gateway, openclaw_off
 from machine.credentials import openclaw_side
 from machine.engine import claude_program, thinking, trial
 from machine.engine.trial import AT_HOME
@@ -161,7 +161,10 @@ def secret(config, found, key):
 
 def stored(config, found, provider, names):
     """The owner's key for a provider OpenClaw knows itself: from its key store, or a variable when that has nothing for it.
-    '' with a sign-in there, or with more than one key: then none is billed without the owner's choice, and OpenClaw knows which."""
+    '' with a sign-in there, or with more than one key: then none is billed without the owner's choice, and OpenClaw knows which.
+    In our own file (machine/engine/own_ai.py) it stands with the provider."""
+    if openclaw_off.never(config):
+        return secret(config, found, (((found.get('models') or {}).get('providers') or {}).get(provider) or {}).get('apiKey'))
     named = ((found.get('auth') or {}).get('profiles') or {}).values()
     kinds = {str(p.get('mode')) for p in named if isinstance(p, dict) and p.get('provider') == provider}
     kinds |= {kind for of, kind, _ in openclaw_side.profile_routes(config) if of == provider}
