@@ -1,0 +1,32 @@
+import re
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from machine import browser  # noqa: E402
+from machine.config import BRAND_ASSETS  # noqa: E402
+
+
+class RobotAtWork(unittest.TestCase):
+    def test_every_named_step_is_a_line_a_run_can_say(self):
+        said = {*browser.PREPARING_TOOLS.values(), *browser.PREPARING_BROWSER.values(), *browser.PREPARING_ACTIONS.values(),
+                *browser.PREPARING_PROGRAMS.values(), *browser.PREPARING_GOG.values(), browser.PREPARING_DRAFT, browser.PREPARING_PDF}
+        self.assertEqual(set(browser.AT_WORK) - said, set())
+
+    def test_the_rest_thinks_and_the_step_keeps_its_words(self):
+        steps = [{'title': browser.PREPARING_START, 'at': None}, {'title': browser.PREPARING_DRAFT, 'at': None}, {'title': 'Something new', 'at': None}]
+        self.assertEqual([s['look'] for s in browser.at_work(steps)], ['read', 'type', 'think'])
+        self.assertEqual([s['title'] for s in browser.at_work(steps)], [s['title'] for s in steps])
+
+    def test_every_picture_is_served(self):
+        css = (ROOT / 'dashboard/todos-at-work.css').read_text(encoding='utf-8')
+        names = set(re.findall(r'brand/work-[a-z-]+[.]webp', css))
+        self.assertEqual(len(names), 6)
+        for name in names:
+            self.assertTrue(BRAND_ASSETS['/' + name].is_file(), name)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,0 +1,21 @@
+/*@lazy*/
+/* The robot at work (todos-at-work.js, robot_at_work): beside a running to-do's Preparing line, and big in Talk with the
+   step under him. Each picture is a strip of frames, stepped through; he has the room of any other row. */
+@keyframes atwork{to{background-position-x:var(--aw-end)}}
+.aw-on .prep-main{position:relative;padding-left:50px;min-height:38px;margin-top:-2px;align-content:center;box-sizing:border-box}
+/* The step, then its clock: the line under the title says Preparing already (without a step yet, this one does) */
+.aw-on .prep .prep-main>.steps{flex:0 1 auto;min-height:0}.aw-on .prep-main>.note{order:1;font-size:.82rem}.aw-on .prep-main .steps li::before{content:none}
+.aw-on .prep-main:has(li) .prep-word{display:none}
+.aw-on .prep-main::before,.aw-robot{--aw-n:12;--aw-t:2.4s;--aw-end:calc(var(--aw-n)*-1*var(--aw-w));background:url(brand/work-think-s.webp) 0 0/calc(var(--aw-n)*var(--aw-w)) 100% no-repeat;animation:atwork var(--aw-t) steps(var(--aw-n)) var(--endless);animation-play-state:paused}
+.aw-on .prep-main::before{--aw-w:40px;content:'';position:absolute;left:0;top:calc(50% - 19px);width:40px;height:38px}
+.aw-on .prep-main:has([data-look=read])::before{background-image:url(brand/work-read-s.webp)}
+.aw-on .prep-main:has([data-look=type])::before{--aw-n:8;--aw-t:.8s;background-image:url(brand/work-type-s.webp)}
+.aw-on.aw-go .prep-main::before,.aw-go .aw-robot{animation-play-state:running}
+.aw-talk{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 4px;text-align:center}
+.aw-robot{--aw-w:120px;width:120px;height:114px;background-image:url(brand/work-think.webp)}
+.aw-talk:has([data-look=read]) .aw-robot{background-image:url(brand/work-read.webp)}
+.aw-talk:has([data-look=type]) .aw-robot{--aw-n:8;--aw-t:.8s;background-image:url(brand/work-type.webp)}
+.aw-talk .steps{margin:0;min-height:1.45em;line-height:1.45;font-size:.95rem;max-width:100%}.aw-talk .steps li::before{content:none}
+@media(max-height:640px){.aw-robot{--aw-w:80px;width:80px;height:76px}}
+@media(prefers-reduced-motion:reduce){.aw-on .prep-main::before,.aw-robot{animation:none}}
+/*@eager*/

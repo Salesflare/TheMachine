@@ -38,6 +38,7 @@ from machine.browser import (
     preparation_steps,
     PREPARING_DRAFT,
     PREPARING_THINKING,
+    at_work,
     preparing_now,
     signin_handoff,
     task_page,
@@ -1304,7 +1305,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             steps = [{'title': PREPARING_DRAFT, 'at': None}]
         elif running and job['job_id'] in self.one_turn_shown and steps:  # its start is ready and the turn is thinking (one_turn.py)
             steps[-1] = {'title': PREPARING_THINKING, 'at': None}
-        return {'status': job['status'], 'started_at': job['started_at'], 'steps': steps,
+        return {'status': job['status'], 'started_at': job['started_at'],
+                'steps': at_work(steps) if self.config.get('robot_at_work') is True else steps,
                 **({'draft': draft} if draft else {}),  # a plain reply while it is written (one_turn.py)
                 'browser': {**waiting, 'link': browser_link(self.config)} if waiting else None,
                 'peek': running and self.peek_target(job['job_id']) is not None}

@@ -2,16 +2,15 @@
 <title>The Machine · To-dos</title>
 <meta name="theme-color" content="#1b1c1f">
 <script>
-// Mobile app (WebView TheMachineApp/<n>) and the Mac App Store desktop app (NO_BUY, desktop/src/dash.rs):
-// nothing that leads to buying shows ([data-buy]).
+// Mobile app (TheMachineApp/<n>), Mac App Store app (NO_BUY, desktop/src/dash.rs): nothing to buy ([data-buy]).
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
-// One to-do on its own (?compact=1#card=<id>, todos-compact.js): nothing shows until that part is in
+// One to-do on its own (?compact=1#card=<id>, todos-compact.js): hidden until that part is in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
 // The visible part: --vv-h, --vv-top (todos-chat-compose.js).
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
-// The to-dos are asked for early (statusFirst, shell-network.js); X-Status-Kept: a recent snapshot will do.
+// To-dos asked for early (statusFirst, shell-network.js); X-Status-Kept: a recent snapshot will do.
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
 // Older browsers: missing built-ins, up to Theme (tests/test_dashboard_compat.py).
 (()=>{const def=(o,k,f)=>{if(o&&!(k in o))Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
@@ -69,6 +68,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/todos-send.css*/
 /*@include dashboard/fleet-brief-todo.css*/
 /*@include dashboard/todos-filewrite.css*/
+/*@include dashboard/todos-at-work.css*/
 /*@include dashboard/todos-clear.css*/
 /*@include dashboard/todos-clear-live.css*/
 /*@include dashboard/base-design.css*/
@@ -358,6 +358,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-chat-talk-view.js*/
 /*@include dashboard/todos-chat-talk-live.js*/
 /*@include dashboard/todos-chat-talk-gpt.js*/
+/*@include dashboard/todos-at-work.js*/
 /*@include dashboard/todos-chat-compose.js*/
 /*@include dashboard/shell-tabs.js*/
 /*@include dashboard/shell-back.js*/
