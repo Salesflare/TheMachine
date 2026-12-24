@@ -1,41 +1,57 @@
 {
  "2026-12-21": {
-  "stamp": "8d755b6631eed6bfbb9ae89423e48e97a2da0db6cf4b704f7aec7b0545d63f85",
+  "stamp": "3f4adb95b466e340a9e2f979bbed5608c742eeb0786832a20d4f6daa3366f4e5",
   "days": [
+   "2026-12-23",
    "2026-12-22",
    "2026-12-21"
   ],
   "unreleased": [],
-  "summary": "Work chats under Work sorts Inbox conversations by topic, and Do it handles nudges in one turn.",
+  "summary": "Ask me to repeat it turns chat requests into routines. Drafts that know your calendar look at your calendar before drafting replies about dates.",
   "highlights": [
+   {
+    "title": "Ask me to repeat it",
+    "text": "Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine.",
+    "refs": [
+     "o3844"
+    ],
+    "app": "routines",
+    "help": "routines"
+   },
+   {
+    "title": "Drafts that know your calendar",
+    "text": "When a message asks about Friday at 11 or next week, I look at your calendar before I start writing.",
+    "refs": [
+     "o3699"
+    ],
+    "app": "conversations",
+    "help": "do-it"
+   },
    {
     "title": "Work chats under Work",
     "text": "The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work.",
     "refs": [
      "o3422",
      "o3415"
-    ]
-   },
-   {
-    "title": "Do it handles nudges",
-    "text": "Do it can handle a nudge in one turn.",
-    "refs": [
-     "o3614"
     ],
-    "app": "todos",
-    "help": "do-it"
-   },
-   {
-    "title": "Calendar meeting details",
-    "text": "Open a calendar meeting row to see meeting details, or its to-do pill to open the to-do.",
-    "refs": [
-     "o3433"
-    ],
-    "app": "calendar",
-    "help": "calendar"
+    "app": "conversations",
+    "help": "inbox"
    }
   ],
-  "pointers": {}
+  "pointers": {
+   "1": {
+    "app": "routines",
+    "help": "routines"
+   },
+   "8": {
+    "app": "conversations",
+    "help": "do-it"
+   },
+   "54": {
+    "app": "conversations",
+    "help": "inbox"
+   }
+  }
  },
  "2026-12-14": {
   "stamp": "b6207203c494c33e735c9acd9d6149b4f738f3befadf1b2ecf159ca76ebdaea0",

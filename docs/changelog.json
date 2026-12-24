@@ -3,36 +3,70 @@
   {
    "start": "2026-12-21",
    "end": "2026-12-27",
-   "summary": "Work chats under Work sorts Inbox conversations by topic, and Do it handles nudges in one turn.",
+   "summary": "Ask me to repeat it turns chat requests into routines. Drafts that know your calendar look at your calendar before drafting replies about dates.",
    "highlights": [
+    {
+     "title": "Ask me to repeat it",
+     "text": "Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine.",
+     "app": "routines",
+     "help": "routines",
+     "refs": [
+      "o3844"
+     ]
+    },
+    {
+     "title": "Drafts that know your calendar",
+     "text": "When a message asks about Friday at 11 or next week, I look at your calendar before I start writing.",
+     "app": "conversations",
+     "help": "do-it",
+     "refs": [
+      "o3699"
+     ]
+    },
     {
      "title": "Work chats under Work",
      "text": "The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work.",
+     "app": "conversations",
+     "help": "inbox",
      "refs": [
       "o3422",
       "o3415"
      ]
-    },
-    {
-     "title": "Do it handles nudges",
-     "text": "Do it can handle a nudge in one turn.",
-     "app": "todos",
-     "help": "do-it",
-     "refs": [
-      "o3614"
-     ]
-    },
-    {
-     "title": "Calendar meeting details",
-     "text": "Open a calendar meeting row to see meeting details, or its to-do pill to open the to-do.",
-     "app": "calendar",
-     "help": "calendar",
-     "refs": [
-      "o3433"
-     ]
     }
    ],
    "added": [
+    {
+     "text": "Repeating tasks requested in chat can become routines",
+     "day": "2026-12-23",
+     "refs": [
+      "o3844"
+     ],
+     "app": "routines",
+     "help": "routines"
+    },
+    {
+     "text": "The Machine's own AI engine can handle prepared work, reviews, routines, and browser tasks (off by default)",
+     "day": "2026-12-23",
+     "refs": [
+      "o3854"
+     ]
+    },
+    {
+     "text": "ChatGPT sign-in works on phones, desktop apps, and browsers (off by default)",
+     "day": "2026-12-23",
+     "refs": [
+      "o3736",
+      "o3717"
+     ]
+    },
+    {
+     "text": "WhatsApp voice notes and photos can show their words in the Inbox (off by default)",
+     "day": "2026-12-23",
+     "refs": [
+      "o3665",
+      "o3674"
+     ]
+    },
     {
      "text": "To-do drafts can be prepared when opened (off by default)",
      "day": "2026-12-22",
@@ -97,7 +131,9 @@
      "refs": [
       "o3422",
       "o3415"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Rankshift data can appear in Pages and chat; AI visibility is off by default",
@@ -143,6 +179,83 @@
     }
    ],
    "improved": [
+    {
+     "text": "Search and large mailboxes work faster with lots of data",
+     "day": "2026-12-23",
+     "refs": [
+      "o3844",
+      "o3796",
+      "o3685",
+      "o3665"
+     ]
+    },
+    {
+     "text": "Long to-do lists stay responsive as they grow",
+     "day": "2026-12-23",
+     "refs": [
+      "o3699",
+      "o3685"
+     ]
+    },
+    {
+     "text": "To-dos and search can identify who someone is to you",
+     "day": "2026-12-23",
+     "refs": [
+      "o3844"
+     ]
+    },
+    {
+     "text": "Do it checks your calendar for dates mentioned in messages",
+     "day": "2026-12-23",
+     "refs": [
+      "o3699"
+     ],
+     "app": "conversations",
+     "help": "do-it"
+    },
+    {
+     "text": "Do it can find private calendar events even without their titles",
+     "day": "2026-12-23",
+     "refs": [
+      "o3796"
+     ]
+    },
+    {
+     "text": "Quick replies answer calendar questions in one turn",
+     "day": "2026-12-23",
+     "refs": [
+      "o3796"
+     ]
+    },
+    {
+     "text": "The app says when your own AI takes over from Included AI",
+     "day": "2026-12-23",
+     "refs": [
+      "o3844"
+     ]
+    },
+    {
+     "text": "The watch face uses less memory and no longer gets stuck showing an empty face",
+     "day": "2026-12-23",
+     "refs": [
+      "o3755",
+      "o3736"
+     ]
+    },
+    {
+     "text": "Reviews look back once for messages left unanswered (off by default)",
+     "day": "2026-12-23",
+     "refs": [
+      "o3717"
+     ]
+    },
+    {
+     "text": "The Linux app saves its offline copy again",
+     "day": "2026-12-23",
+     "refs": [
+      "o3717"
+     ]
+    },
     {
      "text": "Do it can search and read websites faster, and starts with the newest message in long threads",
      "day": "2026-12-22",
@@ -245,6 +358,70 @@
     }
    ],
    "fixed": [
+    {
+     "text": "The Machine for Edge says Edge, not Chrome, in its button and settings",
+     "day": "2026-12-23",
+     "refs": [
+      "o3838"
+     ]
+    },
+    {
+     "text": "To-dos stay open until all work is done, and unrelated updates no longer close them",
+     "day": "2026-12-23",
+     "refs": [
+      "o3854"
+     ]
+    },
+    {
+     "text": "Usage-limit messages are given only once",
+     "day": "2026-12-23",
+     "refs": [
+      "o3854"
+     ]
+    },
+    {
+     "text": "Talk handles confirmations correctly and recovers after reloads (off by default)",
+     "day": "2026-12-23",
+     "refs": [
+      "o3756",
+      "o3736"
+     ]
+    },
+    {
+     "text": "An answer that was cut off no longer leaves the page stuck loading",
+     "day": "2026-12-23",
+     "refs": [
+      "o3717"
+     ]
+    },
+    {
+     "text": "Do it no longer saves links to files that were never created",
+     "day": "2026-12-23",
+     "refs": [
+      "o3736"
+     ]
+    },
+    {
+     "text": "Telegram sends only the draft shown with the message",
+     "day": "2026-12-23",
+     "refs": [
+      "o3736"
+     ]
+    },
+    {
+     "text": "Deleted calendar events stay deleted when older answers arrive",
+     "day": "2026-12-23",
+     "refs": [
+      "o3685"
+     ]
+    },
+    {
+     "text": "A broken custom connector no longer prevents the dashboard from opening",
+     "day": "2026-12-23",
+     "refs": [
+      "o3699"
+     ]
+    },
     {
      "text": "A cut-off watch recording now becomes notes from the clips it saved",
      "day": "2026-12-22",
@@ -464,6 +641,7 @@
     }
    ],
    "releases": [
+    "release-20261223-2319",
     "release-20261222-2251",
     "release-20261222-0545"
    ]
