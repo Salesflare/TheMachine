@@ -3,7 +3,7 @@ title: Google Search Console
 area: connections
 summary: How your sites do in Google Search, from Google Search Console. It only reads.
 covers: connector:search_console
-code: connectors/search_console.py, machine/setup/search_console.py
+code: connectors/search_console.py, machine/sources/search_console_setup.py
 site: Connect, Remove
 ---
 ## What it reads

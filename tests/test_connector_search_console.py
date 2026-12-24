@@ -1,4 +1,4 @@
-"""Google Search Console (connectors/search_console.py, machine/setup/search_console.py), with a stand-in for gog that keeps
+"""Google Search Console (connectors/search_console.py, machine/sources/search_console_setup.py), with a stand-in for gog that keeps
 sign-ins on disk the way gog does: one per address and app, a new one replacing the last, in the folder GOG_HOME names.
 Made-up sites and numbers; no live calls.
 
@@ -22,7 +22,7 @@ import machine.sources.connectors as machine_sources_connectors
 import onboarding
 from connectors import search_console as sc
 from machine.knowledge import page_figures
-from machine.setup import search_console as setup
+from machine.sources import search_console_setup as setup
 from machine.sources import reading as sources
 
 NOW = '2026-11-20T12:00:00+00:00'

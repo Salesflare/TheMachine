@@ -3,7 +3,7 @@ that bring people in). Read only: sites.list and searchanalytics.query of the Se
 (https://developers.google.com/webmaster-tools/v1/api_reference_index), through gog, which refuses a changing request
 itself (--readonly).
 
-The sign-in (machine/setup/search_console.py) is one of two:
+The sign-in (machine/sources/search_console_setup.py) is one of two:
 - the Google sign-in this address has in gog already, when that one holds Search Console;
 - else one of its own ("own_signin"), which asks Google for Search Console alone, read only. It lives in a gog folder of its
   own (home_of), so the sign-in for mail and calendar is never opened, changed or replaced.
@@ -219,7 +219,7 @@ def page_name(site, page):
     return (path if host.removeprefix('www.') == own.removeprefix('www.') else host + path)[:90]
 
 
-def top(rows, name=str):
+def best(rows, name=str):
     return ', '.join(f'{name(r[0])} ({count(r[1])} clicks · {count(r[2])} impressions · position {r[3]:.1f})' for r in rows[:TOP])
 
 
@@ -259,7 +259,7 @@ def trend_text(site, days, last, queries, pages):
     more, fewer = moved(*queries)
     page_more, page_fewer = moved(*pages, name)
     for label, text in (('Searches with more clicks', more), ('Searches with fewer clicks', fewer), ('Pages with more clicks', page_more),
-                        ('Pages with fewer clicks', page_fewer), ('Top searches', top(queries[0])), ('Top pages', top(pages[0], name))):
+                        ('Pages with fewer clicks', page_fewer), ('Top searches', best(queries[0])), ('Top pages', best(pages[0], name))):
         if text:
             lines.append(f'{label}: {text}')
     return '\n'.join(lines)

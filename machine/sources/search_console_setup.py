@@ -14,8 +14,6 @@ import re
 import shutil
 from pathlib import Path
 
-LAYER = 6  # a source's setup, on top of what it sets up
-
 # What the dashboard shows of this setup besides its errors; a text with {} is matched around the names in it
 ASKS = {'account': 'Which Google account do you use for Search Console?', 'other': 'Another Google account', 'sites': 'Which sites do you want to follow?',
         'same': 'The same as now: {}', 'all': 'All: {}', 'most': 'The 5 most visited: {}',

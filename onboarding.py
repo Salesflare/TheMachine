@@ -323,10 +323,8 @@ def catalog(config, *, waiting=()):
         service = SERVICES.get(name, name)
         if service == 'docs' and config.get('manage_url') and not config.get('docs_consent'):
             continue  # a hosted Machine: Docs waits until its account page offers the Docs consent (assistant.docs_offered)
-        if service in ('google_meet', 'google_tasks') and config.get('manage_url') and not config.get(service + '_broker'):
-            continue  # a hosted Machine: Google Meet and Google Tasks wait until its control plane has their own sign-in
-        if service == 'search_console' and config.get('manage_url'):
-            continue  # a hosted Machine: its Google sign-in has no Search Console yet, so nothing is offered that can't work
+        if service in ('google_meet', 'google_tasks', 'search_console') and config.get('manage_url') and not config.get(service + '_broker'):
+            continue  # a hosted Machine: these wait until its control plane has their own sign-in (Search Console has none yet)
         if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config):
             continue
         setup = setup_of(service) or {}
@@ -2083,8 +2081,7 @@ def step_microsoft(config, account, ui):
 STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'salesflare': step_salesflare, 'ticktick': step_ticktick,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
          # Browser history connects from the dashboard; its module loads only then (its imports build a time zone)
-         'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step), 'shop': shop.step,
-         'search_console': lambda *step: importlib.import_module('machine.setup.search_console').step(*step)}
+         'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step), 'shop': shop.step, 'search_console': lambda *step: importlib.import_module('machine.sources.search_console_setup').step(*step)}
 
 
 def sources():
