@@ -15,12 +15,13 @@ import timeutil
 # What sharing works out from on a person's page and the to-do list, kept between requests (machine/stamps.py):
 # its tables carry change counters, so a kept answer is worked out again after any change to them
 WATCHED = ('share_private', 'share_rules', 'share_threads', 'graph_nodes', 'projects', 'boards', 'board_suggestions', 'event_projects',
-           'graph_events', 'slack_members', 'identity_names', 'team_records', 'team_sources')
+           'graph_events', 'slack_members', 'identity_names', 'team_records', 'team_sources', 'graph_merges', 'forgotten_people')
 
 # What a Scope is made from (besides the time and the Slack checkpoints, read again for each request: renewed). graph_who:
 # graph_nodes without what each graph build rewrites (strength, profile, live: stamps.GRAPH_WHO), which a Scope never reads
 SCOPE_TABLES = ('share_private', 'share_rules', 'share_threads', 'graph_who', 'projects', 'boards', 'board_suggestions',
-                'event_projects', 'graph_events', 'slack_members', 'identity_names')
+                'event_projects', 'graph_events', 'slack_members', 'identity_names',
+                'graph_merges', 'forgotten_people')  # these two: whose addresses someone kept private has who is not in the Graph (private.left_the_graph)
 KEPT = stamps.Kept(16, word=True)  # what the dashboard's requests work out from the sharing tables (WATCHED), by stamp
 
 # What's shared for one Work Fleet (SharedGraph.graph_overview) reads every message of the Fleet's accounts and judges
