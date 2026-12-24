@@ -72,7 +72,12 @@ BRAND_ASSETS = {
     '/brand/wave-hand.webp': ROOT / 'brand/wave-hand.webp',
     '/brand/laugh.webp': ROOT / 'brand/laugh.webp',
     # The robot at work next to a running to-do's step (-s) and big in Talk: a strip of frames per picture (todos-at-work.css).
-    **{f'/brand/work-{name}.webp': ROOT / f'brand/work-{name}.webp' for name in ('read', 'type', 'think', 'read-s', 'type-s', 'think-s')},
+    '/brand/work-read.webp': ROOT / 'brand/work-read.webp',
+    '/brand/work-type.webp': ROOT / 'brand/work-type.webp',
+    '/brand/work-think.webp': ROOT / 'brand/work-think.webp',
+    '/brand/work-read-s.webp': ROOT / 'brand/work-read-s.webp',
+    '/brand/work-type-s.webp': ROOT / 'brand/work-type-s.webp',
+    '/brand/work-think-s.webp': ROOT / 'brand/work-think-s.webp',
     '/brand/party.webp': ROOT / 'brand/party.webp',
     '/brand/party-512.webp': ROOT / 'brand/party-512.webp',  # the milestone image to share, drawn at 1080 px
     # Home-screen app icons; maskable ones keep the robot inside Android's crop.
