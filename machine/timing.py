@@ -8,7 +8,7 @@ import threading
 import time
 import weakref
 
-from machine import busy_threads, peak_work, speed_days
+from machine import busy_threads, peak_work, speed_days, turns
 from machine.config import LOG
 from message_seal import Connection
 
@@ -60,6 +60,7 @@ class StoreConnection(Connection):
         if self._writer and not self.in_transaction:
             started, cpu, caller = self._writer
             self._writer = None
+            turns.writing(self, False)
             ended = time.monotonic()
             if ended - started <= SLOW_WRITE_SECONDS:
                 return
@@ -77,6 +78,7 @@ class StoreConnection(Connection):
         if not self._writer and self.in_transaction and _WRITE.match(sql):
             # For implicit writes SQLite exposes no timestamp within the statement. Time from its successful return.
             self._writer = time.monotonic(), time.thread_time(), self.write_caller or sys._getframe(2).f_code
+            turns.writing(self, True)
 
     def _indexed_write(self, sql):
         """Before a transaction's first write to an indexed table: SCHEMA_CHECK. True when the connection has no
@@ -105,6 +107,8 @@ class StoreConnection(Connection):
                 super().commit()
 
     def execute(self, sql, parameters=(), /):
+        if not self.in_transaction:
+            turns.before_query()
         try:
             result = self._write(super().execute, sql, parameters)
             if self.reads is not None:
@@ -272,13 +276,15 @@ class StepCpu:
         """At the start of each round: the line when it is due."""
         stamp, cpu, thread = time.monotonic(), time.thread_time(), threading.get_ident()
         if thread != self.thread:
-            self.thread, self.parts, self.rounds, self.since, self.cpu = thread, {}, 0, stamp, cpu
+            self.thread, self.parts, self.rounds, self.since, self.cpu, self.gave = thread, {}, 0, stamp, cpu, turns.gave()
         elif stamp - self.since >= STEP_CPU_SECONDS:
             total = cpu - self.cpu
             parts = sorted(((k, v) for k, v in self.parts.items() if v >= 0.05), key=lambda p: -p[1])
             speed_days.note('cpu', total)
+            gave, self.gave = turns.gave() - self.gave, turns.gave()
             LOG.info('worker cpu worker=%s seconds=%.0f rounds=%d cpu=%.1fs parts=%s', self.worker, stamp - self.since, self.rounds, total,
-                     ','.join(f'{k}:{v:.1f}' for k, v in [*parts, ('other', max(0.0, total - sum(self.parts.values())))]))
+                     ','.join(f'{k}:{v:.1f}' for k, v in [*parts, ('other', max(0.0, total - sum(self.parts.values())))])
+                     + (f' gave_way={gave:.1f}s' if gave >= 0.05 else ''))
             self.parts, self.rounds, self.since, self.cpu = {}, 0, stamp, cpu
         self.rounds += 1
 
@@ -287,7 +293,7 @@ class StepCpu:
         began = time.thread_time()
         busy_threads.began(part)
         try:
-            with peak_work.mark(self.worker):
+            with peak_work.mark(self.worker), turns.gives_way():
                 yield
         finally:
             busy_threads.ended(part, time.thread_time() - began)

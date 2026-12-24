@@ -46,7 +46,7 @@ from machine.chat import owner_time_line
 from machine.config import LOG, ROOT, RULE_FILES, WORKSPACE
 from machine.faults import fault_where, loop_failed
 from machine.model_usage import node_bin, node_env
-from machine import action_basis, child_oom, feature_flags, notify_again, openclaw_off, run_status, staged_files
+from machine import action_basis, child_oom, feature_flags, notify_again, openclaw_off, run_status, staged_files, turns
 from machine.cards import still_waiting_on
 from machine.prompts import bias
 from machine.engine import sessions as own_sessions
@@ -1500,6 +1500,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             seen[request['job_id']]=(action,reason)
             LOG.warning('gateway call unavailable kind=%s action=%s reason=%s',kind,action,reason)
 
+    @turns.background  # what the owner pressed has a worker of its own (prep_starts.preparation_press_worker)
     def preparation_worker(self):
         for _ in rounds(self.stop, 5):
             try:self.ahead_hold_step()

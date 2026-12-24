@@ -14,6 +14,7 @@ import time
 LAYER = 0
 KEEP_S, KEPT, SHOWN = 5.0, 30, 4  # a new picture this long after the last; how many are kept; how many threads a line names
 _pictures, _lock = collections.deque(maxlen=KEPT), threading.Lock()
+_answers = collections.deque(maxlen=200)  # requests answered (when, thread, which page, CPU s): their threads are gone when a line looks
 _steps, _doing = collections.deque(maxlen=200), {}  # a worker's steps that ended (when, thread, part, CPU s), and those going on
 
 
@@ -48,7 +49,8 @@ def _picture():
             threads[int(i)] = int(ran) / 1e9, int(waited) / 1e9
         except (OSError, ValueError):
             pass  # it ended meanwhile
-    return {'at': time.monotonic(), 'cpu': time.process_time(), 'threads': threads, 'cpu_wait': _pressure('cpu'), 'disk_wait': _pressure('io')}
+    return {'at': time.monotonic(), 'cpu': time.process_time(), 'threads': threads, 'cpu_wait': _pressure('cpu'), 'disk_wait': _pressure('io'),
+            'names': {t.native_id: _word(t.name) for t in threading.enumerate()}}
 
 
 def look():
@@ -74,6 +76,29 @@ def ended(part, cpu):
         _steps.append((time.monotonic(), here, part, cpu))
 
 
+def answered(view, cpu):
+    """A request is answered. view: the fixed word of its page, or None."""
+    if cpu >= 0.05:
+        _answers.append((time.monotonic(), threading.get_native_id(), view or 'other', cpu))
+
+
+def _gone(before, now, pictures):
+    """{word: CPU s} of the threads that are gone by now: a request by its page, another by the last picture it is in."""
+    used, requests = collections.Counter(), set()
+    for at, thread, view, cpu in list(_answers):
+        if at >= before['at'] and thread not in now['threads']:
+            requests.add(thread)
+            used['request/' + view] += cpu
+    last = {}
+    for picture in pictures:
+        for thread, (ran, _) in picture['threads'].items():
+            if picture['at'] >= before['at'] and thread not in now['threads'] and thread not in requests and thread in picture['names']:
+                last[thread] = picture['names'][thread], ran - before['threads'].get(thread, (0.0, 0.0))[0]
+    for name, ran in last.values():
+        used[name] += ran
+    return used
+
+
 def _word(name):
     """A thread's name without its number: 'Thread-12 (graph_worker)' is graph_worker."""
     inner = re.fullmatch(r'Thread-\d+ \((\w+)\)', name)
@@ -83,8 +108,9 @@ def _word(name):
 def line(started):
     """' busy=history/mail:9.1,collector:5.2 app_wait=3.0s computer_cpu_wait=4.0s computer_disk_wait=1.0s' for a request that
     started then, by its own thread's line; '' where nothing is counted. The picture is from up to KEEP_S before it.
-    ended: threads that are gone by now."""
-    before = next((p for p in reversed(list(_pictures)) if p['at'] <= started + 0.1), None) or (_pictures[0] if _pictures else None)
+    ended: threads that are gone by now, as far as nothing says which (_gone)."""
+    pictures = list(_pictures)
+    before = next((p for p in reversed(pictures) if p['at'] <= started + 0.1), None) or (_pictures[0] if _pictures else None)
     if not before or not before['threads']:
         return ''
     now, here = _picture(), threading.get_native_id()
@@ -101,7 +127,9 @@ def line(started):
         if thread != here:
             part = (step.get(thread) or (_doing.get(thread),))[0]
             used[names.get(thread, 'other') + (f'/{part}' if part else '')] += ran - was[0]
-    used['ended'] = now['cpu'] - before['cpu'] - total
+    gone = _gone(before, now, pictures)
+    used['ended'] = now['cpu'] - before['cpu'] - total - sum(gone.values())
+    used.update(gone)
     busy = ','.join(f'{name}:{cpu:.1f}' for name, cpu in used.most_common(SHOWN) if cpu >= 0.05)
     waits = ''.join(f' {name}={now[key] - before[key]:.1f}s' for name, key in (('computer_cpu_wait', 'cpu_wait'), ('computer_disk_wait', 'disk_wait'))
                     if now[key] is not None and before[key] is not None)

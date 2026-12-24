@@ -43,7 +43,7 @@ from machine.todos import task_sync
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
 from machine.owner_error import OwnerError
-from machine import peak_work, todo_states
+from machine import peak_work, todo_states, turns
 
 
 SALESFLARE_RESTART_SPREAD = 180  # seconds: team Machines restarted together start their Salesflare rounds apart
@@ -1086,6 +1086,7 @@ class SyncApp:
             LOG.info('answered soon error=%s', type(error).__name__)
             return []
 
+    @turns.background  # at a start some fifty begin just as every open page gets its first list
     def collector(self, account, at_once=False):
         """at_once: changed while the app runs (WorkersApp.swap_accounts: signed in again, moved), it reads at once."""
         service = account.get('service')
