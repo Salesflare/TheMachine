@@ -64,6 +64,42 @@ WORLDS = {
         'fund': (J, 'Tidewell fund II', {'people': ['sofia', 'danielt', 'omar'], 'orgs': ['tidewell'], 'what': 'raising money from an investor'}),
         'garden': (J, 'Garden', {'people': ['pieterj'], 'orgs': ['claes'], 'what': 'redoing the garden behind the house'}),
     },
+    'work': {  # whose note is it, the project's or the person's who does the work (work_specs)
+        'hanna': (P, 'Hanna Virtanen', {'emails': ['hanna@virtanenroofs.example'], 'org': 'roofs'}),
+        'mateo': (P, 'Mateo Silva', {'emails': ['mateo@silvadesign.example']}),
+        'greet': (P, 'Greet Maes', {'emails': ['greet@maesbooks.example'], 'org': 'books'}),
+        'oskar': (P, 'Oskar Lehmann', {'emails': ['oskar@lehmann-elektro.example'], 'org': 'elektro'}),
+        'claire': (P, 'Claire Dubois', {'emails': ['claire@dubois.example']}),
+        'ravi': (P, 'Ravi Menon', {'emails': ['ravi@tidalapps.example'], 'org': 'tidal'}),
+        'roofs': (O, 'Virtanen Roofs', {'domain': 'virtanenroofs.example'}),
+        'books': (O, 'Maes Accounting', {'domain': 'maesbooks.example'}),
+        'elektro': (O, 'Lehmann Elektro', {'domain': 'lehmann-elektro.example'}),
+        'tidal': (O, 'Tidal Apps', {'domain': 'tidalapps.example'}),
+        'attic': (J, 'Attic conversion', {'people': ['hanna'], 'orgs': ['roofs'], 'what': 'turning the attic into a bedroom'}),
+        'brand': (J, 'Rebrand', {'people': ['mateo'], 'orgs': [], 'what': 'a new logo and colors for a small company'}),
+        'yearend': (J, 'Year-end closing', {'people': ['greet'], 'orgs': ['books'], 'what': 'closing the books and the tax return'}),
+        'charging': (J, 'Charging points', {'people': ['oskar'], 'orgs': ['elektro'], 'what': 'eight car charging points in the parking lot'}),
+        'cookbook': (J, 'Cookbook', {'people': ['claire'], 'orgs': [], 'what': 'a printed cookbook with forty family recipes'}),
+        'booking': (J, 'Booking app', {'people': ['ravi'], 'orgs': ['tidal'], 'what': 'an app where members book a tennis court'}),
+    },
+    'check': {  # the same kind of notes about others, scored once
+        'leila': (P, 'Leila Farouk', {'emails': ['leila@faroukevents.example'], 'org': 'events'}),
+        'stefan': (P, 'Stefan Vogel', {'emails': ['stefan@vogel.example']}),
+        'anneke': (P, 'Anneke Smit', {'emails': ['anneke@smitlegal.example'], 'org': 'legal'}),
+        'paulo': (P, 'Paulo Nunes', {'emails': ['paulo@nunesfilms.example'], 'org': 'films'}),
+        'irina': (P, 'Irina Kovač', {'emails': ['irina@kovac.example']}),
+        'george': (P, 'George Whitfield', {'emails': ['george@boatyard.example'], 'org': 'boats'}),
+        'events': (O, 'Farouk Events', {'domain': 'faroukevents.example'}),
+        'legal': (O, 'Smit Legal', {'domain': 'smitlegal.example'}),
+        'films': (O, 'Nunes Films', {'domain': 'nunesfilms.example'}),
+        'boats': (O, 'Whitfield Boatyard', {'domain': 'boatyard.example'}),
+        'party': (J, 'Summer party', {'people': ['leila'], 'orgs': ['events'], 'what': 'a party for eighty customers in June'}),
+        'intranet': (J, 'Intranet', {'people': ['stefan'], 'orgs': [], 'what': 'an internal website for a team of sixty'}),
+        'trademark': (J, 'Trademark filing', {'people': ['anneke'], 'orgs': ['legal'], 'what': 'registering a brand name in three countries'}),
+        'video': (J, 'Product video', {'people': ['paulo'], 'orgs': ['films'], 'what': 'a two-minute film about a product'}),
+        'survey': (J, 'Customer survey', {'people': ['irina'], 'orgs': [], 'what': 'asking four hundred customers what they miss'}),
+        'boat': (J, 'Boat restoration', {'people': ['george'], 'orgs': ['boats'], 'what': 'making an old wooden sailing boat ready for summer'}),
+    },
 }
 SIZES = {'tune': 1, 'held': 3}
 LANGS = ('English', 'English', 'English', 'Dutch', 'French', 'German', 'Dutch and English mixed')
@@ -177,6 +213,24 @@ def specs(world, rng):
     return out
 
 
+def work_specs(world):
+    """[(case, record ids, folder, what the writer is asked)]: notes in which one person's name keeps coming back."""
+    known = WORLDS[world]
+    out = []
+    for i, (kind, name, m) in known.items():
+        if kind != J:
+            continue
+        who = m['people'][0]
+        person = known[who][1]
+        busy = f'{person} does the work, so the name comes up at least four times, spread over the whole text (the full name at least once). It is about the work itself: measures, choices, costs, dates, what is left.'
+        out += [('project in title', [i], '', f'It is a working document for the project "{name}" ({m["what"]}). The title names the project. {busy}')] * 5
+        out += [('project in text', [i], '', f'It is a working document for the project "{name}" ({m["what"]}). The title does NOT name it, the text does, once or twice, by exactly that name. {busy}')] * 5
+        out += [('person, project aside', [who], '', f'It is a note about one person, {person}: what they are like, their family, plans and worries, how they like to work with you. The title does NOT name them. '
+                 f'The name comes up at least four times, spread over the text (the full name at least once). The project "{name}" ({m["what"]}) is named once, in passing.')] * 5
+        out += [('person, title', [who], '', f'It is a note about one person, {person}. The title has their name. The project "{name}" ({m["what"]}) is named once, in passing.')] * 2
+    return out
+
+
 def ask(base, key, model, prompt, counts):
     body = {'model': model, 'input': prompt, 'reasoning': {'effort': 'low'}, 'max_output_tokens': 4000, 'text': {'format': {'type': 'json_object'}}}
     for attempt in range(6):
@@ -202,7 +256,7 @@ def main():
     a = p.parse_args()
     base, key, counts = os.environ['OPENAI_BASE_URL'], os.environ['OPENAI_API_KEY'], {'in': 0, 'out': 0}
     rng, known = random.Random('doc-about ' + a.world), WORLDS[a.world]
-    wanted = specs(a.world, rng)
+    wanted = work_specs(a.world) if a.world in ('work', 'check') else specs(a.world, rng)
     jobs = [(n, case, about, folder, WRITE.format(lang=rng.choice(LANGS), style=rng.choice(STYLES), ask=text)) for n, (case, about, folder, text) in enumerate(wanted)]
     jobs = jobs[:a.limit] if a.limit else jobs
     records = '\n'.join(f'{i}: {kind} {name}' + (f" ({known[m['org']][1]})" if m.get('org') else '') + (f" ({m['what']})" if m.get('what') else '')

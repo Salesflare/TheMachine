@@ -5,6 +5,7 @@ import datetime as dt
 import sqlite3
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import machine.main as machine_main
@@ -49,6 +50,13 @@ class Rules(unittest.TestCase):
                             ('Guests', '- Ann Marsh\n- Tom Baker\n- Kim Lane')):
             self.assertNotIn('ann', self.about(title, text), title)
 
+    def test_a_projects_notes_are_not_about_who_does_the_work(self):
+        text = '{}Ann Marsh measured the header.\n\nAnn sends two colors.\n\nAnn asks for a quote.'
+        self.assertEqual(self.about('Website, first week', text.format('')), {'site'})
+        self.assertEqual(self.about('First week', text.format('Website: ')), {'site'})
+        self.assertIn('ann', self.about('First week', text.format('')))
+        self.assertIn('ann', self.about('Ann Marsh and the Website', text.format('')))
+
     def test_two_people_with_one_name_never_mix(self):
         self.assertEqual(self.about('Tom Baker', 'Call him back.'), set())
         found = self.about('Tom Baker', 'Tom at Harbor Print has the proofs.')
@@ -79,7 +87,38 @@ class Kept(unittest.TestCase):
     def test_the_kinds_are_every_note_kind(self):
         self.assertEqual(sorted(doc_about.KINDS), sorted(kinds.of(flag='notes')))
         for kind in doc_about.KINDS:
-            self.assertIn(f"kind='{kind}'", doc_about.NEW)
+            self.assertIn(f"kind='{kind}'", doc_about.FIRST)
+            self.assertEqual(sum(f"'{kind}'" in sql for sql in doc_about.SCHEMA), 2)
+
+    def test_what_waits_is_found_by_index_and_never_while_a_run_goes(self):
+        with self.store.connect() as db:
+            for sql, given in ((doc_about.WAITING, (5,)), (doc_about.OLDEST, ('2030', 'x', 5))):
+                plan = ' '.join(r['detail'] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, given))
+                self.assertIn('SEARCH', plan)
+                self.assertIn('COVERING INDEX doc_about_state_read', plan)
+                self.assertNotIn('TEMP B-TREE', plan)
+        self.store.commit_page('wnotes', {}, [page(8, 'Another')])
+        with mock.patch.object(doc_about.apart, 'running', return_value=True):
+            self.assertEqual(doc_about.step(self.store, CONFIG, pause=0), 0)
+        self.assertEqual(doc_about.step(self.store, CONFIG, pause=0), 1)
+
+    def test_documents_kept_before_the_tables_wait_too(self):
+        with self.store.connect() as db:
+            db.execute('DROP TABLE doc_about_state')
+            doc_about.ensure(db)
+        self.assertEqual(doc_about.step(self.store, CONFIG, pause=0), 3)
+
+    def test_a_document_changed_while_it_is_read_is_read_again(self):
+        self.store.commit_page('wnotes', {}, [page(5, 'Bread for Ann Marsh')])
+        read = doc_about.read
+
+        def meanwhile(names, row):
+            self.store.commit_page('wnotes', {}, [page(5, 'Bread')])
+            return read(names, row)
+        with mock.patch.object(doc_about, 'read', meanwhile):
+            doc_about.step(self.store, CONFIG, pause=0)
+        self.assertEqual(self.listed(), ['Ann Marsh'])
+        self.assertEqual(doc_about.step(self.store, CONFIG, pause=0), 1)
 
     def test_a_work_page_lists_work_documents_only(self):
         self.assertEqual(self.listed(), ['Ann Marsh'])

@@ -11,6 +11,9 @@ document is about a record when
   with it (START): people write "Ann Example wants to move" and go on with "she". A project opened with, or named twice,
   is what the document is for.
 
+Who does the work of a project is named in its notes again and again: when the title, the folder or the opening names a
+project of theirs, a text that keeps coming back to them is the project's, not theirs.
+
 Other people a text calls by a first name the owner knows count against the one it seems to be about: that is a
 meeting or a plan, not a note about a person.
 
@@ -233,4 +236,5 @@ def judge(names, title, text, folder=''):
             out.setdefault(i, 'text')
             for o in names.inside.get(i, ()):
                 out.setdefault(o, 'text')
-    return out
+    work = {p for i, why in out.items() if names.records[i].kind == 'project' and (why != 'text' or i in opens) for p in names.records[i].people}
+    return {i: why for i, why in out.items() if why != 'text' or names.records[i].kind != 'person' or i not in work}

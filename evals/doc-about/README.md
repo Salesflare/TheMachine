@@ -23,6 +23,18 @@ Result, 2026-12-24 (rules):
 None went to the wrong one of two people with the same name. Missed: every project a text describes without naming it, and
 organizations named once in a text about their work.
 
+A second round, the same day: a note about a project's work kept landing on the person who does that work (both wrong links
+in `held`). `work.jsonl` (102 notes about six projects and the people doing them, `make_set.py --world work`) was made for it, one rule
+was added, and only then `check.jsonl` (102 about others) was made and scored, once:
+
+| Set | Right of the links made, before | After | Found, before and after |
+| --- | --- | --- | --- |
+| work | 97 of 127, 76.4% | 97 of 104, 93.3% | 97 of 102 |
+| check | 99 of 129, 76.7% | 99 of 100, 99.0% (at least 94.6%) | 99 of 102 |
+
+These sets are nothing but such notes, so the numbers say what the rule does, not how often it goes wrong in a real vault.
+On `corpus.py`, `tune` and `held` it loses nothing.
+
 With a model (`ask_model.py`, gpt-6-luna, eight documents a question), on the same 264: alone 154 of 198 right (77.8%); beside the
 rules it adds 46 right and 44 wrong links, so found goes from 71% to 99% and precision from 98.4% to 78.3%. 310,000 tokens in and
 63,000 out for 1,000 documents (about $0.06). Not used in the app.

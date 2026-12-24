@@ -125,13 +125,17 @@ def by_name(db, name):
     return rows[0][0] if len(rows) == 1 else ''
 
 
-def crowded(kind, meta):
+CRM_LINE = re.compile(r'(?m)^(?:To|Cc|Bcc): .*$')  # a CRM's copy of a mail starts with who it went to, a line each
+
+
+def crowded(kind, meta, body=''):
     """Mail that is nobody's own: a mailing, an automatic sender's, or one to more than CROWD people."""
-    if kind != 'gmail.message':
+    if kind not in kinds.of(timeline='email'):
         return False
     sender = next((a for _, a in mail_senders.addresses(meta.get('from'))), '')
-    return bool(meta.get('list_unsubscribe') or mail_senders.automated(meta) or mail_senders.relay(sender) or set(meta.get('labels') or ()) & {'SPAM', 'TRASH', 'DRAFT', 'CATEGORY_PROMOTIONS'}
-                or mail_senders.bulk(sender) or len(mail_senders.addresses(meta.get('to'))) + len(mail_senders.addresses(meta.get('cc'))) > CROWD)
+    went = max(sum(len(mail_senders.addresses(meta.get(k))) for k in ('to', 'cc', 'bcc')), len(CRM_LINE.findall(str(body or '').partition('\n\n')[0])))
+    return bool(meta.get('list_unsubscribe') or meta.get('list_id') or mail_senders.automated(meta) or mail_senders.relay(sender) or set(meta.get('labels') or ()) & {'SPAM', 'TRASH', 'DRAFT', 'CATEGORY_PROMOTIONS'}
+                or mail_senders.bulk(sender) or went > CROWD)
 
 
 def attached(kind, body, meta):
@@ -148,7 +152,7 @@ def found(db, kind, title, body, meta):
     """[(file id, title, address, icon, who)] of the documents a message carries (doc_mentions)."""
     meta = meta if isinstance(meta, dict) else {}
     told = notice(meta) if kind == 'gmail.message' else None
-    if not told and crowded(kind, meta):
+    if not told and crowded(kind, meta, body):
         return []
     out = links(f'{title or ""}\n{body or ""}')
     seen = [d for d in meta.get(DOCUMENTS) or () if isinstance(d, dict) and d.get('url')]

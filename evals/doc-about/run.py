@@ -1,9 +1,10 @@
 """Which records is a document about: the rules (machine/graph/about_rules.py) on the made-up set of corpus.py (README.md).
 
-    python3 evals/doc-about/run.py [--set small|tune|held] [--split dev|held|all] [--quiet]
+    python3 evals/doc-about/run.py [--set small|tune|held|work|check] [--split dev|held|all] [--quiet]
 
 No model call, no database. Precision (of the links made, how many are right) comes first, with the lowest it may really
-be (Wilson, 95%); then how many it finds. small: corpus.py; tune and held: written by a model (make_set.py). A link is
+be (Wilson, 95%); then how many it finds. small: corpus.py; tune and held: written by a model
+(make_set.py); work and check: notes in which who does a project's work is named again and again. A link is
 neither right nor wrong when the second reader made it too, or when it is the own organization of a person or project
 the document is about: an organization's page lists its people's documents anyway."""
 import argparse
@@ -71,7 +72,7 @@ def show(label, docs, known, quiet):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--set', default='small', choices=('small', 'tune', 'held'))
+    p.add_argument('--set', default='small', choices=('small', 'tune', 'held', 'work', 'check'))
     p.add_argument('--split', default='all', choices=('dev', 'held', 'all'))
     p.add_argument('--quiet', action='store_true')
     a = p.parse_args()

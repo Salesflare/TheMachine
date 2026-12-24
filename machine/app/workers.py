@@ -474,7 +474,7 @@ class WorkersApp:
                 LOG.warning('passages backfill error=%s', type(error).__name__)
             try:  # the documents in messages, older ones back from the newest, a few seconds each ten minutes (machine/graph/doc_links.py)
                 from machine.graph import doc_links
-                doc_links.walk(self.store)
+                doc_links.walk(self.store, self.config)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('documents in messages error=%s', type(error).__name__)
             try:  # which people, organizations and projects the kept documents and notes are about (machine/graph/doc_about.py)

@@ -778,8 +778,7 @@ class GraphActionsApp:
     def doc_links_step(self):
         """Kept documents onto their projects (machine/graph/doc_links.py), before a build. A failure only logs: the build goes on."""
         try:
-            with self.store.connect() as db:
-                return doc_links.step(db, self.config, now())
+            return doc_links.step(self.store, self.config, now())
         except Exception as error:  # noqa: BLE001
             LOG.warning('doc links error=%s', type(error).__name__)
             return {}

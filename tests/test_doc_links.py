@@ -95,8 +95,7 @@ class Base(unittest.TestCase):
             return self.id(db, 'page:' + file_id)
 
     def step(self):
-        with self.store.connect() as db:
-            found = doc_links.step(db, CONFIG, NOW.isoformat())
+        found = doc_links.step(self.store, CONFIG, NOW.isoformat())
         self.build()
         return found
 
@@ -139,6 +138,16 @@ class DocLinks(Base):
         self.step()
         self.assertNotIn((self.doc_id(FILE_W), self.personal, doc_links.DOC_LINK), self.links())
         self.assertEqual(self.listed(f'project:{self.personal}'), ['In: Move', 'Pilot'])  # by its own mail, without the Work document's name
+
+    def test_a_doc_leaves_a_project_with_the_last_message_that_linked_it(self):
+        before = self.links()
+        linked = {link for link in before if link[2] == doc_links.DOC_LINK}
+        self.assertTrue(linked)
+        with self.store.connect() as db:
+            events = [r[0] for r in db.execute("SELECT DISTINCT m.event_id FROM doc_mentions m JOIN events e ON e.id=m.event_id WHERE m.file_id<>''")]
+            db.executemany('UPDATE events SET deleted=1 WHERE id=?', [(i,) for i in events])
+        self.step()
+        self.assertEqual(self.links(), before - linked)  # one named like the project stays
 
     def test_a_person_and_their_organization_list_their_docs_on_their_side_only(self):
         with self.store.connect() as db:

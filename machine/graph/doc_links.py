@@ -14,12 +14,14 @@ documents a person's, an organization's or a project's page lists and a to-do's 
 - Projects: a document goes on a project (event_projects, source DOC_LINK or DOC_TITLE) when one of the project's
   messages links it (a Google Doc's link; a Word file's sharing link doesn't name the file, so Word files go by title),
   or its title is the project's name exactly (case and spacing aside). Never across Work and Personal: the document's
-  connection is on the side of the message that links it, or of the project (project_side). The messages are read
+  connection is on the side of the message that links it (on_side), or of the project (project_side). A document whose
+  linking messages are gone leaves the project again. The messages are read
   once each (scan: the new ones, then the older ones back from there, a step at a time; a message that changed again),
   so a link sent before the document came in still counts once it does.
 - Shown (for_record): newest first, DOCS_SHOWN a page, title, who shared it or when it was last edited, and its link; on a record's
   page only the documents on its side (a Work person's page never lists a Personal document; an organization is on
-  its people's one side; a record on neither side yet lists them all). The owner's own dashboard only: an agent's Graph reads (graph.detail) never list them, and the team's Graph leaves documents out
+  its people's one side; a record on neither side yet lists them all). A message is on its connection's side, and only
+  while its thread isn't read as the other's (on_side): a personal talk in a work mailbox is on neither page. The owner's own dashboard only: an agent's Graph reads (graph.detail) never list them, and the team's Graph leaves documents out
   (shared_graph_private: docs.page is no team item).
 - A to-do's preparation (todo_docs): the documents on its people and its project, before the ones found by meaning,
   through the same area check as every note (ObsidianApp.note_rows): a Personal document never reaches a Work to-do.
@@ -29,7 +31,7 @@ import re
 import sqlite3
 import time
 
-from machine import mail_senders
+from machine import apart, mail_senders
 from machine.graph import core as graph
 from machine.kinds import of
 from machine.sources import doc_shared
@@ -105,6 +107,16 @@ def project_side(db, pid, account_sides):
     return found.pop() if len(found) == 1 else None
 
 
+def on_side(db, account_sides, side):
+    """row (id, kind, account_id, metadata) -> whether it may be on a record of this side: its connection is, and its
+    thread isn't read as the other side's, either way (knowledge.held_check). Everything, for a record on neither."""
+    if side not in ('work', 'personal'):
+        return lambda r: True
+    from machine.knowledge import core as knowledge  # noqa: PLC0415 - it reads the Graph
+    others = knowledge.held_check(db, side, few=True, own=())  # the owner's own page: only the other side's threads are held
+    return lambda r: account_sides.get(r['account_id']) == side and not others(r)
+
+
 def scan(db, limit=MENTION_BATCH):
     """One step of reading messages for the documents they carry (doc_mentions): those that changed, the new ones, then
     the older ones, newest first. Returns how many events were passed; 0 when all are read."""
@@ -121,15 +133,24 @@ def scan(db, limit=MENTION_BATCH):
         low = older[-1][0] - 1 if older else 0
         passed += older
     wanted = sorted({*again, *(i for i, kind in passed if kind in MESSAGE_KINDS)})  # only messages are opened
-    rows = []
-    for r in db.execute('SELECT id,kind,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(wanted),)):
+    rows, read = [], {}
+    for r in db.execute('SELECT id,version,kind,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(wanted),)):
+        read[r['id']] = r['version']
         if r['kind'] in MESSAGE_KINDS:
             rows += [(r['id'], *f) for f in _carried(db, r)]
+    db.execute('INSERT OR REPLACE INTO doc_mention_mark(id,event_id,low) VALUES(1,?,?)', (high, low))  # first: from here on nobody else writes
     if wanted:
-        db.execute('DELETE FROM doc_mentions WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(wanted),))
-        db.executemany('INSERT OR REPLACE INTO doc_mentions(event_id,file_id,title,url,source,who) VALUES(?,?,?,?,?,?)', rows)
-    db.execute('INSERT OR REPLACE INTO doc_mention_mark(id,event_id,low) VALUES(1,?,?)', (high, low))
+        # deleted while it was read: nothing of it is kept. Changed: its mark to be read again stays
+        now = {r[0]: r[1] for r in db.execute('SELECT id,version FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(wanted),))}
+        settled = [i for i in wanted if now.get(i) == read.get(i)]
+        db.execute('DELETE FROM doc_mentions WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(settled),))
+        db.executemany('INSERT OR REPLACE INTO doc_mentions(event_id,file_id,title,url,source,who) VALUES(?,?,?,?,?,?)', [r for r in rows if now.get(r[0]) == read[r[0]]])
     return len(passed) + len(again)
+
+
+def read_again(db, event_id):
+    """A message whose documents got their names after it was stored (Store.commit_page): the next scan reads it."""
+    db.execute("INSERT OR IGNORE INTO doc_mentions(event_id,file_id) VALUES(?,'')", (event_id,))
 
 
 def _carried(db, r):
@@ -142,13 +163,13 @@ def _carried(db, r):
     return doc_shared.found(db, r['kind'], r['title'], r['body'], meta)
 
 
-def walk(store, seconds=WALK_SECONDS):
+def walk(store, config, seconds=WALK_SECONDS):
     """The background step (machine/app/workers.py, every ten minutes): older messages, PART at a time, each in its own
-    transaction, for a few seconds. Returns how many events were passed."""
+    transaction, for a few seconds and never while a Do it or a review runs. Returns how many events were passed."""
     until, count = time.monotonic() + seconds, 0
     while True:
         with store.connect() as db:
-            done = scan(db, PART)
+            done = 0 if apart.running(db, config) else scan(db, PART)
         count += done
         if not done or time.monotonic() > until:
             return count
@@ -161,9 +182,15 @@ def documents(db):
             for r in db.execute("SELECT id,account_id,source_id,title FROM events WHERE kind=? AND deleted=0", (KIND,))]
 
 
+# The projects of these messages, documents' own labels aside: each branch by its event
+PROJECTS_OF = """SELECT event_id,project_id FROM event_projects WHERE event_id IN (SELECT value FROM json_each(:events)) AND source NOT IN ('doc_link','doc_title')
+ UNION SELECT event_id,CAST(substr(node_id,9) AS INTEGER) FROM graph_events WHERE event_id IN (SELECT value FROM json_each(:events)) AND node_id LIKE 'project:%' AND probable=0"""
+
+
 def link(db, config, now):
     """Documents onto projects: linked in one of a project's messages (on the message's side), or titled with an open
-    project's name (on the project's side). Returns how many links were added."""
+    project's name (on the project's side); one whose linking messages are gone leaves it. Everything is read before the
+    first write. Returns how many links were added."""
     docs = documents(db)
     if not docs:
         return 0
@@ -171,13 +198,19 @@ def link(db, config, now):
     by_file = {}
     for event_id, account_id, file_id, _ in docs:
         by_file.setdefault(file_id, []).append((event_id, account_id))
-    marks = ','.join('?' * len(SOURCES))
-    for r in db.execute(f"SELECT m.file_id,e.account_id,p.project_id FROM doc_mentions m JOIN events e ON e.id=m.event_id AND e.deleted=0 "
-                        f"JOIN (SELECT event_id,project_id FROM event_projects WHERE source NOT IN ({marks}) UNION "
-                        "SELECT event_id,CAST(substr(node_id,9) AS INTEGER) FROM graph_events WHERE node_id LIKE 'project:%' AND probable=0) p "
-                        "ON p.event_id=m.event_id JOIN projects o ON o.id=p.project_id AND o.closed_at IS NULL", SOURCES):
-        side = account_sides.get(r['account_id'])
-        rows += [(d, r['project_id'], DOC_LINK) for d, a in by_file.get(r['file_id'], ()) if side and account_sides.get(a) == side]
+    mentions = db.execute('SELECT file_id,event_id FROM doc_mentions WHERE file_id IN (SELECT value FROM json_each(?))', (json.dumps(list(by_file)),)).fetchall()
+    on, fits = {}, {}
+    for r in db.execute(PROJECTS_OF, {'events': json.dumps(sorted({m['event_id'] for m in mentions}))}):
+        on.setdefault(r['event_id'], []).append(r['project_id'])
+    linking = {r['id']: r for r in db.execute('SELECT id,kind,account_id,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))',
+                                              (json.dumps(sorted(on)),))}
+    for m in mentions:
+        message = linking.get(m['event_id'])
+        side = account_sides.get(message['account_id']) if message else None
+        if side and side not in fits:
+            fits[side] = on_side(db, account_sides, side)
+        if side and fits[side](message):
+            rows += [(d, pid, DOC_LINK) for pid in on[m['event_id']] for d, a in by_file[m['file_id']] if account_sides.get(a) == side]
     open_ = {r['id']: r['name'] for r in db.execute('SELECT id,name FROM projects WHERE closed_at IS NULL')}
     names, seen = {name_key(n): pid for pid, n in open_.items()}, {}
     for event_id, account_id, _, title in docs:
@@ -190,6 +223,10 @@ def link(db, config, now):
             rows.append((event_id, pid, DOC_TITLE))
     have = {(r[0], r[1]) for r in db.execute('SELECT event_id,project_id FROM event_projects WHERE event_id IN (SELECT value FROM json_each(?))',
                                              (json.dumps([d[0] for d in docs]),))}
+    stands = {(event_id, pid) for event_id, pid, _ in rows}
+    left = [(r[0], r[1]) for r in db.execute("SELECT event_id,project_id FROM event_projects WHERE source='doc_link' AND event_id IN (SELECT value FROM json_each(?))",
+                                             (json.dumps([d[0] for d in docs]),)) if r[1] in open_ and (r[0], r[1]) not in stands]
+    db.executemany("DELETE FROM event_projects WHERE source='doc_link' AND event_id=? AND project_id=?", left)
     new = {}
     for event_id, pid, source in rows:
         if (event_id, pid) not in have and pid in open_:
@@ -199,10 +236,13 @@ def link(db, config, now):
     return sum(len(ids) for ids in new.values())
 
 
-def step(db, config, now):
-    """The step the Graph worker takes before a build (GraphActions.doc_links_step)."""
-    ensure(db)
-    return {'read': scan(db, PART * 2), 'linked': link(db, config, now)}
+def step(store, config, now):
+    """The step the Graph worker takes before a build (GraphActions.doc_links_step): two short transactions."""
+    with store.connect() as db:
+        ensure(db)
+        read = scan(db, PART)
+    with store.connect() as db:
+        return {'read': read, 'linked': link(db, config, now)}
 
 
 # ------------------------------------------------------------------------------------------------ shown and read
@@ -243,11 +283,11 @@ def record_side(db, node, account_sides):
 
 def kept(db, ids, account_sides, side):
     """{file id: its row} of the kept documents among these events, on a record's side."""
-    out = {}
+    out, fits = {}, on_side(db, account_sides, side)
     # the kind written out: from the documents' own small index (events_kind_docs_page), not each of the record's messages
-    for r in db.execute("SELECT id,account_id,source_id,occurred_at,title,metadata FROM events WHERE id IN (SELECT id FROM events WHERE kind='docs.page') AND deleted=0 "
+    for r in db.execute("SELECT id,kind,account_id,source_id,occurred_at,title,metadata FROM events WHERE id IN (SELECT id FROM events WHERE kind='docs.page') AND deleted=0 "
                         "AND +id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id", (json.dumps(sorted(ids)),)):
-        if side in ('work', 'personal') and account_sides.get(r['account_id']) != side:
+        if not fits(r):
             continue
         meta = doc_shared.loads(r['metadata'])
         url = str(meta.get('source_url') or '')
@@ -351,10 +391,10 @@ def shared(db, row, config, account_sides, side, limit=DOCS_SHOWN):
     project = row['kind'] == 'project'
     ids = [r[0] for r in db.execute(CARRYING, {'nodes': json.dumps([row['id']] if project else nodes), 'names': json.dumps(sorted(names)),
                                                'project': int(row['id'].split(':', 1)[1]) if project else -1, 'most': LOOKED})]
-    out, said, owner = {}, set(), None
+    out, said, owner, fits = {}, set(), None, on_side(db, account_sides, side)
     for n in range(0, len(ids), AT_ONCE):
         for r in db.execute(CARRIED, (json.dumps(ids[n:n + AT_ONCE]),)).fetchall():
-            if side in ('work', 'personal') and account_sides.get(r['account_id']) != side:
+            if not fits(r):
                 continue
             attached = r['file_id'].startswith('file:')
             key = 'file:' + str(r['title']).casefold() if attached else r['file_id']
@@ -393,9 +433,10 @@ def _gone(db, file_id):
 def _named_elsewhere(db, r, account_sides):
     """A file's title from another message, or the kept document itself, on this one's side."""
     side = account_sides.get(r['account_id'])
-    for t in db.execute("SELECT m.title,e.account_id FROM doc_mentions m CROSS JOIN events e ON e.id=m.event_id AND e.deleted=0 WHERE m.file_id=:file AND m.title IS NOT NULL "
-                        "UNION ALL SELECT title,account_id FROM events WHERE kind='docs.page' AND source_id='page:'||:file AND deleted=0", {'file': r['file_id']}):
-        if t['title'] and account_sides.get(t['account_id']) == side:
+    fits = on_side(db, account_sides, side)
+    for t in db.execute("SELECT m.title,e.account_id,e.id,e.kind,e.metadata FROM doc_mentions m CROSS JOIN events e ON e.id=m.event_id AND e.deleted=0 WHERE m.file_id=:file AND m.title IS NOT NULL "
+                        "UNION ALL SELECT title,account_id,id,kind,metadata FROM events WHERE kind='docs.page' AND source_id='page:'||:file AND deleted=0", {'file': r['file_id']}):
+        if t['title'] and account_sides.get(t['account_id']) == side and fits(t) == fits(r):
             return t['title']
     return None
 

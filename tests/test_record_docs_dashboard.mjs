@@ -5,8 +5,8 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Documents on a record's page (doc_links.for_record): a person's, an organization's and a project's page list their
-// exchanged documents (who shared it and when; without a name, the subject it came in) and their kept ones. // docs under Documents, newest first, each a link that opens in a new tab with when it was last edited; a long title
-// stays on one line; no docs, no section. At 390, 1440 and 2560 nothing is wider than the screen. SHOTS=<folder>
+// exchanged documents (who shared it and when; without a name, the subject it came in) and their kept ones (when it was
+// last edited; on a phone the time alone), newest first, each a link that opens in a new tab; a long title stays on one line; no docs, no section. At 390, 1440 and 2560 nothing is wider than the screen. SHOTS=<folder>
 // saves each page, light and dark, and a 3x crop of the section. A fixture server: nothing reaches a real Machine.
 const dashboard=await dashboardPage();
 const day=n=>new Date(Date.now()-n*864e5).toISOString();
@@ -54,9 +54,9 @@ try{
    assert.equal(await first.textContent(),'Pilot plan');
    assert.equal(await first.getAttribute('target'),'_blank');
    assert.equal(await first.getAttribute('rel'),'noreferrer');
-   if(name!=='full')assert.match(await section.locator('li small').first().textContent(),/^edited /);
-   else{const said=await section.locator('li').evaluateAll(l=>l.map(x=>[x.querySelector('a,button').textContent,x.querySelector('small').textContent]));
-    assert.match(said[0][1],/^Ann · /);assert.equal(said[1][0],'In: Q1 renewal');assert.match(said[2][1],/^sent /);assert.match(said[4][1],/^edited /);assert.equal(said[10][1],'Ann');assert.doesNotMatch(said[11][1],/·|null/);
+   if(name!=='full')assert.match(await section.locator('li small').first().innerText(),mobile?/^2 hours/:/^edited /);
+   else{const said=await section.locator('li').evaluateAll(l=>l.map(x=>[x.querySelector('a,button').textContent,x.querySelector('small').innerText]));
+    assert.match(said[0][1],/^Ann · /);assert.equal(said[1][0],'In: Q1 renewal');assert.match(said[2][1],/^sent /);assert.match(said[4][1],mobile?/^5 days/:/^edited /);assert.equal(said[10][1],'Ann');assert.doesNotMatch(said[11][1],/·|null/);
     assert.equal(await section.locator('li button[data-quote-event="23"]').count(),1)}
    if(count===3)assert.equal(await section.locator('li').nth(2).locator('button[data-quote-event="7"]').count(),1);  // no link to give: it opens here
    // each row starts with its source's mono icon, centered on its title's line, the title just after it

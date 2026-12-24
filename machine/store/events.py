@@ -889,6 +889,13 @@ class EventsStore:
                         if not stamp:
                             self.update_event_details(db, old['id'], {**before, 'reaction_counts': counts,
                                                                       'reaction_observed_at': event['metadata']['reaction_observed_at']})
+                    names = event['metadata'].get(doc_shared.DOCUMENTS)
+                    if names and not event['deleted'] and json.loads(old['metadata']).get(doc_shared.DOCUMENTS) != names:
+                        # its documents by name, on a message stored before they were kept: read again
+                        from machine.graph import doc_links  # the Graph reads this store
+                        kept = json.loads(db.execute('SELECT metadata FROM events WHERE id=?', (old['id'],)).fetchone()[0])
+                        self.update_event_details(db, old['id'], {**kept, doc_shared.DOCUMENTS: names})
+                        doc_links.read_again(db, old['id'])
                     continue
                 changed.add(event['source_id'])
                 seal = self.sealer.seal if self.protected else (lambda value: value)

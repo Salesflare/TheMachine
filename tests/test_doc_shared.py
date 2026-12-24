@@ -7,10 +7,14 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import machine.main as machine_main
+from machine.app.review import metadata_page
 from machine.graph import core as graph, doc_links
+from machine.shared_graph import core as shared_graph
 from machine.sources import doc_shared
+from machine.store.review import review_view
 
 NOW = dt.datetime.now(dt.timezone.utc)
 DOC, SHEET, DECK = 'D' * 40, 'S' * 40, 'P' * 40
@@ -84,8 +88,14 @@ class OneMessage(unittest.TestCase):
         link = {'body': gdoc(DOC), 'attachments': files('Invoice 12 Acme.pdf')}
         self.assertTrue(self.found(**link))
         many = ', '.join(f'p{n}@x.example' for n in range(21))
-        for meta in ({'list_unsubscribe': '<https://x.example>'}, {'precedence': 'bulk'}, {'from': 'Billing <no-reply@shop.example>'}, {'to': many}, {'labels': ['SPAM']}):
+        for meta in ({'list_unsubscribe': '<https://x.example>'}, {'list_id': '<news.x.example>'}, {'bcc': many}, {'precedence': 'bulk'}, {'from': 'Billing <no-reply@shop.example>'}, {'to': many}, {'labels': ['SPAM']}):
             self.assertEqual(self.found(**link, **meta), [], meta)
+
+    def test_a_crms_copy_of_a_mail_goes_by_the_same_rules(self):
+        body = '\n'.join(['From: Ann Example <ann@client.example>', *(f'To: p{n}@x.example' for n in range(21))])
+        self.assertTrue(self.found('salesflare.email', body=f'From: <{ANN}>\nTo: lee@x.example\n\n{gdoc(DOC)}', **{'from': ANN}))
+        self.assertEqual(self.found('salesflare.email', body=f'{body}\n\n{gdoc(DOC)}', **{'from': ANN}), [])
+        self.assertEqual(self.found('salesflare.email', body=f'From: x\n\n{gdoc(DOC)}', **{'from': 'no-reply@shop.example'}), [])
 
     def test_which_file_names_say_something(self):
         for name in ('Offer.pdf', 'Q1 renewal.xlsx', 'invoice Client Co.pdf'):
@@ -177,6 +187,55 @@ class OnAPage(unittest.TestCase):
         self.keep(mail(1, 'Plan', gdoc(DOC), documents=[{'title': 'Pilot plan', 'url': gdoc(DOC)}]))
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT version FROM events WHERE source_id='m1'").fetchone()[0], 1)
+        self.assertEqual(self.titles(ANN), ['Pilot plan'])  # yet its page has the name
+
+    def test_a_review_never_gets_the_documents_named_on_a_message(self):
+        self.keep(mail(1, 'Plan', gdoc(DOC), documents=[{'title': 'Pilot plan', 'url': 'https://www.figma.com/design/Abc/Mockup'}]))
+        (row,) = [r for r in self.store.events(['wmail']) if r['source_id'] == 'm1']
+        self.assertIn('documents', row['metadata'])
+        for shown in (review_view(row), metadata_page(row, 0)):
+            self.assertNotIn('Pilot plan', json.dumps(shown))
+            self.assertNotIn('figma', json.dumps(shown))
+
+    def test_a_thread_read_as_the_other_sides_keeps_its_documents_off_the_page(self):
+        self.keep(*(mail(n, 'Work') for n in range(3, 6)), mail(1, 'Trip', gdoc(DOC), documents=[{'title': 'Packing list', 'url': gdoc(DOC)}]),
+                  mail(2, 'Budget', gdoc(DOC), days=2))
+        self.assertEqual(self.titles(ANN), ['Packing list'])
+
+        def call(verdict):
+            with self.store.connect() as db:
+                shared_graph.ensure(db)
+                r = db.execute("SELECT id,kind,metadata FROM events WHERE source_id='m1'").fetchone()
+                thread = shared_graph.thread_of(r['kind'], json.loads(r['metadata']), r['id'])
+                db.execute("INSERT OR REPLACE INTO share_threads(thread,verdict,event_id,at) VALUES(?,?,?,'')", (thread, verdict, r['id']))
+        call('personal')
+        self.assertEqual(self.titles(ANN), ['In: Budget'])  # nor its name on the other message's row
+        call('client')
+        self.assertEqual(self.titles(ANN), ['Packing list'])
+        with self.store.connect() as db:
+            row = db.execute("SELECT id,kind,account_id,metadata FROM events WHERE source_id='m1'").fetchone()
+            self.assertFalse(doc_links.on_side(db, {'wmail': 'personal'}, 'personal')(row))
+
+    def test_a_message_deleted_or_changed_while_it_is_read_leaves_nothing_of_the_old_text(self):
+        self.store.commit_page('wmail', {}, [mail(1, 'Plan', attachments=files('Plan.docx')), mail(2, 'Offer', attachments=files('Offer.pdf'))])
+        carried = doc_links._carried
+
+        def meanwhile(db, r):
+            if r['title'] == 'Plan':
+                self.store.commit_page('wmail', {}, [{**mail(1), 'deleted': True}, mail(2, 'Offer', 'New', attachments=files('Offer v2.pdf'))])
+            return carried(db, r)
+        with mock.patch.object(doc_links, '_carried', meanwhile), self.store.connect() as db:
+            doc_links.scan(db)
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT file_id,title FROM doc_mentions')], [('', None)])
+            doc_links.scan(db)
+            self.assertEqual([r[0] for r in db.execute('SELECT title FROM doc_mentions')], ['Offer v2.pdf'])
+
+    def test_older_messages_wait_while_a_do_it_or_a_review_runs(self):
+        self.store.commit_page('wmail', {}, [mail(1, 'Plan', attachments=files('Plan.docx'))])
+        with mock.patch.object(doc_links.apart, 'running', return_value=True):
+            self.assertEqual(doc_links.walk(self.store, CONFIG, .1), 0)
+        self.assertGreater(doc_links.walk(self.store, CONFIG, .1), 0)
 
     def test_a_database_from_before_is_read_again_from_the_newest_back(self):
         self.keep(mail(1, 'Plan', attachments=files('Plan.docx')), mail(2, 'Offer', attachments=files('Offer.pdf')))
