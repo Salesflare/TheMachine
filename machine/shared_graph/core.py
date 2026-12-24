@@ -269,7 +269,7 @@ def canon(value):
 
 def keyed(key, value):
     """A keyed hash: an address or domain as teammates' Machines can match it and the Network can't enumerate it."""
-    return hmac.new(nc.unb64(key, 32) if isinstance(key, str) else key, str(value).strip().lower().encode(), hashlib.sha256).hexdigest()[:32]
+    return hmac.digest(nc.unb64(key, 32) if isinstance(key, str) else key, str(value).strip().lower().encode(), 'sha256').hex()[:32]
 
 
 # ---------------------------------------------------------------- blobs
@@ -2769,8 +2769,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         """Teammates' records of one kind, as [(fleet, member, record)]."""
         ensure(db)
         # kept until a teammate's record changes: the owner's own Graph moves far more often (team_graph matches them again then)
-        return shared_graph_kept.KEPT.get(('team_items', kind), stamps.stamp(db, ('team_records',)), lambda: logos.without_pictures(
-            [(r['fleet'], r['member'], json.loads(r['body'])) for r in db.execute('SELECT fleet,member,body FROM team_records WHERE kind=?', (kind,))]))
+        return shared_graph_kept.team_records(db)['items'][kind]
 
     def hash_index(self, db):
         """{hash: local node id} for this Machine's own people (by address) and organizations (by domain), with every
@@ -2785,6 +2784,8 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         """The team's entities: [{key, kind, local (node id or None), sources: [(fleet, member, record)]}], matched by
         hashed address, hashed domain, or board and name. Kept until what it is made of changes (stamps.py); the same
         list is handed to each caller, which reads it only."""
+        if (getattr(_REQUEST_TIMING, 'value', None) or {}).get('read'):
+            self.team_asked = True  # a page: made ahead from here on (graph_ready)
         at = stamps.stamp(db, ('graph_who', 'team_records', 'team_sources', 'projects', 'boards', 'board_suggestions'))
         keys = tuple(k['key'] for ref in self.work_fleets() for k in self.graph_keys(ref).values())  # what hash_index hashes with
         return shared_graph_kept.KEPT.get(('team_graph', tuple(kinds), keys), at, lambda: self._team_graph(db, kinds, self.hash_index(db)))

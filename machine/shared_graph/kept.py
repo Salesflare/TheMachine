@@ -8,6 +8,7 @@ import sqlite3
 from machine.graph import core as graph
 from machine import stamps
 from machine.shared_graph.private import conversation_of, thread_of
+from machine.fleet import network_crypto as nc
 import timeutil
 
 
@@ -61,17 +62,56 @@ def fleet_marks(db, fleets):
 _HASHED = {}
 
 
+_RECORDS = {}  # {the database: {rowid: (a mark of the row as stored, fleet, member, kind, the record, its picture's key)}}, of the last ask
+
+
+def team_records(db):
+    """{'items': {kind: [(fleet, member, record)]}, 'pictures': {'png': {picture key: its row}, 'by_d': {domain hash: picture
+    key}}} of what teammates shared of people, organizations and projects, kept until a record changes. Then only the
+    changed ones are opened: a teammate's news is a few records, and opening them all took half a second for 15,000. The
+    pictures themselves stay in the database (logos.photo reads the one asked for)."""
+    from machine.shared_graph import logos  # noqa: PLC0415 - it imports this
+
+    def build():
+        path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
+        before = _RECORDS.get(path) or {}
+        cursor = db.cursor()
+        cursor.row_factory = None  # as stored: nothing sealed is opened
+        marks = {r[0]: hash(r[1:]) for r in cursor.execute(
+            "SELECT rowid,fleet,member,kind,body FROM team_records WHERE kind IN ('person','org','project') ORDER BY rowid")}
+        now = {i: before[i] for i, mark in marks.items() if i in before and before[i][0] == mark}
+        for r in db.execute('SELECT rowid i,fleet,member,kind,body FROM team_records WHERE rowid IN (SELECT value FROM json_each(?))',
+                            (json.dumps([i for i in marks if i not in now]),)):
+            record = json.loads(r['body'])
+            picture = logos.picture_key(record) if r['kind'] != 'project' else None
+            now[r['i']] = (marks[r['i']], r['fleet'], r['member'], r['kind'], logos.without_picture(record), picture)
+        if path:
+            _RECORDS.clear()
+            _RECORDS[path] = now
+        items, png, by_d = {'person': [], 'org': [], 'project': []}, {}, {}
+        for i in marks:
+            if i in now:
+                _, fleet, member, kind, record, picture = now[i]
+                items[kind].append((fleet, member, record))
+                if picture:
+                    png[picture] = i
+                    for h in (record.get('d') or ()) if picture == record.get('logo_key') else ():
+                        by_d.setdefault(h, picture)
+        return {'items': items, 'pictures': {'png': png, 'by_d': by_d}}
+    return KEPT.get(('team_records',), stamps.stamp(db, ('team_records',)), build)
+
+
 def hash_index(db, keys, keyed):
     """{hash: local node id} for these graph keys (SharedGraph.hash_index; keyed: shared_graph.keyed)."""
     keys = tuple(keys)
-    index, before, hashed = {}, _HASHED.get(keys) or {}, {}
+    index, before, hashed, raw = {}, _HASHED.get(keys) or {}, {}, [nc.unb64(key, 32) if isinstance(key, str) else key for key in keys]
     for row in db.execute("SELECT id,kind,info FROM graph_nodes WHERE kind IN ('person','org')"):
         info = json.loads(row['info'] or '{}')
         values = (['email:' + i[6:].lower() for i in [row['id'], *info.get('identifiers', [])] if str(i).startswith('email:')]
                   if row['kind'] == 'person' else (['domain:' + info['domain']] if info.get('domain') else []))
         for v in values:
             if v not in hashed:
-                hashed[v] = before.get(v) or tuple(keyed(key, v) for key in keys)
+                hashed[v] = before.get(v) or tuple(keyed(key, v) for key in raw)
         for i in range(len(keys)):
             for v in values:
                 index.setdefault(hashed[v][i], row['id'])
@@ -87,8 +127,8 @@ def record_keys(db, secret, keyed):
     """{node id: the hash its record is published by} (share_out's key) for the whole graph, kept until its nodes change;
     then only the new ones are hashed. Not to be changed."""
     def build():
-        before = _RECORD_KEYS.get(secret) or {}
-        found = {r[0]: before.get(r[0]) or keyed(secret, 'record|' + r[0]) for r in db.execute('SELECT id FROM graph_nodes')}
+        before, raw = _RECORD_KEYS.get(secret) or {}, nc.unb64(secret, 32) if isinstance(secret, str) else secret
+        found = {r[0]: before.get(r[0]) or keyed(raw, 'record|' + r[0]) for r in db.execute('SELECT id FROM graph_nodes')}
         _RECORD_KEYS.clear()
         _RECORD_KEYS[secret] = found
         return found
