@@ -88,6 +88,13 @@ class Releases(unittest.TestCase):
             with self.assertRaisesRegex(release.Refused, why):
                 release.verify(tag)
 
+    def test_a_computer_without_ssh_keygen_is_told_what_to_install(self):
+        self.tag('release-20261021-1200')
+        raw = subprocess.run(['git', 'cat-file', 'tag', 'release-20261021-1200'], cwd=self.origin, capture_output=True).stdout
+        with mock.patch.object(release.subprocess, 'run', side_effect=FileNotFoundError('ssh-keygen')), \
+                self.assertRaisesRegex(release.CannotCheck, 'apt install openssh-client'):
+            release.signed_commit(raw, 'release-20261021-1200', self.signers)
+
     def test_a_signed_tag_under_another_name_is_refused(self):
         self.tag('release-20261021-1200')
         raw = subprocess.run(['git', 'cat-file', 'tag', 'release-20261021-1200'], cwd=self.origin, capture_output=True).stdout
