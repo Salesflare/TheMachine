@@ -7,7 +7,6 @@ LAYER = 0  # what a label may hold (a leaf)
 WORDS = r"[^\W\d_](?:[^\W_]|[ ,’'&€$£\-/])+"  # a name's accents, an amount too
 MAX = 28
 TAGS = re.compile(r'[@#]|\$(?=[^\W\d_])')  # @sam, #offers, $USD
-SENDS = ('email', 'linkedin', 'x', 'slack', 'whatsapp', 'telegram', 'signal', 'teams', 'imessage', 'intercom', 'doc_reply')  # the steps that send words to someone
 REPLIES = ('x', 'intercom')  # of those, the ones whose button may say Reply
 GENERIC = ('done', 'mark done', 'dismiss', 'reject', 'snooze', 'change', 'prepare', 'continue', 'do it', 'yes')
 

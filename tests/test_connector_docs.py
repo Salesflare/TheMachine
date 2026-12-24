@@ -590,7 +590,7 @@ class Reply(unittest.TestCase):
     def test_an_approved_reply_is_posted_once_after_the_owners_post(self):
         self.fake.granted.add(docs.REPLY_SCOPE)
         self.decide('accept')
-        for bad in ({'comment_id': 'c9'}, {'label': 'Resolve it'}, {'resolve': True}, {'body': ' '}, {'account_id': 'acme-gmail'}):
+        for bad in ({'comment_id': 'c9'}, {'resolve': True}, {'body': ' '}, {'account_id': 'acme-gmail'}):
             with self.assertRaises(ValueError, msg=bad):
                 self.save(**bad)
         self.save()

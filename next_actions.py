@@ -646,7 +646,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
     if value.get('kind') == 'handoff' and value.get('label') and isinstance(value['label'], str) and not value['label'].startswith('Hand off'):
         # Its button always says Hand off: a run's own words for it (the owner's language) are replaced, never refused
         value = {**value, 'label': step_labels.handoff_label(value.get('to_name'))}
-    if value.get('kind') in step_labels.SENDS and value.get('label') and isinstance(value['label'], str):
+    if value.get('kind') in SEND and value.get('label') and isinstance(value['label'], str):
         value = {**value, 'label': step_labels.send_label(value['kind'], value['label'])}
     beside = sorted({'do_now', 'send_now'} & set(value))
     if beside:  # a doc edit with do_now in the step came back three times over, since the refusal named neither (2026-11-13)
