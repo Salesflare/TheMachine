@@ -46,7 +46,7 @@ try{
   const steps=pane.locator('.connect-google');await steps.waitFor();
   const text=await pane.innerText();
   assert.match(text,/Sign in as jules@moreaudesign\.example and allow read-only access\./);
-  assert.match(text,/Copy its whole address and paste it here\./);
+  assert.match(text,/Copy that page’s address, come back here and paste it\./);
   assert.doesNotMatch(text,/keyring|\/home\/|gog |accounts\.google\.com|terminal/i);
   assert.equal(await pane.locator('a.btn-link',{hasText:'Open Google'}).getAttribute('href'),URL_);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');

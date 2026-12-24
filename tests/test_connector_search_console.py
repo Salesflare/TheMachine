@@ -224,12 +224,10 @@ class Connecting(Base):
         from machine.export import moving
         self.assertTrue(all(moving._secret_place(f, f.relative_to(self.root)) for f in home.rglob('*') if f.is_file()))
 
-    def test_googles_page_closed_or_refused_or_a_wrong_address_leaves_nothing(self):
-        for answer, words in ((onboarding.SetupError('Stopped'), 'Stopped'), ('http://127.0.0.1:1/?error=access_denied', 'Google didn’t give access'),
-                              ('nothing', 'not the address'), ('http://127.0.0.1:1/?state=s', 'did not accept')):
-            with self.subTest(words), self.assertRaisesRegex(onboarding.SetupError, words):
-                self.connect('Work · Acme', SAM, answer)
-            self.nothing_left()
+    def test_googles_page_closed_leaves_nothing(self):
+        with self.assertRaisesRegex(onboarding.SetupError, 'Stopped'):
+            self.connect('Work · Acme', SAM, onboarding.SetupError('Stopped'))
+        self.nothing_left()
 
     def test_a_box_left_unticked_says_so_and_leaves_nothing(self):
         with self.assertRaises(onboarding.SetupError) as caught:
@@ -237,10 +235,19 @@ class Connecting(Base):
         self.assertIn('leave Search Console ticked', caught.exception.fix)
         self.nothing_left()
 
-    def test_another_account_on_googles_page_leaves_nothing(self):
-        with self.assertRaisesRegex(onboarding.SetupError, 'another Google account'):
-            self.connect('Work · Acme', SAM, BACK + '&as=' + KIM)
-        self.nothing_left()
+    def test_another_account_or_a_no_on_googles_page_asks_again_and_leaves_nothing(self):
+        for back, why in ((BACK + '&as=' + KIM, 'other'), ('http://127.0.0.1:1/oauth2/callback?error=access_denied', 'denied'), ('nonsense', 'address')):
+            asked = []
+
+            def stopped(ui):
+                asked.append(ui.google['google'])
+                raise onboarding.SetupError('Stopped')
+            with self.assertRaisesRegex(onboarding.SetupError, 'Stopped'):
+                self.connect('Work · Acme', SAM, back, stopped)
+            self.assertEqual([g['why'] for g in asked], [why])
+            self.nothing_left()
+        account, _ = self.connect('Work · Acme', SAM, BACK + '&as=' + KIM, BACK)  # and then the right one
+        self.assertEqual(account['email'], SAM)
 
     def test_the_api_off_in_their_project_says_what_to_turn_on(self):
         self.world(api_off=True)
