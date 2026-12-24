@@ -24,7 +24,6 @@ documents a person's, an organization's or a project's page lists and a to-do's 
 - A to-do's preparation (todo_docs): the documents on its people and its project, before the ones found by meaning,
   through the same area check as every note (ObsidianApp.note_rows): a Personal document never reaches a Work to-do.
 - A document that goes (deleted, unshared) leaves every list with its row (events.deleted)."""
-import datetime as dt
 import json
 import re
 import sqlite3
@@ -34,6 +33,7 @@ from machine import mail_senders
 from machine.graph import core as graph
 from machine.kinds import of
 from machine.sources import doc_shared
+import timeutil
 
 KIND = 'docs.page'
 DOC_LINK, DOC_TITLE = 'doc_link', 'doc_title'  # event_projects.source of a document linked in a project's message, or named like it
@@ -407,7 +407,7 @@ def _when(r, meta):
     made = str(meta.get('created') or '')
     if made and made < r['occurred_at']:
         return made
-    return r['occurred_at'] if r['occurred_at'] < dt.datetime.now(dt.timezone.utc).isoformat() else ''
+    return r['occurred_at'] if r['occurred_at'] < timeutil.clock().isoformat() else ''
 
 
 def for_record(db, node, config, limit=DOCS_SHOWN):

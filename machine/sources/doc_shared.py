@@ -17,7 +17,7 @@ import json
 import re
 import urllib.parse
 
-from machine import folding, google_links, mail_senders
+from machine import folding, google_links, kinds, mail_senders
 
 DOCUMENTS = 'documents'  # metadata: [{'title', 'url'}] a connector saw named on a message (a chip, a preview, a file)
 LISTED = 10              # of them kept per message
@@ -139,7 +139,7 @@ def attached(kind, body, meta):
     kept = meta.get('attachments') if isinstance(meta.get('attachments'), list) else []
     names = [a.get('name') for a in kept if isinstance(a, dict) and not a.get('url') and a.get('kind') in (None, 'file')]
     names += [d.get('title') for d in meta.get(DOCUMENTS) or () if isinstance(d, dict) and not d.get('url')]
-    if kind in ('slack.message', 'teams.message'):
+    if kind in kinds.of(family=kinds.CHAT):  # Slack's and Teams's line for a file
         names += re.findall(r'(?m)^\[file\] (.{1,200})$', str(body or ''))
     return list(dict.fromkeys(' '.join(str(n).split())[:200] for n in names if n and extension(n) in FILES))
 

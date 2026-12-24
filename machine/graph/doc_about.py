@@ -18,10 +18,11 @@ import hashlib
 import json
 import time
 
+from machine import kinds
 from machine.graph import about_rules
 import timeutil
 
-KINDS = ('docs.page', 'notion.page', 'obsidian.note')  # kinds.of(flag='notes'), written out in the SQL below (a test holds them equal)
+KINDS = kinds.of(flag='notes')  # written out in the SQL below, each by its own index (a test holds them equal)
 STEP = 500
 HOUR = STEP * 6
 PART = 25
@@ -85,7 +86,7 @@ def names_hash(found):
 
 def step(store, config, limit=STEP, pause=PAUSE):
     """One background step. Returns how many documents were read."""
-    before = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=AGAIN_HOURS)).isoformat()
+    before = (timeutil.clock() - dt.timedelta(hours=AGAIN_HOURS)).isoformat()
     with store.connect() as db:
         todo = [(r[0], r[1]) for r in db.execute(NEW, (limit,))]
         due = db.execute('SELECT 1 FROM doc_about_state WHERE read_at<? LIMIT 1', (before,)).fetchone()
@@ -144,8 +145,12 @@ def rows(db, ids, account_sides, side):
                         (json.dumps(ids), json.dumps([a for a, s in account_sides.items() if side not in ('work', 'personal') or s == side]), MOST)):
         meta = json.loads(r['metadata'] or '{}') if isinstance(r['metadata'], str) else r['metadata'] or {}
         url = str(meta.get('source_url') or '')
-        key, source = {'docs.page': (r['source_id'].removeprefix('page:'), 'word_page' if meta.get('provider') == 'microsoft' else 'google_doc_page'),
-                       'notion.page': (r['source_id'].replace('-', ''), 'notion')}.get(r['kind'], (f"note:{r['id']}", 'obsidian'))
+        service = kinds.KINDS[r['kind']]['service']
+        key, source = f"note:{r['id']}", service
+        if service == 'docs':
+            key, source = r['source_id'].removeprefix('page:'), 'word_page' if meta.get('provider') == 'microsoft' else 'google_doc_page'
+        elif service == 'notion':
+            key = r['source_id'].replace('-', '')
         title = ' '.join(str(meta.get('doc_title') or r['title'] or '').split())[:200]
         if title:
             out.setdefault(key, {'id': r['id'], 'title': title, 'at': r['occurred_at'], 'url': url if url.startswith('https://') else None, 'source': source})
