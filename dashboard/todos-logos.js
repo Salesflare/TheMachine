@@ -6,9 +6,9 @@
 const MONO=['airbnb','android','bol','booking','calendar','claude','discord','docs','dropbox','duolingo','etsy','exchange','facebook','figma','fitbit','gateway',
  'gbrain','github','gmail','google_docs','google_doc_page','google_meet','googlechrome','googledrive','googlekeep','googlemaps','googlemessages','googlephotos','handoff',
  'googleplay','googletasks','granola','fireflies','hubspot','icloud_calendar','imessage','instagram','intercom','komoot','lastpass','leaddelta','linear','linkedin','medium','messenger','mistral','netflix',
- 'notion','obsidian','openai','outlook','outlook_calendar','paypal','pdf_file','phone','pinterest','podcastaddict','producthunt','proton_calendar','rankshift','reddit','revolut','rss',
- 'salesflare','salesforce','sheet_file','shop','shopify','shortcut','signal','slack','slides_file','snapchat','source','spotify','strava','stremio','stripe','tailscale','teams',
- 'telegram','ticktick','tiktok','ms_todo','todoist','trakkr','trello','uber','vinted','waze','web_page','whatsapp','word_page','wise','x','youtube','zoom'];
+ 'notion','obsidian','openai','outlook','outlook_calendar','paypal','phone','pinterest','podcastaddict','producthunt','proton_calendar','rankshift','reddit','revolut','rss',
+ 'salesflare','salesforce','shop','shopify','shortcut','signal','slack','snapchat','source','spotify','strava','stremio','stripe','tailscale','teams',
+ 'telegram','ticktick','tiktok','ms_todo','todoist','trakkr','trello','uber','vinted','waze','web_page','word_page','pdf_file','sheet_file','slides_file','whatsapp','wise','x','youtube','zoom'];
 // Other names for a mark: a connector's own key, the older via- names; mail, cal and the rest are the line icons in
 // todos-chat.css (Other email is the plain envelope, Other calendar and a calendar link the plain calendar)
 const MONO_ALIAS={google_tasks:'googletasks',browser:'browser',crm:'salesflare',codex:'openai',codex_chat:'openai',claude_code:'claude',gdocs:'google_docs',gcal:'calendar',imap:'mail',caldav:'cal',ics:'cal',email:'mail',chatgpt:'openai',google:'gmail',microsoft:'outlook'};
