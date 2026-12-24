@@ -145,7 +145,7 @@ def same_tests(run, jobs, box, named_at, now):
     by_name = {}
     for job in listed:
         by_name.setdefault(job['name'], []).append(job)
-    others = ('plan', REQUIRED, 'box', 'impact', 'nightly-alert')
+    others = ('plan', REQUIRED, 'box', 'clean-install', 'impact', 'nightly-alert')
     shards = [job for job in listed if job['name'] not in others and not job['name'].startswith('portable (')]
     numbers = [SHARD.fullmatch(job['name']) for job in shards]
     if not shards or None in numbers or sorted(int(n[1]) for n in numbers) != list(range(1, len(shards) + 1)):

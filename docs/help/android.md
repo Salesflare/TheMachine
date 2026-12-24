@@ -79,4 +79,4 @@ A phone paired through the OpenClaw app: open the OpenClaw app on it. A new phon
 
 ## Remove it on the phone
 
-Turn off notification access for The Machine app in Android's settings, or for the OpenClaw app, or unpair the phone in the OpenClaw app. For calls, turn off access to call logs for The Machine app.
+Turn off notification access for The Machine app in Android's settings. If you connected it through the OpenClaw app, turn it off for that app, or unpair the phone there. For calls, turn off access to call logs for The Machine app.

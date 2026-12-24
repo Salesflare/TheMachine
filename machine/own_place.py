@@ -36,7 +36,7 @@ def config(home):
     return {'openclaw_off': NEVER, 'openclaw_config': str(ai / 'settings.json'), 'openclaw_state': str(ai / 'state/openclaw.sqlite'),
             'agent_db': str(ai / 'agent.sqlite'), 'openclaw_workspace': str(workspace(home)),
             'attachment_sources': [str(workspace(home) / 'data/assistant-attachments'), str(workspace(home) / 'memory/assistant')],
-            'own_loop': True, 'own_loop_browser': True, 'own_loop_kinds': list(KINDS)}
+            'chatgpt_own_sign_in': True, 'own_loop': True, 'own_loop_browser': True, 'own_loop_kinds': list(KINDS)}
 
 
 def stays(imported, path):

@@ -95,11 +95,10 @@ def ai_state(s):
     """model_state, on a Machine without OpenClaw."""
     if s.paths.config.exists() and s.ins.own_install.own_ai.chosen(s.config()):
         return state('done', 'Your Machine has an AI.')
-    key = 'Or use an Anthropic API key, in your own terminal: assistant ai anthropic'
+    key = 'Or choose ChatGPT or an API key in the dashboard: Settings, Model.'
     path, found = s.ins.claude_code()
     if not path or not found or found['plan'] == 'free':
-        return state('needs_you', 'Make an Anthropic API key and give it to your Machine in your own terminal.', link=s.ins.own_install.own_ai.KEYS['anthropic'],
-                     command=f'{s.paths.cli} ai anthropic', terminal=True)
+        return state('needs_you', 'Choose the AI in the dashboard, under Settings, Model: ChatGPT, Claude or an API key.', command=f'{s.paths.cli} open', terminal=True)
     if not found['signed_in']:
         return state('needs_you', 'Sign in to Claude Code to run your Machine on your Claude plan. ' + key, command='claude auth login', terminal=True)
     plan = f'your Claude {found["plan"].capitalize()} plan' if found['plan'] else 'the Claude Code you are signed in to'
@@ -216,11 +215,11 @@ NAMES = tuple(step.name for step in STEPS)
 
 
 def steps_for(facts):
-    """Without OpenClaw none of its steps, and the AI comes once there are settings to keep it in."""
+    """Without OpenClaw none of its steps, and the AI comes last: it is chosen in the dashboard."""
     if not facts.get('never'):
         return STEPS
     by = {step.name: step for step in STEPS}
-    return (by['node'], by['tailscale'], by['settings'], Step('model', 'Your AI', ai_state, run_ai), by['service'], by['pair'])
+    return (by['node'], by['tailscale'], by['settings'], by['service'], by['pair'], Step('model', 'Your AI', ai_state, run_ai))
 
 
 def as_root():

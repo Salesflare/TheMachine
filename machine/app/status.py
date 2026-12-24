@@ -11,7 +11,7 @@ import threading
 import time
 import urllib.parse
 
-from machine import abilities
+from machine import abilities, openclaw_off
 import agent_jobs
 from machine.fleet import core as fleet
 from machine.graph import core as graph
@@ -253,11 +253,14 @@ def needs_you(config, checked=None):
     # The main model can't run (no sign-in or key for its provider): nothing gets reviewed, the first look neither
     model = main_model(config)
     provider = model_check.oauth_signed_out(config, checked, model)
+    choose = openclaw_off.never(config)  # its AI is chosen in Settings (machine/app/own_ai.py)
+    if choose and not model:
+        items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': '#settings/model', 'action': 'Choose', 'stay': True})
     signed_out = oauth_signin_item(provider, manage) if provider else chatgpt_signin_item(config, manage)
     if not signed_out and model and model_ready(config, wait=False) is False:  # never waits on `openclaw models status`
         items.append({'id': 'model-signed-out', 'text': f'Your main model, {model}, can\u2019t run: nothing is signed in for it. '
-                      'Nothing gets checked until it can.', 'url': ai_signin.ai_step(manage) if manage else None,
-                      'action': 'Fix it' if manage else 'Run: openclaw models auth login', 'stay': True})
+                      'Nothing gets checked until it can.', 'url': ai_signin.ai_step(manage) if manage else '#settings/model' if choose else None,
+                      'action': 'Fix it' if manage or choose else 'Run: openclaw models auth login', 'stay': True})
     for item in (claude_signin_item(config, manage), signed_out):
         if item:
             items.append(item)
@@ -640,6 +643,8 @@ class StatusApp:
         own = self.chatgpt_own_view()
         if own:  # The Machine's own ChatGPT sign-in, only where it is offered
             result['chatgpt_own'] = own
+        if choice := self.own_ai_view():  # which AI, only on a Machine that never had OpenClaw
+            result['own_ai'] = choice
         if tools := self.tool_sign_ins_view():  # its own sign-ins to the owner's tools, only without OpenClaw
             result['tool_sign_ins'] = tools
         result['ai_training'] = getattr(self, 'ai_training', None)  # the plan's training switch: todo, done or na (ai_training.py)

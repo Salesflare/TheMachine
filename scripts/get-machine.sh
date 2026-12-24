@@ -3,7 +3,7 @@
 #
 #   sh get-machine.sh                  get the newest release, then run its ./install.sh (in a terminal)
 #   sh get-machine.sh --no-install     only get it; nothing of it runs
-#   sh get-machine.sh --dir <folder>   somewhere else than ~/.openclaw/workspace/tools/personal-assistant
+#   sh get-machine.sh --dir <folder>   somewhere else than ~/.the-machine/app (with OpenClaw here: its workspace, tools/personal-assistant)
 #
 # The public release key is in this file (KEY below; tests/test_get_machine.py keeps it equal to deploy/release-signers).
 # Nothing from the repository runs, not even a git hook, before the newest release tag's signature checks out against
@@ -75,7 +75,8 @@ unused() {
 
 main() {
   set -eu
-  dir="$HOME/.openclaw/workspace/tools/personal-assistant" install=1 stage=''
+  dir="$HOME/.the-machine/app" install=1 stage=''
+  [ ! -d "$HOME/.openclaw/workspace" ] || dir="$HOME/.openclaw/workspace/tools/personal-assistant"
   while [ $# -gt 0 ]; do
     case "$1" in
       --no-install) install='' ;;

@@ -13,7 +13,7 @@ import installer
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = (ROOT / 'install.ps1').read_text(encoding='utf-8')
-APP = '.openclaw/workspace/tools/personal-assistant'
+APP = '.the-machine/app'
 GET = re.search(r"\$getMachine = @'\n(.*?\n)'@\n", SCRIPT, re.S).group(1)
 # Stands in for scripts/release.py (tests/test_release.py covers the real one)
 RELEASE = '''import os, sys

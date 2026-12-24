@@ -41,6 +41,7 @@ from machine.app.export import ExportApp
 from machine.app.family_questions import FamilyQuestionsApp
 from machine.app.feedback import FeedbackApp
 from machine.app.chatgpt_own import ChatGPTOwnApp
+from machine.app.own_ai import OwnAiApp
 from machine.app.tool_sign_ins import ToolSignInsApp
 from machine.app.draft_first import DraftFirstApp
 from machine.app.draft_on_open import DraftOnOpenApp
@@ -181,7 +182,7 @@ APP_MIXINS += (CardChatApp, ConversationApp, ExportApp, FirstLookApp, FleetApp, 
 APP_MIXINS += (RunTimingApp,)
 APP_MIXINS += (StartStatusApp,)
 APP_MIXINS += (FirstPassApp, AheadHoldApp, BatchReviewApp, PressesApp)
-APP_MIXINS += (PrepContextApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, ToolSignInsApp)
+APP_MIXINS += (PrepContextApp, OneTurnApp, OneTurnChangeApp, OneTurnLookupApp, OneTurnStartApp, DraftOnOpenApp, DraftFirstApp, ChatGPTOwnApp, OwnAiApp, ToolSignInsApp)
 APP_MIXINS += (ServeApp,)
 APP_MIXINS += (NewCardsApp,)
 APP_MIXINS += (MailApp,)

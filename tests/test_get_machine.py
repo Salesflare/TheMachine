@@ -56,7 +56,7 @@ class GetMachine(unittest.TestCase):
         text = re.sub(r"^MINIMUM='.*'$", f"MINIMUM='{OLD}'", text, flags=re.M)
         self.script = self.tmp / 'get-machine.sh'
         self.script.write_text(text)
-        self.folder = self.home / '.openclaw/workspace/tools/personal-assistant'
+        self.folder = self.home / '.the-machine/app'
         run('git', 'init', '-q', '-b', 'main', cwd=self.origin)
         self.commit('old')
         self.tag(OLD)

@@ -1,11 +1,10 @@
-# The Machine on Windows (beta): runs inside WSL2 (Linux), next to OpenClaw's Gateway.
+# The Machine on Windows (beta): runs inside WSL2 (Linux).
 #
 #   irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | iex
 #
 # It sets up WSL2 with Ubuntu (or uses the OpenClawGateway distro that OpenClaw's Windows Hub made), turns on
 # systemd there, installs Git, Python, Node.js 24 and Tailscale inside it, gets The Machine's newest signed release
-# and runs its own installer (./install.sh), which offers to install and set up OpenClaw. Nothing of The Machine runs
-# before the release's signature checks out. Rerunning it is safe: it updates to the newest signed release.
+# and runs its own installer (./install.sh). Nothing of The Machine runs before the release's signature checks out. Rerunning it is safe: it updates to the newest signed release.
 #
 # Settings (environment variables, since `irm | iex` takes no arguments):
 #   THE_MACHINE_DISTRO=<name>   the WSL distro to use (default: OpenClawGateway if it exists, else Ubuntu-24.04)
@@ -16,7 +15,7 @@ function Install-TheMachine {
     param([switch]$DryRun)
     $ErrorActionPreference = 'Continue'  # native commands report through exit codes, checked below
     $env:WSL_UTF8 = '1'  # wsl.exe prints UTF-16 otherwise
-    $app = '~/.openclaw/workspace/tools/personal-assistant'
+    $app = '~/.the-machine/app'
     # scripts/get-machine.sh, whole: it checks the signature before anything of the download runs. Change it there and
     # copy it here (tests/test_windows_installer.py compares them; scripts/release.py minimum moves both on).
     $getMachine = @'
@@ -25,7 +24,7 @@ function Install-TheMachine {
 #
 #   sh get-machine.sh                  get the newest release, then run its ./install.sh (in a terminal)
 #   sh get-machine.sh --no-install     only get it; nothing of it runs
-#   sh get-machine.sh --dir <folder>   somewhere else than ~/.openclaw/workspace/tools/personal-assistant
+#   sh get-machine.sh --dir <folder>   somewhere else than ~/.the-machine/app (with OpenClaw here: its workspace, tools/personal-assistant)
 #
 # The public release key is in this file (KEY below; tests/test_get_machine.py keeps it equal to deploy/release-signers).
 # Nothing from the repository runs, not even a git hook, before the newest release tag's signature checks out against
@@ -97,7 +96,8 @@ unused() {
 
 main() {
   set -eu
-  dir="$HOME/.openclaw/workspace/tools/personal-assistant" install=1 stage=''
+  dir="$HOME/.the-machine/app" install=1 stage=''
+  [ ! -d "$HOME/.openclaw/workspace" ] || dir="$HOME/.openclaw/workspace/tools/personal-assistant"
   while [ $# -gt 0 ]; do
     case "$1" in
       --no-install) install='' ;;
@@ -260,6 +260,10 @@ fi
 tailscale set --operator='__USER__' >/dev/null 2>&1 || true
 echo "tailscale: $(tailscale ip -4 2>/dev/null | head -1)"
 '@).Replace('__USER__', $user)
+
+    # Next to an OpenClaw that is there, as before
+    & wsl.exe -d $distro -u $user --exec sh -c 'test -d ~/.openclaw/workspace && ! test -d ~/.the-machine/app'
+    if ($LASTEXITCODE -eq 0) { $app = '~/.openclaw/workspace/tools/personal-assistant' }
 
     Step 'Getting The Machine'
     In-Wsl $user ("[ ! -d $app/.git ] || exit 0`nset -- --no-install`n" + $getMachine)
