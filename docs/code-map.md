@@ -398,6 +398,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     are written again (`stale`, `meeting_prep_rebuild`; done per format in `learning_state`). A note in a briefing's
     chat runs as any to-do's chat, told `meeting_prep.chat_rule`; `Store.prepare` saves only an answer or the briefing
     with the note in it, never a step or a send, and puts it back to read (`_briefing_saved`).
+  - `machine/fixed_rules.py`: a one-shot prompt that knows how much of its start is fixed rules, so our own engine can send those as
+    instructions and a model reads them from its cache.
   - `machine/model_reply.py`: the JSON in a small background turn's reply (`read`, `rows`), the one more ask when it can't
     be read (`ask`), and the rest and cap after that (`waiting`, in memory, no table). Used where an unreadable reply
     would otherwise stand as an answer: briefings, the checks that close to-dos and promises, person summaries; the first

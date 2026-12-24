@@ -245,7 +245,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   out) and asks the model once per 40 messages or about 90,000 characters with a lean prompt
   (`machine/prompts/batch_review.py`) for one JSON answer. Each call gets the owner's `USER.md` as an agent review
   does (who they are, what matters, what to leave alone, their own rules; up to the same 40,000 characters), right
-  after the fixed rules so it stays in the cached prefix, and the run records which version it read. Every call's
+  after the fixed rules, and the run records which version it read. Our own engine sends the fixed rules as instructions
+  (`machine/fixed_rules.py`), so the model reads them from its cache. Every call's
   whole prompt stays within the model runner's 200,000 characters: the messages per call shrink to the room USER.md
   and the rest leave, and a follow-up that would pass it is not sent. The answer goes through the actions an agent turn calls
   (suggest with done_check, looks_handled, promise with a refund, remember_fact, handoff_on_it, graph for a role a

@@ -10,6 +10,7 @@ import json
 
 import i18n
 from machine import kinds
+from machine.fixed_rules import Prompt
 from machine.prompts.profile import ROLE_QUOTE, SHARE_LINE, SHARE_VERDICTS
 from machine.prompts.review import (COLD_OFFER, FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, LATER_IN_CHAT, MEETING_WORD, ONLY_OWNER,
                                     OWED_NOW, OWNER_WROTE, PRIORITY_RULE, TOOL_WORK, TOOLS_DO, WHOSE_WORK)
@@ -116,7 +117,7 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
     batch = ('\n\n' + '\n\n'.join(rules) if rules else '') + ('\n\nContext for this batch: ' + encoded(context) if context else '') \
         + '\n\nStatus (the owner\'s to-dos): ' + encoded(status) + ('\n\n' + MEETING_RULE if meeting else '') \
         + '\n\nThe batch (' + str(len(views)) + ' messages): ' + encoded(views)
-    return instructions() + slow + batch
+    return Prompt(instructions(), slow + batch)
 
 
 def follow_up(told):

@@ -22,6 +22,7 @@ from machine.config import LOG
 from machine.engine import host, kinds
 from machine.engine.route import proven, reads_pictures, route, settings, way_to
 from machine.engine.thinking import ELSEWHERE
+from machine.fixed_rules import split
 
 FLAG = 'own_loop'
 LATE = 5  # seconds after the engine's own limit, for its last line to come
@@ -73,9 +74,10 @@ def run(config, text, model=None, thinking=None, timeout=120, usage=None, purpos
 
 def _asked(engine, found, text, timeout, usage, purpose, on_text, images, search):
     kind, ref, rid, lines = kinds.KINDS['once'], f'{found.provider}/{found.model}', 'once-' + uuid.uuid4().hex, queue.SimpleQueue()
-    until = time.monotonic() + float(timeout)
+    until, (rules, rest) = time.monotonic() + float(timeout), split(text)
+    who = kind.who.format(ref=ref) + (f'\n\n{rules}' if rules else '')
     try:
-        engine.start(rid, {'route': found.told(), 'instructions': kind.who.format(ref=ref), 'message': text, 'tools': [], 'items': [],
+        engine.start(rid, {'route': found.told(), 'instructions': who, 'message': rest, 'tools': [], 'items': [],
                            # the key is this Machine's own: hashed with the purpose, so no two Machines share one
                            'cache_key': model_direct.cache_key(found.key, purpose, ref), 'max_output': min(model_key.MAX_OUTPUT, found.window // 4),
                            'seconds': float(timeout), 'rounds': kind.rounds, 'tries': 1, 'last': kind.last, 'fold': kind.fold,

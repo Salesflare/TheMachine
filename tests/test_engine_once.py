@@ -18,6 +18,7 @@ import model_service  # noqa: E402
 from machine.ai import photo_reading  # noqa: E402
 from machine.sources import whatsapp_images  # noqa: E402
 from machine.engine import host, kinds, route  # noqa: E402
+from machine.fixed_rules import Prompt, split  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
 from model_direct import Down  # noqa: E402
 import test_own_loop  # noqa: E402
@@ -51,6 +52,17 @@ class OnceTest(test_own_loop.Base):
         self.assertNotIn('fake-key', sent['prompt_cache_key'])
         with self.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM runtime_items').fetchone()[0], 0)  # nothing is kept
+
+    def test_fixed_rules_go_as_instructions_and_nothing_is_lost(self):
+        prompt = Prompt('The rules.', '\n\nToday: two messages.') + ' And one more.'
+        self.assertEqual(prompt, 'The rules.\n\nToday: two messages. And one more.')  # every other way sends this whole
+        self.assertEqual((split(prompt), split('Plain.')), (('The rules.', 'Today: two messages. And one more.'), ('', 'Plain.')))
+        fake = FakeModel([says('Fine.')])
+        once.run(self.app(fake).config, prompt, engine=self.engine, purpose='batch_review')
+        sent = fake.asked[0]
+        self.assertEqual([i['content'][0]['text'] for i in sent['input']], ['Today: two messages. And one more.'])
+        self.assertTrue(sent['instructions'].endswith('\n\nThe rules.'))
+        self.assertIn('included/fake-model', sent['instructions'])
 
     def test_included_ai_hears_what_it_is_for(self):
         """model_service names it; a turn without a name says nothing."""
