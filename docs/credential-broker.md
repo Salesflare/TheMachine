@@ -250,8 +250,8 @@ needs neither the service above nor a take-over.
   the Machine, and nothing of it is logged.
 - **Checked** before anything is kept: the attempt's own state and PKCE verifier, and the ID token's signature against
   OpenAI's published keys, its issuer, audience, end and nonce. A sign-in for another account than before is refused.
-  Canceled, or signed out, before that is done: nothing is kept. Checking the signature takes the Python package
-  `cryptography`; without it, Settings offers no sign-in and the command says to install it.
+  Canceled, or signed out, before that is done: nothing is kept. The signature is checked
+  by Node.js, which The Machine runs on anyway, so nothing more has to be installed.
 - **Two choices**: signing in covers what the person asks for. Work The Machine does by itself (reviews, briefs, drafts
   ahead) needs a second yes (a switch in Settings, `--background` for the command), off until given. Each is kept with its date and the words they saw.
 - **Kept** in the sealed vault only, under a key of its own the service's code doesn't touch. The ID token is not kept.

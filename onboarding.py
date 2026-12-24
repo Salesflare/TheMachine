@@ -326,7 +326,7 @@ def catalog(config, *, waiting=()):
         if service in ('google_meet', 'google_tasks') and config.get('manage_url') and not config.get(service + '_broker'):
             continue  # a hosted Machine: Google Meet and Google Tasks wait until its control plane has their own sign-in
         if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config) \
-                or not feature_flags.service_on(config, service):  # a connector still behind its flag (machine/services.py)
+                or not feature_flags.service_on(config, service) or not openclaw_off.offers(config, service):  # a connector still behind its flag (machine/services.py)
             continue
         setup = setup_of(service) or {}
         found.append({'name': name, 'service': service, 'label': label(service), 'group': groups.group_of(service, setup.get('group')), 'note': setup.get('note'), 'what': setup.get('what'),
@@ -539,10 +539,10 @@ def hooks_allowed(settings):
     return bool((entry.get('hooks') or {}).get('allowConversationAccess'))
 
 
-def openclaw_settings(root=None):
+def openclaw_settings(root=None, path=None):
     """openclaw.json (OPENCLAW_CONFIG_PATH, else in the state directory), read-only; {} when unreadable."""
-    path = Path(os.environ['OPENCLAW_CONFIG_PATH'].strip()).expanduser() if root is None and os.environ.get('OPENCLAW_CONFIG_PATH', '').strip() \
-        else openclaw_dir(root) / 'openclaw.json'
+    path = path or (Path(os.environ['OPENCLAW_CONFIG_PATH'].strip()).expanduser() if root is None and os.environ.get('OPENCLAW_CONFIG_PATH', '').strip()
+                    else openclaw_dir(root) / 'openclaw.json')
     try:
         text = path.read_text()
     except OSError:
@@ -1855,10 +1855,10 @@ def telegram_remove(config, account):
 
 
 def step_android(config, account, ui):
+    if openclaw_off.never(config): raise SetupError('Your Android phone connects from The Machine app', 'open the app on your phone and allow notification access')
     nodes = android_nodes(tool(config, 'openclaw'))
     if not nodes:
-        raise SetupError('No Android phone is paired with OpenClaw',
-                         'install the OpenClaw app on the phone, pair it with this Gateway (https://themachine.computer/help/android#connect-it), '
+        raise SetupError('No Android phone is paired with OpenClaw', 'install the OpenClaw app on the phone, pair it with this Gateway (https://themachine.computer/help/android#connect-it), '
                          'allow notification access, then ' + ('add it here again' if getattr(ui, 'web', False) else 'run: assistant connect android'))
     account['node_id'] = ui.choose('Which phone', [(n['nodeId'], f'{n.get("displayName") or n["nodeId"]}'
                                                    + ('' if n.get('connected') else ' (offline now)')) for n in nodes])
@@ -1976,7 +1976,7 @@ def step_plugin(config, account, ui):
     elif account.get('service') == 'github':
         settle(config, 'gh')
     if setup.get('note'):
-        explain(ui, setup['note'])
+        explain(ui, openclaw_off.note(config, setup['note']))
     for key, prompt, *rest in setup.get('ask', []):
         command = (setup.get('detect') or {}).get(key)
         program = command and tool(config, command[0])
@@ -2935,7 +2935,7 @@ def doctor(config_path, workspace=None):
     # OpenClaw bridge
     openclaw = not openclaw_off.on(config) and tool(config, 'openclaw')
     if not openclaw:
-        add(*(('✗', 'openclaw CLI not found', 'install OpenClaw and rerun ./install.sh') if openclaw is None else ('✓', 'OpenClaw is off (back on: assistant openclaw back)')))
+        add(*openclaw_off.doctor(config, openclaw))
     else:
         listed = run([openclaw, 'plugins', 'list', '--json'], timeout=60)
         try:

@@ -1327,7 +1327,6 @@
  "Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.": "Die Prüfung ist aus: Die Aufgaben hier stammen aus einem einmaligen ersten Blick, neue kommen noch keine.",
  "Checks can read your brain to write better to-dos.": "Prüfungen können dein Brain lesen, um bessere Aufgaben zu schreiben.",
  "Checks of new messages": "Prüfungen neuer Nachrichten",
- "Checks read your new messages in small batches, so a busy or failed run can delay them. Sources keep collecting while OpenClaw, the engine The Machine runs on, is offline, except Android, which needs it and your phone.": "Prüfungen lesen deine neuen Nachrichten in kleinen Paketen, daher kann ein voller oder fehlgeschlagener Durchlauf sie verzögern. Quellen sammeln weiter, während OpenClaw, der Motor, auf dem The Machine läuft, offline ist, außer Android, das OpenClaw und dein Handy braucht.",
  "Checks wait to save your {} 5-hour limit.": "Die Prüfung wartet, um dein 5-Stunden-Limit bei {} zu schonen.",
  "Checks wait to save your {} week.": "Die Prüfung wartet, um dein Wochenlimit bei {} zu schonen.",
  "Checks wait until {} to save your {} 5-hour limit.": "Die Prüfung wartet bis {}, um dein 5-Stunden-Limit bei {} zu schonen.",

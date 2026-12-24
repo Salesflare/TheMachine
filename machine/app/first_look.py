@@ -234,7 +234,7 @@ class FirstLookApp:
             # with the provider's own error for Details, and a usage limit or no credits said as such (model_check.limit_note,
             # kept with the check: the health report says the same to the setup page)
             found = model_check.last(db) or {}
-            failed = found.get('model') == main_model() and found.get('ok') is False
+            failed = found.get('model') == main_model(self.config) and found.get('ok') is False
             status = getattr(self, 'model_status', None)
             return {**out, 'state': 'waiting', 'why': 'model_check',
                     **({'error': found.get('error') or '', 'checked_at': found.get('at'),
@@ -286,7 +286,7 @@ class FirstLookApp:
         its check (model_check.fallback), while the main model fails its check or failed the first look's last pass."""
         if not self.store.first_look_run(run_id, db):
             return None
-        model = main_model()
+        model = main_model(self.config)
         fallback = model_check.fallback(db, model)
         if not fallback or not chat_model.REF.fullmatch(fallback) or model_family.astra(fallback):
             return None
@@ -300,7 +300,7 @@ class FirstLookApp:
         thread = getattr(self, '_model_check_thread', None)
         if thread and thread.is_alive():
             return None
-        model = main_model()
+        model = main_model(self.config)
         if not model or model_ready(self.config, wait=False) is False:
             return None
         current = dt.datetime.fromisoformat(now())
@@ -329,7 +329,7 @@ class FirstLookApp:
         (model_check.signed_out) and no other AI could stand in (an OpenClaw fallback billed apart, or the first look's
         fallback): each would fail the same way. The check's comeback (model_check.recovered_since) starts the next one
         at once. True while they wait."""
-        model = main_model()
+        model = main_model(self.config)
         found = model_check.last(db)
         if not model_check.signed_out(found, model) or not claude_plan_route(self.config):
             return False

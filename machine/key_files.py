@@ -60,6 +60,19 @@ def files(config=None):
     return list(dict.fromkeys(_at('/', file) for file in found))
 
 
+def own(config):
+    """The AI's settings and keys of a Machine that never had OpenClaw (machine/own_place.py): in our own folder, so no switch opens them."""
+    if not isinstance(config, dict) or config.get('openclaw_off') != 'never' or not config.get('openclaw_config'):
+        return []
+    settings = _at('/', str(config['openclaw_config']))
+    folder = os.path.dirname(settings)
+    try:
+        names = [name for name in os.listdir(folder) if name.endswith('.key')]
+    except OSError:
+        names = []
+    return [settings, *(f'{folder}/{name}' for name in names)]
+
+
 def _copy(name, key):
     """auth.json itself, or a copy next to it: auth.json.bak, auth.json~, openclaw.json.last-good, .auth.json.swp"""
     return name == key or name.startswith(key) and not re.match('[A-Za-z0-9]', name[len(key)]) or name == f'.{key}.swp'
@@ -361,14 +374,15 @@ class _Command:
 # --- a tool call -------------------------------------------------------------------------------------------------------
 
 def refused(tool, params, workspace, config=None):
-    """What the model reads when this call would read a key file; '' when it may run, and always while the flag is off."""
-    return REFUSAL if on(config) and reads(tool, params, workspace, config) else ''
+    """What the model reads when this call would read a key file; '' when it may run, and always while the flag is off, but for own()."""
+    keys = [*(files(config) if on(config) else ()), *own(config)]
+    return REFUSAL if keys and reads(tool, params, workspace, config, keys) else ''
 
 
-def reads(tool, params, workspace, config=None):
+def reads(tool, params, workspace, config=None, keys=None):
     if tool in RULES['only_names'] or not isinstance(params, dict):
         return False
-    keys, found = files(config), []
+    keys, found = keys or files(config), []
     cwd = _at(str(workspace), str(params.get('cwd') or params.get('workdir') or '.'))
 
     def run(command):
@@ -422,7 +436,5 @@ def reads(tool, params, workspace, config=None):
 def claude_deny(config):
     """Claude Code's own rules for its jobs: its Read tool and the file commands it knows (cat, head, sed) don't open these,
     nor their copies (_copy): the name followed by what a backup's name goes on with."""
-    if not on(config):
-        return []
-    return [f'Read(/{path})' for file in files(config) for path in (
+    return [f'Read(/{path})' for file in [*(files(config) if on(config) else ()), *own(config)] for path in (
         file, *(file + mark + '*' for mark in '.-_~+@ '), f'{os.path.dirname(file)}/.{os.path.basename(file)}.swp')]

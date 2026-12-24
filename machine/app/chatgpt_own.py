@@ -26,7 +26,7 @@ class ChatGPTOwnApp:
         if not own_chatgpt.offered(self.config):
             return None
         view = own_chatgpt.status(self.config)
-        if not (view.get('signed_in') or own_chatgpt.can_sign_in() and chatgpt_plan.takes(self.config)):
+        if not (view.get('signed_in') or own_chatgpt.can_sign_in(self.config) and chatgpt_plan.takes(self.config)):
             return None
         attempt = self.__dict__.get('_chatgpt_attempt')
         ended = self.__dict__.get('_chatgpt_ended')

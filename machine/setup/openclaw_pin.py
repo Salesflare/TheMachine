@@ -7,7 +7,9 @@ Machine keeps the OpenClaw it runs. The hosting agent and the control plane's im
     python3 machine/setup/openclaw_pin.py check            the pin against the plugin's peerDependencies and the registry
     python3 machine/setup/openclaw_pin.py set <version>    pin <version> with the checksum the registry gives (review the diff)"""
 import json
+import os
 import re
+import shutil
 import sys
 import urllib.request
 from pathlib import Path
@@ -51,6 +53,46 @@ def check(version, data=None, fetch=_fetch):
     if found != data['integrity']:
         raise PinMismatch(f'the registry checksum for OpenClaw {version} does not match the pinned one')
     return data['integrity']
+
+
+def known(config):
+    """The OpenClaw an earlier install found, where this run's PATH doesn't lead to it (a timer's is short)."""
+    try:
+        found = json.loads(config.read_text()).get('openclaw')
+        return found if found and os.path.isabs(found) and os.access(found, os.X_OK) else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def package_dir(binary, node, run):
+    """The installed openclaw npm package (for the Node helpers), found from the CLI's real path."""
+    if not binary:
+        return None
+    path = Path(binary).resolve()
+    for parent in [path.parent, *path.parents]:
+        manifest = parent / 'package.json'
+        if manifest.exists():
+            try:
+                if json.loads(manifest.read_text()).get('name') == 'openclaw':
+                    return parent
+            except ValueError:
+                pass
+    guesses = [Path(binary).parent.parent / 'lib/node_modules/openclaw']
+    if node:
+        guesses.append(Path(node).resolve().parent.parent / 'lib/node_modules/openclaw')
+    npm = shutil.which('npm')
+    if npm:
+        result = run([npm, 'root', '-g'])
+        if result.returncode == 0 and result.stdout.strip():
+            guesses.append(Path(result.stdout.strip()) / 'openclaw')
+    for guess in guesses:
+        manifest = guess / 'package.json'
+        try:
+            if json.loads(manifest.read_text()).get('name') == 'openclaw':
+                return guess.resolve()
+        except (OSError, ValueError):
+            pass
+    return None
 
 
 def main(argv):

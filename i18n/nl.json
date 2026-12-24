@@ -1327,7 +1327,6 @@
  "Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.": "Checks staan uit: de to-do's hier komen uit een eenmalige eerste blik, en er komen nog geen nieuwe bij.",
  "Checks can read your brain to write better to-dos.": "Checks kunnen je brain lezen om betere to-do's te schrijven.",
  "Checks of new messages": "Checks van nieuwe berichten",
- "Checks read your new messages in small batches, so a busy or failed run can delay them. Sources keep collecting while OpenClaw, the engine The Machine runs on, is offline, except Android, which needs it and your phone.": "Checks lezen je nieuwe berichten in kleine porties, dus een drukke of mislukte ronde kan ze vertragen. Bronnen blijven verzamelen terwijl OpenClaw, de motor waarop The Machine draait, offline is, behalve Android: dat heeft OpenClaw en je telefoon nodig.",
  "Checks wait to save your {} 5-hour limit.": "Checks wachten om je 5-uurslimiet van {} te sparen.",
  "Checks wait to save your {} week.": "Checks wachten om je weeklimiet van {} te sparen.",
  "Checks wait until {} to save your {} 5-hour limit.": "Checks wachten tot {} om je 5-uurslimiet van {} te sparen.",

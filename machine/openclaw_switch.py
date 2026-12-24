@@ -485,6 +485,7 @@ def lean(path, run=onboarding.run, **more):
 def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
     """To off (True) or lean. agreed: the owner knows what does less then (less). One that was cut off goes on where it stopped."""
     config, last = onboarding.load(path), kept(path)
+    had(config)
     if openclaw_off.unused(config) or 'unused' in (last.get('to'), last.get('from')):
         raise Refused(['The Machine doesn’t use OpenClaw here. First let it: assistant openclaw back'])
     was, name = config.get(openclaw_off.FLAG), 'off' if to is True else 'lean'
@@ -549,6 +550,7 @@ def unused(path, run=onboarding.run, check=None, agreed=False, sleep=time.sleep)
     """OpenClaw left to the owner: the app lets go of it and our bridge comes out. Its Gateway, jobs, chats and settings stay as they are, and
     it isn't restarted. One that was cut off goes on where it stopped."""
     config, last = onboarding.load(path), kept(path)
+    had(config)
     halfway = last.get('to') == 'unused' and not last.get('done')
     if openclaw_off.unused(config) and not halfway and last.get('to') != 'back':
         return
@@ -631,6 +633,7 @@ def bot_token(config):
 def back(path, run=onboarding.run, sleep=time.sleep, **wait):
     """All of OpenClaw again. The app uses it only once the Gateway answers; until then it works on without. One that was cut off goes on."""
     config, last = onboarding.load(path), kept(path)
+    had(config)
     if openclaw_off.unused(config) or 'unused' in (last.get('to'), last.get('from')):
         return used_again(path, config, run, sleep)
     if not openclaw_off.on(config) and (last.get('to') != 'back' or last.get('done')):
@@ -659,9 +662,14 @@ def back(path, run=onboarding.run, sleep=time.sleep, **wait):
     record(path).unlink(missing_ok=True)
 
 
+def had(config):
+    if openclaw_off.never(config):
+        raise Refused(['OpenClaw was never on this Machine. The Machine does everything itself.'])
+
+
 def here(config):
-    """How this Machine works now: 'off', 'lean', 'unused' or 'on'."""
-    return 'lean' if openclaw_off.lean(config) else 'unused' if openclaw_off.unused(config) else 'off' if openclaw_off.on(config) else 'on'
+    """How this Machine works now: 'off', 'lean', 'unused', 'never' or 'on'."""
+    return 'never' if openclaw_off.never(config) else 'lean' if openclaw_off.lean(config) else 'unused' if openclaw_off.unused(config) else 'off' if openclaw_off.on(config) else 'on'
 
 
 def follow(path, want, run=onboarding.run, act=True, sleep=time.sleep, **wait):
@@ -672,7 +680,9 @@ def follow(path, want, run=onboarding.run, act=True, sleep=time.sleep, **wait):
     if want not in ('off', 'lean', 'on'):
         raise ValueError(want)
     before, why, undone_ = here(onboarding.load(path)), [], False
-    if before == 'unused' or 'unused' in (kept(path).get('to'), kept(path).get('from')):  # the owner's own switch, never this one's
+    if before == 'never':
+        why, act = ['OpenClaw was never on this Machine.'], False
+    elif before == 'unused' or 'unused' in (kept(path).get('to'), kept(path).get('from')):  # the owner's own switch, never this one's
         why, act = ['The owner keeps OpenClaw for themselves here (assistant openclaw unused).'], False
     if act:
         try:

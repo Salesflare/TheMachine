@@ -271,7 +271,7 @@ class Checks(unittest.TestCase):
         check = {'model': 'google/gemini-test', 'ok': False, 'limit': 'limit', 'error': 'needs a short break', 'failed': 4}
         with self.store.connect() as db:
             db.execute("INSERT INTO milestones(name,at,detail) VALUES('model_check',?,?)", (a.now(), json.dumps(check)))
-        with patch.object(model_pacing, 'main_model', lambda: 'google/gemini-test'), \
+        with patch.object(model_pacing, 'main_model', lambda *x: 'google/gemini-test'), \
                 patch.object(model_pacing, 'openclaw_model', lambda config: 'google/gemini-test'), \
                 patch.object(model_pacing, 'usage_status', lambda config: None):  # an API key: no usage windows
             receipt = {'status': 'error', 'error': 'rate_limited'}
@@ -295,7 +295,7 @@ class Checks(unittest.TestCase):
         check = {'model': 'google/gemini-test', 'ok': False, 'limit': 'limit', 'free_tier': True, 'error': 'needs a short break', 'failed': 4}
         with self.store.connect() as db:
             db.execute("INSERT INTO milestones(name,at,detail) VALUES('model_check',?,?)", (a.now(), json.dumps(check)))
-        with patch.object(model_pacing, 'main_model', lambda: 'google/gemini-test'), \
+        with patch.object(model_pacing, 'main_model', lambda *x: 'google/gemini-test'), \
                 patch.object(model_pacing, 'openclaw_model', lambda config: 'google/gemini-test'), \
                 patch.object(model_pacing, 'usage_status', lambda config: None):
             until = self.app.note_usage_limit({'status': 'error', 'error': 'rate_limited'})

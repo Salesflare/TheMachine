@@ -5,7 +5,10 @@ files stay where they are, unchanged, and its settings are still read from them,
 (machine/openclaw_switch.py: `assistant openclaw off` and `back`).
 
 UNUSED: the same for the app, but OpenClaw is the owner's own and runs on: its Gateway, jobs, chats and updates are theirs, and nothing of
-ours is in it (`assistant openclaw unused`)."""
+ours is in it (`assistant openclaw unused`).
+
+NEVER: it was never here. Its files are ours, in a place of our own (machine/own_place.py), there is nothing to go back to, and no
+screen or sentence names it."""
 
 import json
 
@@ -13,6 +16,7 @@ LAYER = 0
 FLAG = 'openclaw_off'
 LEAN = 'lean'
 UNUSED = 'unused'
+NEVER = 'never'
 WANT = 'openclaw_want'  # what a hosted Machine is told to be, 'off' or 'lean'; without it nobody switches it by itself
 
 
@@ -22,8 +26,8 @@ class Off(FileNotFoundError):
 
 
 def on(config):
-    """Whether the app starts nothing of OpenClaw's: off, lean and unused."""
-    return (config or {}).get(FLAG) in (True, LEAN, UNUSED)
+    """Whether the app starts nothing of OpenClaw's: off, lean, unused and never."""
+    return (config or {}).get(FLAG) in (True, LEAN, UNUSED, NEVER)
 
 
 def lean(config):
@@ -34,9 +38,35 @@ def lean(config):
 def unused(config):
     """Whether OpenClaw runs here for the owner alone, and The Machine leaves it be."""
     return (config or {}).get(FLAG) == UNUSED
+
+
 def followed(config):
     """Whether OpenClaw comes back by itself when our own engine can't do the work here (openclaw_switch.follow)."""
-    return on(config) and bool((config or {}).get(WANT))
+    return (config or {}).get(FLAG) in (True, LEAN) and bool(config.get(WANT))
+
+
+def never(config):
+    """Whether OpenClaw was never on this Machine."""
+    return (config or {}).get(FLAG) == NEVER
+
+
+def offers(config, service):
+    """Whether a source can be connected here: the Gateway's own log can't without a Gateway."""
+    return not (never(config) and service == 'gateway')
+
+
+def note(config, text):
+    """What a source says in a terminal before it asks anything. The browser it signs in with is ours where OpenClaw never was."""
+    return 'Sign in from your dashboard: Connections, + Add.' if never(config) and 'OpenClaw' in text else text
+
+
+def doctor(config, command):
+    """The doctor's line (mark, words, fix) on a Machine that starts nothing of OpenClaw's. command None: it isn't on this computer."""
+    if never(config):
+        import chat_model  # noqa: PLC0415 - it imports this module
+        ai = chat_model.main(config)[0]
+        return ('✓', f'AI: {ai}') if ai else ('✗', 'no AI chosen yet', 'assistant ai')
+    return ('✗', 'openclaw CLI not found', 'install OpenClaw and rerun ./install.sh') if command is None else ('✓', 'OpenClaw is off (back on: assistant openclaw back)')
 
 
 def in_file(path):

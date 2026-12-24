@@ -41,6 +41,7 @@ import message_seal
 import portable
 from machine.chat_stores import telegram_store
 import timeutil
+from machine import own_place
 from machine.config import STAYS_HERE, proxy_key_path
 from machine.model_usage import node_bin
 from machine.export import hold as moved
@@ -294,7 +295,8 @@ def plan(config_path, workspace=None, openclaw_home=None, left_out=None, home=No
                                                                       message_seal.RECOVERY_NAME):
             continue
         # a key first, whatever its type: signal-cli keeps a linked device's keys in a database (signal-keys/account.db)
-        if resolved in keys or _secretish(path, relative):
+        # ai/ is what openclaw.json and its keys are elsewhere (machine/own_place.py): only in an export with keys
+        if resolved in keys or relative.parts[0] == own_place.AI or _secretish(path, relative):
             items.append(('secret', path, f'secrets/data/{relative}'))
         elif is_db(path):
             items.append(('db', path, f'data/{relative}'))
@@ -1326,7 +1328,7 @@ def _import(archive_path, config_path, passphrase=None, workspace=None, openclaw
                 hosted_here = json.loads(config_path.read_text())
             except ValueError:
                 hosted_here = {}
-        config = _rebased(original_config, manifest, data, _workspace(workspace))
+        config = own_place.stays(_rebased(original_config, manifest, data, _workspace(workspace)), config_path)
         _mirror_places(config, original_config, manifest, unpacked, data, _workspace(workspace))
         _mirror_conflicts(unpacked, workspace)
         # Sealed with this Machine's key and their sends held while still unpacked: no mirror is ever in place half done.

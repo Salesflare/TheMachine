@@ -744,6 +744,17 @@ class Switch(Here):
             self.assertEqual((found['is'], found['changed'], self.ran, json.loads(self.path.read_text())), ('unused', False, [], config))
             self.assertIn('for themselves', found['why'][0])
 
+    def test_a_machine_that_never_had_openclaw_has_nothing_to_switch(self):
+        config = {**self.config, 'openclaw_off': 'never', 'openclaw_want': 'off'}
+        self.path.write_text(json.dumps(config))
+        self.assertEqual([self.follow(want)['is'] for want in ('off', 'lean', 'on')], ['never'] * 3)
+        for switch in (self.off, self.lean, self.unused, self.back):
+            with self.assertRaisesRegex(openclaw_switch.Refused, 'never on this Machine'):
+                switch()
+        self.assertEqual((self.ran, json.loads(self.path.read_text())), ([], config))
+        self.assertFalse(openclaw_off.followed(config))
+        self.assertFalse(openclaw_off.followed({**config, 'openclaw_off': 'unused'}))
+
     def test_told_off_it_waits_until_the_owners_tools_have_a_sign_in_of_ours(self):
         self.settings['mcp'] = {'servers': {'notes': {'url': 'https://mcp.example.com', 'auth': 'oauth'}}}
         self.write_settings()

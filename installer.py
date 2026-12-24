@@ -52,10 +52,11 @@ import models
 import onboarding
 from machine.engine import host as engine_host, release as engine_release
 from machine.setup import bytecode, nightly, open_setup, openclaw_pin
+from machine.engine import own_install
 from machine.setup.nightly import health
 from machine.setup import service
 from machine.setup import steps as setup_steps
-from machine import bridge_wait, claude_signin, openclaw_off, openclaw_switch, services, update_watch
+from machine import bridge_wait, claude_signin, openclaw_off, openclaw_switch, own_place, services, update_watch
 from machine.dashboard_link import dashboard_link
 from onboarding import expand, write_private
 
@@ -170,39 +171,12 @@ def resolve_tool(binary):
 
 
 def openclaw_package_dir(binary, node=None):
-    """The installed openclaw npm package (for the Node helpers), found from the CLI's real path."""
-    if not binary:
-        return None
-    path = Path(binary).resolve()
-    for parent in [path.parent, *path.parents]:
-        manifest = parent / 'package.json'
-        if manifest.exists():
-            try:
-                if json.loads(manifest.read_text()).get('name') == 'openclaw':
-                    return parent
-            except ValueError:
-                pass
-    guesses = [Path(binary).parent.parent / 'lib/node_modules/openclaw']
-    if node:
-        guesses.append(Path(node).resolve().parent.parent / 'lib/node_modules/openclaw')
-    npm = shutil.which('npm')
-    if npm:
-        result = run([npm, 'root', '-g'])
-        if result.returncode == 0 and result.stdout.strip():
-            guesses.append(Path(result.stdout.strip()) / 'openclaw')
-    for guess in guesses:
-        manifest = guess / 'package.json'
-        try:
-            if json.loads(manifest.read_text()).get('name') == 'openclaw':
-                return guess.resolve()
-        except (OSError, ValueError):
-            pass
-    return None
+    return openclaw_pin.package_dir(binary, node, run)
 
 
 def check_prerequisites():
-    """Report what is there; return (ok, facts). Python, Node and OpenClaw are required."""
-    facts, ok = {}, True
+    """Report what is there; return (ok, facts). Python and Node are required, and OpenClaw for a first install."""
+    facts, ok = {'never': own_install.never(Paths().config)}, True
     say('Checking prerequisites')
     py = sys.version_info[:2]
     if py >= MIN_PYTHON:
@@ -213,23 +187,23 @@ def check_prerequisites():
     facts['python'] = service.python()
     if hasattr(os, 'geteuid') and os.geteuid() == 0:
         ok = False
-        say('  FAIL  running as root: run ./install.sh as the user who runs OpenClaw (the service runs as that user)')
+        say('  FAIL  running as root: run ./install.sh as your own user (the service runs as that user)')
 
     node = resolve_tool(shutil.which('node'))
     node_version = version_tuple(run([node, '--version']).stdout) if node else None
     if node and supported_node(node_version):
         say(f'  ok    node {".".join(map(str, node_version))} ({node})')
-        if not supported_node(node_version, OPENCLAW_NODE_FLOORS):
+        if not facts.get('never') and not supported_node(node_version, OPENCLAW_NODE_FLOORS):
             say(f'  note  OpenClaw {required_openclaw()} needs Node.js {OPENCLAW_NODE_REQUIREMENT}: update Node.js before you update OpenClaw')
     else:
         ok = False
         say(f'  FAIL  need Node.js {NODE_REQUIREMENT}; install a supported version and rerun'
             + ('' if not MACOS else ' (Homebrew: brew install node@24, then put it on your PATH as brew says)'))
     facts['node'] = node
-    if ok:  # what can still be missing for an update is OpenClaw
+    if ok and not facts.get('never'):  # what can still be missing for an update is OpenClaw
         nightly.at('openclaw')
 
-    openclaw = resolve_tool(shutil.which('openclaw'))
+    openclaw = None if facts.get('never') else resolve_tool(shutil.which('openclaw') or openclaw_pin.known(Paths().config))
     want = required_openclaw()
     if openclaw:
         got = run([openclaw, '--version']).stdout
@@ -240,8 +214,12 @@ def check_prerequisites():
             say(f'  note  to update: openclaw backup create --verify, then openclaw update --channel stable --tag {want}. It migrates'
                 ' OpenClaw\'s data and restarts its Gateway; after a plain npm install, run openclaw doctor --fix before the restart')
         facts['openclaw_version'] = have
+    elif facts.get('never'):
+        pass
     elif openclaw_off.in_file(Paths().config):  # The Machine works without it, so an update does too
         say('  skip  openclaw: not used here')
+    elif Paths().config.exists():  # gone since: The Machine itself still gets its update, and the bridge once OpenClaw is back
+        say(f'  skip  openclaw: not found, so the AI work it does here waits; to put it back: npm install -g openclaw@{want}')
     else:
         ok = False
         say(f'  FAIL  openclaw CLI not found: install OpenClaw {want} (npm install -g openclaw@{want}) and set up its Telegram channel,'
@@ -419,7 +397,10 @@ def install_openclaw(npm, command, want, ui):
 def offer_openclaw(ui):
     """In a terminal, before the prerequisite check: without OpenClaw, offer to install it; when it was never
     set up, or has no Telegram bot, walk through OpenClaw's own setup with what The Machine needs from it.
-    Every step asks first and can be answered no; the prerequisite check after it says what is still missing."""
+    Every step asks first and can be answered no; the prerequisite check after it says what is still missing.
+    Nothing on a Machine that works without it."""
+    if own_install.never(Paths().config) or openclaw_off.in_file(Paths().config):
+        return
     openclaw = resolve_tool(shutil.which('openclaw'))
     want = required_openclaw()
     acted = False
@@ -531,6 +512,8 @@ def answers(interactive, facts):
     if interactive:
         say('\nA few questions (Enter keeps the default):')
         values['owner_name'] = ask('Your name (used to sign emails)', values['owner_name'])
+        if facts.get('never'):
+            values['telegram_owner'] = 'none'  # a bot needs what OpenClaw does for it; to-dos come through the dashboard app
         if not values['telegram_owner'] and facts.get('openclaw'):
             if not OPENCLAW_TURN.acquire(blocking=False):  # it approves a pairing: not while the steps ahead call OpenClaw
                 say('One moment: OpenClaw is busy with the install.')
@@ -539,7 +522,7 @@ def answers(interactive, facts):
                 values['telegram_owner'] = onboarding.telegram_from_pairing(facts['openclaw'], onboarding.UI()) or ''
             finally:
                 OPENCLAW_TURN.release()
-        values['telegram_owner'] = ask_until('Your Telegram user ID (the private chat with your OpenClaw bot'
+        values['telegram_owner'] = values['telegram_owner'] if facts.get('never') else ask_until('Your Telegram user ID (the private chat with your OpenClaw bot'
                                              + (', found in OpenClaw)' if values['telegram_owner'] else
                                                 '; your bot\'s pairing reply shows it. Optional: Enter skips Telegram,'
                                                 ' then to-dos reach you through the dashboard app)'), values['telegram_owner'],
@@ -572,7 +555,7 @@ def answers(interactive, facts):
         raise SystemExit('Missing answers: ' + ', '.join(missing) + ' (set ' + ', '.join(ENV[k] for k in missing) + ')')
     if not values['telegram_owner']:
         say('No Telegram: to-dos reach you through the dashboard app (add it to your home screen, turn on notifications).'
-            ' Add Telegram later with assistant telegram on <your Telegram user ID>.')
+            + ('' if facts.get('never') else ' Add Telegram later with assistant telegram on <your Telegram user ID>.'))
     elif not re.fullmatch(r'-?\d{3,20}', values['telegram_owner']):
         raise SystemExit('The Telegram owner must be a numeric chat ID, got ' + repr(values['telegram_owner']))
     if unknown(values['connectors']):
@@ -652,6 +635,10 @@ def new_config(values, facts, paths):
             config['credentials'][account['credential']] = f"{data}/{account['credential']}.env"
         accounts.append(account)
     config['accounts'] = accounts
+    if facts.get('never'):
+        for name in ('openclaw', 'openclaw_package_dir'):
+            config.pop(name, None)
+        config.update(own_place.config(paths.home))
     return config
 
 
@@ -684,7 +671,8 @@ def setup_config(interactive, facts, paths):
         example.pop('accounts')
         # The example's identity (owner, Telegram, Tailscale, host) is not yours; its time zone is this machine's.
         added = [key for key in example if key not in config and key not in
-                 ('booking_links', 'heartbeat_job_id', 'owner_name', 'telegram_owner', 'tailscale_owner', 'dashboard_host')]
+                 ('booking_links', 'heartbeat_job_id', 'owner_name', 'telegram_owner', 'tailscale_owner', 'dashboard_host')
+                 and not (openclaw_off.never(config) and key.startswith('openclaw'))]
         for key in added:
             config[key] = local_timezone() if key == 'timezone' else example[key]
         bot = onboarding.telegram_account(config.get('telegram_owner', ''))
@@ -858,6 +846,9 @@ def to_signed_release():
     import release
     try:
         moved = release.first_install()
+    except release.CannotCheck as error:
+        say(f'{error} Nothing was installed.')
+        return False
     except (release.Refused, SystemExit) as error:
         say(f'Unsigned install refused: {error}. Nothing was installed. To install this checkout as it is, rerun with '
             '--from-main.')
@@ -1146,9 +1137,13 @@ def prepare(facts, paths, fresh, start, skip_plugin, bytecode=False, unattended=
         precompile(facts)
     install_node_packages(facts['node'])
     engine_release.installed(paths.data, say)
+    if facts.get('never'):
+        return own_install.ready(paths, say)
     if openclaw_off.in_file(paths.config):  # a stopped Gateway takes no bridge: it loads this one from here when it is brought back
         say(openclaw_switch.after_update(paths.config, run))
         return engine_release.still(engine_host.program(json.loads(paths.config.read_text())), say)
+    if not fresh and not facts.get('openclaw', True):  # check_prerequisites said so
+        return True
     # The bridge reads config.json when it needs it; before the answers, the credentials it guards are all in paths.data
     if not (skip_plugin or install_plugin(facts, reload=start, stamp=paths.data / 'plugin-installed', restart=may_restart_gateway(paths),
                                              unattended=unattended)):
@@ -1178,7 +1173,7 @@ class Ahead(threading.Thread):
 
     def result(self):
         if self.is_alive():
-            print('Finishing the OpenClaw steps...', flush=True)
+            print('Finishing the last steps...', flush=True)
         self.join()
         for line in self.lines:
             say(line)
@@ -2235,6 +2230,7 @@ def next_steps(config, healthy, started, paths=None, not_restarted=()):
     lines = ['', 'Your Machine is up. Next steps:' if started and healthy else 'Next steps:']
     if started:
         lines.append(f'  - Health: {"OK" if healthy else "not answering yet; check " + service.hint("logs")}')
+    lines += own_install.next_step(config)
     for unit in not_restarted:  # still on the release before this one
         lines.append(f'  - Health: {unit} did not restart and may run the previous release; check {service.hint("status", unit)}')
     for account in config.get('accounts', []):
@@ -2323,7 +2319,7 @@ def uninstall(paths, purge, interactive):
             say('systemd daemon-reload failed; rerun uninstall after fixing the user service manager.')
             return 1
     openclaw = shutil.which('openclaw')
-    if openclaw:
+    if openclaw and not openclaw_off.never(config):
         result = run([openclaw, 'plugins', 'uninstall', PLUGIN_ID, '--force', '--keep-files'], timeout=120)
         say(f'OpenClaw plugin {PLUGIN_ID}: ' + ('uninstalled' if result.returncode == 0 else 'not removed (' + (result.stderr or '').strip()[:200] + ')'))
         if result.returncode != 0:
@@ -2399,6 +2395,7 @@ def main(argv=None):
         args.health_timeout = nightly.NIGHTLY_HEALTH_WAIT if unattended else nightly.HEALTH_WAIT
     nightly.begin(unattended)
     interactive = not args.non_interactive and sys.stdin.isatty()
+    own_install.enter(Paths())
     paths = Paths()
     if args.if_bridge_waits and not (paths.data / BRIDGE_WAITING).exists():
         return 0
@@ -2476,6 +2473,8 @@ def install(args, paths, interactive, unattended):
     nightly.at('bridge')
     if not (ahead.result() if ahead else prepare(*steps, unattended=unattended)):
         return 1
+    if interactive and facts.get('never'):
+        own_install.offer_ai(config, onboarding.UI(), offer_claude)
     if args.activate:
         config = activate(paths)
     since = onboarding.now()

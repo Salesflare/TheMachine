@@ -17,7 +17,7 @@ import os
 import shutil
 import sys
 
-WINDOWS_ROUTE = ('On Windows, The Machine runs inside WSL2 (Linux), next to OpenClaw\'s Gateway. In PowerShell:\n'
+WINDOWS_ROUTE = ('On Windows, The Machine runs inside WSL2 (Linux), in a window of its own. In PowerShell:\n'
                  '  irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | iex\n'
                  'See docs/getting-started.md, "Windows".')
 NODE_LINK, TAILSCALE_LINK = 'https://nodejs.org', 'https://tailscale.com/download'
@@ -53,7 +53,7 @@ def state(name, detail, **more):
 
 def node_state(s):
     version = s.ins.version_tuple(s.ins.run([s.facts['node'], '--version']).stdout) if s.facts['node'] else None
-    new = not s.facts['openclaw']  # an OpenClaw still to install needs its own, newer Node.js, with npm
+    new = not s.facts['openclaw'] and not s.facts.get('never')  # an OpenClaw still to install needs its own, newer Node.js, with npm
     floors, want = (s.ins.OPENCLAW_NODE_FLOORS, s.ins.OPENCLAW_NODE_REQUIREMENT) if new else (s.ins.NODE_FLOORS, s.ins.NODE_REQUIREMENT)
     if s.ins.supported_node(version, floors) and (not new or s.ins.npm_beside(s.facts['node'])):
         return state('done', 'Node.js ' + '.'.join(map(str, version)))
@@ -91,6 +91,22 @@ def model_state(s):
                  command=s.command('model', ' --agree'))
 
 
+def ai_state(s):
+    """model_state, on a Machine without OpenClaw."""
+    if s.paths.config.exists() and s.ins.own_install.own_ai.chosen(s.config()):
+        return state('done', 'Your Machine has an AI.')
+    key = 'Or use an Anthropic API key, in your own terminal: assistant ai anthropic'
+    path, found = s.ins.claude_code()
+    if not path or not found or found['plan'] == 'free':
+        return state('needs_you', 'Make an Anthropic API key and give it to your Machine in your own terminal.', link=s.ins.own_install.own_ai.KEYS['anthropic'],
+                     command=f'{s.paths.cli} ai anthropic', terminal=True)
+    if not found['signed_in']:
+        return state('needs_you', 'Sign in to Claude Code to run your Machine on your Claude plan. ' + key, command='claude auth login', terminal=True)
+    plan = f'your Claude {found["plan"].capitalize()} plan' if found['plan'] else 'the Claude Code you are signed in to'
+    return state('needs_you', f'Let your Machine use {plan}? {s.ins.RISK} Only after the person says yes, run the command. {key}',
+                 command=s.command('model', ' --agree'))
+
+
 def tailscale_state(s):
     if s.paths.config.exists() or all(os.environ.get(s.ins.ENV[key]) for key in ('tailscale_owner', 'dashboard_host')):
         return state('done', 'The dashboard\'s address and login are set.')
@@ -107,7 +123,7 @@ def tailscale_state(s):
 
 def settings_state(s):
     files = [s.paths.config, s.paths.data / 'api-token', s.paths.data / 'owner-token', s.paths.cli]
-    if all(path.exists() for path in files):
+    if all(path.exists() for path in files) and not (s.facts.get('never') and not s.ins.engine_release.starts(s.ins.engine_host.program(s.config()))):
         return state('done', f'Your settings are in {s.paths.config}.')
     return state('todo', 'Writes your settings, new keys only you can read, and the `assistant` command. Existing ones stay.',
                  writes=[str(path) for path in files if not path.exists()])
@@ -153,10 +169,19 @@ def run_model(s):
         return 'OpenClaw did not set itself up on Claude Code.', 'openclaw onboard --install-daemon'
 
 
+def run_ai(s):
+    try:
+        s.ins.own_install.own_ai.choose(s.config(), 'claude')
+    except s.ins.own_install.own_ai.Refused as refused:
+        return str(refused), 'claude auth login'
+
+
 def run_settings(s):
     config = s.ins.setup_config(False, s.facts, s.paths)
     s.ins.setup_secrets(config, s.facts, s.paths)
     s.ins.install_cli(s.paths)
+    if s.facts.get('never') and not s.ins.prepare(s.facts, s.paths, True, True, False):
+        return 'The part that runs your AI could not be fetched or does not start here.', s.command('settings')
 
 
 def run_bridge(s):
@@ -190,6 +215,14 @@ STEPS = (  # in order: each needs the ones before it
 NAMES = tuple(step.name for step in STEPS)
 
 
+def steps_for(facts):
+    """Without OpenClaw none of its steps, and the AI comes once there are settings to keep it in."""
+    if not facts.get('never'):
+        return STEPS
+    by = {step.name: step for step in STEPS}
+    return (by['node'], by['tailscale'], by['settings'], Step('model', 'Your AI', ai_state, run_ai), by['service'], by['pair'])
+
+
 def as_root():
     return hasattr(os, 'geteuid') and os.geteuid() == 0
 
@@ -204,7 +237,7 @@ def plan(ins, paths, args):
     else:
         with contextlib.redirect_stdout(io.StringIO()):  # the check's own lines: --dry-run shows them
             setup = Setup(ins, paths, args)
-            steps = [{'name': step.name, 'title': step.title, **step.look(setup)} for step in STEPS]
+            steps = [{'name': step.name, 'title': step.title, **step.look(setup)} for step in steps_for(setup.facts)]
         for step in steps:
             if step['state'] == 'todo':
                 step['command'] = setup.command(step['name'])
@@ -231,7 +264,10 @@ def run_step(ins, paths, args):
     if as_root():
         return 1, {'step': name, **state('failed', ROOT_REFUSED)}
     setup = Setup(ins, paths, args)
-    for step in STEPS:
+    steps = steps_for(setup.facts)
+    if name not in [step.name for step in steps]:
+        return 0, {'step': name, **state('done', 'Nothing to do on this Machine.'), 'next': next((s.name for s in steps if s.look(setup)['state'] != 'done'), None)}
+    for step in steps:
         found = step.look(setup)
         if step.name == name:
             break
@@ -247,7 +283,7 @@ def run_step(ins, paths, args):
         found = step.look(setup)
         if found['state'] != 'done':
             return 1, {'step': name, **state('failed', 'It ran, but it is not done yet. ' + found['detail'], fix=setup.command(name))}
-    return 0, {'step': name, **found, 'next': next((s.name for s in STEPS if s.look(setup)['state'] != 'done'), None)}
+    return 0, {'step': name, **found, 'next': next((s.name for s in steps if s.look(setup)['state'] != 'done'), None)}
 
 
 def step(ins, paths, args):
@@ -276,7 +312,8 @@ def dry_run(ins, paths):
     ins.say(f'  config      {paths.config}' + (' (kept)' if paths.config.exists() else ' (new)'))
     ins.say(f'  data        {paths.data} (mode 700; secrets mode 600)')
     ins.say(f'  CLI         {paths.cli} -> {ins.ROOT / "cli.py"}')
-    ins.say(f'  plugin      openclaw plugins install --link --force --accept-capabilities {ins.ROOT / "openclaw-plugin"}')
+    if not facts.get('never'):
+        ins.say(f'  plugin      openclaw plugins install --link --force --accept-capabilities {ins.ROOT / "openclaw-plugin"}')
     if manager == 'none':
         ins.say('  service     none here: start it with `python3 assistant.py serve`')
     else:
