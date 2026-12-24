@@ -68,6 +68,14 @@ class Assignment(unittest.TestCase):
         self.assertEqual(machine_store_review.intercom_assignment({'admin_assignee_id': '51'}, set(), {'owner@example.com'}), 'unknown')
 
 
+    def test_the_owners_own_last_message_says_answered(self):
+        mine = ({'42'}, {'owner@example.com'})
+        last = lambda admin, by='admin': machine_store_review.intercom_assignment(
+            {'admin_assignee_id': '42', 'last_author_type': by, 'last_admin_id': admin}, *mine)
+        self.assertEqual((last('42'), last('51'), last('', 'user')), ('answered', 'owner', 'owner'))
+        self.assertIn('a step that message leaves open', machine_store_review.INTERCOM_ASSIGNED['answered'])
+
+
 class Store(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

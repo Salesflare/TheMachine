@@ -191,6 +191,9 @@ def event(account, item, board, helpers):
         if field not in ('board', 'card'):
             lines.append(f'{field}: ' + (json.dumps(value, ensure_ascii=False, sort_keys=True)
                                          if isinstance(value, (dict, list)) else str(value)))
+    member = data.get('member') if isinstance(data.get('member'), dict) else {}
+    if kind == 'addMemberToCard' and member.get('name'):  # Trello's way to assign a card, which its own words don't say
+        lines.append(f"Assigned: this card is {member['name']}'s to do from now on")
     link = card.get('shortLink')
     url = 'https://trello.com/c/' + (link if isinstance(link, str) and re.fullmatch(r'[A-Za-z0-9]{8}', link)
                                     else urllib.parse.quote(str(card['id']), safe=''))

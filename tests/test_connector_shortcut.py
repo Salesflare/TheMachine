@@ -107,7 +107,7 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(first['occurred_at'], '2026-10-18T12:00:00+00:00')
         self.assertEqual(first['title'], 'Example task')
         self.assertIn('Moved: Ready → Review', first['body'])
-        self.assertIn('Owner IDs: member-fixture', first['body'])
+        self.assertIn("Whose story: the owner's. A step this move leaves is theirs to do", first['body'])
         self.assertIn('Check the release', first['body'])
         self.assertIn('Deadline: 2026-10-23', first['body'])
         self.assertIn('may be newer', first['body'])
