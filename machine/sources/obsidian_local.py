@@ -47,6 +47,9 @@ WAY = 'How should your Machine read your vault'  # setup's question; + Add's pag
 SYNC_SECONDS = 60
 OB_TIMEOUT = 1800  # one `ob sync`: a big vault's first download
 SKIP_MAX = 100
+# A folder below the vault's own with one of these is a program's (its code, its packages): what builds or installs it writes
+# its notes too, hundreds at a time. .git alone says nothing: people keep their own notes in Git as well
+PROGRAM = ('package.json', 'pyproject.toml', 'setup.py', 'Cargo.toml', 'go.mod', 'pom.xml', 'build.gradle', 'build.gradle.kts', 'composer.json', 'Gemfile', 'CMakeLists.txt')
 _HASHES = {}  # (account, folder) -> {path: (mtime_ms, size, hash)}: a note that didn't change is never read again
 
 
@@ -117,6 +120,17 @@ def notes(root, skip=()):
             yield path, entry.path, info
 
 
+def of_a_program(root, path, seen):
+    """Whether a note is in a program's folder (PROGRAM), at any depth below the vault's own folder. seen: the folders looked
+    at in this read. The vault's own folder doesn't count: a vault kept as a project is still the owner's."""
+    folder = path.rpartition('/')[0]
+    if not folder:
+        return False
+    if folder not in seen:
+        seen[folder] = any((Path(root) / folder / name).is_file() for name in PROGRAM) or of_a_program(root, folder, seen)
+    return seen[folder]
+
+
 def folder_of(account):
     return Path(str(account.get('path') or '')).expanduser()
 
@@ -153,7 +167,7 @@ def sync(store, config, account):
     with store.connect() as db:
         have = dict(db.execute('SELECT key,hash FROM obsidian_notes WHERE account_id=?', (account['id'],)).fetchall())
     hashes = _HASHES.setdefault((account['id'], str(root)), {})
-    now_ms, ops, more = int(time.time() * 1000), [], False
+    now_ms, ops, more, programs = int(time.time() * 1000), [], False, {}
     for path, file, mtime, size, fresh in found:
         key = obsidian.key_of(path)
         cached = hashes.get(path)
@@ -171,8 +185,8 @@ def sync(store, config, account):
         hashes[path] = (mtime, size, digest)
         if have.get(key) != digest:
             try:
-                ops.append(obsidian._op({'op': 'note', 'path': path, 'mtime_ms': mtime, 'hash': digest,
-                                         'text': data.decode('utf-8', 'replace')}, now_ms))
+                ops.append({**obsidian._op({'op': 'note', 'path': path, 'mtime_ms': mtime, 'hash': digest,
+                                            'text': data.decode('utf-8', 'replace')}, now_ms), 'context': of_a_program(root, path, programs)})
             except ValueError:
                 continue
     here = {obsidian.key_of(f[0]) for f in found}

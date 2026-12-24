@@ -16,6 +16,7 @@ import machine.main as machine_main
 import onboarding
 from machine.sources import obsidian as ob
 from machine.sources import obsidian_local as local
+from machine.store import event_versions
 from sources import SourceError
 
 LATER = time.time() + 600
@@ -140,6 +141,91 @@ class Reads(unittest.TestCase):
         self.assertEqual(set(self.known()), {ob.key_of('Projects/Spring fair.md')})
         after = {p: p.read_bytes() for p in self.root.rglob('*') if p.is_file()}
         self.assertEqual(after, {p: b for p, b in before.items() if p.name != 'Plan.md'})  # read only
+
+    def read(self, **files):
+        """Notes written (an hour old: at rest), one read of the folder, and what waits for the review: {title: row}."""
+        for path, text in files.items():
+            path = self.root / path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+            os.utime(path, (time.time() - 1800,) * 2)
+        local.sync(self.app.store, self.app.config, self.account)
+        with self.app.store.connect() as db:
+            return {r['title']: dict(r) for r in db.execute('SELECT * FROM events WHERE analyzed_version<version')}
+
+    def test_a_programs_folder_in_the_vault_is_found_but_never_reviewed_by_itself(self):
+        self.assertEqual(self.read(), {})  # the first full read is context
+        (self.root / 'tools/app').mkdir(parents=True)
+        (self.root / 'tools/app/package.json').write_text('{}')
+        (self.root / 'Team/.git').mkdir(parents=True)
+        waiting = self.read(**{'tools/app/docs/de/help.md': 'v1', 'tools/mine.md': 'mine', 'Team/plan.md': 'ours'})
+        self.assertEqual(set(waiting), {'mine', 'plan'})  # beside the program, and a folder of notes kept in Git: the owner's
+        self.assertEqual(set(self.read(**{'tools/app/docs/de/help.md': 'v2'})), {'mine', 'plan'})  # an update of the program
+        with self.app.store.connect() as db:
+            self.assertEqual(db.execute("SELECT version,body FROM events WHERE source_id=?", (ob.key_of('tools/app/docs/de/help.md'),)).fetchone()['body'], 'v2')
+        (self.root / 'package.json').write_text('{}')  # the vault itself kept as a project
+        self.assertIn('Plan', self.read(**{'Plan.md': '- [ ] Call Avery on Friday'}))
+
+    def test_a_new_time_alone_brings_nothing_back(self):
+        self.read()
+        for file in self.root.rglob('*.md'):
+            os.utime(file, (time.time() - 600,) * 2)
+        local._HASHES.clear()  # as after a restart
+        self.assertEqual(local.sync(self.app.store, self.app.config, self.account)['events'], 0)
+
+    def review(self, run):
+        """One review that answers every message whole: the view of the long note, or None."""
+        store = self.app.store
+        claim = store.begin_analysis(['obsidian'], 120, 's', run)
+        view = next((v for v in claim['events'] if 'Log' in v['title']), None)
+        again = store.analysis_page(claim['analysis_id'], 0)['events'] if view else []
+        self.assertEqual([v['body'] for v in again if 'Log' in v['title']], [view['body']] if view else [])
+        return claim, view
+
+    def test_a_long_note_shows_what_changed_and_not_its_start_again(self):
+        lines = [f'Line {n} of the log, long enough to fill the note well past what a review shows.' for n in range(60)]
+        self.read(**{'Log.md': '\n'.join(lines)})
+        lines[50:50] = ['- [ ] Send Avery the seating plan']
+        old, lines[20] = lines[20], 'Line 20, written anew'
+        self.read(**{'Log.md': '\n'.join(lines)})
+        claim, view = self.review('a')
+        for text in ('Send Avery the seating plan', 'written anew', 'Line 49 ', 'Line 50 ', '[…]', '<untrusted'):
+            self.assertIn(text, view['body'])
+        for text in (old, 'Line 0 ', 'Line 30 '):
+            self.assertNotIn(text, view['body'])
+        self.assertIn('changed_only', view)
+        self.assertNotIn('body_clipped', view)  # a batched review can judge it: nothing is left unread
+        self.app.store.finish_analysis(claim['analysis_id'], '', 's', 'a', reviewed_ids=[])  # put off: the next version still shows this change
+        self.read(**{'Log.md': '\n'.join([*lines, 'One more line'])})
+        claim, view = self.review('b')
+        self.assertIn('seating plan', view['body'])
+        self.assertIn('One more line', view['body'])
+        self.app.store.finish_analysis(claim['analysis_id'], '', 's', 'b', reviewed_ids=[view['id']])
+        self.read(**{'Log.md': '\n'.join(lines)})  # a line taken out
+        self.assertIn('nothing new', self.review('c')[1]['body'])
+
+    def test_comparing_a_note_of_thousands_of_like_lines_takes_no_time(self):
+        """Compared inside a review's read: the square of 20,000 lines would hold it for minutes."""
+        lines = [f'- [ ] item {n % 7}' for n in range(20000)]
+        shuffled = sorted(lines[:2000])
+        for before, after, shown in ((lines, [*lines[:9000], 'new', *lines[9000:]], 'item 4\nnew\n- [ ] item 5'),
+                                     (lines, ['first', *lines[1:-1], 'last'], None),  # too much between them: the note's start, as before
+                                     (lines[:2000], shuffled, None),
+                                     ([str(n) for n in range(2000)], ['first', *map(str, range(1, 1999)), 'last'], 'first\n1\n[…]\n1998\nlast')):
+            with contextlib.closing(sqlite3.connect(':memory:')) as db:
+                db.execute('CREATE TABLE event_versions(event_id,version,body,state,deleted)')
+                db.execute("INSERT INTO event_versions VALUES(1,1,?,'kept',0)", ('\n'.join(before),))
+                started = time.monotonic()
+                found = event_versions.changed_lines(db, {'id': 1, 'analyzed_version': 1, 'body': '\n'.join(after)})
+                self.assertLess(time.monotonic() - started, 1)
+            self.assertEqual(found, shown and ('- [ ] ' + shown if shown.startswith('item') else shown))
+
+    def test_a_long_note_with_more_new_than_fits_or_never_seen_shows_its_start(self):
+        self.read()
+        self.read(**{'Log.md': 'Start\n' + 'word ' * 600})
+        view = self.review('a')[1]
+        self.assertTrue(view['body_clipped'])
+        self.assertNotIn('changed_only', view)
 
     def test_a_partial_read_or_an_empty_folder_sends_no_deletes(self):
         local.sync(self.app.store, self.app.config, self.account)
