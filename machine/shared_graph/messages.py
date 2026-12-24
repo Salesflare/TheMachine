@@ -16,8 +16,6 @@ import json
 import threading
 from pathlib import Path
 
-from machine import kinds, mail_senders
-from machine.graph import core as graph
 
 STRETCH = 32
 MOST = 2  # Work Fleets whose messages are remembered at once
@@ -29,9 +27,13 @@ def _digest(*values):
 
 
 # The code that decides, as this process loaded it: an update puts new files under a running app, whose next publish
-# process is then the new version. What the old rules found is nothing to go by there.
-RULES = _digest(*(Path(p).read_bytes() for p in (__file__, Path(__file__).with_name('private.py'), Path(__file__).with_name('core.py'),
-                                                graph.__file__, mail_senders.__file__, kinds.__file__)))
+# process is then the new version. What the old rules found is nothing to go by there. Every file a question runs through
+# (tests/test_shared_graph_messages.py follows one).
+ROOT = Path(__file__).resolve().parents[2]
+RULE_FILES = ('machine/shared_graph/messages.py', 'machine/shared_graph/private.py', 'machine/shared_graph/core.py', 'machine/shared_graph/kept.py',
+              'machine/graph/core.py', 'machine/graph_lookups.py', 'machine/slack_names.py', 'machine/mail_senders.py', 'machine/kinds.py',
+              'machine/forgotten_people.py', 'machine/people_names.py', 'machine/timing.py', 'message_seal.py')
+RULES = _digest(*((ROOT / name).read_bytes() for name in RULE_FILES))
 
 
 def thread_mark(thread):

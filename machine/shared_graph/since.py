@@ -98,6 +98,8 @@ def collect(box, fleet, request, round_, state, due):
     if now and last and last['steady'] == steady and not due:
         found = [(dict(r), *rest) for r, *rest in last['found']]
     if found is None:
+        with box.connect() as db:
+            chose = choices(box, db, fleet)[0]
         # The reads themselves in a process of their own (machine/shared_graph/apart.py): page requests don't wait on them
         try:
             found = apart.run(getattr(box.connect, '__self__', None), request['scope'], request['keys'], request['secret'],
@@ -108,6 +110,9 @@ def collect(box, fleet, request, round_, state, due):
             with box.connect() as db:
                 return apart.collect(db, request), None
         found, read = found
+        with box.connect() as db:
+            if choices(box, db, fleet)[0] != chose:  # kept private, taken off a board or the like while it read (half a minute
+                return None, None  # on a big mailbox): what it read is from before that, and the next round reads again (publish)
         if set(counted(read)) - set(reads):  # a table it hadn't read before: counted from now on, this round's not kept
             with box.connect() as db:
                 watch_reads(db, counted(read))

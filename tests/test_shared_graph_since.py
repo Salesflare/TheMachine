@@ -84,6 +84,27 @@ class Since(base.SharedGraph):
         self.assertIn('Make it fifty seats.', json.dumps(self.team(self.mem, 'team_mail')))
         self.same_as_reading_everything()
 
+    def test_what_the_owner_keeps_private_while_a_publish_reads_never_goes(self):
+        """The read takes half a minute on a big mailbox: Keep private pressed meanwhile counts for what it was to send."""
+        self.olive_mail()
+        self.rounds()
+        self.add(self.own, mail('work', 41, 'Lee Park <lee@client.example>', 'own1@acme.example', 'Re: Renewal quote', 'Our budget is 90k.', 1, 't-renewal'))
+        real = apart.run.side_effect
+
+        def pressed(*args, **more):
+            found = real(*args, **more)
+            with self.own.store.connect() as db:
+                sg.keep_private(db, 'email:lee@client.example')
+            return found
+        calls = len(self.net.calls)
+        with patch.object(apart, 'run', side_effect=pressed):
+            self.own.graph_round(force=True)
+        self.assertEqual(self.puts(calls), [])
+        self.rounds()
+        self.assertNotIn('90k', json.dumps(self.team(self.mem, 'team_mail')))
+        self.assertNotIn(BODY, json.dumps(self.team(self.mem, 'team_mail')))  # what went before is taken back
+        self.same_as_reading_everything()
+
     def test_what_a_graph_build_rewrites_and_a_publish_never_reads_reads_nothing_again(self):
         self.olive_mail()
         self.rounds()
