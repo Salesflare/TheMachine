@@ -308,7 +308,7 @@ class Checked(Base):
         """Before the snapshot, while the messages are read and while the lists are: both sides are of one moment."""
         self.fill()
         g.build(self.store)
-        came, prepare, identities = [], setup.prepare, gather.Gathered.identities
+        came, identities = [], gather.Gathered.identities
 
         def mail(real):
             def then(*args, **more):
@@ -332,12 +332,20 @@ class Checked(Base):
             if not wrong:
                 self.assertEqual(differs, {})
         self.assertEqual(len(came), 4)
-        with self.store.connect() as db, mock.patch.object(setup, 'prepare', mail(prepare)):  # a mail nobody listed yet, each time
+        caught_up, more = fill.catch_up, [3]
+
+        def then_one_more(*args):  # a mail right after the lists were brought up to date, more[0] times
+            done = caught_up(*args)
+            more[0] -= 1
+            if more[0] >= 0:
+                g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), g.fmt(5), g.OWNER)])
+            return done
+        with self.store.connect() as db, mock.patch.object(fill, 'catch_up', then_one_more):
             db.commit()
             db.isolation_level = None
-            with mock.patch.object(fill, 'some'):
-                self.assertIsNone(held.both(db, g.CONFIG, NOW))
-        self.assertEqual(len(came), 4 + held.TRIES)
+            self.assertIn('graph_nodes', held.both(db, g.CONFIG, NOW))
+            more[0] = 10 ** 6
+            self.assertIsNone(held.both(db, g.CONFIG, NOW))
 
     def test_rows_an_earlier_build_left_wrong_are_found(self):
         self.fill()

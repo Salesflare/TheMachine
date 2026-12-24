@@ -7,26 +7,18 @@ import datetime as dt
 from machine import own_addresses
 from machine.graph import core as graph, fill, gather, publish, setup
 
-TRIES = 5  # to have every message in the lists at the start of a snapshot
+TRIES = 50  # to have every message in the lists at the start of a snapshot
 
 
 def both(db, config, now, team=(), kin=None):
     """{table: how many rows a build from the lists would write otherwise than one from the messages}, None when the lists are
-    not filled, or an edit or a message came in each time just before the snapshot."""
+    not filled, or a message came in each time just before the snapshot."""
     temps = set(setup.temp_tables(db))
     try:
-        for _ in range(TRIES):
-            _, fence = setup.before_signals(db, False)
-            if not fill.catch_up(fill.on(db), config, now):
-                return None
-            gathered = gather.Gathered(db)
-            owner, ours = setup.prepare(db, config, None, team, now, False, fence, None, gathered.evidence(db, config))
-            db.execute('BEGIN')
-            if graph._edits(db) == fence + ours and not db.execute('SELECT 1 FROM graph_touched LIMIT 1').fetchone():
-                break
-            db.execute('ROLLBACK')
-        else:
+        if not _snapshot(db, config, now):
             return None
+        gathered = gather.Gathered(db)
+        owner = fill.owner_of(db, config, gathered.evidence(db, config))
         made = lambda *side: graph._build_in(db, config, now, team, kin, False, history=True, snapshot=side)
         want = _would_write(db, made(*_from_messages(db, config, now), None), temps)
         have = _would_write(db, made(owner, None, gathered), temps)
@@ -35,6 +27,18 @@ def both(db, config, now, team=(), kin=None):
         return None
     finally:
         setup.end(db, temps)
+
+
+def _snapshot(db, config, now):
+    """Opens the read transaction, on a moment when the lists have every message. False when there was none."""
+    for _ in range(TRIES):  # a few milliseconds each, so mail that comes in all the time leaves a gap
+        if not fill.catch_up(fill.on(db), config, now):
+            return False
+        db.execute('BEGIN')
+        if not db.execute('SELECT 1 FROM graph_touched LIMIT 1').fetchone():
+            return True
+        db.execute('ROLLBACK')
+    return False
 
 
 def _from_messages(db, config, now):
