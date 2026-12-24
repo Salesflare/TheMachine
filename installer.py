@@ -51,7 +51,7 @@ import message_seal
 import models
 import onboarding
 from machine.engine import host as engine_host, release as engine_release
-from machine.setup import bytecode, nightly, openclaw_pin
+from machine.setup import bytecode, nightly, open_setup, openclaw_pin
 from machine.setup.nightly import health
 from machine.setup import service
 from machine.setup import steps as setup_steps
@@ -2435,6 +2435,11 @@ def main(argv=None):
             os.execv(sys.executable, [sys.executable, str(ROOT / 'installer.py'), *(sys.argv[1:] if argv is None else argv)])
     if args.step:
         return setup_steps.step(sys.modules[__name__], paths, args)
+    with open_setup.held(ROOT) if interactive else contextlib.nullcontext():  # the nightly update waits while it asks
+        return install(args, paths, interactive, unattended)
+
+
+def install(args, paths, interactive, unattended):
     if not paths.config.exists():
         say('Setting up a Machine of your own on this computer.\n')
     if interactive:
