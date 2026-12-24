@@ -140,7 +140,7 @@ class ClaudeTest(test_own_loop.Base):
         (self.folder / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'claude-cli/claude-opus-5-5'}}}}))
         (self.folder / 'USER.md').write_text('Robin likes short mails.')
         app = types.SimpleNamespace(config={'own_loop': True, 'claude': REAL or str(found), 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder)},
-                                    store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), action=self.act)
+                                    store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), confirmed_step=lambda job: False, action=self.act)
         self.host = claude_program.Host(app.config, {'HOME': str(home), 'ANTHROPIC_BASE_URL': f'http://127.0.0.1:{fake.server.server_port}', 'CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC': '1'})
         self.addCleanup(self.host.close)
         on = mock.patch.dict(routes.CHECKED, claude='in this test')
