@@ -348,7 +348,7 @@ class LinkedInSend(unittest.TestCase):
     def test_only_task_conversations_or_named_profiles(self):
         self.decide('accept')
         for bad in ({'conversation_id': 'urn:li:msg_conversation:(other)'}, {'conversation_id': None, 'profile': 'ada'},
-                    {'conversation_id': CONV, 'profile': 'ada', 'to_name': 'Ada'}, {'account_id': 'work'}, {'label': 'Reply'},
+                    {'conversation_id': CONV, 'profile': 'ada', 'to_name': 'Ada'}, {'account_id': 'work'},
                     {'body': 'x' * 8001}):
             action = {'kind': 'linkedin', 'account_id': 'li', 'conversation_id': CONV, 'body': 'Hi', **bad}
             action = {k: v for k, v in action.items() if v is not None}

@@ -1095,6 +1095,7 @@ def dump_views():
     test_inbox_todo_view_dashboard.mjs. Plus one conversation snoozed in the Inbox and one snoozed there that someone
     wrote in since (back on top, new, its to-do still under Later). All names and messages are made up."""
     case = Inbox('test_counts_are_the_rows_in_every_view')
+    setUpModule()  # called from the dashboard test, not by unittest
     case.setUp()
     try:
         case.later_scenario()

@@ -265,13 +265,15 @@ class XSend(unittest.TestCase):
         self.decide('accept')
         link = ' https://example.com/' + 'a' * 60  # counts 23, like X
         for bad in ({'reply_to': '1978000000000000099'}, {'reply_to': None, 'conversation_id': '7-8'}, {'conversation_id': CONV},
-                    {'reply_to': None}, {'account_id': 'x-me'}, {'account_id': 'work'}, {'label': 'Post it'}, {'label': 'Open on X'},
+                    {'reply_to': None}, {'account_id': 'x-me'}, {'account_id': 'work'},
                     {'body': 'a' * 281}, {'body': 'a' * 257 + link}, {'body': '你' * 141}, {'body': ' '}, {'media': ['a.png']},
                     {'reply_to': None, 'conversation_id': CONV, 'body': 'a' * 10001}):
             with self.assertRaises(ValueError, msg=bad):
                 self.save(**bad)
         self.save(body='a' * 256 + link)
         self.save(body='a' * 280, label='Reply')
+        self.save(body='Hi', label='Post it')  # renamed to what it does, never refused (step_labels.send_label)
+        self.assertEqual(a.controls(self.row())['blocks'][0]['buttons'][0]['label'], 'Send')
         self.accounts[0] = {**ACCOUNT, 'long_posts': True}
         self.save(body='a' * 2000)
         self.assertEqual(self.row()['next_action']['max_length'], 25000)
