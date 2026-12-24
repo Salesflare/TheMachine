@@ -206,7 +206,7 @@ BACKGROUND = 'Also for work it does by itself: reviews, briefs and drafts it pre
 def own_sign_in(config, args, browse=None):
     """chatgpt-sign-in and chatgpt-sign-out (own_chatgpt.py). The address is opened in the browser and never printed."""
     if not own_chatgpt.offered(config):
-        print('Not on this Machine: it needs "chatgpt_own_sign_in": true (and "chatgpt_own_hosted": true on a hosted one).', file=sys.stderr)
+        print('Switched off on this Machine: "chatgpt_own_sign_in" (or "chatgpt_own_hosted", on a hosted one) is false in config.json.', file=sys.stderr)
         return 2
     if args.command == 'chatgpt-sign-in' and not own_chatgpt.can_sign_in(config):
         print('Signing in needs Node.js, which The Machine runs on too. Install it, then try again.', file=sys.stderr)

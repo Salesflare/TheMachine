@@ -1,0 +1,15 @@
+/*@lazy*/
+/* The ChatGPT sign-in asked for at the top of To-dos (shell-chatgpt-ask.js): the setup card's box, the words on
+   the to-dos' text column, and the one button with Later beside it; on a phone under the words */
+/* The sign-in's button, here and in Settings: dark with the logo, as OpenAI asks */
+.cg-go{display:inline-flex;align-items:center;gap:8px;background:var(--text);color:var(--bg);border-color:transparent;white-space:nowrap}
+.cg-go .ai-mark{flex:none;width:16px;height:16px;color:inherit}
+.cg-ask{display:flex;align-items:center;flex-wrap:wrap;gap:14px 16px;padding:16px 20px 16px calc(var(--head-text) - 1px)}
+.cg-said{flex:1 1 20em;min-width:0;display:grid;gap:4px;font-size:var(--fs-md);line-height:1.45}
+.cg-said strong{color:var(--text);font-weight:var(--fw-strong)}
+.cg-said span{color:var(--muted)}
+.cg-said small{color:var(--muted);font-size:var(--fs-sm)}
+.cg-acts{flex:none;display:flex;align-items:center;gap:16px}
+.cg-acts :is(.primary,.cg-go){min-height:36px;margin:0;padding:0 16px;font-size:var(--fs-sm);white-space:nowrap}
+.cg-ask .link{min-height:0;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--fs-sm);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+@media(max-width:560px){.cg-ask{padding-right:16px}.cg-acts{flex-basis:100%}.cg-acts :is(.primary,.cg-go){min-height:40px}}

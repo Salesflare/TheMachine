@@ -1,9 +1,11 @@
 """The Machine's own official "Sign in with ChatGPT", for the owner's plan (docs/credential-broker.md, "Our own sign-in").
 
-Only with `"chatgpt_own_sign_in": true` in config.json (off by default), and on a hosted Machine only with
-`"chatgpt_own_hosted": true` too: OpenAI's terms (openai.com/policies/sign-in-with-chatgpt-terms, 1) want stored tokens
-"local and under the user's control", "not in a remote or managed environment", so that one is the owner's to turn on.
+Offered everywhere, never forced: nothing changes until the owner presses it and says yes on OpenAI's own page. Off with
+`"chatgpt_own_sign_in": false` in config.json; `"chatgpt_own_hosted": false` does it for hosted Machines alone, which the
+control plane can say to one or to all of them, should OpenAI object (docs/credential-broker.md).
 It stands beside OpenClaw's own ChatGPT sign-in and never reads, changes or pauses it: another client, other tokens.
+Where OpenClaw does the work, it goes on doing all of it until this sign-in answered a short question and the owner said
+yes to work The Machine does by itself (_may): one way or the other, never half.
 
 The flow is OpenAI's for open-source apps (developers.openai.com/siwc/token-sharing-open-source): the first sign-in
 registers "The Machine" for this account and brings back a client id of its own, which later sign-ins use again. No
@@ -42,7 +44,8 @@ import uuid
 
 from machine.credentials import refresh
 from machine.credentials.refresh import RefreshError
-from machine.credentials.vault import Vault, VaultError, choose_key, folder, key_file
+from machine import openclaw_off
+from machine.credentials.vault import VAULT, Vault, VaultError, choose_key, folder, key_file
 
 FLAG, HOSTED = 'chatgpt_own_sign_in', 'chatgpt_own_hosted'
 OWN = 'own_chatgpt'  # its key in the vault's document
@@ -72,9 +75,20 @@ class Refused(Exception):
 
 
 def offered(config):
-    """Only while its flag is on; on a hosted Machine that takes a second one."""
+    """Everywhere, unless it is switched off: here, or for a hosted Machine."""
     config = config or {}
-    return config.get(FLAG) is True and (config.get(HOSTED) is True or not str(config.get('manage_url') or '').startswith('https://'))
+    return config.get(FLAG, True) is True and (config.get(HOSTED, True) is True or not str(config.get('manage_url') or '').startswith('https://'))
+
+
+def moves(config):
+    """Whether all of OpenClaw does the work here, so this sign-in takes it over whole or not at all."""
+    return not openclaw_off.on(config)
+
+
+def _there(config):
+    """Whether anything was ever kept here. Asked first, so a Machine where nobody signed in makes no vault and no key."""
+    base = folder(config)
+    return base in _unsaved or (base / VAULT).exists()
 
 
 _vaults, _vaults_lock = {}, threading.Lock()
@@ -225,8 +239,8 @@ def can_sign_in(config):
 class Attempt:
     """One sign-in: `url` is what the owner's browser on this computer opens; `wait()` ends with status(). Nothing of an
     earlier sign-in changes until this one is whole. `background` and `words`: the second choice and what it said.
-    `works(token)`: a short test of the new sign-in, asked only when a working one is there: that one stays, here and at OpenAI,
-    until the new one has passed. `another`: a different ChatGPT account, registered anew. `away`: the browser is on another device (nothing listens here)."""
+    `works(token)`: a short test of the new sign-in. Where a working one is there, that one stays, here and at OpenAI,
+    until the new one has passed; a first one is kept, and does nothing until it has (try_again). `another`: a different ChatGPT account, registered anew. `away`: the browser is on another device (nothing listens here)."""
 
     def __init__(self, config, background=False, words='', another=False, opener=None, now=time.time, away=False, works=None):
         if not offered(config) or not can_sign_in(config):
@@ -308,7 +322,8 @@ class Attempt:
         if self.client_id and self.before.get('subject') and claims['sub'] != self.before['subject']:
             raise Refused('other_account')
         fresh, has = _pair(answer, {}, self.now(), skew), _record(self.store)
-        if _working(has) and not (fresh['plan'] and (self.works is None or self.works(fresh['access_token']))):
+        works = fresh['plan'] and (self.works is None or self.works(fresh['access_token']))
+        if _working(has) and has.get('answered') != 0 and not works:
             if client != has.get('client_id'):  # of the same registration, ending one could end the other
                 with contextlib.suppress(RefreshError):
                     _end(fresh['refresh_token'], client, self.opener)
@@ -319,7 +334,7 @@ class Attempt:
             if not gone:
                 record = {'host_id': self.before['host_id'], 'client_id': client, 'subject': claims['sub'],
                           'email': str(claims.get('email') or '')[:200], 'signed_in_at': now, 'renewals': 0,
-                          'background': self.choice['background'], 'welcomed': there.get('welcomed') is True, 'outs': there.get('outs', 0),
+                          'answered': now if works else 0, 'background': self.choice['background'], 'welcomed': there.get('welcomed') is True, 'outs': there.get('outs', 0),
                           'said': [*(there.get('said') or []), {'at': now, **self.choice}][-20:]}
                 kept = _pair(answer, record, now, skew)
                 _save(self.store, kept)
@@ -469,14 +484,17 @@ def _working(record):
     return record.get('state') == 'ok' and record.get('plan') is True and record.get('eligible') is not False
 
 
-def _may(record, background):
+def _may(record, background, whole=False):
+    """whole: OpenClaw does the work here (moves). A sign-in from before `answered` was kept goes on as it did."""
     if record.get('state') != 'ok':
         raise Refused('signed_out')
     if not record.get('plan'):
         raise Refused('no_plan')
     if record.get('eligible') is False:
         raise Refused('not_eligible')
-    if background and record.get('background') is not True:
+    if record.get('answered') == 0:
+        raise Refused('not_answered')
+    if (background or whole and 'answered' in record) and record.get('background') is not True:
         raise Refused('no_background')
 
 
@@ -485,14 +503,16 @@ def access(config, background, opener=None, now=time.time, refused=None):
     OpenAI just turned down, never given again. Raises Refused."""
     if not offered(config):
         raise Refused('not_offered')
+    if not _there(config):
+        raise Refused('signed_out')
     try:
         record = _record(vault(config))
-        _may(record, background)
+        _may(record, background, moves(config))
         if refused or record['expires_at'] - now() <= RENEW_LEFT or vault(config).base in _unsaved:
             record = renew(config, refused, opener=opener, now=now)
     except (VaultError, OSError):
         raise Refused('vault') from None
-    _may(record, background)  # it may have changed while this waited for the lock: another account, or that yes taken back
+    _may(record, background, moves(config))  # it may have changed while this waited for the lock: another account, or that yes taken back
     if record['expires_at'] - now() < MARGIN or record['access_token'] == refused:
         raise Refused('ending')
     return record['access_token'], record['client_id']
@@ -509,13 +529,34 @@ def not_eligible(config, client_id):
 
 def keep_alive(config, opener=None, now=time.time):
     """Once in a while: an unused sign-in is renewed before its 30 days are over. Says nothing, sends no text."""
-    if offered(config):
+    if offered(config) and _there(config):
         try:
             record = _record(vault(config))
             if record.get('state') == 'ok' and now() - record.get('renewed_at', 0) >= IDLE:
                 renew(config, opener=opener, now=now)
         except (Refused, VaultError, OSError):
             pass  # status() has it
+
+
+def try_again(config, works, opener=None, now=time.time):
+    """The short question once more, for a sign-in that didn't answer it yet. Whether it has answered now."""
+    if not offered(config) or not _there(config):
+        return False
+    store = vault(config)
+    record = _record(store)
+    if record.get('state') != 'ok' or record.get('answered') != 0 or not record.get('plan') or record.get('eligible') is False:
+        return False
+    if record['expires_at'] - now() <= RENEW_LEFT:
+        record = renew(config, opener=opener, now=now)
+    if not works(record['access_token']):
+        return False
+    with store.locked(name=LOCK):
+        _flush(store)
+        latest = _record(store)
+        if latest.get('state') != 'ok' or latest.get('signed_in_at') != record.get('signed_in_at'):
+            return False  # signed out, or in again, meanwhile
+        _save(store, {**latest, 'answered': int(now())})
+    return True
 
 
 def set_background(config, on, words='', now=time.time):
@@ -568,6 +609,8 @@ def status(config):
     """What may be shown: never a token, an id or a code of OpenAI's."""
     if not offered(config):
         return {'offered': False}
+    if not _there(config):
+        return _view({})
     try:
         store = vault(config)
         # The file's number too: every save makes a new file, and two saves within milliseconds can get the same time
@@ -581,6 +624,6 @@ def status(config):
 
 
 def _view(record):
-    return {'offered': True, 'signed_in': record.get('state') == 'ok', 'plan': record.get('plan') is True and record.get('eligible') is not False, 'background': record.get('background') is True,
+    return {'offered': True, 'signed_in': record.get('state') == 'ok', 'plan': record.get('plan') is True and record.get('eligible') is not False, 'background': record.get('background') is True, 'answered': record.get('answered') != 0,
             'email': record.get('email'), 'welcome': record.get('state') == 'ok' and record.get('welcomed') is not True, 'signed_in_at': record.get('signed_in_at'), 'renewals': record.get('renewals', 0), 'renewed_at': record.get('renewed_at'), 'failing': record.get('failures', 0) >= 5,
             'ended': record.get('state') == 'signed_out' and bool(record.get('last_error'))}
