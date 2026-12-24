@@ -114,10 +114,11 @@ def found(url, opener=None):
     methods = ways.get('code_challenge_methods_supported')
     if not ways or not safe(ways.get('authorization_endpoint')) or not safe(ways.get('token_endpoint')) or isinstance(methods, list) and 'S256' not in methods:
         raise Refused('not_offered')
-    if str(ways.get('issuer') or issuer).rstrip('/') != issuer.rstrip('/'):
-        raise Refused('address')
+    named = ways.get('issuer') if isinstance(ways.get('issuer'), str) else issuer
+    if [urllib.parse.urlsplit(named)[i] for i in (0, 1)] != [urllib.parse.urlsplit(issuer)[i] for i in (0, 1)]:
+        raise Refused('address')  # another site's; the same site with its sign-in under a path of its own is common
     scopes = about.get('scopes_supported')
-    return {'authorize': ways['authorization_endpoint'], 'token': ways['token_endpoint'], 'register': ways.get('registration_endpoint'), 'issuer': issuer,
+    return {'authorize': ways['authorization_endpoint'], 'token': ways['token_endpoint'], 'register': ways.get('registration_endpoint'), 'issuer': named,
             'names_issuer': ways.get('authorization_response_iss_parameter_supported') is True, 'resource': about.get('resource') or url.partition('#')[0],
             'scope': said.get('scope') or ' '.join(s for s in scopes if isinstance(s, str)) if isinstance(scopes, list) or said.get('scope') else ''}
 
@@ -136,7 +137,7 @@ def register(ways, redirect, opener=None):
     if not ways['register']:
         raise Refused('no_registration')
     status, answer, _ = ask(ways['register'], body={'client_name': NAME, 'redirect_uris': [redirect], 'grant_types': ['authorization_code', 'refresh_token'],
-                                                    'response_types': ['code'], 'token_endpoint_auth_method': 'none'}, opener=opener)
+                                                    'response_types': ['code'], 'application_type': 'native', 'token_endpoint_auth_method': 'none'}, opener=opener)
     if status not in (200, 201) or not isinstance(answer.get('client_id'), str):
         raise Refused('no_registration')
     secret = answer.get('client_secret') if answer.get('token_endpoint_auth_method') != 'none' else ''
@@ -258,7 +259,8 @@ class Attempt:
         parts = urllib.parse.urlsplit(self.ways['authorize'])
         self.url = parts._replace(query=urllib.parse.urlencode([*urllib.parse.parse_qsl(parts.query), *{
             'response_type': 'code', 'client_id': self.client[0], 'redirect_uri': self.redirect, 'state': self.state, 'code_challenge': challenge,
-            'code_challenge_method': 'S256', 'resource': self.ways['resource'], **({'scope': scope} if scope else {})}.items()])).geturl()
+            'code_challenge_method': 'S256', 'resource': self.ways['resource'], **({'scope': scope} if scope else {}),
+            **({'prompt': 'consent'} if 'offline_access' in scope.split() else {})}.items()])).geturl()  # OpenID Connect gives no renewal without that question
         if self.server:
             self.server.attempt = self
             threading.Thread(target=self.server.serve_forever, kwargs={'poll_interval': 0.2}, name='tool-sign-in', daemon=True).start()

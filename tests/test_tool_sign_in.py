@@ -128,6 +128,18 @@ class ToolSignIn(unittest.TestCase):
             with self.subTest(why), mock.patch.dict(self.pages, {page: change}), self.assertRaisesRegex(tool_sign_in.Refused, why):
                 tool_sign_in.Attempt(self.config, 'crm', self.url)
 
+    def test_a_sign_in_under_a_path_of_the_same_site_that_renews_only_when_asked(self):
+        about, ways = self.pages['/about'], self.pages['/.well-known/oauth-authorization-server']
+        with mock.patch.dict(self.pages, {'/about': lambda b: {**about(b), 'scopes_supported': ['openid', 'offline_access']},
+                                          '/.well-known/oauth-authorization-server': lambda b: {**ways(b), 'issuer': b + '/oidc', 'authorization_response_iss_parameter_supported': True}}):
+            for iss, outcome in (('', 'refused'), ('https://other.example/oidc', 'refused'), (self.url[:-4] + '/oidc', 'signed_in')):
+                with self.subTest(iss):
+                    attempt, asked = self.sign_in(away=True)
+                    self.assertEqual((asked['prompt'], asked['scope']), ('consent', 'openid offline_access'))
+                    attempt.answered(urllib.parse.urlencode({'code': 'c', 'state': asked['state'], **({'iss': iss} if iss else {})}))
+                    self.assertEqual(attempt.outcome, outcome)
+        self.assertEqual(self.registered[0]['application_type'], 'native')
+
     def test_the_engine_uses_it_and_never_openclaws(self):
         given = {'url': self.url, 'auth': 'oauth'}
         with mock.patch.object(mcp_settings, 'kept_key', side_effect=AssertionError('OpenClaw’s')), mock.patch.object(mcp_settings, 'renew', side_effect=AssertionError('OpenClaw’s')):
