@@ -16,10 +16,8 @@ import json
 import threading
 from pathlib import Path
 
-from machine import kinds, mail_senders
-from machine.graph import core as graph
 
-STRETCH = 32
+STRETCH, PARTS = 32, 8
 MOST = 2  # Work Fleets whose messages are remembered at once
 _KEPT, _LOCK = {}, threading.Lock()  # {accounts: _Read}
 
@@ -29,9 +27,13 @@ def _digest(*values):
 
 
 # The code that decides, as this process loaded it: an update puts new files under a running app, whose next publish
-# process is then the new version. What the old rules found is nothing to go by there.
-RULES = _digest(*(Path(p).read_bytes() for p in (__file__, Path(__file__).with_name('private.py'), Path(__file__).with_name('core.py'),
-                                                graph.__file__, mail_senders.__file__, kinds.__file__)))
+# process is then the new version. What the old rules found is nothing to go by there. Every file a question runs through
+# (tests/test_shared_graph_messages.py follows one).
+ROOT = Path(__file__).resolve().parents[2]
+RULE_FILES = ('machine/shared_graph/messages.py', 'machine/shared_graph/private.py', 'machine/shared_graph/core.py', 'machine/shared_graph/kept.py',
+              'machine/graph/core.py', 'machine/graph_lookups.py', 'machine/slack_names.py', 'machine/mail_senders.py', 'machine/kinds.py',
+              'machine/forgotten_people.py', 'machine/people_names.py', 'machine/timing.py', 'message_seal.py')
+RULES = _digest(*((ROOT / name).read_bytes() for name in RULE_FILES))
 
 
 def thread_mark(thread):
@@ -77,8 +79,11 @@ class _Read:
         return self.marks[self.ends[at - 1] if at else 0:self.ends[at]]
 
     def done(self):
-        wrote = {m - 1 for m in self.marks if m & 1}
-        self.automated = array.array('Q', sorted({m for m in self.marks if not m & 1} - wrote))
+        found = array.array('Q')
+        for part in range(PARTS):  # an eighth of the threads at a time: all of them as Python sets took some 15 MB more
+            these = {m for m in self.marks if (m >> 1) % PARTS == part}
+            found.extend(m for m in these if not m & 1 and m + 1 not in these)
+        self.automated = array.array('Q', sorted(found))
         return self
 
     def units(self):
