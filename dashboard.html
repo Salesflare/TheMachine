@@ -2,7 +2,7 @@
 <title>The Machine · To-dos</title>
 <meta name="theme-color" content="#1b1c1f">
 <script>
-// Mobile app (WebView TheMachineApp/<n>) and the Mac App Store desktop app (NO_BUY, desktop/src/dash.rs):
+// The phone app (TheMachineApp/<n>) and the Mac App Store's (NO_BUY, desktop/src/dash.rs):
 // nothing that leads to buying shows ([data-buy]).
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do on its own (?compact=1#card=<id>, todos-compact.js): nothing shows until that part is in
@@ -147,7 +147,6 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/todos-recipe.css*/
 /*@include dashboard/connections-logins.css*/
 /*@include dashboard/connections-browser-pair.css*/
-/*@include dashboard/connections-google.css*/
 /*@include dashboard/connections-obsidian.css*/
 /*@include dashboard/connections-imessage.css*/
 /*@include dashboard/connections-login-import.css*/
@@ -189,7 +188,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 <!--@include dashboard/shell-dialogs.html-->
 <!--@include dashboard/connections-dialogs.html-->
 <div id="load-failed" class="load-failed" role="alert" hidden><img src="brand/sleepy.webp" alt="" width="112" height="112" onerror="this.hidden=true"><p>The page didn’t load</p><button type="button" class="primary">Try again</button></div>
-<script>// Stay inline so recovery still runs when the main script fails to load.
+<script>// Inline, so recovery runs when the main script fails to load.
 (()=>{const box=document.getElementById('load-failed');let at=0;
 const again=()=>{if(self.appStarted||Date.now()-at<5e3||navigator.onLine===false)return;at=Date.now();location.reload()};
 const fail=()=>{if(self.appStarted||!box.hidden)return;box.hidden=false;addEventListener('online',again);document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()})};

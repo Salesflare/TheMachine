@@ -118,7 +118,7 @@ LAZY = {
     'phoneapp': ('connections-phone-app.js',),  # The Machine app's own pages: Android notifications, Android calls
     'browser': ('connections-browser.js',),  # Browser history: its browsers on the card, and Delete shared history
     'browserpair': ('connections-browser-pair.css', 'connections-browser-pair.js'),  # its pairing page under + Add; not in 'browser', which is at its budget
-    'googlestep': ('connections-google.css', 'connections-google.js'),  # Google's page in a setup with the owner's own Google app
+    'googlestep': ('connections-google.js',),  # Google's page in a setup with the owner's own Google app
     'obsidianpair': ('connections-obsidian.css', 'connections-obsidian.js'),
     'imessagepair': ('connections-imessage.css', 'connections-imessage.js'),  # its page under + Add, from the desktop app on a Mac like Obsidian's
     'crmsync': ('connections-crm-sync.js',),  # Update contact details, a section of the Salesforce card

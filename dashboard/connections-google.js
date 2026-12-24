@@ -3,6 +3,12 @@
 // Google comes back only to 127.0.0.1 of the device with the browser. The Machine listens there on its own computer
 // (google.here), The Machine's app on its own device (googleSignIn; it says `machinegoogle` with what came back, '' when
 // the page was closed). Any other browser shows a page that doesn't open: they copy its address and paste it.
+// Its style comes with it
+document.head.append(Object.assign(document.createElement('style'),{textContent:`
+.connect-steps{display:grid;gap:16px;margin:8px 0 0;padding-left:22px}.connect-steps li{padding-left:2px}.connect-steps li>span,.connect-steps label{display:block;margin-bottom:8px;line-height:1.45}.connect-google a.btn-link.primary{background:var(--mint);border-color:var(--mint);color:var(--charcoal)}
+.connect-row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.connect-row input{flex:1 1 180px;min-width:0;margin:0}
+.connect-google>p{margin:8px 0 12px;line-height:1.45;text-wrap:pretty}.connect-google .connect-row+p{margin:12px 0 0}
+.connect-google .link{min-height:0;padding:4px 0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px}.alert+div.connect-google{margin-top:16px}`}));
 let gStep={};
 const gApp=()=>!!(window.machinePhone?.googleSignIn||window.machineDesktop?.googleSignIn),gLocal=['127.0.0.1','localhost'].includes(location.hostname);
 const G_WHY={address:()=>t('That isn’t the address of that page. It starts with http://127.0.0.1.'),failed:()=>t('That sign-in didn’t go through. Open Google again.'),
