@@ -15,7 +15,7 @@ from pathlib import Path
 
 import moving
 import portable
-import service
+from machine.setup import service
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')

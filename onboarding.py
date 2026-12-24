@@ -33,7 +33,7 @@ from pathlib import Path
 
 import message_seal
 import portable
-import service
+from machine.setup import service
 from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
 from machine import feature_flags, grant_history, openclaw_cli, openclaw_off

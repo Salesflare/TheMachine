@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import portable
-import service
+from machine.setup import service
 from machine.setup import wacli_release
 
 

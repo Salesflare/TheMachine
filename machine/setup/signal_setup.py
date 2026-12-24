@@ -50,7 +50,7 @@ def state(account):
 
 def unit(account):
     """the-machine-personal-signal.service: the account id already says Signal."""
-    import service
+    from machine.setup import service
     return service.source_unit(account)
 
 

@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 import portable
-import service
+from machine.setup import service
 import support
 
 

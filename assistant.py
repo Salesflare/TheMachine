@@ -127,7 +127,7 @@ from machine.todos import recurring
 from machine.todos import still_needed
 from machine.upkeep import pacing
 import portable
-import service
+from machine.setup import service
 import dashboard_parts
 import ai_access
 from machine.app.agents import AgentsApp
