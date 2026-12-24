@@ -19,9 +19,9 @@ A living map of who you deal with and what's going on, across every account.
   install until the first organizations are in.
 - On a large mailbox a build doesn't read every message again. It keeps lists of who is on each message, by number:
   names and addresses are in one table only, sealed (`machine/graph/lists.py`). They are filled a little at a time between
-  builds, and until they are complete a build reads the messages as before. Once a day a timed build is held against one
-  that reads everything, or against a part of the messages on a Machine too small for that. If any row differs, the full
-  one counts, the log says how many rows of which kind, and the lists are made again. `graph_lists` in config.json turns
+  builds, and until they are complete a build reads the messages as before. Once a day the Graph is made both
+  ways at one moment and compared, or a part of the messages is read again on a Machine too small for that. If any row
+  differs, the messages count, the log says how many rows of which kind, and the lists are made again. `graph_lists` in config.json turns
   them off (`off`) or only compares (`compare`). Deleting someone permanently empties the lists in the same moment; they are filled again without them.
 - A timed rebuild is skipped while nothing it reads changed since the last one (the change counters of its tables,
   the settings and your Fleets), for an hour at most. A build computes without the write lock and takes it only for a
