@@ -30,6 +30,7 @@ never deleted; links that faded away are just not stored."""
 from __future__ import annotations
 
 import array
+import bisect
 import collections
 import datetime as dt
 import email.utils
@@ -1537,20 +1538,26 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
             current = timeutil.stamp()
             return {i for i, (at, k, _) in signals.items() if k in MESSAGE_KINDS and at <= current}
         # Zoom: the summary of a meeting on their calendar, matched on when it started.
-        meetings = sorted(parse_time(at) for at, k, _ in signals.values() if k in ('calendar.event', 'salesflare.meeting'))
+        meetings = sorted({parse_time(at) for at, k, _ in signals.values() if k in ('calendar.event', 'salesflare.meeting')})
         if meetings:
             for r in db.execute("SELECT id,occurred_at FROM events WHERE kind='zoom.summary' AND deleted=0 AND occurred_at>=? AND occurred_at<=?",
                                 ((meetings[0] - ZOOM_NEAR).isoformat(), (meetings[-1] + ZOOM_NEAR).isoformat())):
                 at = parse_time(r['occurred_at'])
-                if any(abs(at - m) <= ZOOM_NEAR for m in meetings):
+                near = bisect.bisect_left(meetings, at - ZOOM_NEAR)  # the first one not too long before it
+                if near < len(meetings) and meetings[near] <= at + ZOOM_NEAR:
                     add(r['id'], r['occurred_at'], 'zoom.summary')
     # Notes and transcripts added to one of their meetings (machine/meetings/meeting_notes.py)
     cal = sorted(e for e, (_, k, _) in signals.items() if k == 'calendar.event')
     if cal:
-        for r in db.execute("SELECT n.id,n.occurred_at,n.kind FROM events n JOIN events m ON m.id IN (SELECT value FROM json_each(?)) AND n.account_id=m.account_id "
-                            "AND ((n.kind='meeting.notes' AND n.source_id IN ('notes:' || m.id,'machine-notes:' || m.id)) OR (n.kind='meeting.transcript' AND n.source_id='transcript:' || m.id)) "
-                            "AND n.deleted=0", (json.dumps(cal),)):
-            add(r['id'], r['occurred_at'], r['kind'])
+        # By their own ids (the + keeps SQLite on those): joined to the meetings it read a whole account for each of them
+        # on a database without statistics, seconds for a close colleague
+        whose = dict(db.execute('SELECT id,account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(cal),)).fetchall())
+        added = {f'{prefix}:{e}': (kind_, whose.get(e)) for e in cal
+                 for prefix, kind_ in (('notes', 'meeting.notes'), ('machine-notes', 'meeting.notes'), ('transcript', 'meeting.transcript'))}
+        for r in db.execute('SELECT id,occurred_at,kind,account_id,source_id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) '
+                            'AND source_id IN (SELECT value FROM json_each(?)) AND +deleted=0', (json.dumps(sorted(set(whose.values()))), json.dumps(list(added)))):
+            if added[r['source_id']] == (r['kind'], r['account_id']):
+                add(r['id'], r['occurred_at'], r['kind'])
     if only_events == 'meetings':
         return {i for i, (_, kind, _) in signals.items() if timeline_source(kind) == 'meetings'}
     ids = list(signals)
@@ -1618,12 +1625,15 @@ def recent_messages(db, node_id, limit=10, now=None):
 
 def _meeting_copies(db, ids):
     """{event id: [other copies]} for meetings, one per meeting: copies of one event on several calendars (the same iCalUID,
-    or the same title at the same start) become one row; a copy that isn't the kept one maps to None."""
-    rows = []
-    for start in range(0, len(ids), 400):
-        chunk = ids[start:start + 400]
-        rows += db.execute(f"SELECT id,title,occurred_at,metadata FROM events WHERE id IN ({','.join('?' * len(chunk))}) ORDER BY id", chunk).fetchall()
-    seen, out = {}, {}
+    or the same title at the same start) become one row; a copy that isn't the kept one maps to None. Only meetings that
+    start together with another one are opened: most have no copy, and a close colleague has hundreds."""
+    starts = collections.defaultdict(list)
+    for r in db.execute('SELECT id,occurred_at FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(ids),)):
+        starts[r['occurred_at']].append(r['id'])
+    out = {same[0]: [] for same in starts.values() if len(same) == 1}
+    rows = db.execute('SELECT id,title,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id',
+                      (json.dumps([i for same in starts.values() if len(same) > 1 for i in same]),)).fetchall()
+    seen = {}
     for r in rows:
         try:
             m = json.loads(r['metadata'] or '{}')

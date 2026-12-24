@@ -10,6 +10,7 @@ import sqlite3
 from machine import forgotten_people
 from machine.graph import core as graph
 from machine.kinds import of
+from machine.shared_graph import series
 
 ADDRESS = re.compile(r'(?<![^@\s<>",;])[^@\s<>",;]+@[^@\s<>",;]+\.[^@\s<>",;]+')
 MAIL_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message', 'salesflare.email', 'intercom.conversation')
@@ -516,12 +517,20 @@ class Kept:
         wanted = asked - set(memo) if memo is not None else asked
         found = (set(), set(), set())
         if wanted and self.accounts and (self.private_ids or self.private_events):
-            found = tuple(part & wanted for part in self._private_marks(self._unit_rows(wanted, accounts), found))
+            found = tuple(part & wanted for part in self._units_private(wanted, accounts))
         if memo is not None:
             memo.update((u, tuple(u in part for part in found)) for u in wanted)
             found = tuple({u for u in asked if (memo.get(u) or (0, 0, 0))[i]} for i in range(3))
         self._private_found['units'] = found
         return found
+
+    def _units_private(self, wanted, accounts=()):
+        """private_units for these units, read now; the calendars' series from what is kept of each meeting (series.py)."""
+        meetings = {u for u in wanted if u.startswith('cal:')}
+        kept = series.private_on(self, self._db, meetings) if meetings else None
+        rest = wanted - meetings if kept is not None else wanted
+        found = self._private_marks(self._unit_rows(rest, accounts), (set(), set(), set())) if rest else (set(), set(), set())
+        return tuple(a | b for a, b in zip(found, kept)) if kept is not None else found
 
     def _unit_rows(self, wanted, accounts=()):
         """Every message whose unit can be one of these and that someone kept private can be on, opened (a superset:
@@ -596,12 +605,11 @@ class Kept:
         if asked is None or not unit.startswith(FOUND_BY_KEY):  # another kind of thread: never a guess, all of it is read
             return tuple(unit in part for part in self.private_units)
         if unit not in asked['private']:
-            # Which meeting one repeats is sealed, and a Slack thread is found by its channel: all meetings, or all of the
-            # channel, are read once, whichever of their threads is asked about next
-            group = 'cal' if unit.startswith('cal:') else ':'.join(unit.split(':')[:2]) if unit.startswith('sl:') else None
+            # A Slack thread is found by its channel: all of it is read once, whichever of its threads is asked about next
+            group = ':'.join(unit.split(':')[:2]) if unit.startswith('sl:') else None
             found = asked['groups'].get(group) if group else None
             if found is None:
-                found = self._private_marks(self._unit_rows({unit}), (set(), set(), set()))
+                found = self._units_private({unit})
                 if group:
                     asked['groups'][group] = found
             asked['private'][unit] = tuple(unit in part for part in found)

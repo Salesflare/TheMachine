@@ -781,6 +781,7 @@ class StoreCore:
             stamps.watch(db, ('graph_nodes', 'person_roles', 'identity_names', 'slack_members', *QUALITY_TABLES, *graph_boards.ORG_TABLES,
                               *CARD_TABLES))  # and the to-dos' views (views.CARDS)
             stamps.watch_events_told(db)
+            stamps.watch_calendar_told(db)  # the meetings, for whose series someone kept private is on (shared_graph/series.py)
             stamps.watch_graph_who(db)
             stamps.watch_events_moved(db)  # each connection's messages, counted on (event_counts.py)
             event_counts.ensure(db)
