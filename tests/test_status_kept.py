@@ -525,38 +525,47 @@ class StatusKept(unittest.TestCase):
         kept['last'], kept['each'] = old, {25: old}
         return old
 
-    def held_up(self):
-        """Builds wait from here on, until the event it gives is set."""
-        release, built = threading.Event(), self.app.status_built
-
-        def slow(done):
-            release.wait(20)
-            return built(done)
-        self.app.status_built = slow
-        self.addCleanup(release.set)
-        return release
-
     def test_the_app_opened_after_a_while_shows_the_to_dos_as_they_are_now_before_the_whole_list_is_built(self):
-        """A kept list from hours ago: a page waited for a whole build, 5 to 22 s on a busy computer. Its first read has the
-        to-dos of now with that list's age; a poll the same without one, and the next one the whole list."""
+        """A kept list from hours ago: a page's first read waited for a whole build, 5 to 22 s on a busy computer. It has the
+        to-dos of now with that list's age, starts no build beside it, and the page's next read has the whole list."""
         self.store.commit_page('work', {}, [mail(1), mail(2)])
-        gone, stays = (self.store.suggest(k, k, 'Body', [i])['id'] for i, k in enumerate(('Reply to Sam', 'Call Ann'), 1))
-        self.status(); self.grown_old(7200)
+        gone, _, removed = [self.store.suggest(k, k, 'Body', [1])['id'] for k in ('Reply to Sam', 'Call Ann', 'Old one')]
+        self.decide(removed, 'complete')
+        self.status(); self.grown_old(7200); self.builds.clear()
         self.decide(gone, 'complete')
         self.store.suggest('new', 'Book the room', 'Body', [2])
-        release = self.held_up()
-        for first in (True, False):
-            asked = time.monotonic()
-            with patch('machine.app.status.STATUS_WAIT', 0.05):
-                out = self.as_a_request(self.recent if first else self.status)
-            self.assertLess(time.monotonic() - asked, 10, 'never waits for the build')
-            self.assertEqual('_kept' in out, first)
-            shown = {c['title']: c['status'] for c in out['suggestions']}
-            self.assertEqual((shown['Reply to Sam'], shown['Call Ann'], shown['Book the room']), ('completed', 'pending', 'pending'))
-            self.assertTrue(out.pop('_kept', 7200) >= 7200)
-        self.assertEqual(out['suggestion_counts'], {'completed': 1, 'pending': 2})
-        release.set(); self.assertTrue(timing.aside_settled(20))
-        self.assertLess(time.monotonic() - self.app._status_kept['last']['started'], 60, 'and the whole one is built behind it')
+        with self.store.connect() as db:  # a done one removed meanwhile: neither it nor what was decided on it shows
+            db.execute('PRAGMA defer_foreign_keys=ON')
+            db.execute('DELETE FROM suggestions WHERE id=?', (removed,))
+            for table, *_ in db.execute('PRAGMA foreign_key_check').fetchall():
+                db.execute(f'DELETE FROM {table} WHERE suggestion_id=?', (removed,))
+        out = self.as_a_request(self.recent)
+        self.assertTrue(timing.aside_settled(20))
+        self.assertEqual(self.builds, [])
+        self.assertGreaterEqual(out.pop('_kept'), 7200)
+        self.assertEqual({c['title']: c['status'] for c in out['suggestions']}, {'Reply to Sam': 'completed', 'Call Ann': 'pending', 'Book the room': 'pending'})
+        self.assertNotIn(removed, [d['suggestion_id'] for d in out['decisions']])
+        whole = self.as_a_request()
+        self.assertEqual(len(self.builds), 1)
+        self.assertEqual(whole['suggestions'], out['suggestions'])
+
+    def test_a_run_that_went_on_meanwhile_shows_as_it_is_now(self):
+        self.store.commit_page('work', {}, [mail(1)])
+        card = self.store.suggest('a', 'Reply to Sam', 'Body', [1])['id']
+        with self.store.connect() as db:
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,'d','j','running',?,?)", (card, NOW.isoformat(), NOW.isoformat()))
+        self.status(); self.grown_old()
+        with self.store.connect() as db:
+            db.execute("UPDATE preparations SET status='blocked',reason='Which day?',updated_at=?", ((NOW + dt.timedelta(minutes=1)).isoformat(),))
+        self.assertEqual([c['preparation_status'] for c in self.recent()['suggestions']], ['blocked'])
+
+    def test_a_slow_line_says_why_it_waited_for_the_whole_list(self):
+        self.status()
+        self.assertEqual(self.app.status_waits(30, True), 'first_none')
+        self.grown_old()
+        self.assertEqual(self.app.status_waits(25, False), 'poll_old')
+        self.app.status_written()
+        self.assertEqual(self.app.status_waits(25, False), 'poll_action')
 
     def test_an_old_list_is_not_shown_after_a_setting_or_another_config(self):
         self.status(); old = self.grown_old()
