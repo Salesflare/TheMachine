@@ -281,8 +281,10 @@ class RequestsCloseTheirConnections(unittest.TestCase):
             while len([l for l in logged.output if 'slow request' in l]) < 2 and time.monotonic() < deadline:
                 time.sleep(0.01)
         lines = [l for l in logged.output if 'slow request' in l]
-        self.assertEqual([int(l.split('db_connections=')[1]) for l in lines], [1, 0])  # was 25 each, then one each
-        self.assertEqual(len(mine), 1)
+        first, second = [int(l.split('db_connections=')[1]) for l in lines]
+        self.assertLessEqual(first, 1)  # was 25 each, then one each; none when the app's start left one ready
+        self.assertEqual(second, 0)
+        self.assertEqual(len(mine), first)
         # What stays open is one of the few the service keeps (Store.READY, tests/test_ready_connections.py), in no transaction
         self.assertLessEqual(len(self.app.store._ready), self.app.store.READY)
         # (a background step's own may be open at this very moment: it closes or keeps it when it ends)
