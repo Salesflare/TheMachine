@@ -655,8 +655,8 @@ class EventsStore:
             return events, []
         hits = {e['source_id']: c for e in notes if (c := connected_app(apps[e['kind']], e))}
         if hits:
-            kept = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))', (account, json.dumps(list(hits))))}
-            hits = {s: c for s, c in hits.items() if s not in kept}
+            kept = {r[0] for r in db.execute('SELECT source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))', (account, json.dumps([str(s) for s in hits])))}
+            hits = {s: c for s, c in hits.items() if str(s) not in kept}
         refs = [('default_rule', f'{CONNECTED_APPS}:{c}', CONNECTED_APPS_VERSION) for c in hits.values()]
         return [e for e in events if e['source_id'] not in hits], refs
 
@@ -1005,19 +1005,19 @@ class EventsStore:
         with self.connect() as db:
             have = {r['source_id']: r['id'] for r in db.execute(
                 'SELECT id,source_id FROM events WHERE account_id=? AND source_id IN (SELECT value FROM json_each(?))',
-                (account, json.dumps([e['source_id'] for e in events])))} if events else {}
-        fresh = [e for e in events if e['source_id'] not in have]
+                (account, json.dumps([str(e['source_id']) for e in events])))} if events else {}  # str: a number in a json_each list never matches a TEXT column
+        fresh = [e for e in events if str(e['source_id']) not in have]
         if fresh:
             self.commit_page(account, None, fresh, record_sync=False)
         with self.connect() as db:
             rows = {r['source_id']: r['id'] for r in db.execute(
                 'SELECT id,source_id FROM events WHERE account_id=? AND deleted=0 AND source_id IN (SELECT value FROM json_each(?))',
-                (account, json.dumps([e['source_id'] for e in events])))} if events else {}
+                (account, json.dumps([str(e['source_id']) for e in events])))} if events else {}
             synced = db.execute('SELECT last_success FROM checkpoints WHERE account_id=?', (account,)).fetchone()
             line = found_news_line(synced[0] if synced else None)
             db.executemany('UPDATE events SET analyzed_version=version WHERE id=?',
-                           [(rows[e['source_id']],) for e in fresh if e['source_id'] in rows and not came_after(e.get('occurred_at'), line)])
-        return [rows[e['source_id']] for e in events if e['source_id'] in rows]
+                           [(rows[str(e['source_id'])],) for e in fresh if str(e['source_id']) in rows and not came_after(e.get('occurred_at'), line)])
+        return [rows[str(e['source_id'])] for e in events if str(e['source_id']) in rows]
 
     def read_through(self, event_id):
         """A conversation read up to the turn just added to it (sent_echo.keep: the owner's own, nothing new to read)."""
