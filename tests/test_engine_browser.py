@@ -522,7 +522,9 @@ class Pages(unittest.TestCase):
             said = self.do('snapshot')
             self.assertIn('= "OWNER"', said)
             self.assertNotIn('themselves', said)  # said once
-            self.assertIn('Done.\nChanged on the page', self.act('type', ref=name, text='Ada Example'))  # meant so
+            said = self.act('type', ref=name, text='Ada Example')  # meant so
+            self.assertTrue(said.startswith('Done.\n'), said)
+            self.assertIn('= "Ada Example"', said)
             theirs('notes', 'Mine')
             turns.person('view', 'click')
             time.sleep(0.4)  # and done before the run asks for anything
