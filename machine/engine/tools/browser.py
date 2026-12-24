@@ -42,6 +42,9 @@ BACK = ('(The owner had control of this browser and gave it back: you can click 
 BEFORE = 'Not done yet: the owner had control of this browser since you last read the page, and can have changed it or done this step already.'
 MIDWAY = 'The owner used this browser in the middle of this step, and is done now. The step, or the first part of several, can be done already.'
 
+THEIR_FIELDS = 'The owner filled in {} themselves: leave that as it is, and name it in your answer where the task says something else. All the rest of the task is still yours to do.'
+LEFT = 'Not written over: {} has what the owner put there themselves. Leave it so, and name the difference in your answer. Only if they asked you to change just that, do it again.'
+
 KINDS = browser_record.KINDS
 STRING, STRINGS, STEP = {'type': 'string'}, {'type': 'array', 'items': {'type': 'string'}}, {'type': 'object'}
 TOOL = {'name': NAME, 'description': (
@@ -153,6 +156,11 @@ def changes(before, after):
     return ['+ ' + line for line in came], ['- ' + (line if len(line) < 80 else line[:80] + '…') for line in went[:6]] + ([f'- (and {len(went) - 6} lines more)'] if len(went) > 6 else [])
 
 
+def bare(text):
+    """A field's words without spaces and signs, which a site may add or drop."""
+    return re.sub(r'[\W_]', '', str(text)).casefold()
+
+
 class Browser:
     """The browser of one run. known: the DevTools ids of the tabs earlier runs of this to-do opened (machine/browser.py
     task_tabs); this run may go on in those. stopped: whether the run is over. owner: whether the owner has control of the browser
@@ -250,7 +258,7 @@ class Browser:
         self.chrome.settle(tab)
         tab.lines = lines = self.look(tab)
         tab.shown = tab.loads
-        return Said(f'{why} Go on from how it is now, and never do again what is done.\n{self.head(tab)}\n{self.page(tab, lines)}')
+        return Said(f'{why} Go on from how it is now: do what the task still misses, and never do again what is done.\n{self.head(tab)}\n{self.page(tab, lines)}')
 
     # --- connection and tabs
 
@@ -332,7 +340,7 @@ class Browser:
 
     def head(self, tab):
         """Where the tab is now, in the shape machine/browser.py reads (browser_result, own_tab, task_page)."""
-        return '---\n' + json.dumps({'targetId': tab.target, 'tabId': tab.name, 'url': safe(tab.url[:1000]), 'title': safe(tab.title)}, ensure_ascii=False) + '\n<<<END' + self.back(tab)
+        return '---\n' + json.dumps({'targetId': tab.target, 'tabId': tab.name, 'url': safe(tab.url[:1000]), 'title': safe(tab.title)}, ensure_ascii=False) + '\n<<<END' + self.back(tab) + self.fields(tab)
 
     def back(self, tab):
         """Said once with the page after the owner had control. A run after Try again reads in the history only that control was taken."""
@@ -340,6 +348,28 @@ class Browser:
             return ''
         tab.told = time.monotonic()
         return '\n' + BACK
+
+    def fields(self, tab):
+        """Said once with the page: the fields the owner filled in, by their refs (their names are the page's words)."""
+        named, tab.typed = [f'e{ref}' for ref in tab.typed], []
+        return '\n' + THEIR_FIELDS.format(', '.join(named)) if named else ''
+
+    def owners(self, tab, before):
+        """What changed in the page's fields over the owner's turn is theirs, but for what this run wrote itself, whole or
+        in part, or as the site then shows it."""
+        for ref, one in tab.controls.items():
+            holds, was = one['holds'], before.get(ref)
+            if was is not None and holds and holds != was['holds'] and not (ref in tab.put and bare(tab.put[ref]).startswith(bare(holds))):
+                tab.theirs[ref] = holds
+                tab.typed = [*(r for r in tab.typed if r != ref), ref]
+
+    def keeps(self, tab, ref, value):
+        """Said in place of the first write over a field the owner filled in. A second one is meant so, and goes through."""
+        theirs = tab.theirs.pop(ref, None)
+        if theirs is not None and bare(theirs) != bare(value):
+            return LEFT.format(f'e{ref}')
+        tab.put[ref] = value
+        return None
 
     def opened(self, tab, query=None):
         """A page just opened: the parts with the words asked for; else all of it, or of a long one its beginning and what
@@ -371,7 +401,12 @@ class Browser:
 
     def look(self, tab, urls=False):
         back = tab.target in self.unread and self.owner() is False  # asked before the reading, so what they did last is in it
+        since, tab.looked = tab.looked, time.monotonic()
+        before = tab.controls if tab.refs_of == tab.loads else {}
         found = self.chrome.read(tab, urls)
+        if tab.target in self.unread or (browser_person.TURNS.touched or 0) > since > 0:
+            self.owners(tab, before)
+        tab.put = {}
         if back:
             self.unread.discard(tab.target)
         self.landed(tab)
@@ -596,7 +631,7 @@ class Browser:
                 notes.append(f'Stopped after step {at + 1} of {len(steps)}: ' + ('a dialog opened.' if tab.dialog else 'the page moved on.'))
                 break
         if done == len(steps):
-            notes.insert(0, 'Done.' if done == 1 else f'All {done} steps done.')
+            notes.insert(0, 'Done, but for this:' if any(note.startswith(LEFT[:16]) for note in notes) else 'Done.' if done == 1 else f'All {done} steps done.')
         self.chrome.settle(tab, least={'press': 0.7, 'scrollIntoView': 0.7, 'hover': 0.35}.get(steps[-1].get('kind'), 0.08))  # a scroll takes a moment, and what it loads another
         return self.news(tab, notes)
 
@@ -650,16 +685,20 @@ class Browser:
                 chrome.settle(tab)
             tab.unseen = None if seen else ref
         elif kind == 'type':
+            if left := self.keeps(tab, need(ref), str(step.get('text') or '')):
+                return left
             chrome.write(tab, need(ref), str(step.get('text') or ''), bool(step.get('slowly')))
             if step.get('submit'):
                 chrome.press(tab, 'Enter')
                 if not last:
                     chrome.settle(tab)
         elif kind == 'fill':
-            for field in step.get('fields') or [step]:
-                self.field(tab, field)
+            return '\n'.join(filter(None, [self.field(tab, field) for field in step.get('fields') or [step]])) or None
         elif kind == 'select':
-            chrome.choose(tab, need(ref), [str(v) for v in step.get('values') or []])
+            values = [str(v) for v in step.get('values') or []]
+            if left := self.keeps(tab, need(ref), ', '.join(values)):
+                return left
+            chrome.choose(tab, need(ref), values)
         elif kind == 'press':
             chrome.press(tab, str(step.get('key') or ''))
         elif kind == 'hover':
@@ -687,12 +726,20 @@ class Browser:
         now = self.chrome.now(tab, ref)
         want = value if isinstance(value, bool) else field.get('checked')
         if isinstance(want, bool) or now.get('kind') in ('checkbox', 'radio', 'switch'):
-            if bool(now.get('checked')) != (want if isinstance(want, bool) else str(value).lower() not in ('false', 'no', 'off', '')):
+            want = want if isinstance(want, bool) else str(value).lower() not in ('false', 'no', 'off', '')
+            if left := self.keeps(tab, ref, 'checked' if want else 'unchecked'):
+                return left
+            if bool(now.get('checked')) != want:
                 self.chrome.click(tab, ref)
-        elif now.get('native'):
-            self.chrome.choose(tab, ref, [str(v) for v in (value if isinstance(value, list) else [value])])
+            return None
+        many = [str(v) for v in value] if isinstance(value, list) else ['' if value is None else str(value)]
+        if left := self.keeps(tab, ref, ', '.join(many)):
+            return left
+        if now.get('native'):
+            self.chrome.choose(tab, ref, many)
         else:
             self.chrome.write(tab, ref, '' if value is None else str(value))
+        return None
 
     def wait(self, tab, step):
         most = min(WAIT, max(0.1, (step.get('timeMs') or step.get('timeoutMs') or (10_000 if any(step.get(k) for k in ('text', 'textGone', 'url')) else 1000)) / 1000))
