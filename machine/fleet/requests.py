@@ -31,7 +31,7 @@ from machine.fleet import family
 import grant_history
 from machine.graph import core as graph
 import locale_prefs
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from i18n import t
 import next_actions
 from machine import todo_states

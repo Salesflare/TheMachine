@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import help_chat
-import meeting_titles
+from machine.briefings import titles as meeting_titles
 from machine import chatgpt_plan
 from machine import speed_days
 from machine.app import days_ahead

@@ -3,7 +3,7 @@
 trip_notes.py (booking mail) and event_notes.py (ticket mail) turn their sources into drafts and hand them to
 sync(db, kind, drafts); calendar_notes and note_page (machine/app/note_pages.py) read them. Each line says where it came from
 (the message, event_id). The tables are note_pages, note_page_lines and note_page_links; a page's id is 'note:<id>'.
-Not to be mixed up with the owner's notes on a to-do (decisions) or a meeting's notes (meeting_notes.py).
+Not to be mixed up with the owner's notes on a to-do (decisions) or a meeting's notes (machine/meetings/meeting_notes.py).
 
 One truth, nothing that drifts: a page is built again from its sources (sync, one kind at a time, by a stable key per
 page and per line). What an owner changed on one before stays on top: a renamed title (owner_title), changed dates

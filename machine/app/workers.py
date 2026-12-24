@@ -823,8 +823,8 @@ class WorkersApp:
             self.experiments_step()  # experiments on goals: proposals closed or grown old (machine/experiments)
         except Exception as error:
             LOG.warning('experiments step error=%s', type(error).__name__)
-        self.meeting_prep_step()  # a briefing to-do before a meeting with people from outside (meeting_prep.py)
-        self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (meeting_writer.py)
+        self.meeting_prep_step()  # a briefing to-do before a meeting with people from outside (machine/briefings/prep.py)
+        self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (machine/briefings/writer.py)
         self.trip_extract_step()  # booking mail without structured data, read by a small model call (machine/app/trips.py)
         self.trip_notes_step()  # trips and events from booking and ticket mail, plain code (trip_notes.py, event_notes.py)
         if seeded or learned:

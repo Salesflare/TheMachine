@@ -1,4 +1,4 @@
-"""What a meeting briefing (meeting_prep.py) reads of the notes of earlier meetings with the same people.
+"""What a meeting briefing (machine/briefings/prep.py) reads of the notes of earlier meetings with the same people.
 
 Which earlier meetings (meetings): on this Machine's own calendars, in the upcoming meeting's area (work or personal, by
 the calendar's account and the notes' account), the owner's, over, at most DAYS old, and with one of the upcoming
@@ -26,7 +26,7 @@ import math
 import re
 
 from machine.meetings import meeting_mail
-import meeting_notes
+from machine.meetings import meeting_notes
 import timeutil
 from machine import todo_states
 from machine.store import graph_history, graph_promises

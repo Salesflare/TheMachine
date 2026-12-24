@@ -4,7 +4,7 @@ import hashlib
 import json
 
 from machine.graph import core as graph
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine import notify
 from machine.todos import priority
 from machine.routines import reading_digest

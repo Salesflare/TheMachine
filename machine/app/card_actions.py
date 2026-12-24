@@ -34,7 +34,7 @@ import preparation_state
 from machine.app import handled_check, shop_todos
 from machine.sources.telegram import owner_telegram_chats
 from machine.sources.whatsapp import owner_whatsapp_chats, reply_spots
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions

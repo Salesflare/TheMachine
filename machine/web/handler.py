@@ -77,7 +77,7 @@ from machine.web.serving import (
     served_file,
     tailnet_login,
 )
-import meeting_notes
+from machine.meetings import meeting_notes
 import next_actions
 from machine import notify
 from machine.people import places

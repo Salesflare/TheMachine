@@ -30,7 +30,7 @@ What it reads (evidence), all of it already on this Machine and the owner's own:
 profile of them and their organization: enrichment.py), the conversation with the owner (the meeting calendar's area
 only, so a personal message never reaches a work briefing): where it started and its latest messages, one chat's
 messages of one day as one (_folded), without the calendar's own invitation mail, which only repeats the meeting; open
-promises either way on those messages, and open to-dos about them. And the notes of earlier meetings with the same people (earlier_notes.py: which ones, how much of
+promises either way on those messages, and open to-dos about them. And the notes of earlier meetings with the same people (machine/briefings/earlier_notes.py: which ones, how much of
 them), with what happened since, so a point settled later is not told as open. Messages and notes may come from history
 (machine/store/history.py), within the same limits: an older message only in the room signals leave, never one of the
 to-do's sources, and a guest met only in history is no first meeting. They reach the turn quoted as untrusted
@@ -78,7 +78,7 @@ import re
 import unicodedata
 
 from machine.meetings import calendar_busy
-import earlier_notes
+from machine.briefings import earlier_notes
 from machine.graph import core as graph
 from machine import mail_senders
 import timeutil
@@ -122,6 +122,11 @@ FIELD_CHARS = {'background': 180, 'company': 240, 'last': 300, 'bring': 220}  # 
 HISTORY = 'graph_history_events'
 MESSAGE_TABLES = ('graph_events', HISTORY)  # a guest's messages: signals first, then history
 CALENDAR_KINDS = ('calendar.event', 'salesflare.meeting')
+# One guest's messages, whose kind is among the given ones (1) or not (0): {(table, order): the query}
+GUEST_ROWS = {(table, order): 'SELECT e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata '
+              f'FROM {table} g JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND g.direct=1 AND e.deleted=0 '
+              'AND (e.kind IN (SELECT value FROM json_each(?)))=? AND e.account_id NOT IN (SELECT value FROM json_each(?)) '
+              f'AND e.occurred_at>=? ORDER BY e.occurred_at {order} LIMIT ?' for table in MESSAGE_TABLES for order in ('ASC', 'DESC')}
 # The calendar's own invitation and answer mail links to the event: it only repeats the meeting (any language)
 CALENDAR_MAIL = re.compile(r'https://(?:www\.)?(?:calendar\.)?google\.com/calendar/event\?(?:action=|eid=)')
 WEB_SCHEMA = 'CREATE TABLE IF NOT EXISTS meeting_prep_web(query TEXT PRIMARY KEY,results TEXT NOT NULL,fetched_at TEXT NOT NULL)'
@@ -583,14 +588,10 @@ def _internal(db, meeting, same_side, sides, owner_emails, owned, owner_domains,
 def _rows(db, table, node_id, since, apart):
     """One guest's messages, newest first: the latest ones, chats counted apart (a busy one would leave no mail), and the
     first ones too when there are more. Never from these accounts (apart: the other side's), so they take no place either."""
-    def read(which, names, order, most):
-        return db.execute('SELECT e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata '
-                          f'FROM {table} g JOIN events e ON e.id=g.event_id WHERE g.node_id=? AND g.direct=1 AND e.deleted=0 '
-                          f"AND e.kind {which} ({','.join('?' * len(names))}) AND e.account_id NOT IN (SELECT value FROM json_each(?)) "
-                          f'AND e.occurred_at>=? ORDER BY e.occurred_at {order} LIMIT ?',
-                          (node_id, *names, json.dumps(apart), since, most)).fetchall()
-    others, chats = read('NOT IN', (*CALENDAR_KINDS, *CHAT_KINDS), 'DESC', READ), read('IN', CHAT_KINDS, 'DESC', READ_CHAT)
-    first = read('NOT IN', CALENDAR_KINDS, 'ASC', READ_FIRST) if len(others) == READ or len(chats) == READ_CHAT else ()
+    def read(among, names, order, most):
+        return db.execute(GUEST_ROWS[table, order], (node_id, json.dumps(sorted(names)), among, json.dumps(apart), since, most)).fetchall()
+    others, chats = read(0, (*CALENDAR_KINDS, *CHAT_KINDS), 'DESC', READ), read(1, CHAT_KINDS, 'DESC', READ_CHAT)
+    first = read(0, CALENDAR_KINDS, 'ASC', READ_FIRST) if len(others) == READ or len(chats) == READ_CHAT else ()
     day = lambda r: timeutil.local_day_text(r['occurred_at'], json.loads(r['metadata'] or '{}'))
     first = [r for r in first if day(r) == day(first[0])]  # the day it started, no pieces of later ones
     rows = {r['id']: r for r in (*others, *chats, *first) if not CALENDAR_MAIL.search(str(r['body'] or ''))}

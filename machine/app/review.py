@@ -21,8 +21,8 @@ from machine.graph import board_reviews as graph_board_reviews
 from machine.projects import next as project_next
 from machine.projects import org_checks as project_org_checks
 import i18n
-import meeting_prep
-import meeting_titles
+from machine.briefings import prep as meeting_prep
+from machine.briefings import titles as meeting_titles
 from machine.learning import memory_use
 import model_check
 from machine.runs import run_stamp

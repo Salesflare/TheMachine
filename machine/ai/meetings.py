@@ -12,7 +12,7 @@ import datetime as dt
 import json
 
 from machine.graph import core as graph
-import meeting_notes
+from machine.meetings import meeting_notes
 from machine.sources.calendar import calendar_owned
 
 CHANNEL = 'meeting'  # what search_messages calls them

@@ -19,7 +19,7 @@ from machine.todos import org as todo_org
 import locale_prefs
 from machine import mail_senders
 from machine.meetings import meeting_mail
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine.todos import priority
 from machine.store import decision_rows, done_checks, graph_identifiers, message_view, outcomes, result_checks
 from machine import notify_again

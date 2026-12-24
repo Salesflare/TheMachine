@@ -35,3 +35,9 @@ def video_call(text):
             if plain and any(host == n or host.endswith('.' + n) for n in names) and re.match(VIDEO_JOIN[kind], parts.path):
                 return kind, url
     return None
+
+
+def join_link(metadata):
+    """The link that joins a meeting's call (video_link) from its call and location fields; None without one."""
+    metadata = metadata if isinstance(metadata, dict) else {}
+    return video_link(' '.join(str(metadata.get(k) or '') for k in ('video', 'location')))

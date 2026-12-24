@@ -13,7 +13,7 @@ import urllib.parse
 import agent_jobs
 from machine.fleet import core as fleet
 import i18n
-import meeting_writer
+from machine.briefings import writer as meeting_writer
 from machine.cards import NOT_FOR_OWNER_SQL, NUDGE, ask_question, back_to_chase, needs_owner, plain, still_line
 from machine.config import LOG, ROOT, WORKSPACE
 from machine.delivery import desk

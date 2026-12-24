@@ -43,7 +43,7 @@ from machine.graph import show as graph_show
 import i18n
 from machine.knowledge import core as knowledge
 import locale_prefs
-import meeting_titles
+from machine.briefings import titles as meeting_titles
 import model_check
 import next_actions
 from machine import notify

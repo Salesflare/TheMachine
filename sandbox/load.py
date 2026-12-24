@@ -1059,9 +1059,9 @@ def load_skills(db, states, fixture, base):
 
 
 def load_briefing(db, base):
-    """Tomorrow's first meeting with someone, and its briefing as a web search leaves it (meeting_prep.py)."""
+    """Tomorrow's first meeting with someone, and its briefing as a web search leaves it (machine/briefings/prep.py)."""
     import i18n
-    import meeting_prep
+    from machine.briefings import prep as meeting_prep
     ids = insert_events(db, [{'key': 'briefing:call', 'account_id': 'work-calendar', 'kind': 'calendar.event', 'minutes_ago': -1500, 'title': 'Intro call with Aldermoss',
                               'body': 'Video call with Thea Marchetti.',
                               'metadata': {'attendees': ['alex@lumenlabs.example', 'thea@aldermoss.example'], 'organizer': 'alex@lumenlabs.example', 'start_minutes_ago': -1500,

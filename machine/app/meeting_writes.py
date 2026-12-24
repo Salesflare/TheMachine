@@ -1,4 +1,4 @@
-"""Meeting writes in the service (meeting_writer.py writes them): the queue a meeting note or a calendar change waits in,
+"""Meeting writes in the service (machine/briefings/writer.py writes them): the queue a meeting note or a calendar change waits in,
 its worker and one run with the model (meeting_write_run), resumed after a restart, and the scan that queues The
 Machine's own notes for every meeting whose notes or transcript arrived (meeting_notes_step); and the meeting_notes tool that reads
 and adds a meeting's Notes and Transcript. Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
@@ -16,9 +16,9 @@ import i18n
 import locale_prefs
 from machine.sources.calendar import calendar_write_events
 from machine.text import encoded
-import meeting_notes
-import meeting_titles
-import meeting_writer
+from machine.meetings import meeting_notes
+from machine.briefings import titles as meeting_titles
+from machine.briefings import writer as meeting_writer
 from machine import owner_name
 from machine import notify
 from models import background_model, has_model
@@ -33,7 +33,7 @@ LOG = logging.getLogger('personal-assistant')
 class MeetingWritesApp:
     ACTIONS = {}  # its actions are still App.action's own branches
 
-    # ------------------------------------------------------------------ The Machine's notes of a meeting (meeting_writer.py)
+    # ------------------------------------------------------------------ The Machine's notes of a meeting (machine/briefings/writer.py)
     MEETING_WRITE_SECONDS = 600  # one model turn on a part of a long transcript
     MEETING_NOTES_EVERY = 600  # how often arrived notes and transcripts are looked for
 
@@ -128,7 +128,7 @@ class MeetingWritesApp:
         around the meeting and the owner's documents that fit it, under the owner's rules, on the meeting's side only."""
         from machine.search import attachment_passages
         from machine.graph import core as graph
-        import meeting_prep
+        from machine.briefings import prep as meeting_prep
         from machine.search import passages
         from machine.people import person_summary
         from machine.sources.calendar import calendar_owned
@@ -271,7 +271,7 @@ class MeetingWritesApp:
             self.meeting_write_kick()
 
     def meeting_notes(self, args, owner_dashboard=False, limit=meeting_notes.READ_CHARS):
-        """A meeting's Notes and Transcript (meeting_notes.py). Without event_id: the meetings of a day (day, YYYY-MM-DD,
+        """A meeting's Notes and Transcript (machine/meetings/meeting_notes.py). Without event_id: the meetings of a day (day, YYYY-MM-DD,
         today when left out; query narrows them by title), to find the one. With event_id: both, added ones and Zoom's
         (field reads only one, offset reads on). With text: add to field (notes when left out; append:true below what it
         has), or remove:true. Saving never moves text to the other field. The owner adds them on the meeting in the
@@ -300,7 +300,7 @@ class MeetingWritesApp:
                 except (TypeError, ValueError):
                     raise ValueError('offset is a number') from None
                 found = meeting_notes.read(db, event['id'], offset, limit, args.get('field') or None)
-                if owner_dashboard and not args.get('field'):  # the Calendar: The Machine's notes, while it writes (meeting_writer.py)
+                if owner_dashboard and not args.get('field'):  # the Calendar: The Machine's notes, while it writes (machine/briefings/writer.py)
                     found['writing'] = meeting_writer.view(db, event['id'])
                 return {**found, **self.titles_for_run(db, [{'event_id': event['id'], 'title': event['title']}], session)[0]}
             field = args.get('field') or 'notes'

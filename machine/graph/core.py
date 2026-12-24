@@ -1595,7 +1595,7 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
                 at = parse_time(r['occurred_at'])
                 if any(abs(at - m) <= ZOOM_NEAR for m in meetings):
                     add(r['id'], r['occurred_at'], 'zoom.summary')
-    # Notes and transcripts added to one of their meetings (meeting_notes.py)
+    # Notes and transcripts added to one of their meetings (machine/meetings/meeting_notes.py)
     cal = sorted(e for e, (_, k, _) in signals.items() if k == 'calendar.event')
     if cal:
         for r in db.execute("SELECT n.id,n.occurred_at,n.kind FROM events n JOIN events m ON m.id IN (SELECT value FROM json_each(?)) AND n.account_id=m.account_id "

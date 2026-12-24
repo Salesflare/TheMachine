@@ -1,4 +1,4 @@
-"""Runs the made-up meetings in cases.json through the real briefing (meeting_prep.py: what it reads, its turn, its checks
+"""Runs the made-up meetings in cases.json through the real briefing (machine/briefings/prep.py: what it reads, its turn, its checks
 and the to-do's text) with a real model, and has a model check each briefing against what it should and must not say.
 Throwaway store, no to-do is made, nothing is sent.
 
@@ -146,7 +146,7 @@ def prepare(case, text, folder, history=False):
         with store.connect() as db:
             enrichment.save(db, 'larkspur.example', 'found', case['own'], NOW.isoformat())
     if case.get('before'):  # the briefing before an earlier occurrence
-        import meeting_prep
+        from machine.briefings import prep as meeting_prep
         with store.connect() as db:
             row = db.execute("SELECT * FROM events WHERE kind='calendar.event' AND source_id='m0'").fetchone()
         card = store.suggest(meeting_prep.KEY_PREFIX + 'before', 'Prepare for ' + case['title'], case['before'], [row['id']])
@@ -208,7 +208,7 @@ def search_turn(case, turn, kept):
 
 def briefing(case, text, folder, turn, history=False, kept=None):
     """The briefing's text ('' for none), and its turn's (input, output) tokens. kept: the search turn runs too, its rows go there."""
-    import meeting_prep
+    from machine.briefings import prep as meeting_prep
     import i18n
     import inspect
     app, used = prepare(case, text, folder, history), [0, 0]
@@ -262,7 +262,7 @@ def main():
         if getattr(module, 'now', None) is real:
             module.now = lambda: settled
     if a.chars:
-        import earlier_notes
+        from machine.briefings import earlier_notes
         earlier_notes.FIRST, earlier_notes.REST = a.chars * earlier_notes.FIRST // earlier_notes.CHARS, a.chars * earlier_notes.REST // earlier_notes.CHARS
         earlier_notes.CHARS = a.chars
     locale_prefs._current.update(locale='en-US', language='en')

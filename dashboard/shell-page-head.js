@@ -21,7 +21,7 @@ $('nav').addEventListener('click',e=>{const t=e.target.closest('button')?.datase
  else if(t&&/^#calendar\?/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)});
 DESK.addEventListener?.('change',()=>{if(!$('#calendar').hidden&&lazyIn('calendar')){calPush(true);calShowNow()}});
 // Meeting apps with notes and transcripts: block id, API key, name (and its link's); their blocks (calNotesShow fills).
-// CAL_OURS: The Machine's own notes, with context (meeting_writer.py), next to the owner's and the apps', Notes only
+// CAL_OURS: The Machine's own notes, with context (machine/briefings/writer.py), next to the owner's and the apps', Notes only
 const CAL_APPS=[['zoom','zoom','Zoom'],['meet','google_meet','Google Meet','Google Docs'],['teams','teams','Teams'],['granola','granola','Granola'],['fireflies','fireflies','Fireflies'],['notion','notion','Notion']],CAL_OURS=['machine','machine'];
 for(const f of['notes','tr'])for(const[k,,n,o=n]of f==='tr'?CAL_APPS:[...CAL_APPS,CAL_OURS]){const i='cal-v-'+f+'-'+k;$('#cal-v-'+f+'-in').querySelector('.cal-v-nact').insertAdjacentHTML('beforebegin',
  `<div id="${i}" class="cal-v-src" hidden><div class="cal-v-nh"><span class="cal-v-from">${esc(n?t('From {}',n):t('The Machine, with context'))}</span><a id="${i}-open" class="cal-v-mail" hidden>${n?esc(t('Open in {} ↗',o)):''}</a></div><div id="${i}-body" class="cal-v-nb"></div><button type="button" id="${i}-more" class="cal-v-more" hidden>${esc(t('Show all'))}</button></div>`)}

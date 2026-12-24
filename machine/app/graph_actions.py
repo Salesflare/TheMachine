@@ -55,7 +55,7 @@ from machine.store.review import bulk_kind, own_message, review_view
 from machine.store.views import address_names
 from machine.text import clamp
 from machine.web.handler import event_glance
-import meeting_notes
+from machine.meetings import meeting_notes
 from machine.learning import memory_use
 from machine.store import browsing_refs, events as event_store, proposals
 from machine import own_addresses

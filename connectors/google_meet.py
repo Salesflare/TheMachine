@@ -12,7 +12,7 @@ come from its own broker (google_meet_broker, google_api.py), as for Zoom. Gmail
 Only conferences the owner can see are discoverable. Artifacts must already have been generated; this connector never
 enables transcription and never writes. Each poll replays the recent window to catch delayed artifacts and edited Docs.
 Meet conference records expire after 30 days, even though Docs can live longer.
-The calendar meeting at the same time shows them (meeting_notes.py): Gemini's notes under Notes, the transcript
+The calendar meeting at the same time shows them (machine/meetings/meeting_notes.py): Gemini's notes under Notes, the transcript
 under Transcript, marked From Google Meet, next to anything the owner added there and never in its place.
 
 Config (a hosted Machine gets it from its control plane; a paired self-hosted one from pairing):

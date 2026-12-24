@@ -20,7 +20,7 @@ import follow_ups
 import grant_history
 import i18n
 import locale_prefs
-import meeting_prep
+from machine.briefings import prep as meeting_prep
 from machine import action_basis, notify_again
 from machine.cards import (
     ask_blocked,

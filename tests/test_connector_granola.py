@@ -360,7 +360,7 @@ class GranolaTests(unittest.TestCase):
         self.assertEqual(alone[0][3], 'met')
 
     def test_its_kinds_are_meeting_records_for_promises(self):
-        import meeting_notes
+        from machine.meetings import meeting_notes
         import machine.kinds as kinds
         from machine.app import promise_checks
         self.assertEqual(meeting_notes.SOURCES['granola'], {'notes': 'granola.notes', 'transcript': 'granola.transcript'})
