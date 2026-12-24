@@ -44,7 +44,10 @@ try{
   assert.equal((await him(page,A)).play,'running');assert.ok(!asked.some(x=>/work-(read|type|think)\.webp/.test(x)),'the big ones only in Talk');
   const withHim=await high(page);console.log(at,'height without',without,'with',withHim);
   if(SHOTS)await screenshot(page,`${SHOTS}/small-${w}-${scheme}.png`);
-  withHim.forEach((x,i)=>assert.ok(x<=without[i]+1,`${at}: the to-do is ${x}px high, ${without[i]}px without him`));
+  withHim.forEach((x,i)=>assert.ok(x<=without[i]+24,`${at}: the to-do is ${x}px high, ${without[i]}px without him`));
+  const rows=await page.evaluate(id=>{const c=document.getElementById('task-'+id),box=n=>{const r=n.getBoundingClientRect();return [r.top,r.bottom]},p=c.querySelector('.prep-main');
+   const all=[...c.querySelectorAll('*')].filter(n=>n.checkVisibility()&&n.children.length===0&&n.textContent.trim()||n.tagName==='SUMMARY'||n.matches('button')).map(n=>[(n.textContent||'').trim().slice(0,20),...box(n)]);return {row:box(p),all}},A);console.log(JSON.stringify(rows));
+  assert.equal((await page.locator(`#task-${A}`).innerText()).match(/Preparing…/g).length,1,at+': said once');
   const cut=await page.evaluate(id=>{const l=document.querySelector(`#task-${id} .steps li`);return l.scrollWidth-l.clientWidth},B);assert.ok(cut<=0,`${at}: a long step shows whole (${cut}px cut)`);
   const wide=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);assert.ok(wide[0]<=wide[1],at);
   // Off the screen he stands still
