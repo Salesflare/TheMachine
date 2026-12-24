@@ -11,15 +11,15 @@ const day=new Date().toISOString().slice(0,10);
 const person=(i,name,more)=>({id:'email:p'+i+'@example.org',kind:'person',name,strength:3-i/1000,closeness:'regular',last_at:day,signals:4,ids:['p'+i+'@example.org'],...more});
 const sharing=[{fleet:'fl_1',name:'Acme',confirmed:true,started:true,teammates:4,prompts:[],people:[],connections:[]}];
 const mine={people:[person(1,'Mine Only')],quiet:[],new:[],orgs:[],warmup:[],projects:[],boards:[],sharing,teammates:[]};
-let team,asked,slow;
-const reset=()=>{team={team:true,people:[person(2,'Team Tess',{via:'via Sam'}),person(3,'Team Theo',{via:'via Kim'})],orgs:[],quiet:[],new:[],warmup:[],held:[],counts:{person:2},sharing};asked=[];slow=0};
+let team,asked,answered,slow;
+const reset=()=>{team={team:true,people:[person(2,'Team Tess',{via:'via Sam'}),person(3,'Team Theo',{via:'via Kim'})],orgs:[],quiet:[],new:[],warmup:[],held:[],counts:{person:2},sharing};asked=[];answered=0;slow=0};
 const boards=[{name:'Team sales',team:true,stages:[{name:'Talks'}],projects:[{id:'team:project:1',name:'Team Deal',stage:'Talks',by:'review',days:1,yours:true,needs_you:false,team_only:true,via:'via Sam'}],stuck:0}];
 const server=createServer(async(req,res)=>{for await(const _ of req);const url=new URL(req.url,'http://fixture.invalid'),q=url.searchParams;res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'&&q.get('view')==='team'){const token='t'+JSON.stringify(team).length,since=q.get('since'),lists=q.get('part')==='lists';asked.push(since?'since':lists?'lists':'whole');
   const whole={...team,...(lists?{}:{projects:[{id:'team:project:1',kind:'project',name:'Team Deal',state:'active',last_at:day,signals:1,people:[],team_only:true,yours:true}],boards})};
-  setTimeout(()=>res.end(JSON.stringify(since===token?{_token:token,_since:since}:{...whole,_token:token})),slow);return}
+  setTimeout(()=>{answered++;res.end(JSON.stringify(since===token?{_token:token,_since:since}:{...whole,_token:token}))},slow);return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify(mine));return}
  res.end(url.pathname==='/api/events'?'[]':'{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -32,15 +32,15 @@ try{
   const shown=(page,name)=>page.locator('#people-view [data-graph-panel="people"]',{hasText:name}).waitFor();
   const press=async(page,to,name)=>{const b=page.locator(`#page-head [data-graph-team="${to}"]`);await b.waitFor();const t=Date.now();await (phone?b.tap():b.click());await shown(page,name);return Date.now()-t};
   // The first time ever: nothing fetched ahead, nothing held. It says so at once, and Mine's list is gone
-  reset();slow=SLOW;let page=await open();await page.waitForTimeout(400);assert.deepEqual(asked,[],width+': not fetched ahead for who never pressed it');
+  reset();slow=SLOW;let page=await open();await page.evaluate(()=>lazyIdle().then(()=>lazyIdle()));assert.equal(await page.evaluate(()=>teamAsked),false);assert.deepEqual(asked,[],width+': not fetched ahead for who never pressed it');
   const first=press(page,'team','Team Tess');await page.locator('#people-view .pager-loading').waitFor({timeout:1000});
   assert.equal(await page.locator('#people-view',{hasText:'Mine Only'}).count(),0);
   if(shots)await page.screenshot({path:`${shots}/first-${width}.png`});await first;
   if(shots)await page.screenshot({path:`${shots}/team-${width}.png`});
   // Back and again: held by the page, the live answer behind it, with the token
-  await press(page,'mine','Mine Only');asked.length=0;let ms=await press(page,'team','Team Tess');assert.ok(ms<AT_ONCE,`${width}: ${ms} ms`);await until(()=>asked.length===1);assert.deepEqual(asked,['since']);
+  await press(page,'mine','Mine Only');asked.length=answered=0;let ms=await press(page,'team','Team Tess');assert.ok(ms<AT_ONCE,`${width}: ${ms} ms`);await until(()=>asked.length===1);assert.deepEqual(asked,['since']);
   // A teammate's record went meanwhile: at once what is held, then the live one by itself
-  await press(page,'mine','Mine Only');await page.waitForTimeout(SLOW+200);team.people=team.people.slice(0,1);ms=await press(page,'team','Team Theo');assert.ok(ms<AT_ONCE,`${width}: ${ms} ms`);
+  await press(page,'mine','Mine Only');await until(()=>answered===1);await page.evaluate(()=>lazyIdle());team.people=team.people.slice(0,1);ms=await press(page,'team','Team Theo');assert.ok(ms<AT_ONCE,`${width}: ${ms} ms`);
   await page.locator('#people-view',{hasText:'Team Theo'}).waitFor({state:'detached',timeout:SLOW+3000}).catch(()=>{});
   await page.waitForFunction(()=>!document.querySelector('#people-view').textContent.includes('Team Theo'),null,{timeout:SLOW+3000});await shown(page,'Team Tess');
   // After a change made here, only the live answer: what was just kept private is never shown again
