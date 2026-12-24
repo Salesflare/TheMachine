@@ -14,6 +14,7 @@ TABLES = (
     'CREATE TABLE IF NOT EXISTS graph_find(mark INTEGER NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(mark,n)) WITHOUT ROWID',
     'CREATE INDEX IF NOT EXISTS graph_find_n ON graph_find(n)',
     'CREATE INDEX IF NOT EXISTS graph_pairs_b ON graph_pairs(b)',
+    'CREATE INDEX IF NOT EXISTS graph_root_node ON graph_root(node)',  # lists.unrooted
     'CREATE TABLE IF NOT EXISTS graph_who_due(at INTEGER PRIMARY KEY AUTOINCREMENT,n INTEGER NOT NULL)',
     'CREATE TABLE IF NOT EXISTS graph_about(at INTEGER PRIMARY KEY AUTOINCREMENT,what TEXT NOT NULL,mark INTEGER NOT NULL)',
     "CREATE VIEW IF NOT EXISTS graph_noted AS SELECT '' AS what,'' AS id",  # what the triggers write to: only the group is kept (group)
@@ -295,6 +296,7 @@ UNFOLLOW = (
     'DROP TRIGGER IF EXISTS graph_part_emptied',
     'DROP VIEW IF EXISTS graph_noted',
     'DROP INDEX IF EXISTS graph_pairs_b',
+    'DROP INDEX IF EXISTS graph_root_node',
     'DROP TABLE IF EXISTS graph_person',
     'DROP TABLE IF EXISTS graph_find',
     'DROP TABLE IF EXISTS graph_who_due',
@@ -380,6 +382,25 @@ def empty(db):
     """Nothing kept of anyone, and nothing noted."""
     for sql in ('DELETE FROM graph_person', 'DELETE FROM graph_find', 'DELETE FROM graph_who_due', 'DELETE FROM graph_about'):
         db.execute(sql)
+
+
+# What the triggers above do for each message that goes, for all that went since the lists were last brought up to date
+EMPTIED_SINCE = """UPDATE graph_person SET what=NULL,digest=0 WHERE what IS NOT NULL AND n IN (
+    WITH went(id) AS (SELECT t.event_id FROM graph_touched t WHERE NOT EXISTS(SELECT 1 FROM events e WHERE e.id=t.event_id AND e.deleted=0)),
+    lost(n) AS (
+        SELECT o.n FROM went CROSS JOIN graph_on o ON o.event_id=went.id WHERE CASE WHEN o.name IS NULL
+            THEN NOT EXISTS(SELECT 1 FROM (SELECT event_id FROM graph_on WHERE n=o.n AND event_id!=went.id LIMIT 200) p JOIN events e ON e.id=p.event_id WHERE e.deleted=0)
+            ELSE (SELECT c FROM graph_names_on WHERE n=o.n AND name=o.name)<=8*(1+(SELECT count(*) FROM graph_touched))
+                AND NOT EXISTS(SELECT 1 FROM graph_on p JOIN events e ON e.id=p.event_id WHERE p.n=o.n AND p.name=o.name AND e.deleted=0) END
+        UNION SELECT s.key FROM went CROSS JOIN graph_says s ON s.event_id=went.id
+            WHERE NOT EXISTS(SELECT 1 FROM graph_says t JOIN events e ON e.id=t.event_id WHERE t.key=s.key AND t.what=s.what AND t.value=s.value AND e.deleted=0)),
+    theirs(n) AS (SELECT f.n FROM lost l CROSS JOIN graph_find f ON f.mark=l.n)
+    SELECT n FROM theirs UNION SELECT g.mark FROM theirs t CROSS JOIN graph_find g ON g.n=t.n WHERE g.mark>0 AND g.mark<4294967296 UNION SELECT 0 FROM theirs)"""
+
+
+def emptied_since(db):
+    """After rows of an earlier snapshot are written: those of whom the last message went meanwhile are emptied, as a deletion does."""
+    db.execute(EMPTIED_SINCE)
 
 
 def wiped(db):

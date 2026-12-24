@@ -788,6 +788,12 @@ class GraphActionsApp:
         with self.store.connect() as db:
             return doc_links.for_record(db, node, self.config)
 
+    def graph_unfollowed(self):
+        """Once graph_lists is no longer 'changed' nothing is noted for the next build (machine/graph/follow.py), whether one is due or not."""
+        if graph_fill.mode(self.config, getattr(self, 'config_path', None)) not in graph_fill.CHANGED:
+            with self.store.connect() as db:
+                graph_follow.unfollow(db)
+
     def graph_build(self, lock_last=True, apart=False, keep=False):
         """apart: in a process of its own (machine/graph/apart.py), as the graph worker builds, so page requests don't wait on it
         for Python; in this one where no child can run. keep: no build while nothing it reads changed since the last one
@@ -1071,6 +1077,8 @@ class GraphActionsApp:
         wait, built, seen, published, again = 30, 0.0, None, time.monotonic(), False
         self.graph_worker_on = True  # graph_later hands its rebuilds here
         while not self.stop.is_set():
+            with contextlib.suppress(sqlite3.OperationalError):  # busy: the next minute
+                self.graph_unfollowed()
             dirty = self.graph_dirty.wait(min(wait, GRAPH_CHECK_SECONDS))
             if self.stop.is_set():
                 return

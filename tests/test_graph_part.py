@@ -2,6 +2,7 @@
 an everyone build has them, and what it keeps for the next one."""
 import json
 import random
+import sqlite3
 import sys
 import unittest
 from pathlib import Path
@@ -10,7 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 import graph_equality as g  # noqa: E402
-from machine.graph import core as graph, fill, follow, held, lists, part, same_person  # noqa: E402
+from machine.graph import core as graph, fill, follow, gather, held, lists, part, same_person  # noqa: E402
 from test_graph_lists import Base, NOW  # noqa: E402
 
 KEPT = ('graph_person', 'graph_find', 'graph_who_due', 'graph_about')
@@ -53,9 +54,25 @@ class Part(Base):
         with self.store.connect() as db:
             return db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND id LIKE 'email:%' ORDER BY strength DESC,id LIMIT 1 OFFSET ?", (at,)).fetchone()[0]
 
+    def query(self, sql):
+        with self.store.connect() as db:
+            return db.execute(sql).fetchone()[0]
+
     def write(self, sql, *values):
         with self.store.connect() as db:
             db.execute(sql, values)
+
+    def texts(self):
+        """Everything in the tables of a build of only some, opened."""
+        out = []
+        with self.store.connect() as db:
+            who = lists.Who(db)
+            cursor = db.cursor()
+            cursor.row_factory = None
+            for table in KEPT:
+                for row in cursor.execute('SELECT * FROM ' + table).fetchall():
+                    out += [str(who.sealer.open(v) if who.sealer and table == 'graph_person' and isinstance(v, (str, bytes)) else v) for v in row]
+        return '\n'.join(out).lower()
 
 
 class Few(Part):
@@ -168,7 +185,7 @@ class AtRandom(Part):
             people = [r[0] for r in db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY id")]
         done, one = [], lambda: rnd.choice(people)
         for _ in range(rnd.randrange(1, 4)):
-            what = rnd.choice(('mail', 'role', 'name', 'org', 'merge', 'by hand', 'company', 'profile', 'project', 'gone'))
+            what = rnd.choice(('mail', 'role', 'name', 'org', 'merge', 'by hand', 'company', 'profile', 'project', 'gone', 'pair', 'told apart', 'deleted meanwhile'))
             done.append(what)
             if what == 'mail':
                 g.put(self.store, {}, [self.rows.row(self.rows.when(0, 3)) for _ in range(rnd.randrange(1, 4))])
@@ -194,6 +211,17 @@ class AtRandom(Part):
                 self.write("INSERT OR IGNORE INTO project_people(project_id,node_id,created_at) SELECT id,?,? FROM projects WHERE name='Hand'", one(), NOW)
             elif what == 'gone':
                 self.write('DELETE FROM person_roles WHERE identifier=(SELECT identifier FROM person_roles LIMIT 1)')
+            elif what == 'pair':  # two of one name on threads of their own, each with somebody else
+                g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 4), f'Jordan Vale <jordan@{d}.example>', g.OWNER, cc=one()[6:]) for d in ('north', 'south')])
+            elif what == 'told apart':
+                self.write('DELETE FROM graph_merges')
+            elif what == 'deleted meanwhile':  # while everyone's rows are written
+                self.write('UPDATE graph_person SET digest=0 WHERE n>=0')
+                with self.store.connect() as db:
+                    lists.set_state(db, {k: v for k, v in lists.state(db).items() if k != part.KEPT})
+                with mock.patch.object(part, 'PIECE', 7), mock.patch.object(part.time, 'sleep', lambda _: rnd.random() < 0.1 and self.write(
+                        'UPDATE events SET deleted=1 WHERE id=(SELECT max(id) FROM events WHERE deleted=0)')):
+                    self.build()
         return ' '.join(done)
 
     def test_what_a_day_brings(self):
@@ -224,6 +252,51 @@ class Kept(Part):
             self.build()
         with self.store.connect() as db:
             self.assertIn(follow.group(one), {r[0] for r in db.execute('SELECT mark FROM graph_about')})
+        self.assertIsNotNone(self.again())
+
+    def test_the_last_message_of_someone_deleted_while_a_build_computes(self):
+        g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 3), 'Quilla Vex <quilla@once.example>', g.OWNER)])
+        real = part.of_build
+
+        def meanwhile(*args):
+            out = real(*args)
+            self.write('UPDATE events SET deleted=1 WHERE id=(SELECT max(id) FROM events)')
+            return out
+        with mock.patch.object(part, 'of_build', meanwhile), self.assertRaises(graph.Outdated):  # nothing of it is published
+            self.build()
+        self.assertNotIn('quilla', self.texts())
+        self.again()
+
+    def test_messages_read_by_a_release_without_these_notes_send_the_next_build_over_everyone(self):
+        def state(change):
+            with self.store.connect() as db:
+                lists.set_state(db, change(lists.state(db)))
+        g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 3), 'Quilla Vex <quilla@once.example>', g.OWNER)])
+        with self.store.connect() as db:
+            before = lists.state(db)['counted']
+        self.assertTrue(fill.catch_up(self.store.connect, g.CONFIG, NOW))
+        state(lambda now: {**now, 'counted': before})  # as that release leaves it: read, and neither counted nor noted
+        self.write('DELETE FROM graph_who_due')
+        self.assertIsNone(self.again())
+        with self.store.connect() as db:
+            self.assertEqual(tuple(lists.state(db)['counted'][:2]), lists.counted(db))
+            self.assertEqual(db.execute('SELECT signals FROM graph_state').fetchone()[0], lists.counted(db)[0])
+        self.assertIsNotNone(self.again())
+
+    def test_the_count_is_of_the_snapshot(self):
+        real = gather.Gathered.evidence
+
+        def meanwhile(gathered, db, config):  # another writer reads a message into the lists between the catch-up and the snapshot
+            if not came:
+                came.append(1)
+                g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 3), 'Quilla Vex <quilla@once.example>', g.OWNER)])
+                self.assertTrue(fill.catch_up(self.store.connect, g.CONFIG, NOW))
+            return real(gathered, db, config)
+        came = []
+        with mock.patch.object(gather.Gathered, 'evidence', meanwhile):
+            self.build()
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT signals FROM graph_state').fetchone()[0], lists.counted(db)[0])
         self.assertIsNotNone(self.again())
 
     def test_a_mistake_of_its_own_is_everyone_from_the_lists_and_in_the_log(self):
@@ -298,6 +371,26 @@ class Pieces(Part):
         self.fill()
         self.assertIsNone(self.again())
 
+    def test_the_last_message_of_someone_deleted_meanwhile_leaves_nothing_of_them(self):
+        g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 3), 'Quilla Vex <quilla@once.example>', g.OWNER)])
+        for how in ('DELETE FROM events WHERE id=(SELECT max(id) FROM events)', 'UPDATE events SET deleted=1 WHERE id=(SELECT max(id) FROM events)'):
+            for at in (1, 4):
+                with self.subTest(how=how, at=at):
+                    self.everyone()
+                    pauses = []
+
+                    def pause(_):
+                        pauses.append(1)
+                        if len(pauses) == at:
+                            self.write(how)
+                    with mock.patch.object(part.time, 'sleep', pause):
+                        self.build()
+                    self.assertGreater(len(pauses), at)
+                    self.assertNotIn('quilla', self.texts())
+                    self.assertIsNone(self.again())
+                    self.assertIsNotNone(self.again())
+                    g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 3), 'Quilla Vex <quilla@once.example>', g.OWNER)])
+
     def test_stopped_in_between_the_next_is_over_everyone(self):
         self.everyone()
         with mock.patch.object(part.time, 'sleep', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
@@ -349,6 +442,39 @@ class Plans(Part):
                     plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + update)]
                     self.assertEqual([p for p in plan if p.startswith('SCAN') and p.split()[1] not in ('p', 'l', 't', 'theirs', 'graph_touched')], [])
 
+    def scans(self, db, sql):
+        """What a statement and the triggers it sets off read through."""
+        return {r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql) if (r[3] or '').startswith('SCAN')}
+
+    @unittest.skipUnless(hasattr(sqlite3, 'SQLITE_DBCONFIG_TRIGGER_EQP'), 'Python 3.12 shows the plans of triggers')
+    def test_no_write_reads_a_table_through(self):
+        """Each trigger, and the statements of a merge, a person picked for a to-do and a message read into the lists: all of
+        them hold the write lock."""
+        one, other = self.someone(3), self.someone(5)
+        with self.store.connect() as db:
+            db.commit()
+            db.setconfig(sqlite3.SQLITE_DBCONFIG_TRIGGER_EQP, True)
+            found = {}
+            for table in sorted({r[0] for r in db.execute("SELECT tbl_name FROM sqlite_master WHERE type='trigger' AND name GLOB 'graph_*' AND tbl_name!='graph_noted'")}):
+                columns = [r[1] for r in db.execute(f'PRAGMA table_info({table})')]
+                for sql in (f'INSERT INTO {table} DEFAULT VALUES', f"UPDATE {table} SET {','.join(f'{c}={c}' for c in columns)} WHERE {columns[0]}=1", f'DELETE FROM {table} WHERE {columns[0]}=1'):
+                    found[sql] = self.scans(db, sql) - {s for s in self.scans(db, f'SELECT 1 FROM {table} WHERE {columns[0]}=1')}
+            g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 3), 'Quilla Vex <quilla@once.example>', g.OWNER)])
+            ran = []
+            db.set_trace_callback(ran.append)
+            graph.merge(db, one, other, True, NOW, source='owner')
+            graph.link_people(db, db.execute('SELECT max(event_id) FROM graph_events WHERE node_id!=?', (one,)).fetchone()[0], [one], NOW)
+            db.commit()
+            fill.step(db, g.CONFIG, NOW)
+            follow.emptied_since(db)
+            db.set_trace_callback(None)
+            for sql in ran:
+                if sql.startswith(('INSERT', 'UPDATE', 'DELETE')):
+                    found[sql] = self.scans(db, sql)
+        # few rows: the messages changed since the last build (500 at most looked at), and what a trigger's own steps found
+        small = {'graph_touched', 'lost', 'theirs', 'l', 't', 'p', 'j', 'went', '(subquery-1)', 'json_each'}
+        self.assertEqual({sql: left for sql, scans in found.items() if (left := {s for s in scans if s.split()[1].lower() not in small})}, {})
+
 
 class Many(Part):
     n = 700
@@ -386,18 +512,6 @@ class Many(Part):
 
 class Followed(Part):
     """What is noted and kept, and that it goes."""
-
-    def texts(self):
-        """Everything in the tables of a build of only some, opened."""
-        out = []
-        with self.store.connect() as db:
-            who = lists.Who(db)
-            cursor = db.cursor()
-            cursor.row_factory = None
-            for table in KEPT:
-                for row in cursor.execute('SELECT * FROM ' + table).fetchall():
-                    out += [str(who.sealer.open(v) if who.sealer and table == 'graph_person' and isinstance(v, (str, bytes)) else v) for v in row]
-        return '\n'.join(out).lower()
 
     def test_a_group_is_the_same_in_the_trigger(self):
         with self.store.connect() as db:
@@ -507,6 +621,22 @@ class Followed(Part):
                 self.assertIsNotNone(self.again())
                 self.write('DELETE FROM graph_merges')  # and undone
                 self.assertIsNotNone(self.again())
+
+    def test_two_others_of_one_name_who_both_were_with_someone_told_apart(self):
+        """The people two of one name were both with is what makes the question: it goes with a merge undone, and comes with one."""
+        at = self.rows.when(1, 5)
+        g.put(self.store, {}, [self.rows.mail(at, f'Jordan Vale <jordan@{d}.example>', g.OWNER, cc=f'{name} <{cc}@{d}side.example>')
+                               for d, name, cc in (('north', 'Quilla Vex', 'quilla'), ('south', 'Bram Oost', 'bram'))])
+        self.again()
+        asked = lambda: self.query("SELECT count(*) FROM graph_same WHERE a LIKE 'email:jordan@%' AND b LIKE 'email:jordan@%'")
+        self.assertEqual(asked(), 0)
+        with self.store.connect() as db:
+            graph.merge(db, 'email:bram@southside.example', 'email:quilla@northside.example', True, NOW, source='owner')
+        self.assertIsNotNone(self.again())
+        self.assertEqual(asked(), 1)
+        self.write('DELETE FROM graph_merges')
+        self.assertIsNotNone(self.again())
+        self.assertEqual(asked(), 0)
 
     def test_messages_moved_by_something_else_go_over_everyone(self):
         self.again()

@@ -101,7 +101,12 @@ class Gathered:
         self._due, self._days, self._made, self.booked = None, {}, {}, {}  # booked: chat -> the first name of a pair a meeting speaks for (chat_proof)
         self.nodes, self.some_rows = None, False
         self.read_at = None
-        self.read, self.past = lists.state(db).get('counted') or lists.counted(db)
+        self.read = self.past = None
+
+    def count(self):
+        """How many signals there are, in the build's snapshot (past: how many history rows count)."""
+        self.read, self.past = lists.still_counted(lists.state(self.db)) or lists.counted(self.db)
+        return self.read
 
     def evidence(self, db, config):
         return lists.own_evidence(db, config, lists.Who(db))
@@ -685,7 +690,7 @@ class Gathered:
     def published(self, db):
         """In the publish: what the next build starts from."""
         self.it.published(self.roots, self.had, self.pairs_moved)
-        lists.set_state(db, {**lists.state(db), 'published': published_mark(db), **({'counted': [self.read, self.past]} if follow.following(db) else {})})
+        lists.set_state(db, {**(had := lists.state(db)), 'published': published_mark(db), **({'counted': [self.read, self.past, had.get('read')]} if follow.following(db) else {})})
 
     def _rows(self, kept, live):
         """Everyone kept with the changed messages, two of their identities on one message once."""

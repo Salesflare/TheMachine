@@ -926,7 +926,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         before = setup.counters(db, signals_at)  # what this build is computed from (its mark)
         old = [] if gathered else history_rows(((r[0], r[1], r[2], parse_time(r[3]), r[4]) for r in graph_history.rows(db, horizon, stored=True)), owner, Reader(db)) if history else []
         past = {r[0] for r in old}
-        read = gathered.read if gathered else len(signals)
+        read = gathered.count() if gathered else len(signals)
         lap('setup')
         # The passes (machine/graph/), in the order they run: each one reads what the ones before it found; lap times each.
         (kept, mailings, listed, warmup, gone, per_event, names, x_names, crm_names, paying_names, said_orgs, appears,
