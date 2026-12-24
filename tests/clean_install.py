@@ -73,6 +73,7 @@ def moved(config, server, act, up, status):
                 'models': {'providers': {'included': {'baseUrl': f'http://127.0.0.1:{server.server_port}/v1', 'api': 'openai-responses', 'apiKey': key, 'models': [{'id': MODEL, 'name': MODEL}]}}}}
     file = theirs / 'openclaw.json'
     file.write_text(json.dumps(settings))
+    (DATA / 'skills-catalog.json').write_text('{"skills": []}')  # as the app last read OpenClaw's
     for left in AI.iterdir():
         left.unlink()
     before = {**{k: v for k, v in json.loads((DATA / 'config.json').read_text()).items() if not k.startswith(('openclaw_', 'own_loop')) and k not in ('agent_db', 'attachment_sources', 'chatgpt_own_sign_in')},
@@ -81,7 +82,10 @@ def moved(config, server, act, up, status):
     (DATA / 'config.json').write_text(json.dumps(before, indent=2))
     ran('assistant', 'service', 'restart', named=True)
     up()
-    said = ran('assistant', 'openclaw', 'unused', good=(1,), named=True)
+    until = time.monotonic() + 60
+    while 'Work is going on' in (said := ran('assistant', 'openclaw', 'unused', good=(1,), named=True)):  # the to-do from before
+        assert time.monotonic() < until, 'the to-do never ended'
+        time.sleep(3)
     assert f'included/{MODEL} comes along' in said and 'Keep OpenClaw' in said and now() == before and not list(AI.iterdir()), said
     settings['models']['providers']['included']['baseUrl'] = 'http://127.0.0.1:9/v1'  # an address that doesn't answer
     file.write_text(json.dumps(settings))
