@@ -108,6 +108,20 @@ class SearchAsk(unittest.TestCase):
         self.ask('what is going on with the pilot', None)
         self.assertIn('appointment', self.prompts[-1])  # All shows it, as Search does
 
+    def test_a_services_own_numbers_answer_as_one_overview(self):
+        numbers = lambda kind, n, title, body: {'account_id': 'work', 'source_id': f'{kind}{n}', 'kind': f'rankshift.{kind}', 'occurred_at': tg.at(n), 'title': title,
+                                                'body': body, 'metadata': {'brand': 'Example Tools'}, 'deleted': False, 'reviewed': True}
+        self.add(*[numbers('day', n, f'Example Tools AI visibility, day {n}', f'Visibility: {n}.0%') for n in range(1, 25)],
+                 numbers('trend', 1, 'Example Tools AI visibility, last 30 days', 'Average visibility: 12.4%\nCompetitors, average visibility: Rival One 30.0%'),
+                 work_mail(3, 'Kim Vale <kim@initech.example>', 'Our AI visibility', 'AI visibility matters for the pilot.'))
+        self.reply = 'AI answers name you 12.4% of the time [1].'
+        found = self.ask('how is our AI visibility?')
+        prompt = self.prompts[-1]
+        self.assertEqual(prompt.count('numbers from Rankshift'), 1)
+        self.assertIn('Rival One 30.0%', prompt)
+        self.assertIn('AI visibility matters for the pilot.', prompt)  # the days didn't push the mail out
+        self.assertEqual(len(found['sources']), 1)
+
     def test_keywords_or_a_name_get_nothing(self):
         self.reply = 'NONE'
         self.assertEqual(self.ask('kim pilot march'), {'none': True})
