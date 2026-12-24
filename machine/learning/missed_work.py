@@ -90,7 +90,7 @@ CHANNELS = ('email', 'message', 'meeting')
 WHAT = ('reply', 'promise_by_owner', 'promise_to_owner', 'deadline', 'request', 'none')
 # The conversation a signal is in, from metadata keys kept in the clear when messages are sealed (message_seal.PLAIN_METADATA)
 THREAD_KEYS = (('thread_id', 'mail'), ('conversation_id', 'chat'), ('chat_id', 'chat'), ('channel_id', 'chat'))
-_LATER = {key: f"SELECT kind,metadata FROM events WHERE account_id=? AND json_extract(metadata,'$.{key}')=? AND occurred_at>? AND id!=? "
+_LATER = {key: f"SELECT kind,metadata FROM events WHERE +account_id=? AND json_extract(metadata,'$.{key}')=? AND occurred_at>? AND id!=? "
           'AND deleted=0 LIMIT 50' for key, _ in THREAD_KEYS}  # in the same conversation, after a message
 CHAT_NEAR_DAYS = 3       # in a chat, a to-do on a message this close counts as the same matter
 
