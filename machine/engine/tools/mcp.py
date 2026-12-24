@@ -194,7 +194,7 @@ def search(run, query):
     asked = words(query)
     exact = query.strip()
     # a service named in the question is enough; else all of them
-    chosen = {label: s for label, s in servers.items() if exact.startswith(label + '__') or set(words(s.name)) & set(asked)} or servers
+    chosen = {label: s for label, s in servers.items() if exact.startswith(label + '__') or set(words(mcp_settings.known_as(run.config, s.name))) & set(asked)} or servers
     waits = [s.begin() for s in chosen.values() if not s.tools and not s.connected() and time.monotonic() >= s.next]
     until = time.monotonic() + FIRST
     for ended in waits:

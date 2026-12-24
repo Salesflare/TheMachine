@@ -278,7 +278,7 @@ class Unused(Here):
         self.assertEqual(len(openclaw_switch.needs(self.config)), 3)
         self.assertEqual(self.needed(), [])
         less = ' '.join(openclaw_switch.less(self.config, unused=True))
-        self.assertIn('sign-in of its own for: crm', less)
+        self.assertIn('To-dos can’t use crm until you sign in', less)
         self.assertIn('a button that opens them here', less)
         self.settings['channels']['telegram']['proxy'] = 'http://proxy.example'  # a token that only OpenClaw can use
         self.write_settings()

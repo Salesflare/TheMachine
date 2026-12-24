@@ -763,8 +763,8 @@ def cmd_openclaw(config, args):
     if args.state == 'sign-ins':
         link, left = openclaw_switch.sign_ins(args.config)
         return out_json({'link': link, 'left': left}) if args.json else print(
-            f"Sign in to {', '.join(left)} for The Machine, on a computer or a phone: {link or 'on the dashboard, Connections, Sign-ins'}" if left else
-            'Every tool has a sign-in of The Machine’s own.')
+            f"If to-dos should use them, sign in to {', '.join(left)} for The Machine, on a computer or a phone: {link or 'on the dashboard, Connections, Sign-ins'}"
+            if left else 'Nothing to sign in to.')
     try:
         if args.state != 'status':
             getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean', 'unused') else {'force': args.now} if args.state == 'back' else {}))

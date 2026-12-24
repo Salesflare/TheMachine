@@ -30,6 +30,7 @@ from machine.voice import voice_input
 from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states, waiting_work
 from machine.config import ROOT
 from machine.dashboard_link import dashboard_link
+from machine.sources import live_lookup
 from machine.credentials import openclaw_side, own_chatgpt, tool_sign_in
 from machine.model_usage import telegram_on
 from machine.runs import going
@@ -200,10 +201,10 @@ def given(config):
 
 
 def signed_in_there(config):
-    """The tool servers that OpenClaw is signed in to and The Machine itself isn't."""
+    """The tool servers that OpenClaw is signed in to and The Machine itself isn't, nor connected to the service in its own way."""
     try:
         servers = (json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8')).get('mcp') or {}).get('servers') or {}
-        wants = {n: s.get('url') for n, s in servers.items() if s.get('auth') == 'oauth' and s.get('enabled') is not False}
+        wants = {n: s.get('url') for n, s in servers.items() if s.get('auth') == 'oauth' and s.get('enabled') is not False and not live_lookup.covers(config, s)}
     except (OSError, ValueError, AttributeError):
         return []
     return [name for name, state in tool_sign_in.status(config, wants).items() if state != 'ok'] if wants else []
@@ -267,7 +268,7 @@ def less(config, lean=False, unused=False):
     plan = any(chatgpt_plan.takes(config, ref) for ref in refs)
     here = models.included(config)
     accounts = [a for a in config.get('accounts') or () if isinstance(a, dict)]
-    tools_ = signed_in_there(config)
+    tools_ = [tool_sign_in.title(config, name) or name for name in signed_in_there(config)]
     chats = rows(config, 'SELECT count(DISTINCT p.suggestion_id) FROM preparation_runs p LEFT JOIN runs r ON r.id=p.job_id WHERE r.steps IS NULL')
     chats, done = chats[0][0] if chats else 0, handed(config, True)
     said = [
@@ -284,8 +285,7 @@ def less(config, lean=False, unused=False):
         (not browser_apart(config) and browser_ours(config, accounts), 'A browser that hangs is not started again by itself: close its window, and the next to-do opens it again.'),
         (not here, 'New AI models are not added to the list by themselves.'),
         (bool(config.get('manage_url')), 'Your AI can’t write a new connector.'),
-        (tools_, 'The Machine needs a sign-in of its own for: ' + listed(tools_) + '. Give it on the dashboard, under Connections, Sign-ins. Until then to-dos can’t use '
-         + ('it' if len(tools_) == 1 else 'them') + '.'),
+        (tools_, 'To-dos can’t use ' + listed(tools_) + ' until you sign in there for The Machine too: on the dashboard, Connections, Sign-ins. Only if you want them to.'),
         (unused and telegram_on(config) and bot_token(config), 'To-dos in Telegram have a button that opens them here. Doing, snoozing or changing one there doesn’t work any more.'),
         (unused and telegram_on(config) and not bot_token(config), 'To-dos no longer come in Telegram.'),
         (unused, 'A chat with OpenClaw no longer has The Machine’s own tools.'),
@@ -593,7 +593,7 @@ def sign_ins(path):
     if left and not openclaw_off.on(config) and not config.get(openclaw_off.WANT):
         config[openclaw_off.WANT] = openclaw_off.UNUSED  # the running app takes it without a restart
         onboarding.save(path, config)
-    return dashboard_link(config, '#connections=signins'), left
+    return dashboard_link(config, '#connections=signins'), [tool_sign_in.title(config, name) or name for name in left]
 
 
 def used_again(path, config, run, sleep, force=False):

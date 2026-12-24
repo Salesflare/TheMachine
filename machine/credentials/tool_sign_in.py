@@ -101,7 +101,7 @@ def found(url, opener=None):
     """Who signs people in for this server: {'authorize', 'token', 'register', 'issuer', 'resource', 'scope'}."""
     path = urllib.parse.urlsplit(url).path
     _, _, head = ask(url, body={'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, headers={'Accept': 'application/json, text/event-stream'}, opener=opener)
-    said = dict(re.findall(r'(\w+)="([^"]*)"', head.get('WWW-Authenticate') or ''))
+    said = dict(re.findall(r'\b(\w{1,60})="([^"]*)"', (head.get('WWW-Authenticate') or '')[:8000]))
     about = first([u for u in (said.get('resource_metadata'), known(url, 'oauth-protected-resource', path), known(url, 'oauth-protected-resource')) if u],
                   'authorization_servers', opener)
     if about.get('resource') and not covers(about['resource'], url):
@@ -176,6 +176,13 @@ def _save(store, name, record):
         kept = {**(doc.get(OWN) or {}), name: record}
         doc[OWN] = {k: v for k, v in kept.items() if v}
         store.write(doc)
+
+
+def title(config, name):
+    """What the owner calls the account behind a tool server (`tool_server_names`), or ''."""
+    named = (config or {}).get('tool_server_names')
+    called = named.get(name) if isinstance(named, dict) else None
+    return ' '.join(called.split())[:60] if isinstance(called, str) else ''
 
 
 def record_of(config, name, url):

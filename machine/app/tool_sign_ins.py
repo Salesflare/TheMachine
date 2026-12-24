@@ -12,6 +12,7 @@ from machine.credentials import tool_sign_in
 from machine.credentials.vault import VaultError
 from machine.dashboard_link import dashboard_address
 from machine.owner_error import OwnerError
+from machine.sources import live_lookup
 
 WHY = {'unreachable': 'That tool can’t be reached right now. Try again in a few minutes.', 'declined': 'It wasn’t allowed on the tool’s page. You can try again.',
        'expired': 'Nothing came back. Try again.', 'not_saved': 'Your Machine couldn’t save the sign-in. Try again.',
@@ -23,21 +24,22 @@ class ToolSignInsApp:
     ACTIONS = {'tool_sign_in': 'tool_sign_in_action'}
 
     def tool_sign_in_servers(self):
-        """{name: its settings} of the servers that want a sign-in of the owner's."""
-        return {name: s for name, s in tool_servers.configured(self.config).items() if s.get('auth') == 'oauth' and tool_sign_in.safe(s.get('url'))}
+        """{name: its settings} of the servers that want a sign-in of the owner's, less what The Machine is connected to itself."""
+        return {name: s for name, s in tool_servers.configured(self.config).items() if s.get('auth') == 'oauth' and tool_sign_in.safe(s.get('url'))
+                and not live_lookup.covers(self.config, s)}
 
     def tool_sign_ins_offered(self):
         return openclaw_off.on(self.config) or bool(self.config.get(openclaw_off.WANT))  # told to work without it: first these, then it switches
 
     def tool_sign_ins_view(self):
-        """[{'name', 'state', 'waiting', 'away', 'problem', 'works': through OpenClaw, until then}], or None while OpenClaw signs in for both."""
+        """[{'name', 'title': what the owner calls it, 'state', 'waiting', 'away', 'problem', 'works': through OpenClaw, until then}], or None while OpenClaw signs in for both."""
         if not self.tool_sign_ins_offered():
             return None
         servers = self.tool_sign_in_servers()
         attempt, ended = self.__dict__.get('_tool_attempt'), self.__dict__.get('_tool_ended') or {}
         waiting = attempt.name if attempt and not attempt.done.is_set() else None
         state = tool_sign_in.status(self.config, {name: s['url'] for name, s in servers.items()}) if servers else {}
-        return [{'name': name, 'state': state[name], 'waiting': name == waiting, 'away': name == waiting and attempt.away and not attempt.home, 'works': not openclaw_off.on(self.config),
+        return [{'name': name, 'title': tool_sign_in.title(self.config, name) or None, 'state': state[name], 'waiting': name == waiting, 'away': name == waiting and attempt.away and not attempt.home, 'works': not openclaw_off.on(self.config),
                  'problem': i18n.t(WHY.get(ended[name], OTHER)) if ended.get(name) else None} for name in servers] or None
 
     def tool_sign_in_action(self, name, args, owner_dashboard=False):

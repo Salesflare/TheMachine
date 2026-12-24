@@ -361,7 +361,10 @@ gets something from OpenClaw: work its own engine doesn't do yet, a model it can
   there are no Do it or Snooze buttons. The buttons on open to-dos, those of the last 30 days, open recap choices and
   Fleet questions become links by themselves. Only one on a to-do closed longer ago reaches OpenClaw as text.
 - **Tools you signed in to through OpenClaw** (`mcp.servers` with `auth: "oauth"`): The Machine never uses or renews OpenClaw's sign-in. It has its own, given once per
-  tool on the dashboard under Connections, **Sign-ins**. Until then a to-do that needs that tool says so. The same holds for `off` and `lean`.
+  tool on the dashboard under Connections, **Sign-ins**, before the switch (`assistant openclaw sign-ins` gives the link) or later. It is never required: a to-do says
+  so only when it can't be done without that tool. The same holds for `off` and `lean`.
+- **Intercom and Salesflare** connected to The Machine need no tool server and no second sign-in: a to-do looks things up there with the connection's own
+  sign-in, reading only (`machine/sources/live_lookup.py`). Their tool servers aren't used then.
 - **Web search:** with the model's own search, not the provider that is set up in OpenClaw.
 
 `assistant openclaw back` puts the bridge in again and OpenClaw's work back.
