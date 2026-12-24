@@ -10,7 +10,7 @@ import time
 import uuid
 
 from machine.people import bounces
-from machine import change_log
+from machine import change_log, table_names
 from machine.graph import core as graph
 import i18n
 import next_actions
@@ -372,8 +372,8 @@ class PromiseChecksApp:
                 lines.append('Open to-dos with the same people or project:')
                 lines.extend(f"- to-do {c['id']}: <<<{' '.join(str(c['title'] or '').split())[:160]}>>>" for c in p['alike'])
             out.append('\n'.join(lines))
-        github = [r for r in db.execute("SELECT id,occurred_at,title FROM events WHERE kind='github.notification' AND deleted=0 AND occurred_at>? "
-                                        'ORDER BY occurred_at DESC LIMIT 8', (min(p['made_at'] for p, _ in pages),))]
+        github = [r for r in db.execute(f"SELECT id,occurred_at,title FROM events WHERE account_id IN {table_names.ACCOUNTS} AND kind='github.notification' AND deleted=0 AND occurred_at>? "
+                                        'ORDER BY occurred_at DESC,id LIMIT 8', (min(p['made_at'] for p, _ in pages),))]
         extra = ('\n\nGitHub since then (titles only, maybe unrelated):\n' + '\n'.join(
             f"- event {r['id']}: {r['occurred_at'][:16].replace('T', ' ')} UTC: <<<{' '.join(str(r['title'] or '').split())[:160]}>>>" for r in github)) if github else ''
         return ('These promises came due. Before each becomes a to-do for the owner, judge from what happened since it was made whether it is '

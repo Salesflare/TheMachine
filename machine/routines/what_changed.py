@@ -120,7 +120,7 @@ def latest(db, t):
     """Still as read: a mail thread with nothing newer, a chat message unchanged."""
     e = t['events'][0]
     if t.get('thread'):
-        row = db.execute("SELECT id,version,history FROM events WHERE account_id=? AND json_extract(metadata,'$.thread_id')=? "
+        row = db.execute("SELECT id,version,history FROM events WHERE +account_id=? AND json_extract(metadata,'$.thread_id')=? "
                          "AND deleted=0 ORDER BY occurred_at DESC,id DESC LIMIT 1", (t['account'], t['thread'])).fetchone()
     else:
         row = db.execute('SELECT id,version,history FROM events WHERE id=? AND deleted=0', (e['id'],)).fetchone()

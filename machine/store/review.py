@@ -683,7 +683,7 @@ def board_replies_waiting(db, event_ids, owner_slack_ids=()):
             if not sender or ROBOT_SENDER.match(sender) or graph.bulk(sender) or AUTOMATED_LABELS & set(m.get('labels') or ()):
                 continue
         later = m.get('thread_id') and db.execute(
-            "SELECT 1 FROM events WHERE account_id=? AND kind=? AND deleted=0 AND occurred_at>? AND json_extract(metadata,'$.thread_id')=? LIMIT 1",
+            "SELECT 1 FROM events WHERE +account_id=? AND +kind=? AND deleted=0 AND +occurred_at>? AND json_extract(metadata,'$.thread_id')=? LIMIT 1",
             (r['account_id'], r['kind'], r['occurred_at'], str(m.get('thread_id') or ''))).fetchone()
         if later:
             continue  # a later message in the thread is the one to judge (or the owner answered)
