@@ -84,7 +84,7 @@ def forget_events(db, event_ids):
     """Messages that were deleted: their first-pass verdicts and the memory-use lines that a prompt read them go.
     Returns how many rows."""
     from machine.store import action_effects, action_outcomes, first_pass, runtime_items  # machine/graph/core.py imports this module, and the store's modules import graph
-    ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}
+    ids = {int(i) for i in event_ids or () if str(i).lstrip('-').isdecimal()}
     if runtime_items.any_kept(db):
         runtime_items.forget(db, run_record.given(db, ids))  # before the rows that say which starts were given them go
     kept = run_record.forget_events(db, ids)  # machine/runs/run_record.py: before the memory-use lines that say which starts read them go
@@ -173,7 +173,7 @@ def _carries(words, by_word):
 def messages(db, event_ids):
     """What ties a row to these messages, read before they go: {event id: {'names': {source id, thread id,
     Message-ID}, 'since': when it was sent or came in, whichever is first, 'prints': fingerprints of its text}}."""
-    ids, found = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdigit()}), {}
+    ids, found = sorted({int(i) for i in event_ids or () if str(i).lstrip('-').isdecimal()}), {}
     for i in range(0, len(ids), 500):
         part = ids[i:i + 500]
         for row in db.execute(f"SELECT id,source_id,metadata,occurred_at,ingested_at,title,body FROM events WHERE id IN ({','.join('?' * len(part))})", part):
@@ -212,7 +212,7 @@ def _named(texts, event_ids, names, leaves=None):
             for key, item in value.items():
                 if key in MESSAGE_KEYS or (key == 'id' and any(k in value for k in MESSAGE_SHAPE)):
                     for v in item if isinstance(item, list) else [item]:
-                        if not isinstance(v, bool) and str(v).lstrip('-').isdigit():
+                        if not isinstance(v, bool) and str(v).lstrip('-').isdecimal():
                             seen.add(int(v))
                 stack.append(item)
     return bool(seen & event_ids) if seen else None

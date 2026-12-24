@@ -960,8 +960,9 @@ class EventsStore:
                 experience.forget_events(db, set(gone_found))
                 proposals.events_gone(db, gone_found)
                 deletion_reach.gone(db, 'message', gone_found, words=True)  # the copies of their words (inventory.LINKS '*')
-            quoted = {i: f for one, _ in quoted for i, f in one.items()}, set().union(*(t for _, t in quoted))
-            note = quotes_left.keep(db, *quoted) if quoted[0] else None  # brings it back when the app stops before what quotes them is gone
+            # a note each (what was deleted, what an exclusion took out: one's jobs never go by the other's times), which
+            # brings it back when the app stops before what quotes them is gone
+            notes = [(quotes_left.keep(db, *what), *what) for what in quoted if what[0]]
             if state is None:
                 pass  # found by a search (keep_found) or a history page: no cursor moves
             elif record_sync:
@@ -998,12 +999,12 @@ class EventsStore:
                     ask(target)
                 except (sqlite3.Error, ValueError) as error:
                     LOG.info('phone read not queued error=%s', type(error).__name__)
-        if note is not None:
+        for note, found, tied in notes:
             try:
                 began = time.monotonic()
-                if done := quotes_left.settle(self, note, *quoted):
-                    LOG.info('messages gone deleted=%d excluded=%d tool_calls=%d seconds=%.1f', len(gone_found),
-                             len(quoted[0]) - len(gone_found), done['calls'], time.monotonic() - began)
+                if done := quotes_left.settle(self, note, found, tied):
+                    LOG.info('messages gone by=%s messages=%d tool_calls=%d seconds=%.1f', 'deletion' if found is gone_found else 'exclusion',
+                             len(found), done['calls'], time.monotonic() - began)
             except sqlite3.Error as error:  # the page is in, and so is the note: the next round clears what is left
                 LOG.warning('tool calls quoting deleted messages not cleared error=%s', type(error).__name__)
         return len(changed)

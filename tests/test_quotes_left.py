@@ -138,11 +138,32 @@ class QuotesLeft(tx.Case):
             first = threading.Thread(target=lambda: seen.append(quotes_left.settle_all(world.store)))
             first.start()
             self.assertTrue(inside.wait(30))
-            self.assertEqual(quotes_left.settle_all(world.store), 0)
+            second = threading.Thread(target=lambda: seen.append(quotes_left.settle_all(world.store)))
+            second.start()
+            second.join(0.5)
+            self.assertTrue(second.is_alive())  # it waits its turn, and then finds the note gone
+            world.sql("INSERT INTO milestones(name,at) VALUES('another writer goes on','2026-01-01')")
             go.set()
             first.join(30)
-        self.assertEqual(seen, [1])
+            second.join(30)
+        self.assertEqual(sorted(seen), [0, 1])
         self.assertEqual(self.left(world), self.CLEAN)
+
+    def test_a_message_that_went_never_takes_a_call_from_before_it_for_the_times_of_another(self):
+        """One page deletes a message and an exclusion takes out a much older one: the to-do's run from before the first stays."""
+        def build(w):
+            self.build(w)
+            w.arrive(fx.mail('old', '2025-01-01T00:00:00+00:00', 'A much older mail, on something else, with words enough to be its very own.'))
+            w.sql("INSERT INTO preparation_calls(job_id,call_id,tool,params,result,started_at) VALUES('session-1','before','read','{}','the weather','2025-02-01T00:00:00+00:00')")
+        world, _ = self.case(build)
+        world.store.commit_page('own', {}, [world.store.tombstone('own', 'm1')], excluded_source_ids=['old'])
+        self.assertEqual(self.left(world)[0], ['before', 'c4'])
+
+    def test_a_number_that_is_none_in_a_kept_result_stops_nothing(self):
+        world = self.killed('deleted', 0)
+        world.sql("INSERT INTO preparation_calls(job_id,call_id,tool,params,result,started_at) VALUES('other-4','c5','read','{}',?,?)", json.dumps({'event_id': '2026²'}), timeutil.now())
+        self.assertEqual(quotes_left.settle_all(world.store), 1)
+        self.assertEqual(self.left(world)[0], ['c4', 'c5'])
 
     def test_a_process_of_its_own_reads_the_note_the_same(self):
         world = self.killed('deleted', 0)

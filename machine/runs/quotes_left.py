@@ -21,8 +21,9 @@ import timeutil
 from machine.runs import experience
 
 LOG = logging.getLogger('personal-assistant')
-_LOCK = threading.Lock()
-_BUSY = set()  # the notes a thread is settling now: the page that wrote one, or the round
+# One note at a time, matching and clearing: SQLite gives the number of the newest row that went to the next one, so a page and
+# the round clearing side by side could take a new, unrelated tool call. It holds up no writer: only another page's clearing.
+_ONE = threading.Lock()
 
 
 def ensure(db):
@@ -47,26 +48,19 @@ def _read(text):
 
 def settle(store, note, found=None, tied=None):
     """Clear what quotes the messages of this note, then the note. found and tied: as given to keep, else read from the
-    note. Returns forget_quoting's counts, or None when another thread is at it or it is done already."""
+    note. Returns forget_quoting's counts, or None when it was done already."""
     from machine import steps_apart
-    with _LOCK:
-        if note in _BUSY:
+    with _ONE:
+        with store.connect() as db:
+            row = db.execute('SELECT what FROM quotes_left WHERE id=?', (note,)).fetchone()
+        if row is None:
             return None
-        _BUSY.add(note)
-    try:
         if found is None:
-            with store.connect() as db:
-                row = db.execute('SELECT what FROM quotes_left WHERE id=?', (note,)).fetchone()
-            if row is None:
-                return None
             found, tied = _read(row[0])
         done = experience.forget_quoting(store.connect, found, tied, apart=lambda *what: steps_apart.quoting(store, *what))
         with store.connect() as db:
             db.execute('DELETE FROM quotes_left WHERE id=?', (note,))
         return done
-    finally:
-        with _LOCK:
-            _BUSY.discard(note)
 
 
 def settle_all(store):
