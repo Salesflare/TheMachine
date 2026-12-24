@@ -14,11 +14,15 @@ from unittest.mock import patch
 import timeutil
 import machine.main as machine_main
 from machine.store import own_cards, views
-from test_status_kept import WORK, mail
+from test_status_kept import WORK, mail as mail_now
 
 NOW = dt.datetime(2026, 11, 9, 9, tzinfo=dt.timezone.utc)
 
 QUERIES_PER_TODO, ROWS_PER_TODO = 7, 6  # of a full list, today
+
+
+def post(n):
+    return {**mail_now(n), 'occurred_at': (NOW - dt.timedelta(hours=n)).isoformat()}
 
 
 class OwnCards(unittest.TestCase):
@@ -36,7 +40,7 @@ class OwnCards(unittest.TestCase):
         for kept in (views.CARDS, own_cards.OWN_CARDS):
             kept.clear(); self.addCleanup(kept.clear)
         own_cards.OWN_CARDS.checked = dict.fromkeys((False, True), float('inf'))  # no check on the side, unless a test asks for one
-        self.store.commit_page('work', {}, [mail(n) for n in range(1, self.TODOS + 1)])
+        self.store.commit_page('work', {}, [post(n) for n in range(1, self.TODOS + 1)])
         with self.store.connect() as db:
             self.events = [r[0] for r in db.execute('SELECT id FROM events ORDER BY id')]
         self.todos = [self.store.suggest(f'k{n}', f'Answer {n}', 'They asked.', [self.events[n]])['id'] for n in range(self.TODOS)]
@@ -50,8 +54,8 @@ class OwnCards(unittest.TestCase):
         """The to-dos as the list shows them, by to-do."""
         with self.store.connect() as db:
             cards = [dict(r) for r in db.execute('SELECT * FROM suggestions ORDER BY id').fetchall() if not ids or r['id'] in ids]
-            self.store.card_views(db, cards, jobs=False)
-            self.store.card_views(db, cards, jobs=True)
+            for jobs in (False, True):
+                self.store.card_views(db, cards, jobs=jobs, listed=not ids)
         return {c['id']: json.dumps(c, sort_keys=True, default=str) for c in cards}
 
     def from_nothing(self):
@@ -117,7 +121,7 @@ class OwnCards(unittest.TestCase):
         press, whole = [], []
         for size in (self.TODOS, 2 * self.TODOS):
             for n in range(len(self.todos), size):
-                self.store.commit_page('work', {}, [mail(200 + n)])
+                self.store.commit_page('work', {}, [post(200 + n)])
                 with self.store.connect() as db:
                     event = db.execute('SELECT max(id) FROM events').fetchone()[0]
                 self.todos.append(self.store.suggest(f'k{n}', f'Answer {n}', 'They asked.', [event])['id'])
@@ -172,9 +176,12 @@ class OwnCards(unittest.TestCase):
             'a run of the other goes on': lambda: self.write("UPDATE preparations SET status='blocked',reason='Which one?' WHERE suggestion_id=?", b),
             'a send': lambda: self.write("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,'update','','assistant',?)", f'reply-sent:{n}', a, stamp),
             'a comment is scrubbed': lambda: self.write("UPDATE decisions SET feedback='gone' WHERE suggestion_id=? AND feedback<>''", b),
+            'opened': lambda: self.write("INSERT OR IGNORE INTO activity_seen(day,kind,ref) VALUES(?,'opened',?)", self.moment.date().isoformat(), a),
+            'still needed?': lambda: self.write("INSERT OR REPLACE INTO recap_items(id,week,n,kind,ref,line,data,status) VALUES(?,'',1,'still_needed',?,'',?,'open')",
+                                                f's{a}', a, json.dumps({'asked_at': (self.moment - dt.timedelta(days=9)).isoformat()})),
             'reopened': lambda: self.write("INSERT INTO todo_moves(suggestion_id,at,from_status,to_status,reason) VALUES(?,?,'completed','pending','new_signal')", a, stamp),
             'a message of one': lambda: self.write('UPDATE events SET title=? WHERE id=?', f'Subject {n}', pick.choice(self.events)),
-            'a new message': lambda: self.store.commit_page('work', {}, [mail(100 + n % 9000)]),
+            'a new message': lambda: self.store.commit_page('work', {}, [post(100 + n % 9000)]),
             'the settings': lambda: self.config.update(timezone=pick.choice(('Asia/Tokyo', 'Europe/Paris'))),
             'a to-do goes': lambda: self.write('UPDATE suggestions SET status=? WHERE id=?', pick.choice(('completed', 'pending', 'snoozed')), b),
         }
@@ -220,6 +227,55 @@ class OwnCards(unittest.TestCase):
         self.assertIn('latest_feedback=1', told.output[0])
         self.assertNotIn('Not what', told.output[0])
 
+    def test_opening_a_to_do_that_was_put_out_of_the_way_brings_it_back(self):
+        self.moment += dt.timedelta(days=20); timeutil.pin(self.moment)
+        self.write("INSERT INTO recap_items(id,week,n,kind,ref,line,data,status) VALUES('s','',1,'still_needed',?,'',?,'open')",
+                   self.todos[2], json.dumps({'asked_at': (self.moment - dt.timedelta(days=9)).isoformat()}))
+        self.assertTrue(json.loads(self.shown()[self.todos[2]])['still_needed']['folded'])
+        self.write("INSERT INTO activity_seen(day,kind,ref) VALUES(?,'opened',?)", self.moment.date().isoformat(), self.todos[2])
+        shown, made = self.made()
+        self.assertFalse(json.loads(shown[self.todos[2]])['still_needed']['folded'])
+        self.assertEqual(made, {self.todos[2]})
+
+    def test_a_list_kept_from_before_a_view_differed_is_not_given_again(self):
+        self.config['own_cards'] = 'compare'
+        self.shown()
+        self.spoil('Wrong')
+        self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
+        with self.assertLogs('machine.store.own_cards', 'ERROR'):
+            self.shown()
+        self.assertEqual(self.made()[1], set(self.todos))
+
+    def test_a_check_is_of_the_whole_list_and_one_to_do_or_a_page_of_done_starts_none(self):
+        self.shown(); own_cards.OWN_CARDS.checked = {}
+        self.store.decide(self.todos[0], 'other', 'Shorter', 'd1', 'dashboard')
+        self.shown(self.todos[:3])
+        self.assertIsNone(own_cards.OWN_CARDS.checking)
+
+    def test_a_browser_tab_closed_halfway_is_no_difference(self):
+        self.config['own_cards'] = 'compare'
+        self.store.tab_look = {'at': 1, 'base': 'x', 'tabs': [1]}
+        real = views.ViewsStore._card_views
+
+        def closing(store, db, cards, jobs):
+            real(store, db, cards, jobs)
+            for n, c in enumerate(cards):
+                c['browser_open'] = bool(store.tab_look['tabs'])
+                if n == 3:
+                    store.tab_look['tabs'] = []
+        with patch.object(views.ViewsStore, '_card_views', closing):
+            self.shown()
+            self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
+            self.shown()
+        self.assertIsNone(own_cards.OWN_CARDS.stopped)
+
+    def test_what_is_kept_has_a_limit(self):
+        self.shown()
+        with patch.object(own_cards, 'MOST_KEPT', 3):
+            self.store.decide(self.todos[0], 'complete', '', 'd1', 'dashboard')
+            shown, made = self.made()
+        self.assertEqual((made, shown), (set(self.todos), self.from_nothing()))
+
     def spoil(self, text):
         """A kept view that is wrong, as a table missing from what they are kept by would leave it."""
         for held in own_cards.OWN_CARDS.held.values():
@@ -232,6 +288,7 @@ class OwnCards(unittest.TestCase):
             self.shown()
             while thread := own_cards.OWN_CARDS.checking:
                 thread.join(10)
+            own_cards.OWN_CARDS.checked = dict.fromkeys((False, True), float('inf'))
 
     def test_on_is_checked_on_the_side_and_stops_for_the_day_when_one_differs(self):
         self.shown()

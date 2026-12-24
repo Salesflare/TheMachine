@@ -108,9 +108,9 @@ import timeutil
 # CARD_KEEP_S (what it works out from the clock: "3 days ago", Still needed?). CARD_TABLES: all it reads (a test checks
 # that). Kept as deep copies: the status changes what it is handed, never the kept copy.
 CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'decision_annotations', 'decision_asks', 'decisions', 'digest_items', 'draft_edits', 'email_bounces',
-               'events', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
+               'events', 'experiment_steps', 'experiments', 'facebook_birthdays', 'facts', 'feedback_prompts', 'fleet_meta', 'fleet_out', 'goal_evidence', 'goals', 'graph_events', 'graph_identifiers', 'graph_nodes',
                'identity_names', 'mail_cleanup_items', 'person_facts', 'preparation_calls', 'preparation_runs', 'preparations', 'projects',
-               'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
+               'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'result_files', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
 CARD_KEEP_S = 120
 # Of those, what nearly every message changes: when nothing else did, the to-dos' own reads of it are made again and
@@ -948,18 +948,21 @@ class ViewsStore(ConversationStore):
     def review_run_view(self, db, run):
         return review_run_view(db, run)
 
-    def card_views(self, db, cards, jobs=True):
+    def card_views(self, db, cards, jobs=True, listed=False):
         """What the dashboard shows on cards beyond their row: the status payload and the Done pages alike. jobs=False
-        does the first half (labels, people, feedback); jobs=True the rest (preparations, results). Kept by CARDS."""
+        does the first half (labels, people, feedback); jobs=True the rest (preparations, results). Kept by CARDS. listed:
+        this is the status's whole list, which the kept views are checked on (own_cards.py)."""
+        own_cards.OWN_CARDS.asked += 1  # somebody asks: a check on the side stops
         # in one row: there are hundreds of tables, and each row read lets the background work go first
         have = set(json.loads(db.execute("SELECT json_group_array(name) FROM sqlite_master WHERE type='table' AND name IN (SELECT value FROM json_each(?))",
-                                         (json.dumps(CARD_TABLES),)).fetchone()[0]))
-        tables = tuple(t for t in CARD_TABLES if t in have)
+                                         (json.dumps([*CARD_TABLES, 'activity_seen']),)).fetchone()[0]))
+        # the opens of a to-do by their own counter: the rest of activity_seen changes with each poll and is not read here
+        tables = tuple(STATUS_NARROW.get(t, t) for t in sorted(have))
         at = stamps.stamp(db, tables) if cards else None
         if at is None:
             return self._card_views(db, cards, jobs)
         inputs = [jobs, cards, sorted(self.owner_user_ids or ()), getattr(self, 'accounts', None) or [], getattr(self, 'config', None),
-                  getattr(self, 'preparation_holds', None) if jobs else None, str(self.path), int(time.time() // CARD_KEEP_S)]
+                  getattr(self, 'preparation_holds', None) if jobs else None, str(self.path), own_cards.OWN_CARDS.since, int(time.time() // CARD_KEEP_S)]
         def digest(value):
             return hashlib.blake2b(json.dumps(value, sort_keys=True, default=str).encode(), digest_size=16).digest()
         key, counters = digest(inputs), dict(zip(sorted(tables), at[1]))
@@ -969,7 +972,7 @@ class ViewsStore(ConversationStore):
             built.append(1)
             # what every to-do's view is made from beside its own rows, for the ones made again alone (own_cards.py)
             rest = inputs[-1], digest([v for n, v in enumerate(inputs[:-1]) if n not in (1, 5)] + [tables, at[0]])
-            return own_cards.OWN_CARDS.make(self, db, cards, jobs, rest, counters, copied, CARD_READS, again=bool(read_again))
+            return own_cards.OWN_CARDS.make(self, db, cards, jobs, rest, counters, copied, CARD_READS, again=bool(read_again), listed=listed)
 
         def holds(before, value):
             (had, (path, counts)), (now_path, now_counts) = before, at
@@ -1315,8 +1318,9 @@ class ViewsStore(ConversationStore):
                 card['closed_at'] = closed[card['id']]
             if revisions.get(card['id']):  # the version on screen, sent back with a tap (machine/store/decision_rows.py)
                 card['rev'] = revisions[card['id']]
-        views(db, cards, jobs=False)
-        views(db, cards, jobs=True)
+        whole = {'listed': True} if views == self.card_views else {}
+        views(db, cards, jobs=False, **whole)
+        views(db, cards, jobs=True, **whole)
         # Automated follow-ups: which one a to-do is, and the board's grouped to-do it goes in (machine/people/follow_ups.py)
         following = follow_ups.cards_view(db, [x['id'] for x in cards])
         for x in cards:
