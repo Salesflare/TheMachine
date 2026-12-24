@@ -762,6 +762,11 @@ class SharedGraph(unittest.TestCase):
         with self.own.store.connect() as db:
             sg.keep_private(db, 'email:vera@secret.example')
 
+    def built(self, at=None):
+        with self.own.store.connect() as db:
+            db.isolation_level = None  # it runs its own transaction
+            graph.build(db, self.own.config, at or timeutil.now())
+
     def goes(self, *sources):
         with self.own.store.connect() as db:
             gate, by_hand = self.own.team_gate(db, FLEET), sg.shared_graph_private.kept_by_hand(db)
@@ -806,8 +811,8 @@ class SharedGraph(unittest.TestCase):
                                                      cc='vera@other.example')])
         self.judge(self.own, ('work-53', 'client', 'Lee added Vera'))
         self.assertEqual(self.goes('work-53', 'work-1'), [(False, False)] * 2)
+        self.built()  # she is back, under the other address
         with self.own.store.connect() as db:
-            graph.build(db, self.own.config, timeutil.now())  # she is back, under the other address
             self.assertIn('email:vera@other.example', {r[0] for r in db.execute('SELECT node_id FROM share_private')})
 
     def test_keep_private_off_lets_go_of_an_address_they_no_longer_use(self):
@@ -831,19 +836,21 @@ class SharedGraph(unittest.TestCase):
         with self.own.store.connect() as db:
             sg.keep_private(db, vera, False)
             graph.person_edit(db, vera, {'side': 'personal'}, timeutil.now())
-            graph.build(db, self.own.config, timeutil.now())
+        self.built()
+        with self.own.store.connect() as db:
             self.assertFalse(db.execute('SELECT 1 FROM share_private').fetchone())
         self.assertEqual([g for g, _ in self.goes('work-52', 'work-1')], [False, True])
         later = (timeutil.clock() + dt.timedelta(days=395)).isoformat()  # her last mail is over 400 days old, Lee's is not
+        self.built(later)
         with self.own.store.connect() as db:
-            graph.build(db, self.own.config, later)
             self.assertFalse(db.execute('SELECT 1 FROM graph_nodes WHERE id=?', (vera,)).fetchone())
             self.assertEqual([tuple(r) for r in db.execute('SELECT node_id,by FROM share_private')], [(vera, 'side')])
         self.assertEqual([g for g, _ in self.goes('work-52', 'work-1')], [False, True])
-        with self.own.store.connect() as db:  # back, and by now marked Work: her record decides again, no switch was turned on
+        self.built()  # she is back: her record decides again, and no switch was turned on
+        self.assertEqual((self.choices(), [g for g, _ in self.goes('work-52')]), ({}, [False]))
+        with self.own.store.connect() as db:
             graph.person_edit(db, vera, {'side': 'work'}, timeutil.now())
-            graph.build(db, self.own.config, timeutil.now())
-            self.assertFalse(db.execute('SELECT 1 FROM share_private').fetchone())
+        self.built()
         self.assertEqual([g for g, _ in self.goes('work-52')], [True])
 
     def choices(self):
@@ -855,7 +862,7 @@ class SharedGraph(unittest.TestCase):
                           mail('work', 61, 'own1@acme.example', 'V Stone <vs@bigger.example>', 'Re: Plans', 'Hi.', 1, 't-60'))
         with self.own.store.connect() as db:
             graph.merge(db, 'email:vera@secret.example', 'email:vs@bigger.example', True, timeutil.now(), 'owner', keep='email:vs@bigger.example')
-            graph.build(db, self.own.config, timeutil.now())
+        self.built()
         self.assertEqual([g for g, _ in self.goes('work-51', 'work-52', 'work-60')], [False] * 3)
         with self.own.store.connect() as db:
             stays = db.execute("SELECT id FROM graph_nodes WHERE id IN ('email:vera@secret.example','email:vs@bigger.example')").fetchall()
@@ -895,7 +902,7 @@ class SharedGraph(unittest.TestCase):
 
     def test_a_signal_group_with_someone_kept_private_is_kept_whole(self):
         self.private_vera()
-        chat = lambda n, who: {'source_id': f'sig-{n}', 'kind': 'signal.message', 'occurred_at': timeutil.now(), 'title': 'Group', 'body': 'Hi',
+        chat = lambda n, who: {'account_id': 'work', 'source_id': f'sig-{n}', 'kind': 'signal.message', 'occurred_at': timeutil.now(), 'title': 'Group', 'body': 'Hi', 'deleted': False,
                                'metadata': {'chat_id': 'g1', 'from': who, 'to': 'Group'}}
         self.own.store.commit_page('work', {}, [chat(1, 'vera@secret.example'), chat(2, 'lee@client.example')])
         self.assertEqual([hidden for _, hidden in self.goes('sig-1', 'sig-2')], [False, False])
@@ -917,7 +924,7 @@ class SharedGraph(unittest.TestCase):
             db.execute('DROP TABLE share_private')
             db.execute('ALTER TABLE before RENAME TO share_private')  # a store from before the columns
             self.assertEqual((sg.shared_graph_private.stored(db), sg.shared_graph_private.by_side(db)), ({'email:vera@secret.example': set()}, set()))
-            graph.build(db, self.own.config, timeutil.now())
+        self.built()
 
     def test_a_shared_to_do_lists_no_reply_of_a_thread_with_someone_kept_private(self):
         self.private_vera()
