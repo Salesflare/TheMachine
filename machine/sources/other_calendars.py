@@ -1,6 +1,10 @@
 """The calendars on the owner's own Google sign-ins that are not connected here: which there are, and what a change to one of their events
 needs to know (machine/sending/calendar_writes.py). Read live, nothing is stored. A calendar that is connected is changed as that connection
 allows, never around it by its Google id."""
+import hashlib
+import json
+
+import todo_areas
 from machine import abilities
 from machine.owner_error import OwnerError
 from machine.sending import calendar_writes, doc_writes
@@ -8,12 +12,13 @@ from machine.sources.calendar import calendar_edit_times, calendar_event, calend
 from machine.sources.reading import SourceError, gog_read
 
 PAGES = 5  # of 250 calendars
+WRITES = ('writer', 'owner')
 
 
 def signins(config, area=None):
     """The owner's own Google Calendar sign-ins in this area: the calendar list is theirs."""
     return [a for a in (config or {}).get('accounts') or () if isinstance(a, dict) and calendar_writes.writable(a) and calendar_writes.own(a)
-            and a.get('enabled') is not False and abilities.actions_on(a) and doc_writes.fits(a.get('boundary'), area)]
+            and a.get('enabled') is not False and abilities.actions_on(a) and area is not False and (area is None or doc_writes.fits(todo_areas.area_of_account(a), area))]
 
 
 def listed(config, account, read=gog_read):
@@ -21,7 +26,7 @@ def listed(config, account, read=gog_read):
     out, token = [], None
     for _ in range(PAGES):
         page = read(config, account, 'calendar', 'v3', 'calendar.calendarList.list', {'maxResults': 250, **({'pageToken': token} if token else {})}, calendar_writes.READ_SCOPE)
-        out += [{'id': str(c['id']), 'name': str(c.get('summaryOverride') or c.get('summary') or c['id'])[:80], 'role': str(c.get('accessRole') or '')}
+        out += [{'id': str(c['id']), 'name': str(c.get('summaryOverride') or c.get('summary') or c['id'])[:200], 'role': str(c.get('accessRole') or '')}
                 for c in page.get('items') or [] if isinstance(c, dict) and c.get('id') and not c.get('primary') and not c.get('deleted')]
         token = page.get('nextPageToken')
         if not token:
@@ -30,14 +35,22 @@ def listed(config, account, read=gog_read):
 
 
 def others(config, area=None, read=gog_read):
-    """[(sign-in, calendar)] of those not connected here, each once."""
-    out, seen = [], set()
-    for account in signins(config, area):
-        for one in listed(config, account, read):
-            if one['id'].lower() not in seen and not calendar_writes.connected(config, one['id']):
-                seen.add(one['id'].lower())
-                out.append((account, one))
-    return out
+    """[(sign-in, calendar)] of those not connected here, each once: with a sign-in that may change it, if there is one. A sign-in that
+    gives no answer is left out, unless none does."""
+    out, wrong, there = {}, [], signins(config, area)
+    for account in there:
+        try:
+            mine = listed(config, account, read)
+        except (SourceError, KeyError, OSError) as error:
+            wrong.append(error)
+            continue
+        for one in mine:
+            key = one['id'].lower()
+            if not calendar_writes.connected(config, one['id']) and (key not in out or one['role'] in WRITES and out[key][1]['role'] not in WRITES):
+                out[key] = (account, one)
+    if wrong and len(wrong) == len(there):
+        raise wrong[0]
+    return list(out.values())
 
 
 def pick(there, wanted):
@@ -60,11 +73,11 @@ def for_writes(config, value, area=None, owner=(), read=gog_read):
         for one in asked:
             hits = pick(there, one['calendar'])
             if len(hits) != 1:
-                named = ', '.join(f'{c["name"]} ({c["id"]})' for _, c in there if c['role'] in ('writer', 'owner'))
+                named = ', '.join(f'{c["name"]} ({c["id"]})' for _, c in there if c['role'] in WRITES)
                 raise OwnerError(f'There {"is no calendar" if not hits else "is more than one calendar"} “{one["calendar"][:80]}” that isn’t connected here.'
                                  + (f' There is: {named}.' if named else ''))
             account, calendar = hits[0]
-            if calendar['role'] not in ('writer', 'owner'):
+            if calendar['role'] not in WRITES:
                 raise OwnerError(f'“{calendar["name"]}” is shared with the owner to view only.')
             where = {'account_id': account['id'], 'google_calendar': calendar['id'], 'calendar_name': calendar['name']}
             found[('calendar', one['calendar'])] = where
@@ -93,5 +106,6 @@ def as_shown(account, calendar, raw, owner=()):
         raise OwnerError('That id is a whole repeating series. Give the id of the one event, from service_lookup calendar.')
     about = calendar_event({**account, 'calendar_id': calendar['id']}, raw, 'UTC')
     start, end, all_day = calendar_edit_times(about['metadata'])
-    return {'source_id': str(raw['id']), 'title': about['title'], 'start': start, 'end': end, 'all_day': all_day,
+    seen = hashlib.sha256(json.dumps([raw.get(k) for k in ('summary', 'start', 'end', 'location', 'description')], sort_keys=True).encode()).hexdigest()
+    return {'seen': seen, 'source_id': str(raw['id']), 'title': about['title'], 'start': start, 'end': end, 'all_day': all_day,
             'guests': calendar_guests(about['metadata'], (*owner, calendar['id']))}

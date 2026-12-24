@@ -653,7 +653,8 @@ class CardActionsApp:
         # A Linear change: the to-do's own issues, and the team's states, people or teams read now (machine/sending/linear_writes.py)
         linear_context=linear_writes.context(self.config,load_connector('linear'),CONNECTOR_HELPERS,linear_issues,args.get('next_actions',args.get('next_action')),
                                              doc_writes.area(self.config,json.loads(row['account_ids'] or '[]')))
-        area=doc_writes.area(self.config,json.loads(row['account_ids'] or '[]'))
+        try:area=self.doc_area({'account_ids':row['account_ids'],'area':pin[0] if pin else None})  # its Work or Personal pin first
+        except OwnerError:area=False  # in more than one area: no sign-in is this to-do's
         # A change in Drive, or on a calendar that isn't connected: what it names, read from Google now (drive_writes.py, other_calendars.py)
         drive_context=drive_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,args.get('next_actions',args.get('next_action')),area)
         calendar_events={**calendar_events,**other_calendars.for_writes(self.config,args.get('next_actions',args.get('next_action')),area,self.owner_emails())}

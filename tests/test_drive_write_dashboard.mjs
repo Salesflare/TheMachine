@@ -9,7 +9,7 @@ const {chromium}=await import('./browser.mjs');
 const dashboard=await dashboardPage(),now=new Date().toISOString();
 const base={kind:'drive',account_id:'work',account:'owner@example.com'},file={file_id:'f1',file_name:'Invoice March.pdf',folder:false,url:'https://drive.google.com/open?id=f1'};
 const CHANGES=[
- [{...base,op:'move',...file,from_name:'My Drive',to:'Taxes 2026',shared:true},['File: Invoice March.pdf','From: My Drive','To: Taxes 2026','Google account: owner@example.com'],'Move this in Drive?','Move',/everyone with access/],
+ [{...base,op:'move',...file,from_name:'My Drive',to:'Taxes 2026',to_url:'https://drive.google.com/drive/folders/f2',shared:true,who:['*','@acme.example','robin@example.org']},['File: Invoice March.pdf','From: My Drive','To: Taxes 2026','Google account: owner@example.com'],'Move this in Drive?','Move',/Who can open it there: anyone with the link, everyone at acme\.example, robin@example\.org\./],
  [{...base,op:'upload',to:'Taxes 2026',same_name:['scan.pdf'],attachments:[{name:'scan.pdf',sha256:'a'.repeat(64),size:1200,type:'application/pdf'}]},['File: scan.pdf','In: Taxes 2026','Google account: owner@example.com'],'Add this to Drive?','Add',/There already, and stays: scan\.pdf/],
  [{...base,op:'folder',name:'Taxes 2026',to:'My Drive'},['Folder: Taxes 2026','In: My Drive','Google account: owner@example.com'],'Make this folder?','Make folder',/only if it is still as shown/],
  [{...base,op:'rename',...file,name:'Invoice 2026-03.pdf'},['File: Invoice March.pdf','New name: Invoice 2026-03.pdf','Google account: owner@example.com'],'Rename this in Drive?','Rename',/Only this changes/],
@@ -41,6 +41,7 @@ try{
    if(shots)await page.screenshot({path:`${shots}/drive-card-${i}-${width}.png`});
    await task.locator(`[data-smart="${cards[i].next_action.revision}"]`).click();await page.locator('#send-dialog').waitFor({state:'visible'});
    assert.equal(await page.locator('#send-title').textContent(),title);assert.deepEqual(await rows(page,'#send-head > div'),shown);
+   if(!i)assert.equal(await page.locator('#send-head a').last().getAttribute('href'),'https://drive.google.com/drive/folders/f2');
    assert.equal(await page.locator('#send-confirm').textContent(),button);assert.match(await page.locator('#send-fine').textContent(),fine);
    assert.equal(await page.locator('#send-files a').count(),i===1?1:0);assert.equal(await page.locator('#send-preview').isVisible(),i===4);assert.equal(await page.locator('#send-edit').isVisible(),false);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

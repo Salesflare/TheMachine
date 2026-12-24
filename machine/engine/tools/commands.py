@@ -166,6 +166,7 @@ def _exec(run, going, params):
         seconds = min(seconds or QUICK, QUICK)
     lent, hidden = skill_env.variables(run.config, getattr(getattr(run, 'switched', None), 'lends', ()))
     held = {} if reads else google_changes.environment(run, params)
+    lent = lent if reads else google_changes.without_signin(run, params, lent)
     with _lock:
         if run.stopped or getattr(run, 'done', None) or getattr(run, 'times', {}).get('request', 0) < _gone.get(run.session, 0):
             raise ValueError('This task was stopped or has ended, so nothing was started.')

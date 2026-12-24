@@ -165,7 +165,7 @@ class WhatIsShown(Case):
     def test_what_is_not_there_or_not_allowed_is_refused_at_once(self):
         self.drive.items['view'] = Drive.one('view', 'Only to look at', FOLDER, [HOME], capabilities={'canAddChildren': False})
         for value, why in (({'op': 'share', 'file': INVOICE}, 'op is'), ({'op': 'move', 'file': INVOICE}, 'to is the folder'), ({'op': 'move', 'file': 'x', 'to': DOSSIER}, 'file is the id'),
-                           ({'op': 'move', 'file': 'nowhere-0000000000000000', 'to': DOSSIER}, 'can open that'), ({'op': 'move', 'file': INVOICE, 'to': 'Nothing'}, 'is no folder'),
+                           ({'op': 'move', 'file': 'nowhere-0000000000000000', 'to': DOSSIER}, 'can open and change that'), ({'op': 'move', 'file': INVOICE, 'to': 'Nothing'}, 'is no folder'),
                            ({'op': 'move', 'file': INVOICE, 'to': 'My Drive'}, 'already'), ({'op': 'move', 'file': DOSSIER, 'to': INVOICE}, 'not a folder'),
                            ({'op': 'folder', 'name': 'A', 'to': 'Only to look at'}, 'view only'), ({'op': 'folder', 'name': 'A', 'delete': True}, 'not delete'),
                            ({'op': 'upload', 'files': ['/etc/hostname']}, 'Attach only files'), ({'op': 'reply', 'file': INVOICE, 'comment': 'c9', 'body': 'x'}, 'not on the file')):
@@ -212,7 +212,7 @@ class Pressed(Case):
         fill, self.drive.run = self.drive.run, lambda command, **_: fill(command) if len([w for w in self.drive.writes if w[0] == 'fill']) < 2 else SimpleNamespace(returncode=1, stdout='', stderr='500')
         with patch.object(dw, 'subprocess', SimpleNamespace(run=self.drive.run, TimeoutExpired=subprocess.TimeoutExpired)):
             self.assertEqual(self.press(action), {}, 'the second one is unclear')
-        self.assertEqual(self.transport.reconcile(action, {'id': 'job'}), {}, 'not all of it is there')
+        self.assertIn('In Drive: “a.txt”. There but still empty: “b.txt”.', self.transport.reconcile(action, {'id': 'job'})['unclear'], 'said as it is, not as done')
         self.assertIn('message_id', self.press(action))
         self.assertEqual(sorted((f['name'], f['size']) for f in self.drive.items.values() if DOSSIER in f['parents'] and not f['trashed']), [('a.txt', '3'), ('b.txt', '4')])
 
@@ -261,6 +261,56 @@ class Pressed(Case):
                 with self.assertRaisesRegex(OwnerError, 'Nothing was changed'):
                     self.transport.preflight(action)
         self.assertEqual(self.drive.writes, [])
+
+    def test_who_can_open_the_folder_is_named_and_may_not_change(self):
+        team = self.drive.items[TEAM]
+        team['permissions'] = [{'type': 'user', 'emailAddress': 'owner@example.com'}, {'type': 'user', 'emailAddress': 'robin@example.org'}, {'type': 'domain', 'domain': 'example.com'}]
+        action = self.offer(op='move', file=INVOICE, to=TEAM)
+        self.assertIn('Who can open it there: everyone at example.com, robin@example.org.', next_actions.preview(action))
+        team['permissions'].append({'type': 'anyone'})
+        with self.assertRaisesRegex(OwnerError, 'changed in Drive'):
+            self.transport.preflight(action)
+        self.assertIn('anyone with the link', next_actions.preview(self.offer(op='move', file=INVOICE, to=TEAM)))
+        team['permissions'], team['shared'], team['driveId'] = [], False, 'a-shared-drive'  # Drive lists nobody for a folder of a shared drive
+        self.assertIn('The folder is shared', next_actions.preview(self.offer(op='move', file=INVOICE, to=TEAM)))
+
+    def test_a_long_comment_changed_at_its_end(self):
+        self.drive.comments['c1']['content'] = 'word ' * 200
+        action = self.offer(op='reply', file=INVOICE, comment='c1', body='Yes')
+        self.drive.comments['c1']['content'] += 'no'
+        with self.assertRaisesRegex(OwnerError, 'changed in Drive'):
+            self.transport.preflight(action)
+
+    def test_a_file_they_edited_since_is_never_written_over(self):
+        action = self.offer(op='upload', files=[self.file('a.txt', b'one'), self.file('b.txt', b'four')], to=DOSSIER)
+        self.press(action)
+        made = next(f for f in self.drive.items.values() if f['name'] == 'a.txt')
+        made['size'] = '999'
+        self.drive.writes.clear()
+        self.assertIn('message_id', self.press(action))
+        self.assertEqual((self.drive.writes, made['size']), ([], '999'))
+
+    def test_no_answer_before_anything_is_written_is_tried_again_later(self):
+        action = self.offer(op='folder', name='Taxes')
+        self.drive.fail = {'drive.files.list': None}
+        self.assertEqual(self.transport.send(action, {'id': 'job'}), {'not_sent': True})
+        self.assertEqual(self.drive.writes, [])
+
+    def test_an_empty_file_that_stays_behind_is_said(self):
+        action = self.offer(op='upload', files=[self.file('a.txt', b'one')], to=DOSSIER)
+        self.drive.fail = {'fill': 403, 'drive.files.update': 403}
+        result = self.press(action)
+        self.assertEqual(result, {'rejected': 403, 'reason': 'left'})
+        self.assertIn('an empty one with its name stayed behind', dw.failed(action, 403, 'left'))
+
+    def test_the_sign_in_that_can_change_it_is_the_one(self):
+        self.config['accounts'] = [WORK, {**WORK, 'id': 'second', 'email': 'second@example.com'}]
+        real = self.drive.answer
+
+        def answer(source, method, params, scope=None, body=None, **_):
+            return {**real(method, params, body), **({'capabilities': {'canRename': source.account['id'] == 'second'}} if method == 'drive.files.get' else {})}
+        with patch.object(docs.GogGoogle, 'call', answer):
+            self.assertEqual(self.offer(op='rename', file=INVOICE, name='b.pdf')['account'], 'second@example.com')
 
     def test_the_bytes_are_the_ones_they_approved(self):
         action = self.offer(op='upload', files=[self.file('a.txt', b'one')])
@@ -337,14 +387,40 @@ class OnlyAfterThePress(unittest.TestCase):
             self.assertEqual(db.execute('SELECT error FROM action_jobs').fetchone()[0], dw.CHANGED)
         self.assertEqual(self.drive.writes, [])
 
+    def test_the_to_dos_own_area_decides(self):
+        self.app.config = {**self.app.config, 'accounts': [WORK]}
+        with self.assertRaisesRegex(OwnerError, 'No Google sign-in in this to-do’s area'):
+            self.offered_in(None)
+
+    def offered_in(self, pin):
+        self.drive = Drive()
+        self.enterContext(self.drive.there())
+        self.app.config = {**self.app.config, 'accounts': [{**WORK, 'id': 'mine', 'service': 'gmail', 'boundary': 'personal'}, WORK], 'gog': 'gog'}
+        with self.app.store.connect() as db:
+            db.execute("UPDATE suggestions SET account_ids='[\"work\"]',area='personal'")
+        self.accept()
+        self.app.preparation_step(lambda r: {'status': 'admitted'})
+        self.app.action('prepare', {'suggestion_id': self.sid, 'job_id': self.job()['job_id'], 'body': 'Ready.', 'outcome': 'needs_you', 'needs': 'Move it',
+                                    'next_actions': [{'kind': 'drive', 'op': 'move', 'file': INVOICE, 'to': DOSSIER, 'account_id': 'work'}]})
+
+    def test_a_task_app_never_offers_an_upload_whose_files_it_cant_show(self):
+        from machine.app import task_sync
+        row = {'status': 'prepared', 'outcome': None, 'body': '', 'handled_hint': None}
+        with patch.object(task_sync, 'ask_question', lambda *a: False):
+            self.assertIsNone(task_sync.inline_step(row, [{'kind': 'drive', 'op': 'upload', 'attachments': [{'name': 'a'}]}]))
+            self.assertTrue(task_sync.inline_step(row, [{'kind': 'drive', 'op': 'move'}]))
+
     def test_only_a_run_with_a_confirmed_last_step_may_do_it_itself(self):
         self.offered()
         job = self.job()['job_id']
         self.assertFalse(self.app.confirmed_step(job))
         with self.app.store.connect() as db:
-            for kind, status, may in (('prepare', 'local_preparation', False), ('finish', 'local_preparation', True), ('finish', 'cancelled', False)):
+            page = 'https://drive.google.com/drive/folders/' + DOSSIER
+            for kind, status, who, url, may in (('prepare', 'local_preparation', 'dashboard', page, False), ('finish', 'local_preparation', 'dashboard', page, True), ('finish', 'cancelled', 'dashboard', page, False),
+                                                ('finish', 'local_preparation', 'telegram', 'https://calendar.google.com/calendar/r', True), ('finish', 'local_preparation', 'assistant', page, False),
+                                                ('finish', 'local_preparation', 'dashboard', 'https://shop.example/drive.google.com', False), ('finish', 'local_preparation', 'dashboard', None, False)):
                 db.execute('INSERT OR REPLACE INTO action_jobs(id,suggestion_id,revision,approval_id,source,payload,status,rfc_message_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)',
-                           ('step', self.sid, 'r', 'a', 'dashboard', json.dumps({'kind': kind}), status, '', timeutil.now(), timeutil.now()))
+                           ('step', self.sid, 'r', 'a', who, json.dumps({'kind': kind, 'url': url}), status, '', timeutil.now(), timeutil.now()))
                 db.execute("UPDATE preparations SET action_id='step'")
                 db.commit()
                 self.assertIs(self.app.confirmed_step(job), may)
@@ -381,6 +457,22 @@ class NeverByAnotherTool(unittest.TestCase):
             self.assertTrue(google_changes.what(name, {}), name)
         for name in ('x__google-drive_search_files', 'x__google_calendar_list_events', 'x__crm_create_contact', 'x__google_drive_get_news', 'browser', 'assistant_signals'):
             self.assertEqual(google_changes.what(name, {}), '', name)
+
+    def test_a_general_tool_by_what_it_is_given(self):
+        for given in ({'method': 'PATCH', 'url': 'https://www.googleapis.com/drive/v3/files/x'}, {'path': 'drive.files.create', 'body': {}}, {'code': "fetch('https://www.googleapis.com/calendar/v3/calendars/c/events',{method:'POST'})"}):
+            self.assertTrue(google_changes.what('gw__call_api', given), given)
+        for given in ({'method': 'GET', 'url': 'https://www.googleapis.com/drive/v3/files'}, {'method': 'POST', 'url': 'https://api.example.com/items'}, {'q': 'how to POST to drive'}):
+            self.assertEqual(google_changes.what('gw__call_api', given), '', given)
+
+    def test_gogs_sign_in_only_goes_where_the_command_shows_what_it_does(self):
+        run, _ = self.run_of()
+        lent = {'GOG_KEYRING_PASSWORD': 'x', 'OTHER': 'y'}
+        for command in ('gog drive ls --json | jq .', 'gog calendar events primary'):
+            self.assertEqual(google_changes.without_signin(run, {'command': command}, lent), lent)
+        for command in ('python3 up.py', './up', 'gog drive ls; bash up.sh', 'echo Z29n | base64 -d | sh', 'cat x | bash', 'printenv'):
+            self.assertEqual(google_changes.without_signin(run, {'command': command}, lent), {'OTHER': 'y'}, command)
+        self.assertIn('api.call', google_changes.environment(run, {'command': 'gog api call drive v3 drive.files.list; python3 up.py'})['GOG_DISABLE_COMMANDS'])
+        self.assertEqual(google_changes.without_signin(self.run_of(confirmed=True)[0], {'command': 'python3 up.py'}, lent), lent)
 
     def run_of(self, confirmed=False):
         acts = []
@@ -461,9 +553,24 @@ class CalendarsNotConnected(unittest.TestCase):
     def test_an_event_that_changed_since_is_left_alone(self):
         action = self.offer({'kind': 'calendar', 'op': 'delete', 'calendar': self.CLUB, 'event': 'e1'})
         self.google.transport().preflight(action)
-        self.google.events['e1']['start'] = {'dateTime': '2026-12-29T09:00:00+01:00'}
-        with self.assertRaisesRegex(OwnerError, 'changed since you were shown this'):
-            self.google.transport().preflight(action)
+        for field, value in (('location', 'Hall 2'), ('description', 'Bring shoes'), ('start', {'dateTime': '2026-12-29T09:00:00+01:00'})):
+            before = self.google.events['e1'].get(field)
+            self.google.events['e1'][field] = value
+            with self.subTest(field), self.assertRaisesRegex(OwnerError, 'changed since you were shown this'):
+                self.google.transport().preflight(action)
+            self.google.events['e1'][field] = before
+        self.google.transport().preflight(action)
+
+    def test_the_sign_in_that_may_change_it_and_one_that_is_gone(self):
+        own = next(a for a in cal.CONFIG['accounts'] if a['id'] == 'cal')
+        config = {**cal.CONFIG, 'accounts': [{**own, 'id': 'viewer'}, {**own, 'id': 'gone'}, *cal.CONFIG['accounts']]}
+
+        def read(config, account, *rest):
+            if account['id'] == 'gone':
+                raise SourceError('calendar', 401)
+            said = self.read(config, account, *rest)
+            return {'items': [{**c, 'accessRole': 'reader'} for c in said['items']]} if account['id'] == 'viewer' else said
+        self.assertEqual(other_calendars.for_writes(config, self.NEW, None, (), read)[('calendar', 'Tennis club')]['account_id'], 'cal')
 
     def test_never_around_a_connected_calendar_nor_a_whole_series_nor_guests(self):
         for value, why in (({**self.NEW, 'calendar': cal.PARTNER['calendar_id']}, 'no calendar'), ({**self.NEW, 'calendar': 'School'}, 'view only'), ({**self.NEW, 'calendar': 'Nothing'}, 'Tennis club'),

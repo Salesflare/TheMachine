@@ -557,14 +557,14 @@ Every connection brings in signals; one that can send, reply, change events, wor
 
 `machine/sending/drive_writes.py`: a `drive` next action makes a folder (`folder`), adds up to 10 files (`upload`), moves (`move`) or renames (`rename`) one file or folder, or replies to a comment on a file (`reply`). It runs only after the owner's own press in the dashboard's review; one from the assistant, an automation or a connected AI is refused (`Store.confirm_action`).
 
-- **Shown:** saving it reads the file, the folder it is in, the folder it goes to, whether others can open that one, and the comment. The send reads them again and changes nothing when one differs.
-- **Sign-ins:** the to-do's area's `gog` Google sign-ins and Google Docs connections that may do things, with the Drive access they already hold; nothing asks Google for more. `drive.file` reaches only what The Machine made or was given.
-- **Once:** what is made carries a token of its approval in `appProperties`. An unclear outcome is read back and never made again; with several files, a next try adds only the ones that aren't there.
+- **Shown:** saving it reads the file, the folder it is in, the folder it goes to, who else can open that one (by name, when Drive lists them), and the comment. The send reads them again right before the change and changes nothing when one differs. Drive has no way to tie a change to a version, so an edit in that same second can still slip in.
+- **Sign-ins:** the `gog` Google sign-ins of the to-do's area (its Work or Personal pin first) and Google Docs connections that may do things, with the Drive access they already hold; nothing asks Google for more. `drive.file` reaches only what The Machine made or was given.
+- **Once:** what is made carries a token of its approval in `appProperties`. An unclear outcome is read back and never made again; an upload that broke off says which files are there. After a refusal, a next try adds only the files that aren't there, and never writes over one that has contents.
 - **Not there on purpose:** deleting, sharing, and replacing a file's contents.
 
 **Calendars that aren't connected** (`machine/sources/other_calendars.py`): a `calendar` next action may name another calendar of a `gog` sign-in by `calendar` (its name or id) and `account_id`. It must be one the sign-in may write, and not one that is connected here. An event with guests and a whole repeating series are refused. The event is read again before the change.
 
-**In The Machine's own engine** a run can't make these changes any other way (`machine/engine/tools/google_changes.py`): a `gog` command that changes Drive or a calendar is refused before it starts, however it is wrapped, and so is such a tool of a connected tool server. Every command also runs with gog's own `GOG_DISABLE_COMMANDS`, which stops one hidden in a script. The run of a last step the owner confirmed may. In the browser a run follows the rule for every last step there: it prepares, and the owner confirms.
+**In The Machine's own engine** a run can't make these changes any other way (`machine/engine/tools/google_changes.py`): a `gog` command that changes Drive or a calendar is refused before it starts, however it is wrapped, and so is such a tool of a connected tool server, by its name or by the address or method it is given. Every command also runs with gog's own `GOG_DISABLE_COMMANDS`, which stops one hidden in a script; a command that runs a script gets no Google sign-in of OpenClaw's gog skill at all. Only the run of a last step that the owner pressed themselves, with its page in Drive or Google Calendar as `url`, may. In the browser a run follows the rule for every last step there: it prepares, and the owner confirms.
 
 ### Sheet and Slides edits
 

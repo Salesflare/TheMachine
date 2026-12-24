@@ -245,7 +245,7 @@ def validate(value, config, events=None, invite=False):
         if event.get('guests'):
             raise OwnerError('That event has guests. Change it in the calendar itself, so they hear about it.')
         before = {'title': event['title'], 'when': when(event['start'], event['end'], event['all_day'])}
-        result.update(event_id=event['source_id'], event=value['event'], was=before)
+        result.update(event_id=event['source_id'], event=value['event'], was=before, **({'seen': event['seen']} if where else {}))
     result.update(account_id=account['id'], calendar_name=name(account), **({'google_calendar': where['google_calendar'], 'google_account': account['email']} if where else {}))
     if guests:
         if op == 'delete':
@@ -402,7 +402,7 @@ class CalendarTransport:
             if action.get('google_calendar'):  # nothing here follows that calendar: what the owner saw was read when this was offered
                 from machine.sources import other_calendars  # noqa: PLC0415 - it imports this module
                 now = other_calendars.as_shown(account, {'id': action['google_calendar']}, event)
-                if action['was'] != {'title': now['title'], 'when': when(now['start'], now['end'], now['all_day'])}:
+                if action['seen'] != now['seen']:
                     raise OwnerError('That event changed since you were shown this. Nothing was changed; ask for it again.')
 
     def event(self, account, google_id):

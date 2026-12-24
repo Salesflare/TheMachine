@@ -4,13 +4,14 @@ a tool server's Drive or Calendar tool. The one run that may is the one that car
 words are read to say so in time; what they don't show (a script that runs gog) is held back by gog itself (`environment`)."""
 from __future__ import annotations
 
+import json
 import re
 
 from machine.engine.tools import shell
 
 SAID = ('Nothing was changed: {} is a next action the owner sees and presses, never a step of a run. Save it with prepare: next_actions {{kind:\'drive\', op:\'folder\', \'upload\', \'move\', '
         '\'rename\' or \'reply\', …}} or {{kind:\'calendar\', op, calendar, …}}, as the start of this task explains. For anything else there (sharing, deleting, answering an invitation) '
-        'offer a last step to confirm (kind finish) with the exact link and what it does.')
+        'offer a last step to confirm (kind finish) with its exact page there as url, and what it does.')
 GROUPS = {'drive': 'drive', 'drv': 'drive', 'calendar': 'calendar', 'cal': 'calendar'}
 CHANGES = {
     'drive': frozenset(('upload', 'copy', 'mkdir', 'delete', 'rm', 'del', 'move', 'rename', 'share', 'unshare')),
@@ -29,6 +30,13 @@ VARIABLE, CALLS = 'GOG_DISABLE_COMMANDS', 'api.call'
 _CUT, _GAP = re.compile(r'[;&|\n`()<>]+'), re.compile(r'''[\s,\[\]{}'"\\$=]+''')
 _SERVER = re.compile(r'(?:google|(?<![a-z])g)[-_ ]?(?:drive|cal)', re.I)
 _VERB = re.compile(r'(?:^|[-_ .])(?:create|add|insert|import|upload|update|patch|edit|set|copy|move|rename|trash|untrash|delete|remove|share|unshare|respond|reply|quick[-_]?add|new)(?![a-z])', re.I)
+
+
+# A tool that takes any address or method (call_api, run_code): what it is given says where it goes and what it does there
+_THERE = re.compile(r'googleapis\.com/(?:upload/)?(drive|calendar)/|\b(drive|calendar)\.(?:files|permissions|comments|replies|drives|events|calendars|acl|calendarList)\.\w', re.I)
+_DOES = re.compile(r'\b(?:POST|PUT|PATCH|DELETE)\b|\.(?:create|update|delete|copy|insert|patch|import|quickAdd|move|emptyTrash|clear)\b', re.I)
+# A command hands on to words that can't be read here: a script in a file, text piped into a shell
+_UNREAD = re.compile(r'\S\.(?:sh|bash|py|js|mjs|cjs|ts|rb|pl|php)\b|\|\s*(?:\S*/)?(?:ba|z|da)?sh\b|\b(?:eval|base64)\b|(?:^|[\s;&|(])\./')
 
 
 def _calls(text):
@@ -80,7 +88,13 @@ def _text(params):
 def what(tool, params):
     """What this call would change there, in words; '' when nothing."""
     if tool not in shell.TOOLS:
-        return ('a change in Drive' if 'drive' in tool.lower() else 'a change on a calendar') if '__' in tool and _SERVER.search(tool) and _VERB.search(_SERVER.split(tool, maxsplit=1)[1]) else ''
+        if '__' not in tool:
+            return ''
+        if _SERVER.search(tool) and _VERB.search(_SERVER.split(tool, maxsplit=1)[1]):
+            return 'a change in Drive' if 'drive' in tool.lower() else 'a change on a calendar'
+        given = json.dumps(params, ensure_ascii=False, default=str)
+        there = _THERE.search(given)
+        return ('a change in Drive' if (there[1] or there[2]).lower() == 'drive' else 'a change on a calendar') if there and _DOES.search(given) else ''
     text, env = _text(params), params.get('env')
     found = next((said for words in _calls(text) if (said := in_words(words))), '')
     lifts = re.search(r'\bgog\b', text) and re.search(r'GOG_(?:DISABLE|ENABLE)_COMMANDS|--(?:disable|enable)-commands', text) or isinstance(env, dict) and any(str(k).startswith(('GOG_DISABLE', 'GOG_ENABLE')) for k in env)
@@ -98,10 +112,22 @@ def confirmed(run):
     return run.act('confirmed_step', {'job_id': run.job}) is True
 
 
+def readable(params):
+    """Whether the command shows the gog calls it makes."""
+    text = _text(params)
+    return not _UNREAD.search(text) and next(_calls(text), None) is not None
+
+
+def without_signin(run, params, lent):
+    """What a skill lends the command, without gog's sign-in when the command doesn't show what it does with it: a script could make the
+    change and lift gog's own block."""
+    return lent if readable(params) or not any(k.startswith('GOG_') for k in lent) or confirmed(run) else {k: v for k, v in lent.items() if not k.startswith('GOG_')}
+
+
 def environment(run, params):
     """What a to-do's commands get, so that gog itself refuses such a change also where the command doesn't show it. Its API call can change
     anything, so it only works where it can be read in the command."""
     if confirmed(run):
         return {}
-    shown = any('api' in words and 'call' in words for words in _calls(_text(params)))
+    shown = readable(params) and any('api' in words and 'call' in words for words in _calls(_text(params)))
     return {VARIABLE: ','.join((*HELD, *(() if shown else (CALLS,))))}

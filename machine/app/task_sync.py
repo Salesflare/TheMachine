@@ -58,6 +58,8 @@ def inline_step(row, steps):
     if len(choices) != 1:
         return None
     a = choices[0]
+    if a['kind'] == 'drive' and a.get('attachments'):
+        return None  # its files are opened in the dashboard's review
     if a['kind'] == 'prepare' or a['kind'] in ('calendar', 'linear', 'drive'):
         return a
     if a['kind'] not in INLINE_SENDS or any(a.get(k) for k in ('attachments', 'quote', 'delegate', 'still_owed')):

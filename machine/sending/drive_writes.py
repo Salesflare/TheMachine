@@ -28,15 +28,16 @@ ROOT, MY_DRIVE = 'root', 'My Drive'
 FULL = 'https://www.googleapis.com/auth/drive'
 FILE = 'https://www.googleapis.com/auth/drive.file'
 TOKEN = 'themachine_write'  # as connectors/docs.py WRITE_KEY
-MAX_NAME, MAX_BODY, SHOWN = 200, 4000, 500
-ABOUT = 'id,name,mimeType,parents,trashed,shared,webViewLink,capabilities(canAddChildren)'
+MAX_NAME, MAX_BODY, SHOWN, WHO = 200, 4000, 500, 6
+ABOUT = ('id,name,mimeType,parents,trashed,shared,driveId,webViewLink,capabilities(canAddChildren,canEdit,canRename),'
+         'permissions(type,emailAddress,domain,displayName,deleted)')
 FOLDER_LINK = re.compile(rf'https://drive\.google\.com/drive/(?:u/\d+/)?(?:mobile/)?folders/({google_links.ID})')
 UNCLEAR = 'I couldn’t confirm the change in Drive. I’m checking Drive; I won’t make it twice.'
 UNREACHED = 'I couldn’t reach Drive. Nothing was changed; tap it again.'
 CHANGED = 'It changed in Drive since you were shown this. Nothing was changed; ask for it again.'
 # what the owner approved: read again right before the change, and the same
-SAME = {'folder': ('to_id', 'to', 'shared'), 'upload': ('to_id', 'to', 'shared'), 'move': ('file_name', 'from_ids', 'to_id', 'to', 'shared', 'was_shared'),
-        'rename': ('file_name',), 'reply': ('file_name', 'comment_text')}
+SAME = {'folder': ('to_id', 'to', 'shared', 'who'), 'upload': ('to_id', 'to', 'shared', 'who'),
+        'move': ('file_name', 'from_ids', 'from_name', 'to_id', 'to', 'shared', 'who', 'was_shared'), 'rename': ('file_name',), 'reply': ('file_name', 'comment_sha')}
 
 
 def _line(value, field, limit=MAX_NAME):
@@ -101,9 +102,12 @@ class Drive:
             raise
 
     def found(self, query, fields='id,name'):
-        said = self.call('drive.files.list', {'q': query + ' and trashed = false', 'fields': f'files({fields})', 'pageSize': 10, 'spaces': 'drive',
+        said = self.call('drive.files.list', {'q': query + ' and trashed = false', 'fields': f'incompleteSearch,files({fields})', 'pageSize': 10, 'spaces': 'drive',
                                               'corpora': 'allDrives', 'includeItemsFromAllDrives': True, 'supportsAllDrives': True})
-        return [f for f in said.get('files') or [] if isinstance(f, dict) and f.get('id')]
+        there = [f for f in said.get('files') or [] if isinstance(f, dict) and f.get('id')]
+        if said.get('incompleteSearch') and not there:
+            raise self.error('drive_incomplete')  # nothing found is not nothing there
+        return there
 
     def made(self, token, fields='id,name,size,webViewLink'):
         return next(iter(self.found(f"appProperties has {{ key='{TOKEN}' and value='{token}' }}", fields)), None)
@@ -154,9 +158,10 @@ class Drive:
 
 def accounts(config, connector, area=None):
     """The owner's own Google sign-ins that may hold Drive access, in this to-do's area."""
+    import todo_areas  # noqa: PLC0415
     from machine import abilities  # noqa: PLC0415 - abilities imports next_actions, which imports this module
-    return [a for a in (config or {}).get('accounts') or () if isinstance(a, dict) and not a.get('shared') and a.get('enabled') is not False
-            and a.get('actions') is not False and abilities.actions_on(a) and doc_writes.fits(a.get('boundary'), area)
+    return [a for a in (() if area is False else (config or {}).get('accounts') or ()) if isinstance(a, dict) and not a.get('shared') and a.get('enabled') is not False
+            and a.get('actions') is not False and abilities.actions_on(a) and (area is None or doc_writes.fits(todo_areas.area_of_account(a), area))
             and (connector.gog_google(a) and a.get('client') and (config or {}).get('gog') or a.get('service') == 'docs' and connector.provider(config, a) == 'google')]
 
 
@@ -177,6 +182,14 @@ def _quoted(text):
     return "'" + text.replace('\\', '\\\\').replace("'", "\\'") + "'"
 
 
+def _who(drive, about):
+    """Who else can open it, as Drive lists them: '*' for anyone with the link, '@acme.com' for everyone there. Empty when Drive doesn't say."""
+    mine = str(drive.account.get('email') or '').lower()
+    out = {'*' if p.get('type') == 'anyone' else '@' + str(p.get('domain') or p.get('displayName') or '') if p.get('type') == 'domain' else str(p.get('emailAddress') or p.get('displayName') or '')
+           for p in about.get('permissions') or () if isinstance(p, dict) and not p.get('deleted')}
+    return sorted(w for w in out if w and w.lower() != mine)
+
+
 def _folder(drive, asked, known=False):
     """The folder something goes to, as the owner reads it. known: it is the id Drive gave, not what a run wrote."""
     id = asked if known else given_id(asked) if asked else ROOT
@@ -191,13 +204,14 @@ def _folder(drive, asked, known=False):
         about = drive.item(there[0]['id'])
     if not about:
         if id == ROOT:  # drive.file doesn't see My Drive itself, and still adds to it
-            return {'to_id': ROOT, 'to': MY_DRIVE, 'shared': False}
+            return {'to_id': ROOT, 'to': MY_DRIVE, 'shared': False, 'who': []}
         return None
     if about.get('mimeType') != FOLDER or about.get('trashed'):
         raise OwnerError(f'“{about.get("name")}” is not a folder that is there.')
     if (about.get('capabilities') or {}).get('canAddChildren') is False:
         raise OwnerError(f'You can’t add to “{about.get("name")}”: it is shared with you to view only.')
-    return {'to_id': str(about['id']), 'to': str(about.get('name') or ''), 'shared': bool(about.get('shared'))}
+    return {'to_id': str(about['id']), 'to': str(about.get('name') or ''), 'shared': bool(about.get('shared') or about.get('driveId')), 'who': _who(drive, about),
+            **({'to_url': about['webViewLink']} if str(about.get('webViewLink') or '').startswith('https://') else {})}
 
 
 def facts(drive, op, file=None, to=None, comment=None, names=(), known=False):
@@ -205,8 +219,8 @@ def facts(drive, op, file=None, to=None, comment=None, names=(), known=False):
     out = {}
     if file:
         about = drive.item(file)
-        if not about:
-            return None
+        if not about or not known and (about.get('capabilities') or {}).get({'move': 'canEdit', 'rename': 'canRename'}.get(op)) is False:
+            return None  # another sign-in may be the one that can
         if about.get('trashed'):
             raise OwnerError(f'“{about.get("name")}” is in the trash.')
         out = {'file_id': str(about['id']), 'file_name': str(about.get('name') or ''), 'folder': about.get('mimeType') == FOLDER,
@@ -227,14 +241,15 @@ def facts(drive, op, file=None, to=None, comment=None, names=(), known=False):
         if out['to_id'] in parents:
             raise OwnerError(f'“{out["file_name"]}” is in “{out["to"]}” already.')
         before = drive.item(parents[0]) or {}
-        out.update(from_ids=parents, from_name=str(before.get('name') or 'a folder this sign-in can’t open'), was_shared=bool(before.get('shared')))
+        out.update(from_ids=parents, from_name=str(before.get('name') or 'a folder this sign-in can’t open'), was_shared=bool(before.get('shared') or before.get('driveId')))
     if op == 'reply':
         if drive.scope != FULL:
             raise OwnerError('This Google sign-in can’t reply to comments. Give the owner the link and the text.')
         found = drive.comment(file, comment)
         if not found:
             raise OwnerError('That comment is not on the file. Nothing was posted.')
-        out.update(comment_id=str(found['id']), comment_text=' '.join(str(found.get('content') or '').split())[:SHOWN],
+        out.update(comment_id=str(found['id']), comment_sha=hashlib.sha256(str(found.get('content') or '').encode()).hexdigest(),
+                   replies=[r.get('id') for r in found.get('replies') or []], comment_text=' '.join(str(found.get('content') or '').split())[:SHOWN],
                    comment_by=str((found.get('author') or {}).get('displayName') or '')[:80])
     return out
 
@@ -261,16 +276,20 @@ def context(config, connector, helpers, value, area=None):
         if not one.get('file') and not given_id(one.get('to')) and len(mine) > 1:
             raise ValueError('Give account_id, one of: ' + ', '.join(f'{a["id"]} ({a.get("email")})' for _, a in mine))
         file = one.get('file') and given_id(one['file'])
+        away = False
         for drive, account in mine:
             try:
                 found = facts(drive, one['op'], file, one.get('to'), one.get('comment'), _names(one))
             except helpers.SourceError:
-                raise OwnerError('I couldn’t reach Drive to check that. Try again in a minute.') from None
+                away = True  # the next sign-in may do
+                continue
             if found:
                 out[_asked(one)] = {**found, 'account_id': account['id'], 'account': str(account.get('email') or '')}
                 break
         else:
-            raise OwnerError('No Google sign-in in this to-do’s area can open that in Drive.' + (
+            if away:
+                raise OwnerError('I couldn’t reach Drive to check that. Try again in a minute.')
+            raise OwnerError('No Google sign-in in this to-do’s area can open and change that in Drive.' + (
                 ' It reaches only what The Machine made there.' if all(d.scope == FILE for d, _ in mine) else ''))
     return out
 
@@ -285,7 +304,9 @@ def validate(value, found, config):
     if op == 'upload':
         keep += ('same_name',)
     elif op != 'folder':
-        keep += ('file_id', 'folder', 'url') + (('from_name',) if op == 'move' else ('comment_id', 'comment_by') if op == 'reply' else ())
+        keep += ('file_id', 'folder', 'url') + (('from_name',) if op == 'move' else ('comment_id', 'comment_by', 'comment_text') if op == 'reply' else ())
+    if op in ('folder', 'upload', 'move'):
+        keep += ('to_url',)
     result = {'kind': KIND, 'op': op, **{k: about[k] for k in keep if k in about}, **({'label': value['label']} if value.get('label') else {})}
     if op == 'folder':
         if about.get('same_name'):
@@ -326,11 +347,17 @@ def done(action):
             'reply': lambda: f'Replied to a comment on {what(action)}'}[action['op']]()
 
 
+def who(action):
+    """"Robin, everyone at acme.com and anyone with the link", as the card says it."""
+    said = ['anyone with the link' if w == '*' else 'everyone at ' + w[1:] if w.startswith('@') else w for w in action.get('who') or ()]
+    return ', '.join(said[:WHO]) + (f' and {len(said) - WHO} more' if len(said) > WHO else '')
+
+
 def notes(action):
     """What else follows from it, in words for the owner."""
     out = []
     if action.get('shared'):
-        out.append('The folder is shared: everyone with access to it can open this.')
+        out.append(f'Who can open it there: {who(action)}.' if action.get('who') else 'The folder is shared: everyone with access to it can open this.')
     if action.get('was_shared') and action['op'] == 'move':
         out.append('It leaves a shared folder: people who opened it there may lose it.')
     if action.get('same_name'):
@@ -352,7 +379,13 @@ def preview(action):
 def failed(action, status, reason=None):
     if part := re.fullmatch(r'part:(\d+)/(\d+)', str(reason or '')):
         return f'Drive took {part[1]} of the {part[2]} files, then refused (error {status}). Try again: those that are there stay, and only the rest is added.'
+    if reason == 'left':
+        return f'Google Drive refused the file (error {status}), and an empty one with its name stayed behind. Try again to fill it, or remove it in Drive.'
     return f'Last attempt failed: Google Drive refused it (error {status}). Nothing was changed; try again or change it.'
+
+
+class NothingYet(Exception):
+    """Drive gave no answer before anything was written."""
 
 
 class DriveTransport:
@@ -397,13 +430,14 @@ class DriveTransport:
         if not now or any(now.get(k) != action.get(k) for k in SAME[action['op']]) or action['op'] == 'folder' and now['same_name']:
             raise OwnerError(CHANGED)
         if action['op'] == 'reply':
-            comment = drive.comment(action['file_id'], action['comment_id']) or {}
-            action['proof'] = {'before': [r.get('id') for r in comment.get('replies') or []]}
+            action['proof'] = {'before': now['replies']}
 
     def send(self, action, job):
         drive = self.drive(action)
         try:
             return getattr(self, '_' + action['op'])(drive, action, job)
+        except NothingYet:
+            return {'not_sent': True}
         except self.helpers.SourceError as error:
             if error.status == 429 and action['op'] != 'upload':
                 return {'not_sent': True}
@@ -417,7 +451,7 @@ class DriveTransport:
 
     def _folder(self, drive, action, job):
         token = self.token(job)
-        made = drive.made(token) or drive.create({'name': action['name'], 'mimeType': FOLDER, 'parents': [action['to_id']], 'appProperties': {TOKEN: token}})
+        made = self._earlier(drive, token) or drive.create({'name': action['name'], 'mimeType': FOLDER, 'parents': [action['to_id']], 'appProperties': {TOKEN: token}})
         return self._went(made.get('id'), made.get('webViewLink'))
 
     def _upload(self, drive, action, job):
@@ -426,26 +460,38 @@ class DriveTransport:
         for n, record in enumerate(files):
             data, token = next_actions.attachment_bytes(record, self.config), self.token(job, n)
             try:
-                last = drive.made(token)
-                if last and int(last.get('size') or 0) != len(data):  # an earlier try's, still empty
+                last = self._earlier(drive, token) if not n else drive.made(token)
+                if last and data and not int(last.get('size') or 0):  # an earlier try's, still empty. One with bytes stays as it is, also when they edited it since
                     drive.fill(last['id'], data, record['type'])
                 last = last or drive.add({'name': action.get('name') or record['name'], 'parents': [action['to_id']], 'appProperties': {TOKEN: token}}, data, record['type'])
             except self.helpers.SourceError as error:
                 if error.status and error.status < 500:
-                    self._sweep(drive, token)
+                    left = self._sweep(drive, token)
                     if n:
                         error.part = f'part:{n}/{len(files)}'
+                    elif left:
+                        error.part = 'left'
                 raise
         return self._went(last.get('id'), last.get('webViewLink') if len(files) == 1 else None)
 
     def _sweep(self, drive, token):
-        """The empty file of an upload Google refused goes to the trash: only the one with this approval's token."""
+        """The empty file of an upload Google refused goes to the trash: only the one with this approval's token. Whether one may be left."""
         try:
             left = drive.made(token)
             if left and not int(left.get('size') or 0):
                 drive.update(left['id'], {'trashed': True})
         except self.helpers.SourceError:
-            pass
+            return True
+        return False
+
+    def _earlier(self, drive, token):
+        """What an earlier try of this approval made. Asked before anything is written: no answer means nothing went."""
+        try:
+            return drive.made(token)
+        except self.helpers.SourceError as error:
+            if error.status and error.status < 500 and error.status != 429:
+                raise
+            raise NothingYet from None
 
     def _move(self, drive, action, job):
         done = drive.update(action['file_id'], {}, addParents=action['to_id'], removeParents=','.join(action['from_ids']))
@@ -459,6 +505,14 @@ class DriveTransport:
         posted = drive.call('drive.replies.create', {'fileId': action['file_id'], 'commentId': action['comment_id'], 'fields': 'id'}, body={'content': action['body']}, write=True)
         return self._went(posted.get('id'), action.get('url'))
 
+    @staticmethod
+    def _part(action, made, there):
+        """An upload that broke off, as Drive has it now."""
+        named = lambda want: ', '.join(f'“{action.get("name") or a["name"]}”' for a, m, ok in zip(action['attachments'], made, there) if want(m, ok))  # noqa: E731
+        full, empty, none = named(lambda m, ok: ok), named(lambda m, ok: m and not ok), named(lambda m, ok: not m)
+        return ' '.join(['The upload broke off.', *([f'In Drive: {full}.'] if full else []), *([f'There but still empty: {empty}.'] if empty else []),
+                         *([f'Not there: {none}.'] if none else []), 'I won’t add anything again by myself.'])
+
     def reconcile(self, action, job):
         """Whether it happened, read from Drive. {} while that can't be said."""
         try:
@@ -468,8 +522,10 @@ class DriveTransport:
                 return self._went(made.get('id'), made.get('webViewLink'))
             if action['op'] == 'upload':
                 made = [drive.made(self.token(job, n)) or {} for n in range(len(action['attachments']))]
-                whole = all(int(m.get('size') or -1) == record['size'] for m, record in zip(made, action['attachments']))
-                return self._went(made[-1].get('id'), made[-1].get('webViewLink') if len(made) == 1 else None) if whole else {}
+                there = [bool(m) and (int(m.get('size') or 0) > 0 or not record['size']) for m, record in zip(made, action['attachments'])]
+                if all(there):
+                    return self._went(made[-1].get('id'), made[-1].get('webViewLink') if len(made) == 1 else None)
+                return {'unclear': self._part(action, made, there)} if any(made) else {}
             if action['op'] == 'reply':
                 before, comment = (action.get('proof') or {}).get('before'), drive.comment(action['file_id'], action['comment_id']) or {}
                 mine = [r['id'] for r in comment.get('replies') or [] if (r.get('author') or {}).get('me') and r.get('id') not in (before or ())

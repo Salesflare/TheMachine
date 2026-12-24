@@ -252,7 +252,8 @@ const CAL_DID_DOT={create:'Added to {}.',update:'Changed on {}.',delete:'Deleted
 const CAL_LABEL={create:'Add to calendar',update:'Save event',delete:'Delete event'};
 const calDoneText=(a,sent)=>CAL_DID[a.op]?sentNote(sent,CAL_DID_DOT[a.op],CAL_DID_AT[a.op],a.calendar_name):a.calendar_name;
 // What a calendar change does, as label and value rows: on the card and in its review.
-const calRows=a=>[['What',a.title],['When',a.when],...(a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?[['Was',a.was.title+', '+a.was.when]]:[]),...(a.location?[['Where',a.location]]:[]),...(a.notes?[['Notes',a.notes]]:[]),...(a.google_account?[['Google account',a.google_account]]:[])];
+const calText=(a,k,f)=>a[f]?[[k,a[f]]]:a.changed?.includes(f)?[[k,t('Removed')]]:[];
+const calRows=a=>[['What',a.title],['When',a.when],...(a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?[['Was',a.was.title+', '+a.was.when]]:[]),...calText(a,'Where','location'),...calText(a,'Notes','notes'),...(a.google_account?[['Google account',a.google_account]]:[])];
 const calChangeText=a=>[a.title,a.when,a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?t('Was: {}',a.was.title+', '+a.was.when):'',a.location?t('Where: {}',a.location):'',a.notes?t('Notes: {}',a.notes):''].filter(Boolean).join('\n');
 // The text a draft sends, or a final step posts (its message; else what goes out). Edit changes exactly this.
 const draftText=a=>a.kind==='finish'?(a.message||a.preview):a.kind==='calendar'?calChangeText(a):a.kind==='linear'?linWords(a):a.kind==='doc_write'?docWriteText(a):a.kind==='drive'?[a.file_name,a.name,a.to,a.body].filter(Boolean).join('\n'):a.body;

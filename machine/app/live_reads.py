@@ -6,6 +6,7 @@ Finding other mail is assistant_signals' events with mailbox:true (machine/app/m
 import datetime as dt
 import json
 import re
+from urllib.parse import urlsplit
 
 import journal_scrub
 import timeutil
@@ -80,10 +81,14 @@ class LiveReadsApp:
         return {'found': shown[:MOST], **({'more': 'Not all of it: ask for fewer days.'} if more or len(shown) > MOST else {})}
 
     def confirmed_step(self, job):
-        """Whether this run carries out a last step the owner confirmed (kind finish): the one that may make the change itself. No action either."""
+        """Whether this run carries out a last step in Drive or a Google calendar that the owner pressed themselves (kind finish, its url
+        there): the one run that may make such a change itself. One done on the chat's word (do_now) is not that. No action either."""
         with self.store.connect() as db:
-            row = db.execute("SELECT j.payload FROM preparations p JOIN action_jobs j ON j.id=p.action_id WHERE p.job_id=? AND j.status='local_preparation'", (str(job),)).fetchone()
-        return bool(row) and json.loads(row[0]).get('kind') == 'finish'
+            row = db.execute("SELECT j.payload,j.source FROM preparations p JOIN action_jobs j ON j.id=p.action_id WHERE p.job_id=? AND j.status='local_preparation'", (str(job),)).fetchone()
+        step = json.loads(row[0]) if row and row[1] in ('dashboard', 'telegram') else {}
+        page = urlsplit(str(step.get('url') or ''))
+        return step.get('kind') == 'finish' and (page.hostname in ('drive.google.com', 'docs.google.com', 'calendar.google.com')
+                                                 or page.hostname in ('www.google.com', 'google.com') and page.path.startswith('/calendar'))
 
     def signin_code(self, job, host):
         """The newest code that came by mail for this site, in the to-do's own area: {'code', 'site', 'from', 'arrived'}. The runner keeps
