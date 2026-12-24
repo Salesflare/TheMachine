@@ -13,7 +13,7 @@ Klik onderaan de zijbalk, boven **Instellingen**, op **Help** en stel je vraag i
 
 Help leest de helppagina’s die bij je vraag passen en raadpleegt de code van de app voor alles wat daarin niet aan bod komt. Gaat het over iets anders, dan zoekt Help nog een keer met andere woorden. Elk antwoord bevat links naar de pagina’s die Help heeft gebruikt.
 
-Help draait op het eigen model van je Machine als een korte, aparte chat. Onder het berichtvak kun je een ander model of niveau van denkwerk kiezen voor deze Help-chat (zie [Model](model.md)). Alleen je vraag en de bijbehorende pagina’s worden meegestuurd: geen van je berichten, personen of instellingen.
+Help draait op het eigen model van je Machine als een korte, aparte chat. Onder het berichtvak kun je een ander model of een andere denktijd kiezen voor deze Help-chat (zie [Model](model.md)). Alleen je vraag en de bijbehorende pagina’s worden meegestuurd: geen van je berichten, personen of instellingen.
 
 Help stemt het antwoord af op jouw niveau: eenvoudige woorden voor de meeste mensen, meer uitleg als je vragen technisch zijn. Help schat je niveau in op basis van je installatie, je rol en de manier waarop je vragen stelt. Alleen die inschatting wordt meegestuurd.
 

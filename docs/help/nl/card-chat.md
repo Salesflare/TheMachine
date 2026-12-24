@@ -54,9 +54,9 @@ Andere concepten die op de verkeerde waarde zijn gebaseerd, worden één voor é
 
 Op een GBrain-pagina wordt alleen het eigen gedeelte van The Machine aangepast. Wat je daar hebt geschreven, blijft staan. Als de assistent niet kan achterhalen waar iets vandaan komt, leert hij in plaats daarvan van je notitie.
 
-## Model en denkwerk
+## Model en denktijd
 
-Onder het berichtveld toont de chat het model en het denkwerkniveau, bijvoorbeeld ‘GPT-6.2 Sol’ en ‘Weinig denkwerk’. Tik op een van beide om alleen voor deze chat iets anders te kiezen. Nieuwe chats gebruiken wat je hebt ingesteld via **Instellingen** en **Model** (zie [Model](model.md)).
+Onder het berichtveld toont de chat het model en de denktijd, bijvoorbeeld ‘GPT-6.2 Sol’ en ‘Denktijd: kort’. Tik op een van beide om alleen voor deze chat iets anders te kiezen. Nieuwe chats gebruiken wat je hebt ingesteld via **Instellingen** en **Model** (zie [Model](model.md)).
 
 Met **Snel**, onderaan het modelmenu, reageren chats over to-do's sneller. Dat kost ongeveer twee keer zoveel (of twee keer zoveel van je abonnement). Dit geldt voor berichten die je verstuurt en voor Doe het, in al je chats over to-do's, maar nooit voor werk op de achtergrond. Deze optie staat standaard uit en is grijs als het model dit niet ondersteunt.
 

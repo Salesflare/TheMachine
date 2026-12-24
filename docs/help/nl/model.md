@@ -1,7 +1,7 @@
 ---
 title: Model
 area: settings
-summary: Welk AI-model je antwoorden geeft, hoeveel denkwerk het doet en hoeveel van de limieten van je abonnement het heeft gebruikt.
+summary: Welk AI-model je antwoorden geeft, hoeveel denktijd het krijgt en hoeveel van de limieten van je abonnement het heeft gebruikt.
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
@@ -55,15 +55,15 @@ Met **Gebruik beheren** open je de instellingen van ChatGPT. Daar zie je wat je 
 
 Met **Uitloggen** beëindig je de login hier en op je computer. Je andere ChatGPT-login blijft ongewijzigd.
 
-## Model en denkwerk voor chats
+## Model en denktijd voor chats
 
-Kies onder **Chats** het model en het niveau van het denkwerk voor je to-do-chats en Help. Je ziet alleen de modellen en niveaus die bij je login beschikbaar zijn.
+Kies onder **Chats** het model en de denktijd voor je to-do-chats en Help. Je ziet alleen de modellen en denktijden die bij je login beschikbaar zijn.
 
 Als er een nieuwere versie uitkomt van een model in je lijst, kan je Machine die aan de keuzelijst toevoegen. Hij controleert dit dagelijks en na een update of login. Je huidige model blijft geselecteerd en een model dat je verwijdert, blijft verwijderd. Inbegrepen AI houdt zijn eigen modellen.
 
-Meer denkwerk levert betere antwoorden op moeilijke vragen op, maar gaat langzamer en gebruikt meer van je abonnement. **Ultra denkwerk** schakelt helpers in voor de moeilijkste vragen en gebruikt het meeste. Een nieuwe Machine begint met **Weinig denkwerk**: goede resultaten voor veel minder van je abonnement. Een wijziging geldt vanaf het volgende bericht.
+Meer denktijd levert betere antwoorden op moeilijke vragen op, maar gaat langzamer en gebruikt meer van je abonnement. **Ultra** schakelt helpers in voor de moeilijkste vragen en gebruikt het meeste. Een nieuwe Machine begint met de denktijd **Kort**: goede resultaten voor veel minder van je abonnement. Een wijziging geldt vanaf het volgende bericht.
 
-Wil je dit alleen voor één chat wijzigen? Tik dan op het model of het niveau van het denkwerk onder het berichtenveld. Kies opnieuw de instelling uit Instellingen om de voorkeuren van Instellingen te volgen.
+Wil je dit alleen voor één chat wijzigen? Tik dan op het model of de denktijd onder het berichtenveld. Kies opnieuw de instelling uit Instellingen om de voorkeuren van Instellingen te volgen.
 
 Controles, je profiel en concepten die vooraf worden klaargezet, houden hun eigen model.
 
