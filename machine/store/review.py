@@ -1762,10 +1762,22 @@ class ReviewStore:
                   'next_row_offset': row_offset + len(shown) if row_offset + len(shown) < len(views) else None}
         return {'analysis_id': analysis_id, 'page': int(page), 'pages': pages, **result}
 
+    def refused_save(self, event_ids):
+        """A save for these messages was refused as about someone else: the review that has them is asked when it ends without a word
+        on what they need themselves (review_second_look)."""
+        with self.connect() as db:
+            for row in db.execute("SELECT id,items FROM analyses WHERE status='running'").fetchall():
+                items = json.loads(row['items'])
+                mine = [i for i in items if i['id'] in event_ids]
+                for item in mine:
+                    item['refused'] = True
+                if mine:
+                    db.execute('UPDATE analyses SET items=? WHERE id=?', (json.dumps(items), row['id']))
+
     def second_look(self, analysis_id, owner_session, owner_run, reviewed_ids, no_todo, replies):
         """Once per claim: the review is asked about the messages it leaves without an answer (review_second_look), and once more when
-        it then puts one down to a to-do about someone else, or says the owner acts next on one it was not asked about (a question names
-        a dozen at most). That it asked, and why, is saved first, so the next finish is taken as
+        it then puts one down to a to-do about someone else, says the owner acts next on one it was not asked about (a question names
+        a dozen at most), or is silent on one whose save the app refused. That it asked, and why, is saved first, so the next finish is taken as
         it is. Only with the flag review_who_next."""
         from machine.sources.coding_chats import private_evidence
         with self.connect() as db:
