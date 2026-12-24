@@ -1,9 +1,9 @@
 """Routines (docs/help/routines.md): work The Machine does on its own, on a rhythm, with its result on the Routines page.
 
 A routine is not a recurring to-do. The border is who does the work each time. The owner does it themselves (pay, call,
-water the plants): a recurring to-do (recurring.py) brings it back. The Machine does it (look up, watch, sum up, draft,
+water the plants): a recurring to-do (machine/todos/recurring.py) brings it back. The Machine does it (look up, watch, sum up, draft,
 like "every Monday at 9, sum up last week's open deals"): a routine, also when the owner still approves what it drafted.
-Asked in a chat, the run says which (machine/app/routine_chat.py). Only the rhythm math is shared: a routine's `rule` and `anchor` are recurring.py's (clean_rule, occurrence, next_after, parse), plus a time of
+Asked in a chat, the run says which (machine/app/routine_chat.py). Only the rhythm math is shared: a routine's `rule` and `anchor` are machine/todos/recurring.py's (clean_rule, occurrence, next_after, parse), plus a time of
 day, `at` ('HH:MM' on the owner's clock). One rhythm is a routine's own, never a recurring to-do's: hourly (HOURLY), each
 hour at `at`'s minute, or every n hours counted from `at`'s hour (Second-hand finds: every 3). Its period is that hour ('YYYY-MM-DDTHH:MM') and its next_due a local time, not a date.
 
@@ -57,7 +57,7 @@ import shutil
 import sqlite3
 import uuid
 
-import recurring
+from machine.todos import recurring
 import routine_changes
 from machine.routines import recipe as routine_recipe
 from machine.routines import triggers as routine_triggers

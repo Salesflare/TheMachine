@@ -22,7 +22,7 @@ from machine.owner_error import OwnerError
 from machine.store import proposals
 from machine.web.handler import make_handler
 from machine.web.serving import tasks_key
-import task_sync
+from machine.todos import task_sync
 
 ROOT = Path(__file__).resolve().parent.parent
 HERE = ROOT / 'extension' / 'tasks'

@@ -13,7 +13,7 @@ import threading
 from machine.routines import goals
 import locale_prefs
 from machine.people import person_summary
-import priority
+from machine.todos import priority
 from machine.people import responsibilities
 import timeutil
 from machine.experiments import ledger

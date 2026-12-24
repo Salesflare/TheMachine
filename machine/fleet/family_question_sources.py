@@ -136,7 +136,7 @@ def _work_projects(db, ids, mine):
 
 def _work_sources(db, ids, config):
     """Of these events, the ones a Work to-do came from (not Personal by its accounts or its own pin)."""
-    import todo_areas
+    from machine import todo_areas
     out = set()
     for r in db.execute('SELECT j.value event,s.account_ids,s.area FROM suggestions s,json_each(s.event_ids) j WHERE j.value IN '
                         '(SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)):

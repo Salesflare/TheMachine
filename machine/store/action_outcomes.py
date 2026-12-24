@@ -62,7 +62,7 @@ KINDS = {
 }
 CERTAINTY = ('proven', 'likely', 'unknown')
 LINKS = ('action_job', 'decision', 'proposal', 'proposal_first', 'draft_edit', 'event', 'promise', 'delivery_report')
-MAIL = tuple(k for k in kinds.of(family=kinds.MAIL) if kinds.KINDS[k]['service'])  # the owner's own mailboxes (refunds.py reads the same)
+MAIL = tuple(k for k in kinds.of(family=kinds.MAIL) if kinds.KINDS[k]['service'])  # the owner's own mailboxes (machine/todos/refunds.py reads the same)
 CHAIN = 50  # edits followed back from an approved revision, at most
 REPLY_PASS = 2000  # new messages read per replies pass
 REPLY_DAYS = 120  # a sent email's thread is watched this long for its first reply
@@ -367,7 +367,7 @@ def done_accounts(row, accounts):
     company). The account ids kept on the to-do grant nothing by themselves (one can come from related evidence, or
     be disconnected since): when one of them isn't connected now or is in another area, or the to-do is in no one area
     (several companies, Work at no company), the answer is none. A Personal message is never proof for a Work to-do."""
-    import todo_areas
+    from machine import todo_areas
     raw = json.loads(row['account_ids'] or '[]') if isinstance(row['account_ids'], str) else list(row['account_ids'] or ())
     ids = {str(i) for i in raw}
     connected = {str(a['id']): a for a in accounts or () if isinstance(a, dict) and a.get('id')}

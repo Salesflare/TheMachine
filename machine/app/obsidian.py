@@ -210,7 +210,7 @@ class ObsidianApp:
         one area (todo_areas.current, as all else of it follows), never a guess: none, no notes. A note is in the area
         of what it is about where the review judged it (note_area: Work is work), else its vault's; judged Work in a
         Personal vault, it is in the one company's area only when the owner has one."""
-        import todo_areas
+        from machine import todo_areas
         accounts = self.config.get('accounts', [])
         area = todo_areas.current(row['account_ids'], accounts, pinned=row['area'])
         vaults = {a['id']: todo_areas.area_of_account(a) for a in accounts if a.get('service') in NOTE_SERVICES and not a.get('shared')}

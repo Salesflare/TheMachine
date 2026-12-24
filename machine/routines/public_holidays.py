@@ -1,4 +1,4 @@
-"""Public holidays, so "the 2nd workday of the month" skips them (recurring.py).
+"""Public holidays, so "the 2nd workday of the month" skips them (machine/todos/recurring.py).
 
 Nationwide days off only, for the countries the app's languages are mostly used in; regional ones (a German state, a
 Spanish community) are left out. A country not listed here has no holidays: its workdays are Monday to Friday."""

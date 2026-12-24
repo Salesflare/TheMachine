@@ -1,4 +1,4 @@
-"""Check now (check_now.py and its wiring in assistant.py, cli.py and the dashboard): every source reads now and a review
+"""Check now (machine/todos/check_now.py and its wiring in assistant.py, cli.py and the dashboard): every source reads now and a review
 of what came in starts right away, whatever the time of day. 2026-11-05: an owner saw "Checked 19 minutes ago. Back to
 my nap." on an empty list and asked how to make it check now. No Gateway, no model call, nothing is sent."""
 import threading
@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from seams import patch_everywhere
 
-import check_now
+from machine.todos import check_now
 import cli
 import dashboard_parts
 import datetime as dt

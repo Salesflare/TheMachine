@@ -34,7 +34,7 @@ from machine.store.profile import recap_day
 from machine.text import encoded
 import notify
 import security_levels
-import still_needed
+from machine.todos import still_needed
 import team_learnings
 from timeutil import local_tz, now
 from machine import todo_states
@@ -622,7 +622,7 @@ class RecapApp:
 
     def recap_decide(self, args, owner_dashboard=False):
         """A tap on the weekly recap: Filter, Keep or Undo on a busy source; Not needed, Do it or Keep on a card snoozed
-        again and again. Also Keep or Drop on a to-do's own "Still needed?" (still_needed.py), from the dashboard only.
+        again and again. Also Keep or Drop on a to-do's own "Still needed?" (machine/todos/still_needed.py), from the dashboard only.
         Only the owner's own filters and cards change; nothing is sent to anyone. From Telegram only on the recap
         message that offered it."""
         item_id, choice = str(args.get('id') or ''), str(args.get('choice') or '')
@@ -686,7 +686,7 @@ class RecapApp:
         return self.recap_decide(args, owner_dashboard)
 
     def still_needed_step(self, current=None):
-        """Still needed? (still_needed.py): asks once on each open to-do nobody touched for a week, and ends the question
+        """Still needed? (machine/todos/still_needed.py): asks once on each open to-do nobody touched for a week, and ends the question
         of one that closed. current: an ISO time (tests)."""
         with self.store.connect() as db:
             return FirstLookStore.still_needed_ask(db, current or now(), lambda row: looks_done(row) or waits_on_others(row), local_tz())

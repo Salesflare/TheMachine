@@ -11,7 +11,7 @@ What comes in, from Todoist's Sync API (POST /api/v1/sync, incremental with its 
   follow them (done, renamed, deleted there). A task the owner puts in The Machine's own Work or Personal project is
   theirs, on that side.
 
-What goes out (write, after each read, while the connection's Can do things is on; task_sync.py chooses):
+What goes out (write, after each read, while the connection's Can do things is on; machine/todos/task_sync.py chooses):
 - A copy of each to-do in For you (task_sync.to_copy: every task app that writes gets its own), in "Personal - The
   Machine" or "Work - The Machine" (unsure ones too), projects it makes when first needed and again once deleted (the Inbox on a plan with no room for another
   project, or once that project is shared). They are its own by their ids in the checkpoint (task_sync.adopt), so the
@@ -67,7 +67,7 @@ from machine import kinds as kind_rows
 from machine.dashboard_link import dashboard_link
 from machine.credentials import vault
 import portable
-import task_sync
+from machine.todos import task_sync
 from timeutil import local_tz
 
 KINDS = {kind: row['name'] for kind, row in kind_rows.KINDS.items() if row['service'] == 'todoist'}  # machine/kinds.py says

@@ -194,7 +194,7 @@ class SearchAskApp:
         return accounts if only is None else [a for a in accounts if a in only]
 
     def search_ask_keep(self, rows, area):
-        """Rows without the threads the review judged to be about the owner's own life, with Work (todo_areas.py,
+        """Rows without the threads the review judged to be about the owner's own life, with Work (machine/todo_areas.py,
         knowledge.held)."""
         if area != 'work' or not rows:
             return rows

@@ -50,7 +50,7 @@ import uuid
 import urllib.error
 import urllib.request
 
-import clear_pace
+from machine.todos import clear_pace
 from i18n import t
 import timeutil
 from machine import owner_name
@@ -689,7 +689,7 @@ def brief_line(titles, show_text=True):
 
 def open_order(rows, current):
     """The waiting to-dos [{id, title, due, due_at, created_at}] in the order the dashboard's open lists show them
-    (openOrder in dashboard/todos-for-you.js): overdue or due by tomorrow first, then by its priority tier (priority.py,
+    (openOrder in dashboard/todos-for-you.js): overdue or due by tomorrow first, then by its priority tier (machine/todos/priority.py,
     when the rows have one: ahead, the rest, behind), then newest by reopened_at or created_at, then by people weight
     (when provided) and id. `current` is the owner's local now (an aware datetime)."""
     tomorrow = (current + dt.timedelta(days=1)).date().isoformat()

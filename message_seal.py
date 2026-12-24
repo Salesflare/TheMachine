@@ -120,7 +120,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'trip_bookings': ('rows',),  # the bookings a mail held, for its trip (trip_notes.py)
            # kept from the Notes feature that is gone, unread by any code: still sealed, and the full export opens them
            'section_topics': ('note',), 'note_writeups': ('page',), 'folder_overviews': ('page',), 'topic_routes': ('note', 'title'),
-           'recurring_series': ('text',), 'recurring_offers': ('title', 'text'),  # a recurring to-do's words (recurring.py)
+           'recurring_series': ('text',), 'recurring_offers': ('title', 'text'),  # a recurring to-do's words (machine/todos/recurring.py)
            'outcomes': ('note',),  # the line the judging code had on what came of an action (machine/store/action_outcomes.py)
            'action_effects': ('url',),  # a link a provider gave back for what it made, which can carry its title (machine/store/action_effects.py)
            'proposal_revisions': ('title', 'body', 'reason'),  # a to-do as it read in an earlier version, and why one was not made (machine/store/proposals.py)

@@ -34,7 +34,7 @@ from machine.fleet.brief import brief_items
 from machine.graph import core as graph
 from i18n import t
 from machine.shared_graph import kept as shared_graph_kept
-import todo_org
+from machine.todos import org as todo_org
 from machine import todo_states
 from machine.owner_error import OwnerError
 import timeutil

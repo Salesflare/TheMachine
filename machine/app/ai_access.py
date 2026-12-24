@@ -52,7 +52,7 @@ from machine.people import person_summary
 from machine.projects import about as project_about
 from machine.routines import core as routines
 from machine.shared_graph import core as shared_graph
-import todo_areas
+from machine import todo_areas
 from machine import mail_quotes, todo_states
 from machine.app import ai_connect, ai_connections, ai_drafts, ai_gaps, ai_message_search, ai_propose, ai_send, ai_suggest, ai_todo_work, ai_todos, ask_memory, cert_watch, passkey_notice
 from machine.app.setup_card import setup_missing
@@ -607,7 +607,7 @@ class AiApp:
         return promise['account_id'] not in CODING_ACCOUNTS and (want is None or row_sides.promise_side(promise, self.config.get('accounts', [])) == want)
 
     def ai_card_area(self, account_ids, pinned=None):
-        if pinned == 'personal':  # the owner's own life on a work mailbox (todo_areas.py)
+        if pinned == 'personal':  # the owner's own life on a work mailbox (machine/todo_areas.py)
             return 'personal'
         accounts = self.config.get('accounts', [])
         ids = json.loads(account_ids or '[]') if isinstance(account_ids, str) else (account_ids or [])

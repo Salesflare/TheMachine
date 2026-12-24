@@ -572,7 +572,7 @@ def prep_lines(app, suggestion_id):
     from machine.knowledge import core as knowledge  # noqa: PLC0415
     from machine.learning import memory_use  # noqa: PLC0415
     from machine.store import events as event_store  # noqa: PLC0415
-    import todo_areas  # noqa: PLC0415
+    from machine import todo_areas  # noqa: PLC0415
     from machine.search.embeddings import RELATED_ASKED, related_query  # noqa: PLC0415
     with app.store.connect() as db:
         row = db.execute('SELECT title,account_ids,event_ids,area FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()

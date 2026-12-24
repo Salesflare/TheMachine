@@ -18,7 +18,7 @@ from connectors.todoist import NoRedirect, forget as forget_key, oneline, stamp
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
 import message_seal
-import task_sync
+from machine.todos import task_sync
 from timeutil import local_tz
 
 APP = 'TickTick'

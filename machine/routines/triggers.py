@@ -26,7 +26,7 @@ import hashlib
 import json
 import re
 
-import todo_areas
+from machine import todo_areas
 from machine import kinds as event_kinds, model_reply, reactions, services as machine_services
 from machine.owner_error import OwnerError
 

@@ -32,7 +32,7 @@ import next_actions
 from shared_connectors import intercom_signin
 from sources import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
 from timeutil import local_tz, now
-import todo_areas
+from machine import todo_areas
 
 
 ABILITY_CHECK_SECONDS = 3600  # an action-only connection checks what it may do this often (App.ability_checker)
@@ -302,7 +302,7 @@ def companies_prompt(config):
     """The review's line about the owner's companies (todo_areas.owner_companies), when they have more than one: mail
     in one company's mailbox can be for another of theirs, and its to-do then goes there. And work that came in on a
     personal account (a chat app, a personal mailbox) is Work: with a company of the owner's whose to-dos are Work and a
-    Personal account, also with one company, the review is told it may add company=<id> for it (todo_areas.py). The
+    Personal account, also with one company, the review is told it may add company=<id> for it (machine/todo_areas.py). The
     owner's own move stands (Store.suggest leaves a to-do with an area where it is)."""
     accounts = (config or {}).get('accounts') or []
     found = todo_areas.owner_companies(accounts)

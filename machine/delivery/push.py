@@ -26,7 +26,7 @@ import notify
 import qr
 import security_levels
 from sources import credential
-import still_needed
+from machine.todos import still_needed
 from timeutil import local_tz, now
 from machine import action_basis, todo_states
 from machine.kinds import TO_PERSON

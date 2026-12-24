@@ -47,7 +47,7 @@ from machine.learning import memory_use
 from machine.store import events as event_store
 import error_feed
 from models import background_model, openclaw_model, small_model
-import recurring
+from machine.todos import recurring
 import routine_changes
 import routine_imports
 from machine.routines import asked as routine_asks
@@ -57,7 +57,7 @@ from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
 from machine.routines import core as routines
 from machine.skills import core as skills
-import todo_areas
+from machine import todo_areas
 from machine.owner_error import OwnerError
 import timeutil
 

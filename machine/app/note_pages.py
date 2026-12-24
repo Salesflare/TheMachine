@@ -15,7 +15,7 @@ import event_notes
 import living_pages
 from machine.knowledge import note_pages
 from machine.owner_error import OwnerError
-import todo_areas
+from machine import todo_areas
 import trip_notes
 from timeutil import now
 

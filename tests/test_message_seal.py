@@ -1020,7 +1020,7 @@ BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
     'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.graph.core', 'meeting_prep', 'notify', 'machine.projects.about',
     'machine.projects.success',
-    'recurring', 'machine.routines.core', 'machine.runs.run_stamp', 'team_learnings')}
+    'machine.routines.core', 'machine.runs.run_stamp', 'machine.todos.recurring', 'team_learnings')}
 
 
 def source_modules():
@@ -1097,7 +1097,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         come from, and those are checked below); a sealed column given another name in a subquery or view and read by
         that name; SQL put together from pieces in different statements; sandbox/, scripts/ and the other databases'
         modules, which source_modules leaves out. A text column sealed whole (events.title) has its own test below."""
-        import check_now
+        from machine.todos import check_now
         from machine.learning import missed_work
         import sealed_sql_scan
         from machine.store import conversation, events as event_store, message_view, review_last_look, thread_rows, voices

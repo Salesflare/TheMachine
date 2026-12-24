@@ -81,11 +81,11 @@ import meeting_notes
 import next_actions
 import notify
 from machine.people import places
-import priority
+from machine.todos import priority
 from machine.people import record_log
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import logos as shared_graph_logos
-import task_sync
+from machine.todos import task_sync
 from sources import SourceError
 from timeutil import now
 import voice_input
@@ -665,7 +665,7 @@ def make_handler(app):
                     card['title'] = code_text(card['title'])  # the robot only displays the title, as plain text
             with phase('status_view'):
                 app.goals_helps(shown.get('suggestions') or [])  # "Helps: <goal>", on the owner's dashboard only (goals.helps)
-                priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (priority.py)
+                priority.lift(shown.get('suggestions') or [])  # and those come ahead, out of Older (machine/todos/priority.py)
                 view = {**shown, 'talk_ready': app.talk_ready(), 'ui_version': dashboard_version(), 'source_url': source_url(),
                         'meaning': {'on': bool(embeddings.settings(app.config))},
                         'fixed': list(getattr(getattr(app, 'fleet', None), 'fixed_now', None) or ()), 'browser_link': browser_link(app.config),

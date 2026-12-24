@@ -15,7 +15,7 @@ from seams import patch_everywhere  # noqa: E402
 spec = importlib.util.spec_from_file_location('assistant_history', Path(__file__).parent.parent / 'assistant.py')
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 import bounces  # noqa: E402
-import check_now  # noqa: E402
+from machine.todos import check_now  # noqa: E402
 from machine.search import embeddings  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
 import ms_graph  # noqa: E402

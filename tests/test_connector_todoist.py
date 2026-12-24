@@ -24,7 +24,7 @@ from machine.export import inventory
 from machine.store import action_outcomes
 from machine.cards import asked_snooze_time
 import sources
-import task_sync
+from machine.todos import task_sync
 
 NOW = '2026-12-04T09:00:00+00:00'
 OWNER, OTHER = '2671355', '2671362'
@@ -423,7 +423,7 @@ class TodoistTests(unittest.TestCase):
 
     def test_the_work_list_stays_work_among_several_companies_and_a_move_between_lists_moves_its_to_do(self):
         from machine.store import facts
-        import todo_areas
+        from machine import todo_areas
         self.config['accounts'][:0] = [{'id': 'home', 'service': 'gmail', 'email': 'me@home.test', 'boundary': 'personal:me'},
                                        {'id': 'acme', 'service': 'gmail', 'email': 'me@acme.test', 'boundary': 'work:Acme'},
                                        {'id': 'beta', 'service': 'gmail', 'email': 'me@beta.test', 'boundary': 'work:Beta'}]
@@ -460,7 +460,7 @@ class TodoistTests(unittest.TestCase):
         self.sync()
         self.app.task_sync_step()
         from machine.store import facts
-        import todo_areas
+        from machine import todo_areas
         sid = self.todos()['t21']['id']
         card = self.card(sid)
         self.assertEqual((json.loads(card['account_ids']), card['area']), ([self.account['id']], todo_areas.WORK))  # pinned Work
@@ -469,7 +469,7 @@ class TodoistTests(unittest.TestCase):
 
     def test_a_move_between_lists_moves_its_to_do_also_with_nothing_connected_on_that_side(self):
         from machine.store import facts
-        import todo_areas
+        from machine import todo_areas
         self.account.update(boundary='work:Example', boundary_by='owner')  # Todoist set Work; no Personal connection
         self.store.accounts = self.config['accounts']
         self.api.projects += [PROJECTS[3], {'id': 'p-work', 'name': task_sync.PLACES['work'], 'shared': False, 'is_deleted': False, 'is_archived': False}]
@@ -489,7 +489,7 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual(scope(), 'work')
 
     def test_the_review_places_a_work_list_task_only_among_the_companies_it_was_left_open_to(self):
-        import todo_areas
+        from machine import todo_areas
         self.config['accounts'][:0] = [{'id': 'home', 'service': 'gmail', 'email': 'me@home.test', 'boundary': 'personal:me'},
                                        {'id': 'acme', 'service': 'gmail', 'email': 'me@acme.test', 'boundary': 'work:Acme'},
                                        {'id': 'beta', 'service': 'gmail', 'email': 'me@beta.test', 'boundary': 'work:Beta'}]
@@ -776,7 +776,7 @@ class TodoistTests(unittest.TestCase):
         self.assertEqual([c['args'] for c in self.sent('item_close')], [{'id': 't2'}])
 
     def test_an_unplaced_to_do_goes_to_work_and_moves_once_placed_without_a_second_copy(self):
-        import todo_areas
+        from machine import todo_areas
         self.api.projects.append(copy.deepcopy(PROJECTS[3]))  # Personal - The Machine
         sid = self.new_todo(area_open=[todo_areas.PERSONAL, 'work:example.test'])  # added with no area: the review places it
         self.sync()

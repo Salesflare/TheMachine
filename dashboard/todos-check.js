@@ -1,4 +1,4 @@
-// Check now (check_now.py), in the To-dos page head or under the all-clear robot: a line when the check matters, and
+// Check now (machine/todos/check_now.py), in the To-dos page head or under the all-clear robot: a line when the check matters, and
 // a button that reads every source now and starts a check of what came in, whatever the time of day. One check at a
 // time: a press while one runs, or just after it ended, shows that one. While it runs the page looks every few seconds;
 // when it ends the line says what it found. The phone app loads this same dashboard; chat runs `assistant check`.

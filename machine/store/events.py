@@ -452,7 +452,7 @@ class EventsStore:
 
     def migrate_ticktick_events(self, account):
         """Refile the self-built connector's evidence in place. To-do attachments all point to these same IDs."""
-        import task_sync
+        from machine.todos import task_sync
         from connectors.ticktick import identifier, key_of
 
         with self.connect() as db:

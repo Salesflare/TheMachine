@@ -22,7 +22,7 @@ import ai_access
 from machine.meetings import calendar_busy
 import meeting_titles
 import preparation_state
-import todo_areas
+from machine import todo_areas
 from machine.app import message_reads, one_turn_start
 from machine.app.mail import SEARCHABLE
 from machine.config import LOG

@@ -2,7 +2,7 @@
 Plain code finds candidates in the owner's own activity: the same ask, a mail they send, newsletters and busy Slack
 channels, each at least three times on a rhythm and still going. Nothing qualifies: no model call at all. The strongest
 new one goes to one sorting run a day, the same run and real preview as an OpenClaw job's, and is sorted once. The
-suggestion carries why as numbers for the line that says what was seen. A to-do closed on a rhythm stays recurring.py's.
+suggestion carries why as numbers for the line that says what was seen. A to-do closed on a rhythm stays machine/todos/recurring.py's.
 All fixtures are made up."""
 import datetime as dt
 import json
@@ -13,7 +13,7 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 import machine.main as machine_main
 
-import recurring  # noqa: E402
+from machine.todos import recurring  # noqa: E402
 from machine.routines import patterns as rp  # noqa: E402
 from machine.routines import core as rt  # noqa: E402
 

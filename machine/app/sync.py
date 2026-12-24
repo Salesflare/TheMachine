@@ -39,7 +39,7 @@ from machine.sources.whatsapp import sync_whatsapp, WhatsApp
 from sources import CALENDAR_SERVICES, gog_signed_in_since, MAIL_SERVICES, NOT_SET_UP, outage_backoff, rate_limited, SourceError, transient, upstream_busy
 from timeutil import now
 import preparation_state
-import task_sync
+from machine.todos import task_sync
 import whatsapp_images
 import whatsapp_voice
 from machine.owner_error import OwnerError

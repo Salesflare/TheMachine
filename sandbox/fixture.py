@@ -191,7 +191,7 @@ STORIES = [
      'quotes': {2: 0},  # the owner's reply quotes the first message (machine/quotes.py)
      'photo': (1, {'file': 'photo-invoice.jpg', 'description': 'A photo of an invoice from Hollis Heating for a boiler repair, €240.00, due November 14.',
                    'text': 'Hollis Heating\nInvoice 2041\nBoiler repair, November 3\nLabor and parts €240.00\nDue November 14'})},
-    # Still needed? (still_needed.py): a to-do nobody touched for 9 days asks, and one asked a week ago without an answer
+    # Still needed? (machine/todos/still_needed.py): a to-do nobody touched for 9 days asks, and one asked a week ago without an answer
     # sits folded in Coming back later
     {'key': 'cabin', 'telegram': True, 'family': True, 'status': 'prepared', 'minutes': 9 * 24 * 60,
      'title': 'Tell Sam which weekend works for the cabin', 'body': 'Sam asked which weekend in December suits you for the cabin trip.',

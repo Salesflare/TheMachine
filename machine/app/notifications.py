@@ -6,7 +6,7 @@ import re
 import sqlite3
 import subprocess
 
-import clear_pace
+from machine.todos import clear_pace
 import i18n
 import locale_prefs
 from machine.app.recap import recap_escape, recap_meetings
@@ -21,8 +21,8 @@ from machine.store.facts import suggestion_scope
 from machine.store.promises import promise_text
 import notify
 import security_levels
-import still_needed
-import todo_areas
+from machine.todos import still_needed
+from machine import todo_areas
 from timeutil import hour_minute, in_hours, is_work_day, local_tz, next_work_day, now, WORK_HOURS
 from machine import todo_states
 from machine.owner_error import OwnerError

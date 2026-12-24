@@ -1,4 +1,4 @@
-"""Task apps echoing each other (task_sync.py, Store.follow_tasks): one to-do with a copy in Todoist, Microsoft To Do
+"""Task apps echoing each other (machine/todos/task_sync.py, Store.follow_tasks): one to-do with a copy in Todoist, Microsoft To Do
 and Google Tasks, each app a made-up task that keeps what was last written to it. A pass is what the sync does for
 each app (read it, then write what the to-do asks: task_sync.to_push), then the follow of each app. A change made in
 one place is applied once everywhere; The Machine's own writes read back, also one read before a newer write went,
@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 import machine.main as machine_main
 from machine.cards import asked_snooze_time
 from pinned import pinned
-import task_sync
+from machine.todos import task_sync
 from timeutil import now
 
 NOW = '2026-12-04T09:00:00+00:00'

@@ -11,7 +11,7 @@ import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 
 ROOT = Path(__file__).parent.parent
-import todo_areas  # noqa: E402
+from machine import todo_areas  # noqa: E402
 
 # The owner runs Acme (Work) and a second company, Side, whose accounts they labeled Personal.
 ACCOUNTS = [

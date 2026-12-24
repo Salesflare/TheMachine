@@ -40,7 +40,7 @@ from i18n import t
 from machine.meetings import bookings as bookings_mail
 from machine.routines import mail_cleanup
 import timeutil
-import todo_areas
+from machine import todo_areas
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS trip_bookings(event_id INTEGER PRIMARY KEY,account_id TEXT NOT NULL,occurred_at TEXT NOT NULL,rows TEXT NOT NULL);

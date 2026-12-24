@@ -15,7 +15,7 @@ So once a to-do has sat untouched for DAYS, the to-do asks "Still needed?" with 
   "Waiting for you" (folded).
 
 Asked only of to-dos waiting on the owner (OPEN): not snoozed, closed or still preparing, and not of one that looks done,
-waits on others (the caller's skip), has a date still ahead, closes by itself at a set time or repeats (recurring.py)."""
+waits on others (the caller's skip), has a date still ahead, closes by itself at a set time or repeats (machine/todos/recurring.py)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -118,7 +118,7 @@ def older(db, cards, stamp, tz=dt.timezone.utc, known=None):
     fades, so important work doesn't drop out of sight just because no new message came. The dashboard keeps the rest
     of its exceptions (due soon, a send on its way) and groups them under Older. known: what priority.annotate read
     just before on the same cards (their last news and committed ids), so it isn't read twice."""
-    import priority  # here: priority reads this module
+    from machine.todos import priority  # here: priority reads this module
     current = _at(stamp)
     if current is None:
         return

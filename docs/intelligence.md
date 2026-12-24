@@ -824,7 +824,7 @@ is one sealed row (`experiments`) and one to-do.
 
 ### Effective priority
 
-Which open to-dos come ahead (`priority.py`), worked out in code each time the list is read: no model call of its own,
+Which open to-dos come ahead (`machine/todos/priority.py`), worked out in code each time the list is read: no model call of its own,
 no setting, and nothing the owner sets by hand.
 
 - The review that makes or updates a to-do may add two words, only when they apply: `importance` (high: it matters

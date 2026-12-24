@@ -5,7 +5,7 @@ What comes in (delta cursor per owned, unshared list):
   last 30 days as context only. Shared and unowned lists stay out. A task the owner puts in The Machine's own Work or
   Personal list is theirs, on that side; its copies there are never brought in as owner tasks.
 
-What goes out (write, after each finished read round, while Can do things is on; task_sync.py chooses):
+What goes out (write, after each finished read round, while Can do things is on; machine/todos/task_sync.py chooses):
 - One copy of each to-do in For you (task_sync.to_copy: every task app that writes gets its own), in an owned, unshared "Personal - The Machine" or "Work -
   The Machine" list (unsure ones too) made when first needed (recreated if deleted; skipped if shared). The lists are
   The Machine's by their ids in the checkpoint (task_sync.adopt), so the owner may rename them; a "The Machine" list
@@ -35,7 +35,7 @@ from urllib.parse import unquote, urlsplit
 import abilities
 from machine.sources import ical
 import ms_graph
-import task_sync
+from machine.todos import task_sync
 from machine import kinds
 from machine.dashboard_link import dashboard_link
 from machine.text import plain_html

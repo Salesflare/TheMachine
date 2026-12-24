@@ -6,10 +6,10 @@ import json
 from machine.graph import core as graph
 import meeting_prep
 import notify
-import priority
+from machine.todos import priority
 from machine.routines import reading_digest
 from machine.runs import run_record
-import still_needed
+from machine.todos import still_needed
 from machine import todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.store import ahead_hold

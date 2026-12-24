@@ -444,7 +444,7 @@ def preview_progress(run, cards):
 
 
 def cmd_check(config, args):
-    """Check now: every source reads now and a check of what came in starts (check_now.py). --wait follows it."""
+    """Check now: every source reads now and a check of what came in starts (machine/todos/check_now.py). --wait follows it."""
     found = call(config, 'check_now')
     view = found.get('check') or {}
     while args.wait and view.get('phase'):

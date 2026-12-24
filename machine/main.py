@@ -11,7 +11,7 @@ from machine.app.agents import AgentsApp
 from machine.app.ai_access import AiApp
 from machine.app.calendar import CalendarApp
 import chat_model
-import check_now
+from machine.todos import check_now
 from machine.app.corrections import CorrectionsApp
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
@@ -325,7 +325,7 @@ class App(*APP_MIXINS):
         self.owner_token = owner_credential(config)
         self.stop = threading.Event()
         self.graph_dirty = threading.Event()
-        # Check now (check_now.py): the one check, and each collector's early wake and its last finished read
+        # Check now (machine/todos/check_now.py): the one check, and each collector's early wake and its last finished read
         self.check, self.collector_wakes, self.collector_reads, self.collector_resting = check_now.Check(), {}, {}, set()
         self.store.phone_read = self.phone_read
         self.model_usage = None

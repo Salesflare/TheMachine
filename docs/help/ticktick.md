@@ -3,7 +3,7 @@ title: TickTick
 area: connections
 summary: Bring in your TickTick tasks and keep them in step with your to-dos.
 covers: connector:ticktick
-code: connectors/ticktick.py, task_sync.py, machine/app/task_sync.py
+code: connectors/ticktick.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with TickTick
 ---
 ## Connect TickTick

@@ -158,7 +158,7 @@ def moved(before, now, watch):
 
 def todos(db, config, words, clock=None):
     """The titles of the owner's Personal to-dos of late that have one of these words."""
-    import todo_areas
+    from machine import todo_areas
     since = ((clock or timeutil.clock()) - dt.timedelta(days=fqs.DAYS)).isoformat()
     out = []
     for r in db.execute('SELECT title,account_ids,area FROM suggestions WHERE created_at>=? ORDER BY created_at DESC LIMIT 500', (since,)):

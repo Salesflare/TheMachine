@@ -17,7 +17,7 @@ from __future__ import annotations
 from machine import services
 from machine.owner_error import OwnerError
 from shared_connectors import received
-import task_sync
+from machine.todos import task_sync
 from timeutil import now
 
 SIGNALS, ACTIONS = 'signals', 'actions'

@@ -26,7 +26,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 
-import still_needed
+from machine.todos import still_needed
 from machine import todo_states
 
 IMPORTANCE = ('high', 'low')  # left out: ordinary

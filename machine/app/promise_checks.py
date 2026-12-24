@@ -28,7 +28,7 @@ from machine.text import encoded
 from models import background_model, openclaw_model
 from machine.store import action_outcomes, judged_words, outcomes
 import locale_prefs
-import todo_areas
+from machine import todo_areas
 from timeutil import local_tz, now
 from machine import owner_name
 from machine import model_reply, todo_states
@@ -401,7 +401,7 @@ class PromiseChecksApp:
             due = [dict(r) for r in db.execute("SELECT p.*,e.occurred_at made_at FROM promises p JOIN events e ON e.id=p.event_id "
                                                "WHERE p.status='open' AND p.check_at<=? ORDER BY p.check_at LIMIT ?", (now(), max(0, min(limit, room))))]
         due = [p for p in due if p['id'] not in twins]
-        # Refunds are plain code (refunds.py): the money back closes them, never a model turn; one still not in comes as
+        # Refunds are plain code (machine/todos/refunds.py): the money back closes them, never a model turn; one still not in comes as
         # a quiet chase to-do with its draft
         refunds_due = [p for p in due if p.get('refund')]
         # One promise per person at a time: the next one is read against the to-do this one becomes (promise_alike)
@@ -422,7 +422,7 @@ class PromiseChecksApp:
         """Money back for open refunds and their open chase to-dos (refunds.arrived), plain code: an open one closes as
         kept; a chase to-do closes by itself, with Undo (Store.bill_paid). The due ones each time, all the others every
         REFUND_EVERY seconds; each reads only the messages since its last look. Returns the ids that came in."""
-        import refunds
+        from machine.todos import refunds
         every = time.monotonic() >= getattr(self, '_refund_next', 0)
         if every:
             self._refund_next = time.monotonic() + self.REFUND_EVERY
@@ -456,7 +456,7 @@ class PromiseChecksApp:
         when there is one and a mailbox that sends (refunds.draft). Nothing is sent by itself."""
         import next_actions
         from machine import own_addresses
-        import refunds
+        from machine.todos import refunds
         saved = self.promise_card(p, quiet=True)
         refund = refunds.load(p['refund'])
         if not saved or saved.get('duplicate') or saved.get('status') != 'pending' or not refund:

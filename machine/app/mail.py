@@ -30,7 +30,7 @@ import next_actions
 from machine import own_addresses
 from sources import credential, gog_read, MAIL_SERVICES, rate_limited, SourceError
 import task_pages
-import todo_areas
+from machine import todo_areas
 from machine.owner_error import OwnerError
 import timeutil
 

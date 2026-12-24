@@ -15,10 +15,10 @@ import bounces
 import browser_login
 from machine.meetings import calendar_clashes
 import chat_files
-import clear_pace
+from machine.todos import clear_pace
 import doc_writes
 import follow_ups
-import gap_note
+from machine.todos import gap_note
 from machine.graph import card_lead, core as graph
 import i18n
 from machine.people import lookalike
@@ -83,8 +83,8 @@ from machine.learning import missed_work
 import next_actions
 from machine import feature_flags, linkedin_profile
 from machine import own_addresses
-import priority
-import recurring
+from machine.todos import priority
+from machine.todos import recurring
 from machine.runs import result_files
 import routine_changes
 from machine.routines import asked as routine_asks
@@ -92,11 +92,11 @@ from machine.routines import offers as routine_offers
 import shared_connectors
 from machine.skills import core as skills
 from sources import CALENDAR_SERVICES, short_outage
-import still_needed
+from machine.todos import still_needed
 from timeutil import local_tz, now
-import task_sync
-import todo_areas
-import todo_org
+from machine.todos import task_sync
+from machine import todo_areas
+from machine.todos import org as todo_org
 import whatsapp_images
 import whatsapp_voice
 from machine import todo_kinds, todo_states
@@ -1061,13 +1061,13 @@ class ViewsStore(ConversationStore):
                 next(c for c in cards if c['id'] == sid)['files'] = files  # what the owner made it with (New to-do)
             for sid, photos in whatsapp_images.of_cards(db, {'database': str(self.path)}, cards).items():
                 next(c for c in cards if c['id'] == sid)['photos'] = photos  # a WhatsApp photo it came from (whatsapp_images.py)
-            recurring.annotate(db, cards, timeutil.clock(local_tz()).date())  # "Repeats monthly" (recurring.py)
+            recurring.annotate(db, cards, timeutil.clock(local_tz()).date())  # "Repeats monthly" (machine/todos/recurring.py)
             routine_asks.annotate(db, cards)  # a routine asked for on it: "Repeats weekly", with a link to it (machine/routines/asked.py)
             calendar_clashes.annotate(db, cards)  # the other side of a calendar clash, for the owner only (machine/meetings/calendar_clashes.py)
-            still_needed.annotate(db, cards, now(), local_tz())  # "Still needed?" on a to-do untouched for a week (still_needed.py)
+            still_needed.annotate(db, cards, now(), local_tz())  # "Still needed?" on a to-do untouched for a week (machine/todos/still_needed.py)
             stamp = now()
-            known = priority.annotate(db, cards, stamp, local_tz())  # which open ones come ahead (priority.py), after their weight above
-            still_needed.older(db, cards, stamp, local_tz(), known)  # Older: nothing new on it for a week (still_needed.py)
+            known = priority.annotate(db, cards, stamp, local_tz())  # which open ones come ahead (machine/todos/priority.py), after their weight above
+            still_needed.older(db, cards, stamp, local_tz(), known)  # Older: nothing new on it for a week (machine/todos/still_needed.py)
             outcomes.result_summaries(cards)  # closed because its result came: it says the result, not the wait (outcomes.py)
             return
         few = len(cards) <= 200  # a Done page: only its own; the status payload: all at once
@@ -1338,7 +1338,7 @@ class ViewsStore(ConversationStore):
             **(self._deliveries(db) if newest else {'deliveries': [dict(r) for r in db.execute('SELECT * FROM deliveries ORDER BY updated_at DESC,rowid DESC')]}),
             # Follow-ups going out spaced, per board: "Sending 3 of 8…", then "Sent 8" (follow_ups.progress)
             'follow_up_progress': follow_ups.progress(db, now()),
-            'recurring_offer': recurring.offer_view(db),  # "Make this a recurring to-do?", once (recurring.py)
+            'recurring_offer': recurring.offer_view(db),  # "Make this a recurring to-do?", once (machine/todos/recurring.py)
             'routine_offer': routine_offers.view(db)}  # "Turn on Newsletter cleanup?", once (machine/routines/offers.py)
 
     def open_cards(self):

@@ -18,7 +18,7 @@ import error_feed
 import browser_viewer
 from machine.setup import login_export_mail
 from machine.setup import login_import
-import todo_areas
+from machine import todo_areas
 from machine.browser import (browser_lease_script, browser_link, browser_wait, preparation_steps, run_tab,
                              same_site, signin_address, signin_handoff, signin_kind, signin_look, signin_name, signin_rejected, signin_step, SIGNIN_WATCH,
                              same_browser, site_language, task_page, task_tabs)

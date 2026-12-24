@@ -2,7 +2,7 @@
 
 Repeats in New to-do (card_new with repeat, or a rhythm in the words), More > Repeat on a to-do (card_repeat), Skip
 this one (card_repeat_skip), a custom rhythm read from words (repeat_read), the one-time "Make this a recurring
-to-do?" (recurring_offer), Edit and Undo on the chat line of its way of doing it (recurring_method_*), and the worker that brings each series' next to-do on its date (recurring.py)."""
+to-do?" (recurring_offer), Edit and Undo on the chat line of its way of doing it (recurring_method_*), and the worker that brings each series' next to-do on its date (machine/todos/recurring.py)."""
 import datetime as dt
 import hashlib
 import json
@@ -16,7 +16,7 @@ import threading
 import crm_fixes
 import locale_prefs
 import model_service
-import recurring
+from machine.todos import recurring
 from machine.owner_error import OwnerError
 from models import small_model
 import timeutil

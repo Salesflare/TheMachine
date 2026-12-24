@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 
 import i18n
-import todo_areas
+from machine import todo_areas
 from machine import kinds
 
 KINDS = {kind: row['name'] for kind, row in kinds.KINDS.items() if row['service'] == 'shop'}

@@ -324,7 +324,7 @@ def open_with(store, config, node_id, caller=OWNER, limit=10):
 
 def card_area(config, account_ids, pinned=None):
     """A to-do's area: Work when any of its accounts is Work, else Personal. pinned: its area column (Personal there is
-    Personal: the owner's own life on a work mailbox, todo_areas.py)."""
+    Personal: the owner's own life on a work mailbox, machine/todo_areas.py)."""
     if pinned == 'personal':
         return 'personal'
     ids = json.loads(account_ids or '[]') if isinstance(account_ids, str) else (account_ids or [])

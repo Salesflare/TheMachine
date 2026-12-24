@@ -106,7 +106,7 @@ FEATURES = {
     'omarchy': ('machine/omarchy.py', 'def theme'),
     'follow-ups': ('follow_ups.py', 'def schedule'),
     'talk-live': ('talk_live.py', 'def lines'),
-    'recurring': ('recurring.py', 'def tick'),
+    'recurring': ('machine/todos/recurring.py', 'def tick'),
     'email-composer': ('machine/app/mail.py', 'def compose_email_action'),
     'lookalike-senders': ('machine/people/lookalike.py', 'def one_apart'),
     'tasks-extension': ('extension/tasks/manifest.json', '"The Machine: Tasks"'),

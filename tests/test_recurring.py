@@ -1,4 +1,4 @@
-"""Recurring to-dos (recurring.py, machine/app/recurring.py): rhythms and their dates, plain words, one open occurrence at a
+"""Recurring to-dos (machine/todos/recurring.py, machine/app/recurring.py): rhythms and their dates, plain words, one open occurrence at a
 time that comes on its date in the owner's timezone, missed ones that don't stack, Skip this one, change and stop, the
 previous occurrence's result in the next preparation, the one-time offer, and a database from before this change."""
 import datetime as dt
@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 import machine.main as machine_main
 
-import recurring as r  # noqa: E402
+from machine.todos import recurring as r  # noqa: E402
 
 D = dt.date
 ACCOUNTS = [{'id': 'w', 'boundary': 'work:acme.example'}, {'id': 'p', 'boundary': 'personal:pat@home.example'}]
