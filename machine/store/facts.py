@@ -1274,7 +1274,7 @@ class FactsStore:
         ranked = None
         if settings and about:
             try:
-                ranked = self.facts_ranked(embeddings.document(asked.get('title') or '', asked.get('text') or ''), facts, settings)
+                ranked = self.facts_ranked(embeddings.document(asked.get('title') or '', asked.get('text') or ''), facts, settings, keep=True)
             except embeddings.EmbeddingError as error:
                 if str(error) not in embeddings.PREPARATION_SKIPS:
                     (LOG.info if embeddings.waiting(error) else LOG.error)('fact ranking error=%s', error)
@@ -1343,22 +1343,23 @@ class FactsStore:
             return facts
         return [f for f in facts if in_area(f, area, who, (told or {}).get(f['id']))]
 
-    def facts_ranked(self, asked, facts, settings, timeout=15):
+    def facts_ranked(self, asked, facts, settings, timeout=15, keep=False):
         """[(similarity, fact)] best first, between each fact and the text asked (as it is embedded): one embedding
-        request, with the facts that have no vector yet."""
+        request, with the facts that have no vector yet. keep: the text's vector is kept for the next time (asked_vectors.py)."""
         key = f"{settings.get('model', '')}:{int(settings.get('dims', 256))}"
         with self.connect() as db:
             stored = {r['fact_id']: embeddings.unpack(r['vector']) for r in db.execute('SELECT fact_id,vector FROM fact_vectors WHERE model=?', (key,))}
         missing = [f for f in facts if f['id'] not in stored]
         if missing:
             vectors = embeddings.embed(settings, [embeddings.document('none', f['text']) for f in missing] + [asked], timeout)
-            self.asked_vectors.put(settings, asked, vectors[-1])
+            if keep:
+                self.asked_vectors.put(settings, asked, vectors[-1])
             with self.connect() as db:
                 save_fact_vectors(db, key, missing, vectors)
             stored.update({f['id']: v for f, v in zip(missing, vectors)})
             asked = vectors[-1]
         else:
-            asked = self.asked_vectors.get(settings, asked, timeout)
+            asked = self.asked_vectors.get(settings, asked, timeout) if keep else embeddings.embed(settings, [asked], timeout)[0]
         return sorted(((embeddings.cosine(asked, stored[f['id']]), f) for f in facts), key=lambda x: -x[0])
 
     def embed_new_facts(self, settings, limit=FACT_VECTOR_BATCH, timeout=FACT_VECTOR_TIMEOUT):
