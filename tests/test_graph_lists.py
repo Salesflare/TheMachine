@@ -347,6 +347,27 @@ class Checked(Base):
             more[0] = 10 ** 6
             self.assertIsNone(held.both(db, g.CONFIG, NOW))
 
+    def test_it_stops_when_too_much_is_written_beside_it(self):
+        self.fill()
+        g.build(self.store)
+        real = graph._signals
+
+        def meanwhile(*args):
+            with self.store.connect() as other:
+                other.execute('CREATE TABLE much(b)')
+                other.execute('INSERT INTO much VALUES(randomblob(3000000))')
+            return real(*args)
+        with self.store.connect() as db, mock.patch.object(graph, '_signals', meanwhile):
+            db.commit()
+            db.isolation_level = None
+            with mock.patch.object(held, 'LOG_MOST', 2 ** 20):
+                self.assertIsNone(held.both(db, g.CONFIG, NOW))
+            self.assertFalse(db.in_transaction or setup.temp_tables(db))
+        with self.store.connect() as db:
+            db.commit()
+            db.isolation_level = None
+            self.assertEqual(held.both(db, g.CONFIG, NOW), {})
+
     def test_rows_an_earlier_build_left_wrong_are_found(self):
         self.fill()
         g.build(self.store)

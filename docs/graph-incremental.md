@@ -87,7 +87,7 @@ from the lists, who is one person with whom included, and nothing is published (
 meanwhile, on a Machine that takes in history all day, is no reason to skip it. What each would write to the published Graph
 is compared: rows an earlier build left wrong are found too. If anything differs, the log says how many rows per table, never
 whose, the lists are made again from the start, and builds read the messages until then. A check that could not be done (a Do it
-or a review ran, no process free) is tried after the next timed build; after a day without one the log says so once, with how
+or a review ran, no process free, or more than 500 MB was written beside it, which SQLite's log keeps until the snapshot closes) is tried after the next timed build; after a day without one the log says so once, with how
 many could not be. The daily speed numbers have the checks as `graph_check` (`machine/speed_days.py`).
 Where such a build could take more than an eighth of the memory, a minute a day goes to parts instead: the next messages
 are put into the lists again and the next people added up again, and both must give what is there. That covers the lists,
