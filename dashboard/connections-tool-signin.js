@@ -13,7 +13,7 @@ function toolSigninDraw(){const tools=state.tool_sign_ins,saved=$('#saved-logins
  if(box.contains(document.activeElement)&&document.activeElement.value)return;  // a paste under way
  const dis=tsBusy?raw(' disabled'):'',go=(what,label,x,cls='')=>html`<button type="button" class="${cls}" data-ts="${what}" data-ts-name="${x.name}"${dis}>${label}</button>`;
  const h=html`<div class="section-head"><h2>${t('Your AI’s tools')}</h2><p>${t('The Machine signs in to these itself. One time per tool.')}</p></div><div class="list settings-list">${tools.map(x=>{
-  const paste=x.waiting&&(x.away||tsPaste),line=x.waiting?t('Waiting for the tool’s page…'):x.problem||(x.state==='ok'?t('Signed in'):x.state==='ended'?t('This sign-in ended. Sign in again.'):t('To-dos can’t use it until you sign in.'));
+  const paste=x.waiting&&(x.away||tsPaste),line=x.waiting?t('Waiting for the tool’s page…'):x.problem||(x.state==='ok'?t('Signed in'):x.state==='ended'?t('This sign-in ended. Sign in again.'):x.works?t('Sign in once more, so to-dos can keep using it.'):t('To-dos can’t use it until you sign in.'));
   return html`<div><span class="grow"><strong>${tsName(x.name)}</strong><small>${line}</small>${paste?html`<label class="ts-paste"><small>${t('The last page doesn’t open. Copy its address and paste it here.')}</small><input type="text" data-ts-address autocomplete="off" spellcheck="false" placeholder="http://127.0.0.1…" aria-label="${t('The address of the last page')}"></label>`:''}</span>${
    x.waiting?html`${paste?'':go('paste',t('Paste the address'),x,'ghost')}${go('cancel',t('Cancel'),x,'ghost')}`:x.state==='ok'?go('sign_out',t('Sign out'),x,'ghost'):go('sign_in',t('Sign in'),x)}</div>`})}</div>`;
  if(box.dataset.shown!==h.s){box.dataset.shown=h.s;setHTML(box,h)}

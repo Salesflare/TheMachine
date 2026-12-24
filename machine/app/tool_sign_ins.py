@@ -24,15 +24,18 @@ class ToolSignInsApp:
         """{name: its settings} of the servers that want a sign-in of the owner's."""
         return {name: s for name, s in tool_servers.configured(self.config).items() if s.get('auth') == 'oauth' and tool_sign_in.safe(s.get('url'))}
 
+    def tool_sign_ins_offered(self):
+        return openclaw_off.on(self.config) or bool(self.config.get(openclaw_off.WANT))  # told to work without it: first these, then it switches
+
     def tool_sign_ins_view(self):
-        """[{'name', 'state', 'waiting', 'away', 'problem'}], or None while OpenClaw signs in to them for The Machine too."""
-        if not openclaw_off.on(self.config):
+        """[{'name', 'state', 'waiting', 'away', 'problem', 'works': through OpenClaw, until then}], or None while OpenClaw signs in for both."""
+        if not self.tool_sign_ins_offered():
             return None
         servers = self.tool_sign_in_servers()
         attempt, ended = self.__dict__.get('_tool_attempt'), self.__dict__.get('_tool_ended') or {}
         waiting = attempt.name if attempt and not attempt.done.is_set() else None
         state = tool_sign_in.status(self.config, {name: s['url'] for name, s in servers.items()}) if servers else {}
-        return [{'name': name, 'state': state[name], 'waiting': name == waiting, 'away': name == waiting and attempt.away,
+        return [{'name': name, 'state': state[name], 'waiting': name == waiting, 'away': name == waiting and attempt.away, 'works': not openclaw_off.on(self.config),
                  'problem': i18n.t(WHY.get(ended[name], OTHER)) if ended.get(name) else None} for name in servers] or None
 
     def tool_sign_in_action(self, name, args, owner_dashboard=False):
@@ -41,7 +44,7 @@ class ToolSignInsApp:
         if not owner_dashboard:
             raise ValueError('Only the owner can do this, on the dashboard')
         do, server, out = args.get('do'), args.get('server'), {}
-        servers = self.tool_sign_in_servers() if openclaw_off.on(self.config) else {}
+        servers = self.tool_sign_in_servers() if self.tool_sign_ins_offered() else {}
         if do in ('sign_in', 'sign_out') and server not in servers:
             raise OwnerError(i18n.t('This isn’t available on this Machine.'))
         try:
