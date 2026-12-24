@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib
 import json
 import os
 import signal
@@ -36,7 +37,7 @@ if __name__ == '__main__':
     own_place.enter(sys.argv)  # before anything reads where its files are
 
 import timeutil  # noqa: E402
-from machine import chatgpt_plan, claude_signin
+from machine import claude_signin
 from machine.credentials import CHATGPT, enabled, handover, own_chatgpt, quiet, refresh
 from machine.credentials.broker import AlreadyServing, Broker, Client, Refused, runtime_socket, serve
 from machine.credentials.openclaw_side import Side
@@ -217,7 +218,7 @@ def own_sign_in(config, args, browse=None):
             return 0
         said = ' '.join([ASKS, *([BACKGROUND] if args.background else [])])
         print(said)
-        attempt = own_chatgpt.Attempt(config, args.background, said, args.another, works=chatgpt_plan.works)
+        attempt = own_chatgpt.Attempt(config, args.background, said, args.another, works=importlib.import_module('machine.chatgpt_plan').works)
         try:
             if not (browse or webbrowser.open)(attempt.url):
                 print('No browser opened here. Sign in on the computer The Machine runs on.', file=sys.stderr)

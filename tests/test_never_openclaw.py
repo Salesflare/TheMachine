@@ -5,7 +5,9 @@ import io
 import json
 import os
 import re
+import signal
 import stat
+import subprocess
 import sys
 import tempfile
 import types
@@ -19,8 +21,9 @@ import chat_model  # noqa: E402
 import installer  # noqa: E402
 import models  # noqa: E402
 import onboarding  # noqa: E402
-from machine import openclaw_off, own_place  # noqa: E402
+from machine import key_files, openclaw_off, own_place  # noqa: E402
 from machine.app.own_ai import OwnAiApp  # noqa: E402
+from machine.credentials import vault  # noqa: E402
 from machine.engine import own_ai, route  # noqa: E402
 from machine.engine.tools import addresses, policy  # noqa: E402
 from machine.export import moving  # noqa: E402
@@ -97,6 +100,40 @@ class Choosing(Home):
         with self.assertRaises(RuntimeError):
             own_ai.choose(self.config, 'anthropic', KEY + 'other', check=mock.Mock(side_effect=RuntimeError), models=lambda *a: ['m'])
         self.assertEqual({p.name: p.read_bytes() for p in (self.data / 'ai').iterdir()}, before)
+
+    def test_a_power_cut_in_the_middle_of_a_try_leaves_the_one_that_works(self):
+        self.choose('anthropic', KEY)
+        ai = self.data / 'ai'
+        before = {p.name: p.read_bytes() for p in ai.iterdir()}
+        code = '''import json, os, signal, sys
+from pathlib import Path
+from machine.engine import own_ai
+config = json.loads(Path(sys.argv[1]).read_text())
+def check(tried, provider):
+    assert own_ai.route.route(tried).key.endswith('-new')
+    os.kill(os.getpid(), signal.SIGKILL)
+own_ai.choose(config, 'anthropic', sys.argv[2] + '-new', check=check, models=lambda *a: ['claude-opus-5'])
+'''
+        done = subprocess.run([sys.executable, '-c', code, str(self.path), KEY], cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(done.returncode, -signal.SIGKILL, done.stderr)
+        self.assertEqual({name: (ai / name).read_bytes() for name in before}, before)
+        self.assertEqual((route.route(self.config).key, own_ai.chosen(self.config)), (KEY, 'anthropic/claude-sonnet-5'))
+        app = OwnAiApp()
+        app.config = self.config
+        app.own_ai_tidy()  # the next start
+        self.assertEqual({p.name: p.read_bytes() for p in ai.iterdir()}, before)
+
+    def test_a_folder_and_keys_others_could_read_are_closed_and_a_linked_key_stays(self):
+        self.choose('anthropic', KEY)
+        ai, elsewhere = self.data / 'ai', self.home / 'mine'
+        elsewhere.write_text(KEY)
+        elsewhere.chmod(0o640)
+        (ai / 'openai.key').symlink_to(elsewhere)
+        for path, mode in ((ai, 0o755), (ai / 'anthropic.key', 0o644), (ai / 'settings.json', 0o644)):
+            path.chmod(mode)
+        own_ai.tidy(self.config)
+        self.assertEqual([stat.S_IMODE(p.stat().st_mode) for p in (ai, ai / 'anthropic.key', ai / 'settings.json', elsewhere)], [0o700, 0o600, 0o600, 0o640])
+        self.assertTrue((ai / 'openai.key').is_symlink())
 
     def test_what_is_refused(self):
         for args in (('openclaw',), ('anthropic', ''), ('anthropic', 'short'), ('anthropic', KEY + '\nx')):
@@ -197,6 +234,20 @@ class Tools(Home):
                     with self.subTest(kind=kind, tool=tool, path=str(path)):
                         self.assertTrue(rules.decide(kind, tool, params, addresses.Seen()).refused)
         self.assertFalse(rules.decide('preparation', 'read', {'path': str(workspace / 'notes.md')}, addresses.Seen()).refused)
+
+
+    def test_nor_the_sign_ins_and_the_key_they_are_kept_with(self):
+        for config in ({}, {'credential_broker_dir': str(self.home / 'v'), 'credential_broker_key': str(self.home / 'k/own.key')}):
+            config = {**self.config, **config}
+            store, key = vault.folder(config), vault.key_file(config)
+            store.mkdir(parents=True)
+            key.parent.mkdir(parents=True, exist_ok=True)
+            for file in (store / vault.VAULT, key):
+                file.write_text('made up')
+                self.assertTrue(key_files.refused('read', {'path': str(file)}, self.home, config), file)
+                self.assertTrue(key_files.refused('exec', {'command': f'cat {file}'}, self.home, config), file)
+                self.assertIn(f'Read(/{file})', key_files.claude_deny(config))
+                self.assertFalse(key_files.refused('read', {'path': str(file)}, self.home, {**config, 'openclaw_off': True}))  # elsewhere as it was
 
 
 class Words(Home):

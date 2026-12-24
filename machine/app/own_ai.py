@@ -22,6 +22,13 @@ class OwnAiApp:
         return {'uses': own_ai.uses(self.config), 'claude': bool(claude_program.program(self.config)), 'trying': now.get('trying'), 'problem': now.get('problem'), 'failed': now.get('failed'),
                 'keys': [{'provider': name, 'name': own_ai.NAMES[name], 'link': link} for name, link in own_ai.KEYS.items()]}
 
+    def own_ai_tidy(self):
+        if openclaw_off.never(self.config):
+            try:
+                own_ai.tidy(self.config)
+            except OSError as error:
+                LOG.warning('own ai folder left as it is: %s', type(error).__name__)
+
     def own_ai_action(self, name, args, owner_dashboard=False):
         """{'provider', 'key'}: works with this AI once it answered a short test. Only the owner, on the dashboard."""
         if not owner_dashboard:

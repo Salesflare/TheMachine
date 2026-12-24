@@ -2209,6 +2209,20 @@ class WizardTest(unittest.TestCase):
         self.assertTrue(json.loads(paths.config.read_text())['delivery_enabled'])
         self.assertLess(next(i for i, a in enumerate(asked) if 'preview' in str(a)), next(i for i, a in enumerate(asked) if 'Turn on' in str(a)))
 
+    def test_a_no_to_the_preview_turns_the_first_look_off(self):
+        home = Path(tempfile.mkdtemp(prefix='machine-guided-'))
+        self.addCleanup(shutil.rmtree, home, True)
+        paths = mock.Mock(config=home / 'config.json', workspace=home)
+        ui = mock.Mock(**{'yes.side_effect': lambda prompt, default=True: not prompt.startswith('Run a preview')})
+        for missing, kept in ((None, False), ('sign-in', None)):  # nothing connected: not asked, so nothing said
+            paths.config.write_text(json.dumps({'accounts': [{'id': 'mail', 'service': 'gmail'}]}))
+            with mock.patch.multiple(installer.onboarding, missing=mock.Mock(return_value=missing), connect_name=mock.DEFAULT, first_sync=mock.DEFAULT, serve_dashboard=mock.DEFAULT,
+                                     offer_user_md=mock.DEFAULT, says_how_you_write=mock.DEFAULT), \
+                 mock.patch.object(installer.google_pair, 'connect'), mock.patch.object(installer.service, 'restart') as restart, mock.patch.object(installer, 'say'):
+                config = installer.guided(paths, '', ui)
+            self.assertEqual((config, (config.get('review_worker') or {}).get('first_look')), (json.loads(paths.config.read_text()), kept))
+            self.assertEqual(restart.called, kept is False)
+
     def test_a_first_guided_install_ends_with_the_dashboard_open(self):
         call = mock.Mock(return_value=0)
         installer.setup_steps.open_dashboard(Path('/x/config.json'), call)

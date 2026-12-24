@@ -78,6 +78,7 @@ class ServeApp:
         except Exception as error:  # they stay as they were; the next start tries again
             LOG.warning('saved sign-ins not moved to the message key: %s', type(error).__name__)
 
+        self.own_ai_tidy()
         Handler = make_handler(app)
 
         reply_workers = []

@@ -61,16 +61,21 @@ def files(config=None):
 
 
 def own(config):
-    """The AI's settings and keys of a Machine that never had OpenClaw (machine/own_place.py): in our own folder, so no switch opens them."""
+    """The AI's settings, keys and sign-ins (machine/credentials/vault.py's folder and key file) of a Machine that never had
+    OpenClaw (machine/own_place.py): all of it our own, so no switch opens them."""
     if not isinstance(config, dict) or config.get('openclaw_off') != 'never' or not config.get('openclaw_config'):
         return []
     settings = _at('/', str(config['openclaw_config']))
     folder = os.path.dirname(settings)
+    vault = _at('/', str(config.get('credential_broker_dir') or '~/.local/state/the-machine/credentials'))
+    return [settings, *_inside(folder, '.key'), *_inside(vault), _at('/', str(config.get('credential_broker_key') or '~/.local/share/the-machine/credential-broker.key'))]
+
+
+def _inside(folder, ending=''):
     try:
-        names = [name for name in os.listdir(folder) if name.endswith('.key')]
+        return [f'{folder}/{name}' for name in os.listdir(folder) if name.endswith(ending)]
     except OSError:
-        names = []
-    return [settings, *(f'{folder}/{name}' for name in names)]
+        return []
 
 
 def _copy(name, key):

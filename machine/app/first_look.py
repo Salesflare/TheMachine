@@ -9,11 +9,12 @@ import time
 
 from machine import abilities
 from machine.runs import activity
+from machine.setup import open_setup
 import chat_model
 from machine.graph import core as graph
 from machine import claude_signin, openclaw_cli
 from machine.app import offers
-from machine.config import LOG
+from machine.config import LOG, ROOT
 from machine.delivery.push import mailing_sources
 from machine.sources.suggest import suggestions
 from machine.store import review_wait
@@ -198,7 +199,7 @@ class FirstLookApp:
         the Gateway starts. Also reported when `review_worker.enabled` is already on (hosted setup turns reviews on
         right after install), until the first look ends, so the dashboard and setup report keep its waiting state."""
         settings = self.config.get('review_worker') or {}
-        if settings.get('first_look') is False:
+        if settings.get('first_look') is False or not settings.get('enabled') and open_setup.opened(ROOT):  # setup in a terminal asks first
             return None
         enabled = settings.get('enabled')
         if enabled and self.first_look_over(db):

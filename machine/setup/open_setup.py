@@ -1,17 +1,22 @@
 """Whether ./install.sh is asking its questions in a terminal: the nightly update (scripts/release.py) leaves the files alone
 then, for one night. A lock the setup's process holds says so, never the file by itself: it ends with that process however
-that ends, so a file left behind means nothing."""
+that ends, so a file left behind means nothing. The first look, which otherwise starts by itself (App.first_look), waits as well,
+and after a no to the setup's question about it, it never does."""
 import contextlib
+import functools
+import json
 import subprocess
 import time
 from pathlib import Path
 
 import portable
 import timeutil
+from machine.credentials.vault import write_private
 
 FILE = 'machine-setup-open'  # in the checkout's git folder, beside the update's own state
 
 
+@functools.lru_cache(4)
 def _path(app):
     """None for an install that isn't from git: nothing updates it at night."""
     try:
@@ -59,3 +64,12 @@ def opened(app):
             return ''
     except OSError:
         return ''
+
+
+def no_first_look(path, restart):
+    """config.json after that no. A preview, and turning reviews on, stay the owner's to press."""
+    config = json.loads(Path(path).read_text())
+    config.setdefault('review_worker', {})['first_look'] = False
+    write_private(path, (json.dumps(config, indent=2) + '\n').encode())
+    restart()
+    return config

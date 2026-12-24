@@ -4,7 +4,7 @@ the installer and the dashboard (machine/app/own_ai.py) all come here.
 
 The choice goes into settings.json in the format of OpenClaw's own file, each key into a 0600 file of its own beside it. A key
 arrives over stdin or a prompt that shows nothing, and is in no argument, variable, log or answer. A new choice is tried with
-one short question first and kept only when that is answered."""
+one short question first, beside the one in use, and takes its place only when that is answered."""
 import json
 import os
 import re
@@ -21,6 +21,7 @@ NAMES = {'chatgpt': 'ChatGPT', 'claude': 'Claude', 'anthropic': 'Anthropic', 'op
 KEYS = {'anthropic': 'https://platform.claude.com/settings/keys', 'openai': 'https://platform.openai.com/api-keys', 'google': 'https://aistudio.google.com/apikey',
         'mistral': 'https://console.mistral.ai/api-keys', 'openrouter': 'https://openrouter.ai/settings/keys'}  # with a key: where the owner makes one
 API = {'messages': 'anthropic-messages', 'responses': 'openai-responses'}  # by route.PROVIDERS' way; the others speak OpenAI's older format
+TRYING = ('trying.json', 'trying.key')  # a choice while it is tried, beside the one in use
 KEY = re.compile(r'[\x21-\x7e]{16,500}')
 CLAUDE, GPT = r'claude-(?:sonnet-|\d[\d.-]*-sonnet)', r'gpt-[\d.]+-sol$'
 FIRST = {'chatgpt': GPT, 'openai': GPT, 'google': r'gemini-[\d.]+-flash$', 'mistral': 'mistral-medium-latest$', 'openrouter': r'anthropic/claude-sonnet-[\d.]+$'}  # the middle one: good at everything here, and far from the dearest
@@ -56,22 +57,34 @@ def uses(config):
     return {'claude-cli': 'claude'}.get(provider, provider) or None
 
 
-def written(config, provider, model, key):
-    """settings.json as it would be, and the key's file with what goes in it."""
-    path = place(config)
+def tidy(config):
+    """At a start and before a choice: what a try that was cut off left goes, and the folder and our own key files open for this
+    account alone (a restored copy may not). A key that is a link is the owner's own arrangement."""
+    folder = place(config).parent
+    if not folder.is_dir():
+        return
+    os.chmod(folder, 0o700)
+    for name in TRYING:
+        (folder / name).unlink(missing_ok=True)
+    for file in (folder / 'settings.json', *folder.glob('*.key')):
+        if file.is_file() and not file.is_symlink():
+            os.chmod(file, 0o600)
+
+
+def written(config, provider, model, file):
+    """settings.json as it would be, with the provider's key in `file`."""
     kept = route.settings(config)
     if provider in ('claude', 'chatgpt'):
         kept['agents'] = {'defaults': {'model': {'primary': {'claude': 'claude-cli/', 'chatgpt': 'openai/'}[provider] + model}}}
         if provider == 'chatgpt':  # else the key pays for it
             (kept.get('models') or {}).get('providers', {}).pop('openai', None)
-        return kept, None
+        return kept
     way, address, _ = route.PROVIDERS[provider]
-    file = path.parent / f'{provider}.key'
     kept['agents'] = {'defaults': {'model': {'primary': f'{provider}/{model}'}}}
     kept.setdefault('models', {}).setdefault('providers', {})[provider] = {
         'baseUrl': address, 'api': API.get(way, 'openai-completions'), 'apiKey': {'source': 'file', 'provider': provider, 'id': 'value'}, 'models': [{'id': model}]}
     kept.setdefault('secrets', {}).setdefault('providers', {})[provider] = {'source': 'file', 'path': at_home(file), 'mode': 'singleValue'}
-    return kept, (file, key)
+    return kept
 
 
 def newest(name):
@@ -123,20 +136,22 @@ def choose(config, provider, key=None, model=None, check=answers, models=offered
     if not model:
         raise Refused({'claude': 'Claude Code is not signed in to a Claude plan. Run: claude auth login', 'chatgpt': 'ChatGPT gave no models for your plan. Try again in a few minutes.'}.get(
             provider, f'{NAMES[provider]} gave no models for this key. Check the key, then try again.'))
-    settings, secret = written(config, provider, model, key)
-    before = {file: file.read_bytes() if file.exists() else None for file in (path, *(secret[:1] if secret else ()))}
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    os.chmod(path.parent, 0o700)
-    done = False
+    tidy(config)
+    trying, file = (path.parent / name for name in TRYING)
+    lasting = path.parent / f'{provider}.key'
+    save = lambda where, key_at: write_private(where, (json.dumps(written(config, provider, model, key_at), indent=2) + '\n').encode())  # noqa: E731
     try:
-        if secret:
-            write_private(secret[0], secret[1].encode())
-        write_private(path, (json.dumps(settings, indent=2) + '\n').encode())
-        done, why = check(config, provider)
-    finally:
+        if provider in KEYS:
+            write_private(file, key.encode())
+        save(trying, file)
+        done, why = check({**config, 'openclaw_config': str(trying)}, provider)
         if not done:
-            for file, was in before.items():
-                write_private(file, was) if was is not None else file.unlink(missing_ok=True)
-    if not done:
-        raise Refused(f'{NAMES[provider]} did not answer, so nothing changed. {why or ""}'.strip())
+            raise Refused(f'{NAMES[provider]} did not answer, so nothing changed. {why or ""}'.strip())
+        if provider in KEYS:
+            write_private(lasting, key.encode())
+        save(path, lasting)  # the one step that changes which AI it uses
+    finally:
+        for left in (trying, file):
+            left.unlink(missing_ok=True)
     return model

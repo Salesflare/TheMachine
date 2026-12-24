@@ -2201,12 +2201,12 @@ def guided(paths, since, ui=None):
         previewed = subprocess.call([sys.executable, str(ROOT / 'cli.py'), '--config', str(paths.config), 'preview']) == 0
         if not previewed:
             say('  The preview did not finish; turn checks on once it works (./install.sh --preview, then --activate).')
-        if ui.yes('Turn on checks and to-dos in Telegram now? (Do it acts with your accounts only when you tap it;'
-                  ' see README "Security model")', previewed):
+        if ui.yes('Turn on checks and to-dos in Telegram now? (Do it acts with your accounts only when you tap it; see README "Security model")', previewed):
             config = activate(paths)
             restarted = service.restart(UNIT_NAME, run=run).returncode == 0
-            say('  Checks and to-dos in Telegram are on.' if restarted else
-                f'  Saved; restart to apply: {service.hint("restart")}')
+            say('  Checks and to-dos in Telegram are on.' if restarted else f'  Saved; restart to apply: {service.hint("restart")}')
+    elif ready:
+        config = open_setup.no_first_look(paths.config, lambda: service.restart(UNIT_NAME, run=run))
     return config
 
 

@@ -29,6 +29,7 @@ def ready(paths, say):
     """Its folders, and an engine that starts: nobody else does the AI work there, so without one the install stops."""
     for folder in (paths.workspace, own_place.ai_folder(paths.home)):
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    own_place.ai_folder(paths.home).chmod(0o700)  # also one that was there
     if release.starts(host.program({'database': str(paths.data / 'events.sqlite')})):
         return True
     say('FAIL  the part that runs your AI could not be fetched or does not start here. Check the internet connection, then run ./install.sh again.')

@@ -11,6 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / 'scripts' / 'get-machine.sh'
 WHO = ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
+# Without an openclaw this computer may have: it decides where the app goes
+PATH = os.pathsep.join(p for p in os.environ['PATH'].split(os.pathsep) if not shutil.which('openclaw', path=p))
 OLD, NEW, NEWER = 'release-20261021-1200', 'release-20261022-1200', 'release-20261023-1200'
 
 
@@ -76,7 +78,7 @@ class GetMachine(unittest.TestCase):
     def get(self, *args, terminal=False, cwd=None, **env):
         """Runs it as a person would, with `terminal` as in a terminal, else as an AI's shell."""
         command = ['sh', str(self.script), *args]
-        env = {'PATH': os.environ['PATH'], 'HOME': str(self.home), **env}
+        env = {'PATH': PATH, 'HOME': str(self.home), **env}
         if terminal:
             import pty
             master, slave = pty.openpty()
@@ -188,7 +190,7 @@ class GetMachine(unittest.TestCase):
         (fake / 'git').write_text(f'#!/bin/sh\n"{real}" "$@" || exit\ncase "$*" in *clone*) for last; do :; done; '
                                   f'"{real}" -C "$last" fetch -q origin "refs/replace/*:refs/replace/*";; esac\n')
         (fake / 'git').chmod(0o755)
-        done = self.get(terminal=True, PATH=f'{fake}:{os.environ["PATH"]}')
+        done = self.get(terminal=True, PATH=f'{fake}:{PATH}')
         self.assertEqual((done.returncode, self.ran()), (0, ['old', 'old']), done.stderr)
         self.assertIn(signed, run('git', 'for-each-ref', 'refs/replace', cwd=self.folder))
 
@@ -255,6 +257,27 @@ class GetMachine(unittest.TestCase):
         done = self.get(terminal=True)
         self.assertEqual((done.returncode, self.head(), self.ran()), (0, before, []))
         self.assertIn('installed here already', done.stdout)
+
+    def test_where_it_goes_next_to_an_openclaw_that_is_installed_and_where_it_is_already(self):
+        tools = self.home / 'tools'  # of this computer, but never an openclaw it may have
+        tools.mkdir()
+        (tools / 'sh').symlink_to(shutil.which('sh'))
+        where = lambda: self.get('--where', PATH=str(tools)).stdout.strip()  # noqa: E731
+        old = self.home / '.openclaw/workspace/tools/personal-assistant'
+        old.parent.mkdir(parents=True)
+        self.assertEqual(where(), str(self.folder))  # a folder that a removed OpenClaw left
+        (tools / 'openclaw').write_text('#!/bin/sh\n')
+        (tools / 'openclaw').chmod(0o755)
+        self.assertEqual(where(), str(old))
+        (tools / 'openclaw').unlink()
+        (self.home / '.openclaw/openclaw.json').write_text('{}')
+        self.assertEqual(where(), str(old))
+        self.folder.mkdir(parents=True)
+        self.assertEqual(where(), str(self.folder))
+        self.folder.rmdir()
+        (self.home / '.openclaw/openclaw.json').unlink()
+        old.mkdir()
+        self.assertEqual(where(), str(old))
 
     def test_it_says_what_is_missing_and_how_to_get_it(self):
         few = self.tmp / 'few'
