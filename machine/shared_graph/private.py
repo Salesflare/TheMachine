@@ -196,6 +196,12 @@ class Kept:
             return 'private'
         return hand
 
+    def may_be_held(self, event):
+        """Whether the held-back list (SharedGraph.held_back) can have this message: its thread was called sensitive, or the
+        owner chose Only you for it. visibility() says 'sensitive' only for the first and held_back lists no other 'private'."""
+        thread = thread_of(event['kind'], event['metadata'], event['id'])
+        return (self.calls.get(thread) or (None,))[0] == 'sensitive' or self.hand(thread, event['kind'], event['metadata']) == 'private'
+
     def _field_private(self, value, memo):
         """Whether a from, to or cc value (as addresses reads it) has someone kept private on it. memo: by its text,
         since most messages repeat a few."""
