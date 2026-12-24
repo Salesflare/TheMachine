@@ -773,7 +773,8 @@ def cmd_openclaw(config, args):
     elif not problem:
         if found['unfinished']:
             print('The last switch was cut off halfway. Finish it with: assistant openclaw ' + found['unfinished'])
-        print('OpenClaw is off on this Machine. Its files are still here; back on: assistant openclaw back' if found['off'] else
+        print('This Machine never had OpenClaw. The Machine does everything itself.' if found['never'] else
+              'OpenClaw is off on this Machine. Its files are still here; back on: assistant openclaw back' if found['off'] else
               'OpenClaw only signs in to ChatGPT on this Machine. All of it again: assistant openclaw back' if found['lean'] else
               'OpenClaw runs for you alone on this Machine; The Machine doesn’t use it. To use it again: assistant openclaw back' if found['unused'] else
               'OpenClaw is on. ' + ('It is still needed here:\n  ' + '\n  '.join(found['needs']) if found['needs'] else 'Nothing here needs it; turn it off with: assistant openclaw off'))
@@ -782,9 +783,9 @@ def cmd_openclaw(config, args):
                   'What The Machine itself still needs OpenClaw for:\n  ' + '\n  '.join(found['cant_unused']))
         if found['can_lean']:
             print('It can run with only its ChatGPT sign-in, which takes less memory: assistant openclaw lean')
-    if args.state == 'status' and not args.json:
+    if args.state == 'status' and not args.json and not found['never']:
         print(f"Running now: The Machine {'yes' if found['app'] else 'no'}, OpenClaw’s Gateway {'yes' if found['gateway'] == 'active' else found['gateway'] or 'no'}")
-    if args.state == 'status' and not args.json and not found['needs']:
+    if args.state == 'status' and not args.json and not found['needs'] and not found['never']:
         print('Without it, this does less:\n  ' + '\n  '.join(found['less']))
     if problem:
         raise CliError('nothing changed.\n  ' + '\n  '.join(problem))

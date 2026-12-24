@@ -112,9 +112,13 @@ class ToolSignIn(unittest.TestCase):
                 tool_sign_in.access(self.config, 'crm', self.url, now=later)
         self.assertEqual(len(self.asked), 3)
         self.assertEqual(tool_sign_in.access(self.config, 'crm', self.url, now=lambda: later() + tool_sign_in.AGAIN + 1), 'a3')
+        self.answers.append((401, {}))  # a gate in between, not the server's own word: the sign-in stays
+        with self.assertRaisesRegex(tool_sign_in.Refused, 'refused'):
+            tool_sign_in.access(self.config, 'crm', self.url, rejected='a3')
+        self.assertEqual(tool_sign_in.status(self.config, {'crm': self.url}), {'crm': 'ok'})
         self.answers.append((400, {'error': 'invalid_grant'}))
         with self.assertRaisesRegex(tool_sign_in.Refused, 'ended'):
-            tool_sign_in.access(self.config, 'crm', self.url, rejected='a3')
+            tool_sign_in.access(self.config, 'crm', self.url, rejected='a3', now=lambda: tool_sign_in.time.time() + tool_sign_in.AGAIN + 1)
         self.assertEqual(tool_sign_in.status(self.config, {'crm': self.url}), {'crm': 'ended'})
 
     def test_a_server_that_points_elsewhere_or_offers_nothing_is_refused(self):
@@ -139,6 +143,15 @@ class ToolSignIn(unittest.TestCase):
                     attempt.answered(urllib.parse.urlencode({'code': 'c', 'state': asked['state'], **({'iss': iss} if iss else {})}))
                     self.assertEqual(attempt.outcome, outcome)
         self.assertEqual(self.registered[0]['application_type'], 'native')
+
+    def test_a_client_made_for_openclaw_is_used_only_where_new_ones_are_not_taken(self):
+        given = {'clientId': 'theirs', 'clientSecret': 'theirs-only'}
+        attempt, asked = self.sign_in(away=True, given=given)
+        attempt.answered(f'code=c&state={asked["state"]}')
+        self.assertEqual((asked['client_id'], 'client_secret' in self.asked[-1]), ('made-1', False))
+        ways = self.pages['/.well-known/oauth-authorization-server']
+        with mock.patch.dict(self.pages, {'/.well-known/oauth-authorization-server': lambda b: {k: v for k, v in ways(b).items() if k != 'registration_endpoint'}}):
+            self.assertEqual(self.sign_in(away=True, given=given)[1]['client_id'], 'theirs')
 
     def test_the_engine_uses_it_and_never_openclaws(self):
         given = {'url': self.url, 'auth': 'oauth'}

@@ -381,13 +381,13 @@ def state(path, run=onboarding.run):
     config, last = onboarding.load(path), kept(path)
     unit = last.get('unit') or openclaw_gateway.unit(run)
     lean_ = openclaw_off.lean(config)
-    unused_ = openclaw_off.unused(config)
-    off_ = openclaw_off.on(config) and not lean_ and not unused_
-    needed = [] if off_ or unused_ else needs(config)
-    return {'off': off_, 'lean': lean_, 'unused': unused_, 'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
+    unused_, never_ = openclaw_off.unused(config), openclaw_off.never(config)
+    off_ = openclaw_off.on(config) and not lean_ and not unused_ and not never_
+    needed = [] if off_ or unused_ or never_ else needs(config)
+    return {'off': off_, 'lean': lean_, 'unused': unused_, 'never': never_, 'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
             'unfinished': last.get('to') if last and not last.get('done') else None, 'needs': needed,
             'can_lean': bool(needed) and not lean_ and not needs(config, lean=True), 'cant_unused': [] if unused_ or not needed else needs(config, unused=True),
-            'less': less(config, lean_, unused_)}
+            'less': [] if never_ else less(config, lean_, unused_)}
 
 
 def write(path, value=None):
