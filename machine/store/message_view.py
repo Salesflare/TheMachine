@@ -1263,7 +1263,7 @@ def list_row(kind, title, body, m, occurred_at=''):
         title, text = ' '.join(str(o.get('title') or title).split()), o.get('body') or ''
         if o['format'] == 'markdown':  # a row is plain words: no ** or [label](url)
             text = plain_markdown(text[:6000])  # the row keeps 2,000 characters
-        if kind != 'calendar.event':  # a meeting's row says when, not who
+        if kind != 'calendar.event' and kind not in kinds.FIGURE_KINDS:  # a meeting's row says when, not who; numbers have no sender
             card = o.get('card') or {}
             # a Google Group's "'Sam Lee' via Sales" is Sam Lee
             raw = str(o.get('from') or '')
@@ -1336,6 +1336,9 @@ def shape(kind, o, m):
     o['app'] = app_of(kind, o.get('url'))
     o['format'] = 'markdown' if kind in MARKDOWN_KINDS else 'text'
     title = o.get('title') or ''
+    if kind in kinds.FIGURE_KINDS:
+        o.pop('from', None)  # the first day of what it covers (its `from`), never a sender
+        o['figures'] = True  # its days read as dates (events-message.js figureDays)
     if kind == 'linkedin.message':
         o['body'] = chat_caption(kind, o['body'], m)
         if not o.get('deleted') and m.get('attachments'):

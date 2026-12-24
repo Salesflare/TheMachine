@@ -91,6 +91,7 @@
  "teams": "teams integration, teams sync, teams permissions, admin consent, teams authorization, missing chats, missing transcripts, teams reconnect, unlink teams, personal login",
  "telegram-chats": "telegram sync, telegram integration, telegram history, telegram pairing, telegram disconnected, telegram logout, telegram avatars, verification code, two-step verification, api credentials, qr login, login failure",
  "telegram": "telegram integration, notification bot, task alerts, bot setup, api key, bot credentials, link bot, unlink bot, disable bot, erase bot",
+ "search-console": "google search console, gsc, webmaster tools, seo, clicks, impressions, position, ranking, queries, keywords, search traffic, sitemap",
  "trakkr": "trakkr.ai, ai visibility, ai search, geo, llm visibility, visibility score, presence, brand mentions, chatgpt mentions, citations, api key, scale plan, invalid key",
  "trello": "kanban, board sync, board updates, card edits, multiple boards, unlink board, revoke permissions",
  "voice-input": "voice typing, speech-to-text, audio transcription, verbal input, local transcription, mic access, mic missing, not hearing, wrong words, transcription delay",

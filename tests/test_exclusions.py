@@ -219,7 +219,7 @@ class Exclusions(unittest.TestCase):
                   'android','gateway','rss','web_page','google_docs','browser',  # the phone itself, the Machine, the web
                   'obsidian',  # a vault on a computer, read by the desktop app: its phone app's notifications are not it
                   'imessage',  # Apple's Messages: there is no Android app of it
-                  'salesforce','zoom','trello','shortcut','linear','docs','notion','google_meet','granola','fireflies','todoist','ticktick','ms_todo','google_tasks','leaddelta','shop','rankshift','trakkr'}  # their apps' notifications are not what they read
+                  'salesforce','zoom','trello','shortcut','linear','docs','notion','google_meet','granola','fireflies','todoist','ticktick','ms_todo','google_tasks','leaddelta','shop','rankshift','search_console','trakkr'}  # their apps' notifications are not what they read
         listed = {k for k,row in services.SERVICES.items() if row['android']}
         self.assertEqual(set(services.SERVICES)-listed,no_app)
         for package,keys in services.android_apps().items():

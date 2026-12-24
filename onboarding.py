@@ -142,9 +142,9 @@ ERRORS = {'android': {'android_offline': ('Your phone isn’t connected', 'open 
 FALLBACK = 'try again in a minute; if it keeps failing, use Something\'s wrong?'  # a code with no words of its own: shown everywhere, hosted too
 
 
-class SetupError(Exception):  # the owner reads message and fix; learn: a help page ('android#a-section'); code: for the log
+class SetupError(Exception):  # the owner reads message and fix; learn: a help page ('android#a-section'); code: for the log; open: {'url', 'name'} of the page to do it on
     def __init__(self, message, fix='', learn='', code=''):
-        self.message, self.fix, self.learn, self.code = message, fix, learn, str(code or '')
+        self.message, self.fix, self.learn, self.code, self.open = message, fix, learn, str(code or ''), None
         super().__init__(message + (f' (fix: {fix})' if fix else ''))
 
 
@@ -323,8 +323,8 @@ def catalog(config, *, waiting=()):
         service = SERVICES.get(name, name)
         if service == 'docs' and config.get('manage_url') and not config.get('docs_consent'):
             continue  # a hosted Machine: Docs waits until its account page offers the Docs consent (assistant.docs_offered)
-        if service in ('google_meet', 'google_tasks') and config.get('manage_url') and not config.get(service + '_broker'):
-            continue  # a hosted Machine: Google Meet and Google Tasks wait until its control plane has their own sign-in
+        if service in ('google_meet', 'google_tasks', 'search_console') and config.get('manage_url') and not config.get(service + '_broker'):
+            continue  # a hosted Machine: these wait until its control plane has their own sign-in (Search Console has none yet)
         if service in ('teams', 'ms_todo') and not teams_setup.offered(config, service) or service == 'shop' and not shop.enabled(config) \
                 or not openclaw_off.offers(config, service):
             continue
@@ -841,7 +841,7 @@ def missing(config, account):
         if account.get(key) in (value if isinstance(value, tuple) else (value,)):
             return f'{key} is still the example value'
     names = [account['credential']] if account.get('credential') else []
-    if account.get('transport') == 'gog':
+    if account.get('transport') in ('gog', 'gog-search'):
         names.append('gog-password')
     microsoft = account.get('service') in MICROSOFT
     if account.get('transport') == 'broker' and microsoft:
@@ -890,7 +890,7 @@ PROGRAMS = {'gog': 'gog (gogcli)', 'gh': 'GitHub’s gh', 'wacli': 'wacli'}
 
 def program_of(service_name):
     """Which of PROGRAMS reads a source, or '' (Node.js, or a reader that comes with the app)."""
-    google = service_name == 'docs' or service_name in service_registry.of(signin='google')
+    google = service_name in ('docs', 'search_console') or service_name in service_registry.of(signin='google')
     transports = (service_registry.SERVICES.get(service_name) or {}).get('transports') or ()
     return 'gog' if google else next((p for p in PROGRAMS if p in transports), '')
 
@@ -943,7 +943,7 @@ def same_signin(config, account):
     email = str(account.get('signin') or account.get('email') or account.get('handle') or '').strip().lower()  # signin: google_api.adopt
     if '@' not in email:
         return [account]
-    return [a for a in config.get('accounts', []) if a is account or 'shop' not in (a.get('service'), account.get('service')) and str(a.get('signin') or a.get('email') or a.get('handle') or '').strip().lower() == email]
+    return [a for a in config.get('accounts', []) if a is account or not {'shop', 'search_console'} & {a.get('service'), account.get('service')} and str(a.get('signin') or a.get('email') or a.get('handle') or '').strip().lower() == email]
 
 
 def set_boundary(config_path, account_id, boundary):
@@ -2082,7 +2082,7 @@ def step_microsoft(config, account, ui):
 STEPS = {'gmail': step_google, 'calendar': step_google, 'outlook': step_microsoft, 'outlook_calendar': step_microsoft, 'imap': lambda *step: imap_setup.step(*step), **{s: lambda *step: calendar_setup.step(*step) for s in calendar_setup.SERVICES}, 'salesflare': step_salesflare, 'ticktick': step_ticktick,
          'whatsapp': step_whatsapp, 'telegram': step_telegram, 'signal': signal_setup.step_signal, 'android': step_android, 'gateway': step_gateway,
          # Browser history connects from the dashboard; its module loads only then (its imports build a time zone)
-         'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step), 'shop': shop.step}
+         'browser': lambda *step: importlib.import_module('machine.sources.browser_history').step(*step), 'shop': shop.step, 'search_console': lambda *step: importlib.import_module('machine.sources.search_console_setup').step(*step)}
 
 
 def sources():
@@ -2255,6 +2255,8 @@ def disconnect(config_path, account_id):
     elif kind == 'ticktick' and not account.get('credential_variable'):
         from connectors.ticktick import forget  # noqa: PLC0415 - as Todoist's
         forget(config, account, assistant().CONNECTOR_HELPERS)  # also withdrawn at TickTick
+    elif kind == 'search_console':
+        importlib.import_module('connectors.search_console').forget(config, account)  # its own sign-in, never the one for mail
     config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id]
     save(config_path, config)
     return account

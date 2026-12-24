@@ -58,7 +58,7 @@ LAYER = 0  # every service a connection reads, with what the code knows of each 
 
 MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, OTHER = 'mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'other'
 CODE = 'code'  # code hosts, coding agents and engineering issues (GitHub, Codex, Linear); WORK is Projects and tasks, any task app
-ANALYTICS = 'analytics'  # numbers another service keeps (Rankshift, Trakkr): reference for Pages and chat, never news
+ANALYTICS = 'analytics'  # numbers another service keeps (Rankshift, Search Console, Trakkr): reference for Pages and chat, never news
 GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, CODE, ANALYTICS, OTHER)  # + Add's groups, in the order its list shows them
 
 APP, PAIRED = 'app', 'code'  # a row's connect
@@ -148,6 +148,7 @@ SERVICES = {
     'shop': {**_NO, 'name': 'Shop', 'short': 'Shop', 'unit': 'orders', 'group': OTHER, 'no_scope': True},
     # AI search visibility: daily numbers
     'rankshift': {**_NO, 'name': 'Rankshift', 'short': 'Rankshift', 'unit': 'updates', 'group': ANALYTICS},
+    'search_console': {**_NO, 'name': 'Google Search Console', 'short': 'Search Console', 'unit': 'updates', 'group': ANALYTICS},
     'trakkr': {**_NO, 'name': 'Trakkr', 'short': 'Trakkr', 'unit': 'updates', 'group': ANALYTICS},
     'browser': {**_NO, 'connect': APP, 'name': 'Browser history', 'label': 'Browser history', 'short': 'Browser history', 'unit': 'visits',
                 'transports': ('extension',)},
@@ -198,7 +199,7 @@ SWITCHES = {
     'notion': ('Read pages and comments','Open pages, make edits you approve'),
     'obsidian': ('Read notes', 'Edit notes you approve'), 'rss': ('Read the feed', None), 'web_page': ('Watch the page', None),
     'browser': ('Read visits', None), 'gateway': ('Watch Machine health', None), 'shop': ('Read Shop orders', None),
-    'rankshift': ('Read AI visibility', None), 'trakkr': ('Read AI visibility', None),
+    'rankshift': ('Read AI visibility', None), 'trakkr': ('Read AI visibility', None), 'search_console': ('Read search numbers', None),
 }
 for _key, (_reads, _does) in SWITCHES.items():
     SERVICES[_key]['reads'], SERVICES[_key]['does'] = _reads, _does

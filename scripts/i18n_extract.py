@@ -430,6 +430,7 @@ NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'm
 SERVER_TEXT = {
     'machine/own_addresses.py': ['classify', 'SENT_ONLY', 'NAMED_ONLY', 'LABELS'],
     'onboarding.py': ['missing', 'WHAT', 'LABELS', 'TELEGRAM_ASKS', 'TELEGRAM_SECRET', 'WEB_TOKEN_LABELS'],
+    'machine/sources/search_console_setup.py': ['ASKS'],
     'machine/services.py': ['SERVICES', 'SWITCHES'],  # each service's names, what its card counts (the page's SERVICE_ROWS) and its switches' words
     'machine/abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
     'machine/app/start_message.py': ['REFUSED_REASON', 'REFUSED_ELSE'],  # why a to-do couldn't start
