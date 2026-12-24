@@ -65,7 +65,7 @@ def _changes(db, start):
                        'ORDER BY created_at DESC LIMIT ?', (loose, SCAN)):
         from machine.graph import core as graph
         out += [(r[0], r[2], {'kind': 'joined', 'shown': graph.shown_id(r[1], {})}), (r[1], r[2], {'kind': 'joined', 'shown': graph.shown_id(r[0], {})})]
-    for r in _rows(db, "SELECT c.node_id,c.after,c.at FROM side_changes c JOIN graph_nodes n ON n.id=c.node_id WHERE c.at>=? AND c.after IN ('work','personal') "
+    for r in _rows(db, "SELECT c.node_id,c.after,c.at FROM side_changes c CROSS JOIN graph_nodes n ON n.id=c.node_id WHERE c.at>=? AND c.after IN ('work','personal') "
                        "AND json_extract(n.info,'$.side')=c.after AND coalesce(json_extract(n.info,'$.side_by'),'')!='owner' ORDER BY c.at DESC LIMIT ?", (loose, SCAN)):
         out.append((r[0], r[2], {'kind': 'side', 'side': r[1]}))
     for r in _rows(db, "SELECT project_id,stage,at FROM project_moves WHERE source!='owner' AND at>=? ORDER BY at DESC LIMIT ?", (loose, SCAN)):
