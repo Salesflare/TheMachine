@@ -104,6 +104,16 @@ class Direct(unittest.TestCase):
             self.assertEqual(telegram.telegram_request(self.app.config, {'action': 'edit', 'messageId': '40', 'message': 'Hello'}), {'messageId': '40'})
         self.assertEqual(self.calls, [])
 
+    def test_open_recap_choices_get_a_link_too(self):
+        self.app.config.update(openclaw_off='unused', telegram_direct=False)
+        with self.store.connect() as db:
+            for item_id, week, status, message in (('r_aaaaaaaaaaaa', '2999-W01', 'open', '51'), ('r_bbbbbbbbbbbb', '2999-W01', 'dropped', '52'), ('r_cccccccccccc', '2020-W01', 'open', '53')):
+                db.execute("INSERT INTO recap_items(id,week,n,kind,ref,line,data,status,message_id) VALUES(?,?,1,'snoozed','x','Still needed?','{}',?,?)", (item_id, week, status, message))
+                db.execute("INSERT OR IGNORE INTO recaps(week,status,created_at) VALUES(?,'sent','2026-01-01')", (week,))
+        self.app.telegram_links()
+        edited, = self.sent('editMessageText')
+        self.assertEqual((edited['message_id'], [b.get('url') for row in edited['reply_markup']['inline_keyboard'] for b in row]), (51, ['https://machine.example/']))
+
     def test_a_named_account_and_a_token_file(self):
         (self.root / 'token').write_text(TOKEN + '\n')
         self.settings.write_text(json.dumps({'channels': {'telegram': {'botToken': '1:other', 'accounts': {'mine': {'tokenFile': str(self.root / 'token')}}}}}))
