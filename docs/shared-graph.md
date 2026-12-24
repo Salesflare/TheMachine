@@ -439,8 +439,9 @@ On each Machine, next to the Graph:
 - `share_threads(thread, verdict, line, with_name, hand, hand_at, event_id, account_id, at)`: the review's verdict per
   thread, its one line, and the owner's hand choice (team or private).
 - `share_private(node_id, at, identifiers, by)`: Keep private, with every identifier the person has had since (a JSON list,
-  written with the choice and after each build). `by` is `side` for someone of your own life (or at an organization kept
-  private) whose record left the Graph; the line goes when they are back.
+  written with the choice and after each build). `by` is set for someone who wasn't kept private by hand and
+  whose record left the Graph: `side` for your own life, or the id of the organization you keep private. The line goes when they
+  are back, or when you switch that organization's Keep private off.
 - `team_records(fleet, member, rid, kind, body, at)`: what teammates shared, opened, one row per record.
 - `team_mail(fleet, member, tag, body, at)`: client threads teammates shared, opened.
 - `team_files(fleet, member, tag, name, mime, size, data, at)`: their attachments.

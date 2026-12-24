@@ -179,22 +179,24 @@ def on_now(db, identifiers):
 
 def by_side(db):
     """Of share_private, who isn't there by the owner's Keep private: people of their own life, or at an organization kept
-    private, whose record left the Graph (store). Private toward the team as they were; back in it, their record says."""
+    private, whose record left the Graph (store): `by` is 'side', or that organization's id, and they are let go of with its
+    Keep private. Private toward the team as they were; back in the Graph, their record says."""
     if 'by' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
         return set()
-    return {r[0] for r in db.execute("SELECT node_id FROM share_private WHERE by='side'")}
+    return {r[0] for r in db.execute("SELECT node_id FROM share_private WHERE by IS NOT NULL")}
 
 
 def store(db, others=None, mine=None):
     """After a build: each person kept private with the identifiers they have now, and those they had before that are on
     nobody else, kept with the choice. A choice under an id that is somebody's other identifier now is theirs: folded
-    into it, or gone with it when the owner switched it off. others: {person: identifiers} of who was private before this
+    into it, or gone with it when the owner switched it off. others: {person: (identifiers, why)} of who was private before this
     build for another reason (join_keys.private_otherwise): one who left is kept too (by_side), until they are back.
     mine: whether an identifier is the owner's own by now, which is nobody's to keep private. Writes only what changed."""
     if 'by' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
         return  # added by shared_graph.ensure, at its next use
     rows, sided, mine = stored(db), by_side(db), mine or (lambda i: False)
-    others = {n: ids for n, ids in (others or {}).items() if n not in rows}
+    whys = {n: why for n, (_, why) in (others or {}).items() if n not in rows}
+    others = {n: ids for n, (ids, _) in (others or {}).items() if n not in rows}
     people = {n for n in rows if not n.startswith(('org:', 'project:'))}
     if not people and not others:
         return
@@ -214,7 +216,7 @@ def store(db, others=None, mine=None):
     new = {n: {i for i in ids if on.get(i, n) == n and not mine(i)} - {n} for n, ids in new.items() if not mine(n)}
     from machine.shared_graph import core as shared_graph  # noqa: PLC0415 - it imports this module, and owns the table
     shared_graph.write_private(db, people - set(new), {n: ids for n, ids in new.items() if n in rows and ids != rows[n]},
-                               {n: ids for n, ids in new.items() if n not in rows and any(i.startswith('email:') for i in ids | {n})}, 'side')
+                               {n: ids for n, ids in new.items() if n not in rows and any(i.startswith('email:') for i in ids | {n})}, whys)
 
 
 def left_the_graph(db, nodes):
