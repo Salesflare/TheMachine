@@ -1,3 +1,4 @@
+import {quiet} from './page-calls.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -36,7 +37,7 @@ try{
  const him=(page,id)=>page.evaluate(id=>{const s=getComputedStyle(document.querySelector(`#task-${id} .prep-main`),'::before');return {picture:/work-[\w-]+/.exec(s.backgroundImage)?.[0],move:s.animationName,play:s.animationPlayState,content:s.content}},id);
  const high=page=>page.evaluate(ids=>ids.map(id=>document.getElementById('task-'+id).getBoundingClientRect().height),[A,B]);
  for(const [w,h] of [[390,844],[1440,900]])for(const scheme of ['light','dark']){const at=`${w} ${scheme}`;
-  on=false;asked=[];let page=await open(w,h,scheme);await page.waitForTimeout(800);const without=await high(page);
+  on=false;asked=[];let page=await open(w,h,scheme);await quiet(page);const without=await high(page);
   assert.equal((await him(page,A)).content,'none',at);assert.deepEqual(asked.filter(x=>x.includes('work-')),[],'flag off: no pictures');
   if(SHOTS)await screenshot(page,`${SHOTS}/off-${w}-${scheme}.png`);await page.context().close();
   on=true;asked=[];page=await open(w,h,scheme);await page.waitForFunction(()=>document.documentElement.matches('.aw-on.aw-go'));
@@ -59,7 +60,7 @@ try{
   if(w<500)await page.evaluate(()=>drawerOpen());await page.locator('#side-talk').click();await page.waitForFunction(()=>document.querySelector('#talk-view .talk-live strong')?.textContent==='Live');
   assert.equal(await page.locator('.aw-talk').count(),0,'nothing asked for, nothing of him');
   await page.evaluate(id=>{talkLog.push({role:'user',text:'What does the venue want to know?'},{role:'machine',text:'How many people come, and whether you need the projector. I’m writing the reply now.'});talk.sid=id;talkViewPaint()},A);
-  await page.locator('.aw-talk .steps li').waitFor({timeout:8000});await page.waitForTimeout(500);
+  await page.locator('.aw-talk .steps li').waitFor({timeout:8000});await quiet(page);
   assert.equal(await page.locator('.aw-talk .steps').innerText(),'Writing the draft');
   const fit=await page.evaluate(()=>{const r=document.querySelector('.aw-talk').getBoundingClientRect(),f=document.querySelector('.talk-foot').getBoundingClientRect(),l=document.querySelector('.talk-log').getBoundingClientRect();return {above:r.top>=l.bottom-1,below:r.bottom<=f.top+1}});
   assert.deepEqual(fit,{above:true,below:true},at);
