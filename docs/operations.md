@@ -330,7 +330,7 @@ Routines > Suggested: adding it there turns the job in OpenClaw off. `assistant 
 on but does less without OpenClaw, such as how much of a ChatGPT plan is used; `off` asks for `--yes` for that. A switch that was cut off halfway
 is finished by the same command again; `status` says so, and what really runs. Nothing of OpenClaw's is removed or
 changed, and The Machine still reads its model settings from there. `assistant openclaw back` starts the
-Gateway again, and The Machine uses it once it answers. On Linux the Gateway has to be a systemd user service; on a Mac it is
+Gateway again, and The Machine uses it once it answers. It waits for work that is going on; `back --now` cuts that off. On Linux the Gateway has to be a systemd user service; on a Mac it is
 OpenClaw's LaunchAgent (`~/Library/LaunchAgents/ai.openclaw.gateway.plist`), which is unloaded and kept from loading at login. Updates of The Machine need no `openclaw` program while it is off.
 
 On a computer of your own The Machine then starts the assistant's browser itself: the same Chrome profile, so the same sign-ins, for runs and for reading

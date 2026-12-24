@@ -214,7 +214,7 @@ class Trials(Settings):
         lm = {'/api/v1/models': {'models': [{'key': 'm', 'max_context_length': 262_144, 'loaded_instances': [{'id': 'm', 'config': {'context_length': 40_000}}]}]}}
         for name, pages, set_, expected in (
                 ('vLLM', models(max_model_len=64_000), {}, 64_000), ('llama.cpp', {**models(meta={'n_ctx_train': 131_072}), '/props': {'default_generation_settings': {'n_ctx': 48_000}}}, {}, 48_000),
-                ('LM Studio', {**models(), **lm}, {}, 40_000), ('a list like OpenRouter\'s', models(context_length=90_000), {}, 90_000), ('nobody says', models(), {}, 'size'),
+                ('LM Studio', {**models(), **lm}, {}, 40_000), ('a list like OpenRouter\'s', models(context_length=90_000), {}, 90_000), ('a very large one', models(context_length=1_000_000), {}, routes.WINDOW), ('nobody says', models(), {}, 'size'),
                 ('the owner says', models(), {'contextWindow': 50_000}, 50_000), ('the owner wants less', models(max_model_len=64_000), {'contextWindow': 33_000}, 33_000),
                 ('the owner hopes for more', models(max_model_len=64_000), {'contextWindow': 200_000}, 64_000), ('too little', models(max_model_len=8_192), {}, 'small')):
             with self.subTest(name):
