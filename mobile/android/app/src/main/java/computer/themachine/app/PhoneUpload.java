@@ -17,6 +17,8 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Sends the waiting notifications (PhoneQueue) to the saved Machine in batches: POST api/phone/notifications over
@@ -101,6 +103,35 @@ public class PhoneUpload extends JobService {
     static boolean consented(Context c) {
         String machine = MachinePushService.machine(c);
         return machine != null && machine.equals(PhoneLink.get(c, "consent"));
+    }
+
+    /** The owner also said yes, on its own screen, to Messenger and Instagram chats with this Machine: their messages go
+     *  with their notifications, and replies they approve there go out through them. Never without notifications on. */
+    static boolean chatsOn(Context c) {
+        String machine = MachinePushService.machine(c);
+        return machine != null && machine.equals(PhoneLink.get(c, "chats")) && notesOn(c) && NotificationReader.allowed(c);
+    }
+
+    static void chats(Context c, boolean on) {
+        PhoneLink.put(c, "chats", on ? MachinePushService.machine(c) : null);
+        now(c); // the Machine hears it at once
+    }
+
+    /** What came of the replies this phone took, until an upload said so (this process only: never sent twice). */
+    private static final List<String> REPLIED = new ArrayList<>();
+
+    /** The reply an upload's answer hands over: run once, its outcome said with the next upload. True when there was one. */
+    private static boolean replied(Context c, String answer) {
+        try {
+            JSONObject reply = new JSONObject(answer).optJSONObject("reply");
+            if (reply == null) return false;
+            PhoneChats.Outcome outcome = chatsOn(c) ? NotificationReader.reply(c, reply.getString("chat"), reply.getString("body"))
+                : PhoneChats.Outcome.OFF;
+            REPLIED.add(PhoneChats.outcomeOf(reply.getString("id"), outcome));
+            return true;
+        } catch (JSONException e) {
+            return false;
+        }
     }
 
     /** The owner said yes on the app's own screen: for this Machine only. */
@@ -299,12 +330,14 @@ public class PhoneUpload extends JobService {
             }
             int n = PhoneNotes.take(lines, max);
             List<String> sent = new ArrayList<>(mine.subList(0, n));
-            String[] answer = post(c, p, url, PhoneCalls.said(PhoneNotes.batch(lines, n, access(c)), CallLogReader.on(c)));
+            List<String> told = new ArrayList<>(REPLIED);
+            String[] answer = post(c, p, url, PhoneChats.said(PhoneCalls.said(PhoneNotes.batch(lines, n, access(c)), CallLogReader.on(c)), chatsOn(c), told));
             if (answer == null) return false; // the pairing changed meanwhile: this answer counts for nothing
             switch (PhoneNotes.next(Integer.parseInt(answer[0]), answer[1])) {
                 case SENT:
                     PhoneQueue.drop(c, sent);
-                    if (n >= lines.size()) return false;
+                    REPLIED.removeAll(told);
+                    if (!replied(c, answer[1]) && n >= lines.size()) return false;
                     break;
                 case DROP:
                     if (n <= 1) PhoneQueue.drop(c, sent); // the one notification the Machine can't read: only it goes
@@ -437,7 +470,7 @@ public class PhoneUpload extends JobService {
                 try (InputStream stream = in) {
                     byte[] buf = new byte[1024];
                     int n;
-                    while ((n = stream.read(buf)) > 0 && got.size() < 4096) got.write(buf, 0, n);
+                    while ((n = stream.read(buf)) > 0 && got.size() < 65536) got.write(buf, 0, n);
                 }
             }
             return new String[] {String.valueOf(status), got.toString(StandardCharsets.UTF_8.name())};

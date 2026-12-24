@@ -25,7 +25,8 @@ import secrets
 import threading
 import time
 
-from machine.sources import phone_calls
+from machine.sending import phone_reply
+from machine.sources import phone_calls, phone_threads
 from machine.sources.android import ONE_TIME_CODE, settle_left
 from machine.sources.phone_words import TRANSPORT
 from timeutil import now
@@ -109,8 +110,9 @@ def phones(db, account_id=None):
     stamp = dt.datetime.fromisoformat(now())
     return [{**dict(r), 'access_off': bool(r['access_off_at']), 'declined': bool(r['notes_declined']),
              'away': bool(r['notes_declined'] or not r['access_off_at']) and phone_out_of_rhythm(db, account_id, r['last_seen'] or r['created_at'], stamp),
-             'calls': r['calls_state'] == 'on' and bool(r['last_seen']) and not phone_out_of_rhythm(db, account_id, r['last_seen'], stamp)}
-            for r in db.execute('SELECT id,label,created_at,last_seen,access_off_at,notes_declined,calls_state FROM phone_devices '
+             'calls': r['calls_state'] == 'on' and bool(r['last_seen']) and not phone_out_of_rhythm(db, account_id, r['last_seen'], stamp),
+             'chats': r['replies'] == 'on'}
+            for r in db.execute('SELECT id,label,created_at,last_seen,access_off_at,notes_declined,calls_state,replies FROM phone_devices '
                                 'WHERE ended_at IS NULL ORDER BY created_at')]
 
 
@@ -259,12 +261,13 @@ def text_of(item):
     return f'{title} - {body}' if title and body else title or body
 
 
-def envelope(device, item, clock=time.time):
+def envelope(device, item, clock=time.time, chats=False):
     """One notification from the app as android_inbox keeps it (the Gateway plugin's envelope, android-feed.ts), or None
     for one that never comes in: the app's own, ongoing, or a malformed one (ValueError). Its time is at most an hour
     ahead of the Machine's (AHEAD_MS), so a phone's wrong clock can't hold a notification above every later one.
     sub_text: Android's line for the account it is about (an address, a workspace), when the app sends one: sealed in
-    the inbox as the text is. category: Android's (CATEGORIES), else None."""
+    the inbox as the text is. category: Android's (CATEGORIES), else None. chats: take its chat's messages too, for an app
+    phone_threads reads; one malformed there comes in as a plain notification."""
     if not isinstance(item, dict):
         raise ValueError('notification')
     key, package, at_ms, change = item.get('key'), item.get('package'), item.get('posted_at_ms'), item.get('change', 'posted')
@@ -292,6 +295,13 @@ def envelope(device, item, clock=time.time):
              'category': category if isinstance(category := item.get('category'), str) and category in CATEGORIES else None}
     if sub and not ONE_TIME_CODE.search(sub):
         entry['sub_text'] = sub
+    if chats and change == 'posted':
+        try:
+            chat = phone_threads.parse(device, package, key, item.get('chat'), int(clock() * 1000))
+        except ValueError:
+            chat = None
+        if chat:
+            entry['chat'] = json.dumps(chat)
     return entry
 
 
@@ -299,7 +309,8 @@ def accept(store, config, token, body, limits=LIMITS, device=None):
     """A batch from a phone (POST /api/phone/notifications): {'notifications': [...]}, empty to say it is still there,
     with "access": "off" when Android's notification access went off on it, and "notes": "declined" beside it when its
     owner never said yes to its notifications (calls only; Store.phone_inbox_add's 'none'); "call_log": "on" or "off",
-    whether it sends its calls now (phone_calls.state). Returns {'accepted': n,
+    whether it sends its calls now (phone_calls.state). With the phone_chats flag on, the answer hands over one
+    approved reply for this phone ("reply") when it said "replies": "on"; "replied" says what came of the ones before (machine/sending/phone_reply.py). Returns {'accepted': n,
     'duplicates': n}; raises Refused, whose reasons the app reads (401 unknown_phone, 410 turned_off: it forgets its
     token). Writes nothing it can't read whole. device: the row admit gave before the body was read (its request
     already counted)."""
@@ -325,18 +336,25 @@ def accept(store, config, token, body, limits=LIMITS, device=None):
         # off with "notes": "declined": its owner never said yes to its notifications (calls only), sent so that a
         # Machine from before reads plain off
         access = 'none' if access == 'off' and batch.get('notes') == 'declined' else access
-        entries = [e for e in (envelope(device['id'], item) for item in items) if e]
+        chats = phone_threads.on(config)
+        replies = batch.get('replies') if batch.get('replies') in ('on', 'off') else None
+        replied = phone_reply.replied(batch)
+        entries = [e for e in (envelope(device['id'], item, chats=chats) for item in items) if e]
         entries += [phone_calls.envelope(device['id'], item, time.time) for item in calls]
         call_log = phone_calls.state(batch)
     except (ValueError, KeyError, TypeError, AttributeError):
         raise Refused(400, 'invalid_batch') from None
     limits.take(device['id'], len(items) + len(calls), request=not admitted)
-    accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access=access, calls=call_log)
+    accepted = store.phone_inbox_add(account['id'], device['id'], entries, INBOX_MAX, access=access, calls=call_log, replies=replies)
+    for job, outcome in replied if accepted is not False else ():  # also when the inbox is full: what went out is known
+        phone_reply.OUTBOX.answer(device['id'], job, outcome)
     if accepted is False:
         raise Refused(401, 'unknown_phone')  # disconnected or removed while this batch came in: nothing of it kept
     if accepted is None:
         raise Refused(503, 'inbox_full', 300)  # the Machine is behind: the phone keeps them and tries again
-    return {'accepted': accepted, 'duplicates': len(entries) - accepted}
+    waiting = phone_reply.OUTBOX.take(device['id'], 1) if chats and replies == 'on' else []
+    return {'accepted': accepted, 'duplicates': len(entries) - accepted,
+            **({'reply': waiting[0]} if waiting else {})}
 
 
 def sync_android_app(store, config, account):
@@ -352,7 +370,10 @@ def sync_android_app(store, config, account):
                            "ORDER BY rowid LIMIT ?", (phone_calls.CALLS_MAX,)).fetchall()
         acked = {r['id'] for r in (*rows, *calls) if db.execute('SELECT 1 FROM android_receipts WHERE id=? AND account_id=?', (r['id'], account['id'])).fetchone()}
         live = phones(db, account['id'])
-    events, consumed = store.android_feed_batch(account, [r for r in rows if r['id'] not in acked], transport='machine_app')
+    chats, plain = phone_threads.split([r for r in rows if r['id'] not in acked])
+    events, consumed = store.android_feed_batch(account, plain, transport='machine_app')
+    said, read = phone_threads.events(store, account, chats)
+    events, consumed = [*events, *said], [*consumed, *read]
     called, taken = phone_calls.events(store, config, account, [r for r in calls if r['id'] not in acked])
     events, consumed = [*events, *called], [*consumed, *taken, *acked]
     state = store.checkpoint(account['id']) or {}

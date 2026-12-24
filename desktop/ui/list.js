@@ -5,7 +5,7 @@ class SafeHTML {
   constructor(side) { this.side = side; }
 }
 const TODO = {CLOSED: ['completed', 'rejected'], OPEN_NOT_SNOOZED: ['pending', 'accepted', 'prepared', 'instructions']}; // machine/todo_states.py
-const SENDS = ['doc_reply', 'email', 'imessage', 'intercom', 'linkedin', 'signal', 'slack', 'teams', 'telegram', 'whatsapp', 'x']; // machine/kinds.py
+const SENDS = ['doc_reply', 'email', 'imessage', 'instagram', 'intercom', 'linkedin', 'messenger', 'signal', 'slack', 'teams', 'telegram', 'whatsapp', 'x']; // machine/kinds.py
 const t = (key, ...args) => (Array.isArray(key) ? key[args.find(a => !isNaN(+a)) == 1 ? 0 : 1] : key).replace(/\{\}/g, () => args.shift() ?? '');
 const fuGroupCard = (group, all) => new SafeHTML({title: fuGroupTitle(all), mark: ['follow-ups:' + group, all.some(s => s.status === 'prepared') ? 3 : 1]});
 // A to-do's marks for the dot (src/seen.rs): its result is ready, it needs the person, it is due today or late

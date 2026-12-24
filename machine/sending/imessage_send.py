@@ -96,8 +96,8 @@ class Outbox:
                                'done': threading.Event(), 'result': None}
             return self.items[job]
 
-    def take(self, account_id):
-        """The sends waiting for this account's Mac, marked taken; those past TAKE go unsent."""
+    def take(self, account_id, most=None):
+        """The sends waiting for this account's Mac (at most `most`), marked taken; those past TAKE go unsent."""
         out = []
         with self.lock:
             for job, item in list(self.items.items()):
@@ -107,6 +107,8 @@ class Outbox:
                     item['result'] = {'rejected': 'offline'}
                     item['done'].set()
                     self.items.pop(job)
+                    continue
+                if most is not None and len(out) >= most:
                     continue
                 item['taken'] = True
                 out.append({'id': job, 'chat': item['chat'], 'body': item['body']})
