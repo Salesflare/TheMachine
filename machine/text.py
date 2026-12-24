@@ -15,7 +15,7 @@ import re
 import sqlite3
 import unicodedata
 
-import google_links
+from machine import google_links
 from machine.mail_senders import header_address as _address, recipients  # noqa: F401 (imported from here)
 import message_seal
 import portable

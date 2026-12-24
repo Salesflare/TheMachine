@@ -4,8 +4,8 @@ import base64
 import bug_gate
 from machine import reader_browser
 from machine.sending import calendar_writes
-import github_route
-import doc_writes
+from machine.sending import github_route
+from machine.sending import doc_writes
 from machine.sending import linear_writes
 import email.policy
 import portable
@@ -14,14 +14,14 @@ from email.message import EmailMessage
 from email.utils import format_datetime
 import contextlib
 import hashlib
-import google_api
+from machine.sources import google_api
 from machine.sources import mail_attachments
-import ms_graph
+from machine.sources import ms_graph
 from machine.sending import imessage_send, intercom_send, signal_send, smtp_mail, teams_send
 from machine.sending.intercom_send import IntercomTransport  # noqa: F401 (its callers name it here, with the other transports)
 from machine.sending.outlook_snooze import OutlookSnooze, SNOOZE_LABEL, outlook, snooze_send_status as snooze_send_status
 from machine.sending.whatsapp_send import WhatsAppTransport  # noqa: F401  (next_actions.WhatsAppTransport, as callers use it)
-from slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_person, slack_text
+from machine.sending.slack_send import SLACK_BROADCAST, SlackTransport, names_agree, slack_person, slack_text
 from machine.sending import signatures
 import html
 import i18n
@@ -1094,7 +1094,7 @@ def check(value, result='', own_addresses=()):
     for action in actions(value):
         subject = action.get('subject') or ''
         text = (action.get('body') or action.get('preview') or '') + ('\n' + action['message'] if action.get('message') else '')
-        if action['kind'] == 'doc_write' and action.get('file_kind'):  # a Sheet's values or a deck's text (file_writes.py)
+        if action['kind'] == 'doc_write' and action.get('file_kind'):  # a Sheet's values or a deck's text (machine/sending/file_writes.py)
             text += '\n' + doc_writes.file_writes.new_text(action)
         elif action['kind'] == 'doc_write' and action['op'] == 'edit':
             text += ''.join('\n' + str(c.get('replace', c.get('insert', c.get('append', c.get('link', ''))))) for c in action['changes'])
@@ -1883,7 +1883,7 @@ class TelegramTransport:
     def account(self, action):
         return next(a for a in self.config['accounts'] if a['id'] == action['account_id'] and a.get('service') == 'telegram')
     def open(self, action, readonly=True):
-        import telegram_store
+        from machine.chat_stores import telegram_store
         store = self.account(action)['store']
         try:
             return telegram_store, telegram_store.connect(store, readonly=readonly)

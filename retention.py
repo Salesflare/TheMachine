@@ -52,7 +52,7 @@ import sys
 import time
 
 import ai_access
-from machine.runs import change_log
+from machine import change_log
 from machine.runs import experience
 from machine.skills import learned as learned_skills
 from machine.learning import memory_use
@@ -528,7 +528,7 @@ def run(connect, database, now=None, live=(), rotate=True, busy=None, local_tz=N
         report['runtime_items'] = runtime_items.prune(connect, now, CLOSED_CARDS)
     except sqlite3.Error as error:  # tried again tomorrow
         report['runtime_items'] = {'failed': type(error).__name__}
-    try:  # what a to-do, note, promise, skill or project was before, once that record is gone (machine/runs/change_log.py)
+    try:  # what a to-do, note, promise, skill or project was before, once that record is gone (machine/change_log.py)
         with connect() as db:
             report['changes'] = change_log.prune(db)
     except sqlite3.Error as error:  # tried again tomorrow

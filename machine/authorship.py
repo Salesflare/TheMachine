@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import json
 
+LAYER = 0  # who wrote a sent message (a leaf)
+
 MIN_TEXT = 20     # shorter sent texts are matched by id only: a short reply is too common to tell apart
 TEXT_PREFIX = 200  # this much of the sent text is compared, after spacing and case are evened out
 ID_FIELDS = ('message-id', 'message_id', 'message_ts', 'ts', 'id')

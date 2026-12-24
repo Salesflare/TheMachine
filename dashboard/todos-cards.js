@@ -284,7 +284,7 @@ const slackBody=text=>{const p=esc(text).split(MD_LINK),out=[];for(let i=0;i<p.l
 const draftBody=(a,text)=>['email','email_demo'].includes(a.kind)?mailHtml(text):a.kind==='slack'?slackBody(text):html`${String(text).replace(MD_LINK,'$1 ($2)')}`;
 // An email that goes instead of a reply in the to-do's Intercom conversation: why (next_actions.INTERCOM_FALLBACK, the same words).
 const INTERCOM_WHY={shared:'Intercom is shared with you to read only, so this goes by email.',off:'Intercom replies are off here, so this goes by email. Sign in with Intercom to reply there.',missing:'Intercom isn’t connected on this Machine, so this goes by email.'};
-// How a final step on GitHub runs (github_route.py): gh as their login, a GitHub MCP server, or the browser when nothing
+// How a final step on GitHub runs (machine/sending/github_route.py): gh as their login, a GitHub MCP server, or the browser when nothing
 // GitHub is connected, with the one step that connects it. Files go in through the browser: GitHub's API takes no images.
 const githubWay=a=>a.kind!=='finish'||!a.via?'':a.via==='gh'?t('Runs with GitHub’s gh tool as {}.',a.via_login||'gh'):a.via==='mcp'?t('Runs with your GitHub MCP server.'):t('GitHub isn’t connected, so this runs in your Machine’s browser.');
 const githubWhy=a=>{const way=githubWay(a);if(!way)return '';const files=a.via!=='browser'&&(a.attachments||[]).length?' '+t('Files go in through your Machine’s browser.'):'';

@@ -9,7 +9,7 @@ import sqlite3
 import uuid
 
 from machine.people import bounces
-from machine.runs import change_log
+from machine import change_log
 from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
@@ -833,7 +833,7 @@ class PromisesStore:
         it is checked follow, with a line in its history and the newer message as a source. One that is a to-do now
         moves that to-do too: its date, the newer message first in its sources, and someone else's goes out of sight
         until the morning after the new date (the check it would have had). by: who moved it, for the date and note it
-        replaces (machine/runs/change_log.py). Returns the new check_at."""
+        replaces (machine/change_log.py). Returns the new check_at."""
         check_at = promise_check_at(row['direction'], due, row['made_at'], digest_at)
         if row['direction'] == 'theirs':
             check_at = before_blocked(db, row['event_id'], check_at, digest_at)

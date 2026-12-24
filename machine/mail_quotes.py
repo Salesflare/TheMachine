@@ -6,7 +6,7 @@ import html
 from html.parser import HTMLParser
 import re
 
-import google_links
+from machine import google_links
 
 LAYER = 0  # message parsing
 

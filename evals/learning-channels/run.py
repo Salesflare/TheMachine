@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
 
-import chat_groups  # noqa: E402
+from machine.sources import chat_groups  # noqa: E402
 from machine.learning import history_notes  # noqa: E402
 from machine.main import Store  # noqa: E402
 

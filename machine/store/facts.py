@@ -8,7 +8,7 @@ import math
 import re
 import unicodedata
 
-from machine.runs import change_log
+from machine import change_log
 from machine.people import contact_facts
 from machine.search import embeddings
 from machine.people import fact_links

@@ -14,7 +14,7 @@ from machine.runs import activity_log
 import ai_access
 import agent_jobs
 from machine.sending import calendar_writes
-import doc_writes
+from machine.sending import doc_writes
 from machine.people import follow_ups
 import i18n
 from machine.sending import linear_writes
@@ -39,7 +39,7 @@ import preparation_state
 from machine.sending import imessage_send
 from machine.sending import intercom_send
 from machine.sending import signal_send
-from sources import credential, gog_read, mailbox_name
+from machine.sources.reading import credential, gog_read, mailbox_name
 from timeutil import now
 from machine import action_basis, services, todo_states
 from machine.sending.whatsapp_send import SEND_TIMEOUT as WHATSAPP_SEND_TIMEOUT

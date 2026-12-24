@@ -94,7 +94,7 @@ from unittest.mock import patch
 from connectors import {service}
 from machine import main
 from machine.sources.connectors import CONNECTOR_HELPERS
-import sources
+from machine.sources import reading as sources
 
 ACCOUNT = {{'id': '{service}', 'service': '{service}', 'transport': 'api', 'boundary': 'work', 'credential': '{service}'}}
 PAGE = {{'items': [{{'id': 'item-1', 'title': 'Example item', 'text': 'Made-up text.',

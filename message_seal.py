@@ -107,9 +107,9 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'fleet_in': ('question', 'draft'),'fleet_out': ('question', 'answer'), 'network_replies': ('body',),
            'task_pages': ('record',), 'meet_links': ('record',), 'handoff_mails': ('record',), 'recaps': ('text',), 'chat_stops': ('text',),  # a stopped chat reply's partial text
            'chat_files': ('name',),
-           'whatsapp_photos': ('description', 'text'),  # what the Machine read in a WhatsApp photo (whatsapp_images.py)  # a file's name the owner added to a chat message (chat_files.py)
+           'whatsapp_photos': ('description', 'text'),  # what the Machine read in a WhatsApp photo (whatsapp_images.py)  # a file's name the owner added to a chat message (machine/chat_files.py)
            'whatsapp_voice_notes': ('text',),  # what was said in a WhatsApp voice note, written down (whatsapp_voice.py)
-           'chat_groups': ('members',),  # a chat group's members as its source lists them: names and numbers (chat_groups.py)
+           'chat_groups': ('members',),  # a chat group's members as its source lists them: names and numbers (machine/sources/chat_groups.py)
            'talk_lines': ('text',),  # what the owner and The Machine said in Talk live (talk_live.py)
            'run_turns': ('text',),  # a run's start message, the owner's chat messages and the replies (machine/runs/run_record.py)
            'runtime_items': ('item',),  # a to-do session as our own engine's model gets it: start, tool results, replies (machine/store/runtime_items.py)
@@ -145,7 +145,7 @@ DERIVED = {'bot_jobs': ('body', 'said'), 'bot_outbox': ('body',),  # what the ow
            'self_record_backups': ('rows',),  # rows as they were, opened: a person's quotes and facts among them (machine/graph/core.py)
            'agent_relayed': ('progress',),  # the job's progress line as last told (agent_remote.py)
            'record_changes': ('old', 'new'),  # a custom field's value before and after (machine/people/crm_sync.py)
-           'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (machine/runs/change_log.py)
+           'changes': ('old', 'new', 'old_row'),  # a role, organization, name or detail before and after, with its old row's quote (machine/change_log.py)
            'recap_items': ('line', 'data'),
            'graph_imports': ('undo',),  # an import's Undo: what it changed, which can hold a project's notes
            'crm_values': ('value',),  # custom field values the owner typed on a record (machine/people/crm_fields.py)

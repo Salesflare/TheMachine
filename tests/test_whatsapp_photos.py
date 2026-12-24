@@ -8,10 +8,10 @@ from unittest import mock
 import test_graph as tg
 
 graph = tg.graph
-import enrichment
-import chat_groups
+from machine.sources import enrichment
+from machine.sources import chat_groups
 import machine.sources.whatsapp as machine_sources_whatsapp
-import sources
+from machine.sources import reading as sources
 NOW = tg.NOW.isoformat()
 JPEG = (b'\xff\xd8\xff' + b'0' * 50, 'image/jpeg')
 GROUP = '120363000000000001@g.us'
@@ -143,7 +143,7 @@ class WhatsAppPhotos(unittest.TestCase):
         self.build()
         with self.store.connect() as db:
             db.execute("INSERT INTO person_photos(identifier,key,type,data,saved_at) VALUES('wa:3255801','k1','image/jpeg',x'ffd8ff',?)", (NOW,))
-        with mock.patch.object(graph, 'forgotten', return_value=lambda identifier: identifier == 'wa:3255802'):
+        with mock.patch.object(graph.forgotten_people, 'check', return_value=lambda identifier: identifier == 'wa:3255802'):
             self.step({'id': '1', 'url': 'https://pps.whatsapp.net/v/x.jpg'})
         self.assertEqual(self.asked, [])
 

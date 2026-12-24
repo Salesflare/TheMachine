@@ -1,4 +1,4 @@
-"""Broker sign-ins kept on the Machine (mail_grants.py): sealed with the message key, sent along with each token request,
+"""Broker sign-ins kept on the Machine (machine/sources/mail_grants.py): sealed with the message key, sent along with each token request,
 rotated ones kept, forgotten here and never revoked at Google (that would end the grant on every Machine of that
 address). No network: urlopen is replaced by a fake broker; a call to Google's revoke endpoint fails the test."""
 import io
@@ -9,10 +9,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import google_api
-import mail_grants
+from machine.sources import google_api
+from machine.sources import mail_grants
 import message_seal
-import ms_graph
+from machine.sources import ms_graph
 
 GOOGLE_BROKER, MS_BROKER = 'https://cloud.example/api/google/token', 'https://cloud.example/api/microsoft/token'
 

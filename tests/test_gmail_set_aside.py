@@ -8,7 +8,7 @@ import unittest
 import machine.main as machine_main
 from machine.sources import gmail
 from seams import patch_everywhere
-import sources
+from machine.sources import reading as sources
 
 ACCOUNT = {'id': 'work-gmail', 'service': 'gmail', 'transport': 'gog', 'email': 'owner@example.com'}
 START = dt.datetime(2026, 11, 6, 9, tzinfo=dt.timezone.utc)

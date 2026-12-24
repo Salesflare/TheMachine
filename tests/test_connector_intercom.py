@@ -13,7 +13,7 @@ from test_connectors import FOR_ONBOARDING, Response
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import machine.store.cards as machine_store_cards
-import sources
+from machine.sources import reading as sources
 
 TOKEN = 'fixture-intercom-token'
 ACCOUNT = {**intercom.SETUP['account'], 'workspace_id': 'abc123', 'admin_id': '42', 'region': 'us'}

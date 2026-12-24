@@ -6,9 +6,9 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-import enrichment
-import google_api
-import ms_graph
+from machine.sources import enrichment
+from machine.sources import google_api
+from machine.sources import ms_graph
 from connectors import rss
 from seams import patch_everywhere  # noqa: E402
 

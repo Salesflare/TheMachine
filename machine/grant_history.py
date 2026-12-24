@@ -354,19 +354,22 @@ def ensure(db):
                 LOG.warning('grant history baseline source=%s error=%s', source, type(error).__name__)
 
 
-def _where(source):
-    parts, args = [], []
-    for target_kind, target_id in SOURCES[source][1]:
-        parts.append('(target_kind=?' + (' AND target_id=?)' if target_id is not None else ')'))
-        args += [target_kind] + ([target_id] if target_id is not None else [])
-    return '(' + ' OR '.join(parts) + ')', args
+# The last row of each setting of one target, and whether a target has any row: of a whole kind (no id), or of one id
+_LAST = 'SELECT id,target_kind,target_id,setting,version,scope,change,now,until FROM grant_history WHERE id IN '
+LAST_OF_KIND = _LAST + '(SELECT max(id) FROM grant_history WHERE target_kind=? GROUP BY target_id,setting)'
+LAST_OF_ONE = _LAST + '(SELECT max(id) FROM grant_history WHERE target_kind=? AND target_id=? GROUP BY setting)'
+ANY_OF_KIND = 'SELECT 1 FROM grant_history WHERE target_kind=? LIMIT 1'
+ANY_OF_ONE = 'SELECT 1 FROM grant_history WHERE target_kind=? AND target_id=? LIMIT 1'
+
+
+def _rows(db, source, of_kind, of_one):
+    """The rows of this source's targets, each target read with the query that fits it."""
+    return [r for kind, ref in SOURCES[source][1] for r in db.execute(*((of_kind, (kind,)) if ref is None else (of_one, (kind, ref))))]
 
 
 def _known(db, source):
-    """{key: its last row} for this source's targets, removed ones included (their version counts on)."""
-    where, args = _where(source)
-    rows = db.execute('SELECT id,target_kind,target_id,setting,version,scope,change,now,until FROM grant_history WHERE id IN '
-                      f'(SELECT max(id) FROM grant_history WHERE {where} GROUP BY target_kind,target_id,setting)', args).fetchall()
+    """{key: its last row} for this source's targets, removed ones included (their version counts on). Oldest row first."""
+    rows = sorted(_rows(db, source, LAST_OF_KIND, LAST_OF_ONE), key=lambda r: r[0])
     return {(r[1], r[2], r[3]): {'id': r[0], 'version': r[4], 'scope': r[5], 'change': r[6], 'now': r[7], 'until': r[8]} for r in rows}
 
 
@@ -409,8 +412,7 @@ def note(db, source, by='unknown', basis='', config=None, at=None):
 
 
 def _first(db, source):
-    where, args = _where(source)
-    return db.execute(f'SELECT 1 FROM grant_history WHERE {where} LIMIT 1', args).fetchone() is None
+    return not _rows(db, source, ANY_OF_KIND, ANY_OF_ONE)
 
 
 def _config_change(db, before, after, by, basis, at):

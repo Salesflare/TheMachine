@@ -67,7 +67,7 @@ from machine.sources.calendar import calendar_owned
 from machine.owner_error import OwnerError
 from machine import owner_name, todo_states
 from models import has_model
-from sources import CALENDAR_SERVICES
+from machine.sources.reading import CALENDAR_SERVICES
 from timeutil import local_tz, now
 
 LOG = logging.getLogger('personal-assistant')

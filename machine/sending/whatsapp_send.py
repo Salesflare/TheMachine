@@ -96,7 +96,7 @@ class WhatsAppTransport:
         {} when there are none: a caption, a one-to-one chat, or a name nobody in the group has goes as typed."""
         if action.get('attachments') or not action['chat_id'].endswith('@g.us') or '@' not in action['body'] or self.store is None:
             return {}
-        import chat_groups  # noqa: PLC0415
+        from machine.sources import chat_groups  # noqa: PLC0415
         with self.store.connect() as db:
             people = chat_groups.mentionable(db, self.config, action['account_id'], action['chat_id'])
         text, jids = mention_wire(action['body'], people)

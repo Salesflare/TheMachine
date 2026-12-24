@@ -27,7 +27,7 @@ import json
 import re
 import uuid
 
-from machine.runs import change_log
+from machine import change_log
 import i18n
 import next_actions
 import timeutil
@@ -60,7 +60,7 @@ def set_done_when(db, suggestion_id, text, by):
         return False
     if (row['done_when'] or '') == text:
         return False
-    change_log.change(db, 'suggestions', (suggestion_id,), {'done_when': text or None}, timeutil.stamp(), by)  # kept first (machine/runs/change_log.py)
+    change_log.change(db, 'suggestions', (suggestion_id,), {'done_when': text or None}, timeutil.stamp(), by)  # kept first (machine/change_log.py)
     db.execute('UPDATE suggestions SET done_when=?,done_when_by=?,done_check=NULL,result_check=NULL WHERE id=?', (text or None, by if text else None, suggestion_id))
     _follow_waiting(db, suggestion_id, row['done_when'], text)
     return True

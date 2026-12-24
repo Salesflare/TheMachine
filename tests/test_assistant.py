@@ -30,7 +30,7 @@ import machine.sources.exclusions as machine_sources_exclusions
 import machine.sources.gmail as machine_sources_gmail
 import machine.sources.slack as machine_sources_slack
 import machine.text as machine_text
-import sources
+from machine.sources import reading as sources
 import timeutil
 
 __getattr__ = assistant_on_use.handed_out('assistant', 'assistant')  # for the tests that still import it from here

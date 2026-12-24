@@ -18,11 +18,11 @@ from connectors import leaddelta
 from seams import patch_everywhere
 from test_connectors import Response
 from machine.people import crm
-import enrichment
+from machine.sources import enrichment
 from machine.people import leaddelta as leaddelta_people
 from machine.app import graph_actions
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 
 spec = importlib.util.spec_from_file_location('leaddelta_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)

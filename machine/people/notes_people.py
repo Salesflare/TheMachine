@@ -34,7 +34,7 @@ import re
 from machine.people import fact_links
 from machine.people import fact_ties
 from machine.learning import loop as learning_loop
-import enrichment
+from machine.sources import enrichment
 from machine.store.facts import link_fact, reword_fact
 from routine_imports import TOKEN
 

@@ -164,7 +164,7 @@ class Shapes(tev.Base):
     def test_a_note_from_older_mail_and_a_replaced_value_keep_no_quote(self):
         """A note read from the owner's older mail (its edit kept too) and the old value of a role it replaced keep
         no words of a message deleted at the source; a message that stays keeps its own."""
-        from machine.runs import change_log
+        from machine import change_log
         from machine.graph import core as graph
         from machine.store import facts
         self.commit(mail('msg-0003'), mail('msg-0004'))

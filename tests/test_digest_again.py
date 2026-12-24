@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine import notify
-import sources
+from machine.sources import reading as sources
 import timeutil
 from machine.app import notifications
 from machine.delivery.telegram import DeliveryNotSent

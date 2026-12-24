@@ -17,7 +17,7 @@ import onboarding
 from machine.sources import obsidian as ob
 from machine.sources import obsidian_local as local
 from machine.store import event_versions
-from sources import SourceError
+from machine.sources.reading import SourceError
 
 LATER = time.time() + 600
 

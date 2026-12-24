@@ -26,7 +26,7 @@ import sqlite3
 import threading
 import time
 
-import github_route
+from machine.sending import github_route
 from machine.search import embeddings
 from machine.learning import memory_use
 from machine.app import start_message

@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import chat_groups
+from machine.sources import chat_groups
 from machine.graph import core as graph
 import machine.main as machine_main
 from machine.owner_error import OwnerError

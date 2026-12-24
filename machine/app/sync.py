@@ -11,9 +11,9 @@ import threading
 import time
 
 from machine import abilities
-import chat_groups
+from machine.sources import chat_groups
 from connectors import ticktick
-import enrichment
+from machine.sources import enrichment
 from machine.graph import core as graph
 from machine.sources import imap_mail
 from machine.bot import collector as bot_collector
@@ -36,7 +36,7 @@ from machine.sources.slack import (Slack, slack_error, slack_event, slack_first_
 from machine.sources.signal_chats import sync_signal
 from machine.sources.telegram import sync_telegram
 from machine.sources.whatsapp import sync_whatsapp, WhatsApp
-from sources import CALENDAR_SERVICES, gog_signed_in_since, MAIL_SERVICES, NOT_SET_UP, outage_backoff, rate_limited, SourceError, transient, upstream_busy
+from machine.sources.reading import CALENDAR_SERVICES, gog_signed_in_since, MAIL_SERVICES, NOT_SET_UP, outage_backoff, rate_limited, SourceError, transient, upstream_busy
 from timeutil import now
 import preparation_state
 from machine.todos import task_sync
@@ -146,7 +146,7 @@ def note_slack_gap(store, config, account, state):
 def sync_slack(store, config, account, source=None):
     source = source or Slack(config, account)
     source.profile()
-    if isinstance(source, Slack):  # its channels' members, once a day each, with the sign-in's own scopes (chat_groups.py)
+    if isinstance(source, Slack):  # its channels' members, once a day each, with the sign-in's own scopes (machine/sources/chat_groups.py)
         chat_groups.refresh('slack', store, config, account, source, now())
     state = store.checkpoint(account['id']) or {}
     if not state:

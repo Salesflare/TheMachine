@@ -190,7 +190,7 @@ class StatusKeptByTable(unittest.TestCase):
         user_md.parent.mkdir(parents=True, exist_ok=True)
         user_md.write_text('# USER.md\n- Name: Pat Doe\n')
         self.status(); self.assertEqual(len(self.builds), 2)
-        import mail_grants
+        from machine.sources import mail_grants
         mail_grants._receipts_path(self.app.config).write_text(json.dumps([{'provider': 'google', 'email': 'old@acme.example',
                                                                               'at': NOW.isoformat(), 'state': 'removed'}]))
         out = self.status()

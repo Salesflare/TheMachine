@@ -14,14 +14,14 @@ from zoneinfo import ZoneInfo
 from machine.people import bounces
 from machine.people import follow_ups
 from machine.graph import core as graph
-import ms_graph
+from machine.sources import ms_graph
 import test_ux as ux
 import timeutil
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
 from machine.people import bounce_backfill
 from machine.store import action_outcomes
-import sources
+from machine.sources import reading as sources
 import sqlite3
 
 GMAIL = {'id': 'work', 'email': 'owner@example.com', 'service': 'gmail', 'transport': 'gog', 'boundary': 'work:Example'}

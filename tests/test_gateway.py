@@ -9,7 +9,7 @@ import machine.main as machine_main
 from machine.prompts import batch_review, review
 import machine.sources.gateway as machine_sources_gateway
 import machine.text as machine_text
-import sources
+from machine.sources import reading as sources
 import timeutil
 account={'id':'openclaw-gateway','service':'gateway'}
 T=dt.datetime(2026,10,10,15,14,tzinfo=dt.timezone.utc)

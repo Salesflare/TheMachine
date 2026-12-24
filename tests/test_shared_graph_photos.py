@@ -16,7 +16,7 @@ import test_shared_graph as base  # by module: its test classes run in its own f
 from test_jpeg_image import jpeg, portrait
 from test_logo_image import chunk, png
 from test_shared_graph import FLEET, ago, graph, mail
-import enrichment
+from machine.sources import enrichment
 import timeutil
 
 LEE = 'email:lee@client.example'

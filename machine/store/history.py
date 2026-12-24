@@ -45,7 +45,7 @@ CONNECTOR_HISTORY = services.of(flag='history')  # a connector with its own hist
 def kind(account, config=None):
     """How a connection's history is read ('mail', 'calendar', 'whatsapp', 'slack', 'connector'), None: it has none.
     Docs has history only while its documents are kept (config's doc_pages flag, doc_pages.enabled)."""
-    import doc_pages  # noqa: PLC0415
+    from machine.sources import doc_pages  # noqa: PLC0415
     service = account.get('service', 'gmail')
     return ('mail' if service in MAIL else 'calendar' if service in CALENDAR else 'whatsapp' if service in WHATSAPP
             else 'slack' if service == 'slack' else 'connector' if service in CONNECTOR_HISTORY

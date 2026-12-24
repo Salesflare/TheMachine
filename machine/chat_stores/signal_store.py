@@ -21,7 +21,7 @@ import shutil
 import sqlite3
 from pathlib import Path
 
-import chat_forgotten
+from machine.chat_stores import chat_forgotten
 import message_seal
 import timeutil
 
@@ -227,21 +227,22 @@ def people(db):
 
 
 def forgotten(db):
-    """account ID -> True for someone deleted permanently (chat_forgotten.py): the mirror keeps nothing new from them."""
+    """account ID -> True for someone deleted permanently (machine/chat_stores/chat_forgotten.py): the mirror keeps nothing new from them."""
     return chat_forgotten.check(get_state(db))
 
 
 def forget_people(db, ids):
     """Delete permanently: their one-to-one chat with its messages, what they sent in groups, a send waiting for them;
-    and they stay out (chat_forgotten.py). Returns how many messages went."""
+    and they stay out (machine/chat_stores/chat_forgotten.py). Returns how many messages went."""
     ids = sorted({str(i) for i in ids if re_person(i)})
     if not ids:
         return 0
-    marks = ','.join('?' * len(ids))
-    gone = db.execute(f'DELETE FROM signal_messages WHERE chat_id IN ({marks}) OR author IN ({marks})', ids + ids).rowcount
-    db.execute(f'DELETE FROM signal_receipts WHERE sender_id IN ({marks})', ids)
-    db.execute(f'DELETE FROM signal_chats WHERE id IN ({marks})', ids)
-    db.execute(f'DELETE FROM signal_outbox WHERE chat_id IN ({marks})', ids)
+    them = json.dumps(ids)
+    gone = db.execute('DELETE FROM signal_messages WHERE chat_id IN (SELECT value FROM json_each(?)) OR author IN (SELECT value FROM json_each(?))',
+                      (them, them)).rowcount
+    db.execute('DELETE FROM signal_receipts WHERE sender_id IN (SELECT value FROM json_each(?))', (them,))
+    db.execute('DELETE FROM signal_chats WHERE id IN (SELECT value FROM json_each(?))', (them,))
+    db.execute('DELETE FROM signal_outbox WHERE chat_id IN (SELECT value FROM json_each(?))', (them,))
     set_state(db, **chat_forgotten.remember(get_state(db), ids))  # commits
     return gone
 

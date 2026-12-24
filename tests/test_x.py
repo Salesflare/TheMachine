@@ -17,7 +17,7 @@ from machine import openclaw_cli
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
 import next_actions as n
-import sources
+from machine.sources import reading as sources
 import test_ux as ux
 sys.path.insert(0, str(Path(__file__).parent.parent / 'integrations'))
 import x_inbox

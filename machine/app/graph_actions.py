@@ -12,7 +12,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-import chat_groups
+from machine.sources import chat_groups
 from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_fixes
@@ -21,9 +21,9 @@ from machine.graph import doc_links
 from machine.search import attachment_passages, embeddings, languages
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
-from machine.people import forgotten_people
+from machine import forgotten_people
 from machine.todos import gap_note
 import gbrain
 from machine.graph import card_lead, core as graph
@@ -38,8 +38,8 @@ import linkedin_sequences
 from machine import ai_text, apart, mail_senders, openclaw_cli, speed_days
 from machine.runs import note_history
 from machine.people import person_summary
-import signal_store
-import telegram_store
+from machine.chat_stores import signal_store
+from machine.chat_stores import telegram_store
 from machine.actions import CRM_ACTIONS
 from machine.app import ask_memory
 from machine.app import claim_reply
@@ -64,7 +64,7 @@ from machine.projects import split as project_split
 from machine.runs import result_files
 from machine.projects import spread as project_spread
 from machine.projects import success as project_success
-from sources import gog_read, SourceError
+from machine.sources.reading import gog_read, SourceError
 from timeutil import local_day, local_tz, now
 import work_removal
 from machine.owner_error import OwnerError
@@ -248,7 +248,7 @@ def _has_salt(db):
 def forget_in_chats(config, gone, only=None, linkedin=(), salt=None, ids=()):
     """Delete permanently in the stores the Telegram and Signal mirrors keep: every person there whose identifier
     the Machine now keeps out (gone, graph.forgotten) loses their chats and messages, and the mirror keeps nothing new
-    from them (chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_sequences.forget_sends; linkedin: the
+    from them (machine/chat_stores/chat_forgotten.py). Then the LinkedIn reader's send log (linkedin_sequences.forget_sends; linkedin: the
     person's own keys, linkedin_sequences.send_keys; on a retry the owed ones in `only`, hashed with salt). only: these account ids. A store that can't be opened
     is logged and owed (retry_chats). ids: the identifiers of the person deleted now, kept out of every mirror's store
     too, also one where they never wrote (a silent group member). Returns (how many messages went, the account ids of

@@ -40,7 +40,7 @@ def command(config, account, what):
 def state(account):
     """The mirror's state for this account's store, {} when it has none yet."""
     import sqlite3
-    import signal_store
+    from machine.chat_stores import signal_store
     try:
         with closing(signal_store.connect(account['store'], readonly=True)) as db:
             return signal_store.get_state(db)
@@ -69,7 +69,7 @@ def install(config):
 def step_signal(config, account, ui):
     import timeutil
     ob = _ob()
-    import signal_store
+    from machine.chat_stores import signal_store
     account['store'] = str(Path(account.get('store') or base(config) / 'signal' / ob.slug(account['id'])).expanduser())
     install(config)
     signal_store.private_dir(account['store'])

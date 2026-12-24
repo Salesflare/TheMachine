@@ -27,7 +27,7 @@ colleagues owe give none.
 
 What it reads (evidence), all of it already on this Machine and the owner's own: each outside guest's Graph record
 (their role and organization, their summary lines of the meeting's area: person_summary.prep_lines, the looked-up
-profile of them and their organization: enrichment.py), the conversation with the owner (the meeting calendar's area
+profile of them and their organization: machine/sources/enrichment.py), the conversation with the owner (the meeting calendar's area
 only, so a personal message never reaches a work briefing): where it started and its latest messages, one chat's
 messages of one day as one (_folded), without the calendar's own invitation mail, which only repeats the meeting; open
 promises either way on those messages, and open to-dos about them. And the notes of earlier meetings with the same people (machine/briefings/earlier_notes.py: which ones, how much of
@@ -710,7 +710,7 @@ def news(db, meeting, found, again):
 
 def _organization(org):
     """An organization as the turn reads it: its name and domain, what it is to the owner (their own words), and its
-    looked-up profile (enrichment.py): what it does, never what it is to the owner."""
+    looked-up profile (machine/sources/enrichment.py): what it does, never what it is to the owner."""
     info = json.loads(org['info'] or '{}')
     out = {'name': org['name'], **({'domain': str(info['domain'])} if info.get('domain') else {})}
     if info.get('role') and info.get('role_by') == 'owner':
@@ -723,7 +723,7 @@ def _organization(org):
 
 
 def _background(db, node_id):
-    """A person's looked-up profile (enrichment.py's person_profiles): title, about, since when, roles before. {} when none."""
+    """A person's looked-up profile (machine/sources/enrichment.py's person_profiles): title, about, since when, roles before. {} when none."""
     if not _has(db, 'person_profiles'):
         return {}
     ids = [r[0] for r in db.execute('SELECT identifier FROM graph_identifiers WHERE node_id=?', (node_id,))] if _has(db, 'graph_identifiers') else []

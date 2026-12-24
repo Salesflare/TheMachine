@@ -25,7 +25,7 @@ import machine.sources.slack as machine_sources_slack
 import machine.sources.telegram as machine_sources_telegram
 import machine.sources.whatsapp as machine_sources_whatsapp
 import machine.store.cards as machine_store_cards
-import sources
+from machine.sources import reading as sources
 from pinned import pinned
 from connectors import web_page  # noqa: E402 - after the app's modules, as the connectors load them
 

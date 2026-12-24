@@ -23,7 +23,7 @@ from machine.search import embeddings  # noqa: E402
 from machine.learning import history_notes  # noqa: E402
 from connectors import teams as teams_source  # noqa: E402
 from machine.sources import signal_chats as signal_source, slack as slack_source, telegram as telegram_source, whatsapp as whatsapp_source  # noqa: E402
-import chat_groups  # noqa: E402
+from machine.sources import chat_groups  # noqa: E402
 from machine.app import history_notes as history_notes_app  # noqa: E402
 from machine.learning import loop as learning_loop  # noqa: E402
 import team_learnings  # noqa: E402

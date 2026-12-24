@@ -20,13 +20,13 @@ import urllib.request
 import ai_access
 import browser_viewer
 from machine.sending import calendar_writes
-import chat_files
-import chat_groups
+from machine import chat_files
+from machine.sources import chat_groups
 from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_import
 from machine.search import embeddings
-import enrichment
+from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.graph import core as graph
 from machine.graph import updates as graph_updates
@@ -86,7 +86,7 @@ from machine.people import record_log
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import logos as shared_graph_logos
 from machine.todos import task_sync
-from sources import SourceError
+from machine.sources.reading import SourceError
 from timeutil import now
 import voice_input
 import whatsapp_images
@@ -1171,7 +1171,7 @@ def make_handler(app):
             app.export_download(self, path.query)
 
         def get_api_chat_file(self, path):
-            # a file the owner added to a chat message (chat_files.py)
+            # a file the owner added to a chat message (machine/chat_files.py)
             try:
                 with app.store.connect() as db:
                     file_id = urllib.parse.parse_qs(path.query).get('id', [''])[0]

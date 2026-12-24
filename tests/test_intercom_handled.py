@@ -14,7 +14,7 @@ from pathlib import Path
 from connectors import intercom
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
-import sources
+from machine.sources import reading as sources
 import timeutil
 
 ROOT = Path(__file__).parent.parent

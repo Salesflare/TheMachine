@@ -72,7 +72,7 @@ from machine.store.facts import fact_until, save_learned, terms
 from machine import services
 from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, SERVICES as CODING_TOOLS, enabled as coding_on, private_card, upload as coding_upload
 from machine.app.review import first_eta_minutes
-from sources import CALENDAR_SERVICES, MAIL_SERVICES
+from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
 import timeutil
 
 OPEN = todo_states.OPEN_NOT_SNOOZED  # list_todos' "open": snoozed ones are their own status there (status=snoozed)
@@ -1922,7 +1922,7 @@ class AiApp:
         """Today's privacy rules for notes and documents, whose area is checked separately in ai_notes. A document
         longer than its event keeps (doc_pages.TEXT_KEEP) is read whole from its parts (machine/search/passages.py), so a rule whose
         words come only further on hides it too."""
-        import doc_pages
+        from machine.sources import doc_pages
         from machine.search import passages
         with self.store.connect() as db:
             check = event_store.message_check(db, self.config)
@@ -2120,7 +2120,7 @@ class AiApp:
             missing = [k for k in fields if str(k).casefold() not in own]
             if missing:
                 raise ValueError(f"No field called {', '.join(map(str, missing))[:80]}. Fields are: {', '.join(f['name'] for f in own.values())[:300] or 'none'}")
-            changes, actor = [], 'ai:' + connection['id']  # who wrote it, kept with what it replaced (machine/runs/change_log.py)
+            changes, actor = [], 'ai:' + connection['id']  # who wrote it, kept with what it replaced (machine/change_log.py)
             if details and row['kind'] == 'project':  # its description, as the owner's own (project_about.edit)
                 before = project_about.state(db, row['id'])
                 project_about.edit(db, row['id'], str(details.get('about') or ''), source=actor)

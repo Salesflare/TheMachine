@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 import next_actions
-import slack_send
+from machine.sending import slack_send
 import test_message_reply as reply
 from machine.owner_error import OwnerError
 from machine.sources.slack import slack_event

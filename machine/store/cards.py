@@ -10,7 +10,7 @@ import re
 import sqlite3
 import uuid
 
-import chat_files
+from machine import chat_files
 import deletion_reach
 from machine.fleet import family_done
 from machine.graph import card_lead, core as graph
@@ -1259,7 +1259,7 @@ class CardsStore:
         """A card the owner makes themselves (New card on the dashboard). It goes through suggest() like every card, with
         their words as its first evidence: a signal of kind owner.card, left for the next review to fill in. Nothing is
         sent: the card is already on their screen (delivery not_sent) and its buttons need their tap as on any card.
-        files: (draft key, file ids) the form uploaded (chat_files.py), kept with the to-do and given to its runs.
+        files: (draft key, file ids) the form uploaded (machine/chat_files.py), kept with the to-do and given to its runs.
         area_open: the owner's area ids when they gave none and nothing on it points to one (owner_card_area): the review
         places it by what it is about (company or personal), or the message it follows up on does (fill_owner_card).
         With files, the words may be empty (a PDF shared from the phone): the first file's name is its title until the

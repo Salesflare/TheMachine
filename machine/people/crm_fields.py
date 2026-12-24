@@ -17,7 +17,7 @@ import datetime as dt
 import json
 import re
 import sqlite3
-from machine.runs import change_log
+from machine import change_log
 import timeutil
 from machine.owner_error import OwnerError
 
@@ -113,7 +113,7 @@ def save_field(db, args, now=None):
             keep = {c.casefold() for c in choices}
             for v in db.execute('SELECT * FROM crm_values WHERE field_id=?', (row['id'],)).fetchall():
                 if str(v['value'] or '').casefold() not in keep:
-                    change_log.keep(db, 'crm_values', v, None, now, 'owner')  # kept first (machine/runs/change_log.py)
+                    change_log.keep(db, 'crm_values', v, None, now, 'owner')  # kept first (machine/change_log.py)
                     db.execute('DELETE FROM crm_values WHERE node_id=? AND field_id=?', (v['node_id'], row['id']))
         field_id = row['id']
     else:
@@ -171,7 +171,7 @@ def _ids(db, row):
 
 
 def set_value(db, node_id, field_id, value, now=None, actor='owner'):
-    """actor: who sets it, for the change kept (machine/runs/change_log.py): the owner, or `ai` for a connected AI."""
+    """actor: who sets it, for the change kept (machine/change_log.py): the owner, or `ai` for a connected AI."""
     from machine.people import crm
     row = crm.node_row(db, node_id)
     f = db.execute('SELECT * FROM crm_fields WHERE id=?', (int(field_id or 0),)).fetchone()

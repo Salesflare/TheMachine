@@ -7,7 +7,7 @@ import re
 from machine.abilities import signals_on
 from machine.names import account_service
 from machine.services import SERVICES
-from sources import CALENDAR_SERVICES, short_outage
+from machine.sources.reading import CALENDAR_SERVICES, short_outage
 from timeutil import now
 
 

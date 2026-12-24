@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import re
 
+from machine.site_names import readable_name
+
 LAYER = 0  # Work or Personal for a sign-in, from its address
 
 # Mail providers, not companies: the names in enrichment.FREEMAIL and a few more (tests check they stay in step)
@@ -15,7 +17,7 @@ WEBMAIL = {'gmail', 'googlemail', 'outlook', 'hotmail', 'live', 'msn', 'yahoo', 
 # Sources that sign in as an address: Work or Personal comes from that address once it is known (guess_boundary), so
 # + Add asks neither. A Google Workspace or Microsoft work address is on the company's own domain; a consumer one is not.
 ADDRESS_SCOPE = ('gmail', 'calendar', 'outlook', 'outlook_calendar', 'imap', 'icloud_calendar', 'caldav', 'exchange')
-CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad'  # Microsoft's tenant for Outlook.com accounts (ms_graph.py)
+CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad'  # Microsoft's tenant for Outlook.com accounts (machine/sources/ms_graph.py)
 NAMED = 5  # letters a company's name has at least before it is looked for in a mail provider's address (named_company)
 TENANT_ID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
 
@@ -107,13 +109,12 @@ def known_company(config, account):
         from contextlib import closing
         from pathlib import Path
 
-        import enrichment
         with closing(sqlite3.connect(Path(config['database']).expanduser().as_uri() + '?mode=ro', uri=True)) as db:
             row = db.execute('SELECT name FROM graph_nodes WHERE id=?', ('org:' + domain,)).fetchone()
         name = str(row[0] if row else '').strip()
     except Exception:  # noqa: BLE001 - no Graph yet (a new Machine): plain Work
         return ''
-    made = {domain, enrichment.readable_name(domain).casefold(), company_of(email).casefold()}
+    made = {domain, readable_name(domain).casefold(), company_of(email).casefold()}
     return name[:60] if name and name.casefold() not in made and ':' not in name else ''
 
 
@@ -145,22 +146,6 @@ def work_labels(config):
     if len(plain) > 1:
         labels.update({b: 'Work · ' + domain for b, domain in plain.items() if domain})
     return labels
-
-
-def organization_of(config, account):
-    """Whether the sign-in belongs to an organization, from what its provider says about it with the access it has (no
-    other scope): a Microsoft account's tenant (tenant_id; the consumer tenant is not one), a Google account's
-    Workspace domain (`hd` in its OpenID user info, which the sign-in's email scope reads). None when unknown."""
-    if account.get('service') in ('outlook', 'outlook_calendar'):
-        tid = str(account.get('tenant_id') or '').lower()
-        return (tid != CONSUMER_TENANT) if TENANT_ID.fullmatch(tid) else None
-    try:
-        import sources
-        info = sources.gog_read(config, account, 'oauth2', 'v2', 'oauth2.userinfo.get', {},
-                                'https://www.googleapis.com/auth/userinfo.email')
-    except Exception:  # noqa: BLE001 - a hint only: without it the question keeps its plain order
-        return None
-    return bool(str(info.get('hd') or '').strip()) if isinstance(info, dict) else None
 
 
 def boundary_label(text, default='work:Main'):

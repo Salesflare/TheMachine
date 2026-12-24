@@ -1315,7 +1315,7 @@ Family and Friends, a family or friend relation).
 
 ## How you write
 
-Voice and style learn only from what the owner wrote themselves (`authorship.py`).
+Voice and style learn only from what the owner wrote themselves (`machine/authorship.py`).
 
 - A draft sent from a to-do comes back in their Sent mail or chat with their name on it. The profile, the voice study,
   the examples a draft matches and the "answered it themselves" lessons skip every message a send job (`action_jobs`)
@@ -2474,7 +2474,7 @@ deleted, and deletions keep reaching it.
 
 A person's role, organization, name, relations, merges, connector facts and your own details on a person or
 organization are kept as one current row each. Before a write replaces or removes one, The Machine copies what was
-there into `changes`, in the same transaction (`machine/runs/change_log.py`), so "what was their role in March" has an answer.
+there into `changes`, in the same transaction (`machine/change_log.py`), so "what was their role in March" has an answer.
 The same goes for a custom field's value, a voice, the lines of a person's summary, a to-do's done-when, a promise's
 date and note, the words of something learned (rewritten by you, a correction, the learning loop, an undo or a
 one-time cleanup), a skill's name, description and steps, and a
@@ -2733,7 +2733,7 @@ it.
 - the notes learned about them (also the lines in the agent's memory notes that name them, and in the
   [kept versions](#notes-files-keep-their-history) of USER.md and MEMORY.md);
 - in the Telegram and Signal mirrors' own stores: their one-to-one chat, what they sent in groups, a send waiting for
-  them and a photo asked for. The mirrors keep nothing new from them (`chat_forgotten.py`). A store that can't be
+  them and a photo asked for. The mirrors keep nothing new from them (`machine/chat_stores/chat_forgotten.py`). A store that can't be
   opened then (locked, say) is tried again on the service's next round until it is done.
 
 To-dos that involve them stay, as your own work, with their name and addresses taken out. Earlier versions of those

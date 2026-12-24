@@ -5,7 +5,7 @@ import unittest.mock
 from pathlib import Path
 
 import test_graph as tg
-import enrichment
+from machine.sources import enrichment
 import threading
 
 graph = tg.graph

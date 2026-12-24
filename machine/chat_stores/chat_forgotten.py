@@ -1,7 +1,7 @@
-"""People deleted permanently, as a chat mirror's own store keeps them (telegram_store.py, signal_store.py). The
+"""People deleted permanently, as a chat mirror's own store keeps them (machine/chat_stores/telegram_store.py, machine/chat_stores/signal_store.py). The
 mirror never opens the Machine's database, so Delete permanently (graph_actions.forget_in_chats) writes into each
 chat store's state what keeps them out there: a keyed hash of each of their user IDs, with the store's own key, as
-machine/people/forgotten_people.py does for the Machine. The mirror then keeps nothing new from them: no private chat with them, no
+machine/forgotten_people.py does for the Machine. The mirror then keeps nothing new from them: no private chat with them, no
 message they send in a group. Standard library only."""
 import hashlib
 import hmac

@@ -16,7 +16,7 @@ a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.app import history as app_history  # noqa: E402
 from machine.sources.connectors import CONNECTOR_HELPERS, load_connector  # noqa: E402
 from machine.store import history  # noqa: E402
-from sources import SourceError  # noqa: E402
+from machine.sources.reading import SourceError  # noqa: E402
 
 linkedin, x = load_connector('linkedin'), load_connector('x')
 NOW = '2026-11-06T09:00:00+00:00'  # 10:00 in Amsterdam (the tests' local time): inside waking hours

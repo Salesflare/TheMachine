@@ -1,5 +1,5 @@
 """What `read` gives of a document or a picture. A PDF, Word, Excel or PowerPoint file is read with the app's own reader, in a
-process of its own with a limit on its time and memory (file_text.py, machine/search/attachment_passages.py), and shown in pages like any
+process of its own with a limit on its time and memory (machine/file_text.py, machine/search/attachment_passages.py), and shown in pages like any
 text. A picture goes with the answer to a model that can see it there."""
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import base64
 import io
 
 from machine.search import attachment_passages
-import file_text
+from machine import file_text
 from machine.engine.route import reads_pictures
 from machine.engine.tools import file_work
 

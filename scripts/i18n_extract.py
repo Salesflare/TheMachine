@@ -457,7 +457,7 @@ SERVER_TEXT = {
     'machine/store/whats_new.py': ['ENTRIES'],  # What's new: each entry's title, text and button
     'machine/routines/templates.py': ['TEMPLATES'],  # the Routines page's Templates: each one's name and what it does
     'machine/app/secondhand.py': ['WALL_TEXT'],  # a Second-hand finds to-do: why a site stopped its search
-    'doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)
+    'machine/sending/doc_writes.py': ['FORMATS'],  # a doc edit's formatting change: what it does (todos-docwrite.js)
     'talk_live.py': ['START_FAILED'],  # why Talk live couldn't start, and what to do
     'machine/browser_control.py': ['BROWSE_WITH'],  # Browse with, on a browser's row of its card
 }

@@ -25,7 +25,7 @@ from machine.sources import imap_mail
 from machine.sources import imap_presets
 import onboarding
 from machine.sending import smtp_mail
-import sources
+from machine.sources import reading as sources
 from machine import config as machine_config
 from machine.sources import imap_setup
 import machine.main as machine_main

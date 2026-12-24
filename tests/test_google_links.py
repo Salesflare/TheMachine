@@ -1,4 +1,4 @@
-"""Links to Google files in every form people and mail programs send them (google_links.py), kept in the text of an HTML
+"""Links to Google files in every form people and mail programs send them (machine/google_links.py), kept in the text of an HTML
 message, and read by a run: as what a Drive link turns out to be, or with a plain answer. Nothing goes out."""
 import base64
 import io
@@ -11,7 +11,7 @@ import urllib.parse
 
 from connectors import docs, intercom, teams
 from machine.sources import google_files
-import google_links
+from machine import google_links
 import test_google_files as files
 from machine import text as machine_text
 from machine.sources import calendar

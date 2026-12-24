@@ -3,7 +3,7 @@ title: Notion
 area: connections
 summary: Your Notion pages, comments, mentions and tasks assigned to you. Replies, new pages, edits and marking tasks done wait for your OK.
 covers: connector:notion
-code: connectors/notion.py, doc_writes.py, notion_heads_up.py, machine/meetings/meeting_notes.py
+code: connectors/notion.py, machine/sending/doc_writes.py, machine/todos/notion_heads_up.py, machine/meetings/meeting_notes.py
 site: Sign in with Notion, Connect, More sources, Remove
 ---
 ## What it reads

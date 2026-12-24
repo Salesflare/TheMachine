@@ -1,9 +1,9 @@
 """A calendar on an on-premises Microsoft Exchange Server (2013, 2016, 2019, Subscription Edition) as a calendar
-source, over Exchange Web Services (EWS). Like ms_graph.py does for Outlook, it answers the Google Calendar reads the app
+source, over Exchange Web Services (EWS). Like machine/sources/ms_graph.py does for Outlook, it answers the Google Calendar reads the app
 makes (calendar_call), so its meetings flow through the same sync, history, meeting prep and Calendar view.
 
 Exchange Online (Microsoft 365) is not read here: Microsoft is retiring EWS there and has turned basic sign-in off, so
-such an account connects as Outlook (ms_graph.py). Autodiscover pointing to outlook.office365.com says so (exchange_online).
+such an account connects as Outlook (machine/sources/ms_graph.py). Autodiscover pointing to outlook.office365.com says so (exchange_online).
 
 Python only, nothing to install: SOAP over https with Basic or NTLM (NTLMv2, with a small MD4 since OpenSSL 3 often
 leaves it out). Reads only: GetFolder, FindItem (a calendar view, which expands recurring meetings), GetItem and

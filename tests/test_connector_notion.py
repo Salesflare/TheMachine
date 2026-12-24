@@ -13,13 +13,13 @@ from unittest.mock import patch
 
 from connectors import notion
 from test_connectors import Response
-import doc_writes
+from machine.sending import doc_writes
 from machine.graph import core as graph
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 from machine import todo_kinds
 from machine.store import action_outcomes
-import sources
+from machine.sources import reading as sources
 
 NOW = '2026-11-16T12:00:00+00:00'
 OWNER, OTHER, BOT, THIRD = 'a' * 32, 'b' * 32, 'c' * 32, 'e' * 32

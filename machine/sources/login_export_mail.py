@@ -20,7 +20,7 @@ import urllib.parse
 
 from machine.setup import login_export_guide
 from machine import own_addresses
-import sources
+from machine.sources import reading as sources
 
 SCOPE = 'https://www.googleapis.com/auth/gmail.readonly'
 LIMIT = 20  # mails since the click looked at per mailbox

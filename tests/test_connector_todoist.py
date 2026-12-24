@@ -23,7 +23,7 @@ import machine.sources.connectors as machine_sources_connectors
 from machine.export import inventory
 from machine.store import action_outcomes
 from machine.cards import asked_snooze_time
-import sources
+from machine.sources import reading as sources
 from machine.todos import task_sync
 
 NOW = '2026-12-04T09:00:00+00:00'

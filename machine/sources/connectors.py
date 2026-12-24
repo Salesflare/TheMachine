@@ -18,9 +18,9 @@ import urllib.parse
 
 from machine import abilities
 from machine.sending import calendar_writes
-import doc_writes
-import enrichment
-import file_writes
+from machine.sending import doc_writes
+from machine.sources import enrichment
+from machine.sending import file_writes
 import i18n
 from machine.browser import browser_read_failure, recover_browser
 from machine.config import LOG, ROOT
@@ -30,7 +30,7 @@ from machine.sources import imessage, obsidian
 from machine.sources.rows import Skips
 import next_actions
 from machine.shared_accounts import intercom_signin
-from sources import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
+from machine.sources.reading import CALENDAR_SERVICES, MICROSOFT_SERVICES, SourceError, credential
 from timeutil import local_tz, now
 from machine import todo_areas
 
@@ -231,7 +231,7 @@ def linear_prompt(config):
 
 
 def docs_write_transport(config):
-    """Owner-approved doc writes (doc_writes.py), when the Docs connector with its Writer is here."""
+    """Owner-approved doc writes (machine/sending/doc_writes.py), when the Docs connector with its Writer is here."""
     plugin = load_connector('docs')
     return doc_writes.DocWriteTransport(config, plugin, CONNECTOR_HELPERS) if plugin and hasattr(plugin, 'Writer') else None
 
@@ -291,7 +291,7 @@ def doc_write_files(db, event_ids, config=None, area=None, suggestion_id=None):
         for text in said:
             for file_id in plugin.doc_links_of(via[0], text):
                 found.setdefault(file_id, {**which, 'doc_title': None, 'provider': provider})
-            # a Google Sheet or Slides file linked there: edited through a connection with Allow edits for it (file_writes.py)
+            # a Google Sheet or Slides file linked there: edited through a connection with Allow edits for it (machine/sending/file_writes.py)
             for file_id, file in (plugin.file_links(text).items() if provider == 'google' else ()):
                 if file['kind'] in file_writes.KINDS:
                     found.setdefault(file_id, {**which, 'doc_title': None, 'provider': provider, 'kind': file['kind']})

@@ -18,7 +18,7 @@ from test_connectors import Response
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import onboarding
-import sources
+from machine.sources import reading as sources
 
 NOW = '2026-11-16T12:00:00+00:00'
 ACCOUNT = dict(rankshift.SETUP['account'])

@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import chat_files
+from machine import chat_files
 import next_actions
 import agent_jobs
 import ai_access
