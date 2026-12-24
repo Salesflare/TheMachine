@@ -374,9 +374,9 @@ class Workflow(unittest.TestCase):
                   'needs.plan.outputs.full': 'false'}, {'plan': None, 'tests': None, 'gate': required}),
                 ({'github.event_name': 'merge_group'}, {'plan': None, 'tests': None, 'gate': required}),
                 ({'github.event_name': 'schedule', 'github.event.schedule': '23 1 * * *'}, {**linux, 'nightly-alert': None}),
-                ({'github.event_name': 'schedule', 'github.event.schedule': '17 5 * * 1'}, {**linux, 'nightly-alert': None, 'portable': both}),
+                ({'github.event_name': 'schedule', 'github.event.schedule': '17 5 * * 1'}, {**linux, 'nightly-alert': None, 'portable': both, 'clean-install': None}),
                 # a manual run as before: everything on GitHub's runners, or the Linux jobs alone on ours
-                (dispatch(), {**linux, 'portable': both}),
+                (dispatch(), {**linux, 'portable': both, 'clean-install': None}),
                 (dispatch(own_runner=True), linux),
                 # portable_only: the plan and the shards of the OS it names, also with own_runner; no Linux tests, no
                 # impact map, and the gate under another name: skipped, the required check would pass on the commit

@@ -155,6 +155,7 @@ class CatalogTest(unittest.TestCase):
             # Routines: only shown to an owner who made scheduled jobs in OpenClaw themselves (routine_imports.py)
             'From your OpenClaw jobs. Each one ran once to show you.',
             'Turn off the old OpenClaw job?',
+            'OpenClaw still has this as a job of its own. Turn it off there first, then add it here.',
             # Learning, Bring these in: only shown when OpenClaw's own notes (MEMORY.md, USER.md) hold something to keep (machine/learning/bring_in.py)
             'From your OpenClaw notes. Only what you tick is kept.',
             # Terminal: `assistant` setup errors and commands to type
