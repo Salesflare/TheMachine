@@ -133,5 +133,77 @@ class ReadyConnections(unittest.TestCase):
         self.assertIsNone(self.store._ready)
 
 
+class OutsideARound(ReadyConnections):
+    """The same for a thread with no round of its own (a connection's reads, a run): it uses the kept ones too, and leaves
+    nothing on them."""
+    def round(self, step, apart=False):
+        found = []
+
+        def run():
+            with self.store.connect() as db:
+                found.append(step(db))
+        if apart:
+            thread = threading.Thread(target=run)
+            thread.start()
+            thread.join(20)
+        else:
+            run()
+        return found[0]
+
+
+class OneAtATime(unittest.TestCase):
+    setUp, service, titles = ReadyConnections.setUp, ReadyConnections.service, ReadyConnections.titles
+
+    def test_the_background_opens_one_at_a_time_and_a_page_never_waits_for_it(self):
+        """Fifty threads that each read the schema at the same time fought over SQLite's memory lock: a second each."""
+        self.service()
+        busy, most, go, real = [], [], threading.Event(), sqlite3.connect
+
+        def slow(*args, **kwargs):
+            page = getattr(timing._REQUEST_TIMING, 'value', None) is not None
+            if not page:
+                busy.append(1)
+                most.append(len(busy))
+                go.wait(20)
+            try:
+                return real(*args, **kwargs)
+            finally:
+                if not page:
+                    busy.pop()
+        done, begin = [], threading.Barrier(9)
+
+        def work():
+            begin.wait(20)
+            with self.store.connect() as db:
+                done.append(len(self.titles(db)))
+        with mock.patch.object(sqlite3, 'connect', slow):
+            threads = [threading.Thread(target=work) for _ in range(8)]
+            for thread in threads:
+                thread.start()
+            begin.wait(20)
+            timing._REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0}  # a page, while they all wait
+            try:
+                with self.store.connect() as db:
+                    self.assertEqual(len(self.titles(db)), 5)
+                self.assertEqual(done, [])
+            finally:
+                timing.close_kept(timing._REQUEST_TIMING.value)
+                timing._REQUEST_TIMING.value = None
+                go.set()
+            for thread in threads:
+                thread.join(20)
+        self.assertEqual((done, max(most, default=1)), ([5] * 8, 1))
+        self.assertLessEqual(len(self.store._ready), self.store.READY)
+
+    def test_a_long_job_does_not_remember_every_question_it_asked(self):
+        with timing.round_connections(), self.store.connect() as db:
+            left = db.execute('SELECT id FROM events')
+            left.fetchone()
+            for _ in range(3 * timing.READS_KEPT):
+                db.execute('SELECT 1').fetchone()
+            self.assertLessEqual(len(db.reads), timing.READS_KEPT)
+            self.assertIn(left, [r() for r in db.reads])
+
+
 if __name__ == '__main__':
     unittest.main()
