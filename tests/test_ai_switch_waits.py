@@ -92,6 +92,28 @@ class Switch(retry_budget.RetryBudget):
         self.app.model_usage_read_at = self.clock
         self.assertFalse(self.app.usage_before_switch())
 
+    def test_a_switch_reads_the_limits_when_none_were_read_yet(self):
+        self.app.switch_hold()
+        self.here = True
+        self.app.switch_hold()
+        self.clock += model_pacing.SWITCH_SETTLE
+        self.assertTrue(self.app.usage_before_switch())
+
+    def test_a_missing_reading_is_tried_again_soon_three_times(self):
+        waits, reads, app = [], [], self.app
+        class Stop:
+            def is_set(self): return len(reads) >= 7
+            def wait(self, seconds): waits[-1] += 1
+        def read():
+            reads.append(1)
+            waits.append(0)
+            if len(reads) == 6:
+                app.model_status = {'provider': 'openai'}
+        with mock.patch.multiple(app, create=True, stop=Stop(), refresh_model_usage=read, check_fallback=lambda: None, chat_models=lambda: None), \
+             mock.patch.object(model_pacing.model_discovery, 'step', return_value=False):
+            app.model_usage_worker()
+        self.assertEqual(waits, [30, 30, 30, 300, 300, 300, 300])
+
 
 for name in [n for n in dir(retry_budget.RetryBudget) if n.startswith('test_')]:
     setattr(Switch, name, None)  # its own tests run in their own file
