@@ -69,18 +69,27 @@ def made(account, named):
 
 def settle(config, account):
     """A new connection, now that it is known who it is: another id when its own has the history of another account, or of
-    one nobody can tell (disconnected before notes existed). The same account goes on under the id it had. Its own entry
-    keeps that the id held nothing but its own then (OWN)."""
+    one nobody can tell (disconnected before notes existed). The same account goes on under the id it had last, also one
+    with a number or from another area: what it reads again is the message already here, never a second one. Its own
+    entry keeps that the id held nothing but its own then (OWN)."""
     if not account.pop(NEW, None):
         return
     notes = everyone(config)
-    before = [n for n in notes if n['id'] == account['id']]
-    if before and all(same(n, account) for n in before):
-        if all(n.get('own') for n in before):
+    here = {a.get('id') for a in config.get('accounts') or [] if isinstance(a, dict) and a is not account}
+    had = {}  # id -> its notes, for the ids no other account was ever noted under; the one it had last comes last
+    for note in notes:
+        if note['id'] not in here:
+            had[note['id']] = [*had.pop(note['id'], ()), note]
+    had = {i: found for i, found in had.items() if all(same(n, account) for n in found)}
+    used = any(n['id'] == account['id'] for n in notes) or _used(config, account['id'])
+    own = [i for i, found in had.items() if all(n.get('own') for n in found)]
+    if own or (had and used):  # an id that may hold more than this account's: only when the new one is not free either
+        account['id'] = own[-1] if own else account['id'] if account['id'] in had else list(had)[-1]
+        if own:
             account[OWN] = True
         return
-    taken = {a.get('id') for a in [*notes, *(config.get('accounts') or [])] if isinstance(a, dict)}
-    base, number, used = account['id'], 2, before or _used(config, account['id'])
+    taken = here | {n['id'] for n in notes}
+    base, number = account['id'], 2
     while used:
         account['id'], number = f'{base}-{number}', number + 1
         used = account['id'] in taken or _used(config, account['id'])
