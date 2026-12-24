@@ -42,6 +42,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'analytics-connections', 'date': '2026-12-24', 'weight': 1, 'title': 'Rankshift and Trakkr, under Analytics',
+     'text': 'Connect Rankshift or Trakkr, and Pages and chat can use its daily numbers on how often AI answers mention your brand.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},
     {'id': 'docs-between-you', 'date': '2026-12-24', 'weight': 2, 'service': 'messages', 'title': 'The documents between you',
      'text': 'A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs, and your notes about them.',
      'action': {'label': 'Open People', 'run': 'go-people'}, 'art': 'files'},
@@ -78,15 +81,9 @@ ENTRIES = [
     {'id': 'inbox-work-by-meaning', 'date': '2026-12-21', 'weight': 2, 'title': 'Work chats under Work',
      'text': 'The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work. Move one in its ⋮ menu.',
      'art': 'inbox'},
-    {'id': 'rankshift-connector', 'date': '2026-12-21', 'weight': 1, 'flag': 'ai_visibility', 'title': 'Your AI visibility from Rankshift',
-     'text': 'Connect Rankshift and its daily numbers on how often AI answers mention your brand come in, for Pages and chat.',
-     'action': {'label': 'Connect Rankshift', 'run': 'go-connections'}, 'art': 'connect'},
     {'id': 'goal-experiments', 'date': '2026-12-21', 'weight': 2, 'flag': 'goal_experiments', 'title': 'Test what gets you named by AI',
      'text': 'Tick Run experiments on a goal. I find where AI names competitors and not you, write pages to test, and tell you what came of it.',
      'art': 'goals'},
-    {'id': 'trakkr-connector', 'date': '2026-12-21', 'weight': 1, 'flag': 'ai_visibility', 'title': 'Your AI visibility from Trakkr',
-     'text': 'Connect Trakkr and its daily scores on how AI answers mention your brand come in, for Pages and chat.',
-     'action': {'label': 'Connect Trakkr', 'run': 'go-connections'}, 'art': 'connect'},
     {'id': 'what-changed-every-channel', 'date': '2026-12-20', 'weight': 2, 'flag': 'what_changed', 'title': 'What changed? reads your chats too',
      'text': 'A new WhatsApp or Slack message that changes an older email, or the other way around, now gets a to-do. Work and Personal stay apart.',
      'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'chats'},

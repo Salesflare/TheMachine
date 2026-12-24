@@ -625,6 +625,7 @@
  "An update kept your own files.": "Une mise à jour a gardé vos propres fichiers.",
  "An update to a skill you have, from {}, version {}. Read it before you install. It can’t change what your Machine may do.": "Une mise à jour d’une compétence que vous avez, de {}, version {}. Lisez-la avant de l’installer. Elle ne peut pas changer ce que votre Machine peut faire.",
  "Analysis expired; begin a fresh review": "Analyse expirée ; commencez une nouvelle revue",
+ "Analytics": "Statistiques",
  "And {} more threads": {
   "one": "Et {} autre conversation",
   "other": "Et {} autres conversations"
@@ -1569,8 +1570,7 @@
  "Connect Microsoft To Do to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.": "Connectez Microsoft To Do pour importer vos tâches non terminées. Vos tâches s’affichent aussi dans Microsoft To Do et leur état Fait est synchronisé dans les deux sens.",
  "Connect Microsoft documents": "Connecter les documents Microsoft",
  "Connect Outlook for {} first": "Connectez d’abord Outlook pour {}",
- "Connect Rankshift": "Connecter Rankshift",
- "Connect Rankshift and its daily numbers on how often AI answers mention your brand come in, for Pages and chat.": "Connecter Rankshift pour recevoir ses chiffres quotidiens sur la fréquence à laquelle les réponses de l’IA mentionnent votre marque, pour Pages et le chat.",
+ "Connect Rankshift or Trakkr, and Pages and chat can use its daily numbers on how often AI answers mention your brand.": "Connectez Rankshift ou Trakkr : les pages et le chat pourront utiliser ses chiffres quotidiens sur la fréquence à laquelle les réponses de l’IA citent votre marque.",
  "Connect Signal chats, any mailbox over IMAP, and calendars from iCloud, Proton, Exchange or any CalDAV server.": "Connectez les discussions Signal, toute boîte mail en IMAP, et les agendas iCloud, Proton, Exchange ou de tout serveur CalDAV.",
  "Connect Stripe": "Connecter Stripe",
  "Connect Stripe ↗": "Connecter Stripe ↗",
@@ -1578,8 +1578,6 @@
  "Connect TickTick again": "Reconnecter TickTick",
  "Connect TickTick to bring in your tasks and see your to-dos there. Mark a task done in either place and it syncs to the other.": "Connectez TickTick pour importer vos tâches et les consulter ici. Marquez une tâche comme faite dans l’un ou l’autre, et elle sera synchronisée dans les deux.",
  "Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.": "Connectez Todoist : vos tâches arrivées à échéance sont ajoutées à votre liste de tâches, qui s’affiche aussi dans Todoist. Une tâche marquée comme faite dans l’un l’est aussi dans l’autre.",
- "Connect Trakkr": "Connecter Trakkr",
- "Connect Trakkr and its daily scores on how AI answers mention your brand come in, for Pages and chat.": "Connectez Trakkr pour recevoir ses scores quotidiens, qui indiquent à quelle fréquence les réponses de l’IA citent votre marque dans Pages et le chat.",
  "Connect WhatsApp": "Connecter WhatsApp",
  "Connect WhatsApp? {} emails mention it.": {
   "one": "Connecter WhatsApp ? {} e-mail le mentionne.",
@@ -5856,6 +5854,7 @@
  "Ran {}. {} is running again.": "{} lancé. {} tourne de nouveau.",
  "Rankshift": "Rankshift",
  "Rankshift API token": "Jeton API Rankshift",
+ "Rankshift and Trakkr, under Analytics": "Rankshift et Trakkr, sous Statistiques",
  "Rankshift asks for a new API token": "Rankshift demande un nouveau jeton API",
  "Rankshift didn’t accept that token": "Rankshift n’a pas accepté ce jeton",
  "Rankshift didn’t allow that token": "Rankshift n’a pas autorisé ce jeton",
@@ -9592,8 +9591,6 @@
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "La connexion à votre abonnement IA (ChatGPT, Claude) et les clés API",
  "Your AI plan’s usage limit was reached.": "La limite d’utilisation de votre forfait IA est atteinte.",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "Votre IA a atteint sa limite d’utilisation. Votre première analyse démarrera automatiquement une fois cette limite réinitialisée.",
- "Your AI visibility from Rankshift": "Votre visibilité de l’IA dans Rankshift",
- "Your AI visibility from Trakkr": "Votre visibilité auprès des IA, selon Trakkr",
  "Your API key stopped working. Check its credits, add a new key or use another AI.": "Votre clé API ne fonctionne plus. Vérifiez son solde de crédits, ajoutez une nouvelle clé ou utilisez une autre IA.",
  "Your API token from Todoist’s Developer settings.": "Votre jeton API, dans les paramètres Développeur de Todoist.",
  "Your CRM and I are on speaking terms.": "Votre CRM et moi, on se parle.",

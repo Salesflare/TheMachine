@@ -140,13 +140,13 @@ BEFORE = {
         'msgraph': 'outlook', 'msgraph-cli': 'outlook', 'gh': 'github', 'linkedin-inbox': 'linkedin', 'x-inbox': 'x',
         'salesflare-rest': 'salesflare', 'extension': 'browser', 'obsidian-desktop': 'obsidian',
         'obsidian-folder': 'obsidian', 'obsidian-sync': 'obsidian', 'imessage-mac': 'imessage', 'imessage-desktop': 'imessage'},
-    'groups.GROUPS': ('mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'code', 'other'),
+    'groups.GROUPS': ('mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'code', 'analytics', 'other'),
     'groups.GROUP_OF': {
         'gmail': 'mail', 'outlook': 'mail', 'imap': 'mail', 'calendar': 'calendar', 'outlook_calendar': 'calendar',
         'icloud_calendar': 'calendar', 'caldav': 'calendar', 'proton_calendar': 'calendar', 'ics': 'calendar', 'exchange': 'calendar',
         'slack': 'chat', 'teams': 'chat', 'whatsapp': 'chat', 'telegram': 'chat', 'signal': 'chat', 'imessage': 'chat', 'linkedin': 'chat', 'x': 'chat',
         'zoom': 'meetings', 'google_meet': 'meetings', 'docs': 'docs', 'google_docs': 'docs', 'salesflare': 'customers',
-        'salesforce': 'customers', 'intercom': 'customers', 'stripe': 'customers', 'github': 'code', 'shortcut': 'work', 'trello': 'work', 'notion': 'docs', 'linear': 'code', 'todoist': 'work', 'ticktick': 'work', 'ms_todo': 'work', 'google_tasks': 'work', 'granola': 'meetings', 'fireflies': 'meetings', 'leaddelta': 'customers', 'obsidian': 'docs', 'shop': 'other', 'rankshift': 'other', 'trakkr': 'other'},
+        'salesforce': 'customers', 'intercom': 'customers', 'stripe': 'customers', 'github': 'code', 'shortcut': 'work', 'trello': 'work', 'notion': 'docs', 'linear': 'code', 'todoist': 'work', 'ticktick': 'work', 'ms_todo': 'work', 'google_tasks': 'work', 'granola': 'meetings', 'fireflies': 'meetings', 'leaddelta': 'customers', 'obsidian': 'docs', 'shop': 'other', 'rankshift': 'analytics', 'trakkr': 'analytics'},
     'groups.CATCH_ALL': frozenset({'imap', 'caldav', 'ics'}),
     'machine.fleet.core.SIGNIN_OF': {
         'intercom': 'intercom', 'gmail': 'google', 'calendar': 'google', 'outlook': 'microsoft', 'outlook_calendar': 'microsoft',
@@ -235,7 +235,7 @@ class Page(unittest.TestCase):
 class Registry(unittest.TestCase):
     def test_every_row_is_complete(self):
         fields = {'android', 'calls', 'name', 'label', 'short', 'sharing', 'unit', 'group', 'last', 'read_now', 'signin', 'connect', 'transports', 'video', 'video_links',
-                  'no_scope', 'reads', 'does', 'both', 'history', 'own_number', 'flag'}
+                  'no_scope', 'reads', 'does', 'both', 'history', 'own_number'}
         for key, row in services.SERVICES.items():
             with self.subTest(key):
                 self.assertEqual(set(row), fields)

@@ -8,7 +8,7 @@ import json
 import re
 
 from i18n import t
-from machine import feature_flags, kinds, names, services
+from machine import kinds, names, services
 from machine import connection_state
 
 ITEM = re.compile(r'(.+?) \(?(-?\d[\d,]*(?:\.\d+)?)(%?)(?: ([^()]*))?\)?')  # "Oak 12.3%", "oak.example (6,246 answers)"
@@ -165,7 +165,7 @@ def connected(app, db, withheld):
         found = brand_source(service, account, brand, rows, sum(b[0] == service for b in brands) > 1, app.page_questions(db, account, brand))
         if found:
             out.setdefault(found['id'], dict(found, state=state, updated=since, since=since))
-    offered = {s: dict(name=names.service_name(s), what=services.SWITCHES[s][0]) for s in SERVICES if feature_flags.service_on(app.config, s)}
+    offered = {s: dict(name=names.service_name(s), what=services.SWITCHES[s][0]) for s in SERVICES}
     have = {offered[s]['what'] for s in there if s in offered}
     return dict(services=out, reading=reading, records={s: offered[s]['what'] for s in RECORDS if s in there and s in offered},
                 not_connected={s: v for s, v in offered.items() if s not in there},

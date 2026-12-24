@@ -625,6 +625,7 @@
  "An update kept your own files.": "Een update bewaarde je eigen bestanden.",
  "An update to a skill you have, from {}, version {}. Read it before you install. It can’t change what your Machine may do.": "Een update van een skill die je hebt, van {}, versie {}. Lees het voor je het installeert. Het kan niet veranderen wat je Machine mag doen.",
  "Analysis expired; begin a fresh review": "Analyse verlopen; begin een nieuwe review",
+ "Analytics": "Statistieken",
  "And {} more threads": {
   "one": "En nog {} gesprek",
   "other": "En nog {} gesprekken"
@@ -1569,8 +1570,7 @@
  "Connect Microsoft To Do to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.": "Koppel Microsoft To Do om je open taken te importeren. Je to-do's verschijnen daar ook en Gedaan wordt in beide richtingen gesynchroniseerd.",
  "Connect Microsoft documents": "Microsoft-documenten koppelen",
  "Connect Outlook for {} first": "Koppel eerst Outlook voor {}",
- "Connect Rankshift": "Koppel Rankshift",
- "Connect Rankshift and its daily numbers on how often AI answers mention your brand come in, for Pages and chat.": "Koppel Rankshift om dagelijks cijfers te zien over hoe vaak AI-antwoorden je merk noemen, in Pages en chat.",
+ "Connect Rankshift or Trakkr, and Pages and chat can use its daily numbers on how often AI answers mention your brand.": "Koppel Rankshift of Trakkr en je pagina’s en chat kunnen de dagelijkse cijfers gebruiken over hoe vaak AI-antwoorden je merk noemen.",
  "Connect Signal chats, any mailbox over IMAP, and calendars from iCloud, Proton, Exchange or any CalDAV server.": "Koppel Signal-chats, elke mailbox via IMAP, en agenda’s van iCloud, Proton, Exchange of elke CalDAV-server.",
  "Connect Stripe": "Stripe koppelen",
  "Connect Stripe ↗": "Stripe koppelen ↗",
@@ -1578,8 +1578,6 @@
  "Connect TickTick again": "TickTick opnieuw koppelen",
  "Connect TickTick to bring in your tasks and see your to-dos there. Mark a task done in either place and it syncs to the other.": "Koppel TickTick om je taken te importeren en je to-do's daar te zien. Markeer een taak op een van beide plekken als gedaan en de wijziging wordt gesynchroniseerd met de andere.",
  "Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.": "Koppel Todoist: taken met een deadline worden to-do's en je to-do's verschijnen in Todoist. Gedaan wordt in beide richtingen gesynchroniseerd.",
- "Connect Trakkr": "Trakkr koppelen",
- "Connect Trakkr and its daily scores on how AI answers mention your brand come in, for Pages and chat.": "Koppel Trakkr om dagelijks scores te ontvangen over hoe AI-antwoorden je merk noemen, voor Pages en chat.",
  "Connect WhatsApp": "WhatsApp koppelen",
  "Connect WhatsApp? {} emails mention it.": {
   "one": "WhatsApp koppelen? In {} e-mail wordt het genoemd.",
@@ -5856,6 +5854,7 @@
  "Ran {}. {} is running again.": "{} uitgevoerd. {} draait weer.",
  "Rankshift": "Rankshift",
  "Rankshift API token": "Rankshift API-token",
+ "Rankshift and Trakkr, under Analytics": "Rankshift en Trakkr, bij Statistieken",
  "Rankshift asks for a new API token": "Rankshift vraagt om een nieuw API-token",
  "Rankshift didn’t accept that token": "Rankshift heeft die token niet geaccepteerd",
  "Rankshift didn’t allow that token": "Rankshift heeft die token niet toegestaan",
@@ -9592,8 +9591,6 @@
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "Je login bij je AI-abonnement (ChatGPT, Claude) en API-sleutels",
  "Your AI plan’s usage limit was reached.": "De gebruikslimiet van je AI-abonnement is bereikt.",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "Je AI heeft de gebruikslimiet bereikt. Je eerste overzicht start automatisch zodra de limiet wordt gereset.",
- "Your AI visibility from Rankshift": "Je AI-zichtbaarheid via Rankshift",
- "Your AI visibility from Trakkr": "Je AI-zichtbaarheid via Trakkr",
  "Your API key stopped working. Check its credits, add a new key or use another AI.": "Je API-sleutel werkt niet meer. Controleer het tegoed, voeg een nieuwe sleutel toe of gebruik een andere AI.",
  "Your API token from Todoist’s Developer settings.": "Je API-token uit de Developer-instellingen van Todoist.",
  "Your CRM and I are on speaking terms.": "Je CRM en ik spreken nog met elkaar.",

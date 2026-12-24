@@ -25,12 +25,10 @@ A Rankshift API token. One token reads one project. API access comes with Ranksh
 ## Connect it
 
 1. In Rankshift: **Integrations**, **API**. Create a token and copy it.
-2. In the dashboard: **Connections**, **+ Add**, Rankshift. On your own computer, `assistant connect rankshift` asks for it too.
+2. In the dashboard: **Connections**, **Analytics**, Rankshift. On your own computer, `assistant connect rankshift` asks for it too.
 3. Paste the token, keep **Work** (or pick **Personal**) and press **Connect**.
 
 It checks the token right away and names the connection after your brand. If the project marks no brand as your own yet, it tells you to mark it in Rankshift first. If Rankshift later refuses the token, Rankshift in **Connections** asks for a new one.
-
-Rankshift is being tried out on a few Machines first, so it may not show under **+ Add** yet.
 
 ## Remove it
 

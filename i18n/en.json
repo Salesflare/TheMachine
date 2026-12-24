@@ -625,6 +625,7 @@
  "An update kept your own files.": "An update kept your own files.",
  "An update to a skill you have, from {}, version {}. Read it before you install. It can’t change what your Machine may do.": "An update to a skill you have, from {}, version {}. Read it before you install. It can’t change what your Machine may do.",
  "Analysis expired; begin a fresh review": "Analysis expired; begin a fresh review",
+ "Analytics": "Analytics",
  "And {} more threads": {
   "one": "And {} more thread",
   "other": "And {} more threads"
@@ -1569,8 +1570,7 @@
  "Connect Microsoft To Do to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.": "Connect Microsoft To Do to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.",
  "Connect Microsoft documents": "Connect Microsoft documents",
  "Connect Outlook for {} first": "Connect Outlook for {} first",
- "Connect Rankshift": "Connect Rankshift",
- "Connect Rankshift and its daily numbers on how often AI answers mention your brand come in, for Pages and chat.": "Connect Rankshift and its daily numbers on how often AI answers mention your brand come in, for Pages and chat.",
+ "Connect Rankshift or Trakkr, and Pages and chat can use its daily numbers on how often AI answers mention your brand.": "Connect Rankshift or Trakkr, and Pages and chat can use its daily numbers on how often AI answers mention your brand.",
  "Connect Signal chats, any mailbox over IMAP, and calendars from iCloud, Proton, Exchange or any CalDAV server.": "Connect Signal chats, any mailbox over IMAP, and calendars from iCloud, Proton, Exchange or any CalDAV server.",
  "Connect Stripe": "Connect Stripe",
  "Connect Stripe ↗": "Connect Stripe ↗",
@@ -1578,8 +1578,6 @@
  "Connect TickTick again": "Connect TickTick again",
  "Connect TickTick to bring in your tasks and see your to-dos there. Mark a task done in either place and it syncs to the other.": "Connect TickTick to bring in your tasks and see your to-dos there. Mark a task done in either place and it syncs to the other.",
  "Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.": "Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.",
- "Connect Trakkr": "Connect Trakkr",
- "Connect Trakkr and its daily scores on how AI answers mention your brand come in, for Pages and chat.": "Connect Trakkr and its daily scores on how AI answers mention your brand come in, for Pages and chat.",
  "Connect WhatsApp": "Connect WhatsApp",
  "Connect WhatsApp? {} emails mention it.": {
   "one": "Connect WhatsApp? {} email mentions it.",
@@ -5856,6 +5854,7 @@
  "Ran {}. {} is running again.": "Ran {}. {} is running again.",
  "Rankshift": "Rankshift",
  "Rankshift API token": "Rankshift API token",
+ "Rankshift and Trakkr, under Analytics": "Rankshift and Trakkr, under Analytics",
  "Rankshift asks for a new API token": "Rankshift asks for a new API token",
  "Rankshift didn’t accept that token": "Rankshift didn’t accept that token",
  "Rankshift didn’t allow that token": "Rankshift didn’t allow that token",
@@ -9592,8 +9591,6 @@
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "Your AI plan sign-in (ChatGPT, Claude) and API keys",
  "Your AI plan’s usage limit was reached.": "Your AI plan’s usage limit was reached.",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "Your AI reached its usage limit. Your first look starts by itself once it resets.",
- "Your AI visibility from Rankshift": "Your AI visibility from Rankshift",
- "Your AI visibility from Trakkr": "Your AI visibility from Trakkr",
  "Your API key stopped working. Check its credits, add a new key or use another AI.": "Your API key stopped working. Check its credits, add a new key or use another AI.",
  "Your API token from Todoist’s Developer settings.": "Your API token from Todoist’s Developer settings.",
  "Your CRM and I are on speaking terms.": "Your CRM and I are on speaking terms.",

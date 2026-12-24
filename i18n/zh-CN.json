@@ -614,6 +614,7 @@
  "An update kept your own files.": "更新保留了你自己的文件。",
  "An update to a skill you have, from {}, version {}. Read it before you install. It can’t change what your Machine may do.": "对你已有技能的更新，来自{}，版本{}。安装前请先阅读。它不会改变你的Machine能做什么。",
  "Analysis expired; begin a fresh review": "分析已过期，请重新开始审核",
+ "Analytics": "分析",
  "And {} more threads": {
   "other": "还有{}个邮件会话"
  },
@@ -1551,8 +1552,7 @@
  "Connect Microsoft To Do to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.": "连接Microsoft To Do以导入未完成的任务。你的待办也会显示在Microsoft To Do中，已完成状态会双向同步。",
  "Connect Microsoft documents": "连接Microsoft文档",
  "Connect Outlook for {} first": "请先连接{}的Outlook",
- "Connect Rankshift": "连接Rankshift",
- "Connect Rankshift and its daily numbers on how often AI answers mention your brand come in, for Pages and chat.": "连接Rankshift，导入AI回答提及你品牌的每日数据，涵盖Pages和聊天。",
+ "Connect Rankshift or Trakkr, and Pages and chat can use its daily numbers on how often AI answers mention your brand.": "连接Rankshift或Trakkr后，页面和聊天就能使用其每日数据，了解AI回答提及你品牌的频率。",
  "Connect Signal chats, any mailbox over IMAP, and calendars from iCloud, Proton, Exchange or any CalDAV server.": "连接Signal聊天、任何通过IMAP接入的邮箱，以及来自iCloud、Proton、Exchange或任何CalDAV服务器的日历。",
  "Connect Stripe": "连接Stripe",
  "Connect Stripe ↗": "连接Stripe ↗",
@@ -1560,8 +1560,6 @@
  "Connect TickTick again": "重新连接TickTick",
  "Connect TickTick to bring in your tasks and see your to-dos there. Mark a task done in either place and it syncs to the other.": "连接TickTick以导入任务，并在这里查看待办。在任一处将任务标记为已完成，更改都会同步到另一处。",
  "Connect Todoist: your tasks that are due become to-dos, and your to-dos show up in Todoist. Done on either side is done on both.": "连接Todoist：到期任务会变成待办，你的待办也会显示在Todoist中。在任一侧标记为已完成，另一侧也会同步完成。",
- "Connect Trakkr": "连接Trakkr",
- "Connect Trakkr and its daily scores on how AI answers mention your brand come in, for Pages and chat.": "连接Trakkr，即可获取你的品牌在AI回答中的提及情况每日评分，适用于Pages和聊天。",
  "Connect WhatsApp": "连接WhatsApp",
  "Connect WhatsApp? {} emails mention it.": {
   "other": "连接WhatsApp？有{}封邮件提到了它。"
@@ -5788,6 +5786,7 @@
  "Ran {}. {} is running again.": "已运行{}。{}又在运行了。",
  "Rankshift": "Rankshift",
  "Rankshift API token": "Rankshift API令牌",
+ "Rankshift and Trakkr, under Analytics": "Rankshift和Trakkr，在“分析”下",
  "Rankshift asks for a new API token": "Rankshift要求提供新的API令牌",
  "Rankshift didn’t accept that token": "Rankshift不接受此令牌",
  "Rankshift didn’t allow that token": "Rankshift不允许使用此令牌",
@@ -9493,8 +9492,6 @@
  "Your AI plan sign-in (ChatGPT, Claude) and API keys": "你的AI套餐登录信息（ChatGPT、Claude）和API密钥",
  "Your AI plan’s usage limit was reached.": "你的AI套餐已达到使用上限。",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "你的AI已达到使用上限。上限重置后，首次查看会自动开始。",
- "Your AI visibility from Rankshift": "你的Rankshift AI可见度",
- "Your AI visibility from Trakkr": "来自Trakkr的AI可见度",
  "Your API key stopped working. Check its credits, add a new key or use another AI.": "你的API密钥已无法使用。请检查额度，添加新的密钥，或改用其他AI。",
  "Your API token from Todoist’s Developer settings.": "Todoist“开发者”设置中的API令牌。",
  "Your CRM and I are on speaking terms.": "我和你的CRM现在能聊上几句了。",

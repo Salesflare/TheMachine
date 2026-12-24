@@ -116,7 +116,7 @@ for(const el of [$('#connect-add'),$('#conn-suggested')])el.addEventListener('cl
 // The list: Suggested for you first, at most 3 (connect_suggested: only tiles with a signal, never a connected one), each
 // with its why; then every source under its group (onboarding.GROUPS), A to Z within it, a suggested one there too, tagged
 // Suggested, with what it brings in. Both rows open the same connect. A group with nothing to show is left out.
-const CONNECT_GROUPS=[['mail','Email'],['calendar','Calendar'],['chat','Chat'],['meetings','Meetings'],['docs','Docs and files'],['customers','Customers'],['work','Projects and tasks'],['code','Code'],['other','Other']];
+const CONNECT_GROUPS=[['mail','Email'],['calendar','Calendar'],['chat','Chat'],['meetings','Meetings'],['docs','Docs and files'],['customers','Customers'],['work','Projects and tasks'],['code','Code'],['analytics','Analytics'],['other','Other']];
 const connectWhy=(s,x)=>s.why==='unfinished'?t('Setup didn’t finish'):s.why==='mail'?t(['{} email from {} in 30 days','{} emails from {} in 30 days'],s.count,x.label)
  :s.why==='meetings'?t(['{} {} meeting on your calendar','{} {} meetings on your calendar'],s.count,x.label):s.why==='links'?t(['{} message links to {}','{} messages link to {}'],s.count,x.label):'';
 // A row: the source's logo (dashboard/logos/, else a line icon below), its name (and a Suggested tag), why it is
@@ -685,7 +685,7 @@ const connTitle=c=>c.card_title||c.display_name||c.email||c.id;
 // A connected source's row shows its source's one-color mark, as the rest of the page's rows (todos-logos.js): Google Docs
 // is docs signed in with Google, a catch-all (Other email) the plain envelope. Without a mark: its line icon.
 const CAT_ICO={mail:'via-mail',calendar:'via-cal',chat:'via-chat',meetings:'conn-ico-meet',docs:'via-file',customers:'conn-ico-people',
- work:'conn-ico-tasks',code:'conn-ico-code',other:'via-source',signins:'conn-ico-key',reviews:'conn-ico-check'},
+ work:'conn-ico-tasks',code:'conn-ico-code',analytics:'conn-ico-chart',other:'via-source',signins:'conn-ico-key',reviews:'conn-ico-check'},
  connMark=c=>c.service==='docs'&&c.docs_provider==='google'?'google_docs':c.service,
  connLogo=c=>{const k=connMark(c);return monoKey(k)?html`<span class="icon" aria-hidden="true">${markIco(k)}</span>`:connectLogo({service:c.service},k)};
 function connectorCard(c,open){
