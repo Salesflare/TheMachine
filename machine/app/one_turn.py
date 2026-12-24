@@ -29,6 +29,7 @@ from machine import mail_senders
 import model_service
 import next_actions
 import preparation_state
+from machine.search import languages
 from machine.runs import run_record
 from machine.runs import run_stamp
 from machine import chatgpt_plan, model_reply, owner_name, reply_target
@@ -150,7 +151,7 @@ class OneTurnApp:
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
             options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
-            calendar=days_ahead.CALENDAR in days, lookups=more, mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files), note=note or '', in_chat=in_chat)
+            calendar=days_ahead.CALENDAR in days, lookups=more, spoken=languages.of_area(self, self.lookup_side(job['suggestion_id'])) if more else (), mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files), note=note or '', in_chat=in_chat)
         if len(text) > start.limit:
             return 'too_long'  # never longer than a full run's first message
         request['_one_turn_reads'] = list(views)
@@ -273,6 +274,8 @@ class OneTurnApp:
                 why = 'looks_done'
             elif answer[0] == 'look':  # a lookup that failed, was too slow or found too much, or a second one
                 why = 'needs_lookup'
+            elif answer[0] == 'draft' and self.one_turn_other_language(answer):
+                why = 'other_language'
             else:
                 saved = self.one_turn_save(job, request, start, answer, targets)
                 timed.update(path='one_turn', turns=turns, model=took)
@@ -398,6 +401,16 @@ class OneTurnApp:
         needs = ' '.join(str(details.get('needs') or '').split()) or 'check the draft and send it'
         return {'outcome': 'needs_you', 'needs': needs, 'needs_first': False, 'body': ' '.join(str(details['body']).split()), 'next_actions': [action],
                 **({'response_options': options} if isinstance(options, dict) and options else {}), **({'reply': said[:1000], 'note_kind': details['kind']} if note else {})}
+
+    def one_turn_other_language(self, answer):
+        """Whether a draft is clearly in another language than the message it answers, as happens when what it needed was in that
+        other one: the full run writes it then. With `other_languages` on; False when either could be two."""
+        if self.config.get(languages.CONFIG) is not True:
+            return False
+        with self.store.connect() as db:
+            asked = db.execute('SELECT body FROM events WHERE id=?', (answer[2]['reply_to'],)).fetchone()
+        there, here = languages.told(asked['body'] if asked else ''), languages.told(answer[1])
+        return bool(there and here and there != here)
 
     def one_turn_save(self, job, request, start, answer, targets):
         """Admit the run as the Gateway's would be, then save as its prepare call does, journaled."""
