@@ -25,7 +25,7 @@ Bei den meisten fehlgeschlagenen Updates musst du nichts tun: In der nächsten N
 
 Wenn The Machine ein Update installiert und eine ihrer eigenen Korrekturen nicht mehr zur neuen Version passt, legt das Update die Korrektur beiseite und fährt fort. So bleibt deine Machine immer auf dem neuesten Stand. Eine Aufgabe mit dem Titel **Eine vom Update beiseitegelegte Korrektur erneut anwenden** nennt die Korrektur.
 
-Mit **Neu machen** lässt du deine Machine die Korrektur für die neue Version erneut erstellen, wie bei jeder eigenen Korrektur: Du siehst die Änderung und tippst auf **„Korrektur zusammenführen“**. Sobald sie zusammengeführt ist, wird die alte Kopie entfernt. Oder schließe die Aufgabe.
+Mit **Neu machen** lässt du deine Machine die Korrektur für die neue Version erneut erstellen, wie bei jeder eigenen Korrektur: Du siehst die Änderung und tippst auf **Fix zusammenführen**. Sobald sie zusammengeführt ist, wird die alte Kopie entfernt. Oder schließe die Aufgabe.
 
 ## Eigene Dateien, die ein Update behalten hat
 
