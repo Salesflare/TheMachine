@@ -42,7 +42,7 @@ from timeutil import local_day, local_tz, now
 
 ENTRIES = [
     {'id': 'voice-notes-included', 'date': '2026-12-23', 'weight': 2, 'flag': 'whatsapp_voice_included', 'service': 'whatsapp', 'title': 'WhatsApp voice notes, written out',
-     'text': 'Turn on Read photos and voice notes for WhatsApp, and I write down what a voice note says. Now on Included AI too.',
+     'text': 'Turn on Read photos and voice notes for WhatsApp, and I write down what a voice note says.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'voicenote'},
     {'id': 'routines-by-asking', 'date': '2026-12-23', 'weight': 3, 'title': 'Ask me to repeat it',
      'text': 'Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine. New drafts wait for your Send.',

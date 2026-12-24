@@ -4,7 +4,7 @@ from machine import services
 LAYER = 0
 
 ON_BY_DEFAULT = frozenset({'ai_apps', 'ai_calendar', 'ai_setup', 'ai_skills_mcp', 'ai_spoken_brief', 'goals',
-                           'linkedin_reactions', 'linkedin_sequences', 'linkedin_welcome'})
+                           'linkedin_reactions', 'linkedin_sequences', 'linkedin_welcome', 'whatsapp_voice_included'})
 
 
 def on(config, flag):
