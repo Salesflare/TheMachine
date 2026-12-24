@@ -1512,15 +1512,17 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
         elif kind_ != 'docs.page':  # a document is in the page's Documents instead, on the record's side (machine/graph/doc_links.py)
             signals[event_id] = [at, kind_, probable]
     on = people if kind != 'project' else [node]
+    plain = db.cursor()
+    plain.row_factory = None  # ids, times and kinds: none is sealed
     for start in range(0, len(on), 400):
         chunk = on[start:start + 400]
-        for r in db.execute(f"SELECT g.event_id,MAX(g.at) at,MIN(g.probable) probable,e.kind FROM graph_events g JOIN events e ON e.id=g.event_id "
-                            f"WHERE g.node_id IN ({','.join('?' * len(chunk))}) AND e.deleted=0 GROUP BY g.event_id", chunk):
-            add(r['event_id'], r['at'], r['kind'], r['probable'])
+        for r in plain.execute(f"SELECT g.event_id,MAX(g.at) at,MIN(g.probable) probable,e.kind FROM graph_events g JOIN events e ON e.id=g.event_id "
+                               f"WHERE g.node_id IN ({','.join('?' * len(chunk))}) AND e.deleted=0 GROUP BY g.event_id", chunk):
+            add(r[0], r[1], r[3], r[2])
         if history and kind != 'project':  # history rows, as last contact counts them: the owner's page, never a model's read
-            for r in db.execute(f"SELECT h.event_id,MAX(h.at) at,e.kind FROM graph_history_events h JOIN events e ON e.id=h.event_id "
-                                f"WHERE h.node_id IN ({','.join('?' * len(chunk))}) AND e.deleted=0 GROUP BY h.event_id", chunk):
-                add(r['event_id'], r['at'], r['kind'])
+            for r in plain.execute(f"SELECT h.event_id,MAX(h.at) at,e.kind FROM graph_history_events h JOIN events e ON e.id=h.event_id "
+                                   f"WHERE h.node_id IN ({','.join('?' * len(chunk))}) AND e.deleted=0 GROUP BY h.event_id", chunk):
+                add(*r)
     if kind in ('person', 'org'):
         # Intercom: on their address, on the Intercom contact that wrote from it, or (an organization) on its domain.
         emails = set()
@@ -1631,28 +1633,26 @@ def _meeting_copies(db, ids):
     """{event id: [other copies]} for meetings, one per meeting: copies of one event on several calendars (the same iCalUID,
     or the same title at the same start) become one row; a copy that isn't the kept one maps to None. Only meetings that
     start together with another one are opened: most have no copy, and a close colleague has hundreds."""
+    from machine.shared_graph.copies import meeting
+    plain = db.cursor()
+    plain.row_factory = None  # as stored: a meeting is opened once (copies.meeting)
     starts = collections.defaultdict(list)
-    for r in db.execute('SELECT id,occurred_at FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(ids),)):
-        starts[r['occurred_at']].append(r['id'])
+    for i, at in plain.execute('SELECT id,occurred_at FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(ids),)):
+        starts[at].append(i)
     out = {same[0]: [] for same in starts.values() if len(same) == 1}
-    rows = db.execute('SELECT id,title,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id',
-                      (json.dumps([i for same in starts.values() if len(same) > 1 for i in same]),)).fetchall()
+    rows = plain.execute('SELECT id,title,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id',
+                         (json.dumps([i for same in starts.values() if len(same) > 1 for i in same]),)).fetchall()
     seen = {}
-    for r in rows:
-        try:
-            m = json.loads(r['metadata'] or '{}')
-        except ValueError:
-            m = {}
-        keys = {('when', r['occurred_at'], ' '.join(str(r['title'] or '').split()).casefold())}
-        if isinstance(m, dict) and m.get('ical_uid'):
-            keys.add(('uid', str(m['ical_uid']), r['occurred_at']))
+    for event_id, title, at, metadata in rows:
+        title, uid = meeting(db, event_id, title, metadata)
+        keys = [('when', at, title), *([('uid', at, uid)] if uid is not None else [])]
         kept = next((seen[k] for k in keys if k in seen), None)
         if kept is None:
-            out[r['id']] = []
-            kept = r['id']
+            out[event_id] = []
+            kept = event_id
         else:
-            out[kept].append(r['id'])
-            out[r['id']] = None
+            out[kept].append(event_id)
+            out[event_id] = None
         for k in keys:
             seen.setdefault(k, kept)
     return out
