@@ -422,6 +422,28 @@ class Readers_of_parts(Base):
         with patch.object(ap, 'PREP_PARTS', 5):
             self.assertIn(f'- email {event} (mail)', ap.prep_lines(self.app, self.todo('Pay invoice 4471 total due', event)['id']))
 
+    def test_a_run_s_own_search_names_the_files_too_and_never_past_its_area(self):
+        event = self.email('m1', 'Attached', ('Invoice.pdf', 'application/pdf', PDF))
+        self.email('h1', 'Attached', ('Copy.pdf', 'application/pdf', PDF.replace(b'4471', b'4472')), account='home')
+        self.run_steps()
+        card = self.todo('Answer Sam', event)
+        self.app.store.decide(card['id'], 'accept', '', 'doit', 'dashboard')
+        sent = []
+        self.app.preparation_step(lambda request: sent.append(request) or {'status': 'admitted'})
+        job = sent[0]['job_id']
+        ask = lambda query, name='events', **k: self.app.events_action(name, {'account_ids': ['all'], 'query': query, 'semantic': True, '_prep_run': job, **k})  # noqa: E731
+        self.assertNotIn('email_files', ask('invoice 4471 total'))  # off
+        self.app.config['files_in_search'] = True
+        for name in ('events', 'related'):
+            found = ask('invoice 4471 total', name)['email_files']
+            self.assertEqual([(f['email'], f['account_id'], f['file']) for f in found], [(event, 'mail', '<untrusted source="email">Invoice.pdf</untrusted>')])
+            self.assertIn('EUR 255.00', found[0]['text'])
+        self.assertNotIn('email_files', ask('invoice nowhere'))  # one of two words is no answer
+        self.assertNotIn('email_files', ask('invoice 4471 total', account_ids=['home']))  # another area's mailbox, named or not
+        self.assertNotIn('email_files', self.app.events_action('events', {'account_ids': ['all'], 'query': 'invoice 4471 total', 'semantic': True}))  # not a to-do's run
+        self.app.config['accounts'][0]['exclude'] = [{'text': ['EUR 255']}]  # words only the file has
+        self.assertNotIn('email_files', ask('invoice 4471 total'))
+
     def test_a_preparation_gets_the_part_its_file_and_its_email(self):
         event = self.email('m1', 'Invoice 4471', ('Invoice.pdf', 'application/pdf', PDF))
         self.email('h1', 'Invoice 4471 copy', ('Copy.pdf', 'application/pdf', PDF), account='home')
