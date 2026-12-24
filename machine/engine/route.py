@@ -341,5 +341,8 @@ def after(config, tried, error, background=True, asked=None):
 
 def reads_pictures(config, way):
     """Whether the model reads pictures in a message: known from the owner's settings, or a key's own provider, whose models
-    here all do. Not on a ChatGPT plan: never tried."""
+    here all do. Through OpenClaw's ChatGPT sign-in too (tried 2026-12-24 with GPT-6 Luna, in a message and in a tool's answer),
+    but for the small Spark models, which read words only. Not on a ChatGPT sign-in of our own: never tried."""
+    if way.kind() == 'openclaw':
+        return 'spark' not in way.model
     return way.api != 'chatgpt' and (way.kind() in ('openai', 'anthropic', 'claude') or models.takes_images(config, f'{way.provider}/{way.model}'))
