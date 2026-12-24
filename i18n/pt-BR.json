@@ -11143,7 +11143,7 @@
  },
  "{} picked a time on the booking link.": "{} escolheu um horário no link de agendamento.",
  "{} picked this time on your booking link.": "{} escolheu este horário no seu link de agendamento.",
- "{} plan": "{} plano",
+ "{} plan": "Plano {}",
  "{} possible doubles": {
   "one": "{} possível duplicata",
   "other": "{} possíveis duplicatas"

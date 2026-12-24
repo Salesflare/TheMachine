@@ -11143,7 +11143,7 @@
  },
  "{} picked a time on the booking link.": "{} koos een tijd via de boekingslink.",
  "{} picked this time on your booking link.": "{} koos deze tijd via je boekingslink.",
- "{} plan": "{} plannen",
+ "{} plan": "{}-abonnement",
  "{} possible doubles": {
   "one": "{} mogelijk duplicaat",
   "other": "{} mogelijke duplicaten"
