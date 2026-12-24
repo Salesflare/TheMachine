@@ -27,6 +27,7 @@ from machine.search import embeddings, newest
 from machine.sources import enrichment
 import error_feed
 from machine.runs import experience
+from machine.runs import quotes_left
 from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
@@ -764,6 +765,7 @@ class StoreCore:
             discoveries.ensure(db)  # the Discoveries template's topics, finds and pages read (machine/routines/discoveries.py): new tables only
             memory_use.ensure(db)  # what prompts read of what was learned (machine/learning/memory_use.py): a new table, empty
             run_record.ensure(db)  # The Machine's own record of runs and their conversation (machine/runs/run_record.py): new tables, empty
+            quotes_left.ensure(db)  # messages that went, until what quotes them is gone (machine/runs/quotes_left.py)
             runtime_items.ensure(db)  # a to-do session of our own engine (machine/store/runtime_items.py): a new table, empty while own_loop is off
             if runtime_items.came_back(db):
                 db.execute("INSERT OR REPLACE INTO milestones(name,at,detail) SELECT ?,at,detail FROM milestones WHERE name='preparation_version'", (runtime_items.VERSION,))

@@ -33,7 +33,8 @@ How a row is tied to a message (forget_messages), exact links first:
   RUN_WORDS words from its body (case and spacing folded, quoted lines and the last part, where signatures and
   disclaimers sit, left out). A row whose params, result, error or evidence holds one goes; one that holds none
   stays. Fingerprints (a hash, and the run's longest word, which says where to compare) are kept in
-  memory for the delete only, here and in the process that matches them, never stored or logged. A message with no
+  memory for the delete, here and in the process that matches them, and never logged; stored only without that word, until what
+  quotes the message is gone (quotes_left.py). A message with no
   readable text (blanked, an attachment only) has none: then only the exact links reach it.
 Only rows that started after the earliest of the messages are read, so a delete never reads older run detail.
 Forget a fact only marks it removed (with Undo; the note stays in facts), disconnecting an account keeps what it
@@ -141,7 +142,8 @@ def _print(run):
 
 
 def _by_word(prints):
-    """{longest word: [(word count, digest, where in the run that word is)]}, for _carries."""
+    """{longest word: [(word count, digest, where in the run that word is)]}, for _carries. The word's length instead of
+    the word: a fingerprint from a note (quotes_left.py), which keeps no word."""
     found = {}
     for size, value, word, at in prints:
         found.setdefault(word, []).append((size, value, at))
@@ -156,6 +158,12 @@ def _carries(words, by_word):
         for _ in range(words.count(word)):
             at = words.index(word, at + 1)
             for size, value, inside in by_word[word]:
+                start = at - inside
+                if start >= 0 and start + size <= len(words) and _said(words[start:start + size]) == value:
+                    return True
+    if any(isinstance(word, int) for word in by_word):
+        for at, word in enumerate(words):
+            for size, value, inside in by_word.get(len(word), ()):
                 start = at - inside
                 if start >= 0 and start + size <= len(words) and _said(words[start:start + size]) == value:
                     return True
@@ -253,7 +261,9 @@ def forget_quoting(connect, found, tied, batch=200, apart=None):
     tool call since the oldest of them and reads its words, which takes a minute on a large history: it runs on a read
     of its own, which holds no write lock, and what it found goes `batch` rows per short write. apart(found, tied):
     quoting's answer from a process of its own (machine/steps_apart.py), or None: then it is matched here, so nothing that
-    quotes a deleted message is ever left for want of one. Returns {'calls', 'evidence'}: counts only."""
+    quotes a deleted message is ever left for want of one. When the app stops on the way, quotes_left.py's note brings the
+    rest back here: so the calls go last, as they say which starts and sessions go with them (_handed). Returns
+    {'calls', 'evidence'}: counts only."""
     if not found:
         return {'calls': 0, 'evidence': 0, 'items': 0}
     with connect() as db:  # SELECTs only: no write transaction begins, so every other writer goes on meanwhile
@@ -264,10 +274,12 @@ def forget_quoting(connect, found, tied, batch=200, apart=None):
         with connect() as db:
             gone = quoting(db, found, tied)
     done = {'calls': 0, 'evidence': 0}
-    for start in range(0, max(map(len, gone.values())), batch):
-        with connect() as db:
-            part = _forget_quoting(db, {k: v[start:start + batch] for k, v in gone.items()})
-        done = {k: done[k] + part[k] for k in done}
+    nothing = dict.fromkeys(gone, [])
+    for name in sorted(gone, key=lambda k: k == 'calls'):
+        for start in range(0, len(gone[name]), batch):
+            with connect() as db:
+                part = _forget_quoting(db, {**nothing, name: gone[name][start:start + batch]})
+            done = {k: done[k] + part[k] for k in done}
     return done
 
 

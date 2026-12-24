@@ -44,6 +44,7 @@ from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
 from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo, thread_rows
 from machine import kinds as event_kinds, reactions
+from machine.runs import quotes_left
 from machine.text import encoded, in_order, same_text, storable
 from machine.meetings import meeting_notes
 import message_seal
@@ -959,6 +960,8 @@ class EventsStore:
                 experience.forget_events(db, set(gone_found))
                 proposals.events_gone(db, gone_found)
                 deletion_reach.gone(db, 'message', gone_found, words=True)  # the copies of their words (inventory.LINKS '*')
+            quoted = {i: f for one, _ in quoted for i, f in one.items()}, set().union(*(t for _, t in quoted))
+            note = quotes_left.keep(db, *quoted) if quoted[0] else None  # brings it back when the app stops before what quotes them is gone
             if state is None:
                 pass  # found by a search (keep_found) or a history page: no cursor moves
             elif record_sync:
@@ -995,16 +998,13 @@ class EventsStore:
                     ask(target)
                 except (sqlite3.Error, ValueError) as error:
                     LOG.info('phone read not queued error=%s', type(error).__name__)
-        if any(found for found, _ in quoted):
-            from machine import steps_apart
-            from machine.runs import experience
+        if note is not None:
             try:
                 began = time.monotonic()
-                found, tied = {i: f for one, _ in quoted for i, f in one.items()}, set().union(*(t for _, t in quoted))
-                done = experience.forget_quoting(self.connect, found, tied, apart=lambda *what: steps_apart.quoting(self, *what))
-                LOG.info('messages gone deleted=%d excluded=%d tool_calls=%d seconds=%.1f', len(gone_found), len(found) - len(gone_found),
-                         done['calls'], time.monotonic() - began)
-            except sqlite3.Error as error:  # the page is in; what is left is found by the next deletion that reaches it
+                if done := quotes_left.settle(self, note, *quoted):
+                    LOG.info('messages gone deleted=%d excluded=%d tool_calls=%d seconds=%.1f', len(gone_found),
+                             len(quoted[0]) - len(gone_found), done['calls'], time.monotonic() - began)
+            except sqlite3.Error as error:  # the page is in, and so is the note: the next round clears what is left
                 LOG.warning('tool calls quoting deleted messages not cleared error=%s', type(error).__name__)
         return len(changed)
 
