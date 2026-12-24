@@ -703,6 +703,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # per tick once the first card was shown. They show on the board as Preparing, so they don't wait for
             # BACKGROUND_GAP_SECONDS behind a review or another background turn.
             limited=self.background_pause(owner=True)
+            if self.switch_hold():room=0  # the AI is being switched: what starts now waits for the new one, a few seconds
             fallback = self.fallback_covers(provider_failure=True) if room and not limited and db.execute(
                 "SELECT 1 FROM preparations WHERE status='queued' AND provider_wait IS NOT NULL LIMIT 1").fetchone() else None
             # One that stopped on a usage limit waits for the reset it was given, which can be weeks away, only while a limit holds
@@ -1018,6 +1019,11 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif status=='error' and result.get('error')==own_sessions.HANDED_OVER:
                 # Our own engine's run found it needs something only OpenClaw has: on there at once, in the same session, no retry used
+                db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+            elif status=='error' and result.get('error') not in start_message.REFUSED and self.failed_in_switch(current['started_at']):
+                # It began on the AI before a switch: it goes on in its session on the new one, no retry used
+                note_failed(db,current,result,'runtime_error',self.store.code_version,after='retry')
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif preparation_state.slack_parked(db,job['job_id'],ended=True):
