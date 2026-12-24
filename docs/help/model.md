@@ -38,9 +38,9 @@ A personal ChatGPT or Claude plan may train on your chats by default: **Turn off
 
 ## Choose your AI on your own computer
 
-On a computer of your own, without OpenClaw, **Settings**, **Model** is where you choose the AI. **To-dos** says **Choose your AI** until there is one.
+On a computer of your own, without OpenClaw, **Settings**, **Model** is where you choose the AI. Until there is one, the dashboard says **Choose your AI**.
 
-- **Continue with ChatGPT**: your ChatGPT plan. Turn on **Also for work it does by itself** too, or your Machine only works when you ask it to.
+- **Continue with ChatGPT**: your ChatGPT plan. Turn on **Also for work it does by itself** too: without it, nothing gets checked or prepared for you.
 - **Use Claude**: your Claude plan, through Claude Code on your Machine's computer. Install it there and sign in first.
 - **API key**: from Anthropic, OpenAI, Google Gemini, Mistral or OpenRouter. Pick the provider, paste the key and press **Use this key**. You pay the provider for what your Machine uses. The key stays on that computer and is never shown again.
 
