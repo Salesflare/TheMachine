@@ -1135,8 +1135,8 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
             org = _org_known(db, domain)
             out['unanswered'].append({**item, **({'team': to} if to else {}), **({'shared': groups} if groups else {}), **({'known': org} if org else {})})
     ahead = (today + dt.timedelta(days=7)).isoformat()
-    for row in db.execute(f"SELECT id,source_id,metadata,account_id,kind FROM events WHERE kind='calendar.event' AND deleted=0 AND account_id IN ({marks}) "
-                          "AND occurred_at>=? AND occurred_at<=? ORDER BY occurred_at", (*accounts, since, ahead + 'T23:59:59')):
+    for row in db.execute("SELECT id,source_id,metadata,account_id,kind FROM events WHERE kind='calendar.event' AND deleted=0 AND account_id IN (SELECT value FROM json_each(?)) "
+                          "AND occurred_at>=? AND occurred_at<=? ORDER BY occurred_at", (json.dumps(list(accounts)), since, ahead + 'T23:59:59')):
         m = json.loads(row['metadata'] or '{}')
         if m.get('status') == 'cancelled' or not ok(row):
             continue
@@ -1212,7 +1212,7 @@ def free_draft(db, accounts, text, search=None, internal=(), mine=(), slack=()):
         ids = []
     if not ids:
         return '', []
-    rows = db.execute(f"SELECT id,kind,occurred_at,title,metadata FROM events WHERE deleted=0 AND id IN ({','.join('?' * len(ids))})", ids).fetchall()
+    rows = db.execute('SELECT id,kind,occurred_at,title,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()
     order = {i: n for n, i in enumerate(ids)}
     mail, meetings = event_kinds.of(family=event_kinds.MAIL), event_kinds.of(family=event_kinds.MEETING)
     matches, orgs, kinds, last = [], [], collections.Counter(), ''
@@ -2572,7 +2572,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 ids = json.loads(card['event_ids'] or '[]')
                 if not ids:
                     continue
-                for event in db.execute(f"SELECT metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) AND account_id IN ({','.join('?' * len(accounts))})", (*ids, *accounts)):
+                for event in db.execute("SELECT metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND id IN (SELECT value FROM json_each(?)) AND account_id IN (SELECT value FROM json_each(?))",
+                                        (json.dumps(ids), json.dumps(list(accounts)))):
                     m = json.loads(event['metadata'] or '{}')
                     start = m.get('start') if isinstance(m.get('start'), dict) else {}
                     when = str(start.get('dateTime') or start.get('date') or '')
@@ -2737,13 +2738,13 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         accounts = {a['id']: a for a in self.config.get('accounts', []) if a['id'] in work_accounts(self.config)}
         if not any(a.get('service') == 'outlook' for a in accounts.values()):
             return gmail_search
-        marks = ','.join('?' * len(accounts))
+        asked = json.dumps(list(accounts))
 
         def opener(domain):
             with self.connect() as db:
-                row = db.execute(f"SELECT account_id,source_id,metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND account_id IN ({marks}) "
+                row = db.execute("SELECT account_id,source_id,metadata FROM events WHERE kind='gmail.message' AND deleted=0 AND account_id IN (SELECT value FROM json_each(?)) "
                                  "AND instr(metadata,'\"SENT\"')=0 AND instr(lower(json_extract(metadata,'$.from')),?)>0 ORDER BY occurred_at DESC LIMIT 1",
-                                 (*accounts, '@' + domain.lower())).fetchone()
+                                 (asked, '@' + domain.lower())).fetchone()
             account = accounts.get(row['account_id']) if row else None
             if not account or account.get('service') != 'outlook':
                 return gmail_search(domain)
@@ -2805,8 +2806,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         ids = json.loads(card['event_ids'] or '[]')
         if not ids:
             return None
-        for event in db.execute(f"SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
-                                'ORDER BY +occurred_at DESC', ids):
+        for event in db.execute("SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN (SELECT value FROM json_each(?)) "
+                                'ORDER BY +occurred_at DESC', (json.dumps(ids),)):
             m = json.loads(event['metadata'] or '{}')
             message_id = str(m.get('message-id') or '').strip().strip('<>').lower()
             people = {a for _, a in graph.addresses(m.get('to')) + graph.addresses(m.get('cc')) + graph.addresses(m.get('from'))}
@@ -2822,8 +2823,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         if not ids or not accounts or card['area'] == 'personal':
             return None
         team = {e for m, _, _ in members for e in m.get('emails', [])}
-        for event in db.execute(f"SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
-                                f"AND +account_id IN ({','.join('?' * len(accounts))}) ORDER BY +occurred_at DESC", (*ids, *accounts)):
+        for event in db.execute("SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN (SELECT value FROM json_each(?)) "
+                                "AND +account_id IN (SELECT value FROM json_each(?)) ORDER BY +occurred_at DESC", (json.dumps(ids), json.dumps(list(accounts)))):
             meta = json.loads(event['metadata'] or '{}')
             message_id = str(meta.get('message-id') or '').strip().strip('<>').lower()
             people = {a for _, a in graph.addresses(meta.get('to')) + graph.addresses(meta.get('cc')) + graph.addresses(meta.get('from'))}
@@ -2872,9 +2873,9 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if status in TAKEN and status != 'completed':
                 offers[card_id] = (ref, key, ask)
         with self.connect() as db:
-            db.execute(f"DELETE FROM fleet_claims WHERE fleet NOT IN ({','.join('?' * len(teams))})", tuple(teams))
+            db.execute('DELETE FROM fleet_claims WHERE fleet NOT IN (SELECT value FROM json_each(?))', (json.dumps(list(teams)),))
             db.execute("DELETE FROM fleet_claims WHERE offer IS NOT NULL AND mine=0 AND holder_id IS NULL AND suggestion_id NOT IN "
-                       '(' + (','.join('?' * len(offers)) or "''") + ')', tuple(offers))
+                       '(SELECT value FROM json_each(?))', (json.dumps(list(offers)),))
             for card_id, (ref, key, ask) in offers.items():
                 db.execute('INSERT OR REPLACE INTO fleet_claims(suggestion_id,key,holder_id,holder_name,mine,checked_at,fleet,offer) VALUES(?,?,?,?,?,?,?,?)',
                            (card_id, key, None, None, 0, now(), ref, json.dumps(ask[:5])))
@@ -2933,8 +2934,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         team = {e.lower() for m in self.teammates(ref) for e in m.get('emails', [])}
         domains = {e.rsplit('@', 1)[1] for e in team if '@' in e} - graph.FREEMAIL
         mine, found = self.my_emails(), []
-        for event in db.execute(f"SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN ({','.join('?' * len(ids))}) "
-                                f"AND +account_id IN ({','.join('?' * len(accounts))}) ORDER BY +occurred_at DESC", (*ids, *accounts)):
+        for event in db.execute("SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN (SELECT value FROM json_each(?)) "
+                                "AND +account_id IN (SELECT value FROM json_each(?)) ORDER BY +occurred_at DESC", (json.dumps(ids), json.dumps(list(accounts)))):
             meta = json.loads(event['metadata'] or '{}')
             message_id = str(meta.get('message-id') or '').strip().strip('<>').lower()
             people = {a for _, a in graph.addresses(meta.get('to')) + graph.addresses(meta.get('cc')) + graph.addresses(meta.get('from'))}

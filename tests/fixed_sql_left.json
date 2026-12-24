@@ -243,15 +243,10 @@
  },
  "machine/fleet/core.py": {
   "_work_last": 1,
-  "brief_facts": 4,
-  "claim_key": 1,
-  "claim_match": 2,
-  "claims_round": 3,
-  "free_draft": 1,
+  "brief_facts": 3,
+  "claims_round": 1,
   "handled_round": 2,
-  "meeting_round_in": 4,
-  "opener": 1,
-  "shared_messages": 2,
+  "meeting_round_in": 2,
   "summary": 1,
   "untold": 1
  },
