@@ -4322,6 +4322,7 @@
  "No board": "Nessuna bacheca",
  "No boards yet.": "Ancora nessuna bacheca.",
  "No booking": "Nessuna prenotazione",
+ "No brand to follow": "Nessun marchio da seguire",
  "No calendar connected, so no meetings yet.": "Nessun calendario collegato, quindi ancora nessuna riunione.",
  "No calendar link given": "Nessun link del calendario indicato",
  "No calendar yet": "Ancora nessun calendario",
@@ -10992,6 +10993,8 @@
   "one": "{} notte",
   "other": "{} notti"
  },
+ "{} no longer follows a brand of yours.": "{} non segue più nessun tuo marchio.",
+ "{} no longer follows a brand of yours. Choose one there, or connect again.": "{} non segue più nessun tuo marchio. Scegline uno lì o ricollega.",
  "{} no longer works at {}": "{} non lavora più presso {}",
  "{} not updated": "{} non aggiornati",
  "{} notes": {

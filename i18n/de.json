@@ -4322,6 +4322,7 @@
  "No board": "Kein Board",
  "No boards yet.": "Noch keine Boards.",
  "No booking": "Keine Buchung",
+ "No brand to follow": "Keine Marke zum Verfolgen",
  "No calendar connected, so no meetings yet.": "Kein Kalender verbunden, also noch keine Meetings.",
  "No calendar link given": "Kein Kalenderlink angegeben",
  "No calendar yet": "Noch kein Kalender",
@@ -10992,6 +10993,8 @@
   "one": "{} Nacht",
   "other": "{} Nächte"
  },
+ "{} no longer follows a brand of yours.": "{} verfolgt keine Marke von dir mehr.",
+ "{} no longer follows a brand of yours. Choose one there, or connect again.": "{} verfolgt keine Marke von dir mehr. Wähle dort eine aus oder verbinde es neu.",
  "{} no longer works at {}": "{} arbeitet nicht mehr bei {}",
  "{} not updated": "{} nicht aktualisiert",
  "{} notes": {

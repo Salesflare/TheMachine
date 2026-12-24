@@ -38,6 +38,8 @@ else if(c.error&&connectorHealth(c).tone==='orange'&&!items.some(i=>i.id==='setu
  if(c.error==='microsoft_signin_blocked'){items.push({home:'health',conn:c.id,key,text:t('Your organization blocks {}. Ask your admin to allow The Machine.',name),action:'Show',tab:'health'});continue}
  // An own connector whose code doesn't load: only new code helps
  if(c.error==='connector_code'){items.push({home:'health',conn:c.id,key,text:t('{} needs its code updated. Ask The Machine in chat to fix it.',c.display_name||c.id),action:'Show',tab:'health'});continue}
+ // Its card has both ways out: another brand there, or Reconnect
+ if(/_no_brand$/.test(c.error)){items.push({home:'health',conn:c.id,text:t('{} no longer follows a brand of yours.',service(c.service)),action:'Show',tab:'health'});continue}
  const connect=connectLabel(c),docs=c.error==='docs_not_connected';
  items.push({home:'health',conn:c.id,key,text:connect?name:TELEGRAM_STOP[c.error]||/:not_installed$/.test(c.error)?syncError(c.error)+'.':who?t('Sign in to {} again. {}',who,name):docs?(c.docs_provider==='google'?'Google Docs waits for your OK to read your files.':'Microsoft OneDrive waits for your OK to read your files.'):`${c.display_name||c.id} needs you to sign in again.`,...connStep(c,connect||(docs?'Connect':'Reconnect'))});}
 const free=aiFreeItem();if(free)items.unshift(free);

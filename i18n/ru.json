@@ -4430,6 +4430,7 @@
  "No board": "Нет доски",
  "No boards yet.": "Пока нет досок.",
  "No booking": "Нет бронирования",
+ "No brand to follow": "Нет бренда для отслеживания",
  "No calendar connected, so no meetings yet.": "Календарь не подключён, поэтому встреч пока нет.",
  "No calendar link given": "Не указана ссылка на календарь",
  "No calendar yet": "Пока нет календаря",
@@ -11348,6 +11349,8 @@
   "one": "{} ночь",
   "other": "{} ночи"
  },
+ "{} no longer follows a brand of yours.": "{} больше не отслеживает ваш бренд.",
+ "{} no longer follows a brand of yours. Choose one there, or connect again.": "{} больше не отслеживает ваш бренд. Выберите бренд там или подключитесь снова.",
  "{} no longer works at {}": "{} больше не работает в {}",
  "{} not updated": "Не обновлено: {}",
  "{} notes": {

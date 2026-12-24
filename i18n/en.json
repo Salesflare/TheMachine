@@ -4322,6 +4322,7 @@
  "No board": "No board",
  "No boards yet.": "No boards yet.",
  "No booking": "No booking",
+ "No brand to follow": "No brand to follow",
  "No calendar connected, so no meetings yet.": "No calendar connected, so no meetings yet.",
  "No calendar link given": "No calendar link given",
  "No calendar yet": "No calendar yet",
@@ -10992,6 +10993,8 @@
   "one": "{} night",
   "other": "{} nights"
  },
+ "{} no longer follows a brand of yours.": "{} no longer follows a brand of yours.",
+ "{} no longer follows a brand of yours. Choose one there, or connect again.": "{} no longer follows a brand of yours. Choose one there, or connect again.",
  "{} no longer works at {}": "{} no longer works at {}",
  "{} not updated": "{} not updated",
  "{} notes": {
