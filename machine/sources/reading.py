@@ -81,9 +81,10 @@ def outage_backoff(error, delay, failures, poll):
 NOT_SET_UP, NOT_INSTALLED = ':not_set_up', ':not_installed'
 NO_PROGRAM = (FileNotFoundError, NotADirectoryError, PermissionError)  # what running a program that isn't there raises
 # A chat app's mirror that stopped until the owner links or connects it again on Connections (the card says so,
-# connection_state.STOPS words it), an organization whose Microsoft rules keep the app out, or an owner's own connector whose code doesn't load: not a bug. The error reports get it once each time it starts.
+# connection_state.STOPS words it), an organization whose Microsoft rules keep the app out, an owner's own connector whose code doesn't load, or a
+# service that follows no brand of the owner's anymore: not a bug. The error reports get it once each time it starts.
 OWNER_STOPS = frozenset({'signal_unlinked', 'signal_outdated', 'whatsapp_unlinked', 'telegram_logged_out', 'telegram_app_blocked',
-                         'imessage_no_access', 'microsoft_signin_blocked', 'connector_code'})
+                         'imessage_no_access', 'microsoft_signin_blocked', 'connector_code', 'rankshift_no_brand', 'trakkr_no_brand'})
 
 
 class SourceError(Exception):

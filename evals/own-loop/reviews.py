@@ -137,12 +137,13 @@ def one(A, run, a, machine, work, service, again):
             friendly = bool(item.get('friendly')) and s['did'] == 'todo'  # REVIEWS.md, the friendly rule: neither right nor wrong
             items.append({'friendly': friendly, 'needs': item.get('needs'), 'item': item['id'], 'want': want, 'got': s['did'], 'right': right, 'missed': missed and not promised, 'missed_before': missed, 'plain': repeats_it, 'covered': named,
                           'wrong': s['did'] != 'none' and not right and not friendly, 'promise': bool(needs), 'promise_missed': bool(needs) and needs not in s['promises'], 'text': s['text']})
-        from machine import feature_flags
+        from machine import feature_flags, todo_states
         from machine.store import review_second_look as second_look
         made = [r for i, r in rows.items() if i not in cards.values()]
         checks = second_look.REASONS.items()  # what the app asked back at the finish, and whether its settings had that on
         asked = [reason for name, _, _, refused in log.calls if name == 'finish_analysis' and refused for reason, words in checks if f'- {words}: ' in refused]
-        return {'asked': asked, 'can_ask': feature_flags.on(app.store.own_config(), 'review_who_next'), 'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
+        marked = sorted(k for k, i in cards.items() if rows[i]['handled_hint'] or rows[i]['status'] in todo_states.CLOSED)  # looks done or closed at the end, the seeded done one too
+        return {'marked': marked, 'asked': asked, 'can_ask': feature_flags.on(app.store.own_config(), 'review_who_next'), 'made': len(made), 'machine': machine['machine'], 'round': again, 'arm': a.arm, 'kind': a.kind, 'status': said, 'seconds': round(seconds, 1), 'left': left,
                      'actions': [c[0] for c in log.calls], 'refused': [f'{c[0]}: {c[3]}'[:200] for c in log.calls if c[3]], 'items': items}
 
 

@@ -90,6 +90,10 @@ SEAL_LEAK = 'keeps message text in the clear'
 LIST_MISSED = 'a list that can never match its column'  # list_types.MISSED
 
 
+# These start a real OpenClaw Gateway, 1 to 2 GB each: one of them at a time, or two fill a CI slot of 5 GB.
+GATEWAYS = {'test_engine_through_openclaw', 'test_experiments_turns', 'test_own_loop_eval_openclaw'}
+
+
 def skipped(file):
     if sys.platform == 'win32' and file.name not in WINDOWS_NATIVE:
         return IN_WSL2
@@ -286,12 +290,15 @@ def main():
 
         room = Room(float(os.environ.get('THE_MACHINE_TEST_LOAD') or 0), memory=slot_memory())
 
+        gateway = threading.Lock()
+
         def run(file):
-            room.enter()
-            try:
-                return run_one(file)
-            finally:
-                room.leave()
+            with gateway if file.stem in GATEWAYS else contextlib.nullcontext():
+                room.enter()
+                try:
+                    return run_one(file)
+                finally:
+                    room.leave()
 
         def run_one(file):
             limit = int(configured_limit or 600)

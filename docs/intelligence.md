@@ -1348,7 +1348,8 @@ message a finished review read and left without a to-do or promise). A miss carr
 needed nothing (finish_analysis `no_todo`), so the pass can add a fact reviews read ("A question in a group chat that
 names you needs a to-do"). With `review_who_next` (on; `false` turns it off) that line also says who acts next; when it says the owner
 does, the review is asked once to look at that thread again, together with every other message it left without an answer
-(`machine/store/review_second_look.py`). In our own engine (not in OpenClaw) someone else's promise is no answer to that: they often wait for the owner first. There it is also
+(`machine/store/review_second_look.py`). A to-do it marked done on a message is asked about too when its own line says that to-do still covers the message or the
+owner acts next, or when it put the message on that to-do as well; when it says so again, the mark comes off. In our own engine (not in OpenClaw) someone else's promise is no answer to that: they often wait for the owner first. There it is also
 asked when its line says an open to-do covers a message, and that message has an amount, a date, a time or another number that is
 neither on the to-do nor in what it was made of (`machine/said_values.py`: compared as values, so 3 pm is 15:00). When a line
 names a to-do that is about someone else, or says the owner acts next on a message the question didn't name (it names a

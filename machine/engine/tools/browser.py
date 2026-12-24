@@ -12,10 +12,12 @@ import re
 import shutil
 import threading
 import time
+import urllib.parse
 from pathlib import Path
 
-from machine import browser_person
+from machine import browser_person, site_names
 from machine.browser import task_tabs
+from machine.engine import codes
 from machine.engine.tools import browser_chrome, browser_files, browser_owner, browser_record, browser_start, policy
 from machine.engine.tools.browser_chrome import DialogOpen, Gone, Late, Trouble
 
@@ -30,6 +32,7 @@ STEPS = 25         # in one batch
 PLACED = 2         # seconds a whole download may take to get its name
 WAIT = 30          # seconds one wait may take
 THEIRS = 80        # seconds a call waits in all while the owner clicks or types in the live view: the engine ends a run it hears nothing of for 120
+UNSEEN = 2         # seconds between two looks at who has control while that can't be seen
 NAMED = 2.5        # seconds for a control named by its words to come
 TURNS = ('PageDown', 'PageUp', 'Home', 'End')  # keys that only turn the page
 FIELDS = ('textbox', 'searchbox', 'combobox', 'spinbutton', 'slider', 'password', 'checkbox', 'radio', 'switch')
@@ -39,7 +42,7 @@ UPLOADS = Path('/tmp/openclaw/uploads')  # the only files a page may get (browse
 BACK = ('(The owner had control of this browser and gave it back: you can click and type again. What they typed or chose on this page stays, also '
         'where the task says something else: don’t write over it, and name the difference in your answer. What the site itself fills in is not theirs.)')
 
-BEFORE = 'Not done yet: the owner had control of this browser since you last read the page, and can have changed it or done this step already.'
+BEFORE = 'Not done yet: the owner had control of this browser since you last read the page, or can have had it, and can have changed it or done this step already.'
 MIDWAY = 'The owner used this browser in the middle of this step, and is done now. The step, or the first part of several, can be done already.'
 
 THEIR_FIELDS = 'The owner filled in {} themselves: leave that as it is, and name it in your answer where the task says something else. All the rest of the task is still yours to do.'
@@ -171,6 +174,7 @@ class Browser:
         self.chrome, self.tab, self.started, self.lock = None, None, False, threading.RLock()
         self.unread = set()  # tabs, by target, not read since the owner had control
         self.busy = False  # in the middle of an action
+        self.code = None  # (site, code) of the sign-in it is in the middle of (tools/lookups.py)
         self.waits_until = 0  # how long this call may wait for them
 
     def call(self, args):
@@ -186,7 +190,7 @@ class Browser:
                 return Said(f'The browser has no action {action}.')
             self.waits_until = time.monotonic() + THEIRS
             try:
-                self.turn() if action in WATCHES else self.free()
+                self.turn() if action in WATCHES else self.free(True)
                 if self.unread and action not in (*WATCHES, 'open') and (tab := self.pick(args)).target in self.unread:
                     return self.reread(tab)
                 self.busy = True
@@ -235,10 +239,18 @@ class Browser:
             if self.busy:
                 raise Trouble(browser_person.AGAIN)
 
-    def free(self):
-        """Raises while the owner has control, as OpenClaw's own tool does for all but looking; also when that can't be seen."""
+    def free(self, first=False):
+        """Raises while the owner has control, as OpenClaw's own tool does for all but looking; also when that can't be seen.
+        first: nothing of this call is done yet. Then it waits until that can be seen (THEIRS at most): a Gateway that starts
+        doesn't say so for half a minute, as when OpenClaw comes back or someone starts it by hand."""
         self.turn()
         has = self.owner()
+        while first and has is None and time.monotonic() < self.waits_until:
+            self.touched()
+            time.sleep(UNSEEN)
+            has = self.owner()
+            if self.stopped():
+                raise Trouble('This run is over.')
         if has is not False:
             self.touched()
         if has:
@@ -687,7 +699,7 @@ class Browser:
         elif kind == 'type':
             if left := self.keeps(tab, need(ref), str(step.get('text') or '')):
                 return left
-            chrome.write(tab, need(ref), str(step.get('text') or ''), bool(step.get('slowly')))
+            chrome.write(tab, need(ref), self.coded(tab, need(ref), str(step.get('text') or '')), bool(step.get('slowly')))
             if step.get('submit'):
                 chrome.press(tab, 'Enter')
                 if not last:
@@ -738,8 +750,20 @@ class Browser:
         if now.get('native'):
             self.chrome.choose(tab, ref, many)
         else:
-            self.chrome.write(tab, ref, '' if value is None else str(value))
+            self.chrome.write(tab, ref, self.coded(tab, ref, '' if value is None else str(value)))
         return None
+
+    def coded(self, tab, ref, text):
+        """The text with the sign-in code in it where codes.PLACE stands: only for a field of the site that code is for, looked at now."""
+        if codes.PLACE not in text:
+            return text
+        if not self.code:
+            raise Trouble('Not done: no sign-in code was looked up. Use service_lookup, service mail, look code.')
+        site, code = self.code
+        at = urllib.parse.urlsplit(self.chrome.origin(tab, ref))
+        if at.scheme != 'https' or not site_names.own_site(at.hostname) or site_names.registrable(at.hostname) != site:
+            raise Trouble(f'Not done: the code is for {site}, and this field is on another site.')
+        return codes.put(text, code)
 
     def wait(self, tab, step):
         most = min(WAIT, max(0.1, (step.get('timeMs') or step.get('timeoutMs') or (10_000 if any(step.get(k) for k in ('text', 'textGone', 'url')) else 1000)) / 1000))

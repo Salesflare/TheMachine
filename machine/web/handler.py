@@ -449,6 +449,7 @@ def make_handler(app):
             '/api/status': 'get_api_status',
             '/api/merge-diff': 'get_api_merge_diff',
             '/approval': 'get_approval',
+            '/tool-sign-in': 'get_tool_sign_in',
             '/api/events': 'get_api_events',
             '/api/inbox': 'get_api_inbox',
             '/api/account': 'get_api_account',
@@ -702,6 +703,20 @@ def make_handler(app):
                 self.output(200,next_actions.full_merge_diff(action),'text/plain')
             except (ValueError,OSError,subprocess.TimeoutExpired):
                 self.output(404,{'error':'The complete diff for this proposal is not available'})
+
+        def get_tool_sign_in(self, path):
+            # a tool's own page sent the owner's browser back (machine/app/tool_sign_ins.py): on to the list, which says how it went, and the
+            # one-time code leaves the address
+            try:
+                app.tool_sign_in_answer(path.query)
+            except OwnerError:
+                LOG.info('tool sign-in came back late')
+            self.send_response(303)
+            self.send_header('Location', './#connections=signins')
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
 
         def get_approval(self, path):
             try:

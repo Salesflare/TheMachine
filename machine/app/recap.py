@@ -599,6 +599,19 @@ class RecapApp:
         except Exception as error:
             LOG.warning('recap edit error=%s', type(error).__name__)
 
+    def telegram_links(self):
+        """Where OpenClaw reads the bot for the owner alone: the choices and Fleet questions still open in Telegram get a link in place of their
+        buttons, as the to-dos do (openclaw_switch.new_buttons). What already has one stays as it is."""
+        with self.store.connect() as db:
+            since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=60)).strftime('%G-W%V')
+            choices = [r[0] for r in db.execute("SELECT id FROM recap_items WHERE status IN ('open','filtered') AND message_id IS NOT NULL AND week>=? ORDER BY week DESC LIMIT 40", (since,))]
+            asked = [r[0] for r in db.execute("SELECT DISTINCT telegram_message_id FROM fleet_in WHERE status='waiting' AND telegram_message_id IS NOT NULL LIMIT 40")] \
+                if getattr(self, 'fleet', None) else []
+        for item_id in choices:
+            self.recap_retell(item_id)
+        for message_id in asked:
+            self.fleet_retell(message_id)
+
     def recap_filter(self, data, add):
         """Add (or, for Undo, take out) one `exclude` rule on one of the owner's own accounts, in config.json and at
         once for new signals. Signals already stored stay; only new ones are skipped."""

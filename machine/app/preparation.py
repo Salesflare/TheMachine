@@ -1484,10 +1484,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
 
     def without_openclaw(self, loop, request):
         """The receipt of a request our own engine didn't take while OpenClaw is off (machine/openclaw_off.py). A start says at once
-        why it can't be done, or, when only the engine itself was away, is tried again; a run it doesn't know is over."""
+        why it can't be done, or, when only the engine itself was away, is tried again; a run it doesn't know is over. On a Machine
+        whose OpenClaw comes back by itself for an AI we can't use (openclaw_off.followed), a start waits for that."""
         run={'run_id':request['job_id']}
         if request.get('action')!='start':return {**run,'status':'lost'}
         if loop and loop.takes(request):return {**run,'status':'unavailable','reason':'offline'}
+        config=getattr(self,'config',None)
+        if openclaw_off.followed(config) and (not loop or not feature_flags.on(config,'own_loop') or loop.route(request) is None):
+            return {**run,'status':'unavailable','reason':'offline'}
         return {**run,'status':'error','error':'engine_cannot','error_phase':'runtime'}
 
     def note_unavailable(self, request, receipt):

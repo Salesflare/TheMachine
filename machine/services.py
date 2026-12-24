@@ -58,7 +58,8 @@ LAYER = 0  # every service a connection reads, with what the code knows of each 
 
 MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, OTHER = 'mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'other'
 CODE = 'code'  # code hosts, coding agents and engineering issues (GitHub, Codex, Linear); WORK is Projects and tasks, any task app
-GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, CODE, OTHER)  # + Add's groups, in the order its list shows them
+ANALYTICS = 'analytics'  # numbers another service keeps (Rankshift, Search Console, Trakkr): reference for Pages and chat, never news
+GROUPS = (MAIL, CALENDAR, CHAT, MEETINGS, DOCS, CUSTOMERS, WORK, CODE, ANALYTICS, OTHER)  # + Add's groups, in the order its list shows them
 
 APP, PAIRED = 'app', 'code'  # a row's connect
 
@@ -71,9 +72,7 @@ _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': Non
        'both': False,
        # a chat app on the owner's own number: a reply goes into one of its chats by chat_id, and a name it tells reads as
        # whose it is (machine/names.py OWNED_CHATS)
-       'own_number': False,
-       # a feature flag in config.json that must be on before + Add offers it and setup connects it (feature_flags.on)
-       'flag': None}
+       'own_number': False}
 TELEGRAM_APPS = ('org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram')
 
 # Internal sources have names for message views, never accounts or settings cards.
@@ -147,9 +146,10 @@ SERVICES = {
     'rss': {**_NO, 'name': 'RSS', 'short': 'Feed', 'unit': 'items'},
     'web_page': {**_NO, 'name': 'Web page', 'short': 'Web page', 'unit': 'updates'},
     'shop': {**_NO, 'name': 'Shop', 'short': 'Shop', 'unit': 'orders', 'group': OTHER, 'no_scope': True},
-    # AI search visibility: daily numbers, offered only with the ai_visibility flag on
-    'rankshift': {**_NO, 'name': 'Rankshift', 'short': 'Rankshift', 'unit': 'updates', 'group': OTHER, 'flag': 'ai_visibility'},
-    'trakkr': {**_NO, 'name': 'Trakkr', 'short': 'Trakkr', 'unit': 'updates', 'group': OTHER, 'flag': 'ai_visibility'},
+    # AI search visibility: daily numbers
+    'rankshift': {**_NO, 'name': 'Rankshift', 'short': 'Rankshift', 'unit': 'updates', 'group': ANALYTICS},
+    'search_console': {**_NO, 'name': 'Google Search Console', 'short': 'Search Console', 'unit': 'updates', 'group': ANALYTICS},
+    'trakkr': {**_NO, 'name': 'Trakkr', 'short': 'Trakkr', 'unit': 'updates', 'group': ANALYTICS},
     'browser': {**_NO, 'connect': APP, 'name': 'Browser history', 'label': 'Browser history', 'short': 'Browser history', 'unit': 'visits',
                 'transports': ('extension',)},
     'obsidian': {**_NO, 'connect': APP, 'name': 'Obsidian', 'label': 'Obsidian', 'short': 'Obsidian', 'unit': 'notes', 'group': DOCS,
@@ -199,7 +199,7 @@ SWITCHES = {
     'notion': ('Read pages and comments','Open pages, make edits you approve'),
     'obsidian': ('Read notes', 'Edit notes you approve'), 'rss': ('Read the feed', None), 'web_page': ('Watch the page', None),
     'browser': ('Read visits', None), 'gateway': ('Watch Machine health', None), 'shop': ('Read Shop orders', None),
-    'rankshift': ('Read AI visibility', None), 'trakkr': ('Read AI visibility', None),
+    'rankshift': ('Read AI visibility', None), 'trakkr': ('Read AI visibility', None), 'search_console': ('Read search numbers', None),
 }
 for _key, (_reads, _does) in SWITCHES.items():
     SERVICES[_key]['reads'], SERVICES[_key]['does'] = _reads, _does

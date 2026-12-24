@@ -20,7 +20,7 @@ import models
 from machine import feature_flags, openclaw_off
 from machine.config import LOG
 from machine.engine import host, kinds
-from machine.engine.route import reads_pictures, route, settings, way_to
+from machine.engine.route import proven, reads_pictures, route, settings, way_to
 from machine.engine.thinking import ELSEWHERE
 
 FLAG = 'own_loop'
@@ -40,7 +40,7 @@ def way(config, model, thinking, images=(), search=False):
     found = route(config, *ref.split('/', 1), asked=thinking)
     if found is None and openclaw_off.on(config):
         found = way_to(config, *ref.split('/', 1), asked=thinking)
-        found = dataclasses.replace(found, effort=None) if found and found.checked() and found.effort == ELSEWHERE else None
+        found = found and found.effort == ELSEWHERE and proven(config, dataclasses.replace(found, effort=None)) or None
     if found is None:
         raise model_direct.Down('route')
     if found.api in ('chatgpt', 'claude'):
@@ -77,7 +77,7 @@ def _asked(engine, found, text, timeout, usage, purpose, on_text, images, search
     try:
         engine.start(rid, {'route': found.told(), 'instructions': kind.who.format(ref=ref), 'message': text, 'tools': [], 'items': [],
                            # the key is this Machine's own: hashed with the purpose, so no two Machines share one
-                           'cache_key': model_direct.cache_key(found.key, purpose, ref), 'max_output': model_key.MAX_OUTPUT,
+                           'cache_key': model_direct.cache_key(found.key, purpose, ref), 'max_output': min(model_key.MAX_OUTPUT, found.window // 4),
                            'seconds': float(timeout), 'rounds': kind.rounds, 'tries': 1, 'last': kind.last, 'fold': kind.fold,
                            'stream': bool(on_text), 'images': [f'data:{mime};base64,{base64.b64encode(data).decode()}' for data, mime in images],
                            'search': search}, lines.put)

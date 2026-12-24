@@ -48,6 +48,20 @@ class OpenClawUpdateNote(unittest.TestCase):
             self.assertEqual('openclaw doctor --fix' in text, noted)
 
 
+class WithoutOpenClaw(unittest.TestCase):
+    def test_an_update_goes_in_with_no_openclaw_program_once_the_machine_works_without_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / 'config.json'
+            for off, fine in ((True, True), ('unused', True), ('lean', True), (None, True)):  # None: gone since, and its update still goes in
+                config.write_text(json.dumps({'openclaw_off': off}))
+                with self.subTest(off), mock.patch.object(installer, 'run', side_effect=lambda args, **kw: subprocess.CompletedProcess(args, 0, 'v24.22.1\n', '')), \
+                        mock.patch.object(installer, 'say'), mock.patch.object(installer, 'Paths', return_value=mock.Mock(config=config)), \
+                        mock.patch.object(installer.shutil, 'which', side_effect=lambda name: '/bin/node' if name == 'node' else None), \
+                        mock.patch.object(installer, 'resolve_tool', side_effect=lambda path: path), \
+                        mock.patch.object(installer.onboarding.portable, 'tailscale', return_value=None), mock.patch.object(installer.service, 'available', return_value=False):
+                    self.assertEqual(installer.check_prerequisites()[0], fine)
+
+
 class InstallerTest(unittest.TestCase):
     def test_plugin_enable_is_retried_while_the_gateway_applies_the_install(self):
         calls, tries = [], iter([1, 0])
@@ -1389,6 +1403,8 @@ class InstallerTest(unittest.TestCase):
 
     def test_missing_openclaw_is_reported_with_a_fix(self):
         (self.bin / 'openclaw').unlink()
+        (self.home / '.openclaw').mkdir(exist_ok=True)
+        (self.home / '.openclaw/openclaw.json').write_text('{"agents": {}}')  # it was set up here: not a computer without it
         result = self.install('--no-start')
         self.assertEqual(result.returncode, 1)
         self.assertIn('FAIL  openclaw CLI not found', result.stdout)
@@ -1472,6 +1488,7 @@ class InstallerTest(unittest.TestCase):
         which = lambda name: {'node': str(self.bin / 'node'), 'npm': str(self.bin / 'npm')}.get(name)
         with mock.patch.dict(os.environ, {'HOME': str(self.home), 'OPENCLAW_CONFIG_PATH': str(settings), 'PATH': str(self.bin)}), \
              mock.patch.object(installer, 'run', side_effect=run), mock.patch.object(installer.shutil, 'which', side_effect=which), \
+             mock.patch.object(installer.own_install, 'never', return_value=False), \
              mock.patch.object(installer, 'say'), mock.patch.object(installer.openclaw_pin, 'check') as pinned:
             installer.offer_openclaw(UI([False]))  # no: nothing installed
             self.assertFalse(any(a[1:3] == ['install', '-g'] for a in ran))
@@ -1501,7 +1518,7 @@ class InstallerTest(unittest.TestCase):
         (self.bin / 'openclaw').chmod(0o755)
         ran.clear(); said.clear()
         which = lambda name: str(self.bin / name) if name == 'openclaw' else None
-        with mock.patch.dict(os.environ, {'OPENCLAW_CONFIG_PATH': str(settings)}), mock.patch.object(installer, 'run', side_effect=run), \
+        with mock.patch.dict(os.environ, {'HOME': str(self.home), 'OPENCLAW_CONFIG_PATH': str(settings)}), mock.patch.object(installer, 'run', side_effect=run), \
              mock.patch.object(installer.shutil, 'which', side_effect=which):
             installer.offer_openclaw(UI([True]))
             self.assertEqual(ran[:1], [[str(self.bin / 'openclaw'), 'channels', 'add', '--channel', 'telegram']], said)
@@ -1590,7 +1607,7 @@ class InstallerTest(unittest.TestCase):
         said = []
         ui = installer.onboarding.UI(); ui.say = said.append
         ui.yes = mock.Mock(side_effect=AssertionError('nothing to ask'))
-        with mock.patch.object(installer.shutil, 'which', return_value=None):
+        with mock.patch.object(installer.shutil, 'which', return_value=None), mock.patch.object(installer.own_install, 'never', return_value=False):
             installer.offer_openclaw(ui)
         self.assertIn('Node.js', said[0])
         self.assertIn('nodejs.org', said[0])
@@ -2092,7 +2109,8 @@ class WizardTest(unittest.TestCase):
         ui = type('UI', (), {'say': lambda self, text: said.append(text), 'yes': lambda self, *a: self.fail('asked')})()
         node = lambda args, **kwargs: subprocess.CompletedProcess(args, 0, 'v24.21.0\n', '')
         with mock.patch.object(installer.shutil, 'which', side_effect=lambda name: '/usr/bin/' + name if name in ('node', 'npm') else None), \
-             mock.patch.object(installer, 'resolve_tool', side_effect=lambda binary: binary), mock.patch.object(installer, 'run', side_effect=node):
+             mock.patch.object(installer, 'resolve_tool', side_effect=lambda binary: binary), mock.patch.object(installer, 'run', side_effect=node), \
+             mock.patch.object(installer.own_install, 'never', return_value=False):
             installer.offer_openclaw(ui)
         self.assertIn('It needs Node.js >=24.22.1 <25 or >=26.12.1 with npm first', '\n'.join(said))
 
@@ -2190,6 +2208,20 @@ class WizardTest(unittest.TestCase):
         self.assertTrue(config['delivery_enabled'] and config['review_worker']['enabled'])
         self.assertTrue(json.loads(paths.config.read_text())['delivery_enabled'])
         self.assertLess(next(i for i, a in enumerate(asked) if 'preview' in str(a)), next(i for i, a in enumerate(asked) if 'Turn on' in str(a)))
+
+    def test_a_no_to_the_preview_turns_the_first_look_off(self):
+        home = Path(tempfile.mkdtemp(prefix='machine-guided-'))
+        self.addCleanup(shutil.rmtree, home, True)
+        paths = mock.Mock(config=home / 'config.json', workspace=home)
+        ui = mock.Mock(**{'yes.side_effect': lambda prompt, default=True: not prompt.startswith('Run a preview')})
+        for missing, kept in ((None, False), ('sign-in', None)):  # nothing connected: not asked, so nothing said
+            paths.config.write_text(json.dumps({'accounts': [{'id': 'mail', 'service': 'gmail'}]}))
+            with mock.patch.multiple(installer.onboarding, missing=mock.Mock(return_value=missing), connect_name=mock.DEFAULT, first_sync=mock.DEFAULT, serve_dashboard=mock.DEFAULT,
+                                     offer_user_md=mock.DEFAULT, says_how_you_write=mock.DEFAULT), \
+                 mock.patch.object(installer.google_pair, 'connect'), mock.patch.object(installer.service, 'restart') as restart, mock.patch.object(installer, 'say'):
+                config = installer.guided(paths, '', ui)
+            self.assertEqual((config, (config.get('review_worker') or {}).get('first_look')), (json.loads(paths.config.read_text()), kept))
+            self.assertEqual(restart.called, kept is False)
 
     def test_a_first_guided_install_ends_with_the_dashboard_open(self):
         call = mock.Mock(return_value=0)

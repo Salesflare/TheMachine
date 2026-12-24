@@ -8,7 +8,7 @@ import sys
 import threading
 import time
 
-from machine import abilities
+from machine import abilities, openclaw_off
 import agent_jobs
 import browser_login
 import dashboard_parts
@@ -78,6 +78,7 @@ class ServeApp:
         except Exception as error:  # they stay as they were; the next start tries again
             LOG.warning('saved sign-ins not moved to the message key: %s', type(error).__name__)
 
+        self.own_ai_tidy()
         Handler = make_handler(app)
 
         reply_workers = []
@@ -171,7 +172,9 @@ class ServeApp:
         began = time.monotonic()
         made = self.first_list()
         threading.Thread(target=self.delivery_worker, daemon=True).start()
-        if telegram_bot.direct(self.config):  # without OpenClaw the bot is read here
+        if openclaw_off.unused(self.config) and telegram_bot.direct(self.config):
+            threading.Thread(target=self.telegram_links, name='telegram-links', daemon=True).start()
+        if telegram_bot.reads(self.config):  # without OpenClaw the bot is read here
             threading.Thread(target=telegram_taps.listen, args=(self,), name='telegram', daemon=True).start()
         threading.Thread(target=self.preparation_press_worker, name='preparation-press', daemon=True).start()
         threading.Thread(target=self.action_worker, daemon=True).start()

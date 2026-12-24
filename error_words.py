@@ -87,7 +87,7 @@ SAFE_CODES = CODES | {'android_feed_unavailable', 'delivery_outcome_unknown', 'c
 # The services a source error names (SourceError categories: salesflare:HTTP_401, trello_http, google_meet_invalid_page)
 SERVICES = set('''gmail calendar outlook slack salesflare hubspot pipedrive intercom leaddelta stripe zoom trello shortcut github google
 meet linkedin x rss whatsapp android docs journal maton telegram openclaw gog wacli microsoft gbrain codex claude openai
-anthropic crm imap smtp graph fleet notion granola fireflies jira linear todoist ticktick ms_todo google_tasks asana airtable teams salesforce web shop rankshift trakkr'''.split())
+anthropic crm imap smtp graph fleet notion granola fireflies jira linear todoist ticktick ms_todo google_tasks asana airtable teams salesforce web shop rankshift trakkr search_console'''.split())
 # Words those codes are made of besides (each part of a snake_case or dotted code must be a known word or service)
 SAFE_WORDS |= set('''invalid page cursor broker credential unreachable signin expired unreadable http missing timezone window feed
 advancing opportunities join disabled method note transcript ratelimited browser busy reader signed story member move history workspace
@@ -103,6 +103,8 @@ SAFE_WORDS |= set('''update behind install missed'''.split())
 SAFE_WORDS |= set('''deps config health'''.split())
 # AI search visibility connectors: a project or account that tracks no brand of its own (rankshift_no_brand)
 SAFE_WORDS |= set('''brand'''.split())
+# Search Console: the account has no site there, or the API is off in the owner's Google project (search_console_api_disabled)
+SAFE_WORDS |= set('''console site api permission'''.split())
 SAFE_TYPES = set('''Error Exception Warning BaseException RuntimeError ValueError TypeError KeyError IndexError AttributeError NameError ImportError ModuleNotFoundError SyntaxError ReferenceError RangeError AbortError TimeoutError ConnectionError ConnectionResetError ConnectionRefusedError BrokenPipeError FileNotFoundError PermissionError OSError IOError EOFError UnicodeError UnicodeDecodeError UnicodeEncodeError RecursionError OverflowError MemoryError ZeroDivisionError AssertionError LookupError StopIteration SystemExit KeyboardInterrupt NotImplementedError OperationalError DatabaseError IntegrityError HttpError SourceError BrokerError'''.split())
 SAFE_TYPES |= set('''NetworkError QuotaExceededError NotAllowedError NotFoundError InvalidStateError SecurityError DataError
 DataCloneError TransactionInactiveError VersionError ConstraintError NotSupportedError DOMException UnknownError

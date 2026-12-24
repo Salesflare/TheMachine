@@ -30,8 +30,8 @@ Website: [themachine.computer](https://themachine.computer). Rather not run it y
 **Linux and macOS (beta):**
 
 ```bash
-git clone https://github.com/Salesflare/TheMachine.git ~/.openclaw/workspace/tools/personal-assistant
-cd ~/.openclaw/workspace/tools/personal-assistant
+git clone https://github.com/Salesflare/TheMachine.git ~/.the-machine/app
+cd ~/.the-machine/app
 ./install.sh
 ```
 
@@ -42,7 +42,7 @@ irm https://raw.githubusercontent.com/Salesflare/TheMachine/main/install.ps1 | i
 ```
 
 - `./install.sh --dry-run` checks the prerequisites and shows what it would write, without changing anything. `--plan` shows a first install step by step.
-- The installer sets up OpenClaw if needed, connects your sources and publishes your dashboard.
+- The installer connects your sources and publishes your dashboard. You choose the AI there: your ChatGPT or Claude plan, or an API key.
 - It starts with a read-only preview. Turn on recurring reviews when the to-dos look useful.
 - `assistant doctor` checks the setup without syncing your accounts.
 
@@ -59,8 +59,7 @@ The full walkthrough: [Getting started](docs/getting-started.md).
 
 - Your own user account, not root.
 - **Python 3.12 or newer.** The app uses the standard library only.
-- **Node.js** `>=24.22.1 <25` or `>=26.12.1` to install OpenClaw. An OpenClaw that is already set up keeps working on Node 24.16+ or 26.1+; update Node before you update OpenClaw. Node 22 and 25 are not supported.
-- **[OpenClaw](https://docs.openclaw.ai) 2026.11.10 or later**, The Machine's agent runtime. The installer offers to install and set it up. A Telegram bot on it is optional: without one, to-dos reach you in the dashboard app.
+- **Node.js** 24.16+ or 26.1+. Node 22 and 25 are not supported. The Machine works with an [OpenClaw](https://docs.openclaw.ai) you already have (2026.11.10 or later); without one it needs none.
 - **Tailscale** to reach the dashboard (it serves only your Tailscale identity). Caddy only if you want it on your own domain (`deploy/Caddyfile`).
 - Per source, only what you connect: `gog` for Gmail and Calendar, your own Microsoft Entra app for Outlook, `wacli` for WhatsApp, and so on. See [Sources](docs/sources.md) and [Getting started](docs/getting-started.md).
 
@@ -106,7 +105,7 @@ Help for people using The Machine (not running it) is at [themachine.computer/he
 - Does what you ask with **Do it**, and shows a **Send**, **Submit** or **Merge** button where something goes out.
 - Shows the same to-dos on the dashboard, in its phone app ([App Store](https://apps.apple.com/app/id6829875215), [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app)) and on Telegram.
 
-The Machine is its own app. [OpenClaw](https://docs.openclaw.ai) is its agent runtime: OpenClaw's agent reads and thinks with your model, and its Gateway carries Telegram and the Android node. The Machine adds the dashboard, the Graph, to-dos, connections, Fleets and the Network.
+The Machine is its own app, with its own AI engine that works with your model. Installed next to an [OpenClaw](https://docs.openclaw.ai) you already use, it takes its model from there, and OpenClaw's Gateway carries Telegram and the Android node.
 
 ### Work hours
 

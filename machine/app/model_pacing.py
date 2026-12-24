@@ -124,7 +124,7 @@ class ModelPacingApp:
                 found = model_check.last(db) or {}
         except (sqlite3.Error, OSError):
             return None
-        return found if found.get('ok') is False and found.get('limit') and found.get('model') == main_model() else None
+        return found if found.get('ok') is False and found.get('limit') and found.get('model') == main_model(self.config) else None
 
     def fallback_health(self):
         health = getattr(self, '_fallback_health', None)
@@ -441,9 +441,10 @@ class ModelPacingApp:
         return held or begun < SWITCH_SETTLE
 
     def usage_before_switch(self):
-        """Whether the last usage reading is from before a switch that is settled now: read again at once."""
+        """Whether the last usage reading is from before a switch that is settled now, or there is none yet: read again
+        at once."""
         held, switched = self.switch_hold(), self.__dict__.get('ai_switched')
-        return not held and bool(switched) and getattr(self, 'model_usage_read_at', math.inf) < switched[0]
+        return not held and bool(switched) and getattr(self, 'model_usage_read_at', -math.inf) < switched[0]
 
     def shown_model_status(self):
         """The model and its plan's usage for Settings; None while the last reading is of the AI before a switch."""
@@ -454,7 +455,9 @@ class ModelPacingApp:
         """Reads the AI sign-in's usage limits every five minutes, and a minute after a run ends (OpenClaw makes the
         model calls, so its usage reading is the one to ask; that reading never costs model usage; for a Claude plan
         through Claude Code, Claude Code's own reading, since OpenClaw has none for it). A failed read
-        keeps the last one. The resets come from the Codex CLI's own sign-in when it is the same account."""
+        keeps the last one; with none to show (the Gateway was still starting) it tries again after half a minute, three
+        times. The resets come from the Codex CLI's own sign-in when it is the same account."""
+        soon = 0
         self.model_usage_wake = getattr(self, 'model_usage_wake', None) or threading.Event()
         def check_fallback():
             try:
@@ -478,7 +481,8 @@ class ModelPacingApp:
             except Exception as error:  # noqa: BLE001 - never stops the worker
                 LOG.error('model list error=%s', type(error).__name__)
             woken = False
-            for seconds in range(300):
+            soon = soon + 1 if self.shown_model_status() is None else 0
+            for seconds in range(30 if 0 < soon <= 3 else 300):
                 if self.stop.wait(1):
                     break
                 if self.usage_before_switch():

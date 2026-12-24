@@ -135,6 +135,15 @@ class Pages(unittest.TestCase):
         self.assertIn('Nothing changed', self.said)
         self.assertIn('[unchecked]', self.act('fill', fields=[{'ref': ref, 'value': False}]))
 
+    def test_a_field_is_on_the_site_of_its_own_frame(self):
+        self.open('/frames')
+        tab = self.b.tab
+        self.assertEqual({self.b.chrome.origin(tab, ref) for ref in tab.refs}, {self.origin, self.origin.replace('127.0.0.1', 'localhost')})
+        self.open('/form')
+        self.b.code = 'example.com', '482913'
+        self.assertIn('another site', self.act('type', ref=self.ref('"Notes"'), text='SIGN_IN_CODE'))
+        self.assertNotIn('482913', self.do('snapshot'))
+
     def test_frames_of_this_site_and_of_another_are_read_and_clicked(self):
         said = self.open('/frames')
         self.assertEqual(said.count('button "Inner button"'), 2)
@@ -738,7 +747,8 @@ class Pages(unittest.TestCase):
         for self.controlled, words in ((True, 'The owner has taken control'), (None, 'can’t be seen now whether')):
             for call in ({'action': 'act', 'kind': 'type', 'ref': name, 'text': 'Ada'}, {'action': 'click', 'ref': name}, {'action': 'act', 'kind': 'evaluate', 'fn': '() => { document.title = "ran" }'},
                          {'action': 'navigate', 'url': self.origin + '/plain'}, {'action': 'open', 'url': self.origin + '/plain'}, {'action': 'close'}, {'action': 'press', 'key': 'Tab'}):
-                self.assertIn(words, self.b.call(call))
+                with mock.patch.object(browser, 'THEIRS', 0):  # it gives up at once
+                    self.assertIn(words, self.b.call(call))
             said = self.do('snapshot')
             self.assertTrue('Full name' in said and 'Ada' not in said and 'ran' not in self.b.tab.title, said)
         self.controlled = False
@@ -753,6 +763,24 @@ class Pages(unittest.TestCase):
         self.controlled = False
         self.assertNotIn('sent', self.do('snapshot').lower().replace('send', ''))
         self.assertIn('= "Ada"', self.act('type', ref=name, text='Ada') + self.do('snapshot'))
+
+    def test_a_step_waits_while_a_gateway_starts(self):
+        """OpenClaw comes back, or someone starts it by hand: for half a minute nobody can say who has control."""
+        self.open('/form')
+        name, asked = self.ref('"Full name"'), []
+
+        def starting():
+            asked.append(1)
+            return None if len(asked) < 4 else False
+        with mock.patch.object(browser, 'UNSEEN', 0.01), mock.patch.object(self.b, 'owner', starting):
+            said = self.b.call({'action': 'act', 'kind': 'type', 'ref': name, 'text': 'Ada'})
+            self.assertIn('Not done yet', said)  # it first reads the page again: the owner can have been there
+            self.assertNotIn('Ada', said)
+            asked.clear()
+            self.assertIn('Plain', self.b.call({'action': 'open', 'url': self.origin + '/plain'}))  # nothing to read again: done after the wait
+        self.b.stopped = lambda: True
+        with mock.patch.object(browser, 'UNSEEN', 0.01), mock.patch.object(self.b, 'owner', lambda: None):
+            self.assertIn('over', self.b.call({'action': 'open', 'url': self.origin + '/form'}))
 
     def test_after_control_is_given_back_the_next_run_is_told(self):
         """It reads in the history only that control was taken (Try again), and once took that for how it still was."""
@@ -1274,7 +1302,7 @@ class Start(unittest.TestCase):
             for policy in ({'hostnameAllowlist': ['example.com']}, {'dangerouslyAllowPrivateNetwork': False}, {'allowRfc2544BenchmarkRange': True}, {'allowedHostnames': 'example.com'}, 'x'):
                 self.assertIn('doesn’t follow', browser_start.refused(browser_start.Place(own.base, self.folder, policy=policy), 'https://example.com/'), policy)
                 found = owner_settings.Settings()
-                owner_settings._read(found, {'browser': {'ssrfPolicy': policy}}) if isinstance(policy, dict) else None
+                owner_settings._read(found, {'browser': {'ssrfPolicy': policy}}, {}) if isinstance(policy, dict) else None
                 self.assertTrue(not isinstance(policy, dict) or found.keeps(['browser']) and not found.keeps(['exec']), policy)
             for where, url in ((hosted, 'http://localhost:8080/'), (own, 'http://169.254.169.254/latest'), (own, 'http://192.168.1.1/'), (own, 'file:///etc/passwd'), (own, 'chrome://settings'), (own, 'javascript:1'), (own, 'x')):
                 self.assertIsNotNone(browser_start.refused(where, url), url)

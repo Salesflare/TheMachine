@@ -167,7 +167,7 @@ class PreviewCli(unittest.TestCase):
         out, calls = self.run_cli(status('starting'), status('running', ['Confirm the invoice']), status('ok', ['Confirm the invoice', 'Book the venue']))
         self.assertEqual(calls, ['preview_review', 'status', 'status', 'status'])
         self.assertIn('Checking 40 signals from the last 7 days', out)
-        self.assertIn('starting the check in OpenClaw', out); self.assertIn('checking 40 signals · 1 suggestion so far', out)
+        self.assertIn('starting the check', out); self.assertIn('checking 40 signals · 1 suggestion so far', out)
         self.assertIn('1. Confirm the invoice', out); self.assertIn('2. Book the venue', out)
         self.assertIn('Sam asks to confirm the amount.', out); self.assertNotIn('**', out)
         self.assertIn('Source: email from Sam Example', out); self.assertNotIn('Queued earlier', out)

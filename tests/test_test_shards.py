@@ -374,9 +374,9 @@ class Workflow(unittest.TestCase):
                   'needs.plan.outputs.full': 'false'}, {'plan': None, 'tests': None, 'gate': required}),
                 ({'github.event_name': 'merge_group'}, {'plan': None, 'tests': None, 'gate': required}),
                 ({'github.event_name': 'schedule', 'github.event.schedule': '23 1 * * *'}, {**linux, 'nightly-alert': None}),
-                ({'github.event_name': 'schedule', 'github.event.schedule': '17 5 * * 1'}, {**linux, 'nightly-alert': None, 'portable': both}),
+                ({'github.event_name': 'schedule', 'github.event.schedule': '17 5 * * 1'}, {**linux, 'nightly-alert': None, 'portable': both, 'clean-install': None}),
                 # a manual run as before: everything on GitHub's runners, or the Linux jobs alone on ours
-                (dispatch(), {**linux, 'portable': both}),
+                (dispatch(), {**linux, 'portable': both, 'clean-install': None}),
                 (dispatch(own_runner=True), linux),
                 # portable_only: the plan and the shards of the OS it names, also with own_runner; no Linux tests, no
                 # impact map, and the gate under another name: skipped, the required check would pass on the commit
@@ -384,6 +384,7 @@ class Workflow(unittest.TestCase):
                 (dispatch(portable_only='windows'), {'plan': None, 'gate': apart, 'portable': ['windows-latest']}),
                 (dispatch(portable_only='both'), {'plan': None, 'gate': apart, 'portable': both}),
                 (dispatch(portable_only='macos', own_runner=True), {'plan': None, 'gate': apart, 'portable': ['macos-latest']}),
+                (dispatch(portable_only='installs'), {'plan': None, 'gate': apart, 'clean-install': None}),
                 # nothing to test: no shards anywhere
                 ({**dispatch(portable_only='macos'), 'needs.plan.outputs.shards': '[]'}, {'plan': None, 'gate': apart})):
             with self.subTest(context=context):
@@ -533,7 +534,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(ci.PORTABLE, 'tested-portable')
         options = re.search(r'\n      portable_only:\n(?:        .*\n)+', self.WORKFLOW).group(0)
         self.assertIn('        default: none\n', options)
-        self.assertIn('        options: [none, macos, windows, both]\n', options)
+        self.assertIn('        options: [none, macos, windows, both, installs]\n', options)
 
 
 class Merge(unittest.TestCase):

@@ -31,6 +31,7 @@ LAYER = 1
 URL = 'https://api.openai.com/v1/responses'
 MODELS = 'https://api.openai.com/v1/models'
 AGENT = 'the-machine'
+WORD = 'Reply with the single word: ready'
 INSTRUCTIONS = 'You are a personal assistant.\nCurrent model identity: {ref}. If asked what model you are, answer with this value for the current run.'
 LISTED = 6 * 3600     # seconds the account's model list is kept
 LIMIT_REST = 900      # and how long after a usage limit before OpenAI is asked again
@@ -203,6 +204,22 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
         raise _passing(state, str(down)) from None
     state.update(fails=0, rest=0, limited=0)
     return answer
+
+
+def works(token, opener=None, timeout=30):
+    """Whether a new sign-in answers a word, before it takes the place of one that works (own_chatgpt.Attempt)."""
+    try:
+        with _send(MODELS, token, None, 10, opener) as response:
+            names = [m['slug'] for m in json.loads(response.read(2_000_000))['models']]
+        name = next((n for n in names if n.endswith('-luna')), names[0])  # the smallest, where it is there
+        body = {'model': name, 'store': False, 'stream': True, 'instructions': 'You are a personal assistant.', 'text': {'verbosity': 'low'},
+                'input': [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': WORD}]}]}
+        return bool(model_direct.finish(_send(URL, token, body, timeout, opener), time.monotonic() + timeout, (model_direct.PROVIDER, name)))
+    except urllib.error.HTTPError as error:
+        error.close()
+    except (Down, Unavailable, OSError, http.client.HTTPException, ValueError, KeyError, IndexError, TypeError):
+        pass
+    return False
 
 
 def _passing(state, code):

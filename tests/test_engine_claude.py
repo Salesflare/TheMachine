@@ -5,6 +5,7 @@ import dataclasses
 import http.server
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,13 +16,14 @@ import unittest
 import urllib.error
 import urllib.request
 import uuid
+import zlib
 from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import test_own_loop  # noqa: E402
-from machine.engine import claude_program, gate, kinds, route as routes, runner  # noqa: E402
+from machine.engine import claude_program, gate, kinds, route as routes, runner, trial  # noqa: E402
 from machine.engine.tools import documents, search  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 
@@ -159,6 +161,39 @@ class ClaudeTest(test_own_loop.Base):
 
     def kept(self, job=None):
         return runtime_items.Record(self.connect, self.job, job or self.job, lambda: '').items()
+
+    def test_the_plan_proves_itself_once(self):
+        """machine/engine/trial.py with this program: made-up tools and pictures, then every Claude model may run here."""
+        class Answers:  # by what was asked, as nobody can know the numbers before
+            def pop(self, _):
+                body = fake.asked[-1]
+                said, given = json.dumps(body['messages'][0]), [c['content'][0]['text'] for c in results(body)]
+                if 'Look up mail' in said:
+                    if not given:
+                        return [{'type': 'tool_use', 'id': f'toolu_{n}', 'name': claude_program.PREFIX + n, 'input': {'about': 'Robin'}} for n in ('mail', 'events')]
+                    return [f"Robin wants {re.search(r'price of (.+?) chairs', ' '.join(given))[1]} chairs, at {re.search(r'at (.+?)[.]', ' '.join(given))[1]}."]
+                if 'Which color' in said:
+                    data = base64.b64decode(next(p for p in body['messages'][0]['content'] if p['type'] == 'image')['source']['data'])
+                    pixel = tuple(zlib.decompress(data[data.index(b'IDAT') + 4:-16])[1:4])
+                    return [{(220, 0, 0): 'Red', (0, 150, 0): 'Green', (0, 0, 220): 'Blue', (250, 220, 0): 'Yellow'}[pixel]]
+                return ['I found nothing.']
+        fake = FakeClaude()
+        fake.script = Answers()
+        config = {**self.runs(fake).app.config, 'database': str(self.folder / 'events.sqlite')}
+        ref = 'claude-cli/claude-opus-5-5'
+        with mock.patch.dict(routes.CHECKED), mock.patch.object(claude_program, 'of', return_value=self.host):
+            del routes.CHECKED['claude']
+            self.assertFalse(trial.passed(config, ref))
+            self.assertEqual(trial.check(config, ref), {'ok': True, 'code': None, 'tools': True})
+            self.assertTrue(trial.passed(config, ref) and trial.passed(config, 'claude-cli/claude-sonnet-5-5'))
+            with mock.patch.object(claude_program, 'program', return_value=None):
+                self.assertEqual(trial.check(config, ref)['code'], 'no_program')
+        (self.folder / trial.FILE).unlink()
+        config = {**self.runs(FakeClaude(), ANTHROPIC_API_KEY='made-up').app.config, 'database': config['database']}
+        with mock.patch.dict(routes.CHECKED), mock.patch.object(claude_program, 'of', return_value=self.host):
+            del routes.CHECKED['claude']
+            self.assertEqual(trial.check(config, ref), {'ok': False, 'code': 'sign_in', 'tools': False})  # a key is never billed unasked
+            self.assertFalse(trial.passed(config, ref))
 
     def test_a_tool_and_then_an_answer(self):
         fake = FakeClaude(['I look.', asks()], ['All done.'])
@@ -556,6 +591,7 @@ class ClaudeTest(test_own_loop.Base):
 
 
 del test_own_loop.LoopTest, test_own_loop.RunnerTest, test_own_loop.StartMessage  # theirs run in their own file
+
 
 if __name__ == '__main__':
     unittest.main()

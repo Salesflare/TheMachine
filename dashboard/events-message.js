@@ -69,10 +69,13 @@ function foldLong(box){if(box.classList.contains('msg-fold-open')||box.nextEleme
 // never growing or moving after it slid in.
 async function viewReady(key,o,read){await lazyPart('emailframe');const [f]=await eventsFor(key,o);
  return [f,(read||!f?.reply)&&await Promise.all([...['mailtext','rx','msgcall','msgticks','threadend','replywin','convpeople'].map(lazyPart),f?.kind==='email'&&emailViewFor('',f)])]}
+// A numbers source's series ("Clicks by week (first day): 2026-09-29 217, 2026-10-06 231") with its days as the owner writes
+// them: "Sep 29: 217 · Oct 6: 231", each day kept beside its number
+const figureDays=text=>text.replace(/(\d{4}-\d\d-\d\d) (-?[\d.,]*\d%?)(, )?/g,(_,day,n,more)=>`${localeDate(new Date(day+'T12:00'),DL,{day:'numeric',month:'short'})}: ${n}`.replace(/ /g,'\u00a0')+(more?'\u00a0· ':''));
 async function fillMessage(container,o,id){
 const box=container.querySelector('.email-body');if(!box||box.dataset.filled)return;box.dataset.filled='1';
 // an invite's raw guest addresses: the meeting's With has them by name
-const said=String(o.body||'').replace(/\r\n/g,'\n').split('\n').filter(l=>!(o.kind==='calendar'&&/^Participants: /.test(l))).join('\n').trim();
+const said=String(o.body||'').replace(/\r\n/g,'\n').split('\n').filter(l=>!(o.kind==='calendar'&&/^Participants: /.test(l))).map(l=>o.figures?figureDays(l):l).join('\n').trim();
 const text=()=>{setHTML(box,o.changes?.length?pageChangesHTML(o):said?o.format==='markdown'?html`<div class="msg-md">${chatMarkdown(said)}</div>`:mailText(said):o.view==='notification'||o.view==='card'&&o.card?'':html`<p class="muted">${t(o.unreadable||'No description.')}</p>`);requestAnimationFrame(()=>foldLong(box))};
 // a message around the source reads as its stored text; an email's, when it is HTML, in the email frame (mailShown)
 const shown=()=>lazyPart('mailhtml').then(()=>mailShown(box,said,o,id,text),text);

@@ -31,7 +31,7 @@ The number on **Connections** only counts sources that need your help.
 - "Connect Microsoft To Do again" (or another source): press **Reconnect** and sign in.
 - "turned down a request", "Couldn't read" or "Couldn't reach": it tries again by itself. If it keeps saying so, send a report from **Help**, **Report a bug**.
 - Slack or Zoom: press **Reconnect**. On an older connection, press **Sign in with Slack** or **Sign in with Zoom** and use the same account.
-- Android: open the OpenClaw app on the phone and allow it notification access.
+- Android: open The Machine app on the phone and allow it notification access. If you connected it through the OpenClaw app, do that there.
 
 On your own computer, `assistant doctor` checks every source and says how to fix each problem.
 

@@ -54,7 +54,7 @@ class ConnectLogos(unittest.TestCase):
         self.assertGreaterEqual(len(colors('calendar') & {'#4285F4', '#34A853', '#FBBC04', '#EA4335'}), 4)
         self.assertGreaterEqual(len(colors('google_meet')), 5)
         one_color = {'codex', 'crm', 'github', 'google_docs', 'fireflies', 'google_tasks', 'granola', 'icloud_calendar', 'intercom', 'leaddelta', 'linear', 'linkedin', 'notion', 'obsidian', 'rankshift', 'rss',
-                     'shortcut', 'signal', 'stripe', 'telegram', 'ms_todo', 'ticktick', 'todoist', 'trakkr', 'trello', 'whatsapp', 'x'}
+                     'search_console', 'shortcut', 'signal', 'stripe', 'telegram', 'ms_todo', 'ticktick', 'todoist', 'trakkr', 'trello', 'whatsapp', 'x'}
         for path in LOGOS.glob('*.svg'):
             if path.stem not in one_color:
                 with self.subTest(logo=path.name):

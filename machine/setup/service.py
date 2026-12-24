@@ -67,7 +67,9 @@ def source_unit(account):
 
 def label(unit=UNIT_NAME):
     """The launchd label for a unit name: personal-assistant.service is computer.themachine.assistant,
-    the-machine-wacli-x.service is computer.themachine.wacli-x."""
+    the-machine-wacli-x.service is computer.themachine.wacli-x. OpenClaw's own LaunchAgent goes by its label."""
+    if unit.startswith('ai.openclaw.'):
+        return unit
     if unit == UNIT_NAME:
         return LABEL
     return LABEL_PREFIX + re.sub(r'^the-machine-', '', unit.removesuffix('.service'))

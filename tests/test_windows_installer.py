@@ -13,16 +13,13 @@ import installer
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = (ROOT / 'install.ps1').read_text(encoding='utf-8')
-APP = '.openclaw/workspace/tools/personal-assistant'
+APP = '.the-machine/app'
 GET = re.search(r"\$getMachine = @'\n(.*?\n)'@\n", SCRIPT, re.S).group(1)
 # Stands in for scripts/release.py (tests/test_release.py covers the real one)
 RELEASE = '''import os, sys
 from pathlib import Path
-if sys.argv[1:] == ['verify']:
-    sys.exit(os.environ.get('UNSURE')) if 'UNSURE' in os.environ else print('release-20261021-1200: signed with the release key, commit ' + os.environ['RELEASE'])
-else:
-    Path(os.environ['HOME'], 'asked').write_text(' '.join(sys.argv[1:]))
-    sys.exit(os.environ.get('REFUSE'))
+Path(os.environ['HOME'], 'asked').write_text(' '.join(sys.argv[1:]))
+sys.exit(os.environ.get('REFUSE'))
 '''
 
 
@@ -50,14 +47,14 @@ class GettingTheMachine(unittest.TestCase):
 
     def bash(self, text, **env):
         return subprocess.run(['bash', '-c', f'app=~/{APP}\n{text}'], capture_output=True, text=True,
-                              env={'PATH': f"{self.bin}:{os.environ['PATH']}", 'HOME': str(self.home), 'RELEASE': self.release, **env})
+                              env={'PATH': f"{self.bin}:{os.environ['PATH']}", 'HOME': str(self.home), **env})
 
     def step(self, **env):
         return self.bash(re.search(r'In-Wsl \$user \("app=\$app`n" \+ @\'\n(.*?)\n\'@\)', SCRIPT, re.S).group(1), **env)
 
     def get(self):
         """The step before it, with the script it carries, against a repository of this test's own."""
-        before = re.search(r'In-Wsl \$user \("(.*?)" \+ \$getMachine\)', SCRIPT).group(1).replace('`n', '\n')
+        before = re.search(r'In-Wsl \$user \("(\[ .*?)" \+ \$getMachine\)', SCRIPT).group(1).replace('`n', '\n')
         return self.bash(before + GET.replace('https://github.com/Salesflare/TheMachine.git', str(self.origin)))
 
     def installed(self, config):
@@ -96,25 +93,13 @@ class GettingTheMachine(unittest.TestCase):
         self.assertEqual((self.home / 'asked').read_text(), 'update')
         self.assertEqual(git('rev-parse', 'HEAD', cwd=self.home / APP), before)
 
-    def test_unreleased_code_of_main_goes_back_to_the_release_unless_the_owner_changed_something(self):
+    def test_a_checkout_newer_than_the_release_stays_where_it_is(self):
         self.installed(config=True)
         app = self.home / APP
-        git('pull', '-q', '--ff-only', cwd=app)  # as this installer did
+        git('pull', '-q', '--ff-only', cwd=app)
         ahead = git('rev-parse', 'HEAD', cwd=app)
         self.assertNotEqual(ahead, self.release)
-        done = self.step(UNSURE='no release')
-        self.assertEqual((done.returncode, git('rev-parse', 'HEAD', cwd=app)), (1, ahead))
-        self.assertIn('could not be checked', done.stdout)
-        (app / 'mine').write_text('x')
         self.assertEqual((self.step().returncode, git('rev-parse', 'HEAD', cwd=app)), (0, ahead))
-        git('add', 'mine', cwd=app)
-        git('commit', '-q', '-m', 'mine', cwd=app)
-        own = git('rev-parse', 'HEAD', cwd=app)
-        self.assertEqual((self.step().returncode, git('rev-parse', 'HEAD', cwd=app)), (0, own))
-        git('reset', '-q', '--hard', ahead, cwd=app)
-        done = self.step()
-        self.assertEqual((done.returncode, git('rev-parse', 'HEAD', cwd=app)), (0, self.release), done.stderr)
-        self.assertIn('on the signed release now', done.stdout)
 
     def test_a_failed_step_fails_also_when_wsls_own_shell_reads_the_line_first(self):
         line = re.search(r'--exec bash -c "(echo \$encoded .*)"\n', SCRIPT).group(1)

@@ -1,7 +1,7 @@
 """Trakkr tests (connectors/trakkr.py): a fake API answers in the shapes of Trakkr's OpenAPI (made-up brands and
 numbers); no live calls. It sends only GETs of its endpoints to api.trakkr.ai, treats the key as opaque, asks for
 a new one on 401, says the Scale plan on 402, stores a day per brand and a 30-day trend as reviewed reference, rereads
-only the last days on a later run, and is offered only with the ai_visibility flag on."""
+only the last days on a later run, and is offered to everyone under Analytics."""
 import datetime as dt
 import io
 import json
@@ -14,7 +14,6 @@ import urllib.parse
 from unittest.mock import Mock, patch
 
 from connectors import trakkr
-from machine import feature_flags
 from machine.experiments import questions
 from test_connectors import Response
 import machine.main as machine_main
@@ -212,11 +211,10 @@ class TrakkrTests(unittest.TestCase):
             trakkr.Source({}, ACCOUNT, self.helpers).get('delete-brand')
 
 
-class FlagTests(unittest.TestCase):
-    def test_offered_only_with_ai_visibility_on(self):
-        self.assertNotIn('trakkr', [s['service'] for s in onboarding.catalog({})])
-        self.assertIn('trakkr', [s['service'] for s in onboarding.catalog({'ai_visibility': True})])
-        self.assertFalse(feature_flags.service_on({}, 'trakkr'))
+class OfferedTests(unittest.TestCase):
+    def test_everyone_finds_it_under_analytics(self):
+        [row] = [s for s in onboarding.catalog({}) if s['service'] == 'trakkr']
+        self.assertEqual((row['group'], row['connected']), ('analytics', 0))
 
 
 if __name__ == '__main__':

@@ -35,6 +35,20 @@ class SetupHints(unittest.TestCase):
         self.mail('github.com', 5)
         self.assertEqual(self.ids(), ['source-github'])  # the setup to-do shows from the first visit, after the first look
 
+    def test_years_of_other_messages_are_not_read_for_it(self):
+        """No Machine has SQLite's statistics, and without them every message was read, for each service again."""
+        from machine.delivery import push
+        self.mail('github.com', 5)
+        with self.store.connect() as db:
+            db.executemany("INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) "
+                           "VALUES(?,?,'gmail.message','2020-01-01T10:00:00+00:00','','','{}','h','2020-01-01T10:00:00+00:00')",
+                           [(f'mailbox-{n % 3}', f'old{n}') for n in range(6000)])
+            steps = []
+            db.set_progress_handler(lambda: steps.append(1), 100)
+            self.assertEqual([s for s, _ in push.mailing_sources(db, self.config)], ['github'])
+            db.set_progress_handler(None, 0)
+        self.assertLess(len(steps), 100)
+
     def test_the_phone_app_has_its_store_links_and_one_code(self):
         nudge = a.phone_app_nudge(self.store)
         self.assertEqual({k: v for k, v in nudge.items() if not k.startswith('qr')}, {

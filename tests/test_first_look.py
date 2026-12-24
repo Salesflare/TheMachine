@@ -2,12 +2,14 @@
 source are there and the first import settled. Read-only like any preview; never twice, never after the owner's own
 preview or after reviews were on. Also what the dashboard shows while reviews run, and when the graph picks up new
 signals and organization profiles. No Gateway, no Telegram: the runner is a fake and nothing is sent."""
-import datetime as dt, importlib.util, json, sqlite3, tempfile, unittest
+import datetime as dt, importlib.util, json, sqlite3, subprocess, tempfile, unittest
 from pathlib import Path
 from contextlib import ExitStack
 from unittest.mock import patch
 
 import models
+from machine.app import first_look
+from machine.setup import open_setup
 from seams import patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('first_look_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -140,6 +142,20 @@ class FirstLook(unittest.TestCase):
                 db.execute("UPDATE review_runs SET status=?,finished_at=? WHERE finished_at IS NULL", ('aborted' if attempt < 4 else 'error', a.now()))
             self.assertEqual(self.state(6 + attempt * 40)['why'], 'retry')
         self.assertEqual(self.state(500)['state'], 'due')  # and still not given up on
+
+    def test_it_waits_while_setup_in_a_terminal_still_asks_and_a_no_there_counts(self):
+        self.store.commit_page('work', {}, [signal('m1')])
+        app = self.store.path.parent
+        subprocess.run(['git', 'init', '-q', str(app)], check=True)
+        with patch.object(first_look, 'ROOT', app):
+            with open_setup.held(app):
+                self.assertIsNone(self.state(10))
+            self.assertEqual(self.state(10)['state'], 'due')
+        path, restarted = app / 'config.json', []
+        path.write_text(json.dumps(self.app.config))
+        open_setup.no_first_look(path, lambda: restarted.append(json.loads(path.read_text())))
+        self.app.config = restarted[0]
+        self.assertIsNone(self.state(10))
 
     def test_never_after_the_owners_own_preview_after_reviews_were_on_or_when_turned_off(self):
         self.store.commit_page('work', {}, [signal('m1')])

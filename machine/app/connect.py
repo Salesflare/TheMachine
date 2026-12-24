@@ -10,7 +10,7 @@ import threading
 import time
 import urllib.parse
 
-from machine import abilities
+from machine import abilities, openclaw_off
 import agent_jobs
 import browser_login
 import browser_viewer
@@ -137,7 +137,7 @@ class ConnectApp:
                     source['mac'] = not hosted and imessage.on_mac()
                     source['replaces'] = bool(imessage.own_connectors(self.config))
                 if source['service'] == 'android':
-                    source['phone_app'] = True
+                    source['phone_app'] = 'only' if openclaw_off.never(self.config) else True  # only: no OpenClaw app to use instead
                     if notes is False:
                         source['connected'] = max(0, source['connected'] - 1)
             # Suggested for you: a few tiles this Machine has a signal for (connect_suggested), a setup that failed here first
@@ -413,7 +413,7 @@ class ConnectApp:
             elif error.code:  # the redacted label behind the owner's words, kept where a later look finds it
                 LOG.warning('connect source=%s failed code=%s', session['source'], error.code)
             session.update(state='cancelled' if session['ui'].cancelled else 'failed', error=error.message, fix=error.fix,
-                           learn=error.learn)
+                           learn=error.learn, open=error.open)
         except subprocess.TimeoutExpired:  # a step waited on something that never answered: nothing is wrong with what was typed
             code = 'TimeoutExpired'
             if not signin:
@@ -444,7 +444,7 @@ class ConnectApp:
         return {d for d in found if onboarding.company_of('a@' + d)}
 
     def connect_view(self, session):
-        view = {**session['ui'].view(), **{k: session.get(k) for k in ('state', 'source', 'label', 'group', 'error', 'fix', 'learn', 'account', 'restarting', 'live', 'guessed', 'who')}}
+        view = {**session['ui'].view(), **{k: session.get(k) for k in ('state', 'source', 'label', 'group', 'error', 'fix', 'learn', 'open', 'account', 'restarting', 'live', 'guessed', 'who')}}
         if view['state'] in ('failed', 'cancelled'):
             # A setup that ended without its source never keeps the steps that went well above that ("WhatsApp: linked",
             # "Connected. Reading your chats now."): they read as if it worked. What stopped it and what to do is the view.

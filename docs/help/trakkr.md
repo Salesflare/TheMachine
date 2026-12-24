@@ -12,7 +12,7 @@ The scores Trakkr keeps for your brands in AI answers like ChatGPT, Claude, Perp
 
 For each day: your visibility score (0 to 100, higher when AI answers name you earlier), presence (how many answers mention you at all), your average rank and mentions, and your competitors' scores. Each day also refreshes a 30-day overview with your score per AI model and the sites AI answers cite most.
 
-[Pages](pages.md) and chat can use these numbers and link to them as sources. They never make to-dos.
+Ask about these numbers in chat, or find them in Search. They never make to-dos.
 
 ## What it can do
 
@@ -25,12 +25,10 @@ A Trakkr API key. Trakkr's API comes with its Scale plan. It reads up to five ac
 ## Connect it
 
 1. In Trakkr: **Exports**, **API keys**. Create a key and copy it.
-2. In the dashboard: **Connections**, **+ Add**, Trakkr. On your own computer, `assistant connect trakkr` asks for it too.
+2. In the dashboard: **Connections**, **Analytics**, Trakkr. On your own computer, `assistant connect trakkr` asks for it too.
 3. Paste the key, keep **Work** (or pick **Personal**) and press **Connect**.
 
 It checks the key right away and names the connection after your brand. If Trakkr later refuses the key, Trakkr in **Connections** asks for a new one.
-
-Trakkr is being tried out on a few Machines first, so it may not show under **+ Add** yet.
 
 ## Remove it
 

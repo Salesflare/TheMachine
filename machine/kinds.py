@@ -123,6 +123,9 @@ KINDS = {
     # AI search visibility numbers: reference, never news (connectors/rankshift.py stores them as reviewed)
     'rankshift.day': {**_NO, 'figures': 'summary', 'service': 'rankshift', 'name': 'Rankshift', 'view': 'card', 'family': CARD, 'mark': 'rankshift'},
     'rankshift.trend': {**_NO, 'figures': 'summary', 'service': 'rankshift', 'name': 'Rankshift', 'view': 'card', 'family': CARD, 'mark': 'rankshift'},
+    # how the owner's sites do in Google Search (connectors/search_console.py): the same
+    'search_console.day': {**_NO, 'figures': 'summary', 'service': 'search_console', 'name': 'Search Console', 'view': 'card', 'family': CARD, 'mark': 'search_console'},
+    'search_console.trend': {**_NO, 'figures': 'summary', 'service': 'search_console', 'name': 'Search Console', 'view': 'card', 'family': CARD, 'mark': 'search_console'},
     'trakkr.day': {**_NO, 'figures': 'summary', 'service': 'trakkr', 'name': 'Trakkr', 'view': 'card', 'family': CARD, 'mark': 'trakkr'},
     'trakkr.trend': {**_NO, 'figures': 'summary', 'service': 'trakkr', 'name': 'Trakkr', 'view': 'card', 'family': CARD, 'mark': 'trakkr'},
     # the owner's own browsing (machine/sources/browser_history.py): context, never a signal
@@ -209,6 +212,9 @@ def of(*, family=None, view=None, timeline=None, service=None, send=None, flag=N
                  if all(value is None or row[key] == value for key, value in want.items()) and (flag is None or row.get(flag)))
 
 
+# A service's own numbers (Rankshift, Trakkr): one row per day, and per brand one overview of the last weeks
+FIGURE_KINDS = tuple(kind for kind, row in KINDS.items() if row['figures'] == 'summary')
+FIGURE_OVERVIEWS = tuple(kind for kind in FIGURE_KINDS if kind.endswith('.trend'))
 RECEIPT_SENDS = frozenset(KINDS[kind]['send'] for kind in of(flag='receipts'))
 
 # The owner's own browsing (machine/sources/browser_history.py): private context, never a

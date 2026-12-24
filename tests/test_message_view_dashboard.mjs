@@ -118,6 +118,9 @@ try{
     const det=await box.locator('.email-headers').count()?await box.locator('.email-headers').evaluate(d=>d.textContent):'';
     assert.doesNotMatch(det,/"[^"]*@[^"]*"/,k);if(det&&await box.locator('.email-to').count())assert.ok(!norm(det).includes(norm(await box.locator('.email-to').innerText())),k)}
    if(o.view==='chat')assert.ok(await box.locator('.convo-say').count()>=1,k);
+   // a series of numbers: its days as short dates, never as stored
+   if(k==='search_console.trend')assert.match(text.replaceAll('\u00a0',' '),/first day\): Nov 2: 270 · Nov 9: 280\n/);
+   if(k==='rankshift.trend')assert.match(text.replaceAll('\u00a0',' '),/by day: Nov 14: 11\.8% · Nov 15: 12\.4%\n/);
    // a watched page's change by its site, what it had struck through and what it has highlighted, never diff marks
    if(k==='web_page.change'){assert.equal(await box.locator('.email-from strong').innerText(),'tools.example/pricing');
     assert.equal(await box.locator('.page-changes del').innerText(),'$49 per user a month');assert.equal(await box.locator('.page-changes ins').innerText(),'$59 per user a month');

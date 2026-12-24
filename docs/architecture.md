@@ -7,7 +7,7 @@
 ```text
 Gmail · Google Calendar · Outlook · Outlook Calendar · Other email (IMAP) · Other calendars (CalDAV, ICS, Exchange) · Slack · Salesflare CRM
 Android notifications · Browser history · Obsidian · WhatsApp · Telegram chats · Signal chats · iMessage (Mac) · OpenClaw Gateway
-plugins: Docs · GitHub · Google Meet · Google Tasks · Granola · Fireflies · Intercom · LeadDelta · Linear · LinkedIn · Microsoft Teams · Microsoft To Do · Notion · Rankshift · RSS · Salesforce · Shop · Shortcut · Stripe · TickTick · Todoist · Trakkr · Trello · Web page · X · Zoom
+plugins: Docs · GitHub · Google Meet · Google Search Console · Google Tasks · Granola · Fireflies · Intercom · LeadDelta · Linear · LinkedIn · Microsoft Teams · Microsoft To Do · Notion · Rankshift · RSS · Salesforce · Shop · Shortcut · Stripe · TickTick · Todoist · Trakkr · Trello · Web page · X · Zoom
                 │  (read-only collectors, one thread and checkpoint per account)
                 ▼
 assistant.py (systemd user service) → private SQLite + full-text search, local API on 127.0.0.1
@@ -212,6 +212,7 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   `machine/app/review_saves.py`, `whose_matter.apart`). A Stripe event updates only a to-do that already rests on an event
   of the same Stripe customer; when that customer isn't known, it gets its own. Mail, chats and support conversations are
   judged by what they have in common, as above. Words that still name only the first customer are told back, not saved. The same holds the other way: words about somebody in another open to-do never go over a to-do that is already right for these messages (`whose_matter.words_of_another`). The next payment or message of the same customer still updates theirs.
+  A review that marks a to-do done on a message, while it says that to-do covers the message or put the message on it, is asked once; said again, the mark comes off.
   A review that gives a message no to-do because an open one covers it is asked once more when that one is about someone else, or, in our own engine, lacks an amount, date, time or number the message gives (`review_who_next`, on).
 - **A first pass sets the clear ones aside.** While they wait, those automated signals are sorted in batches of 40 by
   the sign-in's small model (`models.small_model`: GPT-6 Luna on a ChatGPT sign-in, Claude Code's `haiku` on the

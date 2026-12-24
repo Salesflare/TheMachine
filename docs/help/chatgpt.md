@@ -22,7 +22,7 @@ Still waiting after about a minute? Check the switch again in [ChatGPT security 
 
 If the page offers **Use Included AI**, press it to get started without a sign-in. Included AI runs on Microsoft Azure OpenAI. Requests can also be processed outside the EU. The code stays open under **Connect ChatGPT too**: approve it and ChatGPT takes over. If it runs out, Included AI keeps running and you can get a new code.
 
-On your own computer, run `openclaw models auth login` in a terminal.
+On your own computer, press **Continue with ChatGPT** under **Settings**, **Model**. If your Machine works with OpenClaw there, run `openclaw models auth login` in a terminal.
 
 ## Work plans
 

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib
 import json
 import os
 import signal
@@ -30,6 +31,10 @@ from pathlib import Path
 
 if not __package__:  # run as a file (the unit names this file, so an update restarts it: service.machine_units)
     sys.path[0] = str(Path(__file__).resolve().parents[2])  # the checkout instead of this folder
+
+if __name__ == '__main__':
+    from machine import own_place
+    own_place.enter(sys.argv)  # before anything reads where its files are
 
 import timeutil  # noqa: E402
 from machine import claude_signin
@@ -203,8 +208,8 @@ def own_sign_in(config, args, browse=None):
     if not own_chatgpt.offered(config):
         print('Not on this Machine: it needs "chatgpt_own_sign_in": true (and "chatgpt_own_hosted": true on a hosted one).', file=sys.stderr)
         return 2
-    if args.command == 'chatgpt-sign-in' and not own_chatgpt.can_sign_in():
-        print('Signing in needs the Python package "cryptography". Install it, then try again.', file=sys.stderr)
+    if args.command == 'chatgpt-sign-in' and not own_chatgpt.can_sign_in(config):
+        print('Signing in needs Node.js, which The Machine runs on too. Install it, then try again.', file=sys.stderr)
         return 2
     try:
         if args.command == 'chatgpt-sign-out':
@@ -213,7 +218,7 @@ def own_sign_in(config, args, browse=None):
             return 0
         said = ' '.join([ASKS, *([BACKGROUND] if args.background else [])])
         print(said)
-        attempt = own_chatgpt.Attempt(config, args.background, said, args.another)
+        attempt = own_chatgpt.Attempt(config, args.background, said, args.another, works=importlib.import_module('machine.chatgpt_plan').works)
         try:
             if not (browse or webbrowser.open)(attempt.url):
                 print('No browser opened here. Sign in on the computer The Machine runs on.', file=sys.stderr)

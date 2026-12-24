@@ -245,7 +245,7 @@ def load_pages(store, config, base):
     from machine.knowledge import page_shape
     from connectors import rankshift
     from machine.experiments import questions
-    config.update(living_pages=True, ai_visibility=True, goal_experiments=True)
+    config.update(living_pages=True, goal_experiments=True)
     account = dict(rankshift.SETUP['account'], boundary='work:Lumen Labs')
     config['accounts'].append(account)
     own, brands = 'Lumen Labs', {'Lumen Labs': (24, 9), 'Harbor Desk': (37, 46), 'Finch CRM': (31, 26), 'Tidewell': (11, 17), 'Marlow': (10, 8)}
@@ -273,7 +273,7 @@ def load_pages(store, config, base):
         dict(account_id='work-gmail', source_id=f'quote:{n}', kind='gmail.message', occurred_at=stamp(3000 - 400 * n, base), title=f'Quote for the office garden, {firm}', deleted=False, reviewed=True,
              body=f'Hi Alex, thanks for showing us around. Our quote for the garden design is {price}. {more} The first plan would be ready on {when}.',
              metadata={'from': f'{firm} <hello@{firm.split()[0].lower()}.example>', 'thread_id': f'quote-{n}'}) for n, (firm, price, more, when) in enumerate(quotes)])
-    app = type('App', (), {'config': config, 'store': store})()
+    app = type('App', (), {'config': config, 'store': store, 'page_questions': lambda self, *_: None})()
     prefix = f'rankshift/{own}/'
     with store.connect() as db:
         data, _ = living_pages.sources(app, db)

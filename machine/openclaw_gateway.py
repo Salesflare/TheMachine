@@ -9,12 +9,17 @@ Gateway (help_chat.py). The sign-in service waits the same way after it starts t
 
 The port, like OpenClaw finds its own: the Gateway unit's `--port`, else OPENCLAW_GATEWAY_PORT in that unit's
 environment, else in ours, else `gateway.port` in openclaw.json, else 18789. The unit's environment is read for that one
-number only: nothing else of it is kept, logged or returned."""
+number only: nothing else of it is kept, logged or returned.
+
+On a Mac the Gateway is OpenClaw's LaunchAgent, `ai.openclaw.gateway` or `ai.openclaw.<profile>`, and `launchctl print` says how it is.
+That gives no time of its start, so `starting` is never true there. Starting and stopping it: machine/openclaw_switch.py."""
 import json
 import os
+import plistlib
 import re
 import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -23,6 +28,7 @@ from machine import openclaw_off
 LAYER = 0  # the Gateway's port and start, read only
 
 DEFAULT_PORT = 18789
+AGENT = 'ai.openclaw.gateway'  # its LaunchAgent on a Mac, from OpenClaw's own documentation (docs/gateway/index.md)
 READY = 90  # seconds a started Gateway may take to accept connections; after that it counts as up (or broken), not starting
 LOOP = 3  # systemd restarted it this often since its last start by hand: crash-looping, not starting
 POLL = 2
@@ -36,8 +42,45 @@ def _port(text, pattern):
     return port if 0 < port < 65536 else None
 
 
+def launchd():
+    """As machine/setup/service.py manager(), which this module can't load."""
+    return (os.environ.get('ASSISTANT_SERVICE_MANAGER', '').strip().lower() or {'darwin': 'launchd'}.get(sys.platform)) == 'launchd'
+
+
+def _agent(label):
+    """{'args', 'port'} of a LaunchAgent, {} when it can't be read. Of its environment only the port is looked at."""
+    path = Path(os.environ.get('HOME') or Path.home()) / 'Library/LaunchAgents' / f'{label}.plist'
+    try:
+        found = plistlib.loads(path.read_bytes())
+        return {'args': [str(a) for a in found.get('ProgramArguments') or []], 'port': str((found.get('EnvironmentVariables') or {}).get('OPENCLAW_GATEWAY_PORT') or '')}
+    except (OSError, ValueError, AttributeError, TypeError, plistlib.InvalidFileException):
+        return {}
+
+
+def _agents():
+    """The labels of OpenClaw's own LaunchAgents that run a Gateway: not its node, nor a tunnel the owner made."""
+    folder = Path(os.environ.get('HOME') or Path.home()) / 'Library/LaunchAgents'
+    labels = sorted(path.stem for path in folder.glob('ai.openclaw.*.plist'))
+    return [label for label in labels if label == AGENT or 'gateway' in _agent(label).get('args', ())]
+
+
+def _shown(run, label):
+    """show() on a Mac. One that is loaded but has no process is started again by launchd, so it counts as starting again."""
+    try:
+        out = run(['launchctl', 'print', f'gui/{os.getuid()}/{label}'], capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    agent = _agent(label)
+    state = {'ActiveState': 'inactive'} if out.returncode else {'ActiveState': 'active'} if re.search(r'^\s*state = running\s*$', out.stdout or '', re.M) \
+        else {'ActiveState': 'activating', 'SubState': 'auto-restart'}
+    return {**state, 'ExecStart': ' '.join(agent.get('args', ())), 'Environment': f"OPENCLAW_GATEWAY_PORT={agent.get('port', '')}"}
+
+
 def units(run=subprocess.run):
-    """Every systemd user unit that can be the Gateway: those with openclaw and gateway in their name, else with openclaw."""
+    """Every systemd user unit that can be the Gateway: those with openclaw and gateway in their name, else with openclaw. On a Mac the labels
+    of its LaunchAgents."""
+    if launchd():
+        return _agents()
     try:
         listed = run(['systemctl', '--user', 'list-unit-files', '--type=service', '--no-legend', '--plain', '*openclaw*'],
                      capture_output=True, text=True, timeout=15).stdout or ''
@@ -48,7 +91,7 @@ def units(run=subprocess.run):
 
 
 def unit(run=subprocess.run):
-    """The Gateway's systemd user unit (a service with openclaw in its name, a gateway one first), or None."""
+    """The Gateway's systemd user unit (a service with openclaw in its name, a gateway one first) or LaunchAgent, or None."""
     return next(iter(units(run)), None)
 
 
@@ -57,6 +100,8 @@ def show(run=subprocess.run, name=None):
     name = name or unit(run)
     if not name:
         return {}
+    if launchd():
+        return _shown(run, name)
     try:
         out = run(['systemctl', '--user', 'show', name, '-p', 'ActiveState', '-p', 'SubState', '-p', 'NRestarts',
                    '-p', 'ActiveEnterTimestampMonotonic', '-p', 'StateChangeTimestampMonotonic', '-p', 'ExecStart',

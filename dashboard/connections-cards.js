@@ -21,11 +21,11 @@ const connSrcCat=name=>{const x=connectList?.sources?.find(v=>v.name===name);ret
 // The category of the setup on screen, if one is (else none): its source's, else the one it started from
 function connFlowCat(){const v=$('#connect-add').dataset.view;if(!v||v==='grid')return '';
  return connSrcCat(connectForm||connectSignin?.source||connectRun?.source||connectRun?.name||(connectGbrain?'gbrain':''))||[connectRun?.group,connShown].find(connCat)||'mail'}
-function renderHealthTabs(){if(connDrawing)return;connDrawing=true;try{connDraw()}finally{connDrawing=false}}
+function renderHealthTabs(){if(connDrawing)return;connDrawing=true;try{connDraw()}finally{connDrawing=false}if(state.tool_sign_ins||$('#tool-signins'))lazyRun('toolsignin',()=>toolSigninDraw())}
 function connDraw(){const cs=state.connectors||[],of=g=>cs.filter(c=>healthGroup(c)===g),bad=g=>of(g).filter(c=>connectorTone(c)==='orange').length,phone=CONN_PHONE.matches;
  // a kind asked for (a link) stays, also while its sources are still on the way
  const cats=CONNECT_GROUPS.filter(([g])=>of(g).length||connTiles.get(g)?.length||healthPicked&&g===healthPane);if(!cats.length)cats.push(CONNECT_GROUPS[0]);
- const extra=[...savedLoginCount||healthPicked&&healthPane==='signins'?[['signins','Sign-ins']]:[],['reviews','Checks']],ids=[...cats,...extra].map(p=>p[0]);
+ const extra=[...savedLoginCount||state.tool_sign_ins||healthPicked&&healthPane==='signins'?[['signins','Sign-ins']]:[],['reviews','Checks']],ids=[...cats,...extra].map(p=>p[0]);
  const flow=connFlowCat(),first=cats.find(([g])=>bad(g))?.[0];let current,open;
  if(flow){current=flow;open=true}
  else if(healthPane==='add'){current=phone&&connCat(connShown)?connShown:cats.some(([g])=>g==='mail')?'mail':cats[0][0];open=!phone}
@@ -116,7 +116,7 @@ for(const el of [$('#connect-add'),$('#conn-suggested')])el.addEventListener('cl
 // The list: Suggested for you first, at most 3 (connect_suggested: only tiles with a signal, never a connected one), each
 // with its why; then every source under its group (onboarding.GROUPS), A to Z within it, a suggested one there too, tagged
 // Suggested, with what it brings in. Both rows open the same connect. A group with nothing to show is left out.
-const CONNECT_GROUPS=[['mail','Email'],['calendar','Calendar'],['chat','Chat'],['meetings','Meetings'],['docs','Docs and files'],['customers','Customers'],['work','Projects and tasks'],['code','Code'],['other','Other']];
+const CONNECT_GROUPS=[['mail','Email'],['calendar','Calendar'],['chat','Chat'],['meetings','Meetings'],['docs','Docs and files'],['customers','Customers'],['work','Projects and tasks'],['code','Code'],['analytics','Analytics'],['other','Other']];
 const connectWhy=(s,x)=>s.why==='unfinished'?t('Setup didn’t finish'):s.why==='mail'?t(['{} email from {} in 30 days','{} emails from {} in 30 days'],s.count,x.label)
  :s.why==='meetings'?t(['{} {} meeting on your calendar','{} {} meetings on your calendar'],s.count,x.label):s.why==='links'?t(['{} message links to {}','{} messages link to {}'],s.count,x.label):'';
 // A row: the source's logo (dashboard/logos/, else a line icon below), its name (and a Suggested tag), why it is
@@ -131,7 +131,7 @@ Object.entries({outlook:ICONS.gmail,outlook_calendar:ICONS.calendar,teams:'<path
 const CONNECT_ICON={google_meet:'zoom',google_docs:'docs',crm:'salesflare'};
 // The service's own logo (dashboard/logos, its NOTICE.md), loaded when shown; Machine health is our robot; the phone's
 // calls its one-color phone mark (logos/mono). Else a line icon.
-const LOGOS=/^(android|calendar|codex|crm|docs|exchange|fireflies|github|gmail|google_docs|google_meet|google_tasks|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|ms_todo|notion|outlook|outlook_calendar|proton_calendar|rankshift|rss|salesforce|shortcut|signal|slack|stripe|teams|telegram|ticktick|todoist|trakkr|trello|whatsapp|x|zoom)$/,
+const LOGOS=/^(android|calendar|codex|crm|docs|exchange|fireflies|github|gmail|google_docs|google_meet|google_tasks|granola|icloud_calendar|intercom|leaddelta|linear|linkedin|ms_todo|notion|outlook|outlook_calendar|proton_calendar|rankshift|rss|salesforce|search_console|shortcut|signal|slack|stripe|teams|telegram|ticktick|todoist|trakkr|trello|whatsapp|x|zoom)$/,
  connectLogo=(x,n=x.name)=>x.browser_ext||n==='shop'?connLogo({service:n}):n==='gateway'||n==='android_calls'||LOGOS.test(n)?html`<span class="icon brand${/^(x|github|intercom|codex|notion|linear|shortcut|granola|android_calls)$/.test(n)?' mono':''}" aria-hidden="true"><img src="brand/${n==='gateway'?'avatar.png':n==='android_calls'?'logos/mono/phone.svg':'logos/'+n+(n==='zoom'?'.png':'.svg')}" alt="" loading="lazy" width="20" height="20"></span>`:icon(CONNECT_ICON[n]||x.service||n);
 // Already connected: which account, on the row ("Connected: kris@…"), and on the source's add view a line that this adds
 // another connection beside it, with a way to its card. Adding one more stays possible. Its own accounts only (not one a
@@ -467,7 +467,7 @@ function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.questi
  else if(r.state==='done'){const c=connectCard(r),line=r.live?(c?'Reading it now. Its card shows how far it is.':'Starting to read it…'):!r.restarting?'Restart the service to start reading it.':c?'Running again. Its card shows how far it is.':r.follow==='slow'?'Taking longer than usual. Its card shows up here once it runs again.':'Restarting to start reading it…';
   const guess=r.guessed?html`<p class="fine connect-guess">${t('Set to {} from its address.',scopeLabel(r.guessed))}${c?html` <button type="button" class="link" data-connect-scope="${c.id}">${t('Change')}</button>`:''}</p>`:'';
   body=html`<p class="note sent-ok"><span>${r.who?t('Connected as {} in {}.',r.who.name,r.who.workspace):r.reconnect?'Signed in again.':'Connected.'}</span> <span>${line}</span></p>${guess}<div class="actions">${c?html`<button type="button" class="primary" data-connect-card="${c.id}">Open its card</button>`:''}<button type="button" data-connect-back>${r.reconnect?'Back':'Add another'}</button></div>`}
- else{const cmd=!state.manage_url&&/(?:^|: )((?:assistant|wacli|gog|gh|openclaw)\b[^;]*)/.exec(r.fix||'');body=html`<p class="alert">${r.error||'Stopped'}${r.fix?'. '+r.fix[0].toUpperCase()+r.fix.slice(1)+'.':''}${r.learn?html` <a class="learn" href="${safeHref('https://themachine.computer/help/'+r.learn)}" target="_blank" rel="noopener">${t('Learn more')}</a>`:''}</p>${cmd?html`<pre class="signin-command">${cmd[1].trim()}</pre><button type="button" class="browser-link" data-copy-command="${cmd[1].trim()}">Copy command</button> `:''}<div class="actions"><button type="button" data-connect="${r.source}"${r.reconnect?html` data-connect-account="${r.reconnect}"`:''}>Try again</button><button type="button" data-connect-back>Back</button></div>`}
+ else{const cmd=!state.manage_url&&/(?:^|: )((?:assistant|wacli|gog|gh|openclaw)\b[^;]*)/.exec(r.fix||'');body=html`<p class="alert">${r.error||'Stopped'}${r.fix?'. '+r.fix[0].toUpperCase()+r.fix.slice(1)+'.':''}${r.learn?html` <a class="learn" href="${safeHref('https://themachine.computer/help/'+r.learn)}" target="_blank" rel="noopener">${t('Learn more')}</a>`:''}${r.open?html` <a class="browser-link" href="${safeHref(r.open.url)}" target="_blank" rel="noopener">${t('Open {} ↗',r.open.name)}</a>`:''}</p>${cmd?html`<pre class="signin-command">${cmd[1].trim()}</pre><button type="button" class="browser-link" data-copy-command="${cmd[1].trim()}">Copy command</button> `:''}<div class="actions"><button type="button" data-connect="${r.source}"${r.reconnect?html` data-connect-account="${r.reconnect}"`:''}>Try again</button><button type="button" data-connect-back>Back</button></div>`}
  const panel=html`${head}${body}${r.state==='running'?html`<div class="actions"><button type="button" class="ghost" data-connect-stop>Cancel</button></div>`:''}</div>`;
  // A question being answered keeps what was typed: only redraw when something changed.
  const sig=JSON.stringify([r.state,r.lines,q&&q.id,r.error,r.follow,!!connectCard(r),r.signin,r.code]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'run',panel);box.querySelector('#connect-answer')?.focus()}
@@ -613,12 +613,13 @@ function syncPlain(c){let st={};try{st=JSON.parse(c.state||'{}')||{}}catch{}cons
  return out}
 // Why a chat stopped, the way back: said once on its card, in place of the general error. An organization's rules: no
 // Reconnect, which can't help; the help says what its admin does
-const chatStop=c=>({telegram_app_blocked:t('Telegram stopped accepting this Machine’s app ID. Nothing is read or sent. Reconnect with your own app ID from my.telegram.org.'),
+const BRANDS_AT={rankshift_no_brand:'https://dashboard.rankshift.ai/',trakkr_no_brand:'https://trakkr.ai/'};  // where the owner picks the brand to follow
+const chatStop=c=>BRANDS_AT[c.error]?t('{} no longer follows a brand of yours. Choose one there, or connect again.',service(c.service)):({telegram_app_blocked:t('Telegram stopped accepting this Machine’s app ID. Nothing is read or sent. Reconnect with your own app ID from my.telegram.org.'),
  telegram_logged_out:t('Telegram logged this Machine out. Reconnect to keep reading.'),signal_unlinked:t('Signal unlinked this Machine. Link it again to keep reading.'),
  whatsapp_unlinked:t('WhatsApp unlinked this Machine. Link it again to keep reading.'),
  signal_outdated:t('Signal no longer accepts this Machine’s Signal client. Update The Machine.'),
  microsoft_signin_blocked:t('Your organization’s Microsoft rules don’t let The Machine in. Ask your admin to allow The Machine. It starts again by itself.')}[c.error]||c.code_note);
-function chatNote(c){const stop=chatStop(c);return stop?html`<p class="alert">${stop} ${c.error==='microsoft_signin_blocked'?html`<a class="learn" href="${HELP}microsoft#if-your-organization-blocks-it" target="_blank" rel="noopener">${t('Learn more')}</a>`:reconnectButton(c)}</p>`:c.service==='signal'?html`<p class="note">${t('Signal gives a new linked device no older messages, so this reads from when you linked it.')}</p>`:''}
+function chatNote(c){const stop=chatStop(c);return stop?html`<p class="alert">${stop} ${c.error==='microsoft_signin_blocked'?html`<a class="learn" href="${HELP}microsoft#if-your-organization-blocks-it" target="_blank" rel="noopener">${t('Learn more')}</a>`:html`${BRANDS_AT[c.error]?html`<a class="browser-link" href="${BRANDS_AT[c.error]}" target="_blank" rel="noopener">${t('Open {} ↗',service(c.service))}</a> `:''}${reconnectButton(c)}`}</p>`:c.service==='signal'?html`<p class="note">${t('Signal gives a new linked device no older messages, so this reads from when you linked it.')}</p>`:''}
 // Under Connected, on every card: what it brings in (c.what, the line + Add shows for it) and what it can do, each only
 // after the owner's OK (c.acts, assistant.py connector_says). Docs says its own, with Allow edits; who Intercom replies
 // as is under Details. One or two short lines, so the cards line up.
@@ -685,7 +686,7 @@ const connTitle=c=>c.card_title||c.display_name||c.email||c.id;
 // A connected source's row shows its source's one-color mark, as the rest of the page's rows (todos-logos.js): Google Docs
 // is docs signed in with Google, a catch-all (Other email) the plain envelope. Without a mark: its line icon.
 const CAT_ICO={mail:'via-mail',calendar:'via-cal',chat:'via-chat',meetings:'conn-ico-meet',docs:'via-file',customers:'conn-ico-people',
- work:'conn-ico-tasks',code:'conn-ico-code',other:'via-source',signins:'conn-ico-key',reviews:'conn-ico-check'},
+ work:'conn-ico-tasks',code:'conn-ico-code',analytics:'conn-ico-chart',other:'via-source',signins:'conn-ico-key',reviews:'conn-ico-check'},
  connMark=c=>c.service==='docs'&&c.docs_provider==='google'?'google_docs':c.service,
  connLogo=c=>{const k=connMark(c);return monoKey(k)?html`<span class="icon" aria-hidden="true">${markIco(k)}</span>`:connectLogo({service:c.service},k)};
 function connectorCard(c,open){

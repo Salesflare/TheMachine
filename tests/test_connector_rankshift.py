@@ -1,7 +1,7 @@
 """Rankshift tests (connectors/rankshift.py): a fake semantic layer answers in the shape Rankshift's analytics API
 answers (made-up brands and numbers); no live calls. It sends only GET meta and POST load to api.rankshift.ai, never a
 write, treats the token as opaque, asks for a new one on 401, stores a day per own brand and a 30-day trend as
-reviewed reference, rereads only the last days on a later run, and is offered only with the ai_visibility flag on."""
+reviewed reference, rereads only the last days on a later run, and is offered to everyone under Analytics."""
 import io
 import json
 from pathlib import Path
@@ -12,7 +12,6 @@ import urllib.error
 from unittest.mock import Mock, patch
 
 from connectors import rankshift
-from machine import feature_flags
 from machine.experiments import questions
 from test_connectors import Response
 import machine.main as machine_main
@@ -220,20 +219,10 @@ class RankshiftTests(unittest.TestCase):
             source.call('../projects', {})
 
 
-class FlagTests(unittest.TestCase):
-    def test_offered_only_with_ai_visibility_on(self):
-        self.assertNotIn('rankshift', [s['service'] for s in onboarding.catalog({})])
-        self.assertIn('rankshift', [s['service'] for s in onboarding.catalog({'ai_visibility': True})])
-        self.assertTrue(feature_flags.service_on({}, 'gmail'))
-        self.assertFalse(feature_flags.service_on({'ai_visibility': False}, 'rankshift'))
-
-    def test_connecting_is_refused_with_it_off(self):
-        with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / 'config.json'
-            path.write_text('{"accounts": []}')
-            with self.assertRaises(onboarding.SetupError) as caught:
-                onboarding.connect(path, 'rankshift', ui=None, restart=False)
-            self.assertIn('isn’t available', str(caught.exception))
+class OfferedTests(unittest.TestCase):
+    def test_everyone_finds_it_under_analytics(self):
+        [row] = [s for s in onboarding.catalog({}) if s['service'] == 'rankshift']
+        self.assertEqual((row['group'], row['connected']), ('analytics', 0))
 
 
 if __name__ == '__main__':

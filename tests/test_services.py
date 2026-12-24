@@ -132,7 +132,7 @@ BEFORE = {
         'whatsapp': 'WhatsApp', 'telegram': 'Telegram', 'signal': 'Signal', 'imessage': 'iMessage', 'linkedin': 'LinkedIn', 'x': 'X', 'intercom': 'Intercom',
         'zoom': 'Zoom', 'stripe': 'Stripe', 'github': 'GitHub', 'trello': 'Trello', 'shortcut': 'Shortcut', 'linear': 'Linear', 'todoist': 'Todoist', 'ticktick': 'TickTick', 'ms_todo': 'Microsoft To Do', 'google_tasks': 'Google Tasks', 'docs': 'Docs',
         'notion': 'Notion', 'granola': 'Granola', 'fireflies': 'Fireflies', 'leaddelta': 'LeadDelta', 'google_meet': 'Google Meet', 'rss': 'RSS', 'web_page': 'Web page', 'gateway': 'Machine health',
-        'browser': 'Browser history', 'obsidian': 'Obsidian', 'shop': 'Shop', 'rankshift': 'Rankshift', 'trakkr': 'Trakkr'},
+        'browser': 'Browser history', 'obsidian': 'Obsidian', 'shop': 'Shop', 'search_console': 'Google Search Console', 'rankshift': 'Rankshift', 'trakkr': 'Trakkr'},
     'names.TRANSPORT_SERVICES': {
         'gog': 'gmail', 'gogcli': 'gmail', 'wacli': 'whatsapp', 'wacli-local': 'whatsapp', 'existing_wacli_local_store': 'whatsapp',
         'openclaw-feed': 'android', 'existing_openclaw_feed': 'android', 'app-feed': 'android', 'journald': 'gateway', 'telegram_mirror': 'telegram',
@@ -140,13 +140,13 @@ BEFORE = {
         'msgraph': 'outlook', 'msgraph-cli': 'outlook', 'gh': 'github', 'linkedin-inbox': 'linkedin', 'x-inbox': 'x',
         'salesflare-rest': 'salesflare', 'extension': 'browser', 'obsidian-desktop': 'obsidian',
         'obsidian-folder': 'obsidian', 'obsidian-sync': 'obsidian', 'imessage-mac': 'imessage', 'imessage-desktop': 'imessage'},
-    'groups.GROUPS': ('mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'code', 'other'),
+    'groups.GROUPS': ('mail', 'calendar', 'chat', 'meetings', 'docs', 'customers', 'work', 'code', 'analytics', 'other'),
     'groups.GROUP_OF': {
         'gmail': 'mail', 'outlook': 'mail', 'imap': 'mail', 'calendar': 'calendar', 'outlook_calendar': 'calendar',
         'icloud_calendar': 'calendar', 'caldav': 'calendar', 'proton_calendar': 'calendar', 'ics': 'calendar', 'exchange': 'calendar',
         'slack': 'chat', 'teams': 'chat', 'whatsapp': 'chat', 'telegram': 'chat', 'signal': 'chat', 'imessage': 'chat', 'linkedin': 'chat', 'x': 'chat',
         'zoom': 'meetings', 'google_meet': 'meetings', 'docs': 'docs', 'google_docs': 'docs', 'salesflare': 'customers',
-        'salesforce': 'customers', 'intercom': 'customers', 'stripe': 'customers', 'github': 'code', 'shortcut': 'work', 'trello': 'work', 'notion': 'docs', 'linear': 'code', 'todoist': 'work', 'ticktick': 'work', 'ms_todo': 'work', 'google_tasks': 'work', 'granola': 'meetings', 'fireflies': 'meetings', 'leaddelta': 'customers', 'obsidian': 'docs', 'shop': 'other', 'rankshift': 'other', 'trakkr': 'other'},
+        'salesforce': 'customers', 'intercom': 'customers', 'stripe': 'customers', 'github': 'code', 'shortcut': 'work', 'trello': 'work', 'notion': 'docs', 'linear': 'code', 'todoist': 'work', 'ticktick': 'work', 'ms_todo': 'work', 'google_tasks': 'work', 'granola': 'meetings', 'fireflies': 'meetings', 'leaddelta': 'customers', 'obsidian': 'docs', 'shop': 'other', 'rankshift': 'analytics', 'search_console': 'analytics', 'trakkr': 'analytics'},
     'groups.CATCH_ALL': frozenset({'imap', 'caldav', 'ics'}),
     'machine.fleet.core.SIGNIN_OF': {
         'intercom': 'intercom', 'gmail': 'google', 'calendar': 'google', 'outlook': 'microsoft', 'outlook_calendar': 'microsoft',
@@ -191,7 +191,7 @@ BEFORE_PAGE = {
         'telegram': 'Telegram chats', 'signal': 'Signal chats', 'imessage': 'iMessage', 'linkedin': 'LinkedIn', 'android': 'Android notifications',
         'gateway': 'Machine health', 'github': 'GitHub', 'intercom': 'Intercom', 'zoom': 'Zoom', 'google_meet': 'Google Meet',
         'teams': 'Teams', 'trello': 'Trello', 'stripe': 'Stripe', 'rss': 'Feed', 'web_page': 'Web page', 'docs': 'Microsoft OneDrive',
-        'shortcut': 'Shortcut', 'notion': 'Notion', 'linear': 'Linear', 'todoist': 'Todoist', 'ticktick': 'TickTick', 'ms_todo': 'Microsoft To Do', 'google_tasks': 'Google Tasks', 'granola': 'Granola', 'fireflies': 'Fireflies', 'leaddelta': 'LeadDelta', 'x': 'X', 'browser': 'Browser history', 'obsidian': 'Obsidian', 'shop': 'Shop', 'rankshift': 'Rankshift', 'trakkr': 'Trakkr'},
+        'shortcut': 'Shortcut', 'notion': 'Notion', 'linear': 'Linear', 'todoist': 'Todoist', 'ticktick': 'TickTick', 'ms_todo': 'Microsoft To Do', 'google_tasks': 'Google Tasks', 'granola': 'Granola', 'fireflies': 'Fireflies', 'leaddelta': 'LeadDelta', 'x': 'X', 'browser': 'Browser history', 'obsidian': 'Obsidian', 'shop': 'Shop', 'search_console': 'Search Console', 'rankshift': 'Rankshift', 'trakkr': 'Trakkr'},
     # dashboard/fleet-sharing.js
     'CONN_LABEL': {
         'gmail': 'Gmail', 'outlook': 'Outlook', 'calendar': 'Google Calendar', 'outlook_calendar': 'Outlook Calendar',
@@ -203,7 +203,7 @@ BEFORE_PAGE = {
         'calendar': 'events', 'outlook_calendar': 'events', 'icloud_calendar': 'events', 'caldav': 'events', 'proton_calendar': 'events',
         'ics': 'events', 'exchange': 'events', 'intercom': 'conversations', 'android': 'notifications', 'gateway': 'alerts',
         'github': 'notifications', 'stripe': 'events', 'rss': 'items', 'docs': 'items', 'google_meet': 'meetings',
-        'trello': 'card changes', 'salesforce': 'updates', 'web_page': 'updates', 'notion': 'items', 'linear': 'items', 'todoist': 'items', 'ticktick': 'items', 'ms_todo': 'items', 'google_tasks': 'items', 'granola': 'meetings', 'fireflies': 'meetings', 'leaddelta': 'connections', 'browser': 'visits', 'obsidian': 'notes', 'shop': 'orders', 'rankshift': 'updates', 'trakkr': 'updates'},
+        'trello': 'card changes', 'salesforce': 'updates', 'web_page': 'updates', 'notion': 'items', 'linear': 'items', 'todoist': 'items', 'ticktick': 'items', 'ms_todo': 'items', 'google_tasks': 'items', 'granola': 'meetings', 'fireflies': 'meetings', 'leaddelta': 'connections', 'browser': 'visits', 'obsidian': 'notes', 'shop': 'orders', 'rankshift': 'updates', 'search_console': 'updates', 'trakkr': 'updates'},
     # dashboard/connections-cards.js and calendar-view.js (a set: read with includes)
     'CALENDAR_SERVICES': {'calendar', 'outlook_calendar', 'icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange'},
 }
@@ -235,7 +235,7 @@ class Page(unittest.TestCase):
 class Registry(unittest.TestCase):
     def test_every_row_is_complete(self):
         fields = {'android', 'calls', 'name', 'label', 'short', 'sharing', 'unit', 'group', 'last', 'read_now', 'signin', 'connect', 'transports', 'video', 'video_links',
-                  'no_scope', 'reads', 'does', 'both', 'history', 'own_number', 'flag'}
+                  'no_scope', 'reads', 'does', 'both', 'history', 'own_number'}
         for key, row in services.SERVICES.items():
             with self.subTest(key):
                 self.assertEqual(set(row), fields)

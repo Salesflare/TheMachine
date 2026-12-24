@@ -15,6 +15,7 @@ from unittest import mock
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 import fake_openai
+from machine import chatgpt_plan
 from machine.credentials import __main__ as command
 from machine.credentials import own_chatgpt as own
 from machine.credentials.vault import VaultError
@@ -181,6 +182,43 @@ class OwnSignIn(unittest.TestCase):
         self.assertIn('prompt=consent', self.sign_in(client_id=None).url)
         self.assertTrue(own.status(self.config)['plan'])
 
+    def test_a_new_sign_in_takes_the_place_of_a_working_one_only_once_it_passed(self):
+        self.sign_in()
+        before, asked = self.record(), []
+
+        def works(token):  # while it is tried, the one from before is in use and alive at OpenAI
+            asked.append(token)
+            self.assertEqual(self.record(), before)
+            self.assertIn(before['refresh_token'], self.openai.live)
+            return False
+
+        def again(client, **kw):
+            attempt = self.attempt(another=True, **kw)
+            self.openai.browser(attempt.url, client)
+            return attempt.wait(5)
+        self.openai.subject = 'user-2'
+        self.assertEqual(again('oaiapp_2', works=works), 'kept_before')
+        self.assertEqual((len(asked), self.record(), self.openai.live), (1, before, {before['refresh_token']}))  # and the new one ended
+        self.openai.scope = 'openid profile email offline_access resource.invoke'  # not for the plan: the same
+        self.assertEqual((again('oaiapp_2', works=works), len(asked), self.record()), ('kept_before', 1, before))
+        self.openai.scope = fake_openai.PLAN
+        self.assertEqual(again('oaiapp_2', works=lambda token: chatgpt_plan.works(token, opener=self.openai.open)), 'signed_in')
+        self.assertEqual((self.record()['subject'], self.openai.live), ('user-2', {self.record()['refresh_token']}))
+        self.openai.models = []
+        self.assertFalse(chatgpt_plan.works('any', opener=self.openai.open))
+
+    def test_a_token_renewed_while_the_new_one_is_tried_ends_too(self):
+        self.sign_in()
+
+        def works(token):
+            self.at += 3300
+            self.access()
+            return True
+        attempt = self.attempt(another=True, works=works)
+        self.openai.browser(attempt.url, 'oaiapp_2')
+        self.assertEqual(attempt.wait(5), 'signed_in')
+        self.assertEqual(self.openai.live, {self.record()['refresh_token']})
+
     def test_the_machines_own_work_needs_its_own_yes(self):
         self.sign_in()
         self.refused('no_background', self.access, background=True)
@@ -229,9 +267,8 @@ class OwnSignIn(unittest.TestCase):
             self.refused('no_background', self.access, background=True)
         self.assertTrue(self.access())
 
-    def test_without_the_signature_package_no_sign_in_starts(self):
-        with mock.patch.object(own.importlib.util, 'find_spec', return_value=None):
-            self.refused('not_offered', own.Attempt, self.config)
+    def test_without_node_to_check_the_signature_no_sign_in_starts(self):
+        self.refused('not_offered', own.Attempt, {**self.config, 'node': '/nowhere/node'})
 
     def test_off_and_hosted_machines_have_none_of_it(self):
         self.sign_in()

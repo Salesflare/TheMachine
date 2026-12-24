@@ -11,7 +11,7 @@ import sqlite3
 import subprocess
 from pathlib import Path
 
-from machine import system_logs
+from machine import openclaw_off, system_logs
 from machine.config import LOG
 from machine.faults import code_version, fault_event
 from machine.model_usage import telegram_account
@@ -326,6 +326,7 @@ def hosted(config):
 
 
 def sync_gateway(store, config, account, source=None, scan_logs=None, read_failed=None):
+    apart = openclaw_off.on(config) and not openclaw_off.lean(config)  # its log says nothing about The Machine
     if source is None:
         source = GatewayJournal(account)
         if scan_logs is None:  # the real journal: the computer's own logs too
@@ -334,8 +335,10 @@ def sync_gateway(store, config, account, source=None, scan_logs=None, read_faile
     state = store.checkpoint(account['id']) or {}
     last = state.get('last_at')
     since = f'@{int(dt.datetime.fromisoformat(last).timestamp())}' if last else f"-{int(account.get('bootstrap_hours', 24))}h"
+    if apart:  # and what it wrote meanwhile isn't read when it is used again
+        state.update(cursor=None, last_at=now())
     try:
-        entries = source.read(state.get('cursor'), since)
+        entries = [] if apart else source.read(state.get('cursor'), since)
     except SourceError:
         if not state.get('cursor'):
             raise
@@ -366,7 +369,7 @@ def sync_gateway(store, config, account, source=None, scan_logs=None, read_faile
     faults = []
     carries_faults = next((a['id'] for a in config.get('accounts', []) if a.get('service') == 'gateway'), None) == account['id']
     if carries_faults:
-        deliveries = delivery_candidates(config, account, state)
+        deliveries = [] if apart else delivery_candidates(config, account, state)
         if deliveries:
             with store.connect() as db:
                 existing = {r[0] for r in db.execute(

@@ -17,6 +17,9 @@ SAVED = ('SELECT 1 FROM ref_suggestion_events WHERE ref=?', 'SELECT 1 FROM promi
 
 # reason: what the review is told of it
 REASONS = {
+    'marked_done': 'you marked a to-do as done on this message, but you also put the message on it, or your line says that to-do covers it or the owner acts '
+                   'next. If the owner still has something to do on it, give the message a no_todo line with that to-do as next, and the mark comes off. '
+                   'If it is over, a line with next nobody; if someone else is next, suggest with its card_id and waiting_on',
     'left_out': 'left out of reviewed_ids',
     'refused': 'your save for it was refused, as it was about someone else, and nothing says what this message itself needs',
     'not_saved': 'saving a to-do for it failed, and nothing was decided since',
@@ -54,6 +57,36 @@ def owner_next(db, batch, no_todo, ours=False):
         if not promised or ours and who.lower() == 'owner' and set(promised) == {'theirs'}:
             found[event_id] = f"\"{' '.join(str(line.get('why') or '').split())[:200]}\" (next: {who[:60]}" + ("; only the other person's promise is saved)" if promised else ')')
     return found
+
+
+def marked_done(db, batch, no_todo):
+    """The messages an open to-do was marked done on (looks_handled) while the review itself says it isn't: its line names that to-do as
+    covering the message or says the owner acts next, or it put the message on that to-do too. Mostly a plain reminder of work that
+    is still open. {event_id: (that to-do, the to-do in words)}"""
+    said, found = {int(n['event_id']): str(n.get('next') or '').strip() for n in _lines(no_todo)}, {}
+    for card in db.execute(f'SELECT id,title,handled_hint FROM suggestions WHERE handled_hint IS NOT NULL AND status IN {todo_states.sql(todo_states.OPEN)} ORDER BY id').fetchall():
+        for event_id in sorted(_marked_on(card['handled_hint']) & batch):
+            who = said.get(event_id, '')
+            if who == card['id'] or who.lower() == 'owner' or db.execute('SELECT 1 FROM ref_suggestion_events WHERE ref=? AND suggestion_id=?', (event_id, card['id'])).fetchone():
+                found.setdefault(event_id, (card['id'], f"to-do {card['id']} \"{str(card['title'] or '')[:80]}\""))
+    return found
+
+
+def _marked_on(hint):
+    """The messages a to-do was marked done on. Read here, not in SQL: a sealed mark opens on its way out of the store."""
+    try:
+        found = json.loads(hint or '{}')
+    except ValueError:
+        return set()
+    return {int(i) for i in found.get('event_ids') or [] if str(i).isdigit()} if isinstance(found, dict) else set()
+
+
+def still_open(db, items, no_todo):
+    """The to-dos it marked done, was asked about, and said again that they cover the message or that the owner acts next: their
+    mark comes off (outcomes.unmark_done)."""
+    asked = {i['id'] for i in items if i.get('asked_next') == 'marked_done'}
+    said = {int(n['event_id']): str(n.get('next') or '').strip() for n in _lines(no_todo)}
+    return sorted({card_id for event_id, (card_id, _) in marked_done(db, asked, no_todo).items() if said.get(event_id, '').lower() in (card_id, 'owner')}) if asked else []
 
 
 def others_todo(db, batch, no_todo, about_other):
@@ -173,6 +206,8 @@ def left(db, items, reviewed_ids, no_todo, replies, since, hidden=(), about_othe
     def ask(event_id, reason, more=''):
         if event_id in rows:
             found.setdefault(event_id, (reason, f"{event_id} \"{str(rows[event_id]['title'] or '')[:80]}\"" + (f': {more}' if more else '')))
+    for event_id, (_, line) in (marked_done(db, batch, no_todo) if asked is None else {}).items():
+        ask(event_id, 'marked_done', line)
     for event_id, line in others_todo(db, batch, no_todo, about_other).items():
         ask(event_id, 'others_todo', line)
     for event_id, line in owner_next(db, batch - (asked or set()), no_todo, ours).items():  # said twice, it is meant

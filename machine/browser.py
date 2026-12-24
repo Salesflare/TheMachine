@@ -585,14 +585,15 @@ def transcript_tool_calls(session_key, agent_db=None, limit=4, scan=60):
 # own action. Never the title or other words the model wrote about it (those stay in the to-do's chat, under its
 # folded steps). None is plumbing that shows nothing. A kind not named here says PREPARING_OTHER, never its raw text.
 PREPARING_OTHER = 'Working on it'
+PREPARING_CONNECTED = 'Checking a connected app'  # a tool of an app the owner connected (named <app>__<tool>), or service_lookup
 PREPARING_TOOLS = {'read': 'Reading a file', 'write': 'Writing notes', 'edit': 'Writing notes', 'web_search': 'Searching the web',
                    'web_fetch': 'Reading a web page', 'memory_search': 'Searching memory', 'memory_get': 'Searching memory',
+                   'service_lookup': PREPARING_CONNECTED,
                    'pdf': 'Reading the PDF', 'view_image': 'Looking at a picture',
                    'image': 'Looking at a picture',
                    # waiting on its own earlier step, reading its own instructions, finding a tool
                    'wait': None, 'process': None, 'skills_read': None, 'skills_search': None, 'tool_search': None,
                    'tool_describe': None, 'tool_call': None}
-PREPARING_CONNECTED = 'Checking a connected app'  # a tool of an app the owner connected (named <app>__<tool>)
 # The browser tool moved between the owner's Chrome and the Machine's own (machine/browser_control.py,
 # preparation_state.note_route): 'machine' when their Chrome went mid-run, 'computer' when a task borrowed it
 PREPARING_ROUTE = {'machine': 'Carried on in the Machine instead', 'computer': 'Continued in Chrome on the computer'}

@@ -4,7 +4,8 @@ never written. None: this model can't be reached from here. A Claude sign-in onl
 `own_loop_through_openclaw` it makes the call for us (through_openclaw); the owner's own sign-in to this app goes first.
 
 Adding a provider that speaks a way the engine knows (engine/src/providers/mod.rs, WAYS) is one row in PROVIDERS. One with
-a way of its own is a file there first. Either way its work stays with OpenClaw until CHECKED says when it was tried for real."""
+a way of its own is a file there first. Either way its work stays with OpenClaw until CHECKED says when it was tried for real,
+or until it passed a trial on this Machine (trial.py): an owner's own address can't be tried by us."""
 from __future__ import annotations
 
 import contextlib
@@ -27,11 +28,11 @@ import model_fallback
 import models
 from machine import feature_flags, openclaw_gateway
 from machine.credentials import openclaw_side
-from machine.engine import claude_program, thinking
+from machine.engine import claude_program, thinking, trial
+from machine.engine.trial import AT_HOME
 
 LOG = logging.getLogger('personal-assistant')
 WINDOW = 200_000  # tokens, for a model whose provider entry names none (OpenClaw's own default)
-AT_HOME = 32_768  # the same for Ollama: it takes this much memory for it at once
 PROVIDERS = {  # OpenClaw's name for it: (way, address, the variables OpenClaw takes its key from)
     'openai': ('responses', 'https://api.openai.com/v1', ('OPENAI_API_KEY',)),
     'anthropic': ('messages', 'https://api.anthropic.com/v1', ('ANTHROPIC_API_KEY',)),
@@ -80,6 +81,8 @@ class Route:
     api: str = 'responses'  # which way of engine/src/providers
     headers: dict = dataclasses.field(default_factory=dict, repr=False)  # more of them, or the key where a provider wants it elsewhere
     client: str = dataclasses.field(default='', repr=False)  # of the ChatGPT sign-in this token is from
+    sized: bool = True  # whether the owner's settings, or what we know of a provider, say how much it takes at once
+    passed: tuple = ()  # what else its trial on this Machine showed (trial.py)
 
     def kind(self):
         """Its name in CHECKED; '' for an address of the owner's own."""
@@ -100,7 +103,7 @@ class Route:
 
     def searches(self):
         """Whether it may look on the web itself, for a start that says `search`."""
-        return self.kind() + ' search' in CHECKED
+        return self.kind() + ' search' in CHECKED or 'search' in self.passed
 
     def for_work(self, work):
         """This route with what its calls are for, one of the fixed words the cloud counts (docs: openclaw-plugin/purpose.ts), on
@@ -179,10 +182,15 @@ def safe(address):
     url = urllib.parse.urlsplit(str(address or ''))
     if url.scheme != 'http':
         return url.scheme == 'https' and bool(url.hostname)
+    return at_home(address)
+
+
+def at_home(address):
+    """A server on this computer or its own network, which may ask for no key."""
     try:
-        return ipaddress.ip_address(url.hostname or '').is_private
+        return ipaddress.ip_address(urllib.parse.urlsplit(str(address or '')).hostname or '').is_private
     except ValueError:
-        return url.hostname == 'localhost'
+        return urllib.parse.urlsplit(str(address or '')).hostname == 'localhost'
 
 
 def own_entry(config, found, entry, provider, model, asked=None):
@@ -194,17 +202,18 @@ def own_entry(config, found, entry, provider, model, asked=None):
         return None
     headers = {name: secret(config, found, value) for name, value in {**(entry.get('headers') or {}), **(listed.get('headers') or {})}.items()}
     key = '' if entry.get('authHeader') is False else secret(config, found, entry.get('apiKey'))
-    if not all(headers.values()) or not (key or headers or way == 'ollama'):
+    if not all(headers.values()) or not (key or headers or way == 'ollama' or not entry.get('apiKey') and at_home(address)):
         return None
     if key and api == 'azure-openai-responses':
         headers, key = {'api-key': key, **headers}, ''
     if key and way == 'messages' and entry.get('authHeader'):
         headers, key = {'Authorization': 'Bearer ' + key, **headers}, ''
-    if way == 'completions':  # those we know better by their address
+    if way == 'completions':  # those we know better by their address; on this computer it says nothing, Ollama's is anyone's there
         host = urllib.parse.urlsplit(address).hostname
-        way = next((known for known, url, _ in PROVIDERS.values() if urllib.parse.urlsplit(url).hostname == host), way)
+        way = next((known for known, url, _ in PROVIDERS.values() if url.startswith('https:') and urllib.parse.urlsplit(url).hostname == host), way)
     window = listed.get('contextWindow') or (AT_HOME if way == 'ollama' else WINDOW)
-    return Route(address, key, model, provider, int(window), thinking.effort(config, provider, model, asked, way, listed), way, headers)
+    return Route(address, key, model, provider, int(window), thinking.effort(config, provider, model, asked, way, listed), way, headers,
+                 sized=bool(listed.get('contextWindow')))
 
 
 def signed_in(config, model, background, refused=None, asked=None):
@@ -264,7 +273,18 @@ def through_openclaw(config, model, asked=None):
 def route(config, provider=None, model=None, background=True, asked=None):
     """The way there for a run: way_to(), when it was checked with real calls and knows the thinking level. None: OpenClaw does it."""
     found = on_claude(config, provider, model, asked) or way_to(config, provider, model, background, asked)
-    return found if found and found.checked() and found.effort != thinking.ELSEWHERE else None
+    return proven(config, found) if found and found.effort != thinking.ELSEWHERE else None
+
+
+def proven(config, way):
+    """This route when one of us checked it, or as its trial on this Machine found it. None: neither."""
+    return way if way.checked() else trial.known(config, way)
+
+
+def untried(config, provider, model):
+    """The way to a model that only has to prove itself here before our engine may use it, else None."""
+    found = on_claude(config, provider, model) or way_to(config, provider, model)
+    return found if found and found.effort != thinking.ELSEWHERE and not proven(config, found) else None
 
 
 def on_claude(config, provider, model, asked=None):
@@ -290,8 +310,11 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
     entry = ((found.get('models') or {}).get('providers') or {}).get(provider)
     if isinstance(entry, dict) and entry.get('baseUrl'):
         return own_entry(config, found, entry, provider, model, asked)
-    if provider == 'ollama' or provider not in PROVIDERS:
+    if provider not in PROVIDERS:
         return None
+    if provider == 'ollama':  # on this computer, without settings of its own
+        way, address, _ = PROVIDERS[provider]
+        return Route(address, '', model, provider, AT_HOME, thinking.effort(config, provider, model, asked, way), way, sized=False)
     own = signed_in(config, model, background, asked=asked) if provider == 'openai' else None
     own = own or (through_openclaw(config, model, asked) if provider == 'openai' and not pinned else None)  # the route can't say which sign-in
     way, address, names = PROVIDERS[provider]

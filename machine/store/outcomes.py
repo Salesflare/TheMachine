@@ -159,6 +159,12 @@ def result_seen(db, row, reason, event_ids, stamp, undo_hours=24):
     return 'hint'
 
 
+def unmark_done(db, suggestion_id):
+    """The review took back that this to-do looks done (review_second_look.still_open): the mark comes off, nothing else changes."""
+    db.execute('UPDATE suggestions SET handled_hint=NULL WHERE id=?', (suggestion_id,))
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+
+
 def result_summaries(cards):
     """A to-do that closed by itself because its result came (a message, its page) says the result on its card and in its
     chat ("Done: <done when>, <what was checked>."), not the wait it was in; shown only while that close stands, so Undo or

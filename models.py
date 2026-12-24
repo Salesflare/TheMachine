@@ -115,10 +115,11 @@ def claude_plan_route(config):
     return (runtime(model) or (runtime('anthropic/*') if model.startswith('anthropic/') else None)) == 'claude-cli'
 
 
-def main_model():
-    """OpenClaw's main model (agents.defaults.model), or ''."""
+def main_model(config=None):
+    """OpenClaw's main model (agents.defaults.model), or ''. From the settings file config.json names, as everything else that reads it."""
     import onboarding
-    model = ((onboarding.openclaw_settings().get('agents') or {}).get('defaults') or {}).get('model')
+    named = (config or {}).get('openclaw_config')
+    model = ((onboarding.openclaw_settings(path=named and Path(named).expanduser()).get('agents') or {}).get('defaults') or {}).get('model')
     model = model.get('primary') if isinstance(model, dict) else model
     return model.strip() if isinstance(model, str) else ''
 
@@ -143,7 +144,7 @@ def model_ready(config=None, run=openclaw_cli.run, wait=True):
     command runs (openclaw_cli.try_run; nothing kept) and the next poll asks again. After a `models status` that ran
     and gave no answer it rests MODEL_UNREAD_SECONDS: the command takes 400 to 520 MB, and on a Machine at its memory
     ceiling the kernel stopped it and the next poll started it again, every 15 seconds."""
-    model = main_model()
+    model = main_model(config)
     if not model:
         return False
     hit = _model_ready.get(model)
@@ -362,7 +363,7 @@ def has_model(config=None, wait=True, answered=None, unknown=True):
     answered its real check (model_check.py), or another model the first look can fall back to did, unless the main
     model's key was refused (model_check.key_refused): only the owner fixes that, so the first look waits and says so
     (a new owner's first look once went on and kept failing, with nothing saying the key was bad)."""
-    model = main_model()
+    model = main_model(config)
     ready = model_ready(config, wait=wait) if model else False
     if ready is False or (ready is None and not unknown):
         return None if ready is None and unknown is None else False

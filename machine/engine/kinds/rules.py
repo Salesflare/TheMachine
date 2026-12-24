@@ -2,8 +2,11 @@
 invites a call that fails. OpenClaw's runs have every tool and get the file as it is."""
 from __future__ import annotations
 
+import re
+
 LAYER = 3
 BROWSER, SHELL = 'browser', 'exec'
+GOG = 'gog'  # its commands have a Google sign-in: only when OpenClaw's gog skill lends them one (lent)
 
 # A part of the file by its heading, up to the next heading of its level or higher -> the tool it is about
 PARTS = {'## Browser': BROWSER, '### Fixing The Machine itself': SHELL}
@@ -11,8 +14,8 @@ PARTS = {'## Browser': BROWSER, '### Fixing The Machine itself': SHELL}
 LINES = {
     '- When a native tool fails': SHELL,
     '- Before building something, check': SHELL,
-    '- Drive changes use gog': SHELL,
-    '- When an attachment comes back incomplete, read the raw message': SHELL,
+    '- Drive changes use gog': GOG,
+    '- When an attachment comes back incomplete, read the raw message': GOG,
     '- To create or change a skill, propose it:': SHELL,
     '- Look at files you make before offering them.': SHELL,
 }
@@ -23,6 +26,9 @@ OTHERWISE = (("Otherwise close every tab you opened, also after an error (but af
               "before saving the result or blocker. Never close tabs you didn't open.",
               'The end of the run closes the tabs you only read in; those you worked in stay for the owner, so close one of those that nobody needs any more '
               'before saving (never the confirmation of a last step that went through).'),
+             ('read-only commands (gog … --readonly for the owner\'s Gmail/Calendar, assistant_signals mail_attachment',
+              'the owner\'s mailboxes themselves (assistant_signals events with mailbox:true) and calendars (service_lookup), read-only commands (assistant_signals mail_attachment'),
+             ("read a single emailed login code from the owner's inbox with gog.", "get a single emailed login code with service_lookup (service mail, look code), with the page that asks for it open."),
              # Terra promised a landlord that the owner would be there, only in our engine: 6 of 8 runs, 0 of 6 with this
              ('never asks again for agreement already given.', 'never asks again for agreement already given. It never says the owner will be there, pays or was at fault '
               'unless they or the evidence say so.'))
@@ -53,6 +59,17 @@ def tools_told(names):
     if without:
         said += f" There is no {' or '.join([', '.join(without[:-1]), without[-1]] if without[1:] else without)}, so where the rules below name that, {HAND_OVER if 'hand_over' in names else 'use what you have or say what is left.'}"
     return said + (GOES_ON if SHELL in names else '')
+
+
+def lent(switched):
+    return {GOG} if any(getattr(one, 'key', '') == GOG for one in getattr(switched, 'lends', None) or ()) else set()
+
+
+def start(message, switched):
+    """The start message without its line on finding files with gog, for a run that asks service_lookup (machine/sources/google_lookup.py)."""
+    if not any(service == 'google' for service, _ in getattr(switched, 'lookups', None) or ()):
+        return message
+    return re.sub(r"\n- Files of any kind in the Google Drive of this to-do's area: gog -a [^\n]*", '', message)
 
 
 def fitting(text, names):

@@ -26,6 +26,7 @@ Simple Icons lists them. One-color marks are drawn dark and inverted in the dark
 | `notion.svg` | Notion | notion |
 | `mono/obsidian.svg` (one color only) | Obsidian | obsidian |
 | `rss.svg` | RSS | rss |
+| `search_console.svg` | Google Search Console | googlesearchconsole |
 | `shortcut.svg` | Shortcut | shortcut |
 | `signal.svg` | Signal | signal |
 | `stripe.svg` | Stripe | stripe |

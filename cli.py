@@ -21,6 +21,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+if __name__ == '__main__':
+    from machine import own_place
+    own_place.enter(sys.argv)  # before anything reads where its files are
+
 _spec = importlib.util.spec_from_file_location('assistant', Path(__file__).resolve().with_name('assistant.py'))
 assistant = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(assistant)
@@ -438,7 +442,7 @@ def preview_cards(status, run):
 
 def preview_progress(run, cards):
     elapsed = int((timeutil.clock() - dt.datetime.fromisoformat(run['started_at'])).total_seconds())
-    phase = {'starting': 'starting the check in OpenClaw', 'recovering': 'OpenClaw is not answering; waiting for it'}.get(
+    phase = {'starting': 'starting the check', 'recovering': 'your AI is not answering; waiting for it'}.get(
         run['status'], f"checking {run['claimed_count']} signals" if run.get('claimed_count') else 'your agent is reading the signals')
     return f"  {elapsed // 60}m {elapsed % 60:02d}s · {phase} · {len(cards)} suggestion{'s' if len(cards) != 1 else ''} so far"
 
@@ -466,7 +470,7 @@ def cmd_preview(config, args):
     started = call(config, 'preview_review')
     if not args.json:
         print('A preview is already running; following it.' if started.get('attached') else
-              f"Checking {started['signals']} signals from the last {assistant.PREVIEW_DAYS} days with your OpenClaw agent"
+              f"Checking {started['signals']} signals from the last {assistant.PREVIEW_DAYS} days with your AI"
               + (f" ({started['waiting']} are waiting; the rest are checked once activated)" if started['waiting'] > started['signals'] else '') + '.')
         print('Nothing is sent to Telegram and nothing is done in your accounts. This usually takes a few minutes.\n')
     settings = config.get('review_worker') or {}
@@ -530,11 +534,11 @@ def cmd_profile(config, args):
     started = call(config, 'profile_start', {'again': bool(args.again), 'room': max(room, 0)})
     if not args.json:
         if room < 400:
-            print(f'USER.md already uses {len(onboarding.without_profile(current)):,} of the {onboarding.USER_MD_BUDGET:,} characters OpenClaw chats load,'
+            print(f'USER.md already uses {len(onboarding.without_profile(current)):,} of the {onboarding.USER_MD_BUDGET:,} characters chats load,'
                   ' so only the most useful lines of the draft fit. Make room in USER.md, or keep everything with --all.\n')
         counts = started.get('counts') or {}
         print('Following the profile draft that is already running.' if started.get('attached') else
-              'Your OpenClaw agent reads ' + ', '.join(f'{n} {k}' for k, n in sorted(counts.items(), key=lambda c: -c[1]))
+              'Your AI reads ' + ', '.join(f'{n} {k}' for k, n in sorted(counts.items(), key=lambda c: -c[1]))
               + ' of your own recent messages once and drafts how you write, what matters to you and what your closest people are to you.')
         print('Nothing is sent. Roles go into the graph, where you can change them; USER.md only changes when you say yes. Usually a few minutes.\n')
     deadline, tty = time.monotonic() + assistant.PROFILE_SECONDS + 1500, sys.stdout.isatty() and not args.json
@@ -547,7 +551,7 @@ def cmd_profile(config, args):
                 raise CliError('The profile draft is still running. Run assistant profile again to pick it up.')
             if tty:
                 elapsed = int((timeutil.clock() - dt.datetime.fromisoformat(run['started_at'])).total_seconds())
-                print(f"\r  {elapsed // 60}m {elapsed % 60:02d}s · " + ('starting in OpenClaw' if run['status'] == 'starting' else 'your agent is reading'),
+                print(f"\r  {elapsed // 60}m {elapsed % 60:02d}s · " + ('starting' if run['status'] == 'starting' else 'your agent is reading'),
                       end='', flush=True)
             time.sleep(5)
     except KeyboardInterrupt:
@@ -580,7 +584,7 @@ def save_draft(config, args, path, run):
             merged, left_out = onboarding.fit_profile(current, run['draft'], day)
         print(merged[merged.index(onboarding.PROFILE_HEADING):] if merged else onboarding.render_profile(run['draft'], day))
         if left_out:
-            print(f'Left out to stay within the {onboarding.USER_MD_BUDGET:,} characters OpenClaw chats load (keep them with --all, or make room in USER.md):')
+            print(f'Left out to stay within the {onboarding.USER_MD_BUDGET:,} characters chats load (keep them with --all, or make room in USER.md):')
             print('\n'.join(f'  - {line}' for line in left_out) + '\n')
         if merged is None:
             print(f'{path} already has an "{onboarding.PROFILE_HEADING}" section you made your own, so it stays as it is. Copy what you like from above.')
@@ -595,7 +599,7 @@ def save_draft(config, args, path, run):
         onboarding.write_private(path, merged)
         break
     print(f'Saved to {path}. Checks and drafts read it from the next turn on.'
-          + (f' It is now {len(merged):,} characters; OpenClaw chat sessions load the first {onboarding.USER_MD_BUDGET:,}.'
+          + (f' It is now {len(merged):,} characters; chats load the first {onboarding.USER_MD_BUDGET:,}.'
              if len(merged) > onboarding.USER_MD_BUDGET else ''))
 
 
@@ -612,7 +616,7 @@ def follow_roles(config, run_id, quiet=False):
                 raise CliError('Still naming roles. They show up in the dashboard\'s Graph tab when done.')
             if tty:
                 elapsed = int((timeutil.clock() - dt.datetime.fromisoformat(run['started_at'])).total_seconds())
-                print(f"\r  {elapsed // 60}m {elapsed % 60:02d}s · " + ('starting in OpenClaw' if run['status'] == 'starting' else 'your agent is reading'),
+                print(f"\r  {elapsed // 60}m {elapsed % 60:02d}s · " + ('starting' if run['status'] == 'starting' else 'your agent is reading'),
                       end='', flush=True)
             time.sleep(5)
     except KeyboardInterrupt:
@@ -735,12 +739,35 @@ def cmd_telegram(config, args):
         print('  ' + note)
 
 
+def cmd_ai(config, args):
+    """Which AI a Machine without OpenClaw uses. The key comes over a prompt that shows nothing, or stdin; never an argument."""
+    from machine.engine import own_ai
+    try:
+        if not args.use:
+            own_ai.place(config)
+            found = own_ai.chosen(config)
+            return out_json({'model': found}) if args.json else print(f'Your Machine uses {found}.' if found else 'No AI chosen yet. Choose one: assistant ai ' + ' or '.join(own_ai.NAMES))
+        ui = onboarding.UI(sys.stdin.isatty())
+        key = None
+        if args.use in own_ai.KEYS:
+            key = ui.secret(f'Your key from {own_ai.KEYS[args.use]} (it doesn’t show)') if ui.interactive else sys.stdin.read(2000).strip()
+        model = own_ai.choose(config, args.use, key, args.model)
+    except own_ai.Refused as refused:
+        raise CliError(str(refused)) from None
+    out_json({'model': model}) if args.json else print(f'Your Machine uses {own_ai.NAMES[args.use]} now ({model}).')
+
+
 def cmd_openclaw(config, args):
     from machine import openclaw_switch
     problem, setup = [], openclaw_switch.onboarding
+    if args.state == 'sign-ins':
+        link, left = openclaw_switch.sign_ins(args.config)
+        return out_json({'link': link, 'left': left}) if args.json else print(
+            f"If to-dos should use them, sign in to {', '.join(left)} for The Machine, on a computer or a phone: {link or 'on the dashboard, Connections, Sign-ins'}"
+            if left else 'Nothing to sign in to.')
     try:
         if args.state != 'status':
-            getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean') else {}))
+            getattr(openclaw_switch, args.state)(args.config, **({'agreed': args.yes} if args.state in ('off', 'lean', 'unused') else {'force': args.now} if args.state == 'back' else {}))
     except openclaw_switch.Refused as refused:
         problem = refused.reasons
     except setup.SetupError as error:
@@ -751,14 +778,19 @@ def cmd_openclaw(config, args):
     elif not problem:
         if found['unfinished']:
             print('The last switch was cut off halfway. Finish it with: assistant openclaw ' + found['unfinished'])
-        print('OpenClaw is off on this Machine. Its files are still here; back on: assistant openclaw back' if found['off'] else
+        print('This Machine never had OpenClaw. The Machine does everything itself.' if found['never'] else
+              'OpenClaw is off on this Machine. Its files are still here; back on: assistant openclaw back' if found['off'] else
               'OpenClaw only signs in to ChatGPT on this Machine. All of it again: assistant openclaw back' if found['lean'] else
+              'OpenClaw runs for you alone on this Machine; The Machine doesn’t use it. To use it again: assistant openclaw back' if found['unused'] else
               'OpenClaw is on. ' + ('It is still needed here:\n  ' + '\n  '.join(found['needs']) if found['needs'] else 'Nothing here needs it; turn it off with: assistant openclaw off'))
+        if found['needs']:
+            print('The Machine can leave OpenClaw to you alone, with your own jobs and chats: assistant openclaw unused' if not found['cant_unused'] else
+                  'What The Machine itself still needs OpenClaw for:\n  ' + '\n  '.join(found['cant_unused']))
         if found['can_lean']:
             print('It can run with only its ChatGPT sign-in, which takes less memory: assistant openclaw lean')
-    if args.state == 'status' and not args.json:
+    if args.state == 'status' and not args.json and not found['never']:
         print(f"Running now: The Machine {'yes' if found['app'] else 'no'}, OpenClaw’s Gateway {'yes' if found['gateway'] == 'active' else found['gateway'] or 'no'}")
-    if args.state == 'status' and not args.json and not found['needs']:
+    if args.state == 'status' and not args.json and not found['needs'] and not found['never']:
         print('Without it, this does less:\n  ' + '\n  '.join(found['less']))
     if problem:
         raise CliError('nothing changed.\n  ' + '\n  '.join(problem))
@@ -1564,7 +1596,7 @@ def parser():
     c = add('profile', 'Draft how you write and what matters to you from your own messages, for USER.md (you see it first), then note what your closest people are to you', cmd_profile)
     c.add_argument('--again', action='store_true', help='make a new draft even if one was just made')
     c.add_argument('--yes', action='store_true', help='save the draft without asking')
-    c.add_argument('--all', action='store_true', help='keep every line, even past the 4,000 characters OpenClaw chats load')
+    c.add_argument('--all', action='store_true', help='keep every line, even past the 4,000 characters chats load')
     c.add_argument('--workspace', help='OpenClaw workspace with USER.md (default: OPENCLAW_WORKSPACE or ~/.openclaw/workspace)')
     c = add('connect', 'Set up a source: sign-in or key, IDs, a test read and the first sync', cmd_connect)
     c.add_argument('source', nargs='?', help='gmail, calendar, outlook, outlook_calendar, imap (other email), icloud_calendar, caldav, '
@@ -1578,9 +1610,13 @@ def parser():
     c.add_argument('state', choices=('status', 'on', 'off'))
     c.add_argument('owner', nargs='?', help='with on: your Telegram user ID')
     c.add_argument('--remove-bot', action='store_true', help='with off: also delete the Telegram bot and its token from OpenClaw')
-    c = add('openclaw', 'Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (lean), or bring it back', cmd_openclaw)
-    c.add_argument('state', choices=('status', 'off', 'lean', 'back'))
-    c.add_argument('--yes', action='store_true', help='with off or lean: you know what does less without OpenClaw (status lists it)')
+    c = add('ai', 'The AI your Machine works with: your ChatGPT or Claude plan, or an API key (asked for, or on stdin)', cmd_ai)
+    c.add_argument('use', nargs='?', choices=('chatgpt', 'claude', 'anthropic', 'openai', 'google', 'mistral', 'openrouter'))
+    c.add_argument('--model', help='one of its models, instead of the usual one')
+    c = add('openclaw', 'Turn OpenClaw off on this Machine once nothing here needs it, leave it only the ChatGPT sign-in (lean), leave it to you alone (unused), or bring it back', cmd_openclaw)
+    c.add_argument('state', choices=('status', 'off', 'lean', 'sign-ins', 'unused', 'back'))
+    c.add_argument('--yes', action='store_true', help='with off, lean or unused: you know what does less without OpenClaw (status lists it)')
+    c.add_argument('--now', action='store_true', help='with back: at once, also when work goes on, which is cut off then')
     c = add('hours', 'Your work hours: work days, when The Machine may message you, when snoozes land, the digest and time zone', cmd_hours)
     c.add_argument('--days', help='work days, like mon-fri, sun-thu or mon,tue,thu')
     c.add_argument('--start', help='messages from this time, like 08:00')
