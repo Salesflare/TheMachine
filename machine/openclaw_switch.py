@@ -21,7 +21,7 @@ import openclaw_records
 from machine.setup import service
 import timeutil
 from machine.voice import voice_input
-from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states
+from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states, waiting_work
 from machine.config import ROOT
 from machine.runs import going
 
@@ -47,11 +47,14 @@ class Refused(Exception):
     def __init__(self, reasons):
         super().__init__(' '.join(reasons))
         self.reasons = reasons
+        self.undone = False  # it had begun, so the app was started again for it
 
 
-def needs(config, now=None, lean=False):
-    """Why OpenClaw can't be off (or `lean`) here: sentences for the owner; [] when nothing needs it."""
-    return [*engine(config, lean), *own_use(config, lean), *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *running(db)])]
+def needs(config, now=None, lean=False, busy=True):
+    """Why OpenClaw can't be off (or `lean`) here: sentences for the owner; [] when nothing needs it. busy=False: without the work that
+    goes on right now, which ends by itself."""
+    return [*engine(config, lean), *own_use(config, lean),
+            *seen(config, lambda db: [*talk(config, db, now or timeutil.clock()), *(running(db) if busy else ())])]
 
 
 def seen(config, look):
@@ -265,6 +268,16 @@ def running(db):
     return []
 
 
+def running_here(db):
+    """running, on the way back: what waits because nobody here can start it holds nothing up, since that is what goes back for it."""
+    waits = "status IN ('starting','recovering') AND error='openclaw_unavailable'"
+    held = {row[0] for row in db.execute(f'SELECT run_id FROM review_runs WHERE {waits}')} if waiting_work.has(db, 'review_runs') else set()
+    if db.execute(f"SELECT 1 FROM preparations WHERE status IN ('starting','running') AND NOT coalesce({waits},0) LIMIT 1").fetchone() \
+            or any(row['id'] not in held for rows in going.background(db).values() for row in rows):
+        return ['Work is going on right now. Try again when it is done.']
+    return []
+
+
 def handed(config, closed):
     """How many open (or closed) to-dos our engine gave to OpenClaw in the last 30 days, as they needed something only it has."""
     found = rows(config, "SELECT count(DISTINCT p.suggestion_id) FROM runtime_runs r JOIN preparation_runs p ON p.job_id=r.id JOIN suggestions s ON s.id=p.suggestion_id "
@@ -416,7 +429,8 @@ def turn(path, to, run, check=None, agreed=False, sleep=time.sleep, **wait):
             slim(config, run)
             begin(config, run, unit, enabled, True, sleep=sleep, **wait)
             remember(config)
-    except Refused:
+    except Refused as refused:
+        refused.undone = True
         if was != openclaw_off.LEAN:
             whole(config)
         undone_ = gateway(run, unit, enabled, was is not True, touched)
@@ -439,7 +453,7 @@ def back(path, run=onboarding.run, sleep=time.sleep, **wait):
     if not unit:
         raise Refused(['OpenClaw’s Gateway is not here any more. The Machine works on without it.'])
     slimmed = files(config)[1].exists()
-    if openclaw_off.on(config) and (reasons := seen(config, running)):  # its model calls go through a lean one, and its browser closes
+    if openclaw_off.on(config) and (reasons := seen(config, running_here)):  # its model calls go through a lean one, and its browser closes
         raise Refused(reasons)
     keep(path, to='back', unit=unit, enabled=enabled)
     ours = openclaw_off.on(config) and (own_bot(config) or not browser_apart(config))
@@ -457,6 +471,75 @@ def back(path, run=onboarding.run, sleep=time.sleep, **wait):
     if not app_up(run, sleep):
         raise Refused(['OpenClaw runs again, but The Machine did not start. Try again: assistant openclaw back'])
     record(path).unlink(missing_ok=True)
+
+
+def here(config):
+    """How this Machine works now: 'off', 'lean' or 'on'."""
+    return 'lean' if openclaw_off.lean(config) else 'off' if openclaw_off.on(config) else 'on'
+
+
+def follow(path, want, run=onboarding.run, act=True, sleep=time.sleep, **wait):
+    """What a hosted Machine is told to be (`want`: 'off', 'lean' or 'on'), again every few minutes and after each change of its AI. It goes as
+    far that way as it can: with an AI our engine can't use without OpenClaw it is lean, or all of OpenClaw comes back by itself, so work
+    never stays without anyone who does it. act=False: only look. What is so afterward: {'want', 'is', 'why' (it isn't what was asked),
+    'changed', 'undone' (it tried and had to go back), 'gateway', 'app', 'unfinished', 'waiting'}."""
+    if want not in ('off', 'lean', 'on'):
+        raise ValueError(want)
+    before, why, undone_ = here(onboarding.load(path)), [], False
+    if act:
+        try:
+            why = toward(path, want, run, sleep, wait)
+        except Refused as refused:
+            why, undone_ = refused.reasons, refused.undone
+    config, last = onboarding.load(path), kept(path)
+    unit = last.get('unit') or openclaw_gateway.unit(run)
+    return {'want': want, 'is': here(config), 'why': why, 'changed': here(config) != before, 'undone': undone_,
+            'gateway': openclaw_gateway.show(run, unit).get('ActiveState') if unit else None, 'app': service.active(run=run),
+            'unfinished': last.get('to') if last and not last.get('done') else None, 'waiting': waiting_work.oldest(config)}
+
+
+def toward(path, want, run, sleep, wait):
+    """follow's changes. Why it isn't what was asked; [] when it is."""
+    config, last = onboarding.load(path), kept(path)
+    if (config.get(openclaw_off.WANT) or 'on') != want:  # first: from here on work that nobody can do waits instead of failing
+        config[openclaw_off.WANT] = want
+        if want == 'on':
+            config.pop(openclaw_off.WANT)
+        onboarding.save(path, config)
+    now, cut = here(config), last.get('to') if last and not last.get('done') else None
+    why = [] if want == 'on' or now == 'on' or cut else stays_needed(config, now == 'lean', sleep)
+    if cut and want != 'on' and cut != 'back':
+        turn(path, True if cut == 'off' else openclaw_off.LEAN, run, agreed=True, sleep=sleep, **wait)
+        now = cut
+    elif cut or now != 'on' and (want == 'on' or why):
+        back(path, run, sleep=sleep, **wait)
+        now = 'on'
+    if want == 'on':
+        return []
+    if now == 'off' and alive(run, last.get('unit') or openclaw_gateway.unit(run)):  # someone started it since
+        gateway(run, last.get('unit') or openclaw_gateway.unit(run), last.get('enabled') is not False, False)
+    for to in ('off', 'lean') if want == 'off' else ('lean',):
+        if now == to:
+            break
+        try:
+            turn(path, True if to == 'off' else openclaw_off.LEAN, run, agreed=True, sleep=sleep, **wait)
+            break
+        except Refused as refused:
+            if refused.undone:
+                raise
+            why = why or refused.reasons
+    return why if here(onboarding.load(path)) != want else []
+
+
+def stays_needed(config, lean, sleep):
+    """Why a Machine that is off or lean needs all of OpenClaw again. Asked again before it counts: a Gateway that starts anew, or a file that
+    is just being written, is over in a moment."""
+    for pause in (15, 15, 30) if lean else (5, 0):
+        why = needs(config, lean=lean, busy=False)
+        if not why:
+            return []
+        sleep(pause)
+    return why
 
 
 def files(config):
