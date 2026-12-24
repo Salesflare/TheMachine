@@ -73,7 +73,6 @@ NODE_FLOORS = {24: (24, 16, 0), 26: (26, 1, 0)}
 OPENCLAW_NODE_REQUIREMENT = '>=24.22.1 <25 or >=26.12.1'
 OPENCLAW_NODE_FLOORS = {24: (24, 22, 1), 26: (26, 12, 1)}
 
-
 MACOS = service.manager() == 'launchd'
 
 
@@ -2443,6 +2442,7 @@ def install(args, paths, interactive, unattended):
         say('Setting up a Machine of your own on this computer.\n')
     if interactive:
         try:
+            paths = Paths() if own_install.without_it(paths, onboarding.UI()) else paths
             offer_openclaw(onboarding.UI())
         except (KeyboardInterrupt, EOFError):
             say('\nStopped; nothing of The Machine was written. Rerun ./install.sh to go on.')

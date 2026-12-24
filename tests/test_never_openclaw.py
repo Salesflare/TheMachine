@@ -250,6 +250,80 @@ class Tools(Home):
                 self.assertFalse(key_files.refused('read', {'path': str(file)}, self.home, {**config, 'openclaw_off': True}))  # elsewhere as it was
 
 
+class Bringing(unittest.TestCase):
+    """A first install beside an OpenClaw: its model and keys come along after one yes."""
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.home = Path(folder.name).resolve()
+        self.theirs = self.home / '.openclaw'
+        (self.theirs / 'workspace').mkdir(parents=True)
+        kept = {k: v for k, v in os.environ.items() if not k.startswith(('OPENCLAW_', 'ASSISTANT_'))}
+        self.enterContext(mock.patch.dict(os.environ, {**kept, 'HOME': str(self.home)}, clear=True))
+        self.addCleanup(installer.own_install.brought.clear)
+        self.asked, self.said = [], []
+        self.ui = types.SimpleNamespace(say=self.said.append, yes=lambda text, default: (self.asked.append((text, default)), self.answer)[1])
+        self.answer = True
+
+    def openclaw(self, main, more=(), providers=None, env=None):
+        (self.theirs / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': main, 'fallbacks': list(more)}}},
+                                                               'models': {'providers': providers or {}}, 'env': env or {}}))
+
+    def bring(self, works=lambda tried: True):
+        """The yes, and what the installer does with it once config.json is there."""
+        paths = installer.Paths()
+        self.assertTrue(installer.own_install.without_it(paths, self.ui))
+        paths = installer.Paths()
+        config = {'database': str(paths.data / 'events.sqlite'), **own_place.config(self.home)}
+        choose = lambda *args, **more: own_ai.choose(*args, check=lambda tried, provider: (works(tried), None), **more)  # noqa: E731
+        return paths, config, installer.own_install.own_bring.bring(config, installer.own_install.brought, self.ui, choose)
+
+    def test_the_model_its_key_and_the_fallbacks_come_along_and_openclaw_stays_as_it_is(self):
+        own = {'baseUrl': 'https://models.example/v1', 'api': 'openai-completions', 'apiKey': 'their-own-key-0123456789', 'models': [{'id': 'big', 'contextWindow': 90_000}, {'id': 'other'}]}
+        self.openclaw('anthropic/claude-opus-5@work', ['mine/big', 'groq/unknown', 'claude-cli/claude-sonnet-5', 'ollama/llama'], {'mine': own}, {'ANTHROPIC_API_KEY': KEY})
+        before = (self.theirs / 'openclaw.json').read_bytes()
+        paths, config, done = self.bring()
+        self.assertTrue(done and installer.own_install.never(paths.config))
+        self.assertEqual((paths.workspace, len(self.asked), self.asked[0][1]), (self.home / '.the-machine/workspace', 1, False))
+        self.assertEqual(own_ai.model_fallback.configured(config), ('anthropic/claude-opus-5', ['mine/big', 'ollama/llama']))
+        self.assertEqual(route.way_to(config).key, KEY)
+        way = route.way_to(config, 'mine', 'big')
+        self.assertEqual((way.base_url, way.key, way.window), ('https://models.example/v1', 'their-own-key-0123456789', 90_000))
+        self.assertEqual((self.theirs / 'openclaw.json').read_bytes(), before)
+        ai = own_place.ai_folder(self.home)
+        self.assertEqual({p.name for p in ai.iterdir()}, {'settings.json', 'anthropic.key', 'mine.key'})
+        self.assertNotRegex((ai / 'settings.json').read_text() + ''.join(self.said) + repr(installer.own_install.brought), 'their-own-key|' + KEY)
+
+    def test_one_that_does_not_answer_is_left_out(self):
+        self.openclaw('mistral/large', ['openrouter/x'], env={'MISTRAL_API_KEY': 'made-up-key-0123456789', 'OPENROUTER_API_KEY': 'made-up-key-9876543210'})
+        _, config, done = self.bring(lambda tried: 'openrouter' not in own_ai.chosen(tried))
+        self.assertEqual((done, own_ai.model_fallback.configured(config)), (True, ('mistral/large', [])))
+        own_ai.place(config).unlink()
+        self.assertFalse(installer.own_install.own_bring.bring(config, installer.own_install.brought, self.ui, mock.Mock(side_effect=own_ai.Refused('no'))))
+
+    def test_a_chatgpt_plan_is_signed_in_to_again_here(self):
+        self.openclaw('openai/gpt-6.2-sol')
+        _, config, done = self.bring()
+        self.assertEqual((done, own_ai.chosen(config)), (False, None))
+        self.assertIn('sign-in of its own', self.said[-1])
+
+    def test_a_no_nothing_to_bring_or_a_machine_that_is_there_changes_nothing(self):
+        self.answer = False
+        self.openclaw('mistral/large', env={'MISTRAL_API_KEY': 'made-up-key-0123456789'})
+        paths = installer.Paths()
+        self.assertFalse(installer.own_install.without_it(paths, self.ui))
+        self.answer = True
+        self.openclaw('')
+        self.assertFalse(installer.own_install.without_it(paths, self.ui))
+        self.openclaw('mistral/large', env={'MISTRAL_API_KEY': 'made-up-key-0123456789'})
+        paths.config.parent.mkdir(parents=True)
+        paths.config.write_text('{}')
+        self.assertFalse(installer.own_install.without_it(paths, self.ui))
+        self.assertEqual(len(self.asked), 1)
+        self.assertFalse(installer.own_install.never(paths.config))
+        self.assertNotIn('OPENCLAW_CONFIG_PATH', os.environ)
+
+
 class Words(Home):
     def test_no_source_to_connect_names_it(self):
         offered = onboarding.catalog(self.config)

@@ -5,17 +5,19 @@ import shutil
 
 import onboarding
 from machine import openclaw_off, own_place
-from machine.engine import host, own_ai, release
+from machine.engine import host, own_ai, own_bring, release
+
+brought = []  # own_bring.Found: with OpenClaw here, what the owner's yes takes along (without_it)
 
 
 def never(path):
-    """Whether this Machine never had OpenClaw: config.json says so, or it is a first install on a computer without it."""
+    """Whether this Machine never had OpenClaw: config.json says so, or it is a first install on a computer without it, or beside it."""
     if path.exists():
         try:
             return openclaw_off.never(json.loads(path.read_text()))
         except (OSError, ValueError):
             return False
-    return not shutil.which('openclaw') and not onboarding.openclaw_settings()
+    return bool(brought) or not shutil.which('openclaw') and not onboarding.openclaw_settings()
 
 
 def enter(paths):
@@ -23,6 +25,20 @@ def enter(paths):
     if never(paths.config):
         for name, value in own_place.variables(paths.home).items():
             os.environ.setdefault(name, value)
+
+
+def without_it(paths, ui):
+    """A first install next to an OpenClaw: whether the Machine works by itself instead, with the model and keys from there. One question, and
+    Enter keeps it as it was: with that OpenClaw."""
+    if paths.config.exists() or never(paths.config):
+        return False
+    found = own_bring.there()
+    if not found or not ui.yes('\nOpenClaw is on this computer. Your Machine can also work without it, with the model and keys you set up there;'
+                               ' your OpenClaw stays as it is. Copy them and work without OpenClaw?', False):
+        return False
+    brought[:] = found
+    enter(paths)
+    return True
 
 
 def ready(paths, say):
@@ -38,8 +54,10 @@ def ready(paths, say):
 
 def offer_ai(config, ui, claude):
     """This computer's Claude Code with one yes (`claude`: installer.offer_claude), else a key. Every step can be skipped."""
-    if own_ai.chosen(config):
+    if own_ai.chosen(config) or brought and own_bring.bring(config, brought, ui):
         return
+    if brought and brought[0].provider == 'chatgpt':
+        return  # it was said where to sign in
     try:
         choice = {'provider': 'claude'} if claude(ui) else None
         if not choice:

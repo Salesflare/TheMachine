@@ -71,19 +71,22 @@ def tidy(config):
             os.chmod(file, 0o600)
 
 
-def written(config, provider, model, file):
-    """settings.json as it would be, with the provider's key in `file`."""
+def written(config, provider, model, file, entry=None, beside=False):
+    """settings.json as it would be, with the provider's key in `file` (None: it has none). beside: the model there is stays the
+    one it works with, and this one is for when that gives no answer."""
     kept = route.settings(config)
-    if provider in ('claude', 'chatgpt'):
-        kept['agents'] = {'defaults': {'model': {'primary': {'claude': 'claude-cli/', 'chatgpt': 'openai/'}[provider] + model}}}
-        if provider == 'chatgpt':  # else the key pays for it
-            (kept.get('models') or {}).get('providers', {}).pop('openai', None)
-        return kept
-    way, address, _ = route.PROVIDERS[provider]
-    kept['agents'] = {'defaults': {'model': {'primary': f'{provider}/{model}'}}}
-    kept.setdefault('models', {}).setdefault('providers', {})[provider] = {
-        'baseUrl': address, 'api': API.get(way, 'openai-completions'), 'apiKey': {'source': 'file', 'provider': provider, 'id': 'value'}, 'models': [{'id': model}]}
-    kept.setdefault('secrets', {}).setdefault('providers', {})[provider] = {'source': 'file', 'path': at_home(file), 'mode': 'singleValue'}
+    main = ((kept.get('agents') or {}).get('defaults') or {}).get('model') or {}
+    ref = {'claude': 'claude-cli', 'chatgpt': 'openai'}.get(provider, provider) + '/' + model
+    kept['agents'] = {'defaults': {'model': {**main, 'fallbacks': [*main.get('fallbacks', []), ref]} if beside else {'primary': ref}}}
+    if provider == 'chatgpt':  # else the key pays for it
+        (kept.get('models') or {}).get('providers', {}).pop('openai', None)
+    if provider in KEYS or entry:
+        way, address, _ = route.PROVIDERS.get(provider, (None, None, None))
+        entry = dict(entry or {'baseUrl': address, 'api': API.get(way, 'openai-completions'), 'models': [{'id': model}]})
+        if file:
+            entry['apiKey'] = {'source': 'file', 'provider': provider, 'id': 'value'}
+            kept.setdefault('secrets', {}).setdefault('providers', {})[provider] = {'source': 'file', 'path': at_home(file), 'mode': 'singleValue'}
+        kept.setdefault('models', {}).setdefault('providers', {})[provider] = entry
     return kept
 
 
@@ -119,9 +122,9 @@ def answers(config, provider):
         return False, 'Its usage limit is reached.' if chatgpt_plan.limited(config) else None
 
 
-def choose(config, provider, key=None, model=None, check=answers, models=offered):
-    """Uses this AI from now on. The model it took; Refused with everything as it was."""
-    if provider not in NAMES:
+def choose(config, provider, key=None, model=None, check=answers, models=offered, entry=None, beside=False):
+    """Uses this AI from now on. entry, beside: only from own_bring.py, which also knows providers that aren't in NAMES. The model it took; Refused with everything as it was."""
+    if provider not in NAMES and not entry and provider != 'ollama':
         raise Refused('Choose one of: ' + ', '.join(NAMES) + '.')
     path = place(config)
     if provider == 'claude':
@@ -130,8 +133,9 @@ def choose(config, provider, key=None, model=None, check=answers, models=offered
     elif provider == 'chatgpt':
         if not own_chatgpt.status(config).get('plan'):
             raise Refused('Sign in with ChatGPT in your dashboard first: Settings, Model.')
-    elif not KEY.fullmatch(key or ''):
+    elif (key or provider in KEYS and not entry) and not KEY.fullmatch(key or ''):
         raise Refused('That doesn’t look like an API key.')
+    key = None if provider in ('claude', 'chatgpt') else key
     model = model or next(iter(models(provider, key, config)), None)
     if not model:
         raise Refused({'claude': 'Claude Code is not signed in to a Claude plan. Run: claude auth login', 'chatgpt': 'ChatGPT gave no models for your plan. Try again in a few minutes.'}.get(
@@ -140,17 +144,17 @@ def choose(config, provider, key=None, model=None, check=answers, models=offered
     tidy(config)
     trying, file = (path.parent / name for name in TRYING)
     lasting = path.parent / f'{provider}.key'
-    save = lambda where, key_at: write_private(where, (json.dumps(written(config, provider, model, key_at), indent=2) + '\n').encode())  # noqa: E731
+    save = lambda where, key_at, **more: write_private(where, (json.dumps(written(config, provider, model, key and key_at, entry, **more), indent=2) + '\n').encode())  # noqa: E731
     try:
-        if provider in KEYS:
+        if key:
             write_private(file, key.encode())
         save(trying, file)
         done, why = check({**config, 'openclaw_config': str(trying)}, provider)
         if not done:
-            raise Refused(f'{NAMES[provider]} did not answer, so nothing changed. {why or ""}'.strip())
-        if provider in KEYS:
+            raise Refused(f'{NAMES.get(provider, provider)} did not answer, so nothing changed. {why or ""}'.strip())
+        if key:
             write_private(lasting, key.encode())
-        save(path, lasting)  # the one step that changes which AI it uses
+        save(path, lasting, beside=beside)  # the one step that changes which AI it uses
     finally:
         for left in (trying, file):
             left.unlink(missing_ok=True)

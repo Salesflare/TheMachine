@@ -25,7 +25,7 @@ Signed in to Claude Code on this computer? Then it asks whether your Machine may
 
 Otherwise paste an Anthropic API key, or press Enter and choose your AI in the dashboard, under **Settings**, **Model**: your ChatGPT plan, your Claude plan, or a key from Anthropic, OpenAI, Google, Mistral or OpenRouter. `assistant ai` does the same in a terminal. A new choice is tried with one short question and kept only when that is answered. Keys go into a folder only you can read (`~/.local/share/personal-assistant/ai`).
 
-**OpenClaw already on this computer?** The Machine works with it as before: it takes its model and sign-in, and adds a bridge to its Gateway.
+**OpenClaw already on this computer?** The Machine works with it as before: it takes its model and sign-in, and adds a bridge to its Gateway. Or say yes when the installer asks whether it should work without it: it then copies the model and API keys you set up there, tries each once, and leaves your OpenClaw as it is. A ChatGPT plan needs its own sign-in in the dashboard.
 
 For Telegram, with OpenClaw, you make a bot first: message @BotFather, send /newbot, choose a name, find a free username ending in "bot", and paste the token it gives you. Check: your bot answers you in Telegram.
 
