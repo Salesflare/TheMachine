@@ -371,7 +371,8 @@ the Machine directly and never holding Machine credentials.
   opening the app, the To-dos tile or the complication on to-dos older than 15 minutes (or none yet, shown as
   **Updating…**) sends one `/machine/wear/refresh`, at most once a minute (`PhoneBridge.refreshIfStale`). Each meeting WAV chunk
   is deleted from watch and phone private storage (`noBackupFilesDir`) as soon as the Machine confirms receipt.
-- **Watch face** (`android/watchface/`): known problem in Google's face runtime (2.0.1, measured on the emulator): after its
+- **Watch face** (`android/watchface/`): known problem in Google's face runtime (2.0.1 on Wear OS 5 and
+  2.0.19 on Wear OS 6, measured on the emulator): after its
   process restarts, a face often draws once and then keeps a frozen time while the screen is lit. Opening an app and going
   back to the face ends it. A face with only a clock and a step count does it too, so it isn't our layout or its clips.
   Reported to Google: [issue 600089311](https://issuetracker.google.com/issues/600089311).
