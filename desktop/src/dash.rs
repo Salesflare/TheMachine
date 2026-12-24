@@ -546,7 +546,7 @@ pub fn forget(app: &AppHandle) {
 }
 
 /// What OpenAI's or Google's page came back with (chatgpt.rs), as its event, to the dashboard that started that sign-in, and the window in front again.
-pub fn answered(app: &AppHandle, event: &str, query: &str) {
+pub fn came_back(app: &AppHandle, event: &str, query: &str) {
     let there = matches!(app.state::<Shared>().dash.lock().unwrap().at, At::Machine(_, true));
     if let (Some(window), true) = (window(app), there) {
         let _ = window.eval(format!("dispatchEvent(new CustomEvent('{event}',{{detail:{}}}))", serde_json::json!(query)));
