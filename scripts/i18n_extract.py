@@ -661,7 +661,7 @@ def viewer_strings(path=VIEWER):
 
 # Words glued to a value with + that nobody reads as a sentence of their own: units, class names, a window title's
 # prefix, search keywords, a file name, a channel name before its localized date
-GLUED_OK = {' KB', ' MB', ' B', 'Pasted image.', 'prep t-', 'The Machine · ', ' (a closeness)', 'Telegram ',
+GLUED_OK = {' KB', ' MB', ' B', 'Pasted image.', 'prep t-', 'The Machine · ', ' (a closeness)', ' (a level)', 'Telegram ',
             'projects board kanban '}
 
 

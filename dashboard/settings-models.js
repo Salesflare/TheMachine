@@ -6,9 +6,8 @@ const modelName=id=>{const parts=String(id||'').split('/').pop().replace(/[-_](\
 // The model and thinking level chats use (chat_model.py): Settings, Model sets the default; the pill under a to-do
 // chat's or Help's message box sets that chat's own. Only what the sign-in offers, each model with its own levels.
 const THINKING={off:'No thinking',minimal:'Minimal thinking',low:'Low thinking',medium:'Medium thinking',high:'High thinking',xhigh:'Extra high thinking',adaptive:'Adaptive thinking',max:'Max thinking',ultra:'Ultra thinking'};
-// The same levels under a "Thinking" label (Settings, the menu): keys of their own, since a language may need only the level there
-const THINK_LEVEL={off:'No thinking (a level)',minimal:'Minimal thinking (a level)',low:'Low thinking (a level)',medium:'Medium thinking (a level)',high:'High thinking (a level)',xhigh:'Extra high thinking (a level)',adaptive:'Adaptive thinking (a level)',max:'Max thinking (a level)',ultra:'Ultra thinking (a level)'};
-const thinkLevel=l=>THINK_LEVEL[l]?t(THINK_LEVEL[l]):l||'';
+// The same levels under a "Thinking" label (Settings, the menu): keys of their own ("Low thinking (a level)"), since a language may need only the level there
+const thinkLevel=l=>THINKING[l]?t(THINKING[l]+' (a level)'):l||'';
 // In the menu only, as a second line: Ultra runs helpers alongside, so it says what it costs
 const THINK_HINT={ultra:'Slower, uses more of your plan'};
 const LEVEL_ORDER=Object.keys(THINKING),CHEV=html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>`;
@@ -36,17 +35,17 @@ const cmFastItem=cur=>{const ok=cmFastOk(cur.model),on=!!state.chat_model?.fast&
 async function cmFastSave(on){try{state.chat_model=await sharePost('chat_fast_set',{fast:on});cmPaint('chat')}
  catch(err){errCaught(err);toast(err.message,true);cmPaint('chat')}}
 // On Included AI without a pick of their own, The Machine chooses the model per run (preparation.own_model): no one name is true
-const cmOurs=(kind,cur)=>kind!=='help'&&String(cur?.model||'').startsWith('included/')&&!state.chat_model?.saved?.model&&(kind==='default'||!chat?.model?.model);
+const cmName=(kind,cur)=>kind!=='help'&&cur.model?.startsWith('included/')&&!state.chat_model.saved?.model&&(kind==='default'||!chat?.model?.model)?t('Included AI'):modelName(cur.model);
 // The pill: "Model  Thinking", each part a quiet button over the menu; a to-do chat's model says Fast when it runs fast
 function cmPill(kind){const cm=state.chat_model,cur=cmCurrent(kind);if(!cm?.known||!cm.models.length||!cur?.model)return '';const levels=cmEntry(cur.model)?.levels||[];
- return html`${cmTrigger(kind,'model',cmOurs(kind,cur)?t('Included AI'):modelName(cur.model),'model-pick',cmOurs(kind,cur)?html` translate="no"`:html` title="${cur.model}" translate="no"`,cmFastShown(kind,cur)?html`<span class="cm-fast-on" translate="yes">${t('Fast')}</span>`:'')}${levels.length>1&&cur.thinking?cmTrigger(kind,'think',THINKING[cur.thinking]||cur.thinking,'model-pick'):''}`}
+ return html`${cmTrigger(kind,'model',cmName(kind,cur),'model-pick',html` title="${cmName(kind,cur)===modelName(cur.model)?cur.model:''}" translate="no"`,cmFastShown(kind,cur)?html`<span class="cm-fast-on" translate="yes">${t('Fast')}</span>`:'')}${levels.length>1&&cur.thinking?cmTrigger(kind,'think',THINKING[cur.thinking]||cur.thinking,'model-pick'):''}`}
 // Repainted with the state and the chat, never while its menu is open; a focused picker keeps the focus
 function cmSwap(box,h){if(cmOpen?.box===box||box.dataset.html===String(h))return;const f=document.activeElement?.closest?.('[data-cm-pick]'),had=f&&box.contains(f)?f.dataset.cmPick:null;
  box.dataset.html=h;setHTML(box,h);if(had)box.querySelector(`[data-cm-pick="${had}"]`)?.focus({preventScroll:true})}
 function cmPaint(kind){const box=$(kind==='help'?'#help-model':'#chat-model');if(box)cmSwap(box,cmPill(kind))}
 function renderChatModel(){const cm=state.chat_model,box=$('#model-chats');if(!box||cmOpen?.box===box)return;box.hidden=!cm?.known||!cm.models.length;if(box.hidden)return;
  const cur=cm.default||{},levels=cmEntry(cur.model)?.levels||[];
- cmSwap(box,html`${html`<div class="section-head"><h2>Chats</h2><p>What to-do chats and Help use. Each chat can pick its own under its message box.</p></div><div class="list settings-list"><div><span class="grow"><strong>Model</strong><small>Only models your sign-in offers.</small></span>${cmTrigger('default','model',cmOurs('default',cur)?t('Included AI'):modelName(cur.model),'select-like',html` translate="no"`)}</div>`}${levels.length>1?html`<div><span class="grow"><strong>${t('Thinking (a level)')}</strong><small>More thinking is slower and uses more of your plan.</small></span>${cmTrigger('default','think',thinkLevel(cur.thinking),'select-like')}</div>`:''}</div>`)}
+ cmSwap(box,html`${html`<div class="section-head"><h2>Chats</h2><p>What to-do chats and Help use. Each chat can pick its own under its message box.</p></div><div class="list settings-list"><div><span class="grow"><strong>Model</strong><small>Only models your sign-in offers.</small></span>${cmTrigger('default','model',cmName('default',cur),'select-like',html` translate="no"`)}</div>`}${levels.length>1?html`<div><span class="grow"><strong>${t('Thinking (a level)')}</strong><small>More thinking is slower and uses more of your plan.</small></span>${cmTrigger('default','think',thinkLevel(cur.thinking),'select-like')}</div>`:''}</div>`)}
 // Saves a pick: Settings' default, Help's own (for this Help chat only) or the open to-do chat's own
 async function cmSave(kind,which,value){const cur=cmCurrent(kind)||{};
  const next=which==='model'?{model:value,thinking:cmNearest(cur.thinking,cmEntry(value)?.levels)}:{model:cur.model,thinking:value};
