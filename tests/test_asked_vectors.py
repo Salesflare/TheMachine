@@ -64,7 +64,9 @@ class Asked(unittest.TestCase):
         self.vectors.get(SETTINGS, 'one', 15)
         self.vectors.get(SETTINGS, 'other', 15)
         self.vectors.get({**SETTINGS, 'model': 'new'}, 'one', 15)
-        self.assertEqual(len(self.texts), 3)
+        self.vectors.get({**SETTINGS, 'dims': 8}, 'one', 15)
+        self.vectors.get({'program': 'p', 'file': 'f', 'model': 'm', 'dims': 4}, 'one', 15)  # a server's vector is never the program's
+        self.assertEqual(len(self.texts), 5)
 
     def test_ahead_a_few_at_a_time(self):
         texts = [f'to-do {i}' for i in range(6)]

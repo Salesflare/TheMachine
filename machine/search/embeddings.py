@@ -23,6 +23,7 @@ import array
 import collections
 import concurrent.futures
 import contextlib
+import functools
 import heapq
 import http.client
 import itertools
@@ -30,8 +31,10 @@ import json
 import math
 import os
 import re
+import select
 import sqlite3
 import struct
+import subprocess
 import sys
 import threading
 import time
@@ -40,8 +43,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
+
 import message_seal
-from machine.search import compare_orders
+from machine.search import compare_orders, local
 from machine.sources import browser_history
 
 SCHEMA = '''CREATE TABLE IF NOT EXISTS event_vectors(event_id INTEGER PRIMARY KEY REFERENCES events(id) ON DELETE CASCADE,
@@ -106,9 +114,12 @@ _PREPARATION_FAILURE = (None, 0.0)  # (configured endpoint and model, retry time
 
 
 def settings(config):
-    """The `embeddings` block when the feature is on, else None (absent, empty or `enabled: false`)."""
+    """The `embeddings` block when the feature is on, else None (empty or `enabled: false`). Without a block of the
+    owner's, the program and model that came by themselves (local.py, with the flag `meaning_search`), once they are here."""
     block = (config or {}).get('embeddings')
-    if not isinstance(block, dict) or block.get('enabled') is False or not block.get('url'):
+    if block is None or block == local.SHIPPED:
+        return local.settings(config or {})
+    if not isinstance(block, dict) or block.get('enabled') is False or not (block.get('url') or block.get('program')):
         return None
     return block
 
@@ -160,7 +171,7 @@ class Turns:
                 self.ready.notify_all()
 
 
-TURNS = Turns()
+TURNS, OWN_TURNS = Turns(), Turns()  # OWN_TURNS: the background's own program (Helper)
 
 
 def document(title, body):
@@ -323,13 +334,103 @@ def endpoint(settings):
     return url if url.endswith('/embeddings') else url + '/v1/embeddings'
 
 
+class Helper:
+    """The small program that makes vectors on this computer (search-core): started when there is something to embed, asked
+    and answered in lines of JSON over its own pipes (no port), and ended after IDLE quiet seconds, so at rest it takes no
+    memory. It maps its model file: starting takes some 20 ms, and a second one shares the file's pages, so a search has
+    its own (SEARCHES) and never waits behind the background's messages (BACKGROUND, at the lowest priority)."""
+    IDLE, ANSWER = 60, 64 << 20  # seconds; bytes an answer may have
+    MEMORY = 128 << 20  # bytes of its own it may take (Linux; the longest text needs under 64 MB), the mapped model not counted: a fault in it can't fill the server
+
+    def __init__(self, before=()):
+        self.before = before
+        self.lock, self.child, self.key, self.quiet = threading.Lock(), None, None, None
+
+    def ask(self, settings, texts, timeout):
+        """The raw vectors. Whatever goes wrong ends the program; the next call starts it again."""
+        key = (settings['program'], settings['file'])
+        with self.lock:
+            if self.quiet:
+                self.quiet.cancel()
+            if self.child is None or self.key != key or self.child.poll() is not None:
+                self.end()
+                try:
+                    self.child = subprocess.Popen([*self.before, key[0], 'embed', key[1]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+                except OSError:
+                    raise EmbeddingError('unreachable') from None
+                self.key = key
+                os.set_blocking(self.child.stdin.fileno(), False)  # line waits for both ways, never longer than its deadline
+                if resource and hasattr(resource, 'prlimit'):
+                    with contextlib.suppress(OSError):  # it ended already
+                        resource.prlimit(self.child.pid, resource.RLIMIT_DATA, (self.MEMORY, self.MEMORY))
+            try:
+                answer = self.line(json.dumps({'id': 1, 'texts': texts, 'dims': int(settings.get('dims', 256)), 'most': limits(settings)[0]}).encode() + b'\n', time.monotonic() + timeout)
+            except EmbeddingError:
+                self.end()
+                raise
+            self.quiet = threading.Timer(self.IDLE, self.rest)
+            self.quiet.daemon = True
+            self.quiet.start()
+        try:
+            vectors = json.loads(answer)['vectors']
+            sums = [sum(map(abs, vector)) for vector in vectors]
+        except (ValueError, KeyError, TypeError):
+            sums = []
+        if len(sums) != len(texts):
+            self.rest()  # what it says next can't be trusted either
+            raise EmbeddingError('bad_response')
+        if not all(0 < total < math.inf for total in sums):
+            raise EmbeddingError('no_vector')
+        return vectors
+
+    def line(self, ask, deadline):
+        read, write, answer = self.child.stdout.fileno(), self.child.stdin.fileno(), bytearray()
+        ready = select.poll()
+        ready.register(read, select.POLLIN)
+        ready.register(write, select.POLLOUT)
+        ask = memoryview(ask)
+        try:
+            while not answer.endswith(b'\n'):
+                left = deadline - time.monotonic()
+                events = dict(ready.poll(left * 1000)) if left > 0 else None
+                if not events:
+                    raise EmbeddingError('timeout')
+                if write in events and ask:
+                    ask = ask[os.write(write, ask[:1 << 16]):]
+                    if not ask:
+                        ready.unregister(write)
+                if read in events:
+                    part = os.read(read, 1 << 20)
+                    if not part:
+                        raise EmbeddingError('ended')
+                    answer += part
+                    if len(answer) > self.ANSWER:
+                        raise EmbeddingError('bad_response')
+        except OSError:
+            raise EmbeddingError('ended') from None
+        return bytes(answer)
+
+    def rest(self):
+        with self.lock:
+            self.end()
+
+    def end(self):
+        child, self.child = self.child, None
+        if child:
+            child.kill()
+            child.stdin.close(); child.stdout.close(); child.wait()
+
+
+SEARCHES, BACKGROUND = Helper(), Helper(('nice', '-n', '19'))
 SERVED = {}  # url -> (checked at, model ids the server reports)
 
 
 def request(settings, texts, timeout=120):
     """POST to the embedding server; returns the raw vectors in input order. The server must report
     the configured model in /v1/models (llama-server echoes any requested name), so a swap never
-    mixes vectors."""
+    mixes vectors. With `program` instead of `url`, the program on this computer makes them (Helper)."""
+    if settings.get('program'):
+        return (BACKGROUND if getattr(LANE, 'background', False) else SEARCHES).ask(settings, texts, timeout)
     deadline = time.monotonic() + timeout
 
     def left():
@@ -378,7 +479,7 @@ def preparing():
 
 def preparation_vectors(settings, texts, timeout, foreground):
     global _PREPARATION_FAILURE
-    key = (settings['url'], settings.get('model', ''))
+    key = (settings.get('url') or settings['program'], settings.get('model', ''))
     start = time.monotonic()
     deadline = start + min(timeout, LANE.preparation)
 
@@ -467,8 +568,9 @@ def _embed(settings, texts, timeout):
     if foreground and getattr(LANE, 'preparation', None) is not None:
         raw = preparation_vectors(settings, texts, timeout, foreground)
     else:
+        turns = OWN_TURNS if settings.get('program') and not foreground else TURNS
         for group in batches(texts, settings):
-            with TURNS.turn(foreground, timeout) as left:
+            with turns.turn(foreground, timeout) as left:
                 raw += request(settings, group, left)
     result = []
     for vector in raw:
@@ -484,7 +586,45 @@ def pack(vector):
     return struct.pack('<%df' % len(vector), *vector)
 
 
+def pack_small(vector):
+    """A vector in a quarter of the room: 8 bits a value, in steps of its largest value / 127. The step (float32), a signed
+    byte a value, zeros up to a multiple of four, and a byte with how many zeros: so its length is always one more than a
+    multiple of four, that of `pack` a multiple of four, and that of a sealed one three more."""
+    step, zeros = max(map(abs, vector), default=0.0) / 127 or 1.0, -len(vector) % 4
+    return struct.pack('<f', step) + bytes(round(v / step) & 255 for v in vector) + bytes(zeros) + bytes([zeros])
+
+
+def stored(db, settings, vector):
+    """What to write for a vector: with the program, small and, where messages are sealed, sealed too (a vector says
+    something of its text). Reading it needs nothing: the connection's rows open it (message_seal.attach). With a server of
+    the person's own, as before."""
+    if not settings.get('program'):
+        return pack(vector)
+    small, sealer = pack_small(vector), getattr(db, 'sealer', None) if getattr(db, 'protected', False) else None
+    return sealer.seal_vector(small) if sealer else small
+
+
+def reseal(db, sealer):
+    """The small vectors kept so far sealed, or with no sealer plain again (this connection's rows open them): when messages
+    become sealed, and back (message_seal.protect)."""
+    for table, small, put in (
+            ('event_vectors', 'SELECT rowid,vector FROM event_vectors WHERE length(vector)%4<>0', 'UPDATE event_vectors SET vector=? WHERE rowid=?'),
+            ('event_passages', 'SELECT rowid,vector FROM event_passages WHERE length(vector)%4<>0', 'UPDATE event_passages SET vector=? WHERE rowid=?')):
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+            for rowid, blob in db.execute(small).fetchall():
+                db.execute(put, (sealer.seal_vector(blob) if sealer else blob, rowid))
+
+
+def dims_of(blob):
+    """How many values a stored vector has, in either form; -1 for one still sealed, or cut short."""
+    extra = len(blob) % 4
+    return len(blob) // 4 if not extra else len(blob) - 5 - blob[-1] if extra == 1 and len(blob) > 4 else -1
+
+
 def unpack(blob):
+    if len(blob) % 4 == 1:
+        step, n = struct.unpack_from('<f', blob)[0], dims_of(blob)
+        return tuple(step * v for v in memoryview(blob)[4:4 + n].cast('b'))
     return struct.unpack('<%df' % (len(blob) // 4), blob)
 
 
@@ -492,6 +632,13 @@ def floats(blob):
     """A blob's vector as one float32 array where floats are stored little-endian, as pack writes them, else unpack. For
     a vector compared once: a copy of its bytes, not a tuple of floats, about 20% quicker to read and score."""
     return array.array('f', blob) if sys.byteorder == 'little' and len(blob) % 4 == 0 else unpack(blob)
+
+
+def closeness(vector, blob):
+    """Cosine of a normalized vector and a stored one; a small one without unpacking it (math.sumprod runs in C)."""
+    if len(blob) % 4 == 1 and dims_of(blob) == len(vector):
+        return math.sumprod(vector, memoryview(blob)[4:4 + len(vector)].cast('b')) * struct.unpack_from('<f', blob)[0]
+    return cosine(vector, floats(blob))
 
 
 # Browser history and raw Gateway logs stay in the local word index; neither goes to an embedding model.
@@ -543,12 +690,15 @@ def save(db, settings, rows, vectors):
                    [(r['id'], r['id'], r['version']) for r in rows])
     db.executemany('INSERT OR REPLACE INTO event_vectors(event_id,version,model,dims,vector) '
                    'SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM events WHERE id=? AND version=? AND deleted=0)',
-                   [(r['id'], r['version'], settings.get('model', ''), len(v), pack(v), r['id'], r['version']) for r, v in zip(rows, vectors)])
+                   [(r['id'], r['version'], settings.get('model', ''), len(v), stored(db, settings, v), r['id'], r['version']) for r, v in zip(rows, vectors)])
 
 
 def refused(error):
     """An HTTP error that may be about one input (llama-server answers 500 to one too long), not
-    about the server or the account (auth, missing route, rate limit)."""
+    about the server or the account (auth, missing route, rate limit). The program that ended on it, or
+    had no numbers for it, too."""
+    if str(error) in ('ended', 'no_vector'):
+        return True
     code = str(error)[5:] if str(error).startswith('http_') else ''
     return code.isdigit() and code not in {'401', '403', '404', '405', '408', '429'}
 
@@ -632,7 +782,7 @@ def passage_pass(connect, settings, budget=PASSAGE_BATCH, look=PASSAGE_LOOK):
         db.execute('BEGIN IMMEDIATE')
         db.executemany('INSERT OR REPLACE INTO event_passages(event_id,seq,version,model,dims,start,chars,vector) SELECT ?,?,?,?,?,?,?,? '
                        'WHERE EXISTS(SELECT 1 FROM events e JOIN event_vectors v ON v.event_id=e.id WHERE e.id=? AND e.version=? AND e.deleted=0 AND v.version=e.version)',
-                       [(w[0], w[2], w[1], model, len(v), w[3], w[4], pack(v), w[0], w[1]) for w, v in done])
+                       [(w[0], w[2], w[1], model, len(v), w[3], w[4], stored(db, settings, v), w[0], w[1]) for w, v in done])
         # A passage the server refused on its own ends that signal's split where it is: the others go on.
         marked = [(w[2], w[0], w[1]) for w, _ in failed] + marked
         db.executemany('UPDATE event_vectors SET passages=? WHERE event_id=? AND version=? AND passages IS NULL', marked)
@@ -720,7 +870,7 @@ class Index:
     (one vector after another, gathering them took half of a search's scoring)."""
 
     def __init__(self, ident, dims, gentle=False):
-        self.ident, self.dims, self.seq, self.gentle = ident, dims, -1, gentle
+        self.ident, self.dims, self.width, self.seq, self.gentle = ident, dims, dims, -1, gentle  # width: bytes per slot
         self.keys, self.free = array.array('q'), []  # per slot: its key, or -1 when free
         self.scales, self.sizes = array.array('f'), array.array('f')  # per slot: its step, and step * sum of |stored values|
         # per dimension: every slot's stored value; new slots wait in `added`, one vector after another, until a search
@@ -731,7 +881,7 @@ class Index:
         """The added vectors moved over to their dimensions' runs."""
         if self.added:
             for j, column in enumerate(self.columns):
-                column += self.added[j::self.dims]
+                column += self.added[j::self.width]
             self.added = bytearray()
 
     def held(self):
@@ -757,7 +907,7 @@ class Index:
         return True
 
     def read(self, db, model, changed):
-        """Every vector of the model and size (changed None), or the changed signals' again."""
+        """Every vector of the model and size (changed None), or the changed signals' again. Of a deleted one nothing stays."""
         if changed is not None:
             if not changed:
                 return
@@ -775,9 +925,12 @@ class Index:
             if not 0 <= seq < (1 << SHIFT) - 1:
                 raise Unindexed('seq')
             self.put((event_id << SHIFT) + seq + 1, blob)
+        for slot in self.free:
+            for column in self.columns:
+                column[slot] = 0
 
     def put(self, key, blob):
-        if len(blob) != 4 * self.dims:
+        if dims_of(blob) != self.dims:
             raise Unindexed('dims')
         vector = floats(blob)
         top = max(map(abs, vector))
@@ -785,17 +938,26 @@ class Index:
         # value / step + 128, rounded to the nearest (all positive, so int() of it + 0.5), without a Python loop
         row = bytes(map(int, map((128.5).__add__, map((1 / step).__mul__, vector)))) if step else bytes([128]) * self.dims
         size = step * sum(row.translate(DISTANCE)) * (1 + 1e-6)  # rounded up as kept
+        slot = self.place(key, row)
+        if slot == len(self.scales):
+            self.scales.append(step); self.sizes.append(size)
+        else:
+            self.scales[slot], self.sizes[slot] = step, size
+
+    def place(self, key, row):
+        """The slot these bytes went to: a free one, else a new one."""
         if self.free:
             slot = self.free.pop()
-            self.keys[slot], self.scales[slot], self.sizes[slot] = key, step, size
+            self.keys[slot] = key
             self.settle()
             for column, value in zip(self.columns, row):
                 column[slot] = value
-        else:
-            self.keys.append(key); self.scales.append(step); self.sizes.append(size)
-            self.added += row
-            if self.gentle and len(self.keys) % GENTLE_EACH == 0 and not HURRY.is_set():
-                time.sleep(GENTLE_REST)
+            return slot
+        self.keys.append(key)
+        self.added += row
+        if self.gentle and len(self.keys) % GENTLE_EACH == 0 and not HURRY.is_set():
+            time.sleep(GENTLE_REST)
+        return len(self.keys) - 1
 
     def lanes(self, probe):
         """(per slot: sum(q * stored) + off, off, step, |probe|_1 / 2) for the probe in steps of its own, q = probe / step
@@ -889,6 +1051,132 @@ class Index:
         return {i for i in allowed if best[i][1] >= bar}
 
 
+FIRST, TAIL = 400, 50  # vectors a search scores exactly at first (99% of the true ten best are among them), and those it judges the rest by
+LEVELS = (-1.5, -0.5, 0.5, 1.5)
+
+
+@functools.lru_cache(None)
+def level_table(edge):
+    """A signed byte to its level: below -edge, below 0, below edge, the rest."""
+    return bytes((0 if s < -edge else 1 if s < 0 else 2 if s < edge else 3) for s in (b - 256 if b > 127 else b for b in range(256)))
+
+
+def code(blob):
+    """A stored vector in two bits a value, four to a byte, the first in the lowest bits. The middle level is one typical
+    value wide (1 / square root of the size), the same for every model and value."""
+    if len(blob) % 4 != 1:
+        blob = pack_small(unpack(blob))
+    n = len(blob) - 5  # with the zeros that fill it up
+    edge = min(127, max(1, round(n ** -0.5 / struct.unpack_from('<f', blob)[0])))
+    levels, out = blob[4:-1].translate(level_table(edge)), 0
+    for i in range(4):
+        out |= int.from_bytes(levels[i::4], 'little') << 2 * i
+    return out.to_bytes(n // 4, 'little')
+
+
+def code_tables(vector):
+    """Per byte of a code, what each of its 256 values adds to a score, as whole numbers 0 to 255 in one scale for all."""
+    raw = []
+    vector = [*vector, *(0.0,) * (-len(vector) % 4)]
+    for at in range(0, len(vector), 4):
+        a, b, c, d = ([q * level for level in LEVELS] for q in vector[at:at + 4])
+        raw.append([w + x + y + z for z in d for y in c for x in b for w in a])
+    span = max(max(r) - min(r) for r in raw) or 1.0
+    return [bytes(int((v - low) * 255 / span + 0.5) for v in r) for r in raw for low in (min(r),)]
+
+
+class SmallIndex(Index):
+    """The same in two bits a value (code), for the program on a small server: 72 bytes per vector at 256 dims, 7 MB per
+    100k instead of 27, and four times quicker to search. Its scores are rough, without a bound: the best FIRST are scored
+    exactly from the database, more when those don't fill the answer (Ranks.close).
+
+    A search scores every code against the question's own full values: a table lookup per byte (bytes.translate) and one
+    sum in whole numbers over all vectors at once, so C does the work."""
+
+    def __init__(self, ident, dims, gentle=False):
+        self.ident, self.dims, self.width, self.seq, self.gentle = ident, dims, (dims + 3) // 4, -1, gentle
+        self.keys, self.free = array.array('q'), []
+        self.columns, self.added = [bytearray() for _ in range(self.width)], bytearray()
+
+    def put(self, key, blob):
+        if dims_of(blob) != self.dims:
+            raise Unindexed('dims')
+        self.place(key, code(blob))
+
+    def scores(self, vector):
+        """Per slot a whole number, higher for a closer vector."""
+        self.settle()
+        n = len(self.keys)
+        if not n or len(vector) != self.dims:
+            return None
+        parts = [column.translate(table) for column, table in zip(self.columns, code_tables(vector))]
+        parts += [bytes(n)] * (len(parts) % 2)
+        lane = 2 if self.width <= 257 else 4  # bytes a slot: at most width * 255
+        low, total, buf = int.from_bytes((b'\xff' + bytes(lane - 1)) * n, 'little'), 0, bytearray(lane * n)
+        for at in range(0, len(parts), 2):  # two columns share one turn into a whole number
+            buf[::lane], buf[1::lane] = parts[at], parts[at + 1]
+            both = int.from_bytes(buf, 'little')
+            total += (both & low) + ((both >> 8) & low)
+        return array.array('H' if lane == 2 else 'I', total.to_bytes(lane * n, 'little'))
+
+    def bounds(self, probes, skip):
+        """A Ranks of this moment for the probes, or None. Nothing of it changes with the index later on."""
+        found = [self.scores(vector) for vector, _ in probes]
+        return Ranks(array.array('q', self.keys), found, probes, skip) if found and all(s is not None for s in found) else None
+
+
+class Ranks:
+    """Every vector's rough score against each probe."""
+
+    def __init__(self, keys, scores, probes, skip):
+        self.keys, self.scores, self.probes, self.skip = keys, scores, probes, skip
+        self.counts = [collections.Counter(s) for s in scores]
+
+    def best(self, most):
+        """[keys, best first] per question vector: its `most` best (and what ties with the last)."""
+        out = []
+        for scores, counts in zip(self.scores, self.counts):
+            left, cut = most, 0
+            for score in sorted(counts, reverse=True):
+                cut, left = score, left - counts[score]
+                if left <= 0:
+                    break
+            near = sorted(((-s, k) for k, s in zip(self.keys, scores) if s >= cut and k >= 0))
+            out.append([k for _, k in near])
+        return out
+
+    @staticmethod
+    def close(db, args, ranks, keep, visible=None):
+        """The `keep` closest events over their floor, scored exactly (as Index.close, which knows bounds)."""
+        most = FIRST
+        while True:
+            near = ranks.best(most)
+            within = (*args, json.dumps(sorted({key >> SHIFT for keys in near for key in keys} - ranks.skip)))
+            best = {}
+            for event_id, *_, blob in itertools.chain(db.execute(_VECTOR_READ[True], within), db.execute(_PASSAGE_READ[True], within)):
+                score = max((c - floor, c) for vector, floor in ranks.probes for c in (closeness(vector, blob),))
+                best[event_id] = max(score, best.get(event_id, score))
+            order = sorted((i for i in best if best[i][0] >= 0), key=lambda i: (*best[i], i), reverse=True)
+            found = set(order[:keep] if visible is None else itertools.islice(iter_visible(db, order, visible), keep))
+            # Too few, for they are hidden, of another kind or in another account? Further down there may be more, until
+            # what is found there is no longer close to what was asked.
+            if len(found) >= keep or most >= len(ranks.keys) or not any(
+                    still_close(db, keys[-TAIL:], *probe) for keys, probe in zip(near, ranks.probes)):
+                return found
+            most *= 4
+
+
+def still_close(db, keys, vector, floor):
+    """Whether any of these stored vectors is over the floor."""
+    for key in keys:
+        event_id, seq = key >> SHIFT, key & (1 << SHIFT) - 1
+        row = db.execute('SELECT vector FROM event_passages WHERE event_id=? AND seq=?', (event_id, seq - 1)).fetchone() if seq else \
+            db.execute('SELECT vector FROM event_vectors WHERE event_id=?', (event_id,)).fetchone()
+        if row and closeness(vector, row[0]) >= floor:
+            return True
+    return False
+
+
 def keep_index(key, index):
     """The index kept as the newest used (INDEX_LOCK held), the oldest let go past INDEXES_KEPT."""
     INDEXES.pop(key, None)
@@ -897,9 +1185,9 @@ def keep_index(key, index):
         INDEXES.pop(next(iter(INDEXES)))
 
 
-def build_index(connect, key, ident, model, dims, gentle=False):
+def build_index(connect, key, ident, model, dims, gentle=False, kind=Index):
     """A thread's: every vector into a new index, in a snapshot of its own; searches use it from then on."""
-    index = Index(ident, dims, gentle)
+    index = kind(ident, dims, gentle)
     try:
         with connect() as db:
             if not db.in_transaction:
@@ -916,11 +1204,13 @@ def build_index(connect, key, ident, model, dims, gentle=False):
 
 
 @contextlib.contextmanager
-def held_index(db, connect, model, dims, gentle=False):
+def held_index(db, connect, model, dims, gentle=False, small=False):
     """The in-memory index of this database file, model and size, up to date and held (one search at a time) in a read
     transaction begun under the hold, so the index, the vectors search reads and their signals are one snapshot. None
     (search reads every vector) while a big one is being read (build_index), for a database without a file or the change
-    log, or on a big-endian machine. gentle: nobody waits (warm), so any size is read by the thread, with rests."""
+    log, or on a big-endian machine. gentle: nobody waits (warm), so any size is read by the thread, with rests.
+    small: a SmallIndex."""
+    kind = SmallIndex if small else Index
     path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     if not path or sys.byteorder != 'little' or not db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='event_vector_changes'").fetchone():
@@ -949,9 +1239,9 @@ def held_index(db, connect, model, dims, gentle=False):
                     if size > INLINE or (gentle and size):
                         BUILDING.add(key)
                         HURRY.clear()
-                        threading.Thread(target=build_index, args=(connect, key, ident, model, dims, gentle), name='meaning-index', daemon=True).start()
+                        threading.Thread(target=build_index, args=(connect, key, ident, model, dims, gentle, kind), name='meaning-index', daemon=True).start()
                     else:
-                        index = Index(ident, dims)
+                        index = kind(ident, dims)
                         index.refresh(db, model)
             except Unindexed:
                 FAILED[key], index = time.monotonic(), None
@@ -965,7 +1255,7 @@ def held_index(db, connect, model, dims, gentle=False):
 
 def warm(connect, settings):
     """Read the vectors into memory before anyone searches, with rests so nothing else waits for it (GENTLE_REST)."""
-    with connect() as db, held_index(db, connect, settings.get('model', ''), int(settings.get('dims', 256)), gentle=True):
+    with connect() as db, held_index(db, connect, settings.get('model', ''), int(settings.get('dims', 256)), True, bool(settings.get('program'))):
         pass
 
 
@@ -1360,12 +1650,15 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
             args = _candidates(accounts, model, dims, signals_only, kinds, only_ids, days)
             # The in-memory index's estimates leave out what can't rank; those that can (and the keyword matches, whose
             # similarity is shown) are read and scored exactly below. Without an index every vector is.
-            with held_index(db, connect, model, dims) as index:
-                bounds = index and index.bounds([(vector, floor) for vector in live_probes] +
-                                                ([(asked, query_floor)] if asked else []), skip)
-            within = Index.close(db, args, bounds, keep, shown)
-            if within is not None:
-                args = (*args, json.dumps(sorted(within | set(keyword or ()))))
+            small = bool(settings.get('program'))
+            with held_index(db, connect, model, dims, False, small) as index:
+                # among a few named signals the rough scores of all say little: those are all read
+                bounds = index and (not small or only_ids is None) and index.bounds(
+                    [(vector, floor) for vector in live_probes] + ([(asked, query_floor)] if asked else []), skip) or None
+            within = (Ranks if isinstance(bounds, Ranks) else Index).close(db, args, bounds, keep, shown)
+            among = only_ids if within is None else sorted(within | set(keyword or ()))  # None: every vector is read
+            if among is not None:
+                args = (*args, json.dumps(list(among)))
 
             def compare(blob):
                 """(margin over its floor, similarity) of the vector's best comparison, None without any. A search by its
@@ -1377,7 +1670,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                     return c - query_floor, c
                 vector = unpack(blob)
                 return max([(c - floor, c) for c in (cosine(p, vector) for p in live_probes)] + [(c - query_floor, c) for c in ([cosine(asked, vector)] if asked else [])], default=None)
-            for event_id, blob in db.execute(_VECTOR_READ[within is not None], args):
+            for event_id, blob in db.execute(_VECTOR_READ[among is not None], args):
                 if event_id in skip:
                     continue
                 best = compare(blob)
@@ -1385,7 +1678,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                     margins[event_id] = best[0]
                 if best and best[0] >= 0:
                     scored.append((*best, event_id))
-            for event_id, start, chars, blob in db.execute(_PASSAGE_READ[within is not None], args):
+            for event_id, start, chars, blob in db.execute(_PASSAGE_READ[among is not None], args):
                 if event_id in skip:
                     continue
                 best = compare(blob)

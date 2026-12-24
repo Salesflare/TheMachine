@@ -68,6 +68,7 @@ class AskedVectors:
             missing = [t for t in dict.fromkeys(texts) if self.key(settings, t) not in self.kept][:AT_ONCE]
         if not missing:
             return 0
-        for text, vector in zip(missing, embeddings.embed(settings, missing, 30)):
+        # the program on this computer runs at the lowest priority and is ended when late: the time every pass gives it
+        for text, vector in zip(missing, embeddings.embed(settings, missing, 120 if settings.get('program') else 30)):
             self.put(settings, text, vector)
         return len(missing)

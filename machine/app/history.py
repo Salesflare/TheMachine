@@ -12,6 +12,7 @@ in, machine/learning/history_notes.py reads the owner's own mail in it once, for
 off) reads email files instead, new mail's and older mail's (machine/search/attachment_passages.py), under the same holds."""
 import contextlib
 import datetime as dt
+import http.client
 import json
 import logging
 import os
@@ -31,7 +32,7 @@ from machine.meetings import bookings
 from machine.people import bounces
 from machine.todos import check_now
 from machine.sources import doc_pages
-from machine.search import asked_vectors, embeddings
+from machine.search import asked_vectors, embeddings, local
 from machine.graph import core as graph
 from machine.knowledge import trip_notes
 from machine.store import graph_history
@@ -81,6 +82,11 @@ HISTORY_YIELD = 0.15  # seconds between those transactions: longer than SQLite's
 EMBED_BATCH = 8  # history events per embedding request: small, so a live one never waits long behind it
 WARM_DAYS = 7  # the vectors are read in after a start where someone searched by meaning this recently (warm_search_step)
 EMBED_GAP_SECONDS = 30  # between two history embedding batches
+# With the program on this computer (`meaning_search`): fewer at a time, so it is out of the way in seconds when work starts,
+# and hardly a rest. It has the lowest priority; 30 seconds after each four made 39,000 old messages last four days for a
+# status answer a few milliseconds sooner.
+OWN_BATCH, OWN_GAP_SECONDS = 4, 0.1
+FILES_REFUSED_SECONDS = 86400  # a file that is not the one the release names is asked for again a day later
 # Passages of long meetings and conversations (embeddings.passage_pass, a few per pass): the next pass waits at least
 # PASSAGE_GAP_SECONDS and PASSAGE_REST times as long as this one took, so the local model works a tenth of the time
 # at most, on a small or busy server too (a passage took 0.3 s on an idle desktop, 1 to 2 s on a loaded one,
@@ -766,18 +772,66 @@ class HistoryApp:
             graph_history.ensure(db)
             return graph_history.advance(db, horizon, stamp)
 
+    def makes_vectors(self):
+        """Whether embedding_worker has work here: something makes vectors, or its files are still to come (`meaning_search`)."""
+        return bool(embeddings.settings(self.config) or local.wanted(self.config))
+
     def embed_pass(self, settings):
         """One pass of embedding_worker: vectors for facts just learned, edited or brought back (Store.embed_new_facts,
         a few), for new and changed signals, newest first, then history's at a slower pace once none waits. Seconds
         until the next pass."""
+        if not settings:
+            wait = self.search_files_step()
+            return WAIT_SECONDS if wait is None else wait
+        own = bool(settings.get('program'))
+        if own and self.computer_needed():
+            return STEP_GAP_SECONDS
         self.warm_search_step(settings)
         facts = self.store.embed_new_facts(settings)
-        done = embeddings.embed_pending(self.store.connect, settings, 16)
-        if done == 16 or facts == FACT_VECTOR_BATCH:
+        batch = OWN_BATCH if own else 16
+        done = embeddings.embed_pending(self.store.connect, settings, batch)
+        if own and done == batch:
+            return OWN_GAP_SECONDS
+        if done == batch or facts == FACT_VECTOR_BATCH:
             return 5
         if self.store.asked_ahead(settings) == asked_vectors.AT_ONCE:  # what the open to-dos are about, after every new message
-            return 5
+            return OWN_GAP_SECONDS if own else 5
         return 60 if done else min(60, self.passage_step(settings), self.history_embed_step(settings))
+
+    def computer_needed(self):
+        """What the program that makes vectors here waits for, or None: a review, a Do it (or a draft ahead), a Graph build,
+        or too little memory. Its search for someone who asks does not wait."""
+        with self.store.connect() as db:
+            if check_now.reviewing(db):
+                return 'review'
+            if db.execute("SELECT 1 FROM preparations WHERE status IN ('starting','running') LIMIT 1").fetchone():
+                return 'run'
+        if self.__dict__.get('graph_builds'):
+            return 'graph'
+        return None if free_memory() else 'memory'
+
+    def search_files_step(self):
+        """With `meaning_search` on and no embedding server set up: a step towards its program and model
+        (machine/app/search_files.py). Seconds until the next pass, or None when there is nothing to fetch."""
+        if not local.wanted(self.config) or time.monotonic() < self.__dict__.get('search_files_rest', 0):
+            return None
+        from machine.app import search_files  # only with the flag: an app that has it off loads none of it
+        said = self.__dict__.get('search_files_said')
+        try:
+            done = search_files.ready(self.config, lambda: self.stop.is_set() or self.computer_needed())
+            self.search_files_said = None
+            return OWN_GAP_SECONDS if done else STEP_GAP_SECONDS if self.computer_needed() else WAIT_SECONDS
+        except search_files.Short as short:
+            why = str(short)
+        except RuntimeError as error:
+            why = f'search by meaning: {error}'
+            self.search_files_rest = time.monotonic() + FILES_REFUSED_SECONDS
+        except (OSError, http.client.HTTPException) as error:  # the network, mostly: it goes on where it was
+            why = f'search by meaning: its files are not in yet ({type(error).__name__})'
+        self.search_files_said = why
+        if why != said:
+            LOG.info(why)
+        return WAIT_SECONDS
 
     def warm_search_step(self, settings):
         """Once after a start: read the vectors into memory quietly (embeddings.warm), so the first search doesn't wait for
@@ -811,14 +865,15 @@ class HistoryApp:
         for one), newest first. Seconds until the next one: longer while held back, after a 429 or when all are in."""
         if not settings or self.history_hold():
             return WAIT_SECONDS
+        own = bool(settings.get('program'))
         try:
-            done = embeddings.embed_pending(self.store.connect, settings, EMBED_BATCH, history=True)
+            done = embeddings.embed_pending(self.store.connect, settings, OWN_BATCH if own else EMBED_BATCH, history=True)
         except embeddings.EmbeddingError as error:
             status = str(error)[5:] if str(error).startswith('http_') else ''
             if status.isdigit() and self.history_rest(SourceError('embeddings', int(status))):
                 LOG.info('history embeddings rest error=%s', error)
             return WAIT_SECONDS
-        return EMBED_GAP_SECONDS if done else WAIT_SECONDS
+        return (OWN_GAP_SECONDS if own else EMBED_GAP_SECONDS) if done else WAIT_SECONDS
 
     def history_upper(self, account, stamp):
         """Where a connection's history ends: where its own import starts (a mailbox's first import, the week a

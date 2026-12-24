@@ -983,8 +983,8 @@ differently, the same topic in another source, an answer that already came in.
   ones never synced, which `assistant doc --file` then reads; with GBrain on, the rule names `gbrain__search` too
   ([Sources](sources.md#obsidian), [Notion](sources.md#notion), [GBrain](gbrain.md)). evals/notes-search has the
   numbers.
-- **Nothing leaves your Machine:** signal text goes only to an embedding server you run on `127.0.0.1`, never to a model
-  provider.
+- **Nothing leaves your Machine:** signal text goes only to an embedding server you run on `127.0.0.1`, or to the search
+  program on this computer, never to a model provider.
 
 ### Setup
 
@@ -1011,6 +1011,13 @@ differently, the same topic in another source, an answer that already came in.
 
 - **Vectors.** `event_vectors` holds one normalized float32 vector per event version (Matryoshka-truncated to `dims`),
   deleted with its event. Changing `model` or `dims` re-embeds.
+- **The search program.** With `meaning_search` (off by default) there is no server: a small program on this computer
+  (`search-core/`) makes the vectors. It starts when there is something to read, talks over its own pipes, without a port
+  or the network, ends after a quiet minute, and may take at most 128 MB of its own memory (Linux). Searches have their
+  own, so they never wait behind the background's messages. A text it ends on is set aside, like one a server refuses.
+- **Its vectors are small and sealed.** They are stored in 8 bits a value, a quarter of the room, and sealed where
+  messages are. In memory there are two bits a value; the closest 400 are then compared exactly from the database.
+  Vectors made with a server of your own stay as they were, and both kinds can lie next to each other.
 - **What still waits for one** is found from two small indexes (`events_to_embed`, `event_vectors_current`), made in the
   background at the first start with search by meaning on: a look reads neither the messages nor the vectors.
 - **What is embedded.** The title plus the first 2,000 characters of the body, without quoted earlier messages and
@@ -1033,7 +1040,8 @@ differently, the same topic in another source, an answer that already came in.
   someone waits on goes before background work (new signals, passages, history, facts). A local request stays small
   (30 seconds at most on one core of a small server), so a search waits behind one at most and background work never
   nears its 2-minute timeout while the server also serves OpenClaw.
-- **First search after a start.** Search keeps the vectors in memory: with 100,000 of them the app grows by about 50 MB.
+- **First search after a start.** Search keeps the vectors in memory: with 100,000 of them the app grows by about 50 MB
+  (less with the search program).
   Where someone searched by meaning in the past 7 days, they are read in quietly soon after a start, with rests, so the
   first search doesn't wait. Elsewhere they are read at the first search, and nobody pays that memory for nothing.
 - **Queries.** `assistant_signals related` takes explicit `account_ids` and `event_ids` and/or a `query`, `limit` up to

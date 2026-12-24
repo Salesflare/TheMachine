@@ -567,6 +567,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     recall_files: the names of the owner's notes files (sealed) and when they changed; a file that is gone takes its row out
     recall_passages: the words the index matches on, as passage_search's, of run_turns, talk_lines and the notes files, by their ids; a deleted or emptied line takes its rows out by triggers, a file at the next minute's step
     recall_search: no rows of its own: the word index (FTS5, external content) of recall_passages, kept in step with its rows by triggers
+    event_vector_changes: ids of messages whose vector changed or went, so the search in memory drops it too; the oldest go by themselves
     recall_vectors: numbers only, one row per recall_passages row, removed with it by a trigger
     result_passage_state: the ids of kept result versions already split (machine/search/result_search.py), no text
     pacing_prefs: settings

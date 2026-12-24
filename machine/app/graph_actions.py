@@ -9,6 +9,7 @@ import json
 import logging
 import re
 import sqlite3
+import threading
 import time
 from pathlib import Path
 
@@ -795,6 +796,16 @@ class GraphActionsApp:
                 graph_follow.unfollow(db)
 
     def graph_build(self, lock_last=True, apart=False, keep=False):
+        """_graph_build, known to be under way meanwhile (computer_needed)."""
+        here = threading.get_ident()
+        builds = self.__dict__.setdefault('graph_builds', set())
+        builds.add(here)
+        try:
+            return self._graph_build(lock_last, apart, keep)
+        finally:
+            builds.discard(here)
+
+    def _graph_build(self, lock_last=True, apart=False, keep=False):
         """apart: in a process of its own (machine/graph/apart.py), as the graph worker builds, so page requests don't wait on it
         for Python; in this one where no child can run. keep: no build while nothing it reads changed since the last one
         here (graph_setup.unchanged: the database's change counters, the config and the owner's Fleets), for up to

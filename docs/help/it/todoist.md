@@ -1,78 +1,78 @@
 ---
 title: Todoist
 area: connections
-summary: Le attività di Todoist che contano adesso diventano attività in The Machine, e le tue attività in The Machine compaiono anche in Todoist. Se ne completi una da una parte, risulta completata anche dall’altra.
+summary: Le attività di Todoist che contano adesso diventano attività da seguire, e le tue attività da seguire compaiono in Todoist. Se completi un’attività da una parte, risulta completata anche dall’altra.
 covers: connector:todoist
-code: connectors/todoist.py, task_sync.py, machine/app/task_sync.py
+code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: c78d25f8ee88375d
+translated: 88577d16388ca126
 ---
 ## Cosa legge
 
-Le attività che hai creato in Todoist. Un’attività diventa un’attività in The Machine quando è il momento di occuparsene:
+Le attività che hai creato tu in Todoist. Un’attività entra tra quelle da seguire quando conta adesso:
 
 - Scade oggi o è scaduta nelle ultime due settimane.
 - È stata aggiunta nell’ultima settimana.
 
-Il resto dell’elenco rimane in secondo piano: aiuta a rispondere alle domande e a completare il tuo [Graph](graph.md), ma non diventa un’attività in The Machine. Un’attività di Todoist diventa un’attività in The Machine quando arriva la scadenza.
+Il resto dell’elenco rimane in secondo piano: aiuta a rispondere alle domande e a completare il tuo [Graph](graph.md), ma non diventa un’attività da seguire. Un’attività diventa un’attività da seguire quando arriva la scadenza.
 
-Il titolo e la scadenza restano quelli che hai impostato. La tua Machine completa il resto, come per ogni attività che aggiungi.
+Il titolo e la scadenza restano quelli che hai impostato. La tua Machine completa il resto, come per qualsiasi attività che aggiungi.
 
 I progetti condivisi restano esclusi, così come le attività aggiunte da altre persone o assegnate a te.
 
-Todoist include sia il lavoro sia le attività personali, quindi ogni attività viene assegnata a Lavoro o Personale in base al contenuto, come quelle che aggiungi tu. Le attività che inserisci in **Lavoro - The Machine** o **Personale - The Machine** vengono assegnate alla categoria corrispondente. Se le sposti nell’altra categoria, si sposta anche la relativa attività in The Machine. Todoist non viene mai condiviso con una Fleet di lavoro.
+Todoist contiene sia attività di lavoro sia personali, quindi ogni attività viene assegnata a Lavoro o Personale in base all’argomento, proprio come quelle che aggiungi. Un’attività che metti in **Work - The Machine** o **Personal - The Machine** finisce nella categoria corrispondente. Spostala nell’altra e si sposterà anche l’attività da seguire. Todoist non viene mai condiviso con una Fleet di lavoro.
 
-## Completate da una parte o dall’altra
+## Completate da entrambe le parti
 
-- Completata in Todoist: la relativa attività in The Machine viene chiusa automaticamente. **Annulla** la riapre. Se completi lì un’attività ricorrente, la relativa attività in The Machine viene chiusa solo per quella ricorrenza; se la sposti a un altro giorno, si sposta anche l’attività in The Machine.
-- Riaperta in Todoist: si riapre anche la relativa attività in The Machine.
-- Se cambi il titolo o la scadenza in Todoist, le modifiche vengono applicate anche all’attività in The Machine.
-- Se la sposti a un giorno successivo in Todoist, la relativa attività viene posticipata fino a quel giorno. Se la sposti a oggi o a un giorno precedente, l’attività posticipata torna attiva. Un’attività con **Invia più tardi** mantiene l’orario impostato.
-- Eliminata in Todoist: l’attività in The Machine rimane, ma non è più collegata a quella di Todoist.
+- Completata in Todoist: l’attività da seguire si chiude da sola. **Annulla** la riapre. Se completi lì un’attività ricorrente, l’attività da seguire si chiude solo per quella volta; se la sposti a un altro giorno, si sposta anche l’attività da seguire.
+- Riaperta in Todoist: si riapre anche l’attività da seguire.
+- Nuovo titolo o nuova scadenza in Todoist: vengono aggiornati anche nell’attività da seguire.
+- Spostata a un giorno successivo in Todoist: l’attività da seguire viene posticipata fino a quel giorno. Se la sposti a oggi o a un giorno precedente, l’attività posticipata ricompare. Un’attività da seguire con **Invia più tardi** mantiene il suo orario.
+- Eliminata in Todoist: l’attività da seguire resta qui, ma non è più collegata all’attività di Todoist.
 
-## Le tue attività in Todoist
+## Le tue attività da seguire in Todoist
 
-Anche le attività aperte in The Machine compaiono in Todoist, comprese quelle posticipate e in attesa, con il titolo e la scadenza: quelle personali nel progetto **Personale - The Machine**, quelle di lavoro in **Lavoro - The Machine**. Puoi rinominare questi progetti. Un’attività di cui non è ancora chiara la categoria viene assegnata a Lavoro e spostata quando la categoria è nota.
+Le attività da seguire aperte compaiono anche in Todoist, incluse quelle posticipate e in attesa, con titolo e scadenza: quelle personali in un progetto chiamato **Personal - The Machine**, quelle di lavoro in **Work - The Machine**. Puoi rinominare questi progetti. Un’attività da seguire di cui non è ancora chiara la categoria finisce in Lavoro e viene spostata quando la categoria è nota.
 
-Con il piano gratuito di Todoist, se non c’è spazio per un altro progetto, le attività vengono aggiunte alla Posta in arrivo. Succede lo stesso se condividi il progetto. Ognuna include nella descrizione un link **Apri in The Machine**. Una copia senza quel link viene invece contrassegnata con l’etichetta **machine**.
+Con il piano gratuito di Todoist, se non c’è spazio per un altro progetto, le attività finiscono nella tua Posta in arrivo. Succede anche quando condividi il progetto. Ognuna ha un link **Apri in The Machine** nella descrizione. Una copia creata senza quel link riceve invece l’etichetta **machine**.
 
-Quando posticipi un’attività, la sua copia resta aperta e viene spostata al giorno in cui torna attiva. Se è in attesa di altre persone, la copia viene spostata al momento in cui è previsto un nuovo controllo. La scadenza originale resta in The Machine e, con i piani Pro e Business, nel campo della scadenza di Todoist, a meno che tu non abbia già impostato una scadenza lì.
+Quando posticipi un’attività da seguire, la sua copia resta aperta e viene spostata al giorno in cui ricompare. Quando è in attesa di altre persone, la copia viene spostata al momento in cui è ora di ricontattarle. La scadenza originale resta in The Machine e nel campo della scadenza di Todoist con Pro e Business, a meno che tu non abbia già impostato una scadenza lì.
 
-Se sposti tu una copia a un giorno successivo, l’attività e le altre sue copie seguono lo spostamento. Una data impostata da The Machine non viene mai considerata un nuovo posticipo.
+Se sposti tu una copia a un giorno successivo, l’attività da seguire e le sue altre copie si spostano di conseguenza. Una data impostata da The Machine non viene mai considerata un nuovo posticipo.
 
-In ogni progetto, la tua Machine aggiunge tre sezioni, nello stesso ordine delle attività in The Machine: **Serve il tuo intervento** in alto, poi **In attesa** e infine **Più tardi** (posticipate), ognuna con la data in cui torna attiva. Le sezioni vengono create una sola volta e non vengono mai eliminate. Le sezioni che hai creato tu restano invariate. Se trascini una copia in un’altra sezione, vi rimane finché la relativa attività non passa a un’altra sezione.
+In ogni progetto la tua Machine aggiunge tre sezioni, nello stesso ordine delle attività da seguire in The Machine: **Serve il tuo intervento** in cima, poi **In attesa**, infine **Più tardi** (posticipate), ciascuna con la data in cui ricompare. Vengono create una sola volta e non vengono mai eliminate; le tue sezioni restano invariate. Se trascini una copia altrove, resta lì finché la sua attività da seguire non passa a un’altra sezione.
 
-Una copia messa da parte per una notifica programmata resta aperta e mantiene quella data finché l’attività non viene chiusa o termina la sospensione. Altrimenti, un’attività che risulta completata viene contrassegnata come completata in Todoist e si riapre se torna attiva. Se cambi il titolo qui, cambia anche nella copia, a meno che tu non abbia modificato il titolo in Todoist nel frattempo: in quel caso, prevale la modifica fatta lì.
+Una copia messa in attesa di una notifica programmata resta aperta e mantiene quella data finché l’attività da seguire non si chiude o l’attesa non termina. Altrimenti, un’attività da seguire che sembra completata viene contrassegnata come completata in Todoist e si riapre se ricompare. Un nuovo titolo impostato qui viene aggiornato anche nella copia, a meno che nel frattempo tu non abbia modificato il titolo in Todoist: in quel caso, prevale il titolo di Todoist.
 
-I messaggi dell’attività restano in The Machine. Un progetto chiamato **The Machine**, creato in precedenza, diventa **Lavoro - The Machine**, insieme alle sue attività.
+I messaggi dell’attività da seguire restano qui. Un progetto chiamato **The Machine** creato in precedenza diventa **Work - The Machine**, insieme alle sue attività.
 
-- Se sposti una copia a un giorno successivo in Todoist, l’attività viene posticipata fino a quel giorno e la scadenza non cambia.
-- Se la completi o la contrassegni come **Non serve** qui, anche l’attività in Todoist risulta completata, comprese quelle che hai creato tu. **Annulla** la riapre anche lì. Le attività non vengono eliminate da Todoist.
-- Se elimini la copia in Todoist, l’attività viene chiusa come **Non serve**, con l’opzione **Annulla**.
-- Se sposti un’attività in un progetto condiviso o la assegni a un’altra persona, la tua Machine smette di modificarla.
-- Completata in Todoist: anche la relativa attività qui viene chiusa, come succede per le attività che hai creato tu.
+- Hai spostato una copia a un giorno successivo in Todoist: l’attività da seguire viene posticipata fino a quel giorno e la sua scadenza resta invariata.
+- Completata o contrassegnata come Non serve qui: anche la sua attività viene completata in Todoist, comprese quelle che hai creato tu. **Annulla** la riapre lì. In Todoist non viene eliminato nulla.
+- Hai eliminato la copia in Todoist: l’attività da seguire si chiude come Non serve, con **Annulla**.
+- Hai spostato un’attività in un progetto condiviso o l’hai assegnata a un’altra persona: la tua Machine smette di modificarla.
+- Completata in Todoist: anche qui l’attività da seguire si chiude, proprio come per le attività che hai creato tu.
 
-Se hai collegato più app per le attività, ad esempio Todoist e Microsoft To Do oppure due account Todoist, ognuna riceve tutte le attività. Se ne completi una in un’app, l’attività viene chiusa qui e anche le sue copie nelle altre app.
+Se hai collegate più app per le attività, come Todoist e Microsoft To Do o due account Todoist, ognuna riceve tutte le attività da seguire. Se completi un’attività in un’app, l’attività da seguire si chiude qui e anche le sue copie nelle altre app.
 
-Per interrompere la sincronizzazione, disattiva **Aggiungere e chiudere compiti** in **Dettagli**. Le tue attività continueranno ad arrivare. Se riattivi l’opzione, da quel momento verranno inviate a Todoist solo le attività che scegli.
+Per interrompere questa sincronizzazione, disattiva **Aggiungere e chiudere compiti** in **Dettagli**. Le tue attività continueranno ad arrivare. Se riattivi l’opzione, da quel momento verrà inviata a Todoist solo ciò che decidi tu.
 
-## Collegalo
+## Collega Todoist
 
-1. Nella dashboard: **Connessioni**, **+ Aggiungi**, Todoist. Oppure, nella pagina di configurazione di una Machine ospitata, vai su app.themachine.computer/setup e seleziona **Altre fonti**, Todoist. Sul tuo computer, prima devi associarla al tuo account.
+1. Nella dashboard: **Connessioni**, **+ Aggiungi**, Todoist. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Todoist. Sul tuo computer, prima devi associarla al tuo account.
 2. Premi **Accedi con Todoist** e autorizza l’accesso.
-3. Tornando a The Machine, l’accesso viene verificato subito e viene mostrato il tuo account Todoist.
+3. Tornando in The Machine, l’accesso viene verificato subito e viene mostrato il tuo account Todoist.
 
-Non ti chiede se usare Lavoro o Personale: sulla scheda compare **Lavoro e personale**.
+Non ti chiede se è per Lavoro o Personale: sulla scheda compare **Lavoro e personale**.
 
 ## Incolla un token API
 
-In **Oppure incolla un token API**, premi **Recupera il tuo token**. In Todoist vai su **Impostazioni**, **Integrazioni**, **Sviluppatore**. Copia il token API, incollalo e premi **Collega**. Sul tuo computer, anche `assistant connect todoist` te lo chiede.
+In **Oppure incolla un token API**, premi **Recupera il tuo token**. Todoist apre **Impostazioni**, **Integrazioni**, **Sviluppatore**: copia il token API, incollalo e premi **Collega**. Sul tuo computer, anche `assistant connect todoist` te lo chiede.
 
-## Rimuovilo
+## Rimuovi Todoist
 
-- Nella dashboard: **Connessioni**, apri Todoist, seleziona **Dettagli**, poi **Disconnetti**. Le attività già importate restano e in Todoist non cambia nulla. La tua Machine dimentica l’accesso.
-- Se usi una Machine ospitata, puoi anche premere **Rimuovi** accanto a Todoist nella pagina di configurazione.
+- Nella dashboard: **Connessioni**, apri Todoist, **Dettagli**, poi **Disconnetti**. Quello che è già stato importato resta e in Todoist non cambia nulla. La tua Machine dimentica l’accesso.
+- Su una Machine ospitata, puoi anche premere **Rimuovi** accanto a Todoist nella pagina di configurazione.
 
 ## Revoca l’accesso in Todoist
 
-In Todoist: **Impostazioni**, **Integrazioni**, **Connesso**, poi rimuovi The Machine. Se hai incollato un token, reimpostalo in **Sviluppatore**.
+In Todoist: **Impostazioni**, **Integrazioni**, **Connesso**, poi **Rimuovi** The Machine. Se hai incollato un token, reimpostalo in **Sviluppatore**.

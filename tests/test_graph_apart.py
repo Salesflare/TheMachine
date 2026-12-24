@@ -1,6 +1,7 @@
 """The graph worker's build in a process of its own (machine.graph.apart): the child builds exactly the graph a build in the
 server's process makes, on a plain and on a protected (sealed) store; an edit meanwhile is Outdated there as here;
 where no child can run, or it fails, the caller builds in-process."""
+import json
 import subprocess
 import tempfile
 import threading
@@ -13,10 +14,11 @@ from machine.graph import core as graph
 from machine.graph import apart
 from machine import openclaw_cli, timing
 from machine.app import graph_actions
+from machine.search import embeddings, local
 import timeutil
 import machine.main as machine_main
 
-CONFIG = {**tg.CONFIG, 'embeddings': {'model': 'test', 'dims': 4}}
+CONFIG = {**tg.CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'test', 'dims': 4}}
 GRAPH = ('SELECT id,kind,name,strength,signals FROM graph_nodes ORDER BY id', 'SELECT * FROM graph_links ORDER BY 1,2,3',
          'SELECT node_id,event_id,probable,direct FROM graph_events ORDER BY 1,2')
 
@@ -38,6 +40,12 @@ class Apart(unittest.TestCase):
             store.commit_page(e['account_id'], {}, [e])
         return store
 
+    def app(self, **more):
+        """What App.graph_build reads of the app."""
+        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict, **more)
+        app._graph_build = lambda *args: machine_main.App._graph_build(app, *args)
+        return app
+
     def built(self, store):
         with store.connect() as db:
             return [[tuple(r) for r in db.execute(q)] for q in GRAPH]
@@ -56,6 +64,30 @@ class Apart(unittest.TestCase):
         self.assertEqual(self.built(self.stores[1]), self.built(self.stores[0]))
         self.assertEqual({k: v for k, v in there.items() if k not in ('took_ms', 'passes_ms', 'code')},
                          {k: v for k, v in here.items() if k not in ('took_ms', 'passes_ms', 'code')})
+
+    def test_the_child_finds_the_vectors_with_only_the_flag_on(self):
+        """meaning_search without an `embeddings` block: the program's files say where vectors come from, in the child too."""
+        store = self.stores[0]
+        config = {**tg.CONFIG, 'database': str(store.path), 'meaning_search': True}
+        build = lambda: apart.run(store, config, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True)
+        mails = [tg.mail(5, 'Cy <cy@client.example>', 'sam@acme.com', title='Pricing'), tg.mail(4, 'Cy <cy@client.example>', 'sam@acme.com')]
+        for e in mails:
+            store.commit_page(e['account_id'], {}, [e])
+        with store.connect() as db:
+            ids = [db.execute('SELECT id FROM events WHERE source_id=?', (e['source_id'],)).fetchone()[0] for e in mails]
+            graph.label(db, ids[:1], 'Acme deal', 'review', tg.NOW.isoformat())
+        folder = local.folder(config); folder.mkdir()
+        (folder / 'program').write_text(''); (folder / 'model').write_text('')
+        local.record(config, local.pin()[1]).write_text(json.dumps({'program': str(folder / 'program'), 'file': str(folder / 'model'), 'model': 'm'}))
+        with store.connect() as db:
+            embeddings.save(db, embeddings.settings(config), [{'id': i, 'version': 1} for i in ids], [[1.0] + [0.0] * 255, [0.98, 0.199] + [0.0] * 254])
+        with store.connect() as db:
+            found = lambda: [r[0] for r in db.execute("SELECT DISTINCT event_id FROM graph_events WHERE probable=1")]
+            self.assertIsNotNone(build(), 'the child ran')
+            self.assertEqual(found(), ids[1:])
+            config['meaning_search'] = False
+            self.assertIsNotNone(build())
+            self.assertEqual(found(), [])
 
     def test_a_service_from_before_the_update_starts_it_by_its_old_path(self):
         start = subprocess.Popen
@@ -110,7 +142,7 @@ class Apart(unittest.TestCase):
             with self.assertRaises(apart.Stopped):
                 apart.run(self.stores[0], CONFIG, tg.NOW.isoformat(), set(), {}, history=True, lock_last=True)
         self.assertIn('reason=child_stopped code=-9', logs.output[0])
-        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict)
+        app = self.app()
         with mock.patch.object(apart, 'run', side_effect=apart.Stopped()), mock.patch.object(graph, 'build') as here:
             with self.assertRaises(apart.Stopped):
                 machine_main.App.graph_build(app, apart=True)
@@ -173,8 +205,7 @@ class Apart(unittest.TestCase):
     def test_a_busy_worker_waits_then_retries_without_building_here_or_logging_an_error(self):
         stop = mock.Mock()
         stop.is_set.side_effect = [False, False, True]  # one round
-        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict, stop=stop,
-                        graph_freshness=lambda: None, gbrain_after_build=True)
+        app = self.app(stop=stop, graph_freshness=lambda: None, gbrain_after_build=True)
         app.graph_dirty.wait.return_value = True
         app.graph_build = lambda **kwargs: machine_main.App.graph_build(app, **kwargs)
         with (mock.patch.object(openclaw_cli, '_free', threading.BoundedSemaphore(1)), openclaw_cli.slot(),
@@ -189,7 +220,7 @@ class Apart(unittest.TestCase):
         app.gbrain_start.assert_not_called()
 
     def test_the_worker_builds_apart_and_here_when_no_child_can(self):
-        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict)
+        app = self.app()
         with mock.patch.object(apart, 'run', return_value=None) as run:
             summary = machine_main.App.graph_build(app, apart=True)
         run.assert_called_once()
@@ -201,7 +232,7 @@ class Apart(unittest.TestCase):
     def test_each_try_apart_is_a_child_of_its_own_and_the_mark_is_the_published_tries(self):
         """The worker's tries are graph.build's (graph_setup.build), each one in a child of its own that reads
         config.json's owner itself; the last holds the lock. The keep mark is the owner the published try built from."""
-        app = mock.Mock(store=self.stores[0], config=CONFIG, fleet_addresses=set, fleet_circles=dict, config_path='/no/config.json')
+        app = self.app(config_path='/no/config.json')
         calls = []
 
         def run(store, config, *args, lock_last, tries=None, saved=None, **kwargs):

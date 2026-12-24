@@ -1,43 +1,43 @@
 ---
 title: Wiederkehrende Aufgaben
 area: cards
-summary: Aufgaben, die regelmäßig wiederkommen, zum Beispiel die Lohnabrechnung am ersten Montag. Immer nur eine Aufgabe ist offen.
+summary: Aufgaben, die regelmäßig wiederkommen, zum Beispiel die Lohnabrechnung am ersten Montag im Monat. Immer nur eine Aufgabe ist offen.
 covers: recurring
-code: recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
+code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: f2d81361ec4bb1b0
+translated: a6797f44ab5747cc
 ---
-## Eine Aufgabe erstellen
+## Aufgabe erstellen
 
-Wähle unter **Neue Aufgabe** die Option **Wiederholt sich** und einen Rhythmus: **Täglich**, **Werktags**, wöchentlich, monatlich an einem bestimmten Datum oder Wochentag wie dem ersten Montag oder jährlich. Mit **Eigene…** kannst du den Rhythmus in deinen eigenen Worten und deiner Sprache angeben, zum Beispiel alle 2 Wochen oder jeden letzten Freitag.
+Wähle unter **Neue Aufgabe** **Wiederholt sich** und einen Rhythmus aus: **Täglich**, **Werktags**, wöchentlich, monatlich an einem Datum oder Wochentag wie dem ersten Montag oder jährlich. Mit **Eigene…** kannst du den Rhythmus in deinen eigenen Worten und deiner Sprache angeben, zum Beispiel alle 2 Wochen oder jeden letzten Freitag.
 
-Oder sag einfach: „Erledige jeden ersten Montag im Monat die Lohnabrechnung“ in **Neue Aufgabe** oder in Talk. So erstellst du eine wiederkehrende Aufgabe.
+Oder sag einfach „jeden ersten Montag im Monat die Lohnabrechnung machen“ unter „Neue Aufgabe“ oder in „Talk“, dann wird eine wiederkehrende Aufgabe erstellt.
 
-Auch Werktage funktionieren: „Versende jeden zweiten Werktag im Monat Rechnungen“ oder „Schließe am letzten Werktag des Monats die Bücher ab“. Ein Werktag ist ein Montag bis Freitag, ohne die gesetzlichen Feiertage in deinem Land.
+Auch Arbeitstage werden berücksichtigt: „Rechnungen jeden zweiten Arbeitstag im Monat verschicken“ oder „Bücher am letzten Arbeitstag des Monats abschließen“. Arbeitstage sind Montag bis Freitag, ohne die gesetzlichen Feiertage deines Landes.
 
-Wenn die Formulierung nicht eindeutig ist, zum Beispiel „jeden 2. Geschäftstag“ (der 2. des Monats oder jeden zweiten Tag?), behält die Aufgabe deinen gesamten Wortlaut bei und wiederholt sich nicht. Wähle **Wiederholt sich**, um den Rhythmus festzulegen.
+Wenn die Formulierung nicht eindeutig ist, etwa bei „jeden 2. Werktag“ (dem 2. des Monats oder jeden zweiten Tag?), behält die Aufgabe deine Formulierung bei und wird nicht wiederholt. Wähle **Wiederholt sich**, um den Rhythmus festzulegen.
 
-Bei einer bestehenden Aufgabe wählst du **Wiederholen…** unter **…** oder schreibst in ihrem Chat: „Das muss ich jede Woche erledigen“. Wenn die Machine die Arbeit jedes Mal erledigt, wird daraus durch deine Anfrage stattdessen eine [Routine](routines.md).
+Für eine bestehende Aufgabe wählst du unter **…** die Option **Wiederholen…** oder schreibst im Chat der Aufgabe: „Das muss ich jede Woche machen“. Wenn The Machine die Arbeit jedes Mal erledigt, wird stattdessen eine [Routine](routines.md) erstellt.
 
 ## So funktioniert die Wiederholung
 
-Bei der Aufgabe steht eine kurze Angabe wie „Wiederholt sich wöchentlich am Montag“ oder neben dem Fälligkeitsdatum einfach „Wöchentlich“. Unter **Details** findest du den vollständigen Rhythmus. Immer nur eine Aufgabe ist offen: Die nächste erscheint am jeweiligen Datum, sobald diese erledigt oder nicht nötig ist.
+Bei der Aufgabe steht eine kurze Angabe wie „Wiederholt sich wöchentlich am Montag“ oder einfach „Wöchentlich“ neben dem Fälligkeitstag. Unter **Details** findest du den vollständigen Rhythmus. Es ist immer nur eine Aufgabe offen: Die nächste erscheint am Fälligkeitstag, sobald diese erledigt oder nicht nötig ist.
 
-Eine verpasste Aufgabe wird nicht zusätzlich angelegt. Sie bleibt offen und zeigt, wie viele Termine verpasst wurden. Wenn du sie erledigst, erscheint die nächste am nächsten Termin ab heute.
+Eine verpasste Aufgabe wird nicht mehrfach angehäuft. Sie bleibt offen und zeigt, wie viele Termine verpasst wurden. Wenn du sie erledigst, erscheint die nächste Aufgabe am nächsten Termin ab heute.
 
-Wenn du diese Aufgabe zurückstellst, verschiebt sich nur dieser Termin. Der Rhythmus bleibt gleich.
+Wenn du den Termin verschiebst, betrifft das nur diese Aufgabe. Der Rhythmus bleibt gleich.
 
-Schon vor dem Fälligkeitsdatum erledigt? Die Aufgabe zählt für den aktuellen Termin, und der Termin für den darauffolgenden Zeitraum bleibt bestehen.
+Schon vor dem Fälligkeitstag erledigt? Das zählt für den aktuellen Termin. Der nächste Termin bleibt trotzdem bestehen.
 
-Jede Aufgabe wird wie jede andere vorbereitet. Dabei wird berücksichtigt, wie die letzte gelaufen ist.
+Jede Aufgabe wird wie jede andere vorbereitet und berücksichtigt, wie die letzte gelaufen ist.
 
-Auch die Vorgehensweise bleibt gespeichert: die erarbeiteten Schritte und deine Korrekturen, damit sie bei der nächsten Aufgabe nicht wieder nötig sind. Im Chat steht **Gespeichert, wie das nächstes Mal geht**, mit den Optionen **Bearbeiten** und **Rückgängig**. Es wird nie etwas selbstständig versendet.
+Auch die Vorgehensweise bleibt gespeichert: die erarbeiteten Schritte und deine Korrekturen. So muss die nächste Aufgabe nicht von vorn beginnen. Im Chat steht **Gespeichert, wie das nächstes Mal geht**, daneben findest du **Bearbeiten** und **Rückgängig**. Die Aufgabe verschickt niemals selbst etwas.
 
 ## Ändern oder beenden
 
-Im Chat kannst du auch ein letztes Datum angeben: „bis zum 15.“. Tippe bei der Aufgabe auf die Zeile „Wiederholt sich“, um einen anderen Rhythmus auszuwählen, **Diese überspringen** (dadurch wird diese Aufgabe geschlossen und die nächste erscheint am jeweiligen Datum) oder **Nicht mehr wiederholen**. Du kannst auch im Chat „Nicht mehr wiederholen“ schreiben. Beim Beenden bleibt die offene Aufgabe bestehen, nur die nächsten werden nicht mehr angelegt.
+Im Chat kannst du auch ein Enddatum angeben, zum Beispiel: „bis zum 15.“. Tippe in der Aufgabe auf die Zeile „Wiederholt sich“, um einen anderen Rhythmus auszuwählen, **Diese überspringen** (dadurch wird diese Aufgabe geschlossen und die nächste erscheint am vorgesehenen Termin) oder **Nicht mehr wiederholen**. Auch „Nicht mehr wiederholen“ im Chat funktioniert. Wenn du die Wiederholung beendest, bleibt die offene Aufgabe bestehen. Nur die nächsten Aufgaben erscheinen nicht mehr.
 
 ## Vorschläge
 
-Wenn deine Machine mitbekommt, dass du etwas regelmäßig selbst erledigst, oder dieselbe Aufgabe regelmäßig erledigt sieht, fragt sie einmal: **Eine wiederkehrende Aufgabe daraus machen?** Wähle **Wiederkehrend machen** oder **Nein danke**. Bedingungen eines Vertrags, eine Abbuchung oder ein Abonnement, das sich automatisch verlängert, und Aufgaben, die jemand anderes erledigt, werden nie vorgeschlagen. Die Machine erstellt solche Aufgaben nie selbstständig und versendet nichts selbstständig.
+Wenn deine Machine bemerkt, dass du etwas regelmäßig selbst erledigst oder dieselbe Aufgabe regelmäßig erledigt wird, fragt sie einmal: **Eine wiederkehrende Aufgabe daraus machen?** Wähle **Wiederkehrend machen** oder **Nein danke**. Aufgaben zu Vertragsbedingungen, selbstständig wiederkehrenden Abbuchungen oder Abos sowie Aufgaben, die jemand anderes erledigt, werden nie vorgeschlagen. Deine Machine erstellt solche Aufgaben nie selbst und verschickt nichts von selbst.
