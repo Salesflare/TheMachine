@@ -1,4 +1,4 @@
-"""The numbers on a page (page_figures.py): a connected service's own, read each time the page is shown. The real Rankshift and
+"""The numbers on a page (machine/knowledge/page_figures.py): a connected service's own, read each time the page is shown. The real Rankshift and
 Trakkr readers against their made-up services, and a real sealed store; the model is made up."""
 import json
 import tempfile
@@ -8,7 +8,7 @@ from pathlib import Path
 from machine.knowledge import living_pages
 import machine.main as main
 from machine.knowledge import note_pages
-import page_figures
+from machine.knowledge import page_figures
 from machine.knowledge import page_shape
 import timeutil
 from connectors import rankshift, trakkr

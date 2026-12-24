@@ -9,8 +9,7 @@ import re
 
 from i18n import t
 from machine import feature_flags, kinds, names, services
-from machine.app import connection_state
-from machine.experiments import questions
+from machine import connection_state
 
 ITEM = re.compile(r'(.+?) \(?(-?\d[\d,]*(?:\.\d+)?)(%?)(?: ([^()]*))?\)?')  # "Oak 12.3%", "oak.example (6,246 answers)"
 ONE = re.compile(r'(-?\d[\d,]*(?:\.\d+)?)(%?)(?: .*)?')  # "12.3% (mentioned in 14 of 138 AI answers)", "42.3 of 100"
@@ -135,14 +134,6 @@ def weakest(listed, readings, days):
     return [[q['text'], shown(share, '%'), ', '.join(q['rivals'][:3])] for share, q in sorted(found, key=lambda f: (f[0], f[1]['text']))][:MOST]
 
 
-def questions_of(app, db, account, brand):
-    """(the questions, their days) of a brand, kept while experiments are on (machine/experiments/questions.py); None without."""
-    if not questions.on(app.config) or not questions.has(db):
-        return None
-    listed, readings = questions.of(db, account['id'], brand), questions.readings(db, account['id'], brand)
-    return (listed, readings) if listed and readings else None
-
-
 def against(metric, own, days):
     from machine.knowledge import page_shape
     newest = max(s[-1][0] for s in metric['series'].values())
@@ -171,7 +162,7 @@ def connected(app, db, withheld):
         if state == 'reading' and not groups:
             reading[service] = names.service_name(service)
     for service, account, brand, rows, state, since in brands:
-        found = brand_source(service, account, brand, rows, sum(b[0] == service for b in brands) > 1, questions_of(app, db, account, brand))
+        found = brand_source(service, account, brand, rows, sum(b[0] == service for b in brands) > 1, app.page_questions(db, account, brand))
         if found:
             out.setdefault(found['id'], dict(found, state=state, updated=since, since=since))
     offered = {s: dict(name=names.service_name(s), what=services.SWITCHES[s][0]) for s in SERVICES if feature_flags.service_on(app.config, s)}

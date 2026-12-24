@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {dashboardPage} from './dashboard-page.mjs';
-// Connections' words for how a connection is doing (connectorHealth), against the table machine/app/connection_state.py
+// Connections' words for how a connection is doing (connectorHealth), against the table machine/connection_state.py
 // is held to as well (test_connection_state.py): what a connected AI or an answer in Search says is what the page says.
 const {now,rows}=JSON.parse(await readFile(new URL('./fixtures/connection_states.json',import.meta.url),'utf8'));
 const html=await dashboardPage();

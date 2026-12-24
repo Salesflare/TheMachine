@@ -1,5 +1,5 @@
 """How one connection is doing, decided in one place for everything that says it in words: an answer in Search
-(ask_connections.py) and connected AIs. Every kind of source, from its row (Store.connector_views) and its account.
+(machine/app/ask_connections.py) and connected AIs. Every kind of source, from its row (Store.connector_views) and its account.
 
 of() gives a code, since when, Connections' own words for it and what it means for an answer. The words are those of
 connectorHealth in dashboard/connections-shared.js: tests/fixtures/connection_states.json is the one table both are
@@ -22,6 +22,8 @@ import i18n
 from machine import names
 from machine.services import SERVICES
 from timeutil import local_tz, now
+
+LAYER = 1  # how a connection is doing, plain code over its row
 
 READY, READING, WAITING, BEHIND = 'ready', 'reading', 'waiting', 'behind'
 NEEDS_OWNER, SIGNED_OUT, AWAY, PAUSED = 'needs_owner', 'signed_out', 'away', 'paused'

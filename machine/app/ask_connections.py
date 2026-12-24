@@ -17,8 +17,8 @@ import i18n
 from machine import own_addresses
 from machine.search import ask as search_ask
 from machine import names
-from machine.app import connection_state
-from machine.app.connection_state import UNREAD, unfinished
+from machine import connection_state
+from machine.connection_state import UNREAD, unfinished
 from machine.kinds import KINDS
 
 LISTED = 12        # connections the first turn can pick from, mailboxes first
