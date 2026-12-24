@@ -43,7 +43,7 @@ from timeutil import local_day, local_tz, now
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
     {'id': 'analytics-connections', 'date': '2026-12-24', 'weight': 1, 'title': 'Rankshift and Trakkr, under Analytics',
-     'text': 'Connect Rankshift or Trakkr, and Pages and chat can use its daily numbers on how often AI answers mention your brand.',
+     'text': 'Connect Rankshift or Trakkr, then ask in chat how often AI answers mention your brand, next to your competitors.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'connect'},
     {'id': 'docs-between-you', 'date': '2026-12-24', 'weight': 2, 'service': 'messages', 'title': 'The documents between you',
      'text': 'A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs, and your notes about them.',

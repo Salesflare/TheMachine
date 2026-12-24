@@ -12,7 +12,7 @@ The numbers Rankshift tracks for your own brand in AI answers like ChatGPT, Perp
 
 For each day: your visibility (in how many AI answers your brand came up), your share of voice, how often your site was cited, visibility per AI model and the competitors Rankshift tracks next to you. Each day also refreshes a 30-day overview with the sites AI answers cite most.
 
-[Pages](pages.md) and chat can use these numbers and link to them as sources. They never make to-dos.
+Ask about these numbers in chat, or find them in Search. They never make to-dos.
 
 ## What it can do
 
