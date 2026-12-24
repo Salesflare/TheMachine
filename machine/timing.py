@@ -48,6 +48,7 @@ class StoreConnection(Connection):
     write_caller = None
     reads = None  # a worker's round keeps this connection for its next step: weak references to this step's cursors
     _schema_read = False  # this transaction has the lock and the schema: nobody can change it before it ends
+    give_back = None  # Store._give_back, when the service keeps a few open
     queued_run = False  # this transaction queued a run: the preparation worker is woken once it is in (Store.connect)
 
     def _write_released(self):
@@ -247,10 +248,12 @@ def rounds(stop, seconds):
 
 
 def close_kept(timing):
-    """Close the connections a request kept for its next store.connect (Store._connect): at the end of each request."""
+    """Close the connections a request kept for its next store.connect (Store._connect), or give them back for the next
+    request (Store._give_back): at the end of each request."""
     for kept in (timing or {}).pop('kept', {}).values():
         while kept:
-            kept.pop().close()
+            db = kept.pop()
+            db.give_back(db) if db.give_back else db.close()
 
 
 class StepCpu:

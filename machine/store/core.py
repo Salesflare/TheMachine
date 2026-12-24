@@ -1084,7 +1084,47 @@ class StoreCore:
             # Opening SQLite is lazy. Enter WAL mode, then finish the read so no snapshot pins the WAL.
             keeper.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchall()
             # Writer connections still run SQLite's default passive autocheckpoint.
-            yield
+            self._ready = []
+            try:
+                yield
+            finally:
+                ready, self._ready = self._ready, None
+                for db in ready:
+                    db.close()
+
+    # A few connections stay open for the next request or worker's round, while the service runs (keep_open). A new one
+    # reads the whole schema at its first query, some 10 ms: a fifth of a person's page, half of its head.
+    READY = 3
+    _ready = None
+
+    def _file(self):
+        found = os.stat(self.path)
+        return found.st_dev, found.st_ino  # a restore puts another file there
+
+    def _take_ready(self):
+        while self._ready:
+            try:
+                db = self._ready.pop()
+            except IndexError:  # another thread took the last one
+                return None
+            if db.file == self._file() and db.sealer is self.sealer and db.protected == self.protected:
+                return db
+            db.close()
+        return None
+
+    def _give_back(self, db):
+        """A request's or round's connection when that ended (timing.close_kept): kept if there is room and nothing of it
+        is left behind (an open query pins the log file, a table of its own is somebody else's)."""
+        try:
+            db.end_reads()
+            if self._ready is not None and len(self._ready) < self.READY and not db.in_transaction and \
+                    not db.execute('SELECT 1 FROM temp.sqlite_master LIMIT 1').fetchone():
+                db.execute('PRAGMA shrink_memory')  # the pages it read
+                self._ready.append(db)
+                return
+        except (sqlite3.Error, AttributeError):  # AttributeError: the service stopped meanwhile
+            pass
+        db.close()
 
     def empty_wal(self):
         """What was deleted or sealed since leaves the log file too. The service's idle connection keeps that file, so no
@@ -1130,9 +1170,11 @@ class StoreCore:
     def _connect(self, timing=None, started=0.0):
         keeps = getattr(_ROUND, 'value', None) if timing is None else timing
         kept = None if keeps is None else keeps.setdefault('kept', {}).setdefault((str(self.path), id(self.sealer), self.protected), [])
-        db = kept.pop() if kept else None
+        db = kept.pop() if kept else self._take_ready() if kept is not None else None
         if db is None:
-            db = sqlite3.connect(self.path, timeout=self.BUSY_TIMEOUT, factory=StoreConnection)
+            file = self._file() if self._ready is not None else None
+            db = sqlite3.connect(self.path, timeout=self.BUSY_TIMEOUT, factory=StoreConnection, check_same_thread=self._ready is None)
+            db.file, db.sealer, db.give_back = file, self.sealer, self._give_back if file else None
             if timing is not None:  # read the schema now, as its first query would: what a new connection costs a request
                 began = time.monotonic()
                 db.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()
@@ -1145,7 +1187,7 @@ class StoreCore:
             db.kept_rows = db.row_factory
             if timing is not None:
                 timing['db_connections'] += 1
-        else:  # kept from this request's last connect: as a new one would be
+        else:  # kept from this request's last connect, or an earlier request's: as a new one would be
             db.row_factory, db.isolation_level = db.kept_rows, ''
         version = db.execute('PRAGMA schema_version').fetchone()[0] if self.sealer and self.protected else None
         if version is not None and version != self._sealed_schema and (
@@ -1181,13 +1223,14 @@ class StoreCore:
             self._outcome_triggers = db.keep_outcomes
         if timing is not None:  # opened and set up: waiting on a lock to read the schema counts here
             timing['db_wait'] += time.monotonic() - started
-        if kept is not None and timing is None:
+        if kept is not None and (timing is None or db.reads is None and db.give_back):
             db.reads = []
         try:
             with db:
                 yield db
         finally:
-            db.end_reads()  # a round's next step starts on the database as it is then
+            if timing is None:
+                db.end_reads()  # a round's next step starts on the database as it is then
             if kept is not None and not db.in_transaction:
                 kept.append(db)
             else:
