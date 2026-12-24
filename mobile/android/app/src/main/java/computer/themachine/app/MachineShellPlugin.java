@@ -958,23 +958,23 @@ public class MachineShellPlugin extends Plugin {
         return true;
     }
 
-    private SignInAnswer signInAnswer; // the ChatGPT sign-in going on: one at a time
+    private SignInAnswer signInAnswer; // the sign-in to ChatGPT or Google going on: one at a time
 
-    /** OpenAI's sign-in page leaves for the browser: its answer comes back to this phone, and goes to the dashboard. */
+    /** OpenAI's or Google's sign-in page leaves for the browser: its answer comes back to this phone, and goes to the dashboard. */
     private void signInAnswer(Uri url) {
         SignInAnswer next = SignInAnswer.of(url.toString());
         if (next == null) return;
         if (signInAnswer != null) signInAnswer.stop();
         signInAnswer = next;
         Context app = getContext().getApplicationContext();
-        String back = SCHEME + "://back", words = android.text.Html.escapeHtml(app.getString(R.string.chatgpt_back));
+        String back = SCHEME + "://back", words = android.text.Html.escapeHtml(app.getString(R.string.signin_back));
         // The browser may want a press before it opens an app, so there is a link too
         String page = "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>The Machine</title>"
             + "<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:18px system-ui,sans-serif;color-scheme:light dark}</style>"
             + "<a href=\"" + back + "\">" + words + "</a><script>location.replace(\"" + back + "\")</script>";
         boolean listens = next.listen(page, query -> bridge.executeOnMainThread(() -> {
             if (machinePageOpen()) {
-                bridge.getWebView().evaluateJavascript("dispatchEvent(new CustomEvent('machinesignin',{detail:" + JSONObject.quote(query) + "}))", null);
+                bridge.getWebView().evaluateJavascript("dispatchEvent(new CustomEvent('" + next.event + "',{detail:" + JSONObject.quote(query) + "}))", null);
             }
         }), () -> bridge.executeOnMainThread(() -> {
             if (signInAnswer == next) SignInForeground.stop(app);

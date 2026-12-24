@@ -96,6 +96,10 @@ comes back only to `127.0.0.1`, which is the phone. So when that page's address 
 opens in the sign-in sheet; on Android in the browser, with a `shortService` (`SignInForeground`) so Android doesn't freeze the app meanwhile. The app
 keeps and logs nothing: the code is worth nothing without the verifier, which never leaves the Machine.
 
+Google's page in a setup with the owner's own Google app (Gmail, Google Calendar, Search Console) comes back to `127.0.0.1` too, and is caught the
+same way: only `accounts.google.com`, at `/oauth2/callback` on the port in its address, given to the dashboard as `machinegoogle`. The page knows by
+`machinePhone.googleSignIn` (`machineDesktop.googleSignIn` in the desktop app) that it needs no paste step.
+
 ## Push
 
 1. The app gets a push token (APNs or FCM) and hands it to the Machine (`www/inject.js`, action `app_push_register`).

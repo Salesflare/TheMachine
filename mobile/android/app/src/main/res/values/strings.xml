@@ -55,7 +55,7 @@
     <string name="record_waiting">Waiting for a connection. It sends by itself.</string>
     <string name="record_sign_in">Sign in to your Machine in the app first.</string>
     <string name="record_discard_failed">Couldn\'t discard this recording. Try again.</string>
-    <string name="chatgpt_channel">Signing in to ChatGPT</string>
-    <string name="chatgpt_waiting">Waiting for your ChatGPT sign-in</string>
-    <string name="chatgpt_back">Back to The Machine</string>
+    <string name="signin_channel">Signing in</string>
+    <string name="signin_waiting">Waiting for your sign-in</string>
+    <string name="signin_back">Back to The Machine</string>
 </resources>

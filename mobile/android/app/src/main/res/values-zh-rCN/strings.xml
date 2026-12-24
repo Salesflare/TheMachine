@@ -51,7 +51,7 @@
     <string name="record_waiting">正在等待网络连接，会自动发送。</string>
     <string name="record_sign_in">请先在应用中登录你的Machine。</string>
     <string name="record_discard_failed">无法舍弃此录音。请重试。</string>
-    <string name="chatgpt_channel">登录 ChatGPT</string>
-    <string name="chatgpt_waiting">正在等待你登录 ChatGPT</string>
-    <string name="chatgpt_back">返回 The Machine</string>
+    <string name="signin_channel">登录</string>
+    <string name="signin_waiting">正在等待你登录</string>
+    <string name="signin_back">返回 The Machine</string>
 </resources>

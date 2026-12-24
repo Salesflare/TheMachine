@@ -1,31 +1,35 @@
 import Foundation
 
-/// The owner's ChatGPT sign-in, started in the Machine's dashboard in this app. OpenAI's page comes back only to
-/// 127.0.0.1, which is this phone: so the app listens there, at the port the Machine put in the address, while the sign-in
+/// The owner's sign-in to ChatGPT, or to Google with their own Google app, started in the Machine's dashboard in this app.
+/// That page comes back only to 127.0.0.1, which is this phone: so the app listens there, at the port the Machine put in the address, while the sign-in
 /// sheet is open, 5 minutes at most, for the one answer with its state. The dashboard hands it to the Machine
-/// (dashboard/settings-chatgpt.js). Only a one-time code passes here: the verifier it is worth something with, and the
+/// (settings-chatgpt.js, connections-google.js). Only a one-time code passes here: the verifier it is worth something with, and the
 /// tokens, stay on the Machine. Nothing is kept or logged. Same as android/.../SignInAnswer.java and
 /// desktop/src/chatgpt.rs. Plain sockets, so tests/SignInAnswerTest.swift runs on its own.
 final class SignInAnswer {
     static let lasts: TimeInterval = 5 * 60
     static let biggest = 16 * 1024
     static let most = 16  // connections at once
-    private static let back = "http://127.0.0.1:", path = "/auth/callback"
+    private static let back = "http://127.0.0.1:"
+    /// The page's host, where on this phone it comes back to, and the dashboard's event for it
+    private static let pages = ["auth.openai.com": ("/auth/callback", "machinesignin"), "accounts.google.com": ("/oauth2/callback", "machinegoogle")]
 
-    let port: UInt16
-    private let state: String
+    let port: UInt16, event: String
+    private let path: String, state: String
     private let lock = NSLock()
     private var over = false, busy = 0
 
-    /// For OpenAI's sign-in page that comes back to this phone; nil for any other address.
+    /// For OpenAI's or Google's sign-in page that comes back to this phone; nil for any other address.
     init?(_ url: URL) {
-        guard let u = URLComponents(url: url, resolvingAgainstBaseURL: false), u.scheme == "https", u.host == "auth.openai.com",
+        guard let u = URLComponents(url: url, resolvingAgainstBaseURL: false), u.scheme == "https", let (path, event) = SignInAnswer.pages[u.host ?? ""],
               u.port == nil, u.user == nil, u.password == nil,
               let to = SignInAnswer.part(u.percentEncodedQuery, "redirect_uri"), let state = SignInAnswer.part(u.percentEncodedQuery, "state"),
-              state.utf8.count >= 32, to.hasPrefix(SignInAnswer.back), to.hasSuffix(SignInAnswer.path) else { return nil }
-        let digits = to.dropFirst(SignInAnswer.back.count).dropLast(SignInAnswer.path.count)
+              state.utf8.count >= 32, to.hasPrefix(SignInAnswer.back), to.hasSuffix(path) else { return nil }
+        let digits = to.dropFirst(SignInAnswer.back.count).dropLast(path.count)
         guard (4...5).contains(digits.count), digits.utf8.allSatisfy({ (48...57).contains($0) }), let port = UInt16(digits), port >= 1024 else { return nil }
         self.port = port
+        self.path = path
+        self.event = event
         self.state = state
     }
 
@@ -39,10 +43,10 @@ final class SignInAnswer {
     /// The query of this sign-in's own answer, from the head of a request; nil for anything else.
     func asked(_ head: String) -> String? {
         let lines = head.components(separatedBy: "\r\n"), first = lines[0].components(separatedBy: " ")
-        guard first.count == 3, first[0] == "GET", first[2].hasPrefix("HTTP/1."), first[1].hasPrefix(SignInAnswer.path + "?") else { return nil }
+        guard first.count == 3, first[0] == "GET", first[2].hasPrefix("HTTP/1."), first[1].hasPrefix(path + "?") else { return nil }
         let hosts = lines.dropFirst().prefix { !$0.isEmpty }.filter { $0.lowercased().hasPrefix("host:") }
         guard hosts.count == 1, hosts[0].dropFirst(5).trimmingCharacters(in: .whitespaces) == "127.0.0.1:\(port)" else { return nil }
-        let query = String(first[1].dropFirst(SignInAnswer.path.count + 1))
+        let query = String(first[1].dropFirst(path.count + 1))
         return SignInAnswer.part(query, "state") == state ? query : nil
     }
 

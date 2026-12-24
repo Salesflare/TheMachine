@@ -832,7 +832,7 @@ class IOSNotifications(unittest.TestCase):
         # foreground service, no ongoing notification, no battery-exemption permission. Setup's battery step opens the
         # app's own settings page, skipped when the phone already counts the app as unrestricted. The only foreground
         # services are the watch's Talk while it runs (shortService: no Play declaration, renewed by the watch's
-        # /machine/wear/talk/keep), a ChatGPT sign-in while the owner is in the browser (SignInAnswer, the same kind) and
+        # /machine/wear/talk/keep), a sign-in to ChatGPT or Google while the owner is in the browser (SignInAnswer, the same kind) and
         # Record meeting while it records (the microphone), never the uploads
         self.assertNotIn('REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', manifest)
         self.assertEqual(re.findall(r'android:foregroundServiceType="([^"]+)"', manifest), ['shortService', 'shortService', 'microphone'])

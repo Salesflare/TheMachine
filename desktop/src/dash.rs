@@ -17,7 +17,7 @@ const USUAL: (f64, f64) = (1280.0, 860.0);
 const ZOOMS: [f64; 13] = [0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
 
 /// How the dashboard knows where it is: it is the same page, but nothing to install, and downloads say where they landed.
-const SCRIPT: &str = "Object.defineProperty(window,'machineDesktop',{value:Object.freeze({version:1,signIn:true})});";
+const SCRIPT: &str = "Object.defineProperty(window,'machineDesktop',{value:Object.freeze({version:1,signIn:true,googleSignIn:true})});";
 
 /// WebKit's own speech recognition on a Mac ends a program that has no permission of its own for it, and WebView2's hears
 /// nothing. The Machine hears what is dictated itself.
@@ -545,11 +545,11 @@ pub fn forget(app: &AppHandle) {
     }
 }
 
-/// What OpenAI's page came back with (chatgpt.rs), to the dashboard that started that sign-in, and the window in front again.
-pub fn chatgpt(app: &AppHandle, query: &str) {
+/// What OpenAI's or Google's page came back with (chatgpt.rs), as its event, to the dashboard that started that sign-in, and the window in front again.
+pub fn answered(app: &AppHandle, event: &str, query: &str) {
     let there = matches!(app.state::<Shared>().dash.lock().unwrap().at, At::Machine(_, true));
     if let (Some(window), true) = (window(app), there) {
-        let _ = window.eval(format!("dispatchEvent(new CustomEvent('machinesignin',{{detail:{}}}))", serde_json::json!(query)));
+        let _ = window.eval(format!("dispatchEvent(new CustomEvent('{event}',{{detail:{}}}))", serde_json::json!(query)));
         windows::front(&window);
     }
 }

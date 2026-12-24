@@ -112,6 +112,7 @@
     });
     window.machinePhone = {
       signIn: true,  // the app hears OpenAI's page come back (SignInAnswer) and says so: `machinesignin`
+      googleSignIn: true,  // and Google's, in a setup with the owner's own Google app: `machinegoogle`
       state: async kind => (await ask(kind === 'mic' ? 'mic' : 'push')).state,  // 'granted', 'prompt' or 'blocked'
       settings: () => ask('settings'),
       // Notifications on for this phone: the phone's question, then its token to the Machine. 'on', 'blocked' or 'off'

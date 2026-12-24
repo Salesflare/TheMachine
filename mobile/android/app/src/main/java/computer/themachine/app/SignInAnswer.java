@@ -14,10 +14,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
- * The owner's ChatGPT sign-in, started in the Machine's dashboard in this app. OpenAI's page comes back only to
- * 127.0.0.1, which is this phone: so the app listens there, at the port the Machine put in the address, from the moment
- * that address leaves for the browser until the one answer with its state is in, 5 minutes at most. The dashboard hands
- * the answer to the Machine (dashboard/settings-chatgpt.js). Only a one-time code passes here: the verifier it is worth
+ * The owner's sign-in to ChatGPT, or to Google with their own Google app, started in the Machine's dashboard in this app.
+ * That page comes back only to 127.0.0.1, which is this phone: so the app listens there, at the port the Machine put in the
+ * address, from the moment that address leaves for the browser until the one answer with its state is in, 5 minutes at
+ * most. The dashboard hands the answer to the Machine (settings-chatgpt.js, connections-google.js). Only a one-time code passes here: the verifier it is worth
  * something with, and the tokens, stay on the Machine. Nothing is kept or logged. Pure: no Android, so SignInAnswerTest
  * runs anywhere. Same as ios/App/Shared/SignInAnswer.swift and desktop/src/chatgpt.rs.
  */
@@ -25,30 +25,38 @@ final class SignInAnswer {
     static final int LASTS = 5 * 60 * 1000;
     static final int BIGGEST = 16 * 1024;
     static final int MOST = 16; // connections at once
-    private static final String BACK = "http://127.0.0.1:", PATH = "/auth/callback";
+    private static final String BACK = "http://127.0.0.1:";
+    // The page's host, where on this phone it comes back to, and the dashboard's event for it
+    private static final String[][] PAGES = {{"auth.openai.com", "/auth/callback", "machinesignin"},
+        {"accounts.google.com", "/oauth2/callback", "machinegoogle"}};
 
     final int port;
-    private final String state;
+    final String event;
+    private final String path, state;
     private final AtomicInteger open = new AtomicInteger();
     private volatile boolean over;
     private ServerSocket server;
 
-    private SignInAnswer(int port, String state) {
+    private SignInAnswer(int port, String path, String event, String state) {
         this.port = port;
+        this.path = path;
+        this.event = event;
         this.state = state;
     }
 
-    /** For OpenAI's sign-in page that comes back to this phone; null for any other address. */
+    /** For OpenAI's or Google's sign-in page that comes back to this phone; null for any other address. */
     static SignInAnswer of(String url) {
         try {
             URI u = new URI(url);
-            if (!"https".equals(u.getScheme()) || !"auth.openai.com".equals(u.getRawAuthority())) return null;
+            String[] page = null;
+            for (String[] one : PAGES) if (one[0].equals(u.getRawAuthority())) page = one;
+            if (!"https".equals(u.getScheme()) || page == null) return null;
             String back = part(u.getRawQuery(), "redirect_uri"), state = part(u.getRawQuery(), "state");
-            if (back == null || state == null || state.length() < 32 || !back.startsWith(BACK) || !back.endsWith(PATH)) return null;
-            String port = back.substring(BACK.length(), back.length() - PATH.length());
+            if (back == null || state == null || state.length() < 32 || !back.startsWith(BACK) || !back.endsWith(page[1])) return null;
+            String port = back.substring(BACK.length(), back.length() - page[1].length());
             if (!port.matches("[0-9]{4,5}")) return null;
             int n = Integer.parseInt(port);
-            return n < 1024 || n > 65535 ? null : new SignInAnswer(n, state);
+            return n < 1024 || n > 65535 ? null : new SignInAnswer(n, page[1], page[2], state);
         } catch (Exception e) {
             return null;
         }
@@ -74,14 +82,14 @@ final class SignInAnswer {
     String asked(String head) {
         String[] lines = head.split("\r\n");
         String[] first = lines[0].split(" ");
-        if (first.length != 3 || !"GET".equals(first[0]) || !first[2].startsWith("HTTP/1.") || !first[1].startsWith(PATH + "?")) return null;
+        if (first.length != 3 || !"GET".equals(first[0]) || !first[2].startsWith("HTTP/1.") || !first[1].startsWith(path + "?")) return null;
         int hosts = 0;
         for (int i = 1; i < lines.length && !lines[i].isEmpty(); i++) {
             int at = lines[i].indexOf(':');
             if (at < 0 || !lines[i].substring(0, at).equalsIgnoreCase("host")) continue;
             if (hosts++ > 0 || !lines[i].substring(at + 1).trim().equals("127.0.0.1:" + port)) return null;
         }
-        String query = first[1].substring(PATH.length() + 1);
+        String query = first[1].substring(path.length() + 1);
         return hosts == 1 && state.equals(part(query, "state")) ? query : null;
     }
 

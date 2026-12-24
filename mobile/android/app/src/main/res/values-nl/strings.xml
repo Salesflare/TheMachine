@@ -51,7 +51,7 @@
     <string name="record_waiting">Wacht op verbinding. Gaat vanzelf.</string>
     <string name="record_sign_in">Log eerst in op je Machine in de app.</string>
     <string name="record_discard_failed">De opname kon niet worden weggegooid. Probeer het opnieuw.</string>
-    <string name="chatgpt_channel">Inloggen bij ChatGPT</string>
-    <string name="chatgpt_waiting">Wacht tot je bent ingelogd bij ChatGPT</string>
-    <string name="chatgpt_back">Terug naar The Machine</string>
+    <string name="signin_channel">Inloggen</string>
+    <string name="signin_waiting">Wacht tot je bent ingelogd</string>
+    <string name="signin_back">Terug naar The Machine</string>
 </resources>

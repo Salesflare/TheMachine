@@ -147,9 +147,9 @@ same page as in a browser, signed in as the robot is, with no second sign-in and
 
 The robot is away while the window is in front. At login only the robot comes, no window.
 
-## Signing in to ChatGPT
+## Signing in to ChatGPT, or to Google with your own Google app
 
-OpenAI's page comes back only to `127.0.0.1`, the computer with the browser. When the dashboard sends the browser there and the Machine runs on
+Such a page comes back only to `127.0.0.1`, the computer with the browser. When the dashboard sends the browser there and the Machine runs on
 another computer, the app listens for that one answer (`src/chatgpt.rs`), 5 minutes at most, and hands it to the dashboard. The phone app does the same.
 
 ## For you

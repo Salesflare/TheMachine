@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.Test;
 
-/** SignInAnswer: OpenAI's page comes back to this phone, once, and nothing else is heard. No network but 127.0.0.1. */
+/** SignInAnswer: OpenAI's or Google's page comes back to this phone, once, and nothing else is heard. No network but 127.0.0.1. */
 public class SignInAnswerTest {
     private static final String STATE = "abcdefghijklmnopqrstuvwxyz0123456789_-";
 
@@ -51,6 +51,28 @@ public class SignInAnswerTest {
             {"auth.openai.com", "http://127.0.0.1:23456/auth/callback", "short"},
         }) assertNull(String.join(" ", no), SignInAnswer.of(page(no[0], no[1], no[2])));
         for (String no : new String[] {null, "", "not an address", "https://auth.openai.com/", "http://auth.openai.com/?state=" + STATE}) assertNull(SignInAnswer.of(no));
+    }
+
+    @Test
+    public void googlesPageComesBackToItsOwnPlace() throws Exception {
+        SignInAnswer google = SignInAnswer.of(page("accounts.google.com", "http://127.0.0.1:43599/oauth2/callback", STATE));
+        assertEquals(43599, google.port);
+        assertEquals("machinegoogle", google.event);
+        assertEquals("machinesignin", SignInAnswer.of(page("auth.openai.com", "http://127.0.0.1:43599/auth/callback", STATE)).event);
+        String host = " HTTP/1.1\r\nHost: 127.0.0.1:43599\r\n\r\n";
+        assertEquals("code=x&state=" + STATE, google.asked("GET /oauth2/callback?code=x&state=" + STATE + host));
+        assertNull(google.asked("GET /auth/callback?code=x&state=" + STATE + host));
+        for (String[] no : new String[][] {
+            {"accounts.google.com.evil.example", "http://127.0.0.1:43599/oauth2/callback", STATE},
+            {"accounts.google.com:444", "http://127.0.0.1:43599/oauth2/callback", STATE},
+            {"a@accounts.google.com", "http://127.0.0.1:43599/oauth2/callback", STATE},
+            {"myaccount.google.com", "http://127.0.0.1:43599/oauth2/callback", STATE},
+            {"accounts.google.com", "http://127.0.0.1:43599/auth/callback", STATE},
+            {"auth.openai.com", "http://127.0.0.1:43599/oauth2/callback", STATE},
+            {"accounts.google.com", "http://localhost:43599/oauth2/callback", STATE},
+            {"accounts.google.com", "https://example.com/oauth2/callback", STATE},
+            {"accounts.google.com", "http://127.0.0.1:43599/oauth2/callback", "short"},
+        }) assertNull(String.join(" ", no), SignInAnswer.of(page(no[0], no[1], no[2])));
     }
 
     @Test

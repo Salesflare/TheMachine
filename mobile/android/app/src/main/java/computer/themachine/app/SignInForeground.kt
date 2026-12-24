@@ -12,8 +12,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Keeps the app awake while the owner signs in to ChatGPT in the browser over it (SignInAnswer): Android freezes an app in
- * the background after a while, and OpenAI's page then finds nobody. Type shortService on Android 14+, as
+ * Keeps the app awake while the owner signs in to ChatGPT or Google in the browser over it (SignInAnswer): Android freezes an app in
+ * the background after a while, and their page then finds nobody. Type shortService on Android 14+, as
  * WearTalkForeground: no Play declaration, about 3 minutes. After that, or where Android refuses it, the browser waits
  * until the owner is back in the app, which then answers it.
  */
@@ -23,12 +23,12 @@ class SignInForeground : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val manager = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager != null && manager.getNotificationChannel(CHANNEL) == null) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.chatgpt_channel), NotificationManager.IMPORTANCE_LOW))
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.signin_channel), NotificationManager.IMPORTANCE_LOW))
         }
         val notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_notify)
             .setColor(ContextCompat.getColor(this, R.color.colorPrimary))
-            .setContentTitle(getString(R.string.chatgpt_waiting))
+            .setContentTitle(getString(R.string.signin_waiting))
             .setOngoing(true)
             .setSilent(true)
             .build()
