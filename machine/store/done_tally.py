@@ -88,7 +88,7 @@ def owner_dones(db, since):
         "WHERE s.status=? AND d.created_at>=? AND d.choice='complete' AND (d.actor='owner' OR d.id LIKE 'sent:%' AND EXISTS("
         "SELECT 1 FROM action_jobs j JOIN decisions a ON a.id=j.approval_id WHERE j.id=substr(d.id,6) AND a.actor='owner'))",
         (todo_states.COMPLETED, since)).fetchone()[0])
-    have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='draft_edits'")}
     out = []
     for at, did, sid in rows:
         sent = str(did).startswith('sent:')
