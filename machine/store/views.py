@@ -414,10 +414,11 @@ def unlisted(db, cards):
             c['source_line'] = c['source_line'][:found.start(1)] + who + c['source_line'][found.end(1):]
 
 
-def source_marks(db, cards):
+def source_marks(db, cards, timely=None):
     """Each source line's icon from the event the line names (cards.source_lead): its kind, account and, for a phone
     notification, its app (todos-logos.js sourceMark), so "WhatsApp to Sam (+2 more)" never wears the mark of an
-    email among the other messages. None when no event fits; the dashboard then reads the line's words."""
+    email among the other messages. None when no event fits; the dashboard then reads the line's words. timely: a set to put
+    each to-do in whose line needed the clock (a meeting's notes: whether it has ended)."""
     held = {c['id']: [i for i in json.loads(c.get('event_ids') or '[]') if isinstance(i, int)] for c in cards if c.get('source_line')}
     ids = sorted({i for v in held.values() for i in v})
     rows = {r['id']: dict(r) for r in db.execute('SELECT id,account_id,kind,occurred_at,title,metadata FROM events WHERE id IN '
@@ -425,11 +426,14 @@ def source_marks(db, cards):
     for card in cards:
         if card['id'] not in held:
             continue
+        looks = timeutil.looked()
         try:  # only a meeting's notes need the meeting looked up (meeting_mail.lead); any other line names its lead's kind
             meeting = str(card['source_line']).startswith('Source: notes from ')
             lead = source_lead([rows[i] for i in held[card['id']] if i in rows], card['source_line'], db if meeting else None)
         except (sqlite3.Error, ValueError, TypeError):
             lead = None
+        if timely is not None and timeutil.looked() != looks:
+            timely.add(card['id'])
         if lead:
             m = json.loads(lead['metadata'] or '{}')
             card['source_mark'] = {'kind': lead['kind'], 'account_id': lead['account_id'],
@@ -996,7 +1000,9 @@ class ViewsStore(ConversationStore):
         looks = timeutil.looked()
         if not jobs:
             source_lines_shown(db, cards)  # a Slack DM by the person's name, never a raw chat handle
-            source_marks(db, cards)  # the line's icon is the named message's own
+            before = timeutil.looked()
+            source_marks(db, cards, timely)  # the line's icon is the named message's own
+            looks += timeutil.looked() - before  # noted there, by to-do
             based_on_views(db, cards)  # "Based on Sam in #ops": the teammate's input the draft follows, with its link
             self.machine_fix_views(db, cards)  # a to-do from the computer's logs with a safe fix offers Do it
             labels = {r['suggestion_id']: skill_labels(r) for r in db.execute("SELECT suggestion_id,target_id,target_name FROM skill_clusters WHERE status IN ('pending','declined')")}
