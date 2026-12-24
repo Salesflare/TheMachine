@@ -151,7 +151,7 @@ class OneTurnApp:
             blocks,
             facts=parts['facts'], rules=parts['rules'], style=parts['style'], plain=bias.plain_writing(model or openclaw_model(self.config)),
             options=prompts.options_rule(start.options), languages=i18n.prompt_rule(), clock=owner_time_line(), profile=profile[:PROFILE_CHARS],
-            calendar=days_ahead.CALENDAR in days, lookups=more, spoken=languages.of_area(self, self.lookup_side(job['suggestion_id'])) if more else (), mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files), note=note or '', in_chat=in_chat)
+            calendar=days_ahead.CALENDAR in days, lookups=more, spoken=languages.named(languages.of_area(self, self.lookup_side(job['suggestion_id']))) if more else '', mailbox=more and bool(self.lookup_mailboxes((self.lookup_side(job['suggestion_id']) or ((), ()))[1])), done_when=job.get('done_when') or '', chase=job.get('chase') or '', files=sorted(files), note=note or '', in_chat=in_chat)
         if len(text) > start.limit:
             return 'too_long'  # never longer than a full run's first message
         request['_one_turn_reads'] = list(views)

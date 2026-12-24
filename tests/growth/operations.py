@@ -44,7 +44,7 @@ def files_search(app, common):
             home = mails('home', 20)
             for event, account in [*home, *mails('work', -1)]:
                 db.execute("INSERT INTO attachment_files(event_id,account_id,digest,held) VALUES(?,?,'made-up',1)", (event, account))
-                passages.write(db, event, 'Attached', [{'text': f'{common} invoice number {event}', 'file': 'Invoice.pdf', 'page': 1}])
+                passages.write(db, event, 'Attached', [{'text': f'{common} invoice number {event}', 'file': 'Invoice.pdf', 'page': 1}], app.store.sealer if app.store.protected else None)
         todo = app.store.suggest('growth-files', 'Find the invoice', 'Asked for it.', [home[0][0]])['id']
         with app.store.connect() as db:
             db.execute("INSERT INTO preparation_runs(job_id,suggestion_id,session_job_id,status,started_at) VALUES('growth-files',?,'growth-files','ok','2026-01-01')", (todo,))

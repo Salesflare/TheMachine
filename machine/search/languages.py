@@ -105,4 +105,4 @@ def of_area(app, side):
 
 
 def named(languages):
-    return ', '.join(languages[:-1]) + ' and ' + languages[-1]
+    return ' and '.join(filter(None, [', '.join(languages[:-1]), *languages[-1:]]))

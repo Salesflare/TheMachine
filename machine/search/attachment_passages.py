@@ -636,7 +636,7 @@ def for_search(app, job, accounts, query):
     one. Under the same gate: the to-do's one area, its own mailboxes there among `accounts`, today's rules on each email
     and on the file's text. [] when the setting is off or nothing holds enough of the words."""
     from machine.store import events as event_store  # noqa: PLC0415
-    import todo_areas  # noqa: PLC0415
+    from machine import todo_areas  # noqa: PLC0415
     if app.config.get(IN_SEARCH) is not True or not job or not str(query or '').strip():
         return []
     configured = app.config.get('accounts', [])

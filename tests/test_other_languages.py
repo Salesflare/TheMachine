@@ -63,8 +63,8 @@ class OtherLanguages(unittest.TestCase):
     def test_the_one_turn_is_told_only_with_more_than_one_language(self):
         plain = prompts.rules_text(True)
         self.assertNotIn('language:', plain)
-        self.assertIn('their messages are in English and Dutch', prompts.rules_text(True, spoken=['English', 'Dutch']))
-        self.assertEqual(plain, prompts.rules_text(True, spoken=[]))
+        self.assertIn('their messages are in English and Dutch', prompts.rules_text(True, spoken='English and Dutch'))
+        self.assertEqual(plain, prompts.rules_text(True, spoken=''))
 
     def test_a_run_s_start_says_them_only_with_files_in_search_on_too(self):
         app = self.app([('work-mail', SAID['English'])] * 30 + [('work-mail', SAID['Dutch'])] * 10, other_languages=True)
