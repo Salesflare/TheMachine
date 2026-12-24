@@ -1,51 +1,51 @@
 ---
 title: Probleme auf deinem Computer
 area: troubleshooting
-summary: Deine Machine liest die Protokolle ihres Computers und informiert dich über echte Probleme, ihre Ursache und eine Lösung. Eine Lösung wird nur ausgeführt, wenn du auf **Ausführen** tippst.
+summary: Deine Machine liest ihre eigenen Computerprotokolle und weist dich mit Ursache und Lösung auf echte Probleme hin. Eine Lösung wird nur ausgeführt, wenn du auf „Ausführen“ tippst.
 covers: computer-logs
 code: machine/system_logs.py, machine/sources/gateway.py, onboarding.py
 keywords: logs, journal, journalctl, crash, coredump, systemd, Hyprland, Omarchy, bar
 order: 3
-translated: 66d4ade9c371d949
+translated: 7a1bf9b097359e17
 ---
 ## Was sie liest
 
-Unter Linux mit systemd liest deine Machine das Protokoll deiner eigenen Benutzersitzung: deine eigenen Dienste und die Absturzberichte deiner eigenen Programme. Unter Omarchy prüft sie außerdem Hyprland und die Leiste. Sie liest niemals das Protokoll des gesamten Systems und fordert keinen zusätzlichen Zugriff an.
+Unter Linux mit systemd liest deine Machine das Protokoll deiner eigenen Benutzersitzung: deine eigenen Dienste und die Absturzberichte deiner eigenen Programme. Unter Omarchy prüft sie außerdem Hyprland und die Leiste. Sie liest niemals das Protokoll des gesamten Systems und fordert keine zusätzlichen Zugriffsrechte an.
 
-Sie liest, welcher Dienst angehalten wurde, wie er beendet wurde und welches Programm abgestürzt ist. Nicht den Inhalt einzelner Protokollzeilen. So werden keine Protokolltexte gespeichert oder von deinem Computer übertragen.
+Sie liest, welcher Dienst angehalten wurde, wie er beendet wurde und welches Programm abgestürzt ist. Aber niemals den Inhalt einer Protokollzeile. So werden keine Protokolltexte gespeichert oder von deinem Computer übertragen.
 
 ## Was als Problem gilt
 
-Ein Dienst, der immer wieder neu startet, mehrmals an einem Tag fehlgeschlagen ist oder ausgefallen bleibt, ein Dienst, dem der Speicher ausgegangen ist, und ein abgestürztes Programm. Unter Omarchy zählen auch Abstürze von Hyprland oder der Leiste sowie Fehler in deinen Hyprland-Einstellungen dazu.
+Ein Dienst, der immer wieder neu startet, mehrmals am Tag fehlschlägt oder nicht mehr läuft, ein Dienst, dem der Speicher ausgegangen ist, und ein abgestürztes Programm. Unter Omarchy außerdem ein Absturz von Hyprland oder der Leiste sowie Fehler in deinen Hyprland-Einstellungen.
 
-Ein einzelner Neustart oder ein einzelner fehlgeschlagener Lauf ist normal und bleibt unerwähnt. Dasselbe gilt für einen Dienst, der ein paar Mal fehlgeschlagen ist und danach wieder einwandfrei lief, zum Beispiel wenn er wegen eines Netzwerkausfalls abbrach und wieder anlief. Auch ein fehlgeschlagener Dienst, den nichts zu starten versucht, bleibt unerwähnt: etwa ein Dienst, der nicht aktiviert ist und den kein anderer Dienst und kein Timer startet.
+Ein einzelner Neustart oder ein einzelner fehlgeschlagener Lauf ist normal und bleibt unerwähnt. Das gilt auch für einen Dienst, der ein paar Mal fehlschlägt und danach wieder normal läuft, etwa wenn er wegen eines Netzwerkausfalls unterbrochen wurde und anschließend wieder lief. Unerwähnt bleibt auch ein fehlgeschlagener Dienst, der von nichts benötigt wird: Er ist nicht aktiviert und wird von keinem anderen Dienst oder Timer gestartet.
 
-Ein Job, der nur von einem Timer gestartet wird, gilt nicht als ausgefallen, solange er auf den nächsten geplanten Lauf wartet. Eine Aufgabe wird erstellt, wenn der Job zweimal hintereinander oder dreimal an einem Tag fehlschlägt. Ein späterer erfolgreicher Lauf schließt die Aufgabe, auch wenn der Job zwischen den Läufen inaktiv ist.
+Ein Job, der nur von einem Timer gestartet wird, gilt nicht als ausgefallen, während er auf den nächsten geplanten Lauf wartet. Eine Aufgabe erscheint, wenn der Job zweimal hintereinander oder dreimal an einem Tag fehlschlägt. Ein späterer erfolgreicher Lauf schließt die Aufgabe, auch wenn der Job zwischen den Läufen inaktiv ist.
 
-Browser, die von Tests und Agenten gesteuert werden (headless, Playwright, Puppeteer, CI), bleiben unerwähnt. Dasselbe gilt für ein Programm, das angehalten wird, während sein Dienst gestoppt oder neu gestartet wird. Auch Entwicklerläufe bleiben unerwähnt: was ein Coding-Agent ausführt, Tests und Programme aus einem temporären Ordner oder Cache-Ordner. Bei einem Programm, das immer wieder abstürzt, wird eine einzelne Aufgabe erstellt, die angibt, wie oft und wann das passiert ist.
+Browser, die von Tests und Agenten gesteuert werden (headless, Playwright, Puppeteer, CI), bleiben unerwähnt. Das gilt auch für ein Programm, das beendet wird, während sein Dienst angehalten oder neu gestartet wird. Unerwähnt bleiben auch Entwicklungsläufe: Was ein Programmieragent ausführt, Tests und Programme, die aus einem temporären Ordner oder einem Cache-Ordner gestartet werden. Stürzt ein Programm immer wieder ab, wird eine einzige Aufgabe erstellt, in der steht, wie oft und wann das passiert ist.
 
-Ein Skript wird mit seinem eigenen Namen aufgeführt, zum Beispiel backup.py, nicht als python3 oder node. Ein Dienst, den deine Machine für eine deiner Verbindungen ausführt, wird nach dieser Verbindung benannt, zum Beispiel Signal.
+Ein Skript wird unter seinem eigenen Namen aufgeführt, zum Beispiel machine/backup/core.py, nicht unter python3 oder node. Ein Dienst, den deine Machine für eine deiner Verbindungen ausführt, wird nach der Verbindung benannt, zum Beispiel Signal.
 
 ## Was du bekommst
 
-Eine Aufgabe, die in einfachen Worten erklärt, was passiert ist, warum es wichtig ist und was du tun kannst. Die Befehle, die den Grund zeigen, findest du unter **Mehr anzeigen**. Bei einem Dienst, der immer wieder neu startet, untersucht der Chat das für dich. Frag im Chat danach, und The Machine untersucht es. Änderungen nimmt sie erst nach deinem OK vor, genauso wie bei **Ausführen**.
+Eine Aufgabe, die in einfachen Worten erklärt, was passiert ist, warum es wichtig ist und was du tun kannst. Die Befehle, die den Grund anzeigen, findest du unter **„Mehr anzeigen“**. Bei einem Dienst, der immer wieder neu startet, untersucht der Chat das für dich. Frag im Chat danach, dann schaut The Machine sich das an. Änderungen werden erst nach deiner Bestätigung ausgeführt, auch bei **„Ausführen“**.
 
-Wenn es eine sichere Lösung gibt, enthält die Aufgabe die Option **Ausführen**. Bei einem deiner Dienste, der ausgefallen bleibt, startet sie ihn erneut. Unter Omarchy bringt sie außerdem die Leiste wieder zum Laufen. **Ausführen** führt nur diesen Befehl aus. Das Ergebnis wird im Chat der Aufgabe angezeigt. Die eigenen Dienste von The Machine und das OpenClaw Gateway fasst sie niemals an.
+Wenn es eine sichere Lösung gibt, enthält die Aufgabe die Schaltfläche **„Ausführen“**. Läuft einer deiner Dienste nicht mehr, startet sie ihn damit erneut. Unter Omarchy bringt sie außerdem die Leiste zurück. **„Ausführen“** führt nur diesen Befehl aus. Das Ergebnis erscheint im Chat der Aufgabe. Die eigenen Dienste von The Machine und das OpenClaw Gateway werden dabei nie verändert.
 
-Für dasselbe Problem wird höchstens alle zwei Wochen eine Aufgabe erstellt, und nie, solange die entsprechende Aufgabe noch offen ist. Pro Tag werden höchstens zwei neue Aufgaben erstellt. Eine Aufgabe zu einem ausgefallenen Dienst wird bei der nächsten Machine-Integritätsprüfung geschlossen, sobald der Dienst wieder läuft oder der Eintrag bereinigt wurde.
+Für dasselbe Problem wird höchstens alle zwei Wochen eine Aufgabe erstellt, und nie, solange die entsprechende Aufgabe noch offen ist. Pro Tag werden höchstens zwei neue Aufgaben erstellt. Eine Aufgabe zu einem ausgefallenen Dienst wird bei der nächsten Zustandsprüfung deiner Machine geschlossen, sobald der Dienst wieder läuft oder bereinigt wurde.
 
-Bei einem weiterhin laufenden Dienst wird eine Aufgabe zu früheren Fehlern oder Neustarts geschlossen, sobald der Dienst mindestens 30 Minuten lang einwandfrei gelaufen ist. Eine Aufgabe zu früheren Fehlern bleibt offen, solange ihr Chat verwendet wird.
+Bei einem Dienst, der weiterläuft, wird eine Aufgabe zu früheren Fehlern oder Neustarts geschlossen, sobald der Dienst mindestens 30 Minuten störungsfrei gelaufen ist. Eine Aufgabe zu früheren Fehlern bleibt offen, solange der Chat dazu verwendet wird.
 
 ## Im Terminal
 
-`assistant doctor` listet dieselben Probleme aus den letzten 24 Stunden auf.
+`assistant doctor` listet dieselben Probleme aus dem letzten Tag auf.
 
 ## Andere Computer
 
-Unter macOS und Windows sowie auf Computern ohne systemd liest sie nichts und weist in `assistant doctor` darauf hin.
+Unter macOS, Windows und auf Computern ohne systemd liest sie nichts und weist in `assistant doctor` darauf hin.
 
-Bei einer gehosteten Machine sorgen wir dafür, dass der Server läuft. Probleme damit meldet sie dem Team von The Machine und nicht dir als Aufgaben.
+Bei einer gehosteten Machine kümmern wir uns darum, dass der Server läuft. Probleme werden an das Team von The Machine weitergeleitet und nicht als Aufgaben an dich.
 
-## Deaktivieren
+## Ausschalten
 
 Setze `"computer_logs": false` in config.json und starte den Dienst neu.

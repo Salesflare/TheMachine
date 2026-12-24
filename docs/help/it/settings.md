@@ -25,11 +25,11 @@ Le schede senza contenuti da mostrare sono nascoste.
 - **Lingua e area geografica**: **Area geografica** determina il formato di date, orari e numeri (24 ott o 24 ottobre). **Formato dell’ora** permette di scegliere il formato a 12 ore (2:05 PM) o a 24 ore (14:05). Le attività, Telegram, il riepilogo e i messaggi di Fleet seguono entrambe le impostazioni. Una Machine ospitata usa il fuso orario scelto al momento della registrazione.
 - **Lingua**: English, Nederlands, Français, Deutsch, Español, Italiano, Português (Brasil), 简体中文, 日本語, 한국어 o Русский. Viene impostata in base alla lingua del browser. La dashboard, la sezione Aiuto, le notifiche, Telegram, il riepilogo settimanale e le attività che la tua Machine scrive cambiano lingua non appena la selezioni. I testi precedenti restano invariati. I membri del team ricevono le domande di Fleet e Fleet di famiglia nella propria lingua, mentre le bozze per altre persone restano nella lingua della conversazione.
 - **Questo dispositivo**: **Installa l’app**, **Notifiche** con **Invia una prova** e **Modalità chiara**, solo per questo browser o telefono. Vedi [Installa l’app e attiva le notifiche](phone-app.md). Su [Omarchy](omarchy.md) trovi anche **Tema Omarchy**. Da metà dicembre ai primi di gennaio, **Look delle feste** disattiva la neve e il cappello del robot.
-- **Input vocale**: come le parole che dici diventano testo e la voce di Talk live. Vedi [Input vocale](voice-input.md) e [Conversazione dal vivo](talk-live.md).
+- **Input vocale**: come le parole che dici diventano testo e la voce di Talk live. Vedi [Input vocale](voice-input.md) e [Parla dal vivo](talk-live.md).
 - **Apri il browser della Machine ↗**: il browser che la tua Machine usa per siti come LinkedIn.
 - **Regole Fleet**: vedi [Regole di condivisione](sharing-rules.md).
 - **Esporta**:
-  - **Tutto**: tutto quello che la tua Machine sa, in un unico file cifrato da trasferire o conservare, e **Importa** per importare un file. Vedi [Sposta su un altro computer](moving.md).
+  - **Tutto**: tutto quello che la tua Machine sa, in un unico file cifrato da trasferire o conservare, e **Importa** per importare un file. Vedi [Trasferire su un altro computer](moving.md).
   - **Conoscenze per un’altra IA**: quello che la tua Machine ha imparato, in file leggibili da qualsiasi IA. Vedi [Conoscenze per un’altra IA](knowledge-export.md).
 
 ## Versione

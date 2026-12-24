@@ -1,40 +1,40 @@
 ---
 title: Problemas no seu computador
 area: troubleshooting
-summary: Sua Machine lê os registros do próprio computador e avisa sobre problemas reais, explicando a causa e como resolver. Uma correção só é executada quando você toca em Fazer.
+summary: Sua Machine lê os próprios logs do computador e avisa sobre problemas reais, com a causa e uma solução. Uma solução só é executada quando você toca em Fazer.
 covers: computer-logs
 code: machine/system_logs.py, machine/sources/gateway.py, onboarding.py
 keywords: logs, journal, journalctl, crash, coredump, systemd, Hyprland, Omarchy, bar
 order: 3
-translated: 66d4ade9c371d949
+translated: 7a1bf9b097359e17
 ---
 ## O que ela lê
 
-No Linux com systemd, sua Machine lê os registros da sua própria sessão de usuário: seus serviços e os relatórios de falha dos seus programas. No Omarchy, ela também verifica o Hyprland e a barra. Ela nunca lê os registros de todo o sistema nem pede mais acesso.
+No Linux com systemd, sua Machine lê o log da sua própria sessão de usuário: seus próprios serviços e os relatórios de falha dos seus programas. No Omarchy, ela também verifica o Hyprland e a barra. Ela nunca lê o log do sistema inteiro nem pede mais acesso.
 
-Ela lê qual serviço parou, como terminou e qual programa travou. Nunca lê o conteúdo das linhas de registro, então nenhum texto dos registros fica armazenado nem sai do seu computador.
+Ela lê qual serviço parou, como terminou e qual programa travou. Nunca lê o conteúdo de uma linha do log, então nenhum texto dos logs é armazenado ou sai do seu computador.
 
-## O que conta como problema
+## O que é considerado um problema
 
-Um serviço que fica reiniciando, um serviço que falha várias vezes em um dia ou continua parado, um serviço que fica sem memória e um programa que trava. No Omarchy, também entram travamentos do Hyprland ou da barra, além de erros nas configurações do Hyprland.
+Um serviço que fica reiniciando, um que falhou várias vezes em um dia ou continua parado, um que ficou sem memória e um programa que travou. No Omarchy, também uma falha do Hyprland ou da barra, além de erros nas configurações do Hyprland.
 
-Uma única reinicialização ou falha é normal e não gera aviso. O mesmo vale para um serviço que falha algumas vezes e depois volta a funcionar normalmente, como um serviço que cai junto com a sua rede e volta quando ela retorna, e para um serviço com falha que ninguém tenta executar: um serviço que não está habilitado e que nenhum outro serviço ou temporizador inicia.
+Um único reinício ou uma única execução com falha é normal e não gera avisos. O mesmo vale para um serviço que falhou algumas vezes e depois voltou a funcionar, como um que caiu com a sua rede e voltou, e para um serviço com falha que ninguém tenta iniciar: um que não está habilitado e que nenhum outro serviço ou timer inicia.
 
-Uma tarefa iniciada apenas por um temporizador não é considerada parada enquanto aguarda a próxima execução agendada. Uma tarefa aparece se falhar duas vezes seguidas ou três vezes no mesmo dia. Uma execução posterior bem-sucedida fecha essa tarefa, mesmo que o trabalho fique inativo entre as execuções.
+Uma tarefa iniciada apenas por um timer não é considerada parada enquanto aguarda a próxima execução agendada. Uma tarefa aparece se falhar duas vezes seguidas ou três vezes em um dia. Uma execução posterior bem-sucedida fecha essa tarefa, mesmo que o serviço fique inativo entre as execuções.
 
-Navegadores controlados por testes e agentes (headless, Playwright, Puppeteer, CI) não geram avisos. O mesmo vale para um programa que para enquanto o serviço está sendo encerrado ou reiniciado. Execuções de desenvolvimento também não geram avisos: o que um agente de programação executa, os testes e os programas executados em uma pasta temporária ou de cache. Se um programa travar repetidamente, uma única tarefa informa quantas vezes isso aconteceu e quando.
+Navegadores controlados por testes e agentes (headless, Playwright, Puppeteer, CI) não geram avisos. O mesmo vale para um programa que para enquanto o serviço está sendo parado ou reiniciado. Execuções de desenvolvimento também não geram avisos: o que um agente de programação executa, testes e programas iniciados em uma pasta temporária ou de cache. Um programa que trava repetidamente gera uma única tarefa que informa quantas vezes isso aconteceu e quando.
 
-Um script aparece com o próprio nome, como backup.py, e não como python3 ou node. Um serviço que sua Machine executa para uma das suas conexões aparece com o nome dela, como Signal.
+Um script é identificado pelo próprio nome, como machine/backup/core.py, e não por python3 ou node. Um serviço que sua Machine executa para uma das suas conexões recebe o nome dela, como Signal.
 
 ## O que você recebe
 
-Uma tarefa que explica em palavras simples o que aconteceu, por que isso importa e o que você pode fazer. Os comandos que mostram o motivo ficam em **Mostrar mais**, exceto quando um serviço fica reiniciando: o chat da tarefa investiga isso para você. Pergunte no chat da tarefa, e a The Machine investiga. Qualquer alteração só é feita com a sua aprovação, como acontece com **Fazer**.
+Uma tarefa que explica em palavras simples o que aconteceu, por que isso importa e o que você pode fazer. Os comandos que mostram o motivo ficam em **Mostrar mais**, exceto no caso de um serviço que fica reiniciando: o chat dele investiga isso para você. Pergunte no chat dele e a The Machine investiga. Qualquer alteração aguarda sua aprovação, assim como acontece com **Fazer**.
 
-Quando há uma correção segura, a tarefa inclui **Fazer**. Se um serviço seu continuar parado, a ação o inicia novamente. No Omarchy, ela restaura a barra. **Fazer** executa somente esse comando, e o resultado aparece no chat da tarefa. Ela nunca altera os próprios serviços da The Machine nem o OpenClaw Gateway.
+Quando há uma solução segura, a tarefa tem **Fazer**. Para um serviço seu que continua parado, essa opção o inicia novamente. No Omarchy, ela também restaura a barra. **Fazer** executa apenas esse comando, e o resultado aparece no chat da tarefa. Ela nunca mexe nos serviços da The Machine nem no OpenClaw Gateway.
 
-O mesmo problema gera no máximo uma tarefa a cada duas semanas e nunca gera outra enquanto a tarefa correspondente ainda estiver aberta. São criadas no máximo duas tarefas novas por dia. Uma tarefa sobre um serviço parado é encerrada na próxima verificação de saúde da Machine, quando o serviço voltar a funcionar ou for removido.
+O mesmo problema gera no máximo uma tarefa a cada duas semanas, e nunca enquanto a tarefa ainda estiver aberta. No máximo duas tarefas novas por dia. Uma tarefa sobre um serviço parado é fechada na próxima verificação de integridade da Machine, quando o serviço voltar a funcionar ou for removido.
 
-Para um serviço que continua funcionando, uma tarefa sobre falhas ou reinicializações anteriores é encerrada quando ele funciona normalmente por pelo menos 30 minutos. Uma tarefa sobre falhas anteriores continua aberta enquanto o chat correspondente estiver em uso.
+Para um serviço que continua funcionando, uma tarefa sobre falhas ou reinícios anteriores é fechada quando ele funciona normalmente por pelo menos 30 minutos. Uma tarefa sobre falhas anteriores continua aberta enquanto o chat dela estiver em uso.
 
 ## No terminal
 
@@ -42,9 +42,9 @@ Para um serviço que continua funcionando, uma tarefa sobre falhas ou reiniciali
 
 ## Outros computadores
 
-No macOS, no Windows e em computadores sem systemd, ela não lê nada e informa isso em `assistant doctor`.
+No macOS, Windows e em computadores sem systemd, ela não lê nada e informa isso em `assistant doctor`.
 
-Em uma Machine hospedada, nós cuidamos para manter o servidor funcionando. Os problemas são encaminhados à equipe da The Machine, não aparecem para você como tarefas.
+Em uma Machine hospedada, a responsabilidade por manter o servidor funcionando é nossa: os problemas são enviados à equipe da The Machine, não aparecem para você como tarefas.
 
 ## Desativar
 

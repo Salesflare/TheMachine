@@ -33,7 +33,7 @@ Bei der Wiederherstellung einer gehosteten Machine wird auch weiterhin berücksi
 
 Dieser Eintrag deckt nicht die letzten 30 Minuten vor dem Ausfall eines Servers ab, keine eingeschränkte Wiederherstellung (die der Support auswählt, wenn der Eintrag nicht vollständig angewendet werden kann) und keine Verbindungen, die nach einer Schlüsseländerung entfernt wurden.
 
-Sicherungen sind ein Sicherheitsnetz. Bewahre deshalb eine eigene Kopie von allem auf, was du nicht verlieren möchtest: **Alles** unter **Einstellungen** › **Allgemein** › **Exportieren**. Mehr dazu unter [Auf einen anderen Computer übertragen](moving.md).
+Sicherungen sind ein Sicherheitsnetz. Bewahre deshalb eine eigene Kopie von allem auf, was du nicht verlieren möchtest: **Alles** unter **Einstellungen** › **Allgemein** › **Exportieren**. Mehr dazu unter [Auf einen anderen Computer umziehen](moving.md).
 
 Auf deinem eigenen Computer aktiviere **Sicherung** unter **Einstellungen** › **Allgemein** › **Exportieren**. Jede Nacht wird eine verschlüsselte Kopie auf einem anderen Datenträger oder einem Server deiner Wahl gespeichert. Wir haben keine Kopie. Ein Wiederherstellungsschlüssel wird dir einmal angezeigt. Drucke ihn aus oder speichere ihn getrennt von diesem Computer. Ohne ihn lässt sich die Sicherung nicht öffnen.
 

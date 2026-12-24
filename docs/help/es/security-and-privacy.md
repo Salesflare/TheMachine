@@ -33,7 +33,7 @@ Al restaurar una Machine alojada también se mantienen eliminados o desactivados
 
 Ese registro no incluye los últimos 30 minutos antes de que se perdiera un servidor, una restauración restringida (que elige el equipo de soporte cuando no se puede usar todo el registro) ni las conexiones eliminadas después de un cambio de clave.
 
-Las copias son una red de seguridad, así que guarda tu propia copia de lo que no quieras perder: **Todo**, en **Ajustes** › **General** › **Exportar**. Consulta [Pasar a otro ordenador](moving.md).
+Las copias son una red de seguridad, así que guarda tu propia copia de lo que no quieras perder: **Todo**, en **Ajustes** › **General** › **Exportar**. Consulta [Trasladar a otro ordenador](moving.md).
 
 Si usas tu propio ordenador, activa **Copia de seguridad** en **Ajustes** › **General** › **Exportar**. Cada noche se envía una copia cifrada a otro disco o servidor que elijas, y nosotros no guardamos ninguna. La clave de recuperación se muestra una sola vez: imprímela o guárdala fuera de este ordenador. Sin ella, no se puede abrir la copia.
 

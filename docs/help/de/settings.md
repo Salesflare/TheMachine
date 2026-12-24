@@ -29,7 +29,7 @@ Ein Tab ohne Inhalte wird ausgeblendet.
 - **Browser der Machine öffnen ↗**: Der Browser, den deine Machine für Websites wie LinkedIn verwendet.
 - **Fleet-Regeln**: Weitere Infos findest du unter [Sharing-Regeln](sharing-rules.md).
 - **Exportieren**:
-  - **Alles**: Alles, was deine Machine weiß, in einer verschlüsselten Datei, zum Übertragen oder Aufbewahren. Mit **Importieren** kannst du eine Datei importieren. Weitere Infos findest du unter [Auf einen anderen Computer übertragen](moving.md).
+  - **Alles**: Alles, was deine Machine weiß, in einer verschlüsselten Datei, zum Übertragen oder Aufbewahren. Mit **Importieren** kannst du eine Datei importieren. Weitere Infos findest du unter [Auf einen anderen Computer umziehen](moving.md).
   - **Wissen für eine andere KI**: Was deine Machine gelernt hat, in Dateien, die jede KI lesen kann. Weitere Infos findest du unter [Wissen für eine andere KI](knowledge-export.md).
 
 ## Version

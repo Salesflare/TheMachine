@@ -1,120 +1,120 @@
 ---
 title: Projets
 area: graph
-summary: Ce qui se passe, repéré dans vos messages ou ajouté manuellement, dans des tableaux avec des étapes comme les transactions dans un CRM.
+summary: Ce qui se passe, repéré dans vos messages ou ajouté à la main, sur des tableaux avec des étapes comme les affaires dans un CRM.
 code: machine/graph/core.py, machine/people/crm.py, dashboard.html
 order: 4
-translated: 15f12f6a021257ba
+translated: c7aba56e6076f28e
 ---
-Votre Machine nomme les projets en fonction du contenu de vos messages. Les messages qui semblent en faire partie sont indiqués comme « probablement liés ». Si vous renommez un projet avec le nom d’un autre projet sur sa page, les deux fusionnent. **Modifier** vous indique plutôt que ce nom est déjà utilisé. Vous pouvez aussi les créer manuellement, comme des transactions dans un CRM.
+Votre Machine nomme les projets d’après le contenu de vos messages. Les messages qui semblent liés à un projet apparaissent comme « probablement associés ». Renommer un projet avec le nom d’un autre projet depuis sa page les fusionne. Dans **Modifier**, vous verrez plutôt que ce nom est déjà utilisé. Vous pouvez aussi les gérer à la main, comme des affaires dans un CRM.
 
 ## Ajouter un projet
 
 **Nouveau projet** en haut d’un tableau, **+ Ajouter** sous une étape, **Nouveau projet** en haut de la liste, **+** dans la barre supérieure sur téléphone, ou depuis la page d’une personne ou d’une organisation.
 
-Donnez-lui un nom, choisissez un tableau et une étape (ou **+ Nouveau tableau** : nommez-le, vérifiez les étapes que The Machine vous propose, retirez-en ou ajoutez-en, et le projet sera placé sur sa première étape à l’enregistrement), une organisation (recherchez-la dans votre Graph ou **Ajouter** pour en créer une), une valeur, une date de clôture prévue, des personnes et des notes. Les projets déjà présents dans votre Graph dont le nom est similaire s’affichent en premier.
+Donnez-lui un nom, un tableau et une étape (ou **+ Nouveau tableau** : donnez-lui un nom, vérifiez les étapes proposées par The Machine, retirez-en une ou ajoutez les vôtres. À l’enregistrement, le projet est placé à la première étape), une organisation (cherchez dans votre Graph ou **Ajouter** pour en créer une), une valeur, une date de clôture prévue, des personnes et des notes. Les projets déjà présents dans votre Graph et portant un nom similaire s’affichent en premier.
 
 ## Modifier, gagner ou perdre un projet
 
-- **Modifier** sur la page d’un projet, ou **Modifier** dans son menu **⋯** sur le tableau (ou appuyez sur E), permet de modifier tous les éléments ci-dessus. **Enregistrer** s’active dès qu’un élément est modifié. Un projet sans tableau propose **Le mettre sur un tableau** sur sa page. Si aucun tableau n’existe, un nouveau tableau est créé.
-- **Gagné** ou **Perdu**, avec la raison, pour une transaction : un projet avec une valeur ou une date de clôture prévue, ou sur un tableau qui en comporte une. Gagné déplace le projet vers la dernière étape du tableau, Perdu vers Bloqué ou refusé. Les autres projets se terminent avec **Fait**. **Rouvrir** annule cette action.
-- **Archiver** retire le projet du tableau et des listes. Un nouveau message à son sujet le rétablit.
-- **Supprimer** le supprime définitivement. Ses messages et les personnes associées sont conservés.
+- **Modifier** sur la page d’un projet, ou **Modifier** dans son menu **⋯** sur le tableau (ou appuyez sur E), permet de modifier tous les éléments ci-dessus. **Enregistrer** s’active dès qu’un élément change. Si le projet n’est associé à aucun tableau, sa page affiche **Le mettre sur un tableau**. Si vous n’avez pas encore de tableau, un nouveau tableau est créé.
+- **Gagné** ou **Perdu**, avec la raison, pour une affaire : un projet avec une valeur ou une date de clôture prévue, ou sur un tableau qui en contient une. Un projet gagné passe à la dernière étape du tableau, un projet perdu à « Bloqué » ou « refusé ». Les autres projets se terminent avec **Fait**. **Rouvrir** annule cette action.
+- **Archiver** retire le projet du tableau et des listes. Un nouveau message à son sujet le fait réapparaître.
+- **Supprimer** le retire définitivement. Ses messages et ses personnes restent.
 
 ## Description
 
-Une ou deux phrases sous le nom d’un projet : ce qu’il représente et où il en est. Votre Machine la rédige à partir des messages, des tâches, des promesses, des faits et de l’étape du projet, puis la met à jour dès qu’un élément change, par exemple à la réception d’un nouveau message, lors d’un changement d’étape ou quand le projet est gagné ou perdu. Si elle n’a encore rien de précis à dire, aucune description ne s’affiche.
+Une ou deux phrases sous le nom d’un projet indiquent de quoi il s’agit et où il en est. Votre Machine les rédige à partir des messages, des tâches, des promesses, des faits et de l’étape du projet. Elle les met à jour en cas de changement, comme un nouveau message, un changement d’étape, une victoire ou un échec. Si elle n’a encore rien de précis à dire, aucune description ne s’affiche.
 
-Modifiez-la sous **Description** dans **Modifier** sur la page du projet. Elle vous appartient alors : « Modifiée par vous », et votre Machine n’y touche plus. **La tenir à jour**, sous la description ou dans **Modifier**, la confie à nouveau à votre Machine. Si vous l’enregistrez vide, aucune description ne s’affiche.
+Modifiez-la dans **Description**, dans **Modifier** sur la page du projet. Elle vous appartient alors : « Modifiée par vous », et votre Machine n’y touche plus. **La tenir à jour**, sous la description ou dans **Modifier**, la confie de nouveau à votre Machine. Si vous l’enregistrez vide, aucune description ne s’affiche.
 
-Pour un projet partagé dans Fleet Travail, votre équipe ne voit la description que si tout ce sur quoi elle s’appuie lui a aussi été partagé. Votre modification personnelle reste visible uniquement par vous.
+Sur un projet Work partagé, votre équipe ne voit la description que si tous les éléments sur lesquels elle repose lui ont aussi été transmis. Votre propre modification reste privée.
 
 ## Déplacer un projet
 
-Faites-le glisser sur la colonne d’une autre étape, même si elle est loin dans une longue liste. Si vous approchez du bord d’un tableau qui défile horizontalement, le tableau défile aussi. Sur téléphone ou avec le clavier, utilisez **⋯**, puis **Déplacer vers**. Votre déplacement reste en place jusqu’à ce qu’un message plus récent le modifie.
+Faites glisser un projet dans la colonne d’une autre étape, même loin vers le bas d’une longue colonne. Près du bord d’un tableau qui défile horizontalement, le tableau défile aussi. Sur téléphone ou avec le clavier, utilisez **⋯**, puis **Déplacer vers**. Votre déplacement reste en place jusqu’à ce qu’un message plus récent le modifie.
 
-**Étapes**, en haut d’un tableau, affiche uniquement les étapes choisies pour ce tableau. **Effacer** les affiche à nouveau toutes.
+**Étapes**, en haut d’un tableau, affiche uniquement les étapes que vous choisissez pour ce tableau. **Effacer** les affiche à nouveau toutes.
 
-« 4 sans réponse depuis plus de 10 jours » sous une étape : touchez ce texte pour n’afficher que ces projets, sur le tableau et dans la liste. Touchez-le à nouveau pour tout afficher.
+« 4 sans réponse depuis plus de 10 jours » sous une étape : appuyez dessus pour n’afficher que ces projets sur le tableau et dans la liste. Appuyez de nouveau pour tout afficher.
 
-Chaque carte indique la prochaine étape, la raison du déplacement et sa date, ainsi que, dans son coin, le temps écoulé depuis votre dernier contact, par exemple « 3 j » ou « aujourd’hui ». Un nom qui commence comme beaucoup d’autres, comme « Vente : Acme » avec Acme comme organisation, s’affiche sous la forme « Acme ».
+Chaque carte affiche la prochaine étape, la raison du déplacement avec sa date et, dans son coin, le temps écoulé depuis votre dernier contact, comme « 3 j » ou « aujourd’hui ». Un nom qui commence comme beaucoup d’autres, par exemple « Vente : Acme » avec Acme comme organisation, s’affiche sous la forme « Acme ».
 
-Lorsqu’un appel concernant ce projet est planifié, sa date remplace la prochaine étape précédente. Après l’appel, votre Machine vérifie ses notes et les messages plus récents pour trouver la prochaine étape. L’ancienne étape reste masquée pendant la vérification. Si vous déplacez vous-même un projet, l’étape que vous avez choisie est conservée, et la vérification peut quand même mettre à jour la prochaine étape.
+Quand un appel concernant ce projet est prévu, sa date remplace l’ancienne prochaine étape. Après l’appel, votre Machine consulte ses notes et les messages récents pour déterminer la prochaine étape. L’ancienne étape reste masquée pendant cette vérification. Si vous déplacez vous-même un projet, l’étape que vous avez choisie reste en place, mais la vérification peut toujours mettre à jour la prochaine étape.
 
-Le décompte des jours sans réponse commence au dernier message que vous avez envoyé au sujet du projet. Une réponse plus récente remet le compteur à zéro.
+Le décompte des jours sans réponse commence à partir du dernier message que vous avez envoyé au sujet du projet. Une réponse plus récente remet le décompte à zéro.
 
 ## Scinder un projet
 
-Lorsqu’un projet regroupe plusieurs sujets, **Scinder…** dans son menu **⋯** demande à votre Machine de créer deux à quatre nouveaux projets, chacun avec un nom, une description de son contenu et la liste des fils de discussion, tâches et personnes qui lui sont associés. Rien ne change tout de suite : renommez les projets, déplacez des éléments vers un autre projet, laissez-les dans le projet initial ou retirez-les, puis confirmez.
+Quand un projet regroupe plusieurs sujets, **Scinder…** dans son menu **⋯** demande à votre Machine de créer deux à quatre projets. Pour chacun, elle propose un nom, une phrase sur le sujet et les fils de discussion, tâches et personnes à y associer. Rien ne change pour l’instant : renommez-les, déplacez des éléments vers une autre partie, laissez-les dans le projet ou retirez-les, puis confirmez.
 
-Les nouveaux projets restent sur le même tableau et à la même étape, et sont partagés avec les mêmes personnes que le projet d’origine, jamais avec d’autres. La page indique ensuite en quoi le projet a été scindé, avec **Annuler** pour tout rétablir.
+Les nouveaux projets restent sur le même tableau et à la même étape. Ils sont partagés avec les mêmes personnes que le projet d’origine, et avec personne d’autre. La page indique ensuite ce qu’il est devenu, avec **Annuler** pour tout remettre en place.
 
-## Un projet par sujet
+## Un projet par travail
 
-Un projet correspond à un seul sujet avec les mêmes personnes, ou à un seul objectif, comme une transaction avec son partenaire et son client, ou une fête. Un même type de message envoyé à plusieurs personnes différentes, comme des invitations, des propositions ou des candidatures, ne constitue pas un seul projet : chaque personne qui répond a son propre projet, et les messages sans réponse ne sont associés à aucun projet.
+Un projet correspond à un seul travail avec les mêmes personnes ou un seul objectif, comme une affaire avec son partenaire et son client, ou une fête. Un même type de message envoyé à plusieurs personnes distinctes, comme des invitations, des propositions ou des candidatures, ne constitue pas un seul projet : chaque personne qui répond a son propre projet, et les messages sans réponse ne sont associés à aucun projet.
 
-Votre Machine n’ajoute pas de nouvelle conversation à un projet qui regroupe déjà plusieurs contacts distincts sans lien entre eux. De même, lorsqu’une vérification propose un nouveau projet pour un e-mail ou un fil Slack qu’un projet sur un tableau contient déjà, le fil reste dans ce projet : une conversation, une carte. Vos choix ont toujours la priorité.
+Votre Machine ne rattache pas une nouvelle conversation à un projet qui regroupe déjà plusieurs contacts distincts sans personne en commun. De même, si une vérification propose un nouveau projet pour un e-mail ou un fil Slack déjà associé à un projet sur un tableau, le fil reste sur ce projet : une conversation, une carte. Vos choix priment toujours.
 
-Lorsque deux projets sur un tableau semblent identiques, choisissez **Fusionner** ou **Garder les deux**. La fusion rassemble leurs messages, personnes, tâches et déplacements. Elle conserve l’étape que vous avez choisie, le cas échéant, ainsi que la prochaine étape la plus récente. **Annuler** rétablit les deux projets.
+Quand deux projets d’un tableau semblent identiques, choisissez **Fusionner** ou **Garder les deux**. La fusion rassemble leurs messages, leurs personnes, leurs tâches et leurs déplacements. Elle conserve l’étape que vous avez choisie, le cas échéant, ainsi que la prochaine étape la plus récente. **Annuler** restaure les deux projets.
 
-Lorsqu’un projet regroupe déjà de nombreux contacts distincts, sa page l’indique, par exemple : « Regroupe 40 contacts distincts, dont 35 n’ont jamais répondu. » **Scinder…** propose alors un projet par contact ayant répondu, ajouté à son propre projet s’il en a déjà un, et retire les messages sans réponse. Rien n’est supprimé, et **Annuler** rétablit le tout. **Garder ensemble** le conserve tel quel.
+Quand un projet regroupe déjà de nombreux contacts distincts, sa page l’indique, par exemple : « Regroupe 40 contacts distincts, dont 35 n’ont jamais répondu ». **Scinder…** propose alors un projet par contact ayant répondu. Il est ajouté à son propre projet si cette personne en a déjà un, et les messages sans réponse sont retirés. Rien n’est supprimé, et **Annuler** restaure le projet. **Garder ensemble** le laisse tel quel.
 
 ## Tâches d’un projet
 
-Une tâche peut être associée à un seul projet. Votre Machine l’associe à un projet lorsque son fil de discussion ou les personnes concernées se trouvent dans un seul projet ouvert. Le nom du projet s’affiche alors sous le titre de la tâche. **Projet** sous **Détails** de la tâche, ou **Rattacher à un projet** dans le menu de commandes (Ctrl K), permet de modifier ou de retirer cette association. Votre choix est conservé.
+Une tâche peut être associée à un seul projet. Votre Machine l’associe à un projet si son fil de discussion ou les personnes concernées n’apparaissent que dans un seul projet ouvert. Le nom du projet s’affiche sous le titre de la tâche. **Projet** dans **Détails** de la tâche, ou **Rattacher à un projet** dans le menu de commandes (Ctrl K), permet de modifier cette association ou de la retirer. Votre choix reste en place.
 
-La page d’un projet répertorie ses tâches sous **Tâches**, en commençant par celles qui ne sont pas terminées, et le tableau indique le nombre de tâches en cours. Ses **Documents** sont les documents liés dans ses messages ou qui portent son nom ([Documents](docs.md#on-people-and-projects)). Associer une tâche à un projet partagé ne partage rien de plus : votre équipe ne voit toujours que ce qui provient de messages partagés.
+La page d’un projet répertorie ses tâches sous **Tâches**, les tâches ouvertes en premier, et le tableau indique leur nombre. Ses **Documents** comprennent les fichiers et les liens dans ses messages, ainsi que les documents et les notes qui portent son nom ou le concernent ([Documents](docs.md#on-people-and-projects)). Associer une tâche à un projet partagé ne partage rien de plus : votre équipe ne voit toujours que ce qui provient de messages partagés.
 
-Une fois par semaine, votre Machine recherche les projets sans activité récente : rien de nouveau depuis au moins 10 jours, aucune tâche en cours, aucune promesse. Pour trois projets maximum, elle ajoute une tâche avec une prochaine étape précise, comme « Envoyer à Sam le bon de commande signé », liée au message dont elle est tirée. Si aucune étape claire ne se dégage, elle n’ajoute rien. Écartez une suggestion et ce projet ne sera plus proposé pendant quatre semaines.
+Une fois par semaine, votre Machine recherche les projets inactifs : aucune nouveauté depuis au moins 10 jours, aucune tâche ouverte et aucune promesse. Pour trois projets au maximum, elle ajoute une tâche avec une prochaine étape précise, comme « Envoyer à Sam le bon de commande signé », associée au message concerné. Si aucune étape claire ne se dégage, elle n’ajoute rien. Si vous écartez une suggestion, le projet ne sera pas proposé de nouveau pendant quatre semaines.
 
-Si l’étape correspond à quelque chose qu’on vous a demandé par écrit, comme un plan ou des réponses, elle est marquée **Préparée**. Rien n’est envoyé avant votre approbation. Pour tout le reste, comme une décision ou une action à effectuer en personne, vous vous en occupez.
+Si l’étape consiste à préparer quelque chose qu’on vous a demandé par écrit, comme un plan ou des réponses, elle est indiquée comme **Préparée**. Rien n’est envoyé tant que vous ne l’avez pas approuvé. Pour toute autre étape, comme prendre une décision ou faire quelque chose en personne, vous gardez la main.
 
 ## Organisation d’un projet
 
-Chaque projet peut être lié à une organisation. Son nom et un lien vers sa page s’affichent sur la page du projet, dans la liste et sur le tableau.
+Chaque projet peut être associé à une seule organisation. Celle-ci s’affiche sur sa page, dans la liste et sur le tableau, avec un lien.
 
-Si personne n’en a choisi une, votre Machine la détermine à partir des personnes associées au projet et de ses messages, sans tenir compte de vos collègues. Elle ne le fait que si l’autre partie est clairement une seule organisation : les adresses e-mail personnelles comme Gmail ne comptent jamais, et un projet impliquant plusieurs entreprises reste sans organisation. Le formulaire du projet indique alors « D’après les personnes associées ».
+Si personne n’en a choisi, votre Machine la détermine à partir des personnes associées au projet et de ses messages, sans tenir compte de vos collègues. Elle ne le fait que si une organisation représente clairement l’autre partie : les adresses personnelles comme Gmail ne sont jamais prises en compte, et un projet avec plusieurs entreprises n’est associé à aucune organisation. Le formulaire du projet indique alors « D’après ses personnes ».
 
-Elle attend également que vous ayez écrit à une personne de cette organisation ou l’ayez rencontrée, afin qu’un e-mail d’un inconnu ne suffise jamais à associer son organisation à un projet.
+Elle attend aussi que vous ayez écrit à une personne de cette organisation ou que vous l’ayez rencontrée. Ainsi, le courrier d’un inconnu n’associe jamais son organisation à un projet.
 
-Une vérification compare ensuite l’organisation au sujet du projet : si elle correspond uniquement au lieu de travail d’une personne associée, comme l’employeur d’un ami pour un concert, elle est retirée.
+Une vérification compare ensuite l’organisation au sujet du projet. Si elle correspond uniquement au lieu de travail d’une personne du projet, comme l’employeur d’un ami pour un concert, elle est retirée.
 
-Votre choix dans **Modifier** est toujours conservé, y compris si vous retirez l’organisation. **Même organisation que…** associe plusieurs projets à une organisation, et **Séparer** les dissocie.
+Votre choix dans **Modifier** reste toujours en place, même si vous retirez l’organisation. **Même organisation que…** regroupe les projets d’une organisation, et **Séparer** les dissocie.
 
 ## Tableaux
 
-Des projets du même type organisés en étapes, comme un pipeline d’évaluation. Le menu **⋯** d’un tableau propose **Modifier le tableau** (nom, étapes et projets associés), **Ouvrir sur ce tableau** et **Nouveau tableau**.
+Des projets du même type, répartis en étapes, comme un pipeline d’évaluation. Le menu **⋯** d’un tableau propose **Modifier le tableau** (nom, étapes et projets associés), **Ouvrir sur ce tableau** et **Nouveau tableau**.
 
-Les vérifications ajoutent les projets correspondants et les placent à une étape. En cas de doute, le tableau affiche « 2 projets pourraient être associés ici » : **Ajouter** ou **Exclure**. Cochez quelques projets ou **Tout sélectionner** pour les traiter en une seule fois. Si vous changez d’avis, utilisez **Annuler** juste après. Lorsqu’un projet regroupe plusieurs interlocuteurs, il est divisé en un projet par interlocuteur lorsque vous l’ajoutez.
+Les vérifications ajoutent les projets correspondants et les placent à une étape. En cas d’incertitude, le tableau affiche « 2 projets pourraient correspondre » : choisissez **Ajouter** ou **Exclure**. Cochez quelques projets, ou **Tout sélectionner**, pour traiter plusieurs projets à la fois. Vous pouvez ensuite choisir **Annuler** si vous changez d’avis. Un projet qui regroupe plusieurs interlocuteurs devient un projet par interlocuteur quand vous l’ajoutez.
 
-Un nouveau tableau, ou un tableau suggéré que vous enregistrez, analyse une fois tout votre historique. Il crée un projet pour chaque organisation correspondante et place chacun à une étape. L’en-tête affiche « Analyse de votre historique… » pendant l’opération, puis indique le nombre de projets ajoutés et ceux qui attendent votre intervention. Un tableau réservé à vous garde les résultats pour vous.
+Un nouveau tableau, ou un tableau suggéré que vous enregistrez, analyse une fois tout votre historique. Il crée un projet par organisation correspondante et place chacun à une étape. L’en-tête indique « Analyse de votre historique… » pendant le traitement, puis le nombre de projets ajoutés et ceux qui attendent votre intervention. Un tableau réservé à vous garde pour vous tout ce qu’il trouve.
 
-**Relances…** dans le menu **⋯** d’un tableau permet de relancer automatiquement une personne qui ne répond pas. Consultez [Relances](follow-ups.md).
+**Relances…** dans le menu **⋯** d’un tableau effectue automatiquement des relances en cas d’absence de réponse. Consultez [Relances](follow-ups.md).
 
 ## Terminé quand
 
-**Terminé quand**, dans **Modifier** sur n’importe quel projet, avec ou sans tableau, indique en termes simples ce qui permet de le terminer et la preuve requise : **Une page en ligne** (The Machine ouvre le lien de leur message et vérifie qu’il mène à vous) ou **Leur message**. Les vérifications proposent une option pour les annonces de partenaires.
+**Terminé quand**, dans **Modifier** sur un projet, avec ou sans tableau, indique en termes simples ce qui marque sa fin et la preuve correspondante : **Une page en ligne** (The Machine ouvre le lien du message de l’autre personne et vérifie qu’il renvoie vers vous) ou **Leur message**. Les vérifications proposent une option pour les offres de partenariat.
 
-Une vérification ne déplace un projet à la dernière étape qu’avec la preuve correspondante, qui est liée sur sa page. Si le projet n’est sur aucun tableau, il est plutôt marqué comme terminé, avec **Annuler** dans son menu **⋯**, sous Modifications récentes.
+Une vérification ne déplace un projet à la dernière étape que si cette preuve est présente et associée à sa page. Si le projet n’est sur aucun tableau, il est marqué comme terminé à la place, avec **Annuler** dans son menu **⋯**, sous Modifications récentes.
 
-Si vous modifiez **Terminé quand** par la suite et que la preuve d’un projet terminé ne correspond plus, le projet est rouvert. Sa tâche suit le nouveau critère. Vous pouvez toujours utiliser **Fait** ou **Gagné** manuellement. La page indique également ce qui le bloque, comme l’absence de réponse depuis plus de 10 jours ou une promesse en retard, et ajoute une tâche correspondante s’il n’en a pas déjà une. La vérification a lieu chaque jour ouvré, même si aucun nouveau message n’est arrivé. Rien n’est envoyé sans votre accord.
+Si vous modifiez ensuite **Terminé quand** et que la preuve d’un projet terminé ne correspond plus, il est rouvert. Sa tâche est adaptée à la nouvelle condition. Vous pouvez toujours le marquer **Fait** ou **Gagné** manuellement. La page indique aussi ce qui le bloque, comme une absence de réponse depuis plus de 10 jours ou une promesse en retard, et ajoute une tâche si le projet n’en a aucune. La vérification a lieu chaque jour ouvré, même si aucun nouveau message n’est arrivé. Rien n’est envoyé sans vous.
 
 ## Pipeline
 
-**Pipeline**, en haut d’un tableau, totalise la valeur des projets en cours par étape et les clôtures prévues pour chaque mois, d’après leurs dates de clôture. Les projets gagnés, perdus ou bloqués ne sont pas en cours. Le total des projets gagnés ce mois-ci s’affiche séparément.
+**Pipeline**, en haut d’un tableau, additionne la valeur des projets ouverts à chaque étape, ainsi que la valeur des projets dont la clôture est prévue chaque mois, selon leur date de clôture. Les projets gagnés, perdus ou bloqués ne sont pas ouverts. Le total des projets gagnés ce mois-ci s’affiche à part.
 
-Les valeurs sont en euros, sauf si votre Machine est configurée dans une autre devise. Avec **Propriétaire** dans les filtres, seuls vos projets sont comptabilisés.
+Les valeurs sont en euros, sauf si votre Machine est réglée sur une autre devise. Avec **Propriétaire** dans Filtrer, le calcul ne porte que sur vos projets.
 
 ## Tableau d’un collègue
 
-Dans **Équipe**, les tableaux que vos collègues partagent s’affichent à côté des vôtres. Ceux qui contiennent le plus de vos projets apparaissent en premier. L’en-tête indique à qui appartient le tableau et avec qui il est partagé : toute l’équipe (« Tableau d’Ada, partagé avec l’équipe ») ou uniquement les collègues choisis par cette personne (« Ada a partagé ce tableau avec vous »).
+Dans **Équipe**, les tableaux partagés par vos collègues s’affichent à côté des vôtres, en commençant par ceux qui contiennent le plus de vos projets. L’en-tête indique à qui appartient le tableau et avec qui il est partagé : toute l’équipe (« Tableau d’Ada, partagé avec l’équipe ») ou uniquement les collègues choisis (« Ada a partagé ce tableau avec vous »).
 
-Chaque projet indique le dernier événement et sa date : la ligne la plus récente partagée avec l’équipe, ou son dernier déplacement si celui-ci est plus récent. Sur un tableau qui contient les projets de plusieurs collègues, cette ligne indique aussi à qui il appartient (« par Ada »).
+Chaque projet indique le dernier événement et sa date : la ligne la plus récente partagée avec l’équipe, ou son dernier déplacement si celui-ci est plus récent. Sur un tableau qui contient des projets de plusieurs collègues, cette ligne indique aussi à qui appartient le projet (« par Ada »).
 
-Le tableau d’un collègue peut comporter moins de projets que ce qu’il voit : un projet qu’il garde privé ou qui contient une conversation personnelle ne quitte jamais sa Machine. Une personne marquée comme personnelle pour ce collègue n’apparaît pas dans les projets partagés. Sur votre propre tableau, l’en-tête indique « Partagé avec l’équipe » et le nombre de projets qui restent privés. Ces projets sont signalés par un cadenas.
+Un tableau de collègue peut contenir moins de projets que son propriétaire n’en voit : un projet qu’il garde privé ou qui contient une conversation personnelle ne quitte jamais sa Machine. Une personne marquée comme Personnelle dans sa Machine n’apparaît pas dans les projets partagés. Sur votre tableau, l’en-tête indique « Partagé avec l’équipe » et le nombre de projets qui restent privés. Ces projets sont marqués d’un cadenas.
 
-**Les miens**, **M’attend** et **Tout** permettent de choisir ce qu’affiche un tableau partagé et la liste des projets de l’équipe. Les miens regroupe les projets auxquels vous participez : un fil de discussion associé, un projet dont vous êtes propriétaire ou une tâche à vous qui les concerne. M’attend regroupe les projets qui nécessitent votre intervention : une tâche en cours à leur sujet ou un fil dont le dernier message vous était destiné.
+**Les miens**, **M’attend** et **Tout** déterminent les projets affichés sur un tableau partagé et dans la liste Équipe. « Les miens » désigne les projets qui vous concernent : vous êtes dans un fil de discussion, vous êtes propriétaire du projet ou vous avez une tâche à faire à son sujet. « M’attend » désigne les projets qui nécessitent votre attention : une tâche ouverte vous concerne, ou le dernier message d’un fil de discussion vous a été adressé.
 
-Chaque projet apparaît comme sur le tableau de son propriétaire, dans le même ordre : son organisation, le temps écoulé depuis la dernière ligne partagée, la prochaine étape et « Sans réponse depuis N jours ». Une prochaine étape ou une raison tirée d’un message qui reste privé ne s’affiche pas. Le reste d’une étape est regroupé sous **Afficher N de plus**. Rien de tout cela ne modifie ce qui est partagé.
+Chaque projet s’affiche comme sur le tableau de son propriétaire, dans le même ordre : son organisation, le temps écoulé depuis la ligne partagée la plus récente, la prochaine étape et « Sans réponse depuis N jours ». Une prochaine étape ou une raison tirée d’un message que la personne garde pour elle ne s’affiche pas. Le reste d’une étape est regroupé sous **Afficher N de plus**. Rien de tout cela ne modifie le contenu partagé.
 
-Sur tous les tableaux, un projet qui porte le nom du tableau s’affiche sans ce nom (« Annonces : Acme » apparaît sous la forme « Acme » sur le tableau Annonces).
+Sur tous les tableaux, un projet nommé d’après son tableau s’affiche sans le nom du tableau (« Annonces : Acme » devient « Acme » sur Annonces).

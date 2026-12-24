@@ -1,36 +1,36 @@
 ---
-title: Transférer vers un autre ordinateur
+title: Passer à un autre ordinateur
 area: getting-started
-summary: Exportez tout ce que votre Machine connaît dans un fichier chiffré, puis importez-le sur une autre Machine, hébergée ou sur votre ordinateur.
+summary: Exportez tout ce que votre Machine sait dans un seul fichier chiffré, puis importez-le sur une autre Machine, hébergée ou installée sur votre ordinateur.
 covers: moving
-code: moving.py, cli.py, machine/app/export.py
+code: machine/export/moving.py, cli.py, machine/app/export.py
 site: Export everything, Download
 order: 5
-translated: 0957bacaa97cb63d
+translated: c3f288f04e1779ba
 ---
-Tout ce que votre Machine apprend vous appartient : messages, tâches, brouillons, Graph, souvenirs et compétences. Transférez tout sur une autre Machine ou gardez-en une copie.
+Tout ce que votre Machine apprend vous appartient : messages, tâches, brouillons, Graph, mémoires et compétences. Transférez tout sur une autre Machine ou gardez-en une copie.
 
 ## Exporter
 
 Sur votre ordinateur :
 
 1. Dans **Paramètres** › **Général** › **Exporter**, appuyez sur **Exporter** à côté de Tout.
-2. Vous pouvez choisir une phrase secrète. Sans phrase secrète, un code d’export composé de neuf groupes de quatre caractères est généré. Notez-le, vous en aurez besoin pour l’importation.
-3. Vous pouvez activer **Inclure les clés et jetons** (une phrase secrète est nécessaire) pour éviter de devoir reconnecter vos sources.
-4. Appuyez sur **Lancer l’export**, puis sur **Télécharger**. Le fichier est supprimé au bout de 24 heures, ou immédiatement avec **Supprimer**.
+2. Vous pouvez choisir une phrase secrète. Sinon, un code d’export vous sera donné en neuf groupes de quatre caractères. Notez-le, vous en aurez besoin pour l’importation.
+3. Vous pouvez aussi activer **Inclure les clés et jetons** (une phrase secrète est nécessaire) pour ne pas avoir à reconnecter vos sources.
+4. Appuyez sur **Lancer l’export**, puis sur **Télécharger**. Le fichier est supprimé au bout de 24 heures, ou immédiatement si vous appuyez sur **Supprimer**.
 
-Sur une Machine hébergée, les étapes sont les mêmes. Si elle est en pause ou arrêtée, appuyez plutôt sur **Tout exporter** sur la page de votre compte, puis sur **Télécharger**.
+Sur une Machine hébergée, procédez de la même façon. Si elle est en pause ou arrêtée, utilisez plutôt **Tout exporter** sur la page de votre compte, puis appuyez sur **Télécharger**.
 
-Le fichier est toujours chiffré. Les Paramètres indiquent ensuite ce qu’il contient et ce qu’il ne contient pas. Vous devrez vous connecter de nouveau à vos comptes Google et Microsoft connectés par notre service de connexion hébergé.
+Le fichier est toujours chiffré. Paramètres indique ensuite ce qu’il contient et ce qu’il ne contient pas. Vous devrez vous reconnecter à vos comptes Google et Microsoft associés via notre service de connexion hébergé.
 
 ## Importer
 
-1. Dans **Paramètres** › **Général** › **Exporter**, appuyez sur **Choisir un fichier** à côté de Importer, puis sélectionnez l’export.
-2. Saisissez la phrase secrète ou le code d’export, puis appuyez sur **Ouvrir**. The Machine vérifie d’abord l’intégralité du fichier.
-3. Machine hébergée : appuyez sur **Importer maintenant**. Sur votre ordinateur : appuyez sur **Remplacer par cet export**, puis sur **Remplacer**. The Machine redémarre avec ces données dans quelques minutes, et les Paramètres affichent **Importée**.
+1. Dans **Paramètres** › **Général** › **Exporter**, appuyez sur **Choisir un fichier** à côté de Importer, puis sélectionnez le fichier d’export.
+2. Saisissez la phrase secrète ou le code d’export, puis appuyez sur **Ouvrir**. La Machine vérifie d’abord l’intégralité du fichier.
+3. Machine hébergée : appuyez sur **Importer maintenant**. Sur votre ordinateur : appuyez sur **Remplacer par cet export**, puis sur **Remplacer**. La Machine redémarre avec ces données dans quelques minutes et Paramètres affiche **Importée**.
 
-Les anciens exports s’ouvrent toujours avec leur code ou leur phrase secrète d’origine. L’importation remplace le contenu actuel de la Machine après en avoir conservé une copie. Rien n’est envoyé automatiquement : les envois en attente attendent votre action.
+Les anciens fichiers d’export s’ouvrent toujours avec leur code ou leur phrase secrète d’origine. L’importation remplace les données actuelles de cette Machine, après en avoir conservé une copie. Rien n’est envoyé automatiquement : les envois en attente attendent votre action.
 
-Si les Paramètres ne peuvent pas redémarrer The Machine sur votre ordinateur, les commandes à exécuter s’affichent.
+Si Paramètres ne peut pas redémarrer The Machine sur votre ordinateur, les commandes à exécuter s’affichent à la place.
 
-Sur un nouvel ordinateur, [installez The Machine](self-hosted-setup.md) d’abord. Ensuite, résiliez votre abonnement hébergé si vous n’en avez plus besoin : consultez [Résilier ou supprimer](cancel-and-delete.md).
+Sur un nouvel ordinateur, [installez The Machine](self-hosted-setup.md) d’abord. Ensuite, annulez votre forfait hébergé si vous n’en avez plus besoin : consultez [Résilier ou supprimer](cancel-and-delete.md).

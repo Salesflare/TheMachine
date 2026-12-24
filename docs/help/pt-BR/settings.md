@@ -29,7 +29,7 @@ Uma aba sem conteúdo fica oculta.
 - **Abrir o navegador da Machine ↗**: o navegador que sua Machine usa para sites como o LinkedIn.
 - **Regras do Fleet**: veja [Regras de compartilhamento](sharing-rules.md).
 - **Exportar**:
-  - **Tudo**: tudo o que sua Machine sabe em um arquivo criptografado, para transferir ou guardar, e **Importar** para importar um arquivo. Veja [Transferir para outro computador](moving.md).
+  - **Tudo**: tudo o que sua Machine sabe em um arquivo criptografado, para transferir ou guardar, e **Importar** para importar um arquivo. Veja [Mudar para outro computador](moving.md).
   - **Conhecimento para outra IA**: o que sua Machine aprendeu, em arquivos que qualquer IA pode ler. Veja [Conhecimento para outra IA](knowledge-export.md).
 
 ## Versão
