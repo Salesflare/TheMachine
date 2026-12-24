@@ -224,7 +224,7 @@ class InANetworkOfItsOwn(unittest.TestCase):
             self.skipTest('this computer allows no network of its own')
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
             done = subprocess.run(['bash', str(ROOT / 'evals/own-loop/sealed.sh'), folder, *(f'ThroughOpenClaw.{name}' for name in (
-                'test_a_whole_run', 'test_a_short_call_with_a_level', 'test_openclaw_renews_the_sign_in', 'test_the_limit_is_reached'))], capture_output=True, text=True, timeout=900,
+                'test_a_whole_run', 'test_a_picture_in_a_chat', 'test_a_short_call_with_a_level', 'test_openclaw_renews_the_sign_in', 'test_the_limit_is_reached'))], capture_output=True, text=True, timeout=900,
                 env={**os.environ, 'LEAN': '1', 'OPENCLAW_MJS': str(package() / 'openclaw.mjs')})
         self.assertEqual(done.returncode, 0, done.stderr[-4000:])
 
@@ -271,6 +271,9 @@ class ThroughOpenClaw(test_own_loop.Base):
         app.config = {**self.gateway.config, **config}
         return app
 
+    def chat(self, fake, **config):
+        return test_engine_documents.chat(self, self.app(fake, openclaw_off='lean', **config))
+
     def saves(self, body):
         """Looks, saves, says so: by what the run holds, so it goes on where it was."""
         had = [json.loads(i['arguments'])['action'] for i in body['input'] if i['type'] == 'function_call']
@@ -296,6 +299,19 @@ class ThroughOpenClaw(test_own_loop.Base):
             before = [i for i in first['input']]
             self.assertEqual(second['input'][:len(before)], before)  # only added to: the prompt cache holds
             self.assertGreater(result.tokens_in, 0)
+
+    def test_a_picture_in_a_chat(self):
+        """From the owner's message to OpenAI: the file they added, as the app keeps it, and one the model reads itself."""
+        self.config = {**self.gateway.config, 'database': str(self.folder / 'events.sqlite')}
+        (Path(self.gateway.config['openclaw_workspace']) / 'other.png').write_bytes(test_engine_documents.png(50, 60))
+        fake = FakeModel([test_engine_documents.reads('other.png')], [says('A lamp and a chair.')])
+        self.assertEqual(self.chat(fake)['status'], 'ok')
+        first, second = [call['body'] for call in self.openai.calls]
+        added = 'data:image/png;base64,' + test_engine_documents.SENT
+        self.assertEqual([p.get('image_url') for i in first['input'] if i.get('role') == 'user' for p in i['content'] if p['type'] == 'input_image'], [added])
+        self.assertIn(added, json.dumps(second))
+        self.assertEqual([p['type'] for p in second['input'][-1]['output']], ['input_text', 'input_image'])
+        self.assertNotIn("can't be shown", json.dumps(second['input']))
 
     def test_a_short_call_with_a_level(self):
         fake = FakeModel([says('TRUE')])
