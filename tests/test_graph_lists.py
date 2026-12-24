@@ -308,7 +308,7 @@ class Checked(Base):
         """Before the snapshot, while the messages are read and while the lists are: both sides are of one moment."""
         self.fill()
         g.build(self.store)
-        came, prepare, identities = [], setup.prepare, gather.Gathered.identities
+        came, identities = [], gather.Gathered.identities
 
         def mail(real):
             def then(*args, **more):
@@ -332,12 +332,41 @@ class Checked(Base):
             if not wrong:
                 self.assertEqual(differs, {})
         self.assertEqual(len(came), 4)
-        with self.store.connect() as db, mock.patch.object(setup, 'prepare', mail(prepare)):  # a mail nobody listed yet, each time
+        caught_up, more = fill.catch_up, [3]
+
+        def then_one_more(*args):  # a mail right after the lists were brought up to date, more[0] times
+            done = caught_up(*args)
+            more[0] -= 1
+            if more[0] >= 0:
+                g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), g.fmt(5), g.OWNER)])
+            return done
+        with self.store.connect() as db, mock.patch.object(fill, 'catch_up', then_one_more):
             db.commit()
             db.isolation_level = None
-            with mock.patch.object(fill, 'some'):
+            self.assertIn('graph_nodes', held.both(db, g.CONFIG, NOW))
+            more[0] = 10 ** 6
+            self.assertIsNone(held.both(db, g.CONFIG, NOW))
+
+    def test_it_stops_when_too_much_is_written_beside_it(self):
+        self.fill()
+        g.build(self.store)
+        real = graph._signals
+
+        def meanwhile(*args):
+            with self.store.connect() as other:
+                other.execute('CREATE TABLE much(b)')
+                other.execute('INSERT INTO much VALUES(randomblob(3000000))')
+            return real(*args)
+        with self.store.connect() as db, mock.patch.object(graph, '_signals', meanwhile):
+            db.commit()
+            db.isolation_level = None
+            with mock.patch.object(held, 'LOG_MOST', 2 ** 20):
                 self.assertIsNone(held.both(db, g.CONFIG, NOW))
-        self.assertEqual(len(came), 4 + held.TRIES)
+            self.assertFalse(db.in_transaction or setup.temp_tables(db))
+        with self.store.connect() as db:
+            db.commit()
+            db.isolation_level = None
+            self.assertEqual(held.both(db, g.CONFIG, NOW), {})
 
     def test_rows_an_earlier_build_left_wrong_are_found(self):
         self.fill()
@@ -413,6 +442,7 @@ class Switch(Base):
         self.path.write_text(json.dumps({**{k: v for k, v in g.CONFIG.items() if k in setup.IDENTITY}, **({} if value is None else {'graph_lists': value})}))
 
     def build(self):
+        self.app.__dict__.pop('graph_checked_at', None)
         return GraphActionsApp.graph_build(self.app, apart=True)
 
     def works_on_a_todo(self, status):
@@ -519,6 +549,16 @@ class Switch(Base):
         child.assert_not_called()
         self.assertEqual(len(log.output), 1)
 
+    def test_compare_checks_at_most_once_an_hour(self):
+        self.set('compare')
+        self.fill()
+        self.build()
+        with mock.patch.object(apart, 'check', return_value=None) as check, mock.patch.object(graph_actions.time, 'monotonic', return_value=10_000) as at:
+            for moment, answer, times in ((10_000, None, 1), (10_010, {}, 2), (13_500, {}, 2), (13_620, {}, 3)):  # one that could not be done: after the next build
+                at.return_value, check.return_value = moment, answer
+                GraphActionsApp.graph_check(self.app, NOW)
+                self.assertEqual(check.call_count, times)
+
     def test_a_day_without_a_check_is_said_once(self):
         self.set('compare')
         self.fill()
@@ -527,6 +567,7 @@ class Switch(Base):
         def rounds(hours, answer):
             for hour in hours:
                 timeutil.pin(g.NOW + g.dt.timedelta(hours=hour))
+                self.app.__dict__.pop('graph_checked_at', None)
                 with mock.patch.object(graph_actions, 'local_tz', return_value=g.dt.timezone.utc), mock.patch.object(apart, 'check', return_value=answer):
                     GraphActionsApp.graph_check(self.app, NOW)
         with self.assertLogs('personal-assistant', 'INFO') as log:
