@@ -5,7 +5,7 @@ When the proposer's ask falls back (no Machine found, no answer, no time that fi
 makes a link to a page where the other person picks one of the owner's free times, and adds it to the email draft on
 the to-do. Nothing leaves before the owner taps Send on that draft.
 
-- The page is a task link of kind schedule (task_invites.py, the cloud's /t/<id>): sealed here with a fresh key that
+- The page is a task link of kind schedule (machine/fleet/task_invites.py, the cloud's /t/<id>): sealed here with a fresh key that
   only travels in the link's #fragment, so the cloud keeps an opaque blob. It holds the owner's first name, the length,
   free start times only (the same rules as an answer to another Machine: work hours, buffer, the 15-minute grid, at most
   14 days ahead) and whether to show the footer line. No event, title or anything else about the owner.
@@ -26,7 +26,7 @@ import json
 import logging
 import uuid
 
-import task_invites
+from machine.fleet import task_invites
 from i18n import t
 from machine.fleet import meet as m
 from machine import owner_name

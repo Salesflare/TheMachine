@@ -191,7 +191,7 @@ FLEET_REQUEST_ACTIONS = {
 }
 OWNER_ACTIONS |= FLEET_REQUEST_ACTIONS
 # Friends (machine/fleet/friends.py): adding, accepting, removing and blocking friends, and asking a friend when they are free.
-# Shared connectors (shared_connectors.py): sharing, OKs, replacing and stopping, from the owner's dashboard only.
+# Shared connectors (machine/fleet/shared_connectors.py): sharing, OKs, replacing and stopping, from the owner's dashboard only.
 SHARE_ACTIONS = {
     'fleet_share',
     'fleet_share_ok',
@@ -224,7 +224,7 @@ FRIEND_ACTIONS = {
     'fleet_availability',
     'fleet_friend',
     'fleet_network',
-}  # fleet_network: finding people on the Network (discovery.py)
+}  # fleet_network: finding people on the Network (machine/fleet/discovery.py)
 OWNER_ACTIONS |= FRIEND_ACTIONS
 # Sharing a contact (machine/people/contact_share.py): what can go, the exact preview, Send, and Add or Dismiss on one shared here.
 # The owner's own, from their dashboard only.

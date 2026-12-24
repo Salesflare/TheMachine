@@ -37,7 +37,7 @@ from machine.store import outcomes
 from machine.store import proposals
 from machine.projects import success as project_success
 from machine.shared_graph import core as shared_graph
-from shared_connectors import payment_accounts, received
+from machine.fleet.shared_connectors import payment_accounts, received
 from timeutil import in_hours, is_work_day, local_tz, now
 from machine import answer_size, feature_flags, kinds, services, todo_states
 from machine.owner_error import OwnerError

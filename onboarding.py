@@ -2475,7 +2475,7 @@ def zoom_existing(config, email):
 def _connect_stripe_grant(config_path, config, key, refresh, previous):
     """connect_grant for Stripe: one account per Stripe account id (no address), checked with a real read first."""
     import mail_grants
-    from shared_connectors import lasts, received  # noqa: PLC0415
+    from machine.fleet.shared_connectors import lasts, received  # noqa: PLC0415
     mail_grants.put(config, 'stripe', key, refresh)
     try:
         # the owner's own one, also a signed-in one they share with a Fleet (it keeps its share, now with this sign-in's

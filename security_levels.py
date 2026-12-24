@@ -10,7 +10,7 @@ Two places pick a level:
   attachments in the Shared Graph, no card text in phone notifications for work cards, and no contact lookups.
   A member's own stricter choices stay; their looser stored choices are kept but count as the floor while it lasts.
 
-The Network's two discovery switches (discovery.py) follow the level too: on at Standard, off at Careful, unless the
+The Network's two discovery switches (machine/fleet/discovery.py) follow the level too: on at Standard, off at Careful, unless the
 owner set one themselves. Picking a level resets both to its default.
 
 Neither level changes what needs the owner's OK to go out (every send, calendar write and final step waits for their

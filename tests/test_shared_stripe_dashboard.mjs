@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Stripe for the team on the Fleet tab (shared_connectors.py): an admin without Stripe gets Connect Stripe, which opens
+// Stripe for the team on the Fleet tab (machine/fleet/shared_connectors.py): an admin without Stripe gets Connect Stripe, which opens
 // Connections, + Add at Sign in with Stripe; with it connected, Share Stripe ticks everyone; once shared, the admin reads
 // that their Machine renews it and a member reads who shared it, read only. Never scrolls sideways.
 const dashboard=await dashboardPage();

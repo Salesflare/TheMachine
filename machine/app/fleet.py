@@ -18,7 +18,7 @@ from machine.fleet import brief_todos as fleet_brief_todos
 from machine.fleet import learnings as fleet_learnings
 import google_api
 from machine.graph import core as graph
-import handoff_mail
+from machine.fleet import handoff_mail
 import i18n
 import locale_prefs
 from machine.fleet import mail_wake
@@ -36,7 +36,7 @@ from machine.sources.connectors import CONNECTOR_HELPERS, load_connector, writab
 from machine.store.review import own_message
 from machine import notify
 import security_levels
-from shared_connectors import INTERCOM_READ
+from machine.fleet.shared_connectors import INTERCOM_READ
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import kept as shared_graph_kept
 from sources import credential, SourceError
@@ -158,7 +158,7 @@ class FleetApp:
             self.fleet.brief_card = fleet_brief_todos.card_maker(self.store)  # a brief line's to-do (machine/fleet/brief_todos.py)
             self.fleet.brief_reword = self.store.brief_reword  # and in its line's newer words
             self.fleet.remove_work = self.fleet_remove_work
-            # Shared connectors (shared_connectors.py): kept in config.json, checked with the connector's own profile read
+            # Shared connectors (machine/fleet/shared_connectors.py): kept in config.json, checked with the connector's own profile read
             self.fleet.save_config = self.fleet_save_config
             self.fleet.connector_profile = self.shared_connector_profile
             self.fleet.share_token = self.shared_connector_token  # Stripe signed in: a fresh access token to send
@@ -537,7 +537,7 @@ class FleetApp:
         return {'card': card_id, 'channel': channel, 'name': name}
 
     def fleet_save_config(self, change, restart):
-        """A shared connector changed (shared_connectors.py): the same change to config.json, then a restart when asked.
+        """A shared connector changed (machine/fleet/shared_connectors.py): the same change to config.json, then a restart when asked.
         Not take_accounts: the change is in the running config already, so nothing would look new to it."""
         if not getattr(self, 'config_path', None):
             raise OwnerError('This service cannot save its settings')

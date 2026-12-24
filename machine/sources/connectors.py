@@ -519,7 +519,7 @@ def reconnect_help(account, manage, docs_consent=False):
         return {}
     service = account.get('service', 'gmail')
     shared = account.get('shared') if isinstance(account.get('shared'), dict) else None
-    if shared and not shared.get('origin'):  # a Fleet admin's shared connector: only its admins change it (shared_connectors.py)
+    if shared and not shared.get('origin'):  # a Fleet admin's shared connector: only its admins change it (machine/fleet/shared_connectors.py)
         return {'shared_by': str(shared.get('fleet_name') or 'your Fleet')}
     if shared:
         return {'connect_name': 'crm' if service == 'salesflare' else service, 'shared_with': str(shared.get('fleet_name') or 'your Fleet'),

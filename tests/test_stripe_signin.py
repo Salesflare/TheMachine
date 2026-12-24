@@ -1,4 +1,4 @@
-"""Sign in with Stripe (connectors/stripe.py, transport broker) and sharing it with a Work Fleet (shared_connectors.py).
+"""Sign in with Stripe (connectors/stripe.py, transport broker) and sharing it with a Work Fleet (machine/fleet/shared_connectors.py).
 Every HTTP request is faked: nothing reaches Stripe or a broker. Only GETs go to Stripe; the sign-in goes to the broker
 only, rolls on every refresh, and never leaves this Machine. Teammates get access tokens that run out within the hour,
 sent again fresh before they do, and nothing to replace when someone leaves."""
@@ -14,7 +14,7 @@ from unittest.mock import patch
 from machine.fleet import trust as ft  # noqa: F401  (the grant checks the receivers run)
 import mail_grants
 import onboarding
-import shared_connectors
+from machine.fleet import shared_connectors
 from connectors import stripe
 from test_connectors import FOR_ONBOARDING, Response
 from test_shared_connectors import FLEET, FakeNetwork, FakeRelay, shared_as

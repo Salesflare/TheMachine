@@ -59,7 +59,7 @@ KEEP_DAYS = 30
 LENGTHS = (15, 30, 45, 60, 90)
 BUFFERS = (0, 5, 10, 15, 30)
 PREFER = ('any', 'morning', 'afternoon')
-DEFAULTS = {'minutes': 30, 'buffer': 10, 'prefer': 'any', 'brand': True}  # brand: the footer line on booking links (meet_link.py)
+DEFAULTS = {'minutes': 30, 'buffer': 10, 'prefer': 'any', 'brand': True}  # brand: the footer line on booking links (machine/fleet/meet_link.py)
 TYPES = {'asker': ('free', 'no', 'ok', 'other', 'cancel'), 'answerer': ('propose', 'booked', 'cancel')}
 SESSION = re.compile(r'[a-f0-9]{32}')
 PEER = re.compile(r'mt_[A-Za-z0-9_-]{8,40}')
@@ -314,7 +314,7 @@ LINES = {
     'canceled': ('out', 'Meeting not needed with {}: {}'),
     'canceled_in': ('in', 'Meeting not needed for {}: {}'),
     'fallback': ('out', 'Email draft kept for {}: {}'),
-    'link': ('out', 'Booking link made for {}: {}'),  # no Machine there: a link to pick a time (meet_link.py)
+    'link': ('out', 'Booking link made for {}: {}'),  # no Machine there: a link to pick a time (machine/fleet/meet_link.py)
     'link_ended': ('out', 'Booking link ended for {}: {}'),
     'picked_in': ('in', 'Time picked by {}: {}'),
 }
@@ -647,7 +647,7 @@ class Meet:
         if choice not in ('book', 'other', 'skip'):
             raise OwnerError('Book it, Other time or Not needed')
         linked = self.meet_link_decide(card_id, choice) if hasattr(self, 'meet_link_decide') else None
-        if linked is not None:  # a time picked on a booking link (meet_link.py)
+        if linked is not None:  # a time picked on a booking link (machine/fleet/meet_link.py)
             return linked
         with self.connect() as db:
             ensure(db)
@@ -732,7 +732,7 @@ class Meet:
                 except Exception as error:  # noqa: BLE001 - sent again and taken once (meet_seen)
                     LOG.info('meet ack error=%s', type(error).__name__)
         self.meet_timeouts()
-        if hasattr(self, 'meet_links_round'):  # booking links for asks with no Machine there (meet_link.py)
+        if hasattr(self, 'meet_links_round'):  # booking links for asks with no Machine there (machine/fleet/meet_link.py)
             try:
                 taken += self.meet_links_round()
             except Exception as error:  # noqa: BLE001 - next round

@@ -30,7 +30,7 @@ from machine.runs import experience
 import follow_ups
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
-import handoff_mail
+from machine.fleet import handoff_mail
 import grant_history
 import help_topics
 from machine.skills import learned as learned_skills
@@ -57,7 +57,7 @@ from machine.timing import StoreConnection, _REQUEST_TIMING, _ROUND, aside
 from machine.routines import mail_cleanup
 from machine.routines import reading_digest
 from machine.routines import discoveries
-import meet_link
+from machine.fleet import meet_link
 from machine.learning import memory_use
 from machine.runs import run_record
 from machine.runs import run_stamp
@@ -79,7 +79,7 @@ from machine.routines import asked as routine_asks
 from machine.routines import core as routines
 import retention
 import talk_live
-import task_pages
+from machine.fleet import task_pages
 from machine.todos import task_sync
 import team_learnings
 from timeutil import now
@@ -563,9 +563,9 @@ class StoreCore:
             # Git receipts survive a service restart before optional push/restart work.
             db.execute('CREATE TABLE IF NOT EXISTS merge_effects(action_id TEXT NOT NULL,operation TEXT NOT NULL,receipt TEXT NOT NULL,status TEXT NOT NULL,'
                        'updated_at TEXT NOT NULL,PRIMARY KEY(action_id,operation))')
-            db.execute(task_pages.SCHEMA)  # task pages offered or shared from handoffs by email (task_pages.py)
-            db.execute(meet_link.SCHEMA)  # booking links for meetings with someone without a Machine (meet_link.py), sealed at rest
-            handoff_mail.ensure(db)  # handoffs by email and their take links (handoff_mail.py)
+            db.execute(task_pages.SCHEMA)  # task pages offered or shared from handoffs by email (machine/fleet/task_pages.py)
+            db.execute(meet_link.SCHEMA)  # booking links for meetings with someone without a Machine (machine/fleet/meet_link.py), sealed at rest
+            handoff_mail.ensure(db)  # handoffs by email and their take links (machine/fleet/handoff_mail.py)
             team_learnings.ensure(db)  # learnings for The Machine team (team_learnings.py), with their use cases
             error_feed.ensure(db)  # error reports for The Machine team: signatures only (error_feed.py)
             activity.ensure(db)  # daily activity counts for the hosted health report (machine/runs/activity.py)

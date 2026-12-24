@@ -1765,7 +1765,7 @@ def fleet_marks(db, fleets, network=True):
 
 
 def network_marks(db, marks, fleets=None, people=None):
-    """The Fleet marks and the people found on the Network (discovery.py) with "Check which of my contacts have a
+    """The Fleet marks and the people found on the Network (machine/fleet/discovery.py) with "Check which of my contacts have a
     Machine" on: in no Fleet with the owner, yet they have a Machine. Only while the last lookup still found them
     (gone_at unset); they are no member of anything by it and get no name from it. Their 'network' says what the person
     page offers: can_add (a friend request, the way the Suggestions card's Connect sends it) or requested, never for
@@ -1792,7 +1792,7 @@ def network_marks(db, marks, fleets=None, people=None):
             listed = True
             asked |= {str(r.get('username') or '').lower() for r in f['requests'].get('out') or () if isinstance(r, dict)}
     marks = dict(marks or {})
-    # A row is an address, or a number (+15550100) found with a mutual reason (discovery.py, phone lookups)
+    # A row is an address, or a number (+15550100) found with a mutual reason (machine/fleet/discovery.py, phone lookups)
     addresses, numbers = sorted(e for e in found if not e.startswith('+')), sorted(e for e in found if e.startswith('+'))
     for node_id, email in (people or (lambda a, n: people_by_email(db, a) + people_by_phone(db, n)))(addresses, numbers):
         mark = marks.get(node_id) or {'name': '', 'machine': False, 'in': []}
@@ -2417,7 +2417,7 @@ def linked_number(jid):
 def keep_linked_number(db, jid, now):
     """The owner's own WhatsApp number, from the account they linked: kept in plain form on this Machine only
     (owner_numbers, source whatsapp), so it is theirs in the graph (About you) and they can be found by it on the
-    Network, hashed (discovery.py). Returns the number, or None."""
+    Network, hashed (machine/fleet/discovery.py). Returns the number, or None."""
     number = linked_number(jid)
     if number:
         db.execute('CREATE TABLE IF NOT EXISTS owner_numbers(number TEXT PRIMARY KEY,source TEXT NOT NULL,at TEXT NOT NULL)')

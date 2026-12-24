@@ -3,7 +3,7 @@ title: Stripe
 area: connections
 summary: Failed payments, disputes, cancellations and big new subscriptions. It only reads.
 covers: connector:stripe
-code: connectors/stripe.py, shared_connectors.py
+code: connectors/stripe.py, machine/fleet/shared_connectors.py
 site: Sign in with Stripe, Connect, More sources, Share Stripe, Connect Stripe, Remove
 ---
 ## What it reads

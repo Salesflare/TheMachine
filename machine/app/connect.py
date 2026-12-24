@@ -18,7 +18,7 @@ from machine.sources import ews_calendar
 from machine.fleet import core as fleet
 import gbrain
 from machine.sources import imap_presets
-from shared_connectors import INTERCOM_READ
+from machine.fleet.shared_connectors import INTERCOM_READ
 from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self

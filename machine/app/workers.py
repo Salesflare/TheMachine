@@ -50,7 +50,7 @@ from machine.people import ms_photos
 import next_actions
 import openclaw_records
 import retention
-import shared_connectors
+from machine.fleet import shared_connectors
 from sources import credential, gog_read, SourceError
 import team_learnings
 from timeutil import local_tz, now

@@ -85,7 +85,7 @@ FEATURES = {
     'ask-to-review': ('machine/fleet/reviews.py', 'def apply_review'),
     'experiments': ('machine/experiments/ledger.py', 'def propose'),
     'handoffs': ('machine/fleet/requests.py', 'def '),
-    'task-pages': ('task_pages.py', 'def '),
+    'task-pages': ('machine/fleet/task_pages.py', 'def '),
     'saved-signins': ('dashboard.html', 'Saved sign-ins'),
     'self-hosted': ('install.sh', '#!'),
     'moving': ('moving.py', 'def '),

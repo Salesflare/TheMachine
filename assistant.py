@@ -88,9 +88,9 @@ import voice_input
 import whatsapp_images
 import security_levels
 from machine.skills import core as skills
-import handoff_mail
-import task_invites
-import task_pages
+from machine.fleet import handoff_mail
+from machine.fleet import task_invites
+from machine.fleet import task_pages
 import help_topics
 import team_learnings
 import authorship
@@ -108,7 +108,7 @@ from machine.sending import calendar_writes
 import doc_writes
 from machine.meetings import meeting_notes
 from machine.briefings import writer as meeting_writer
-import meet_link
+from machine.fleet import meet_link
 from machine.people import places
 import qr
 from sources import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT_SERVICES, SourceError, credential, gog_read,  # noqa: F401

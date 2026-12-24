@@ -22,7 +22,7 @@ import logging
 import uuid
 
 import next_actions
-import task_invites
+from machine.fleet import task_invites
 import timeutil
 from machine.owner_error import OwnerError
 from machine.actions import TASK_PAGE_ACTIONS as ACTIONS  # noqa: F401

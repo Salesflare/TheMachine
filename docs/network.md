@@ -65,7 +65,7 @@ Network identity on import, and your teammates and friends see a key-change noti
   Network keeps those only blinded and learns which addresses matched people who are findable.
   Your own phone numbers (entered by you or from a linked account, never one seen in a message) make you findable
   too, kept as keyed hashes. Numbers are few enough to try them all, so a number lookup gets no list of findable
-  people and finds someone only with a mutual reason: they looked you up too, or you are friends ([discovery.py](../discovery.py)).
+  people and finds someone only with a mutual reason: they looked you up too, or you are friends ([machine/fleet/discovery.py](../discovery.py)).
 - **Your own addresses.** A self-hosted Machine tells the Network the mail addresses of its work accounts (so teammates'
   Machines know who knows whom), and its dashboard's https address when you set `dashboard_host`, so your Account page
   can link to it.
@@ -87,7 +87,7 @@ Network identity on import, and your teammates and friends see a key-change noti
 
 A Work Fleet's admins can share a connector (Intercom or Stripe) with the Fleet, so the team's Machines read the same
 customer conversations without anyone pasting a token. The token goes from Machine to Machine, sealed. The Network never
-has it. Code: `shared_connectors.py` and `machine/fleet/trust.py`.
+has it. Code: `machine/fleet/shared_connectors.py` and `machine/fleet/trust.py`.
 
 ### Who gets it
 

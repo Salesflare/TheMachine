@@ -46,7 +46,7 @@ const fleetRules=(work,f,several,whom)=>html`<div class="fleet-rules-head"><h3>$
 const fleetScopeOf=b=>({only:b.querySelector('[data-scope="only"]').value,never:b.querySelector('[data-scope="never"]').value,work_only:b.querySelector('[data-scope="work_only"]').checked});
 // The team brief (what the Fleet saw) and free questions, per Work Fleet. A teammate's free question and answers are their own words: shown as text, never acted on.
 const fleetDay=at=>fmtDHM(at,{day:'numeric',month:'short'});
-// An OK this Machine's owner gives (shared_connectors.py, machine/shared_graph/core.py), as a card in its box
+// An OK this Machine's owner gives (machine/fleet/shared_connectors.py, machine/shared_graph/core.py), as a card in its box
 function fleetAsk(p,lead,name){
  const ask={recipient:p=>`Share ${svcName(p.service)} with ${p.name}'s Machine?`,rekey:p=>`${p.name}'s Machine has new keys. Share ${svcName(p.service)} again?`,
   admin:p=>`Confirm ${p.name} as an admin of ${p.fleet_name}?`,member:p=>`${p.name} joined ${(p.fleet_name||name)}. Share the team's Graph with them?`,optout:p=>`${p.name} asks to stop sharing their Work with the team.`,successor:p=>`If you delete your account, ${p.name} owns ${p.fleet_name}. Confirm them?`,
@@ -58,7 +58,7 @@ function fleetAsk(p,lead,name){
 // Who owns the Fleet once its owner is gone: its own box under Manage
 const fleetHeirs=(f,x)=>(f.shared?.prompts||[]).filter(p=>p.kind==='successor'&&(!x||p.fleet===x.id));
 const fleetHeir=(f,x)=>{const asks=fleetHeirs(f,x);return asks.length?html`<div class="fleet-box"><h3>Next owner</h3><div class="list">${asks.map((p,i)=>fleetAsk(p,!i))}</div></div>`:''};
-// Shared connectors (shared_connectors.py): what this Fleet shares, OKs this Machine's owner gives, and sharing one.
+// Shared connectors (machine/fleet/shared_connectors.py): what this Fleet shares, OKs this Machine's owner gives, and sharing one.
 function fleetShared(f,work){const v=f.shared||{},mine=(v.prompts||[]).filter(p=>p.fleet===work.id&&p.kind!=='successor'),shares=(v.shares||[]).filter(s=>s.fleet===work.id);
  const can=(v.can_share||[]).find(c=>c.fleet===work.id),own=(v.accounts||[]).filter(a=>!shares.some(s=>s.service===a.service&&s.label));
  const row=s=>s.unconfirmed?html`<p class="muted">Not confirmed yet: ${s.unconfirmed.join(', ')}</p>`:html`<article><p><strong>${s.label}</strong>${s.workspace?' · '+s.workspace:''}</p><p class="muted">${s.admin?`${t('Shared by {}',s.by||t('an admin'))}${s.held_by.length?' · '+t('Held by {}',s.held_by.join(', ')):''}`:`${t('Shared by {}',s.by||work.name)} · ${t('Reads only')}${s.have?'':' · '+t('Waiting for an admin\'s Machine')}`}</p>${s.mine&&s.service==='stripe'?html`<p class="muted">Your Machine renews their access every hour. While it is off, their Stripe pauses.</p>`:''}${s.admin?html`<div class="actions"><button class="ghost danger" data-share-stop="${s.service}" data-fleet="${work.id}" data-share-warn="${s.stop_prompt||t('Stop sharing it? Every teammate\'s Machine loses access to it.')}">Stop sharing</button></div>`:''}</article>`;

@@ -10,7 +10,7 @@ rolls it on every refresh: the broker passes the new one back and it is kept her
      "stripe_account": "acct_...", "poll_seconds": 900}
     "stripe_broker": {"url": "https://app.example.com/api/stripe/token"},
     "credentials": {"stripe-broker": "~/.local/share/personal-assistant/google-broker"}
-A Work Fleet's admin can share it with the team (shared_connectors.py): their Machine sends fresh access tokens to
+A Work Fleet's admin can share it with the team (machine/fleet/shared_connectors.py): their Machine sends fresh access tokens to
 teammates' Machines, which read it as a plain "api" account and never refresh it themselves.
 
 Or, with a restricted read-only key (Events, Customers, Account: Read; Charges too, to name who disputes a payment)
@@ -160,7 +160,7 @@ def broker_token(config, account, helpers, fresh=False, min_left=0):
 
 
 def share_token(config, account, helpers, min_left=0):
-    """What a Work Fleet admin's Machine sends its teammates for this account (shared_connectors.py): (token, seconds
+    """What a Work Fleet admin's Machine sends its teammates for this account (machine/fleet/shared_connectors.py): (token, seconds
     it works for, None for a pasted key that lasts). A signed-in account's access token lasts an hour, so this Machine
     sends a fresh one before the last one runs out; teammates never get the sign-in itself."""
     if account.get('transport') == 'broker':
@@ -234,7 +234,7 @@ class Source:
             self.verified = True
 
     def connect(self):
-        """A shared Stripe token, checked before it is kept (shared_connectors.py): it reads this account."""
+        """A shared Stripe token, checked before it is kept (machine/fleet/shared_connectors.py): it reads this account."""
         self.verify()
         return self.account
 

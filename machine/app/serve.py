@@ -29,7 +29,7 @@ from machine.faults import watch_faults
 from machine.web import loopback
 from machine.web.handler import make_handler
 from machine.web.serving import compress_body
-import shared_connectors
+from machine.fleet import shared_connectors
 import work_removal
 
 

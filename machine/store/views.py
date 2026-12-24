@@ -89,7 +89,7 @@ from machine.runs import result_files
 from machine.routines import changes as routine_changes
 from machine.routines import asked as routine_asks
 from machine.routines import offers as routine_offers
-import shared_connectors
+from machine.fleet import shared_connectors
 from machine.skills import core as skills
 from sources import CALENDAR_SERVICES, short_outage
 from machine.todos import still_needed
