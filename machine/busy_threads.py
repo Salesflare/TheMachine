@@ -8,9 +8,13 @@ fifty small reads; the line compares with the one from just before its request. 
 import collections
 import os
 import re
-import resource
 import threading
 import time
+
+try:
+    import resource
+except ImportError:  # Windows has none
+    resource = None
 
 LAYER = 0
 KEEP_S, KEPT, SHOWN = 5.0, 30, 4  # a new picture this long after the last; how many are kept; how many threads a line names
