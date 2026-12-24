@@ -27,7 +27,7 @@ An event kind's row:
   (machine/store/review.review_view)
 - notes: the owner's own notes or knowledge pages (a "second brain"): a to-do's run gets the ones that bear on it and
   searches them with note-find (machine/app/obsidian.py NOTE_KINDS). A new notes connector's kind says notes and joins.
-- figures: the service's own numbers, what a page about numbers is made from first (page_figures.py): 'summary', a row
+- figures: the service's own numbers, what a page about numbers is made from first (machine/knowledge/page_figures.py): 'summary', a row
   that says its numbers in lines ("Label: 12%", "Label: Name 12%, Name 8%"); 'records', one payment or deal per row
 """
 

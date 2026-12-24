@@ -21,7 +21,7 @@ import machine.delivery.push as machine_delivery_push
 import machine.delivery.telegram as machine_delivery_telegram
 import machine.main as machine_main
 from machine import notify
-import security_levels
+from machine import security_levels
 import threading
 
 FRIDAY = '2026-10-23T14:05:00+00:00'  # 16:05 in Brussels

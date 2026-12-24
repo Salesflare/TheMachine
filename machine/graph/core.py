@@ -1765,7 +1765,7 @@ def fleet_marks(db, fleets, network=True):
 
 
 def network_marks(db, marks, fleets=None, people=None):
-    """The Fleet marks and the people found on the Network (discovery.py) with "Check which of my contacts have a
+    """The Fleet marks and the people found on the Network (machine/fleet/discovery.py) with "Check which of my contacts have a
     Machine" on: in no Fleet with the owner, yet they have a Machine. Only while the last lookup still found them
     (gone_at unset); they are no member of anything by it and get no name from it. Their 'network' says what the person
     page offers: can_add (a friend request, the way the Suggestions card's Connect sends it) or requested, never for
@@ -1792,7 +1792,7 @@ def network_marks(db, marks, fleets=None, people=None):
             listed = True
             asked |= {str(r.get('username') or '').lower() for r in f['requests'].get('out') or () if isinstance(r, dict)}
     marks = dict(marks or {})
-    # A row is an address, or a number (+15550100) found with a mutual reason (discovery.py, phone lookups)
+    # A row is an address, or a number (+15550100) found with a mutual reason (machine/fleet/discovery.py, phone lookups)
     addresses, numbers = sorted(e for e in found if not e.startswith('+')), sorted(e for e in found if e.startswith('+'))
     for node_id, email in (people or (lambda a, n: people_by_email(db, a) + people_by_phone(db, n)))(addresses, numbers):
         mark = marks.get(node_id) or {'name': '', 'machine': False, 'in': []}
@@ -1809,10 +1809,10 @@ def network_marks(db, marks, fleets=None, people=None):
 
 
 def with_bounces(db, result):
-    """Marks a person's email addresses that bounced (bounces.py) in a graph view: each email row gets bounced_at,
+    """Marks a person's email addresses that bounced (machine/people/bounces.py) in a graph view: each email row gets bounced_at,
     bounce_kind and bounce_event, and 'bounced' {address: when} says it for the list's addresses. A working address
     goes first, so it is the one shown and used; the bounced one stays, readable, after it."""
-    import bounces
+    from machine.people import bounces
     people = []
 
     def walk(value):
@@ -2417,7 +2417,7 @@ def linked_number(jid):
 def keep_linked_number(db, jid, now):
     """The owner's own WhatsApp number, from the account they linked: kept in plain form on this Machine only
     (owner_numbers, source whatsapp), so it is theirs in the graph (About you) and they can be found by it on the
-    Network, hashed (discovery.py). Returns the number, or None."""
+    Network, hashed (machine/fleet/discovery.py). Returns the number, or None."""
     number = linked_number(jid)
     if number:
         db.execute('CREATE TABLE IF NOT EXISTS owner_numbers(number TEXT PRIMARY KEY,source TEXT NOT NULL,at TEXT NOT NULL)')
@@ -3390,7 +3390,7 @@ def save_board(db, args, now):
         names = {was: renamed[was.casefold()] for was in kept if renamed[was.casefold()] != was}
         for table in ('projects', 'project_moves'):  # a renamed stage keeps its projects and past moves; one statement each, so a swap never collides
             db.execute(f'UPDATE {table} SET stage=coalesce((SELECT value FROM json_each(?) WHERE key={table}.stage COLLATE NOCASE),stage) WHERE board_id=?', (json.dumps(names), board_id))
-        __import__('follow_ups').rename_stages(db, board_id, names)  # and its follow-up setting
+        __import__('machine.people.follow_ups', fromlist=['x']).rename_stages(db, board_id, names)  # and its follow-up setting
         for was, rows in gone.items():  # removed stages (read before the renames) hand their projects to the nearest earlier stage that stays
             earlier = [n for n in kept if before.index(n) < before.index(was)]
             to = renamed[earlier[-1].casefold()] if earlier else stages[0]['name']

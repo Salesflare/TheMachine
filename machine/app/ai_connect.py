@@ -13,7 +13,7 @@ import urllib.parse
 
 import timeutil
 from machine.app import ai_connections
-from machine.app import connection_state as cs
+from machine import connection_state as cs
 from machine.dashboard_link import dashboard_link
 from machine.store import ai_asks
 

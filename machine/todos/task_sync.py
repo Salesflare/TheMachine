@@ -387,7 +387,7 @@ def side_of(area):
 def copiers(accounts):
     """The task-app connections (their ids) that get a copy of every open to-do, across every task app: each whose Can
     do things is on."""
-    import abilities  # noqa: PLC0415 - abilities imports this module
+    from machine import abilities  # noqa: PLC0415 - abilities imports this module
     return [str(a['id']) for a in accounts or () if a.get('service') in SERVICES and abilities.actions_on(a)]
 
 

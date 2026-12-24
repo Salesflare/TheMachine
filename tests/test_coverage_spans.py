@@ -160,7 +160,7 @@ class Deletion(Base):
         self.read(chat('a', START))
         self.store.merge_account('home', 'other', ('coverage_spans', 'coverage_span_counts'))
         self.assertEqual(len(self.spans('home')), 1)
-        import shared_connectors
+        from machine.fleet import shared_connectors
         self.assertLessEqual({'coverage_spans', 'coverage_span_counts'}, set(shared_connectors.OWN_HISTORY))
 
 

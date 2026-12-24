@@ -1,4 +1,4 @@
-"""Grant history (grant_history.py): every permission change is appended with who, when and from what to what; each
+"""Grant history (machine/grant_history.py): every permission change is appended with who, when and from what to what; each
 outbox step names the grants in force when it was approved; no credential or name gets in; Work Fleet removal reaches
 it; and it stays a record: nothing reads it to decide, and a new writer of a covered setting that skips it fails here."""
 import ast
@@ -16,11 +16,11 @@ import test_architecture as arch
 import ai_access
 import enrichment
 from machine.fleet import core as fleet
-import follow_ups
-import grant_history
+from machine.people import follow_ups
+from machine import grant_history
 import machine.main as machine_main
 import onboarding
-import security_levels
+from machine import security_levels
 import team_learnings
 import work_removal
 from machine.app import card_chat
@@ -276,7 +276,7 @@ class NotAnAuthority(Base):
     def test_no_code_reads_the_history_or_uses_what_a_write_returns(self):
         problems = []
         for path in arch.python_files(tests=False):
-            if path == 'grant_history.py':
+            if path == 'machine/grant_history.py':
                 continue
             tree = ast.parse((arch.ROOT / path).read_text(encoding='utf-8'))
             statements = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
@@ -288,7 +288,7 @@ class NotAnAuthority(Base):
                         and node.func.value.id == 'grant_history' and id(node) not in statements
                         and not (path == self.RESTORE[0] and node.func.attr in self.RESTORE[1])):
                     problems.append(f'{path}:{node.lineno} uses what grant_history.{node.func.attr} returns')
-                if isinstance(node, ast.ImportFrom) and node.module == 'grant_history':
+                if isinstance(node, ast.ImportFrom) and node.module in ('grant_history', 'machine.grant_history'):
                     problems.append(f'{path}:{node.lineno} imports names from grant_history: call it as grant_history.<name>')
             if path in ('machine/export/inventory.py', 'machine/export/coverage.py'):
                 continue  # the export's lists of every table
@@ -381,7 +381,7 @@ NO_GRANT = {
     ('ai_access.py', 'ensure'): "a connection's shown name only (human_name), never its access",
     ('machine/fleet/core.py', 'ensure'): 'a one-time migration of 2026-10 (Off became Never): where it still runs, the start\'s look records it as found',
     ('machine/fleet/core.py', 'fold_rules'): 'a one-time migration (rules per Fleet): where it still runs, the start\'s look records it as found',
-    ('follow_ups.py', 'rename_stages'): "a board's renamed stages: on and Send without asking stay as they were",
+    ('machine/people/follow_ups.py', 'rename_stages'): "a board's renamed stages: on and Send without asking stay as they were",
     ('enrichment.py', 'set_pref'): "another module's progress note kept in enrich_prefs, never the people switch",
     ('enrichment.py', 'people_due'): 'a progress note (people_backfill)',
     ('enrichment.py', 'backfill_since'): 'a progress note (people_backfill)',
@@ -419,7 +419,7 @@ class Contract(unittest.TestCase):
     def test_every_writer_of_a_covered_table_reports_its_change(self):
         problems, seen = [], set()
         for path in arch.python_files(tests=False):
-            if path == 'grant_history.py' or path.split('/')[0] in ('sandbox', 'evals', 'scripts'):
+            if path == 'machine/grant_history.py' or path.split('/')[0] in ('sandbox', 'evals', 'scripts'):
                 continue
             for line, text in arch.sql_strings(arch.nodes(path)):
                 for m in arch.WRITE.finditer(text):

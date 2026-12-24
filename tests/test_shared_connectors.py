@@ -1,4 +1,4 @@
-"""Shared connectors (shared_connectors.py, machine/fleet/trust.py): a Fleet admin shares Intercom once and teammates' Machines
+"""Shared connectors (machine/fleet/shared_connectors.py, machine/fleet/trust.py): a Fleet admin shares Intercom once and teammates' Machines
 read it, with the token sealed for each approved Machine only and checked against a signed grant. A fake Network
 stands in for the control plane, honest or not; no network, no Intercom."""
 import hashlib
@@ -15,8 +15,8 @@ from pathlib import Path
 from machine.fleet import core as fleet
 from machine.fleet import trust as ft
 from machine.fleet import network_crypto as nc
-import shared_connectors
-from shared_connectors import INTERCOM_READ
+from machine.fleet import shared_connectors
+from machine.fleet.shared_connectors import INTERCOM_READ
 from kept_connections import kept_connections
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors

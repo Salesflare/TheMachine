@@ -1,7 +1,7 @@
 # Trouble in a payment account: a to-do when the owner has to act
 
 A failed payment or a dispute in a Stripe account the owner connected themselves got no to-do: the review read it as an
-alert for the whole team. The rule (`OWN_PAYMENTS`, `TEAMMATES_PAYMENTS` in shared_connectors.py) stands on each Stripe
+alert for the whole team. The rule (`OWN_PAYMENTS`, `TEAMMATES_PAYMENTS` in machine/fleet/shared_connectors.py) stands on each Stripe
 signal: whose account it is, and when a person has to act. Does it bring the needed to-dos without needless ones?
 
 ## The sets

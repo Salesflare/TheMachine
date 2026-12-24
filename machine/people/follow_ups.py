@@ -34,7 +34,7 @@ waiting on), a due follow-up is that to-do's nudge: it comes back with the nudge
 follow-up to-do is made beside it. Waiting points older than STALE_DAYS past their date are left alone: turning follow-ups on never chases old threads,
 and a round only ends by itself (note, Stalled) after a follow-up that went out from here.
 
-A bounced address (bounces.py) gets no follow-up by email. When the person has another working address the follow-up
+A bounced address (machine/people/bounces.py) gets no follow-up by email. When the person has another working address the follow-up
 goes there (the draft's To moves: bounces.steer; "Bounced, now to <address>"). When every To of the owner's last email
 in the project bounced with no working address, it moves to another allowed channel where the conversation already is
 (as switch does), else the project shows "Email bounced" (state off, reason bounced). A draft whose To bounced after it
@@ -116,8 +116,8 @@ import random
 import re
 
 from machine.runs import activity_log
-import bounces
-import grant_history
+from machine.people import bounces
+from machine import grant_history
 from machine import mail_senders
 from machine import folding, kinds, reactions, services, todo_states
 from machine.store import decision_rows, todo_moves
@@ -347,7 +347,7 @@ def save(db, scope, ref, raw, now):
         settings['stages'] = {}
     db.execute('INSERT INTO follow_up_rules(scope,ref,settings,updated_at) VALUES(?,?,?,?) ON CONFLICT(scope,ref) DO UPDATE SET '
                'settings=excluded.settings,updated_at=excluded.updated_at', (scope, ref, json.dumps(settings, sort_keys=True), now))
-    grant_history.note(db, 'follow_ups', 'owner', 'follow_ups.save')  # a record only (grant_history.py)
+    grant_history.note(db, 'follow_ups', 'owner', 'follow_ups.save')  # a record only (machine/grant_history.py)
     if not settings['on']:
         resume(db, scope, ref, now)  # turned off: a pause doesn't wait to surprise them when it's turned on again
     return settings
@@ -498,7 +498,7 @@ def stop_reason(project, settings, source, board, owned_by_other=False):
 
 def careful(db):
     """Careful mode: the owner's level is Careful, or a Work Fleet they are in is. Nothing goes without asking then."""
-    import security_levels
+    from machine import security_levels
     try:
         return security_levels.label(db) == 'careful' or bool(security_levels.careful_fleets(db))
     except Exception:  # noqa: BLE001 - unknown counts as careful
@@ -519,10 +519,9 @@ def may_send_alone(settings, is_careful, draft, channel, earlier_attempt, repeat
 
 def participants(db, project_id):
     """Every address in the project's collected emails (From, To, Cc, Reply-To), lower case."""
-    marks = ','.join('?' for k, c in CHANNEL_KINDS.items() if c == 'email')
-    rows = db.execute(f"SELECT e.metadata FROM events e WHERE e.deleted=0 AND e.kind IN ({marks}) AND e.id IN (SELECT event_id FROM event_projects "
+    rows = db.execute("SELECT e.metadata FROM events e WHERE e.deleted=0 AND e.kind IN (SELECT value FROM json_each(?)) AND e.id IN (SELECT event_id FROM event_projects "
                       "WHERE project_id=? UNION SELECT event_id FROM graph_events WHERE node_id=? AND probable=0)",
-                      (*[k for k, c in CHANNEL_KINDS.items() if c == 'email'], int(project_id), 'project:' + str(project_id))).fetchall()
+                      (json.dumps([k for k, c in CHANNEL_KINDS.items() if c == 'email']), int(project_id), 'project:' + str(project_id))).fetchall()
     return {address for r in rows for field in ('from', 'to', 'cc', 'reply-to') for _, address in mail_senders.addresses(_meta(r['metadata']).get(field))}
 
 
@@ -745,14 +744,13 @@ def mine_default(event):
 
 def messages(db, project_id, mine=mine_default):
     """A project's messages, oldest first: {'id', 'at', 'mine', 'channel'}."""
-    marks = ','.join('?' for _ in MESSAGE_KINDS)
     # Labeled into it (event_projects), or the Graph's own link (graph_events: its threads); never a delivery report
-    # (bounces.py): a bounce in the thread is no reply
+    # (machine/people/bounces.py): a bounce in the thread is no reply
     reports = 'AND e.id NOT IN (SELECT event_id FROM email_bounce_events) ' if db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='email_bounce_events'").fetchone() else ''
-    rows = db.execute(f"SELECT e.id,e.kind,e.occurred_at,e.metadata FROM events e WHERE e.deleted=0 AND e.kind IN ({marks}) {reports}AND e.id IN ("
+    rows = db.execute(f"SELECT e.id,e.kind,e.occurred_at,e.metadata FROM events e WHERE e.deleted=0 AND e.kind IN (SELECT value FROM json_each(?)) {reports}AND e.id IN ("
                       "SELECT event_id FROM event_projects WHERE project_id=? UNION SELECT event_id FROM graph_events WHERE node_id=? AND probable=0) "
-                      'ORDER BY e.occurred_at,e.id', (*MESSAGE_KINDS, int(project_id), 'project:' + str(project_id))).fetchall()
+                      'ORDER BY e.occurred_at,e.id', (json.dumps(MESSAGE_KINDS), int(project_id), 'project:' + str(project_id))).fetchall()
     # a reaction is no message in it: it never says who wrote last (machine/reactions.py)
     return [{'id': r['id'], 'at': r['occurred_at'], 'mine': mine(dict(r)), 'channel': CHANNEL_KINDS.get(r['kind'], 'x')} for r in rows
             if not reactions.of(r['kind'], _meta(r['metadata']))]
@@ -975,10 +973,9 @@ def basis(db, project_id, upto=None):
     """What a draft is written against: the project's latest collected message overall and per channel ({'at', 'id',
     'channels': {channel: {'at', 'id', 'source_id', 'account_id', 'thread_id', 'chat_id', 'seen'}}}). upto: only messages
     until then (a draft from before bases were kept: its waiting point)."""
-    marks = ','.join('?' for _ in MESSAGE_KINDS)
-    rows = db.execute(f"SELECT e.id,e.kind,e.source_id,e.account_id,e.occurred_at,e.metadata FROM events e WHERE e.deleted=0 AND e.kind IN ({marks}) "
+    rows = db.execute("SELECT e.id,e.kind,e.source_id,e.account_id,e.occurred_at,e.metadata FROM events e WHERE e.deleted=0 AND e.kind IN (SELECT value FROM json_each(?)) "
                       "AND e.id IN (SELECT event_id FROM event_projects WHERE project_id=? UNION SELECT event_id FROM graph_events WHERE node_id=? "
-                      'AND probable=0) ORDER BY e.occurred_at,e.id', (*MESSAGE_KINDS, int(project_id), 'project:' + str(project_id))).fetchall()
+                      'AND probable=0) ORDER BY e.occurred_at,e.id', (json.dumps(MESSAGE_KINDS), int(project_id), 'project:' + str(project_id))).fetchall()
     if upto:
         rows = [r for r in rows if parse(r['occurred_at']) <= parse(upto)]
     out = {'at': None, 'id': None, 'channels': {}}
@@ -1064,7 +1061,7 @@ def without_own_sends(db, suggestion_id, news):
         return news
     ids = [n['id'] for n in news if isinstance(n.get('id'), int)]
     sources = {r[0]: str(r[1] or '') for r in db.execute(
-        f"SELECT id,source_id FROM events WHERE id IN ({','.join('?' * len(ids))})", ids)} if ids else {}
+        'SELECT id,source_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))} if ids else {}
     return [n for n in news if str(n.get('id')) not in sent and sources.get(n.get('id')) not in sent]
 
 
@@ -1199,6 +1196,19 @@ def unhold(db, job_id):
 
 REPLY_CHATS = services.of(flag='own_number')  # a reply goes into its chat (chat_id)
 REPLY_THREADS = ('linkedin', 'x', 'intercom')            # a reply goes into its conversation (conversation_id)
+# The messages of a reply's conversation since a moment, by what names that conversation: {field: the query}
+REPLY_ROWS = {
+    'channel_id': 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
+                  "AND json_extract(metadata,'$.channel_id')=? ORDER BY occurred_at,id",
+    'user_id': 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
+               "AND json_extract(metadata,'$.user_id')=? ORDER BY occurred_at,id",
+    'chat_id': 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
+               "AND json_extract(metadata,'$.chat_id')=? ORDER BY occurred_at,id",
+    'conversation_id': 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
+                       "AND json_extract(metadata,'$.conversation_id')=? ORDER BY occurred_at,id",
+    'mail_thread': 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? AND kind IN (SELECT value FROM json_each(?)) '
+                   "AND (json_extract(metadata,'$.thread_id')=?4 OR json_extract(metadata,'$.conversation_id')=?4) ORDER BY occurred_at,id",
+}
 REPLY_WINDOW = dt.timedelta(days=30)  # a conversation's messages this long before the draft are read for it
 
 
@@ -1221,32 +1231,30 @@ def reply_rows(db, action, since):
     new email, a Slack message by address)."""
     kind, account = action.get('kind'), action.get('account_id')
     start = (parse(since) - REPLY_WINDOW).isoformat()
-    head = 'SELECT * FROM events WHERE deleted=0 AND account_id=? AND occurred_at>=? '
 
     sources = kinds.of(send=kind) if kind else ()  # the event kinds a reply of this kind answers (machine/kinds.py)
     if not sources:
         return None
-    marks = ','.join('?' * len(sources))
 
-    def where(sql, *params):
-        return db.execute(head + f'AND kind IN ({marks}) ' + sql + ' ORDER BY occurred_at,id', (account, start, *sources, *params)).fetchall()
+    def where(field, value):
+        return db.execute(REPLY_ROWS[field], (account, start, json.dumps(sources), value)).fetchall()
 
     if kind == 'email' and action.get('thread_id'):
         thread = str(action['thread_id'])
-        return where("AND (json_extract(metadata,'$.thread_id')=? OR json_extract(metadata,'$.conversation_id')=?)", thread, thread)
+        return where('mail_thread', thread)
     if kind == 'slack' and (action.get('thread') or {}).get('channel_id'):
         thread = action['thread']
-        return [r for r in where("AND json_extract(metadata,'$.channel_id')=?", thread['channel_id'])
+        return [r for r in where('channel_id', thread['channel_id'])
                 if str(_meta(r['metadata']).get('thread_ts') or '') == str(thread['ts'])]
     if kind == 'slack' and action.get('user_id'):  # their direct message: its own lines, a busy DM's threads aside
-        dms = {m.get('channel_id') for r in where("AND json_extract(metadata,'$.user_id')=?", action['user_id'])
+        dms = {m.get('channel_id') for r in where('user_id', action['user_id'])
                for m in [_meta(r['metadata'])] if m.get('conversation_type') == 'dm' and m.get('channel_id')}
-        return [r for channel in sorted(dms) for r in where("AND json_extract(metadata,'$.channel_id')=?", channel)
+        return [r for channel in sorted(dms) for r in where('channel_id', channel)
                 if _top_level(_meta(r['metadata']))]
     if kind in REPLY_CHATS and action.get('chat_id'):
-        return where("AND json_extract(metadata,'$.chat_id')=?", str(action['chat_id']))
+        return where('chat_id', str(action['chat_id']))
     if kind in REPLY_THREADS and action.get('conversation_id'):
-        return where("AND json_extract(metadata,'$.conversation_id')=?", str(action['conversation_id']))
+        return where('conversation_id', str(action['conversation_id']))
     return None
 
 
@@ -1387,7 +1395,7 @@ def plan(db, now, sendable, mine=mine_default, own=None, work=None, only=None):
     boards = {b['id']: b for b in db.execute('SELECT * FROM boards').fetchall()}
     on_boards = {r[0] for r in db.execute("SELECT ref FROM follow_up_rules WHERE scope='board'")}
     own_rules = {r[0] for r in db.execute("SELECT ref FROM follow_up_rules WHERE scope='project'")}
-    ids = sorted(own_rules | {r[0] for r in db.execute(f"SELECT id FROM projects WHERE board_id IN ({','.join('?' * len(on_boards))})", tuple(on_boards))}
+    ids = sorted(own_rules | {r[0] for r in db.execute('SELECT id FROM projects WHERE board_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(on_boards)),))}
                  if on_boards else own_rules)
     if only is not None:
         ids = [pid for pid in ids if pid == only]
@@ -1751,9 +1759,9 @@ def close(db, suggestion_id, why, now, state='stopped', source='assistant', deci
 
 def thread_news(db, suggestion_id, mine=mine_default):
     """Messages newer than a follow-up's evidence in its own conversations (the email thread or chat the to-do is
-    about; machine.app.follow_ups.newer_activity), oldest first: [{'id', 'mine'}]. Only these show that someone
+    about; machine/store/newer_messages.py), oldest first: [{'id', 'mine'}]. Only these show that someone
     followed it up already or answered."""
-    from machine.app.follow_ups import newer_activity  # the app's own check, so both judge one conversation alike
+    from machine.store.newer_messages import newer_activity  # the app's own check, so both judge one conversation alike
     from machine.store.evidence_moments import Moments
     row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
     try:
@@ -1852,12 +1860,12 @@ def cards_view(db, ids):
     """{suggestion_id: {...}} for the to-do list: which follow-up a to-do is, and the board it groups under."""
     if not ids:
         return {}
-    marks = ','.join('?' for _ in ids)
+    given = (json.dumps(list(ids)),)
     try:
-        rows = db.execute(f"SELECT f.*,p.name project,b.name board FROM follow_up_cards f LEFT JOIN projects p ON p.id=f.project_id "
-                          f"LEFT JOIN boards b ON b.id=f.board_id WHERE f.suggestion_id IN ({marks}) AND f.state IN ('open','sent','skipped','stopped')",
-                          tuple(ids)).fetchall()
-        advice = {r[0]: r[1] for r in db.execute(f'SELECT suggestion_id,why FROM follow_up_advice WHERE suggestion_id IN ({marks})', tuple(ids))}
+        rows = db.execute('SELECT f.*,p.name project,b.name board FROM follow_up_cards f LEFT JOIN projects p ON p.id=f.project_id '
+                          "LEFT JOIN boards b ON b.id=f.board_id WHERE f.suggestion_id IN (SELECT value FROM json_each(?)) AND f.state IN ('open','sent','skipped','stopped')",
+                          given).fetchall()
+        advice = {r[0]: r[1] for r in db.execute('SELECT suggestion_id,why FROM follow_up_advice WHERE suggestion_id IN (SELECT value FROM json_each(?))', given)}
     except Exception:  # noqa: BLE001 - no table yet
         return {}
     return {r['suggestion_id']: {'project': r['project'], 'name': short_name(r['project'], r['board']), 'project_id': 'project:' + str(r['project_id']), 'board': r['board'],
@@ -1888,7 +1896,7 @@ def late_ids(db, now):
 def sendable(accounts):
     """The channels the owner's connected accounts can send on (one from a Fleet grant reads only)."""
     import next_actions
-    from shared_connectors import received  # noqa: PLC0415
+    from machine.shared_accounts import received  # noqa: PLC0415
     out = set()
     for a in accounts:
         if received(a):
@@ -1936,8 +1944,8 @@ def queued(db, suggestion_id, job_id, action, now):
     if not f:
         return None
     grp = 'board:' + str(f['board_id']) if f['grouped'] and f['board_id'] else 'own'
-    going = db.execute(f"SELECT s.batch FROM follow_up_sends s JOIN action_jobs j ON j.id=s.job_id WHERE s.grp=? AND s.job_id<>? "
-                       f"AND j.status IN ({','.join('?' for _ in GOING)}) ORDER BY s.queued_at DESC LIMIT 1", (grp, job_id, *GOING)).fetchone()
+    going = db.execute('SELECT s.batch FROM follow_up_sends s JOIN action_jobs j ON j.id=s.job_id WHERE s.grp=? AND s.job_id<>? '
+                       'AND j.status IN (SELECT value FROM json_each(?)) ORDER BY s.queued_at DESC LIMIT 1', (grp, job_id, json.dumps(GOING))).fetchone()
     batch = going[0] if going else grp + '@' + now
     db.execute('INSERT OR REPLACE INTO follow_up_sends(job_id,batch,grp,sender,queued_at) VALUES(?,?,?,?,?)', (job_id, batch, grp, sender(action), now))
     return batch
@@ -1997,11 +2005,11 @@ def stop(db, batch, now):
     jobs = [r[0] for r in db.execute('SELECT job_id FROM follow_up_sends WHERE batch=?', (str(batch or ''),))]
     if not jobs:
         raise OwnerError('Nothing left to stop.')
-    marks = ','.join('?' for _ in jobs)
-    db.execute(f"UPDATE action_jobs SET status='cancelled',error=?,retry_at=NULL,updated_at=? WHERE id IN ({marks}) AND status='queued'", (STOPPED, now, *jobs))
-    db.execute(f'UPDATE deliveries SET needs_edit=1 WHERE suggestion_id IN (SELECT suggestion_id FROM action_jobs WHERE id IN ({marks}))', jobs)
+    given = json.dumps(jobs)
+    db.execute("UPDATE action_jobs SET status='cancelled',error=?,retry_at=NULL,updated_at=? WHERE id IN (SELECT value FROM json_each(?)) AND status='queued'", (STOPPED, now, given))
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id IN (SELECT suggestion_id FROM action_jobs WHERE id IN (SELECT value FROM json_each(?)))', (given,))
     stopped(db, now)
-    rows = [r[0] for r in db.execute(f'SELECT status FROM action_jobs WHERE id IN ({marks}) AND (error=? OR status=?)', (*jobs, STOPPED, 'sent'))]
+    rows = [r[0] for r in db.execute('SELECT status FROM action_jobs WHERE id IN (SELECT value FROM json_each(?)) AND (error=? OR status=?)', (given, STOPPED, 'sent'))]
     return {'stopped': rows.count('cancelled'), 'sent': rows.count('sent')}
 
 

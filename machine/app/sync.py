@@ -10,7 +10,7 @@ import sqlite3
 import threading
 import time
 
-import abilities
+from machine import abilities
 import chat_groups
 from connectors import ticktick
 import enrichment

@@ -30,7 +30,8 @@ def _has(db, table):
 def hold(db, at, since, keys=False, source=None):
     """Hold the pending work of an imported main database. `at`: now; `since`: the export's moment. Returns
     {what: count} of what it held. Run once, with the service stopped, before it starts on the imported data."""
-    import agent_jobs, ai_access, follow_ups  # noqa: E401  (their own tables, written by them)
+    import agent_jobs, ai_access  # noqa: E401  (their own tables, written by them)
+    from machine.people import follow_ups
     from machine import notify
     from machine.runs import activity_log
     db.row_factory = db.row_factory or sqlite3.Row  # follow_ups reads rows by name

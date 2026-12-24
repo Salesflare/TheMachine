@@ -35,7 +35,7 @@ from machine.store import decision_rows, proposals
 from machine.text import _address, clamp
 import next_actions
 import readback
-import security_levels
+from machine import security_levels
 import talk_live
 from timeutil import local_tz, now
 import voice_input

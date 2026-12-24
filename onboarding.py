@@ -31,13 +31,13 @@ import urllib.request
 from contextlib import closing
 from pathlib import Path
 
-import google_api, grant_history  # noqa: E401
+import google_api  # noqa: E401
 import message_seal
 import portable
 import service
 from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
-from machine import feature_flags, openclaw_cli, openclaw_off
+from machine import feature_flags, grant_history, openclaw_cli, openclaw_off
 from machine import services as service_registry
 from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
@@ -741,7 +741,7 @@ def load(path):
 
 
 def save(path, config, by='owner'):
-    """by: who made this change (owner, admin, system), for the record of permission changes only (grant_history.py)."""
+    """by: who made this change (owner, admin, system), for the record of permission changes only (machine/grant_history.py)."""
     path = Path(path)
     before = path.read_text() if path.exists() else None
     if before is not None:
@@ -934,7 +934,7 @@ def slug(text):
     return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-') or 'account'
 
 
-from work_or_personal import (ADDRESS_SCOPE, CONSUMER_TENANT, TENANT_ID, WEBMAIL, ask_boundary, ask_scope,  # noqa: F401
+from machine.work_or_personal import (ADDRESS_SCOPE, CONSUMER_TENANT, TENANT_ID, WEBMAIL, ask_boundary, ask_scope,  # noqa: F401
                               boundary_label, company_of, guess_boundary, organization_of, same_boundary, scope_label)
 
 
@@ -973,10 +973,10 @@ def set_boundary(config_path, account_id, boundary):
 
 
 def set_abilities(config_path, account_id, values):
-    """The owner's two switches for one connection (abilities.py): Brings in signals and Can do things. Off is kept as
+    """The owner's two switches for one connection (machine/abilities.py): Brings in signals and Can do things. Off is kept as
     "signals": false or "actions": false; on drops the key, so the account reads as it did before. Returns the account's
     abilities view."""
-    import abilities  # noqa: PLC0415
+    from machine import abilities  # noqa: PLC0415
     config = load(config_path)
     account = next((a for a in config.get('accounts', []) if a.get('id') == account_id), None)
     if not account:
@@ -1996,7 +1996,7 @@ def step_plugin(config, account, ui):
 
 
 def step_ticktick(config, account, ui):
-    import abilities
+    from machine import abilities
     from connectors import ticktick
     from timeutil import clock
 
@@ -2475,7 +2475,7 @@ def zoom_existing(config, email):
 def _connect_stripe_grant(config_path, config, key, refresh, previous):
     """connect_grant for Stripe: one account per Stripe account id (no address), checked with a real read first."""
     import mail_grants
-    from shared_connectors import lasts, received  # noqa: PLC0415
+    from machine.fleet.shared_connectors import lasts, received  # noqa: PLC0415
     mail_grants.put(config, 'stripe', key, refresh)
     try:
         # the owner's own one, also a signed-in one they share with a Fleet (it keeps its share, now with this sign-in's

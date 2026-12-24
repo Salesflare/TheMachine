@@ -7,7 +7,7 @@ import json
 import threading
 import time
 
-import abilities
+from machine import abilities
 from machine.runs import activity
 import chat_model
 from machine.graph import core as graph

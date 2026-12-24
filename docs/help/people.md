@@ -2,7 +2,7 @@
 title: People
 area: graph
 summary: Everyone you're in touch with: their page, summary and timeline, and how to add, edit, merge or delete someone.
-code: machine/graph/core.py, machine/people/crm.py, bounces.py, enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
 ---
 Everyone you're in touch with, closest first, from your messages and meetings. Newsletters, receipts and other mailings don't add anyone until you write back. They are under Hidden senders, below the list: Show as a person brings one in. Fields, tags and import work the same on all three lists, and each list has its own filters: see [The Graph](graph.md).

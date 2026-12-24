@@ -24,11 +24,11 @@ import sqlite3
 import threading
 import time
 
-import abilities
+from machine import abilities
 from machine.search import attachment_passages
 from machine import peak_work
 from machine.meetings import bookings
-import bounces
+from machine.people import bounces
 from machine.todos import check_now
 import doc_pages
 from machine.search import embeddings
@@ -40,7 +40,8 @@ from machine.owner_error import OwnerError
 from machine.store.facts import FACT_VECTOR_BATCH
 from machine.timing import StepCpu
 from machine.sources.salesflare import Salesflare, salesflare_confirm, salesflare_reread_email
-from machine.sources import bounce_backfill, read_gaps, signal_chats, telegram
+from machine.people import bounce_backfill
+from machine.sources import read_gaps, signal_chats, telegram
 from machine.sources.exclusions import routine_rules
 from machine.sources.gmail import past
 from machine.sources.rows import SKIPPED, Skips

@@ -18,7 +18,7 @@ from machine.kinds import KINDS
 from machine.owner_error import OwnerError
 from machine.sources import browser_history
 from machine.sources.connectors import teams_transport
-from shared_connectors import received
+from machine.shared_accounts import received
 from sources import credential, gog_read
 from timeutil import clock, now
 

@@ -1,4 +1,4 @@
-// Task pages (task_pages.py): offered after a handoff by email, approved here with a preview of exactly what the page
+// Task pages (machine/fleet/task_pages.py): offered after a handoff by email, approved here with a preview of exactly what the page
 // shows, then one line in the draft. Answers from the page show quoted: their words, never instructions.
 const pageApprove=new Map(),TP_SAID={on:'I’m on it',done:'Done',cant:'Can’t do this'};
 const tpDay=d=>/^\d{4}-\d{2}-\d{2}/.test(d||'')?localeDate(new Date(d.slice(0,10)+'T12:00:00Z'),DL,{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):'';

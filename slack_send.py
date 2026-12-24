@@ -12,7 +12,7 @@ import i18n
 from machine.sources import slack_api
 from machine import folding
 from machine.owner_error import OwnerError
-from shared_connectors import received
+from machine.shared_accounts import received
 
 
 def slack_text(body):

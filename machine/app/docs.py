@@ -3,7 +3,7 @@ writing a draft doc. Moved out of assistant.App as is. A mixin of assistant.App 
 import json
 import re
 
-import abilities
+from machine import abilities
 import ai_access
 import doc_pages
 import doc_writes
@@ -35,7 +35,7 @@ class DocsApp:
 
     def doc_text(self, args):
         """A doc's text for a run the owner started (Do it, or a card chat's run), read-only and never kept: the run reads
-        it once. Through a Docs connection that can do things (abilities.py), in the to-do's area: a doc of one of the
+        it once. Through a Docs connection that can do things (machine/abilities.py), in the to-do's area: a doc of one of the
         task's own doc events (event_id), or by file_id a doc linked in the task's messages or the owner's chat on it, or one
         doc_find gave this run. A linked Google Sheet or Slides file too, with `range` for one part of it (machine/sources/google_files.py)."""
         job, run, links, area = self.doc_run(args)
@@ -94,7 +94,7 @@ class DocsApp:
 
     def doc_find(self, args, connections=None):
         """Docs that match some words, for a run the owner started: through each Docs connection in the to-do's area that
-        can do things (abilities.py), read-only; with connections, those only (note-find's, in the to-do's own area:
+        can do things (machine/abilities.py), read-only; with connections, those only (note-find's, in the to-do's own area:
         ObsidianApp.note_live). What it finds this run may then read (doc_text with file_id), through the connection that
         found it."""
         job, _, _, area = self.doc_run(args)
@@ -259,7 +259,7 @@ class DocsApp:
 
     def file_accounts(self, area):
         """The owner's own Google sign-ins in this area that may read a linked Sheet or Slides file: their Google Docs
-        connections, then their gog Google accounts, as far as each can do things (abilities.py)."""
+        connections, then their gog Google accounts, as far as each can do things (machine/abilities.py)."""
         plugin = load_connector('docs')
         return self.doc_connections(area, 'google') + [
             a for a in self.config.get('accounts', []) if plugin.gog_google(a) and a.get('actions') is not False
@@ -311,7 +311,7 @@ class DocsApp:
         raise self.doc_read_error(error) from None
 
     def doc_connections(self, area, provider=None):
-        """The owner's own Docs connections in this area that can do things (abilities.py), Google or Microsoft."""
+        """The owner's own Docs connections in this area that can do things (machine/abilities.py), Google or Microsoft."""
         plugin = load_connector('docs')
         # by the area the owner gives it (todo_areas.area_of_account): one they call Personal is Personal, whatever its boundary
         return [a for a in self.config.get('accounts', []) if a.get('service') in abilities.DOC_SERVICES and plugin and abilities.actions_on(a)

@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Scheduling with someone who has no Machine (meet_link.py, dashboard/todos-meet.js): the to-do's email draft carries a
+// Scheduling with someone who has no Machine (machine/fleet/meet_link.py, dashboard/todos-meet.js): the to-do's email draft carries a
 // booking link ("Pick a time", no footer line), said under the to-do; their pick is a to-do with Book it and Not needed only,
 // each the owner's own tap (meet_decide). The footer setting sits in the Network pane. Never scrolls sideways (390px and
 // 1280px, light and dark). Optional SHOT_DIR: screenshots of each.

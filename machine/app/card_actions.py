@@ -6,16 +6,16 @@ import json
 import re
 import uuid
 
-import bounces
+from machine.people import bounces
 import chat_files
 from machine.store import todo_context
 import chat_groups
-import crm_fixes
+from machine.people import crm_fixes
 from machine.people import crm_import
 import doc_writes
 from machine.sending import linear_writes
 from machine.fleet import core as fleet
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
 from machine.people import lookalike
@@ -46,7 +46,7 @@ from machine.todos import recurring
 from machine.runs import result_files
 from machine.routines import changes as routine_changes
 from machine.skills import core as skills
-import task_invites
+from machine.fleet import task_invites
 import journal_scrub
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
@@ -280,7 +280,7 @@ class CardActionsApp:
                                 'card_merge'), 'card_owner_action')}
 
     def task_import_action(self, name, args, owner_dashboard=False):
-        # a task link someone sent this owner by email (task_invites.py)
+        # a task link someone sent this owner by email (machine/fleet/task_invites.py)
         if not owner_dashboard:
             raise OwnerError('Add a task link from the dashboard')
         return self.task_import(str(args.get('link') or ''))
@@ -581,7 +581,7 @@ class CardActionsApp:
         replied=replied_to(emails)
         for key in ('next_actions','next_action'):  # a reply always answers its email, in its thread (next_actions.fill_reply)
             if args.get(key):args={**args,key:reply_to_newest(emails,next_actions.fill_reply(args[key],replied))}
-        with self.store.connect() as db:  # never a bounced address as To when the person has a working one (bounces.py)
+        with self.store.connect() as db:  # never a bounced address as To when the person has a working one (machine/people/bounces.py)
             route=bounces.follow_up_route(db,args.get('suggestion_id')) if args.get('suggestion_id') else None
             for key in ('next_actions','next_action'):
                 if args.get(key):
@@ -762,7 +762,7 @@ class CardActionsApp:
         if args['choice'] == 'complete' and getattr(self, 'agents', None):
             self.agents.card_closed(args['suggestion_id'])  # its Claude Code or Codex result did the job
         if args['choice'] == 'complete':
-            self.task_pages.card_closed(args['suggestion_id'])  # its task page shows it done (task_pages.py)
+            self.task_pages.card_closed(args['suggestion_id'])  # its task page shows it done (machine/fleet/task_pages.py)
         if args['choice'] in ('complete', 'reject') and getattr(self, 'fleet', None) and not result.get('skipped'):
             try:  # a team brief line on it: Not needed teaches the brief, as its own Not needed does (machine/fleet/brief_todos.py)
                 self.fleet.brief_todo_closed(args['suggestion_id'], args['choice'])
@@ -781,7 +781,7 @@ class CardActionsApp:
         return result
 
     def task_import(self, link):
-        """Add a task someone sent by email (task_invites.py) as a card, and say who sent it so the owner can connect
+        """Add a task someone sent by email (machine/fleet/task_invites.py) as a card, and say who sent it so the owner can connect
         with them on the Network. Works without being on the Network: the link alone opens it."""
         invite_id, key = task_invites.parse_link(link)
         network = getattr(self, 'fleet', None)
@@ -810,9 +810,9 @@ class CardActionsApp:
 
     def handoff_email(self, card_id, email, title, summary, keep=None, take=None, name=''):
         """Hand a Work card to someone who is not on The Machine: an ordinary email draft on the card, from the card's
-        Gmail or Outlook account, built from what the owner ticked (handoff_mail.py), for the owner to read and send.
+        Gmail or Outlook account, built from what the owner ticked (machine/fleet/handoff_mail.py), for the owner to read and send.
         Nothing about the task leaves this Machine until the owner sends it, or approves a task page for it
-        (task_pages.py), which this offers on the card."""
+        (machine/fleet/task_pages.py), which this offers on the card."""
         made = self.handoff_mail.prepare(card_id, email, name, title, summary, keep, take)
         self.task_pages.offer(made['card_id'], made['task'])
         return {'card_id': made['card_id']}

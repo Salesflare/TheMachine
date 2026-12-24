@@ -1,4 +1,4 @@
-"""A connection's two abilities (abilities.py): Brings in signals and Can do things, and the words of their switches. Made-up accounts, nothing reaches
+"""A connection's two abilities (machine/abilities.py): Brings in signals and Can do things, and the words of their switches. Made-up accounts, nothing reaches
 Google, Microsoft or a broker: which connections get which switches, how they are saved (a connection from before keeps
 both on), that Can do things off stops every action and read on demand, and Docs as an action-only connection."""
 import json
@@ -8,7 +8,7 @@ import types
 import unittest
 from unittest.mock import patch
 
-import abilities
+from machine import abilities
 import assistant
 from connectors import docs
 import doc_writes

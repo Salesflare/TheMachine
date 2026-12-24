@@ -21,7 +21,7 @@ from machine.people import contact_facts
 from machine.routines import asked as routine_asks
 from machine.learning import corrections
 from machine.fleet import reviews as fleet_reviews
-import grant_history
+from machine import grant_history
 import i18n
 from machine.briefings import prep as meeting_prep
 from preparation_state import provider_wait_note
@@ -91,7 +91,7 @@ def save_hours(path, values, by='owner'):
         with os.fdopen(fd, 'w') as handle:
             handle.write(content)
         os.replace(temp, target)
-    grant_history.config_saved(text, config, by, 'save_hours')  # a record only (grant_history.py)
+    grant_history.config_saved(text, config, by, 'save_hours')  # a record only (machine/grant_history.py)
 
 
 class CardChatApp:

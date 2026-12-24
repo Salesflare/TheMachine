@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.runs import activity_log
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 import linkedin_sequences
 from machine.people import linkedin_welcome as lw

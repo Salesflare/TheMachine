@@ -22,16 +22,17 @@ import logging
 import uuid
 
 import next_actions
-import task_invites
+from machine.fleet import task_invites
 import timeutil
 from machine.owner_error import OwnerError
+from machine.actions import TASK_PAGE_ACTIONS as ACTIONS  # noqa: F401
 
 LOG = logging.getLogger('personal-assistant')
 SCHEMA = 'CREATE TABLE IF NOT EXISTS task_pages(card_id TEXT PRIMARY KEY, state TEXT NOT NULL, record TEXT NOT NULL, updated_at TEXT NOT NULL)'
 DAYS = (7, 14, 30)
 DEFAULT_DAYS = 14
 LIVE = ('shared', 'done')
-ACTIONS = ('task_page_share', 'task_page_dismiss', 'task_page_stop')  # Mark done on the card closes the page (card_closed)
+
 TOLD = {'on': "they're on it", 'done': 'they marked it done', 'cant': "they can't do this"}
 STATUS_AFTER = {'on': 'in_progress', 'done': 'in_progress', 'cant': 'back'}  # their Done waits for the owner's own
 

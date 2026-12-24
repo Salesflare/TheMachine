@@ -11,7 +11,7 @@ import urllib.error
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
 
-import abilities
+from machine import abilities
 import sources
 from machine.todos import task_sync
 import timeutil

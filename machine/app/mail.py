@@ -12,9 +12,9 @@ import sqlite3
 import threading
 import time
 
-import abilities
+from machine import abilities
 from machine.graph import core as graph
-import handoff_mail
+from machine.fleet import handoff_mail
 from i18n import t
 from machine.app.promise_checks import activity_since
 from machine.cards import handoff_checkin
@@ -29,7 +29,7 @@ import ms_graph
 import next_actions
 from machine import own_addresses
 from sources import credential, gog_read, MAIL_SERVICES, rate_limited, SourceError
-import task_pages
+from machine.fleet import task_pages
 from machine import todo_areas
 from machine.owner_error import OwnerError
 import timeutil
@@ -46,12 +46,12 @@ class MailApp:
 
     @functools.cached_property
     def task_pages(self):
-        """Pages for tasks handed off by email (task_pages.py)."""
+        """Pages for tasks handed off by email (machine/fleet/task_pages.py)."""
         return task_pages.TaskPages(self)
 
     @functools.cached_property
     def handoff_mail(self):
-        """Handoffs by email to a colleague who isn't on The Machine (handoff_mail.py)."""
+        """Handoffs by email to a colleague who isn't on The Machine (machine/fleet/handoff_mail.py)."""
         return handoff_mail.HandoffMail(self, handoff_checkin, promise_check_at)
 
     def handoff_mail_draft(self, card_id, body, next_action, outcome):
@@ -439,7 +439,7 @@ class MailApp:
         return {'suggestion_id': card['id'], 'revision': draft['revision'], 'from_options': draft.get('from_options') or []}
 
     def task_page_action(self, name, args, owner_dashboard=False):
-        # a task page for an email handoff: add, skip, stop sharing, mark done (task_pages.py)
+        # a task page for an email handoff: add, skip, stop sharing, mark done (machine/fleet/task_pages.py)
         if not owner_dashboard:
             raise OwnerError('Task pages are shared from the dashboard')
         return self.task_pages.action(name, args)

@@ -54,7 +54,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-import grant_history
+from machine import grant_history
 from machine.graph import core as graph
 from machine.fleet import companies
 from machine.fleet.contact import NODE_EVENTS, shared_events, took_part, work_contact
@@ -75,13 +75,13 @@ from machine.fleet import family_done
 from machine.fleet import family_questions
 from machine.people import contact_share
 from machine.fleet import friends
-import discovery
+from machine.fleet import discovery
 from machine.fleet import meet
-import meet_link
+from machine.fleet import meet_link
 from machine.fleet import network
 from machine.fleet.network import Limited, NetworkNotPaired, NetworkUnavailable, Off
-import security_levels
-import shared_connectors
+from machine import security_levels
+from machine.fleet import shared_connectors
 from machine.shared_graph import core as shared_graph
 from machine.skills import core as skills
 from machine.fleet import trust as fleet_trust
@@ -157,7 +157,7 @@ DOMAIN = re.compile(r'(?:[a-z0-9-]+\.)+[a-z]{2,}')
 MONTH = re.compile(r'\d{4}-\d{2}')
 DAY = re.compile(r'\d{4}-\d{2}-\d{2}')
 DIRECTORY_EVERY, CLAIMS_EVERY, MEETINGS_EVERY, OFF_WAIT = 600, 120, 300, 600
-SHARED_EVERY = 60  # shared connectors: sends, prompts and drops (shared_connectors.py)
+SHARED_EVERY = 60  # shared connectors: sends, prompts and drops (machine/fleet/shared_connectors.py)
 HANDLED_DAYS, HANDLED_PER_ROUND = 14, 2  # closed cards announced as handled: this recent (the relay keeps claims 14 days); claims
 # a round, well under the relay's limit on claims per hour
 REMOVALS_EVERY = 600  # how often a Machine asks whether a Work Fleet it left wants its company data removed
@@ -1696,7 +1696,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             timing.get('fleet_meta', {}).pop((id(self), key), None)
         with self.connect() as db:
             db.execute('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)', (key, json.dumps(value)))
-            grant_history.meta_saved(db, key)  # a record only, for the keys that are a permission (grant_history.py)
+            grant_history.meta_saved(db, key)  # a record only, for the keys that are a permission (machine/grant_history.py)
         if key == 'directory':
             self._directory_gen = getattr(self, '_directory_gen', 0) + 1  # every thread's round reads it again
         self._sharing = (0, {})  # whether the Team Graph is shared is read again (team_sharing)
@@ -1780,7 +1780,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
 
     def rule(self, db, fleet, member_id, kind, raw=False):
         """A teammate's rule for a kind of question: their exception if they have one, else the Fleet's rule (member ALL).
-        In a Careful Work Fleet it applies without Always and without names (security_levels.py); raw is as stored."""
+        In a Careful Work Fleet it applies without Always and without names (machine/security_levels.py); raw is as stored."""
         own = db.execute('SELECT rule,details FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (fleet, member_id, kind)).fetchone()
         row = own or db.execute('SELECT rule,details FROM fleet_rules WHERE fleet=? AND member_id=? AND kind=?', (fleet, ALL, kind)).fetchone()
         found = (row['rule'], bool(row['details'])) if row else (self.default_rule(fleet, kind), self.default_details(fleet, kind))
@@ -2071,7 +2071,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return self.take_skill(ask, teammate, fleet, name)
         if kind == contact_share.KIND:  # a shared contact: kept for the owner's Add or Dismiss (machine/people/contact_share.py)
             return self.take_contact(ask, teammate, fleet, name)
-        if kind == 'connector':  # a Fleet admin's shared connector (shared_connectors.py): checked, never shown or asked
+        if kind == 'connector':  # a Fleet admin's shared connector (machine/fleet/shared_connectors.py): checked, never shown or asked
             return self.take_connector(ask)
         superseded = set()
         with self.connect() as db:
@@ -2458,7 +2458,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if member_id == ALL and not keep:  # an exception now saying what the Fleet's rule says goes (keep: a restore's)
                 db.execute('DELETE FROM fleet_rules WHERE fleet=? AND kind=? AND member_id!=? AND rule=? AND details=? AND member_id NOT IN '
                            '(SELECT member_id FROM fleet_scopes WHERE fleet=? AND kind=?)', (fleet, kind, ALL, rule, int(details), fleet, kind))
-            grant_history.note(db, 'fleet', 'owner', 'fleet.set_rule')  # a record only (grant_history.py)
+            grant_history.note(db, 'fleet', 'owner', 'fleet.set_rule')  # a record only (machine/grant_history.py)
             scope = self.scope(db, fleet, member_id, kind)
         if rule in ('always', 'never'):
             self.settle_waiting(fleet, None if member_id == ALL else member_id, kind)
@@ -2525,7 +2525,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                 return True
             row = db.execute('SELECT * FROM fleet_out WHERE id=?', (str(item.get('id')),)).fetchone()
             if not row:
-                return self.connector_answered(item)  # a shared connector's answer: nothing to keep (shared_connectors.py)
+                return self.connector_answered(item)  # a shared connector's answer: nothing to keep (machine/fleet/shared_connectors.py)
             status = item.get('status') if item.get('status') in ('answered', 'declined', 'waiting', 'expired') else 'declined'
             answer = clean_answer(row['kind'], item.get('answer')) if status == 'answered' else None
             if status == 'answered' and answer is None:
@@ -3064,7 +3064,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         if time.monotonic() - self.last.get('shared', 0.0) > SHARED_EVERY or not wait:
             self.last['shared'] = time.monotonic()
             try:
-                self.timed('shared', self.shared_round)  # shared connectors (shared_connectors.py): send, ask the owner, drop what stopped
+                self.timed('shared', self.shared_round)  # shared connectors (machine/fleet/shared_connectors.py): send, ask the owner, drop what stopped
             except (ValueError, OSError, KeyError, TypeError, Off) as error:  # Off: a Network from before, without shared connectors
                 if isinstance(error, NetworkNotPaired): raise
                 LOG.error('shared connectors error=%s', type(error).__name__)
@@ -3183,7 +3183,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             self.last['requests'] = stamp
             self.timed('requests', self.requests_round)
             self.timed('family reminders', self.family_reminders)
-            if self.task_pages:  # answers from task pages (task_pages.py)
+            if self.task_pages:  # answers from task pages (machine/fleet/task_pages.py)
                 try:
                     self.task_pages()
                 except (ValueError, OSError) as error:
@@ -3205,7 +3205,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         return found
 
     def discovery_step(self):
-        """Finding people you know on the Network (discovery.py), when the owner turned it on. A lookup that fails is
+        """Finding people you know on the Network (machine/fleet/discovery.py), when the owner turned it on. A lookup that fails is
         tried again next round without holding up the rest of the step, and logged once until it works again."""
         try:
             self.discovery_round()
@@ -3567,7 +3567,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             except Off:
                 self.off = True
                 try:
-                    self.drop_received()  # out of every Fleet, or it is off for them: shared connectors go (shared_connectors.py)
+                    self.drop_received()  # out of every Fleet, or it is off for them: shared connectors go (machine/fleet/shared_connectors.py)
                 except Exception as error:  # noqa: BLE001 - never stops the Fleet
                     LOG.error('shared connectors error=%s', type(error).__name__)
                 stop.wait(OFF_WAIT if not self.support_until() else self.SUPPORT_POLL)  # support access on: its reads come sooner
@@ -3649,7 +3649,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         for ref, found in fleets.items():
             kind = found['kind']
             out.append({'id': ref, 'kind': kind, 'label': FLEET_NAMES.get(kind, kind), 'name': found.get('name'), 'asks': list(ASKS.get(kind, ())),
-                        'security': security_levels.fleet_level(found),  # Careful: no Always, no names (security_levels.py)
+                        'security': security_levels.fleet_level(found),  # Careful: no Always, no names (machine/security_levels.py)
                         'joined_at': found.get('joined_at'),  # when the owner joined or made it: the Fleet tab's order
                         'people': [person(m) for m in found.get('members', [])], **self.rules_view(ref, kind, rules, scopes),
                         'members': [{'member_id': m['member_id'], 'name': label(m), 'machine': m.get('machine'),
@@ -3727,7 +3727,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         self.annotate_requests(db, suggestions)
         self.annotate_reviews(db, suggestions)
         self.annotate_meet(db, suggestions)  # a time another Machine agreed: Book it (machine/fleet/meet.py)
-        self.annotate_links(db, suggestions)  # a booking link in the email draft, a time picked on it (meet_link.py)
+        self.annotate_links(db, suggestions)  # a booking link in the email draft, a time picked on it (machine/fleet/meet_link.py)
         self.annotate_brief(db, suggestions, kept)  # a team brief line on its to-do (machine/fleet/brief_todos.py)
 
     def lines(self, suggestion_id):

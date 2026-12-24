@@ -3,7 +3,7 @@ title: Task pages
 area: fleet
 summary: A calm page for someone outside the Network, linked from your email. They answer in one tap, no account needed.
 covers: task-pages
-code: task_pages.py, task_invites.py, dashboard.html
+code: machine/fleet/task_pages.py, machine/fleet/task_invites.py, dashboard.html
 order: 4
 ---
 ## Add one

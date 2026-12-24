@@ -19,7 +19,7 @@ from machine.store import action_outcomes, core, first_pass
 import retention
 from machine.runs import run_record
 from machine.store import runtime_items
-import security_levels
+from machine import security_levels
 import work_removal
 
 NOW = dt.datetime(2026, 11, 28, 3, 30, tzinfo=dt.timezone.utc)

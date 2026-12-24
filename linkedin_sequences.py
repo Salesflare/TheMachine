@@ -47,11 +47,11 @@ from bisect import bisect_left, insort
 from heapq import heappop, heappush
 from pathlib import Path
 
-import abilities
+from machine import abilities
 from machine.runs import activity_log
 from machine.people import crm
 import enrichment
-import grant_history
+from machine import grant_history
 from machine.graph import core as graph
 import i18n
 import timeutil
@@ -545,7 +545,7 @@ def running(db, s, config):
         return 'flag'
     if s['state'] != 'on' or s['approved'] != s['revision']:
         return s['why'] or s['state']
-    import follow_ups
+    from machine.people import follow_ups
     if follow_ups.careful(db):
         return 'careful'
     return None

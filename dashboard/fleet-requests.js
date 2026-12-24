@@ -52,7 +52,7 @@ function fleetCardsOf(f){if(!f?.on)return[];const works=(f.fleets||[]).filter(x=
  out.push(...networkCards(shown));
  return out}
 const fleetFp=fp=>fp?html`<details class="share-fp"><summary>Their Machine's safety number</summary><p class="mono">${fp}</p></details>`:'';
-// Finding people you know on the Network (discovery.py): which ones is fleetRows'
+// Finding people you know on the Network (machine/fleet/discovery.py): which ones is fleetRows'
 const netBtn=(label,d,email='',rel='',cls='ghost',confirmText='')=>html`<button type="button" class="${cls}" data-net-do="${d}"${email?html` data-net-email="${email}"`:''}${rel?html` data-net-rel="${rel}"`:''}${confirmText?html` data-confirm-text="${confirmText}"`:''}>${label}</button>`;
 const netDay=at=>{const d=new Date(at);return isNaN(d)?'':localeDate(d,DL,{weekday:'short',day:'numeric',month:'short'})};
 const netReason=r=>r.kind==='card'?t('Open: {}',r.title):r.kind==='meeting'?`${t('You meet {}',netDay(r.at))}${r.title?` · ${r.title}`:''}`:r.kind==='contact'?t('In your contacts'):r.kind==='joined'?t('Joined {}, in your contacts',netDay(r.at)):'';

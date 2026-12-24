@@ -29,7 +29,7 @@ const LOCK=html`<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.25" y="7"
 // The list draws in the lazy 'logins' part (connections-logins.js), Import (a password manager's sign-ins) in 'loginimport'.
 function savedLogins(){lazyRun('logins',()=>savedLoginsDraw())}
 $('#logins-import').onclick=()=>lazyRun('loginimport',()=>loginImportOpen());
-// A task link from someone's email (task_invites.py), opened into this Machine: its card, then who sent it to connect with.
+// A task link from someone's email (machine/fleet/task_invites.py), opened into this Machine: its card, then who sent it to connect with.
 {const m=/^#task=([A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43})$/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname);
  fleetPost('task_import',{link:m[1]}).then(async r=>{await refresh();const who=r.from||{};
   if(r.can_connect)toast(`Added ${who.name}’s task. Connect with them on the Network?`,false);else toast(`Added ${who.name}’s task to your to-dos.`);

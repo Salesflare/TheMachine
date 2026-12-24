@@ -11,7 +11,7 @@ import time
 import unittest
 from unittest import mock
 
-import abilities
+from machine import abilities
 import doc_writes
 import machine.main as machine_main
 import obsidian_writes

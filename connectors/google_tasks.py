@@ -28,7 +28,7 @@ What goes out (write, after each finished read round, while Can do things is on;
 - The order (arrange, task_sync.layout): Needs you on top in the dashboard's order, then waiting and snoozed ones,
   with Google's own move, only for tasks whose place changed.
 
-Abilities (abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card).
+Abilities (machine/abilities.py): Brings in signals is the sync; Can do things is write (its switch on the card).
 
 Config (a hosted Machine gets it from its control plane; a paired self-hosted one from pairing):
     "google_tasks_broker": {"url": "https://app.example.com/api/google-tasks/token"},
@@ -39,7 +39,7 @@ import json
 import re
 from urllib.parse import urlsplit
 
-import abilities
+from machine import abilities
 import google_api
 from machine.todos import task_sync
 from machine import kinds

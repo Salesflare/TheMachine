@@ -9,7 +9,7 @@ from __future__ import annotations
 import collections
 
 from machine.graph import core as graph
-from work_or_personal import company_of
+from machine.work_or_personal import company_of
 
 
 def _domain(address):

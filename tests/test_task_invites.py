@@ -1,12 +1,12 @@
-"""Handing a card to someone not on the Network, by email (task_invites.py): an email draft the owner sends themselves,
+"""Handing a card to someone not on the Network, by email (machine/fleet/task_invites.py): an email draft the owner sends themselves,
 and, when the owner adds one, a task page sealed by a key only the link has; and the other side adding that link as a card. A fake Network
 stands in for the control plane; nothing is sent anywhere (no email, Telegram or push)."""
 import json
 import unittest
 from unittest.mock import patch
 
-import task_invites
-import task_pages
+from machine.fleet import task_invites
+from machine.fleet import task_pages
 import test_fleet_requests as tr
 
 LINK_ID = 'A' * 22

@@ -25,7 +25,7 @@ Two ways in:
 Scopes: read and write. write is what a state or assignee change needs, and it covers comments and new issues, so
 nothing narrower would do all four; a sign-in without it only reads.
 
-Abilities (abilities.py): Brings in signals is the sync. Can do things: the writes in machine/sending/linear_writes.py, each only after
+Abilities (machine/abilities.py): Brings in signals is the sync. Can do things: the writes in machine/sending/linear_writes.py, each only after
 the owner's OK on exactly that: a comment on an issue of the to-do, its state or assignee changed, a new issue. Every
 call is one of the fixed operations below (READS, WRITES); nothing else is ever sent."""
 import datetime as dt

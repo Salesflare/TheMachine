@@ -49,7 +49,7 @@ import deletion_reach
 from machine.runs import experience
 from machine.fleet import left_accounts
 from machine.fleet import log as fleet_log
-import grant_history
+from machine import grant_history
 from machine.learning import kept_lessons
 import portable
 import sources
@@ -59,7 +59,7 @@ from machine import stamps
 from machine.bot import jobs as bot_jobs
 from machine.graph import fill as graph_fill
 from machine.store import entities, review_whys
-from work_or_personal import ADDRESS_SCOPE, company_of
+from machine.work_or_personal import ADDRESS_SCOPE, company_of
 
 LOG = logging.getLogger('personal-assistant')
 BACKUP_DAYS = 7

@@ -367,7 +367,7 @@ def file_blocks(name, data):
 
 def mail_accounts(config):
     """The owner's own mailboxes whose signals are on: never a Fleet-shared one."""
-    import abilities  # noqa: PLC0415
+    from machine import abilities  # noqa: PLC0415
     from machine.store import history  # noqa: PLC0415
     return [a for a in config.get('accounts') or () if a.get('service', 'gmail') in history.MAIL and not a.get('shared')
             and abilities.signals_on(a)]

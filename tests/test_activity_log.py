@@ -12,7 +12,7 @@ from test_assistant import event
 from machine.runs import activity_log
 from machine import action_basis
 from machine.fleet import core as fleet
-import follow_ups
+from machine.people import follow_ups
 from seams import patch_everywhere  # noqa: E402
 import machine.main as machine_main
 import timeutil

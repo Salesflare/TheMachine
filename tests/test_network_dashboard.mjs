@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Network discovery (discovery.py): a permission card once; a person card under To-dos only with a concrete
+// Network discovery (machine/fleet/discovery.py): a permission card once; a person card under To-dos only with a concrete
 // reason; colleague gets Connect, anyone else Friend or Family; the Fleet tab's Network block has the two switches,
 // the quiet list and Leave. Never scrolls sideways (390px and 1000px, dark and light).
 const dashboard=await dashboardPage();

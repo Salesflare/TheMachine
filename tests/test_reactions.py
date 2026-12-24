@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import follow_ups
+from machine.people import follow_ups
 import ms_graph
 import next_actions
 from machine.sending import signal_send

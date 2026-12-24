@@ -17,7 +17,7 @@ const stageBox=n=>{const b=n.board;if(!b)return n.success&&!n.team_only?html`<di
  return html`<div class="graph-stage"><p><b>${b.stage||''}</b> <span class="muted">on ${b.board}</span>${['only_you','people'].includes(b.visibility||b.board_visibility)?html`${' '}${seenBy(b.visibility||b.board_visibility)}`:''}</p>${b.next?html`<p>Next: ${b.next}</p>`:''}${successBox(b.success)}${moves?html`<ol aria-label="Moves">${moves}</ol>`:''}${n.team_only?'':fuBox(n)}${seen}</div>`};
 document.addEventListener('change',async e=>{const t=e.target.closest?.('[data-project-seen]');if(!t)return;t.disabled=true;
  try{await graphPost('project_visibility',{node_id:t.dataset.projectSeen,visibility:t.value||null});toast(t.value==='only_you'?'Only you see this project now.':t.value==='team'?'Your team sees this project now.':'It follows its board now.');await graphPeople('',true)}catch(err){errCaught(err);toast(err.message,true)}finally{t.disabled=false}});
-// Automated follow-ups (follow_ups.py): their settings for a board or one project (a project's own wins over its board's),
+// Automated follow-ups (machine/people/follow_ups.py): their settings for a board or one project (a project's own wins over its board's),
 // the board's "Follow-ups on" line, a project's "Next follow-up", and a board's grouped to-do with its fast review:
 // one follow-up at a time or the whole list, Send, Edit or Skip each, keys to move, Send all checked.
 const fuDay=v=>{if(!v)return '';const d=new Date(v),n=new Date();if(d<=n||localDay(d)===localDay(n))return t('today');return (d-n)/864e5<6?localeDate(d,DL,{weekday:'short'}):localeDate(d,DL,{day:'numeric',month:'short'})};

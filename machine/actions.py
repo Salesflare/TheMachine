@@ -2,9 +2,6 @@
 DASHBOARD_ACTIONS what the dashboard may post to /api/action, and each domain's set is added to them here. These sets
 are the security boundary and stay together in this one file, one name per line, sorted (tests/test_owner_boundary.py
 checks; scripts/merge_friendly.py lays them out). Moved out of assistant.py as is; assistant.py imports every name back."""
-import handoff_mail
-import task_pages
-
 LAYER = 0  # the *_ACTIONS sets, the security boundary
 
 
@@ -162,10 +159,20 @@ OWNER_ACTIONS = {
     'whats_new_seen',
     'whatsapp_photos',
 }
+# By email to someone outside the Fleet (machine/fleet/handoff_mail.py), and the page they can open (machine/fleet/task_pages.py)
+HANDOFF_MAIL_ACTIONS = (
+    'fleet_handoff_email_parts',
+    'fleet_handoff_take_line',
+)
+TASK_PAGE_ACTIONS = (
+    'task_page_dismiss',
+    'task_page_share',
+    'task_page_stop',  # Mark done on the card closes the page (card_closed)
+)
 # Warm intros and handoffs (machine/fleet/requests.py): the owner's own, from their dashboard only.
 FLEET_REQUEST_ACTIONS = {
-    *handoff_mail.ACTIONS,
-    *task_pages.ACTIONS,
+    *HANDOFF_MAIL_ACTIONS,
+    *TASK_PAGE_ACTIONS,
     'fleet_handoff',
     'fleet_handoff_checkin',
     'fleet_handoff_draft',
@@ -184,7 +191,7 @@ FLEET_REQUEST_ACTIONS = {
 }
 OWNER_ACTIONS |= FLEET_REQUEST_ACTIONS
 # Friends (machine/fleet/friends.py): adding, accepting, removing and blocking friends, and asking a friend when they are free.
-# Shared connectors (shared_connectors.py): sharing, OKs, replacing and stopping, from the owner's dashboard only.
+# Shared connectors (machine/fleet/shared_connectors.py): sharing, OKs, replacing and stopping, from the owner's dashboard only.
 SHARE_ACTIONS = {
     'fleet_share',
     'fleet_share_ok',
@@ -217,7 +224,7 @@ FRIEND_ACTIONS = {
     'fleet_availability',
     'fleet_friend',
     'fleet_network',
-}  # fleet_network: finding people on the Network (discovery.py)
+}  # fleet_network: finding people on the Network (machine/fleet/discovery.py)
 OWNER_ACTIONS |= FRIEND_ACTIONS
 # Sharing a contact (machine/people/contact_share.py): what can go, the exact preview, Send, and Add or Dismiss on one shared here.
 # The owner's own, from their dashboard only.

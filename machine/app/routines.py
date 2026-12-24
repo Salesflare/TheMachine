@@ -30,7 +30,7 @@ import threading
 import time
 from pathlib import Path
 
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
 import locale_prefs

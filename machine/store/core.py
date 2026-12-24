@@ -18,7 +18,7 @@ import time
 from machine.runs import activity
 from machine.runs import activity_log
 import ai_access
-import bounces
+from machine.people import bounces
 import chat_files
 import chat_model
 from machine.learning import corrections
@@ -27,11 +27,11 @@ from machine.search import embeddings
 import enrichment
 import error_feed
 from machine.runs import experience
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 from machine.graph import boards as graph_boards
-import handoff_mail
-import grant_history
+from machine.fleet import handoff_mail
+from machine import grant_history
 import help_topics
 from machine.skills import learned as learned_skills
 import linkedin_sequences
@@ -57,7 +57,7 @@ from machine.timing import StoreConnection, _REQUEST_TIMING, _ROUND, aside
 from machine.routines import mail_cleanup
 from machine.routines import reading_digest
 from machine.routines import discoveries
-import meet_link
+from machine.fleet import meet_link
 from machine.learning import memory_use
 from machine.runs import run_record
 from machine.runs import run_stamp
@@ -79,7 +79,7 @@ from machine.routines import asked as routine_asks
 from machine.routines import core as routines
 import retention
 import talk_live
-import task_pages
+from machine.fleet import task_pages
 from machine.todos import task_sync
 import team_learnings
 from timeutil import now
@@ -563,9 +563,9 @@ class StoreCore:
             # Git receipts survive a service restart before optional push/restart work.
             db.execute('CREATE TABLE IF NOT EXISTS merge_effects(action_id TEXT NOT NULL,operation TEXT NOT NULL,receipt TEXT NOT NULL,status TEXT NOT NULL,'
                        'updated_at TEXT NOT NULL,PRIMARY KEY(action_id,operation))')
-            db.execute(task_pages.SCHEMA)  # task pages offered or shared from handoffs by email (task_pages.py)
-            db.execute(meet_link.SCHEMA)  # booking links for meetings with someone without a Machine (meet_link.py), sealed at rest
-            handoff_mail.ensure(db)  # handoffs by email and their take links (handoff_mail.py)
+            db.execute(task_pages.SCHEMA)  # task pages offered or shared from handoffs by email (machine/fleet/task_pages.py)
+            db.execute(meet_link.SCHEMA)  # booking links for meetings with someone without a Machine (machine/fleet/meet_link.py), sealed at rest
+            handoff_mail.ensure(db)  # handoffs by email and their take links (machine/fleet/handoff_mail.py)
             team_learnings.ensure(db)  # learnings for The Machine team (team_learnings.py), with their use cases
             error_feed.ensure(db)  # error reports for The Machine team: signatures only (error_feed.py)
             activity.ensure(db)  # daily activity counts for the hosted health report (machine/runs/activity.py)
@@ -750,8 +750,8 @@ class StoreCore:
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
-            follow_ups.ensure(db)  # automated follow-ups on boards and projects (follow_ups.py): new tables only
-            bounces.ensure(db)  # addresses that bounce (bounces.py): new tables only
+            follow_ups.ensure(db)  # automated follow-ups on boards and projects (machine/people/follow_ups.py): new tables only
+            bounces.ensure(db)  # addresses that bounce (machine/people/bounces.py): new tables only
             recurring.ensure(db)  # recurring to-dos (machine/todos/recurring.py): new tables only
             routines.ensure(db)  # routines (machine/routines/core.py): new tables only
             routine_asks.ensure(db)  # routines asked for in a chat (machine/routines/asked.py): a new table, empty
@@ -771,7 +771,7 @@ class StoreCore:
             linkedin_sequences.ensure(db)  # LinkedIn sequences (linkedin_sequences.py): their tables, sent texts sealed; the welcome's moved in
             chat_groups.ensure(db)  # a chat group's own picture and members from its source (chat_groups.py): a new table, empty
             run_stamp.columns(db, 'facts', 'promises', 'person_roles', 'person_orgs', 'graph_relations')  # the run and try that wrote it; old rows NULL
-            grant_history.ensure(db)  # what was allowed and when (grant_history.py): new tables, a record nothing reads to decide
+            grant_history.ensure(db)  # what was allowed and when (machine/grant_history.py): new tables, a record nothing reads to decide
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
             trip_notes.ensure(db)  # the bookings trips are built from (machine/knowledge/trip_notes.py): new tables only

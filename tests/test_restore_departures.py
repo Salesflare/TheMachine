@@ -18,7 +18,7 @@ from test_assistant import event
 
 import backup
 from machine.fleet import core as fleet
-import grant_history
+from machine import grant_history
 import message_seal
 import machine.main as machine_main
 import onboarding

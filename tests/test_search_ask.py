@@ -16,7 +16,8 @@ import help_chat  # noqa: E402
 import model_service  # noqa: E402
 from machine.search import ask as search_ask  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
-from machine.app import ask_connections, ask_memory, connection_state, search_ask as app_ask  # noqa: E402
+from machine import connection_state  # noqa: E402
+from machine.app import ask_connections, ask_memory, search_ask as app_ask  # noqa: E402
 from machine.search import embeddings
 import machine.actions as machine_actions
 from machine.people import person_summary
@@ -1216,7 +1217,7 @@ class OwnConnections(unittest.TestCase):
         root = Path(__file__).resolve().parent.parent
         shared = (root / 'dashboard' / 'connections-shared.js').read_text(encoding='utf-8')
         health = shared[shared.index('function connectorHealth'):shared.index('function connectorTone')]
-        here = (root / 'machine' / 'app' / 'connection_state.py').read_text(encoding='utf-8')
+        here = (root / 'machine' / 'connection_state.py').read_text(encoding='utf-8')
         words = {a or b for a, b in re.findall(r"text:'([^']+)'|\bt\('([^']+)'", health)}
         self.assertGreater(len(words), 11)
         self.assertEqual([w for w in words if f"'{w.strip()}'" not in here and f'"{w.strip()}"' not in here], [])

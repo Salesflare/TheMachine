@@ -91,7 +91,7 @@ from the owner's own recent meetings (Zoom, Google Meet or Teams links); the to-
 
 When the ask falls back for lack of a Machine, an answer, a fitting time, rounds or their calendar (not when the other side declined, or
 the owner's own calendar isn't known),
-the proposer's Machine makes a booking link (meet_link.py) and adds it to the to-do's email draft as one line,
+the proposer's Machine makes a booking link (machine/fleet/meet_link.py) and adds it to the to-do's email draft as one line,
 `[Pick a time](link)`: a link with those words in the HTML part, the words with the address on its own line in the plain
 text. The email carries no branding and stays the owner's own words; the page has the footer "<Name>'s Machine found
 these times. Get yours." (the setting **Footer on booking links**, on by default). Nothing goes out before the owner

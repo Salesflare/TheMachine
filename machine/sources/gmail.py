@@ -9,7 +9,7 @@ import time
 import urllib.parse
 
 from machine.meetings import bookings
-import bounces
+from machine import bounce_reports
 import google_api
 from machine import reactions
 from machine.config import LOG
@@ -192,7 +192,7 @@ def message_event(account, raw, config=None, *, filtered_bounces=False):
     headers = {h['name'].lower(): h.get('value', '')
                for h in raw.get('payload', {}).get('headers', [])}
     excluded_subject = email_subject_excluded(config or {}, headers.get('subject', ''))
-    report = bounces.read_report(raw.get('payload')) if filtered_bounces or not excluded_subject else None
+    report = bounce_reports.read_report(raw.get('payload')) if filtered_bounces or not excluded_subject else None
     if excluded_subject and not (report and filtered_bounces and 'SENT' not in (raw.get('labelIds') or ())):
         return None
     bodies = {'text/plain': [], 'text/html': []}

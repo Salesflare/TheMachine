@@ -9,7 +9,7 @@ import threading
 import time
 import uuid
 
-import bounces
+from machine.people import bounces
 from machine.runs import change_log
 from machine.graph import core as graph
 import i18n

@@ -1,12 +1,12 @@
-"""Task pages (task_pages.py): offered with a handoff by email, made only when the owner approves exactly what the page
+"""Task pages (machine/fleet/task_pages.py): offered with a handoff by email, made only when the owner approves exactly what the page
 shows, answers back on the card, Mark done and Stop sharing. A fake Network stands in for the control plane; nothing is
 sent anywhere (no email, Telegram or push)."""
 import json
 import unittest
 
 from machine.fleet import core as fleet
-import task_invites
-import task_pages
+from machine.fleet import task_invites
+from machine.fleet import task_pages
 import test_fleet_requests as tr
 
 LINK_ID = 'B' * 22

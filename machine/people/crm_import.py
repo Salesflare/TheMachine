@@ -7,7 +7,7 @@ permanently (by address or number, by name for a row with neither). A match is t
 person (else the same name at the same organization), the same website for an organization (any of its websites, else
 the same name), and the same name for a project.
 
-Easy fixes (crm_fixes.py) show in the preview as before and after, and only the ones left ticked are applied. The
+Easy fixes (machine/people/crm_fixes.py) show in the preview as before and after, and only the ones left ticked are applied. The
 owner's own model may look at the columns and the cells the rules can't read (ai_evidence): only the headers, a few
 values per column and those cells go to it, on the Machine like a review does, and what it says is checked (ai_draft)
 before the preview shows it.
@@ -27,7 +27,7 @@ import re
 from machine.runs import change_log
 from machine.people import crm
 from machine.people import crm_fields
-import crm_fixes
+from machine.people import crm_fixes
 from machine.graph import core as graph
 from machine.owner_error import OwnerError
 

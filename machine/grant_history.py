@@ -46,6 +46,8 @@ import secrets
 import sqlite3
 from pathlib import Path
 
+LAYER = 0  # what The Machine was allowed to do, and when
+
 LOG = logging.getLogger('personal-assistant')
 
 KINDS = ('connection', 'sharing', 'ai', 'security', 'standing')
@@ -160,8 +162,8 @@ def _read_config(db, config):
 
 
 def _read_security(db, config):
-    """The owner's own security settings and the level they add up to (security_levels.py)."""
-    import security_levels  # noqa: PLC0415 - it imports modules that write here
+    """The owner's own security settings and the level they add up to (machine/security_levels.py)."""
+    from machine import security_levels  # noqa: PLC0415 - it imports modules that write here
     out = [_item('security', 'machine', 'security', key, security_levels.pref(db, key)) for key in security_levels.OWN]
     return out + [_item('security', 'machine', 'security', 'level', security_levels.label(db))]
 

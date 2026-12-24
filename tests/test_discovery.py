@@ -1,4 +1,4 @@
-"""Finding people you know on the Network (discovery.py): on by default at Standard, off at Careful, the owner's choice kept; contacts go out blinded, only matches are
+"""Finding people you know on the Network (machine/fleet/discovery.py): on by default at Standard, off at Careful, the owner's choice kept; contacts go out blinded, only matches are
 looked up, a card only with a concrete reason, colleague read from structure, connect is a friend request, Not now,
 Never, findable, and leaving. A fake Network stands in for the control plane; no network, no sends."""
 import contextlib
@@ -17,7 +17,7 @@ from machine.fleet import core as fleet  # noqa: E402
 from machine.graph import core as graph  # noqa: E402
 import machine.sources.whatsapp as machine_sources_whatsapp
 from machine import own_addresses
-import security_levels
+from machine import security_levels
 from test_shared_connectors import shared_as
 
 discovery = fleet.discovery

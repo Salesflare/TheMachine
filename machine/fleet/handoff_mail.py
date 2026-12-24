@@ -34,12 +34,13 @@ from machine.runs import activity_log
 from machine.fleet import core as fleet
 from machine import mail_senders
 import next_actions
-import task_invites
+from machine.fleet import task_invites
 from machine.fleet.requests import card_reason
 from i18n import t
 from machine import owner_name
 from machine import todo_states
 from machine.owner_error import OwnerError
+from machine.actions import HANDOFF_MAIL_ACTIONS as ACTIONS  # noqa: F401
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -50,7 +51,6 @@ SITE = 'https://themachine.computer'
 TAKE_DAYS = 30
 LINKS = 3
 OPEN = todo_states.OPEN_UNPREPARED  # a to-do whose text is still its own account, not an outcome
-ACTIONS = ('fleet_handoff_email_parts', 'fleet_handoff_take_line')
 
 
 def now():

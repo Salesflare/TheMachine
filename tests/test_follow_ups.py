@@ -1,4 +1,4 @@
-"""Automated follow-ups on boards and projects (follow_ups.py): the schedule (shortest and longest wait, at least and at
+"""Automated follow-ups on boards and projects (machine/people/follow_ups.py): the schedule (shortest and longest wait, at least and at
 most, per stage), stop conditions, channel choice and switching, asking vs sending without asking, Careful, usage
 priority, one grouped to-do per board, ending a round without a reply, and never sending twice. No live sends: the
 outbox is only queued here."""
@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-import follow_ups
+from machine.people import follow_ups
 from machine.graph import core as graph
 import model_budget
 import test_ux as ux
@@ -2051,7 +2051,7 @@ class FakeOutbox:
 
 
 class OwnTables(unittest.TestCase):
-    """follow_ups.py writes its own tables (the follow-up to-dos, the threads read, the holds); assistant.py calls it."""
+    """machine/people/follow_ups.py writes its own tables (the follow-up to-dos, the threads read, the holds); assistant.py calls it."""
     def test_writes(self):
         import sqlite3
         db = sqlite3.connect(':memory:')

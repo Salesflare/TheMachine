@@ -194,7 +194,7 @@ no signature.
   Fleet. If they sign up through it and join (at once from a Fleet admin to that address, else after an admin
   approves), the to-do moves to their Machine as a normal handoff.
 - Once sent, the to-do waits under Later and a promise "<name> takes this on" tracks it (in Promises and Activity) until
-  their reply says it's done or you mark it done. No tracking pixels (`handoff_mail.py`).
+  their reply says it's done or you mark it done. No tracking pixels (`machine/fleet/handoff_mail.py`).
 
 **Task page.** The to-do then offers **Add a task page**: a page they open from your email to see the status and answer
 (I'm on it, Done, Can't do this, with a short note), no account needed. See [Task pages](help/task-pages.md).
@@ -461,7 +461,7 @@ both ways.
 ## Security level
 
 A Work Fleet is **Standard** (the defaults above) or **Careful**, picked by its owner or an admin on the account page.
-Each Machine applies Careful as a floor (`security_levels.py`):
+Each Machine applies Careful as a floor (`machine/security_levels.py`):
 
 - no Always: rules count as Ask me first, requests wait for the owner;
 - Without names, and only people from work accounts;

@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.runs import activity_log
-import follow_ups
+from machine.people import follow_ups
 import timeutil
 from seams import patch_everywhere  # noqa: E402
 from test_follow_ups import FakeOutbox, GMAIL, LINKEDIN
@@ -456,7 +456,7 @@ class SendLater(unittest.TestCase):
 
     def test_can_do_things_turned_off_since(self):
         self.scheduled()
-        with patch('abilities.refuse', return_value='“Send emails you approve” is off for it. Turn it on under Connections first.'):
+        with patch('machine.abilities.refuse', return_value='“Send emails you approve” is off for it. Turn it on under Connections first.'):
             self.run_step(plus(LATER, seconds=2))
         self.assertAsked('stopped', '“Send emails you approve” is off for it. Turn it on under Connections first.')
 

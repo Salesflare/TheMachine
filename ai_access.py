@@ -14,7 +14,7 @@ work only with it on, and while it is on a Read & edit connection's Graph change
 (ai_writes.waiting) instead of applying.
 
 The ledger (ai_ledger, config ai_ledger, on unless false): next to each activity line, a content-free line kept for
-good: when, which connection, which tool, the outcome, and the grant in force (grant_history.py: the connection's
+good: when, which connection, which tool, the outcome, and the grant in force (machine/grant_history.py: the connection's
 access row and its version). No detail, name, address, to-do, message or token. Activity's detail keeps KEEP_DAYS
 (the nightly retention run calls prune) and goes with Remove; the ledger stays, so what an AI did and under which
 access can be read back after both. A record only: nothing reads it to allow or refuse a call."""
@@ -40,7 +40,7 @@ import urllib.parse
 from machine.runs import activity_log
 from machine.ai import events as ai_events
 from machine.fleet import core as fleet
-import grant_history
+from machine import grant_history
 import i18n
 from machine import feature_flags, todo_states
 from machine.ai_text import has_code, readable, unmarked, untrusted  # noqa: F401 - the readers of messages ask for them here
@@ -1138,7 +1138,7 @@ def _connect(db, req, level, area, expiry, messages, at):
         _drop_codes(db, cid)
     else:
         db.execute("INSERT INTO ai_connections(id,name,kind,client_id,level,area,expires_at,created_at,messages,upload_only) VALUES(?,?,'oauth',?,?,?,?,?,?,?)", (cid, clean_name(name), req['client_id'], level, area, until, stamp(at), int(bool(messages)), int(only)))
-    grant_history.note(db, 'ai', 'owner', 'ai_access.approve')  # a record only (grant_history.py), before a fold's own
+    grant_history.note(db, 'ai', 'owner', 'ai_access.approve')  # a record only (machine/grant_history.py), before a fold's own
     db.execute('UPDATE ai_clients SET used_at=? WHERE id=?', (stamp(at), req['client_id']))
     app = app_key(db, req['client_id'])
     for other in (_same_app(db, app) if app else ()):

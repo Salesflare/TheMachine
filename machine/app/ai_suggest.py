@@ -11,7 +11,7 @@ import json
 import timeutil
 from machine import feature_flags, names
 from machine.app import ai_connections, ai_gaps, offers
-from machine.app import connection_state as cs
+from machine import connection_state as cs
 from machine.sources.suggest import DAYS
 from machine.store import ai_asks
 from machine.store.events import message_check

@@ -269,7 +269,7 @@ class Siri(unittest.TestCase):
         self.ready()
         draft = self.act('siri_draft', {'id': SID})
         why = '“Send emails you approve” is off for Work mail. Turn it on under Connections first.'
-        with patch('abilities.refuse', return_value=why):
+        with patch('machine.abilities.refuse', return_value=why):
             out = self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})
         self.assertEqual(out, {'status': 'refused', 'say': why})
         self.assertEqual(self.jobs(), [])

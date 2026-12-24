@@ -1,5 +1,5 @@
 """Explicit, revision-bound next actions. No model or arbitrary command execution."""
-import abilities
+from machine import abilities
 import base64
 import bug_gate
 from machine import reader_browser
@@ -46,7 +46,7 @@ from machine.config import LOG
 from machine import services
 from machine.kinds import SEND, SENDS, TEXT_ONLY, TO_PERSON
 from machine.step_labels import to_shown
-from shared_connectors import received
+from machine.shared_accounts import received
 
 SEND_SCOPES = {'https://www.googleapis.com/auth/gmail.send',
                'https://www.googleapis.com/auth/gmail.compose',

@@ -164,7 +164,7 @@ class OtherChannels(unittest.TestCase):
                 self.check({**draft, **bad}, reply_spots=spots)
 
     def test_linear_changes_its_own_issue_and_makes_none_there(self):
-        import abilities
+        from machine import abilities
         linear = {'id': 'acme-linear', 'service': 'linear', 'boundary': 'work:Acme'}
         self.addCleanup(setattr, abilities, 'actions_on', abilities.actions_on)
         abilities.actions_on = lambda account: True

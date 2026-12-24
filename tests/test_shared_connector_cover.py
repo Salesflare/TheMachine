@@ -17,7 +17,7 @@ from unittest.mock import patch
 from connectors import intercom
 from machine import names
 from machine.app import serve
-import shared_connectors as sc
+from machine.fleet import shared_connectors as sc
 from test_intercom_replies import ACCOUNT, Fake, READ, REPLY, SHARED, conversation
 import types
 import machine.main as machine_main

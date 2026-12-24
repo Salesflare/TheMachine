@@ -52,7 +52,7 @@ Do it → one model turn when it is a plain reply with everything at hand (`one_
 | `machine/search/compare_orders.py` | Counts which of two orders of search is better on real use, numbers only |
 | `machine/graph/core.py` | People and projects: a living graph rebuilt from signals, to-do decisions, project labels and merges |
 | `machine/knowledge/core.py` | One brain behind every surface: who someone is, their latest messages, what is open with them and when you last talked, the same for the chat, Talk, connected AIs and the Graph pages, under each caller's rules (see below) |
-| `machine/people/crm.py`, `machine/people/crm_import.py`, `crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
+| `machine/people/crm.py`, `machine/people/crm_import.py`, `machine/people/crm_fixes.py` | The Graph as a CRM: owners, change history, filters and sorts done on the Machine, merged organizations with several websites, and CSV import with undo, easy fixes shown before and after, and a check by the owner's model (an `import` agent run that sees headers, a few values and unclear cells) |
 | `voice_input.py`, `voice_worker.py`, `pins/voice-requirements.txt` | [Voice input](voice.md): the mic in the dashboard's message boxes; speech to text with OpenAI when the Machine has it, else on the Machine (faster-whisper in its own virtualenv, without its media decoder, prepared ahead of time once the Machine is live and quiet) |
 | `voice_labels.py`, `voice_labels_worker.py` | [Voice labels](voice.md#voice-labels-listen-all-day), an owner-only experiment: who said what in Listen all day's transcripts, told apart by voice on the Machine, in Voice input's virtualenv |
 | `talk_live.py`, `helpers/talk-live-run.mjs` | [Talk](talk-live.md): a spoken conversation in a to-do's chat with OpenAI's Realtime voice, started by the Gateway (ChatGPT sign-in or API key); read-only tools, requests to the to-do's chat, a send only after a confirm question and a clear yes (with Undo), the transcript kept in the chat |
@@ -530,7 +530,7 @@ same open promise stored twice from before is kept once. Nothing shows up on Tel
 
 ### Follow-ups
 
-`follow_ups.py` follows up on Graph projects when nobody replies, per board (`follow_up_rules` scope `board`) or per
+`machine/people/follow_ups.py` follows up on Graph projects when nobody replies, per board (`follow_up_rules` scope `board`) or per
 project (scope `project`, which wins). Off by default. What the owner sets ([help](help/follow-ups.md)):
 
 - the shortest and longest wait (3 and 7 days);
@@ -573,7 +573,7 @@ project (scope `project`, which wins). Off by default. What the owner sets ([hel
   conversation, metadata only, cached in `follow_up_threads`), else the quoted reply headers in the owner's latest
   email, until the first quoted message from someone else.
 
-**Bounces.** `bounces.py` records email addresses that bounce.
+**Bounces.** `machine/people/bounces.py` records email addresses that bounce.
 
 - `message_event` reads a delivery report from its structure (multipart/report with message/delivery-status:
   Final-Recipient, Action, Status; X-Failed-Recipients; the original's Message-ID from the attached message or

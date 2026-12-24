@@ -46,7 +46,7 @@ import uuid
 from zoneinfo import ZoneInfo
 from timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in_hours, is_work_day, local_tz,  # noqa: F401
                       next_work_day, now, set_timezone, set_work_hours, work_hours)  # the owner's time zone and hours, the clock
-import abilities
+from machine import abilities
 import bug_queue
 from machine.todos import check_now
 from machine.search import embeddings
@@ -60,7 +60,7 @@ from machine.setup import parked_fixes
 from machine.projects import success as project_success
 from machine.people import crm
 from machine.people import crm_fields
-import crm_fixes
+from machine.people import crm_fixes
 from machine.people import crm_import
 import i18n
 import locale_prefs
@@ -86,11 +86,11 @@ import chat_files
 import talk_live
 import voice_input
 import whatsapp_images
-import security_levels
+from machine import security_levels
 from machine.skills import core as skills
-import handoff_mail
-import task_invites
-import task_pages
+from machine.fleet import handoff_mail
+from machine.fleet import task_invites
+from machine.fleet import task_pages
 import help_topics
 import team_learnings
 import authorship
@@ -108,7 +108,7 @@ from machine.sending import calendar_writes
 import doc_writes
 from machine.meetings import meeting_notes
 from machine.briefings import writer as meeting_writer
-import meet_link
+from machine.fleet import meet_link
 from machine.people import places
 import qr
 from sources import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT_SERVICES, SourceError, credential, gog_read,  # noqa: F401
@@ -121,8 +121,8 @@ import model_budget
 import model_fallback
 # which model OpenClaw runs and whether it can (models.py)
 from models import background_model, claude_plan_route, has_model, main_model, model_ready, openclaw_model  # noqa: F401
-import follow_ups
-import bounces
+from machine.people import follow_ups
+from machine.people import bounces
 from machine.todos import recurring
 from machine.todos import still_needed
 from machine.upkeep import pacing

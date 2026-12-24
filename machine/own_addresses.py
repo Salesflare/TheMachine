@@ -27,8 +27,8 @@ import json
 import re
 
 from machine import mail_senders, people_names, services, stamps
-import shared_connectors
 from machine.owner_error import OwnerError
+from machine.shared_accounts import received
 
 LAYER = 0  # the owner's own addresses and company domains
 
@@ -79,7 +79,7 @@ def role_like(address):
 def own_accounts(config):
     """The owner's own connected accounts: never one shared with them from a Fleet (shared_connectors.received); one they
     share with a Fleet themselves stays theirs."""
-    return [a for a in config.get('accounts', []) if isinstance(a, dict) and not shared_connectors.received(a)]
+    return [a for a in config.get('accounts', []) if isinstance(a, dict) and not received(a)]
 
 
 def own_calendar(account):

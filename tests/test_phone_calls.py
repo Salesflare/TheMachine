@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-import crm_fixes
+from machine.people import crm_fixes
 from machine.graph import core as graph
 import machine.main as machine_main
 from machine import kinds
@@ -141,7 +141,7 @@ class PhoneCalls(unittest.TestCase):
             nodes = {r['name']: json.loads(r['info']) for r in db.execute("SELECT name,info FROM graph_nodes WHERE kind='person'")}
         self.assertEqual(nodes['Sam Lee']['call_only'], ['wa:15550100123'])
         self.assertGreaterEqual(nodes['Sam Lee']['wrote'], 1)  # the owner called them: it counts as contact
-        import discovery
+        from machine.fleet import discovery
         finder = discovery.Discovery.__new__(discovery.Discovery)
         finder.config, finder.connect = {**CONFIG, 'country': 'US'}, self.store.connect
         with self.store.connect() as db:

@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 from zoneinfo import ZoneInfo
 
-import abilities
+from machine import abilities
 from machine.runs import activity_log
 from connectors import ms_todo
 from machine.cards import asked_snooze_time

@@ -2112,7 +2112,7 @@ class Boards(unittest.TestCase):
             self.assertEqual(graph.boards(db, NOW.isoformat()), [])
 
     def test_renaming_a_stage_answers_at_once_and_nothing_keeps_the_old_name(self):
-        import follow_ups
+        from machine.people import follow_ups
         asked, agreed, later = self.mails()
         with self.store.connect() as db:
             board_id = db.execute("SELECT id FROM boards WHERE name='Listings'").fetchone()[0]

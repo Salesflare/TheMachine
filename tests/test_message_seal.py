@@ -1117,7 +1117,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         # A path only known at run time: the statements that have one, and where each takes its keys from. Exact, so
         # that a new one is looked at and one that is gone leaves this list
         RUN_TIME_KEYS = {
-            'machine/app/follow_ups.py': (1, 'thread_id, channel_id, chat_id or conversation_id, picked in the line above'),
+            'machine/store/newer_messages.py': (1, 'thread_id, channel_id, chat_id or conversation_id, picked in the line above'),
             'machine/store/inbox_threads.py': (1, 'a key of check_now.THREAD_FIELDS (thread_field)'),
             'machine/store/conversation.py': (1, 'a key of thread_rows.KEYS'),
             'machine/store/thread_rows.py': (1, 'a key of thread_rows.KEYS'),
@@ -1139,7 +1139,7 @@ class NothingOutsideTheSealedFields(unittest.TestCase):
         self.assertLessEqual({key for key, _ in missed_work.THREAD_KEYS}, plain)
         self.assertLessEqual(set(review_last_look.THREAD_KEYS), plain)
         self.assertLessEqual(set(message_view._CONVERSATION), plain)
-        for file, words in (('machine/app/follow_ups.py', ('thread_id', 'channel_id', 'chat_id', 'conversation_id')),
+        for file, words in (('machine/store/newer_messages.py', ('thread_id', 'channel_id', 'chat_id', 'conversation_id')),
                             ('machine/store/review.py', ('channel_id', 'chat_id', 'conversation_id'))):
             self.assertLessEqual(set(words), plain)
             self.assertTrue(all(f"'{word}'" in (ROOT / file).read_text(encoding='utf-8') for word in words), file)

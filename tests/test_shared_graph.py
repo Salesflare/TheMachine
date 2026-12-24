@@ -1378,7 +1378,7 @@ class SharedGraph(unittest.TestCase):
         self.assertEqual(len(self.mail_puts(self.own, 'file')), files)  # once, not every round
 
     def test_a_careful_fleet_shares_client_threads_without_their_attachments(self):
-        self.net.level = 'careful'  # the Fleet's security level (security_levels.py)
+        self.net.level = 'careful'  # the Fleet's security level (machine/security_levels.py)
         self.olive_mail()
         asked = self.files(self.own)
         self.rounds()

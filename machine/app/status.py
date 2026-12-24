@@ -11,7 +11,7 @@ import threading
 import time
 import urllib.parse
 
-import abilities
+from machine import abilities
 import agent_jobs
 from machine.fleet import core as fleet
 from machine.graph import core as graph
@@ -650,7 +650,7 @@ class StatusApp:
         with self.store.connect() as db:
             connectors = self.store.connector_views(db, self.config['accounts'])
         manage, by_id = self.status_manage_url(), {a['id']: a for a in self.config['accounts']}
-        from work_or_personal import work_labels
+        from machine.work_or_personal import work_labels
         labels = work_labels(self.config)
         from connectors import shop
         paired_url = fleet.device_broker_url(self.config, 'google')
@@ -722,7 +722,7 @@ class StatusApp:
         group = getattr(self, 'fleet', None)  # The Machine in Slack's row in Connections (docs/slack-bot.md#adding-it)
         result['slack_bot'] = bot.connection(self.config, group.fleets() if group else {}, result['account_url'])
         result['learning_changes'] = self.learning_changes_shown(result.get('learning_changes') or [])
-        from work_or_personal import work_labels
+        from machine.work_or_personal import work_labels
         result['work_labels'] = work_labels(self.config)  # how each company reads on its cards: never a capitalized domain
         for area in result.get('areas') or []:  # the to-do area picker names a company the same way
             named = result['work_labels'].get(area.get('id'), '').partition(' · ')[2]

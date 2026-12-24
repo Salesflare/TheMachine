@@ -2,7 +2,7 @@
 
 A handoff (and later follow-ups and planning) to a person outside the Network becomes an ordinary email draft on the
 owner's card: the task in plain words. Nothing goes out until the owner reads it and presses Send. Only if the owner
-also approves a task page on the card (task_pages.py) does the email get one plain line, "Status and replies: <link>";
+also approves a task page on the card (machine/fleet/task_pages.py) does the email get one plain line, "Status and replies: <link>";
 never a promotional signature.
 
 The page behind the link is sealed here with a fresh key that only travels in the link's #fragment: the Network keeps

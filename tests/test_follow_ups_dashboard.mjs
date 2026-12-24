@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Automated follow-ups on the dashboard (follow_ups.py): a board's ready follow-ups are ONE to-do ("3 follow-ups ready
+// Automated follow-ups on the dashboard (machine/people/follow_ups.py): a board's ready follow-ups are ONE to-do ("3 follow-ups ready
 // for …") that opens a fast review: j/k or arrows move, Enter sends (confirm_action), e edits (revise_draft), s skips
 // (decide reject), Send all checked sends the checked ones; a project's own follow-up stays a normal to-do. The board
 // header says "Follow-ups on, next …" (or "Follow-ups off"), a stage with no-reply projects "Follow them up", a tile "Next follow-up: …", the project page what went out. The settings panel

@@ -449,7 +449,7 @@ def _follow_ups_on(db, row, board):
     if not board:
         return False  # follow-ups are a board's (or a project on one's)
     try:
-        import follow_ups
+        from machine.people import follow_ups
         settings, _ = follow_ups.effective(db, row)
         return bool(settings and settings.get('on') and follow_ups.stage_rule(settings, board, row['stage'])[0])
     except (sqlite3.Error, ImportError, KeyError, TypeError, ValueError):

@@ -1,4 +1,4 @@
-"""Bounced email addresses (bounces.py): delivery reports read from their structure (a Gmail DSN, an Outlook NDR, a
+"""Bounced email addresses (machine/people/bounces.py): delivery reports read from their structure (a Gmail DSN, an Outlook NDR, a
 soft bounce), recorded per address, cleared when the address works again, shown on the person, kept off drafts' To,
 and used by automated follow-ups (another channel, or "Email bounced") and the review. No live sends."""
 import base64
@@ -11,15 +11,15 @@ from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-import bounces
-import follow_ups
+from machine.people import bounces
+from machine.people import follow_ups
 from machine.graph import core as graph
 import ms_graph
 import test_ux as ux
 import timeutil
 import machine.main as machine_main
 import machine.sources.gmail as machine_sources_gmail
-from machine.sources import bounce_backfill
+from machine.people import bounce_backfill
 from machine.store import action_outcomes
 import sources
 import sqlite3

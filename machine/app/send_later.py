@@ -4,7 +4,7 @@ outbox asks for right before it goes. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
 import json
 
-import abilities
+from machine import abilities
 from machine.app.sync import sync_source
 from machine.config import LOG
 from machine.store import send_later

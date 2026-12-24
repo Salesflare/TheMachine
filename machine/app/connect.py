@@ -9,7 +9,7 @@ import threading
 import time
 import urllib.parse
 
-import abilities
+from machine import abilities
 import agent_jobs
 import browser_login
 import browser_viewer
@@ -18,7 +18,7 @@ from machine.sources import ews_calendar
 from machine.fleet import core as fleet
 import gbrain
 from machine.sources import imap_presets
-from shared_connectors import INTERCOM_READ
+from machine.fleet.shared_connectors import INTERCOM_READ
 from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
@@ -244,7 +244,7 @@ class ConnectApp:
             if name == 'connect_remove' and help_.get('shared_with'):
                 raise OwnerError(f"Stop sharing it with {help_['shared_with']} first")
         if name == 'connect_abilities':
-            # Brings in signals and Can do things, one switch each (abilities.py): the owner's own, also for one the
+            # Brings in signals and Can do things, one switch each (machine/abilities.py): the owner's own, also for one the
             # account page signs in. The running app starts or stops its sync (take_accounts).
             account = next((a for a in self.config['accounts'] if a['id'] == args.get('account')), None)
             if not account:
