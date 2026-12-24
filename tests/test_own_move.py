@@ -150,6 +150,17 @@ class Moving(Home):
         self.assertEqual(route.theirs(config)['skills']['entries']['weather']['env'], {'CITY': 'Ghent'})
         self.assertEqual(skill_env.route.theirs(config)['mcp'], route.theirs(self.config)['mcp'])
 
+    def test_an_openclaw_on_the_windows_side_of_wsl(self):
+        there = self.home.parent / 'mnt/c/Users/Some One/.openclaw'
+        there.parent.mkdir(parents=True)
+        self.theirs.rename(there)
+        self.path.write_text(json.dumps({**self.config, 'openclaw_config': str(there / 'openclaw.json'), 'openclaw_state': str(there / 'state/openclaw.sqlite'), 'openclaw_workspace': str(there / 'workspace')}))
+        self.assertIn(f'({there})', ' '.join(self.refused('--yes', agreed=False)))
+        self.unused()
+        self.assertEqual((route.way_to(self.now()).key, own_move.lost(self.now()), len(self.ours())), (KEY, '', 4))
+        (there / 'openclaw.json').unlink()  # the drive isn't there
+        self.assertIn(str(there / 'openclaw.json'), own_move.lost(self.now()))
+
     def test_first_it_only_says_what_changes(self):
         said = ' '.join(self.refused('--yes', agreed=False))
         for words in ('anthropic/claude-opus-5-5 comes along with your key for Anthropic', 'mine/big comes along', 'groq/unknown', 'Settings, Model', 'Keep OpenClaw’s folder (~/.openclaw)'):
@@ -326,8 +337,7 @@ class Gone(Home):
         self.assertTrue(owner_settings.of(config, route.way_to(config)).keeps(kind.tools))  # their rules for tools aren't known: no tool opens by it
         self.refused('Missing', agreed=False)
         self.unused()  # --yes: on without what was in it
-        self.assertEqual((own_move.lost(config), notes.is_dir()), (f'Missing: ~/.openclaw/openclaw.json. {own_move.lost(config).partition(". ")[2]}', True))
-        self.assertNotIn('To-dos wait', own_move.lost(config))
+        self.assertEqual((own_move.lost(config), notes.is_dir()), ('', True))
         self.assertFalse(owner_settings.of(config, route.way_to(config)).keeps(['read']))
 
     def test_the_command_says_it_in_words(self):

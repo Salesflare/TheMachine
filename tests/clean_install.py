@@ -113,7 +113,7 @@ def moved(config, server, act, up, status):
     assert 'Missing: ~/.openclaw/openclaw.json' in status(), 'the dashboard does not say what is missing'
     assert 'Missing: ~/.openclaw/openclaw.json' in ran('assistant', 'doctor', good=(0, 1), named=True)
     ran('assistant', 'openclaw', 'unused', '--yes', named=True)
-    assert 'To-dos wait' not in ran('assistant', 'openclaw', 'status', named=True)
+    assert 'Missing' not in ran('assistant', 'openclaw', 'status', named=True)
     gateway.close()
 
 

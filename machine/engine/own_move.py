@@ -26,6 +26,7 @@ DEFAULTS = ('model', 'models', 'modelPolicy', 'thinkingDefault', 'imageModel', '
 AGENT, PARAMS = ('id', 'default', 'model', 'thinkingDefault', 'contextTokens'), ('thinking', 'authRequirement')
 ENTRY = ('baseUrl', 'api', 'authHeader')
 ROW = ('id', 'name', 'api', 'reasoning', 'input', 'contextWindow', 'contextTokens', 'maxTokens', 'compat', 'cost')
+GOES_ON = 'goes_on_without'  # in our file: the owner knows that OpenClaw's folder is gone (without)
 RULES = 'tool_rules'  # in our file: OpenClaw's had rules for tools, so without it nobody knows them any more
 KEEP = 'Keep OpenClaw’s folder ({}). The Machine still reads your assistant’s notes and skills, its rules for tools and your tool servers there. OpenClaw itself may stop.'
 
@@ -199,7 +200,7 @@ def forget(path):
 
 def lost(config):
     """What is missing of the folder that OpenClaw has to leave here, in a sentence for the owner; '' when all is there."""
-    if not (config or {}).get(openclaw_off.AI):
+    if not (config or {}).get(openclaw_off.AI) or route.settings(config).get(GOES_ON) is True:
         return ''
     file = openclaw_side.settings_file(config)
     notes = Path(config.get('openclaw_workspace') or file.parent / 'workspace').expanduser()
@@ -219,6 +220,6 @@ def ruled(config):
 def without(config):
     """The owner goes on without what was in that folder."""
     place = own_ai.place(config)
-    write_private(place, (json.dumps({**route.settings(config), RULES: False}, indent=2) + '\n').encode())
+    write_private(place, (json.dumps({**route.settings(config), RULES: False, GOES_ON: True}, indent=2) + '\n').encode())
     notes = Path(config.get('openclaw_workspace') or openclaw_side.settings_file(config).parent / 'workspace').expanduser()
     notes.mkdir(mode=0o700, parents=True, exist_ok=True)
