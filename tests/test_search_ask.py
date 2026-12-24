@@ -582,7 +582,7 @@ class AskMemory(unittest.TestCase):
         self.build()
         open_one = self.store.promise({'direction': 'theirs', 'event_id': self.event('Old contract'), 'who': 'Kim Vale', 'what': 'send the signed contract'})
         gone = self.store.promise({'direction': 'theirs', 'event_id': self.event('Older still'), 'who': 'Kim Vale', 'what': 'send the logo'})
-        self.store.promise({'id': gone['id'], 'status': 'kept', 'reason': 'The logo came in', 'event_ids': [self.event('Older still')]})
+        self.store.promise({'id': gone['id'], 'status': 'kept', 'reason': 'The logo came in', 'event_ids': [self.event('Old contract')]})
         self.store.promise({'direction': 'theirs', 'event_id': self.event('Lunch'), 'who': 'Lee Park', 'what': 'book the table'})  # someone else's
         with self.store.connect() as db:
             person_summary.save(db, self.KIM, [{'kind': 'now', 'text': 'Moving the pilot to March with the budget unchanged.',

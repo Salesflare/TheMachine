@@ -27,6 +27,10 @@ from machine.mail_quotes import PREFIX
 # What a save the owner's Not needed holds back tells the agent: a task that also asked for more keeps that part
 SAID_AGAIN = ('Not saved: the owner said Not needed to this task from that message. If it also asks for something '
               'else, save only that other task, on its own.')
+# The refusal of a promise closed as kept by the message it was made in, and what to do instead
+SAID_NOT_DONE = ('Not closed: {} is where this was promised, or older, so it can\'t show it was done. Leave the promise open: the service checks it when due. '
+                 'If an open to-do is about it and the message changes that to-do, update the to-do (suggest with its card_id). If the message says it is '
+                 'done already, it was no promise: status dropped. Kept needs a later message in event_ids.')
 from machine.text import _address, encoded, mail_people, unquoted, without_forward
 from machine.learning import memory_use
 from machine.runs import run_stamp
@@ -90,6 +94,18 @@ def promise_logged(db, promise_id, kind, detail=None, event_ids=()):
     db.execute('INSERT INTO promise_log(promise_id,at,kind,detail) VALUES(?,?,?,?)', (promise_id, stamp, kind, None if detail is None else str(detail)))
     if kind == 'kept':
         action_outcomes.promise_kept(db, promise_id, detail, event_ids, at=stamp)
+
+
+def only_its_own(db, promise, event_ids):
+    """The messages named to show a promise kept, when they can't: each one is the message that made it (or agreed to it, or gave
+    it its new date) or an older one. '' otherwise, also when none is named. A coding session goes on under one id, so it can show
+    both."""
+    ids = {int(i) for i in event_ids or () if str(i).isdigit()}
+    rows = db.execute(f"SELECT id,kind,occurred_at FROM events WHERE id IN ({','.join('?' * len(ids))}) ORDER BY id", sorted(ids)).fetchall()
+    said = {promise['event_id'], *(int(r[0]) for r in db.execute("SELECT detail FROM promise_log WHERE promise_id=? AND kind IN ('together','source')", (promise['id'],))
+                                   if str(r[0]).isdigit())}
+    shows = [r for r in rows if r['kind'] in kinds.CODING_SESSIONS or r['id'] not in said and not (r['kind'] in OWN_KINDS and r['occurred_at'] < promise['made_at'])]
+    return '' if shows or not rows else ', '.join(str(r['id']) for r in rows)
 
 
 def owner_dropped(db, event_id, direction):
@@ -793,6 +809,8 @@ class PromisesStore:
         if status in ('kept', 'dropped'):
             if source == 'assistant' and len(reason) < 3:
                 raise ValueError('Say in a few words what shows it kept or no longer needed (reason), with the event_ids')
+            if source == 'assistant' and status == 'kept' and (made := only_its_own(db, dict(row), args.get('event_ids'))):
+                raise ValueError(SAID_NOT_DONE.format(made))
             note = reason or ('Done' if status == 'kept' else 'Not needed') + ' (you)'
             change_log.change(db, 'promises', (row['id'],), {'note': note}, now(), by)  # kept first
             db.execute('UPDATE promises SET status=?,note=?,updated_at=? WHERE id=?', (status, note, now(), row['id']))
