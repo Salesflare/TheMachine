@@ -12,7 +12,7 @@ The scores Trakkr keeps for your brands in AI answers like ChatGPT, Claude, Perp
 
 For each day: your visibility score (0 to 100, higher when AI answers name you earlier), presence (how many answers mention you at all), your average rank and mentions, and your competitors' scores. Each day also refreshes a 30-day overview with your score per AI model and the sites AI answers cite most.
 
-[Pages](pages.md) and chat can use these numbers and link to them as sources. They never make to-dos.
+Ask about these numbers in chat, or find them in Search. They never make to-dos.
 
 ## What it can do
 

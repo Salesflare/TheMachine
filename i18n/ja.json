@@ -1553,7 +1553,7 @@
  "Connect Microsoft To Do to bring in your open tasks. Your to-dos show up there too, and Done syncs both ways.": "Microsoft To Doを接続すると、未完了のタスクを取り込めます。ToDoもMicrosoft To Doに表示され、完了状態は双方向に同期されます。",
  "Connect Microsoft documents": "Microsoftのドキュメントに接続",
  "Connect Outlook for {} first": "先にOutlookを接続してください（{}用）",
- "Connect Rankshift or Trakkr, and Pages and chat can use its daily numbers on how often AI answers mention your brand.": "RankshiftまたはTrakkrを接続すると、AIの回答でブランドが言及される頻度の日次データを、ページとチャットで使えます。",
+ "Connect Rankshift or Trakkr, then ask in chat how often AI answers mention your brand, next to your competitors.": "RankshiftまたはTrakkrを接続すると、AIの回答でブランドが言及される頻度を、競合と並べてチャットで聞けます。",
  "Connect Signal chats, any mailbox over IMAP, and calendars from iCloud, Proton, Exchange or any CalDAV server.": "Signalのチャット、IMAP対応のメールボックス、iCloud、Proton、Exchangeまたは任意のCalDAVサーバーのカレンダーを接続できます。",
  "Connect Stripe": "Stripeに接続",
  "Connect Stripe ↗": "Stripeに接続 ↗",
