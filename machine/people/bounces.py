@@ -165,7 +165,8 @@ def scan_due(db, limit=PER_PASS):
                           "OR lower(json_extract(metadata,'$.from')) LIKE '%postmaster@%' OR lower(json_extract(metadata,'$.from')) LIKE '%microsoftexchange%') "
                           'ORDER BY occurred_at,id', (top,)).fetchall()
     else:
-        rows = db.execute('SELECT ' + _REPORT_COLUMNS + scope + ' AND id>? ORDER BY id LIMIT ?', (state['last_event'], limit)).fetchall()
+        rows = db.execute("SELECT id,kind,account_id,occurred_at,version,metadata FROM events WHERE id>? AND +kind='gmail.message' AND deleted=0 AND +history=0 "
+                          'ORDER BY id LIMIT ?', (state['last_event'], limit)).fetchall()  # the +: from the last one on, never every email
         if not rows:
             return None
         top = rows[-1]['id']
