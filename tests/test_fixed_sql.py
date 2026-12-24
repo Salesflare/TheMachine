@@ -32,11 +32,8 @@ FOLDERS = (
     'machine/routines',
     'machine/sending',
 )
-# The few that stay put together, each with why: {(file, function): reason}
-STAYS = {
-    ('machine/people/crm.py', 'page_rows'): "a Graph list's own condition and order, with one fixed line per filter that is asked: a fixed query "
-                                            'with every filter in it would read each list without its index',
-}
+# One that has to stay put together, with why: {(file, function): reason}
+STAYS = {}
 
 
 def pieces(node):
