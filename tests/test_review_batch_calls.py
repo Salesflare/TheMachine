@@ -286,6 +286,29 @@ class BatchedReview(unittest.TestCase):
         self.assertIn('say waiting_on', told[0])
         self.assertEqual((row['status'], row['handled_hint']), ('pending', None))
 
+    def test_what_a_handled_to_do_waits_for_closes_it_when_it_arrives(self):
+        """It waits under Waiting on others with the step and who; their answer is shown with it, and with nothing left it
+        looks done and closes a day later by itself."""
+        from machine.cards import waits_on_others
+        first = self.commit(message('ask', 'Plans', 'Can you send the plans?', thread_id='plans'))['ask']
+        sid = self.store.suggest('plans', 'Send Sam the plans', 'Sam needs them.', [first])['id']
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET analyzed_version=version')
+        self.app.config['review_worker']['gap_seconds'] = 0
+        sent = self.commit(message('sent', 'Re: Plans', 'Attached. Do they work for you?', sender='owner@example.com', at=a.now(), thread_id='plans', label_ids=['SENT']))['sent']
+        self.review(Model({'handled': [{'suggestion_id': sid, 'next': 'other', 'waiting_on': 'Sam to say if the plans work', 'reason': 'Looks handled: sent the plans', 'event_ids': [sent]}]}))
+        row = self.rows('SELECT * FROM suggestions')[0]
+        self.assertTrue(waits_on_others(dict(row)))
+        later = (dt.datetime.fromisoformat(a.now()) + dt.timedelta(minutes=30)).isoformat()
+        with patch_everywhere(a, 'now', return_value=later):
+            answer = self.commit(message('answer', 'Re: Plans', 'They work, thanks!', at=later, thread_id='plans'))['answer']
+            model = Model({'handled': [{'suggestion_id': sid, 'next': 'nobody', 'reason': 'Looks handled: Sam said the plans work', 'event_ids': [answer]}]})
+            self.review(model)
+            self.assertIn('Sam to say if the plans work', model.prompts[0])
+        with patch_everywhere(a, 'now', return_value=(dt.datetime.fromisoformat(later) + dt.timedelta(hours=25)).isoformat()):
+            self.assertEqual(self.store.close_looks_done(), [sid])
+        self.assertEqual(self.rows('SELECT status FROM suggestions')[0]['status'], 'completed')
+
     def test_a_failed_payment_the_review_calls_handled_brings_the_to_do_back(self):
         """The last retry failed: filed as handled ("so the owner needs to follow up"), it could close the to-do that watched it."""
         stripe = {'kind': 'stripe.event', 'metadata': {'type': 'invoice.payment_failed', 'customer_id': 'cus_acme'}}  # one customer's payment, twice
