@@ -150,7 +150,8 @@ The robot is away while the window is in front. At login only the robot comes, n
 ## Signing in to ChatGPT, or to Google with your own Google app
 
 Such a page comes back only to `127.0.0.1`, the computer with the browser. When the dashboard sends the browser there and the Machine runs on
-another computer, the app listens for that one answer (`src/chatgpt.rs`), 5 minutes at most, and hands it to the dashboard. The phone app does the same.
+another computer, the app listens for that one answer (`src/chatgpt.rs`), 10 minutes at most, and hands it to the dashboard of the Machine it was started on. Cancel or signing out ends it.
+When nothing came, the dashboard hears that too, and offers to open the page again or paste its address. The phone app does the same.
 
 ## For you
 

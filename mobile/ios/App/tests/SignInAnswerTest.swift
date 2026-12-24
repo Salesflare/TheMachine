@@ -80,5 +80,20 @@ struct SignInAnswerTest {
         need(told.wait(timeout: .now() + 5) == .success && came == ["code=c%2F1&state=\(state)"], "its answer came, as it was")
         Thread.sleep(forTimeInterval: 1.2)
         need(get(port, answer, here) == "nobody" && came.count == 1, "once: nobody listens then")
+
+        need(SignInAnswer.lasts == 600, "as long as the Machine's own question")
+        for stopped in [false, true] {
+            let short = SignInAnswer(page("accounts.google.com", "http://127.0.0.1:24682/oauth2/callback"))!, late = DispatchSemaphore(value: 0)
+            short.lasts = stopped ? 60 : 0.1
+            need(short.listen(to: "", late: { late.signal() }) { _ in }, "it listens for a while")
+            if stopped {
+                short.stop()
+                let again = SignInAnswer(page("accounts.google.com", "http://127.0.0.1:24682/oauth2/callback"))!
+                need(again.listen(to: "") { _ in }, "opened again at once: the same port")
+                again.stop()
+            }
+            need((late.wait(timeout: .now() + 2) == .success) == !stopped, stopped ? "stopped: it says nothing" : "its time ran out: it says so")
+            Thread.sleep(forTimeInterval: 0.6)
+        }
     }
 }

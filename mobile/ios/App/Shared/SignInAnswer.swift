@@ -2,12 +2,14 @@ import Foundation
 
 /// The owner's sign-in to ChatGPT, or to Google with their own Google app, started in the Machine's dashboard in this app.
 /// That page comes back only to 127.0.0.1, which is this phone: so the app listens there, at the port the Machine put in the address, while the sign-in
-/// sheet is open, 5 minutes at most, for the one answer with its state. The dashboard hands it to the Machine
-/// (settings-chatgpt.js, connections-google.js). Only a one-time code passes here: the verifier it is worth something with, and the
+/// sheet is open, 10 minutes at most (as long as the Machine waits for it), for the one answer with its state. The dashboard
+/// hands it to the Machine (settings-chatgpt.js, connections-google.js). Only a one-time code passes here: the verifier it is worth something with, and the
 /// tokens, stay on the Machine. Nothing is kept or logged. Same as android/.../SignInAnswer.java and
 /// desktop/src/chatgpt.rs. Plain sockets, so tests/SignInAnswerTest.swift runs on its own.
 final class SignInAnswer {
-    static let lasts: TimeInterval = 5 * 60
+    static let lasts: TimeInterval = 10 * 60
+    /// What the dashboard goes to on Cancel: nobody waits for the answer any more.
+    static let stoppedPage = "computer.themachine.app://sign-in-stopped"
     static let biggest = 16 * 1024
     static let most = 16  // connections at once
     private static let back = "http://127.0.0.1:"
@@ -15,6 +17,7 @@ final class SignInAnswer {
     private static let pages = ["auth.openai.com": ("/auth/callback", "machinesignin"), "accounts.google.com": ("/oauth2/callback", "machinegoogle")]
 
     let port: UInt16, event: String
+    var lasts = SignInAnswer.lasts
     private let path: String, state: String
     private let lock = NSLock()
     private var over = false, busy = 0
@@ -74,16 +77,24 @@ final class SignInAnswer {
     }
 
     /// Listens until the answer, the end of its time or stop(). `to`: where the browser goes then. `came`: the answer's
-    /// query, once, on a thread of its own. False when the port is taken.
-    func listen(to: String, came: @escaping (String) -> Void) -> Bool {
-        guard let first = open() else { return false }
-        let until = Date().addingTimeInterval(SignInAnswer.lasts)
+    /// query, once, on a thread of its own. `late`: its time ran out. False when the port is taken.
+    func listen(to: String, late: @escaping () -> Void = {}, came: @escaping (String) -> Void) -> Bool {
+        var opened = open()
+        for _ in 0..<10 where opened == nil {  // opened again: one that was just stopped lets go of the same port
+            usleep(50_000)
+            opened = open()
+        }
+        guard let first = opened else { return false }
+        let until = Date().addingTimeInterval(lasts)
         Thread.detachNewThread { [self] in
             var server = first
-            defer { close(server) }
+            defer {
+                close(server)
+                if last() { late() }
+            }
             while !stopped, Date() < until {
                 var ready = pollfd(fd: server, events: Int16(POLLIN), revents: 0)
-                guard poll(&ready, 1, 500) != 0 else { continue }
+                guard poll(&ready, 1, 200) != 0 else { continue }
                 let one = accept(server, nil, nil)
                 if one >= 0 {
                     guard self.count(1) <= SignInAnswer.most else { close(one); _ = self.count(-1); continue }

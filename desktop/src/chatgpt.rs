@@ -6,11 +6,15 @@
 use crate::{dash, later, signin, Shared};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use url::Url;
 
-const LASTS: Duration = Duration::from_secs(5 * 60);
+/// As long as the Machine waits for it.
+const LASTS: Duration = Duration::from_secs(10 * 60);
+
+/// What the dashboard goes to on Cancel: nobody waits for the answer any more.
+pub const STOPPED: &str = "computer.themachine.app://sign-in-stopped";
 
 /// The sign-in going on: it ends its listener when it goes, so there is one at a time.
 pub struct Going(Arc<AtomicBool>);
@@ -46,19 +50,50 @@ fn fits(query: &str, state: &str) -> bool {
 pub fn leaves(app: &AppHandle, url: &Url) {
     let Some((port, path, state, event)) = asks(url) else { return };
     let shared = app.state::<Shared>();
-    *shared.chatgpt.lock().unwrap() = None; // an earlier one's port is free again
+    let Some(of) = shared.machine().map(|m| m.url) else { return };
+    if stop(app) {
+        signin::freed(port); // opened again: the same address, so the same port
+    }
     let over = Arc::<AtomicBool>::default();
-    let (here, done) = (app.clone(), over.clone());
+    let (here, done, to) = (app.clone(), over.clone(), of.clone());
     let there = signin::listen(port, path.into(), LASTS, over.clone(), move |query| {
         if !fits(query, &state) || done.swap(true, Ordering::Relaxed) {
             return false;
         }
         let query = query.to_string();
-        later(&here, move |app| dash::came_back(app, event, &query));
+        let to = to.clone();
+        later(&here, move |app| dash::came_back(app, &to, event, Some(&query)));
         true
     });
-    // Its port is taken (the Machine itself, on this computer): it goes on without the app
-    *shared.chatgpt.lock().unwrap() = there.map(|_| Going(over));
+    if there.is_none() {
+        // Its port is taken (the Machine itself, on this computer): it goes on without the app
+        later(app, move |app| dash::came_back(app, &of, event, None)); // once the page's own step is done
+        return;
+    }
+    *shared.chatgpt.lock().unwrap() = Some(Going(over.clone()));
+    let here = app.clone();
+    std::thread::spawn(move || {
+        if ran_out(&over, LASTS) {
+            later(&here, move |app| dash::came_back(app, &of, event, None));
+        }
+    });
+}
+
+/// Cancel in the dashboard, or signed out here: it listens no more. Whether it did.
+pub fn stop(app: &AppHandle) -> bool {
+    app.state::<Shared>().chatgpt.lock().unwrap().take().is_some()
+}
+
+/// Waits until it is over or its time is: true when nothing came in that time.
+fn ran_out(over: &AtomicBool, lasts: Duration) -> bool {
+    let since = Instant::now();
+    while since.elapsed() < lasts {
+        if over.load(Ordering::Relaxed) {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(500).min(lasts));
+    }
+    !over.swap(true, Ordering::Relaxed)
 }
 
 #[cfg(test)]
@@ -98,6 +133,18 @@ mod tests {
         ] {
             assert_eq!(asks(&page(host, back, state)), None, "{host} {back}");
         }
+    }
+
+    #[test]
+    fn says_when_its_time_ran_out_but_not_when_it_was_stopped() {
+        let short = Duration::from_millis(20);
+        let over = AtomicBool::new(false);
+        assert!(ran_out(&over, short));
+        assert!(over.load(Ordering::Relaxed)); // an answer that comes then is none
+        assert!(!ran_out(&over, short));
+        let going = Arc::<AtomicBool>::default();
+        drop(Going(going.clone())); // Cancel, signed out or another one
+        assert!(!ran_out(&going, Duration::from_secs(60)));
     }
 
     #[test]

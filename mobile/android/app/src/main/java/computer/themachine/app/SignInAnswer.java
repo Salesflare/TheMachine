@@ -16,13 +16,13 @@ import java.util.function.Consumer;
 /**
  * The owner's sign-in to ChatGPT, or to Google with their own Google app, started in the Machine's dashboard in this app.
  * That page comes back only to 127.0.0.1, which is this phone: so the app listens there, at the port the Machine put in the
- * address, from the moment that address leaves for the browser until the one answer with its state is in, 5 minutes at
- * most. The dashboard hands the answer to the Machine (settings-chatgpt.js, connections-google.js). Only a one-time code passes here: the verifier it is worth
+ * address, from the moment that address leaves for the browser until the one answer with its state is in, 10 minutes at
+ * most, as long as the Machine waits for it. The dashboard hands the answer to the Machine (settings-chatgpt.js, connections-google.js). Only a one-time code passes here: the verifier it is worth
  * something with, and the tokens, stay on the Machine. Nothing is kept or logged. Pure: no Android, so SignInAnswerTest
  * runs anywhere. Same as ios/App/Shared/SignInAnswer.swift and desktop/src/chatgpt.rs.
  */
 final class SignInAnswer {
-    static final int LASTS = 5 * 60 * 1000;
+    static final int LASTS = 10 * 60 * 1000;
     static final int BIGGEST = 16 * 1024;
     static final int MOST = 16; // connections at once
     private static final String BACK = "http://127.0.0.1:";
@@ -30,6 +30,10 @@ final class SignInAnswer {
     private static final String[][] PAGES = {{"auth.openai.com", "/auth/callback", "machinesignin"},
         {"accounts.google.com", "/oauth2/callback", "machinegoogle"}};
 
+    /** What the dashboard goes to on Cancel: nobody waits for the answer any more. */
+    static final String STOPPED = "computer.themachine.app://sign-in-stopped";
+
+    int lasts = LASTS;
     final int port;
     final String event;
     private final String path, state;
@@ -95,9 +99,9 @@ final class SignInAnswer {
 
     /**
      * Listens until the answer, the end of its time or stop(). page: what the browser shows then. came: the answer's
-     * query, once, on this listener's own thread; ended: always, last. False when the port is taken.
+     * query, once, on this listener's own thread; ended: always, last, true when its time ran out. False when the port is taken.
      */
-    boolean listen(String page, Consumer<String> came, Runnable ended) {
+    boolean listen(String page, Consumer<String> came, Consumer<Boolean> ended) {
         try {
             server = new ServerSocket();
             server.setReuseAddress(true);
@@ -107,7 +111,7 @@ final class SignInAnswer {
             stop();
             return false;
         }
-        long until = System.nanoTime() + LASTS * 1_000_000L;
+        long until = System.nanoTime() + lasts * 1_000_000L;
         Thread thread = new Thread(() -> {
             try {
                 while (!over && System.nanoTime() < until) {
@@ -135,8 +139,13 @@ final class SignInAnswer {
             } catch (IOException e) {
                 // stopped
             } finally {
+                boolean late;
+                synchronized (this) { // an answer that is just in is not late
+                    late = !over;
+                    over = true;
+                }
                 stop();
-                ended.run();
+                ended.accept(late);
             }
         }, "sign-in-listener");
         thread.setDaemon(true);

@@ -150,6 +150,10 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         guard let url = navigationAction.request.url else { return nil }
         if navigationAction.targetFrame?.isMainFrame == false { return nil } // frames inside a page: its own business
         if let local = bridge?.config.localURL, url.scheme == local.scheme, url.host == local.host { return false }
+        if url.absoluteString == SignInAnswer.stoppedPage { // Cancel in the dashboard
+            DispatchQueue.main.async { self.signInAnswer?.stop() }
+            return true
+        }
         let host = url.host?.lowercased() ?? ""
         if url.scheme == "https", let saved = machine, let m = URL(string: saved) {
             // A hosted Machine may move to its owner's new name: any hosted dashboard host, the account checks whose
@@ -483,17 +487,28 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         sheet.start()
     }
 
+    private var signInAnswer: SignInAnswer? // the sign-in to ChatGPT or Google going on: one at a time
+
     /// OpenAI's or Google's sign-in in the same sheet. It comes back to this phone's own 127.0.0.1 (Shared/SignInAnswer.swift), and
     /// what it says goes to the dashboard that started it; closed in the sheet, the dashboard hears that ("").
     private func startAnswer(_ page: URL, _ answer: SignInAnswer) {
         guard session == nil, connecting == nil else { return }
-        guard answer.listen(to: "\(MachineShellPlugin.scheme)://back", came: { [weak self] query in
-            DispatchQueue.main.async { self?.answered(answer.event, query) }
-        }) else { UIApplication.shared.open(page); return } // its port is taken: Safari, and the owner copies the address
+        let of = machine
+        signInAnswer?.stop()
+        signInAnswer = answer
+        guard answer.listen(to: "\(MachineShellPlugin.scheme)://back", late: { [weak self] in
+            DispatchQueue.main.async { self?.answered(of, answer.event, nil) }
+        }, came: { [weak self] query in
+            DispatchQueue.main.async { self?.answered(of, answer.event, query) }
+        }) else { // its port is taken: Safari, and the owner copies the address
+            answered(of, answer.event, nil)
+            UIApplication.shared.open(page)
+            return
+        }
         let sheet = ASWebAuthenticationSession(url: page, callbackURLScheme: MachineShellPlugin.scheme) { [weak self] url, _ in
             DispatchQueue.main.async {
                 self?.connecting = nil
-                if url == nil, !answer.stopped { self?.answered(answer.event, "") }
+                if url == nil, !answer.stopped { self?.answered(of, answer.event, "") }
                 answer.stop()
             }
         }
@@ -503,8 +518,9 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         sheet.start()
     }
 
-    private func answered(_ event: String, _ query: String) {
-        guard let saved = machine, let webView = bridge?.webView, webView.url?.absoluteString.hasPrefix(saved) == true,
+    /// To the dashboard of the Machine that sign-in was started on, never another's. nil: the app doesn't listen (any more).
+    private func answered(_ of: String?, _ event: String, _ query: String?) {
+        guard let saved = machine, saved == of, let webView = bridge?.webView, webView.url?.absoluteString.hasPrefix(saved) == true,
               let json = try? JSONEncoder().encode([query]), let detail = String(data: json, encoding: .utf8) else { return }
         webView.evaluateJavaScript("dispatchEvent(new CustomEvent('\(event)',{detail:\(detail)[0]}))", completionHandler: nil)
     }

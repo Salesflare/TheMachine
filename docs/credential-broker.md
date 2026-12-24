@@ -247,7 +247,7 @@ needs neither the service above nor a take-over.
   a new one that passed ends the one before at OpenAI.
   The answer comes back to `http://127.0.0.1:<port>/auth/callback`, so the browser has to run on the same computer.
   From another device (`away`) it is that device's own `127.0.0.1`: The Machine's desktop app (`desktop/src/chatgpt.rs`) or phone app (`SignInAnswer`) listens there
-  from the moment OpenAI's address leaves for the browser, 5 minutes at most, for the one answer with the state of that address, and hands it to the dashboard
+  from the moment OpenAI's address leaves for the browser, 10 minutes at most, for the one answer with the state of that address, and hands it to the dashboard
   that started it. In a browser without the app the owner pastes the address. Either way only the one-time code crosses, the PKCE verifier and the tokens stay on
   the Machine, and nothing of it is logged.
 - **Checked** before anything is kept: the attempt's own state and PKCE verifier, and the ID token's signature against
