@@ -551,6 +551,13 @@ class Switch(Here):
                 found = self.follow('off')
                 self.assertEqual((found['is'], self.gateway, bool(found['why'])), (is_, gateway, is_ != 'off'), found)
 
+    def test_a_gateway_that_just_came_back_gets_a_moment_before_lean_counts_as_refused(self):
+        self.follow('off')
+        self.ai('plan')
+        whole, answers = openclaw_switch.engine, [['not yet'], ['not yet']]
+        with mock.patch.object(openclaw_switch, 'engine', lambda config, lean=False: answers.pop(0) if lean and answers else whole(config, lean)):
+            self.assertEqual(self.follow('off')['is'], 'lean')
+
     def test_what_cannot_be_off_stays_on_and_says_why(self):
         self.ai('none')
         found = self.follow('off')
