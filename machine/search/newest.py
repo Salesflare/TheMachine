@@ -9,9 +9,12 @@ from __future__ import annotations
 import heapq
 import itertools
 import json
+import os
 import time
 
+from machine import stamps
 from machine.config import LOG
+from machine.openclaw_cli import memory_bytes
 from machine.sources import browser_history
 from machine.store import kinds_held
 
@@ -164,17 +167,28 @@ def late(connect):
     (serve.late_indexes); what asks does without until then. The messages are read through first, which holds up nobody:
     making an index holds the write lock, and most of its time is reading from the disk. A second read says how long that
     will be, some three times as long at most: a database too large for this computer's memory would keep every write
-    waiting for minutes, so it goes on without."""
+    waiting for minutes, so it goes on without. That is kept, with the database's size and the memory: those reads are minutes
+    of disk on just such a computer, so a later start does them again only once either is clearly better."""
     with connect() as db:
         have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='index' AND instr(sql,'occurred_at')")}
         missing = [name for name in INDEXES if name not in have]
+        path = next(r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main')
+        size, memory = os.path.getsize(path), memory_bytes() or 8 * 2 ** 30  # not told (Windows): an ordinary computer's
         if missing:
+            was_size, was_memory = stamps.counter(db, 'indexes_left_size'), stamps.counter(db, 'indexes_left_memory')
+            if was_size and size > was_size * .75 and memory < was_memory * 1.25:
+                return
             db.execute(READ_ALL).fetchone()
             began = time.monotonic()
             db.execute(READ_ALL).fetchone()
-            if time.monotonic() - began > READ_AGAIN:
-                LOG.info('message indexes left out: the database is too large for the memory here')
-                return
+            left_out = time.monotonic() - began > READ_AGAIN
+    if missing and left_out:
+        LOG.info('message indexes left out: the database is too large for the memory here')
+        if size > memory / 2:  # one that fits was slow for another reason (a busy start), and is soon read again
+            with connect() as db:
+                stamps.note(db, 'indexes_left_size', size)
+                stamps.note(db, 'indexes_left_memory', memory)
+        return
     for name in missing:
         with connect() as db:  # both or neither: until the new one is there, the old one answers
             db.execute('BEGIN IMMEDIATE')
