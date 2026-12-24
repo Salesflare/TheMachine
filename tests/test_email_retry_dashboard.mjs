@@ -5,15 +5,15 @@ const {chromium}=await import('./browser.mjs');
 
 // A to-do's source email when Gmail doesn't answer (/api/email refuses with retry): the viewer shows the saved text,
 // one short "Couldn't load the full email. Try again" line and Open in Gmail, never "Loading…" for good. Try again
-// reads it once more and shows the full email. An email with no full copy (refused without retry) is its saved text
-// alone, with no retry line. EMAIL_RETRY_SHOTS=dir saves screenshots.
+// reads it once more and shows the full email. An email with only its saved text (text_only: Outlook, IMAP) shows
+// that alone, with no retry line, and nothing more is asked for (each ask was a 404). EMAIL_RETRY_SHOTS=dir saves screenshots.
 const dashboard=await dashboardPage();
 const now=new Date().toISOString();
 const cards=[{id:'m1',title:'Answer the rate limit question',body:'They asked about the limit.',status:'pending',scope:'work',created_at:now,event_ids:[7],source_line:'Email from Sam Example · Sat 7 Nov'},
  {id:'m2',title:'Reply about the invoice',body:'They asked for the invoice.',status:'pending',scope:'work',created_at:now,event_ids:[8],source_line:'Email from Sam Example · Sat 7 Nov'}];
 const state={suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}};
 const original=ev=>({kind:'email',event_id:ev,from:'Sam Example <sam@client.example>',to:'owner@example.com',occurred_at:now,title:'Rate limit on the contacts endpoint?',
- body:'Is there a rate limit on the contacts endpoint?',url:'https://mail.google.com/mail/u/0/#all/abc'+ev});
+ body:'Is there a rate limit on the contacts endpoint?',url:'https://mail.google.com/mail/u/0/#all/abc'+ev,...(ev===8?{text_only:true}:{})});
 let gmailUp=false;const asked={7:0,8:0};
 const server=createServer(async(req,res)=>{for await(const _ of req);const url=new URL(req.url,'http://fixture.invalid');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -56,7 +56,7 @@ try{
   // An email with no full copy: its saved text, no retry line
   await page.locator('#task-m2 .read-original').first().click();
   await page.waitForFunction(()=>/Is there a rate limit/.test(document.querySelector('#email-content .email-body')?.innerText||''));
-  assert.ok(asked[8]>0);
+  assert.equal(asked[8],0,'nothing more asked for');
   assert.equal(await content.locator('.email-retry').count(),0);
   assert.equal(await content.locator('.email-open a').getAttribute('href'),'https://mail.google.com/mail/u/0/#all/abc8');
   await context.close()}

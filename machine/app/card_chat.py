@@ -73,7 +73,7 @@ from machine.runs import run_record
 import talk_live
 from machine.todos import task_sync
 from timeutil import local_tz, now
-from machine import todo_areas
+from machine import todo_areas, todo_states
 from machine.owner_error import OwnerError
 
 
@@ -359,7 +359,8 @@ class CardChatApp:
             ids = []
         ids = browsing_refs.kept(db, ids)  # the owner's browsing is never a card's source
         names, owner, kinds, metas = {}, [], {}, {}
-        card = db.execute('SELECT title,owner_step,origin,done_when FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        card = db.execute('SELECT title,owner_step,origin,done_when,status FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+        waits_for = card['done_when'] if card and card['status'] not in todo_states.CLOSED else ''  # a closed one waits for nothing
         own_files = chat_files.of_cards(db, [suggestion_id])
         # planned: only the owner can do its step; one of The Machine's own (origin machine) has Do it, never Plan it
         title, planned = (card['title'] or '', bool(card['owner_step']) and card['origin'] != 'machine') if card else ('', False)
@@ -466,8 +467,8 @@ class CardChatApp:
                 owner.append({'kind': 'event', 'text': i18n.t('Done, now that the skill is saved'), 'choice': 'complete', 'at': at})
                 continue
             if r['id'].startswith('outcome-wait:'):  # its part went out, the result it is for hasn't come yet (outcomes.wait_for_result)
-                if card and card['done_when']:
-                    owner.append({'kind': 'event', 'text': outcomes.chat_line(card['done_when']), 'at': at})
+                if waits_for:
+                    owner.append({'kind': 'event', 'text': outcomes.chat_line(waits_for), 'at': at})
                 continue
             if result_checks.chat_line(r):  # what came was checked against what was agreed; the verdict is its text (result_checks.py)
                 owner.append({'kind': 'event', 'text': clamp(r['feedback'], 200), 'at': at})
@@ -531,8 +532,8 @@ class CardChatApp:
                 was, waiting = waiting, r['source'] == 'fleet' and r['id'].startswith('fleet-handoff-wait-')
                 if r['source'] == 'fleet':
                     if r['id'].startswith('fleet-handoff-result-'):  # they took it on; the result isn't there yet (outcomes.py)
-                        if card and card['done_when']:
-                            owner.append({'kind': 'event', 'text': outcomes.chat_line(card['done_when']), 'at': at})
+                        if waits_for:
+                            owner.append({'kind': 'event', 'text': outcomes.chat_line(waits_for), 'at': at})
                     elif r['choice'] == 'complete' and ' is on it · ' in (r['feedback'] or ''):  # a teammate took it on (silent acceptance)
                         owner.append({'kind': 'event', 'text': clamp(r['feedback'], 200), 'choice': 'complete', 'at': at})
                     elif r['choice'] == 'reject' and r['id'].startswith('fleet-withdrawn-'):  # the teammate who handed it took it back
