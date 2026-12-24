@@ -3,7 +3,6 @@ systemd of their own (the clean-install job in .github/workflows/ci.yml). Never 
 
 It installs this checkout, looks at what is there, answers Help and a to-do's Do it with a made-up model on this computer, installs
 again as the nightly update does, and fails when anything names or makes something of OpenClaw's."""
-import http.cookies
 import http.server
 import json
 import os
@@ -81,9 +80,12 @@ def main():
     address = f'http://127.0.0.1:{config["port"]}'
 
     def call(path, body=None, **headers):
-        request = urllib.request.Request(address + path, data=None if body is None else json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'Origin': address, **headers})
-        with urllib.request.urlopen(request, timeout=90) as answer:
-            return answer.read().decode(), answer.headers
+        request = urllib.request.Request(address + path, data=None if body is None else json.dumps(body).encode(), headers={'Content-Type': 'application/json', **({} if body is None else {'Origin': address}), **headers})
+        try:
+            with urllib.request.urlopen(request, timeout=90) as answer:
+                return answer.read().decode(), answer.headers
+        except urllib.error.HTTPError as error:
+            raise AssertionError(f'{path} {(body or {}).get("action", "")}: {error.code} {error.read()[:300]}') from None
 
     until = time.monotonic() + 60
     while True:
@@ -94,7 +96,7 @@ def main():
             assert time.monotonic() < until, 'the service did not come up'
             time.sleep(1)
     link = ran('assistant', 'open', '--link')
-    signed = {'Cookie': http.cookies.SimpleCookie(call('/open', {'secret': link.split('#')[1].split()[0]})[1]['Set-Cookie']).output(attrs=[], header='').strip()}
+    signed = {'Cookie': call('/open', {'secret': link.split('#')[1].split()[0]})[1]['Set-Cookie'].split(';')[0]}
     signed['X-CSRF-Token'] = json.loads(call('/api/session', **signed)[0])['csrf']
 
     def act(name, **args):
