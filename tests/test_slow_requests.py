@@ -151,7 +151,8 @@ class SlowRequests(unittest.TestCase):
 
         def page(app, node, source, whose):
             with timing.phase('graph_record'), app.store.connect() as db:
-                stamps.Kept().get(('team records', node), ('file', 1), lambda: time.sleep(0.02))
+                stamps.Kept(word=True).get(('team records', node), ('file', 1), lambda: time.sleep(0.02))
+                stamps.Kept().get((node, 'U0SECRET1'), ('file', 1), lambda: time.sleep(0.01))  # no word of its own: never its key
                 time.sleep(seconds[0])
                 timing.counted(todos_kept=3)
                 timing.counted(todos_kept=2)
@@ -171,7 +172,7 @@ class SlowRequests(unittest.TestCase):
                     time.sleep(0.02)
             line = next(r.getMessage() for r in lines.records if 'slow page' in r.getMessage())
             self.assertRegex(line, r'^slow page view=person total=0\.\d\ds cpu=0\.\d\ds app_cpu=[\d.]+s core_wait=[\d.]+s db_open=[\d.]+s db_connections=1 '
-                                   r'owner_check=[\d.]+s graph_record=0\.\d\ds todos_kept=5 made=team_records:0\.0\d$')
+                                   r'owner_check=[\d.]+s graph_record=0\.\d\ds todos_kept=5 made=team_records:0\.0\d,other:0\.0\d$')
             seconds[0] = 0
             with self.assertNoLogs(a.LOG, 'INFO'):
                 ask()

@@ -1182,7 +1182,7 @@ class GraphActionsApp:
                 ids = [r[0] for r in db.execute('SELECT id FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC LIMIT ?',
                                                 (json.dumps(graph.TIMELINE_CARDS), card_lead.JUDGED_MOST // 2))]
             for start in range(0, len(ids), GRAPH_READY_SLICE):
-                if self.stop.wait(0.05):
+                if self.stop.wait(0.05) or self.graph_dirty.is_set():  # an edit: the next build is due now
                     return
                 with self.store.connect() as db:
                     if apart.running(db, self.config):

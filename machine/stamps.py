@@ -308,10 +308,12 @@ def stamp(db, tables):
 
 class Kept:
     """A few answers kept by key, each with the stamp it was worked out at: get() gives it back while the stamp is the
-    same. The newest `size` keys are kept. Shared by threads; a value is handed out as is, so callers must not change it."""
+    same. The newest `size` keys are kept. Shared by threads; a value is handed out as is, so callers must not change it.
+    word: what the slow-page log line calls it (timing.made_again), or True where each key starts with a fixed word of
+    the code. A key can hold people's ids or addresses: without a word it is "other" there."""
 
-    def __init__(self, size=8):
-        self.size, self.lock, self.items = size, threading.Lock(), collections.OrderedDict()
+    def __init__(self, size=8, word='other'):
+        self.size, self.word, self.lock, self.items = size, word, threading.Lock(), collections.OrderedDict()
 
     def get(self, key, at, make, holds=None):
         """The value kept for key at stamp `at`, else make() (kept when `at` is not None). holds(its stamp, value): whether a
@@ -325,7 +327,7 @@ class Kept:
                 return hit[1]
         began = time.monotonic()
         value = hit[1] if hit and holds and holds(hit[0], hit[1]) else make()
-        made_again(key[0] if isinstance(key, tuple) and key else key, time.monotonic() - began)
+        made_again((key if isinstance(key, str) else key[0]) if self.word is True else self.word, time.monotonic() - began)
         with self.lock:
             self.items[key] = (at, value)
             self.items.move_to_end(key)

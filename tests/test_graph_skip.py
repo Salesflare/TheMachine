@@ -183,6 +183,7 @@ class Skip(unittest.TestCase):
             def set(self): self.flag = True
             def clear(self): self.flag = False
             def is_set(self): return self.flag
+            def is_set(self): return self.flag
 
         app = self.app
         app.graph_dirty, app.stop = Dirty(), type('S', (), {'is_set': lambda s: clock[0] > 2 * graph_actions.GRAPH_EVERY_SECONDS + 200,
@@ -236,6 +237,7 @@ class Skip(unittest.TestCase):
                 return self.flag
             def set(self): self.flag = True
             def clear(self): self.flag = False
+            def is_set(self): return self.flag
 
         def build(**_):
             builds.append(clock[0])

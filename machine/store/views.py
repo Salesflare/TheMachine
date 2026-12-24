@@ -116,7 +116,7 @@ CARD_KEEP_S = 120
 # Of those, what nearly every message changes: when nothing else did, the to-dos' own reads of it are made again and
 # compared (stamps.Reads), and their views stay when none found anything new.
 CARD_READS = ('events', 'graph_events')
-CARDS = stamps.Kept(4)
+CARDS = stamps.Kept(4, word='cards')
 
 
 def copied(value):
@@ -345,7 +345,7 @@ def slack_people_names(db, ids):
 # Preparations as the to-dos show them (agent_jobs.shown_preparation): (with coding agents' jobs or not, a few to-dos' or all)
 _PREPARED = {(handing, few): f'SELECT p.*,{agent_jobs.shown_sql(handing)} shown,d.choice cause FROM preparations p LEFT JOIN decisions d ON d.id=p.decision_id'
              + (' WHERE p.suggestion_id IN (SELECT value FROM json_each(?))' if few else '') for handing in (True, False) for few in (True, False)}
-SLACK_PEOPLE = stamps.Kept(16)  # slack_people_names, by stamp
+SLACK_PEOPLE = stamps.Kept(16, word='slack_people')  # slack_people_names, by stamp
 
 
 def _slack_people_names(db, ids):

@@ -125,7 +125,7 @@ def recap_day(value, with_time=False):
 
 # What quality_report reads (a to-do's first signal's kind too, which doesn't change), kept by their change counters
 QUALITY_TABLES = ('suggestions', 'decisions', 'note_kinds', 'action_jobs', 'draft_edits', 'rule_changes')
-QUALITY = stamps.Kept(4)
+QUALITY = stamps.Kept(4, word='quality')
 # Decided to-dos (worth it or dismissed) before a share of them says anything: How it's going waits for this many in its
 # 30 days, and a review names a source only with this many.
 QUALITY_ENOUGH = 3
