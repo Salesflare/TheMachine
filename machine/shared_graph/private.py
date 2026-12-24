@@ -7,6 +7,7 @@ import json
 import re
 import sqlite3
 
+import timeutil
 from machine import forgotten_people
 from machine.graph import core as graph
 from machine.kinds import of
@@ -177,29 +178,45 @@ def on_now(db, identifiers):
         "WHERE n.kind='person' AND i.value IN (SELECT value FROM json_each(?))", (json.dumps(sorted(identifiers)),))}
 
 
-def store(db):
+def by_side(db):
+    """Of share_private, who isn't there by the owner's Keep private: people of their own life, or at an organization kept
+    private, whose record left the Graph (store). Private toward the team as they were; back in it, their record says."""
+    if 'by' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+        return set()
+    return {r[0] for r in db.execute("SELECT node_id FROM share_private WHERE by='side'")}
+
+
+def store(db, others=None, mine=None):
     """After a build: each person kept private with the identifiers they have now, and those they had before that are on
     nobody else, kept with the choice. A choice under an id that is somebody's other identifier now is theirs: folded
-    into it, or gone with it when the owner switched it off. Writes only what changed."""
-    if 'identifiers' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
+    into it, or gone with it when the owner switched it off. others: {person: identifiers} of who was private before this
+    build for another reason (join_keys.private_otherwise): one who left is kept too (by_side), until they are back.
+    mine: whether an identifier is the owner's own by now, which is nobody's to keep private. Writes only what changed."""
+    if 'by' not in {r[1] for r in db.execute('PRAGMA table_info(share_private)')}:
         return  # added by shared_graph.ensure, at its next use
-    rows = stored(db)
+    rows, sided, mine = stored(db), by_side(db), mine or (lambda i: False)
+    others = {n: ids for n, ids in (others or {}).items() if n not in rows}
     people = {n for n in rows if not n.startswith(('org:', 'project:'))}
-    if not people:
+    if not people and not others:
         return
     has = {r[0]: {str(i) for i in json.loads(r[1] or '[]')} for r in db.execute(
         "SELECT id,json_extract(info,'$.identifiers') FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?))",
         (json.dumps(sorted(people)),))}
-    on = on_now(db, people.union(*(rows[n] for n in people)))
-    new = {n: rows[n] | has.get(n, set()) for n in people}
-    for n in sorted(people - set(has)):
-        if n in on:
-            if on[n] in new:
-                new[on[n]] |= new[n] | {n}
+    on = on_now(db, people.union(others, *(rows[n] for n in people), *others.values()))
+    new = {n: rows[n] | has.get(n, set()) for n in people if not (n in sided and n in on)}
+    for n in sorted(set(new) - set(has)):
+        # under the person who has it now, else (they left, and are back) under the one who has another of theirs
+        back = on.get(n) or next((on[i] for i in sorted(new[n]) if on.get(i) in new and on[i] in has), None)
+        if back:
+            if back in new:
+                new[back] |= new[n] | {n}
             del new[n]
+    new.update((n, ids) for n, ids in others.items() if n not in on)
+    new = {n: {i for i in ids if on.get(i, n) == n and not mine(i)} - {n} for n, ids in new.items() if not mine(n)}
     db.executemany('DELETE FROM share_private WHERE node_id=?', [(n,) for n in sorted(people - set(new))])
-    new = {n: {i for i in ids if on.get(i, n) == n} - {n} for n, ids in new.items()}
-    db.executemany('UPDATE share_private SET identifiers=? WHERE node_id=?', [(json.dumps(sorted(ids)), n) for n, ids in new.items() if ids != rows[n]])
+    db.executemany('UPDATE share_private SET identifiers=? WHERE node_id=?', [(json.dumps(sorted(ids)), n) for n, ids in new.items() if n in rows and ids != rows[n]])
+    db.executemany("INSERT INTO share_private(node_id,at,identifiers,by) VALUES(?,?,?,'side')",
+                   [(n, timeutil.now(), json.dumps(sorted(ids))) for n, ids in new.items() if n not in rows and any(i.startswith('email:') for i in ids | {n})])
 
 
 def left_the_graph(db, nodes):
@@ -229,7 +246,7 @@ def kept_by_hand(db, accounts=()):
     address or domain with that rule (share_rules). For a few rows: a Scope reads far more. accounts: the Machine's own."""
     try:
         rules = {r[0] for r in db.execute("SELECT key FROM share_rules WHERE choice='private'")}
-        nodes = {r[0] for r in db.execute('SELECT node_id FROM share_private')}
+        nodes = {r[0] for r in db.execute('SELECT node_id FROM share_private')} - by_side(db)
     except sqlite3.OperationalError:
         return lambda row: False  # no Shared Graph here
     keys = left_the_graph(db, nodes)
@@ -494,7 +511,7 @@ class Kept:
             prefix, _, value = unit.partition(':')
             if unit.startswith(('linkedin.message:', 'x.dm:')):
                 prefix, value = 'conversation', unit.split(':', 1)[1]
-            rest[{'gm': 'thread', 'sf': 'thread', 'ic': 'conversation', 'xc': 'conversation', 'sl': 'channel', 'wa': 'chat', 'tg': 'chat',
+            rest[{'gm': 'thread', 'sf': 'thread', 'ic': 'conversation', 'xc': 'conversation', 'sl': 'channel', 'wa': 'chat', 'tg': 'chat', 'sig': 'chat',
                   'teams': 'chat', 'cal': 'meeting'}.get(prefix, prefix)].add(value.split(':')[0] if prefix == 'sl' else value)
         # a key is asked as text and as a number, as json_extract gives either
         both = lambda name: json.dumps(sorted({v for x in rest.get(name, ()) for v in ((x, int(x)) if x.isdigit() else (x,))}, key=str))
@@ -599,10 +616,15 @@ class _ByHand(Kept):
     def __init__(self, db, accounts, keys, nodes):
         from machine.shared_graph import kept as shared_graph_kept  # noqa: PLC0415 - it imports this module
         self._db, self.accounts, self.private_ids = db, set(accounts), keys
-        self._private_found, self._private_memo = {}, {}
+        self._private_found, self._private_memo, self._counted = {}, {}, {}
         self.slack_email = shared_graph_kept.slack_places(db, self.accounts)[2]
         self.private_events = {r[0] for r in db.execute('SELECT event_id FROM graph_events WHERE probable=0 AND node_id IN (SELECT value FROM json_each(?))',
                                                         (json.dumps(sorted(n for n in nodes if not n.startswith('project:'))),))}
+
+    def _most(self, accounts):
+        if accounts not in self._counted:  # which way it reads, never what it finds: counted once
+            self._counted[accounts] = super()._most(accounts)
+        return self._counted[accounts]
 
     def private_address(self, address):
         return address in self.private_ids or '@' + address.rsplit('@', 1)[-1] in self.private_ids
