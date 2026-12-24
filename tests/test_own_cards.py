@@ -1,0 +1,269 @@
+"""A press on one to-do makes only that to-do's view again (machine/store/own_cards.py), and the list is always what a
+build from nothing gives: held here over random changes, also by another process, to to-dos that point at each other."""
+import contextlib
+import datetime as dt
+import json
+import random
+import shutil
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import timeutil
+import machine.main as machine_main
+from machine.store import own_cards, views
+from test_status_kept import WORK, mail
+
+NOW = dt.datetime(2026, 11, 9, 9, tzinfo=dt.timezone.utc)
+
+QUERIES_PER_TODO, ROWS_PER_TODO = 7, 6  # of a full list, today
+
+
+class OwnCards(unittest.TestCase):
+    TODOS = 12
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name) / 'events.sqlite'
+        self.store = machine_main.Store(self.path)
+        self.config = {'accounts': [WORK], 'own_cards': 'on'}
+        self.store.config, self.store.accounts, self.store.owner_user_ids = self.config, self.config['accounts'], set()
+        self.moment = NOW
+        timeutil.pin(NOW); self.addCleanup(timeutil.pin, None)
+        clock = patch.object(views.time, 'time', side_effect=lambda: self.moment.timestamp()); clock.start(); self.addCleanup(clock.stop)
+        for kept in (views.CARDS, own_cards.OWN_CARDS):
+            kept.clear(); self.addCleanup(kept.clear)
+        own_cards.OWN_CARDS.checked = dict.fromkeys((False, True), float('inf'))  # no check on the side, unless a test asks for one
+        self.store.commit_page('work', {}, [mail(n) for n in range(1, self.TODOS + 1)])
+        with self.store.connect() as db:
+            self.events = [r[0] for r in db.execute('SELECT id FROM events ORDER BY id')]
+        self.todos = [self.store.suggest(f'k{n}', f'Answer {n}', 'They asked.', [self.events[n]])['id'] for n in range(self.TODOS)]
+
+    def write(self, sql, *args):
+        """As another process: a connection the service knows nothing of."""
+        with contextlib.closing(sqlite3.connect(self.path)) as db, db:
+            db.execute(sql, args)
+
+    def shown(self, ids=None):
+        """The to-dos as the list shows them, by to-do."""
+        with self.store.connect() as db:
+            cards = [dict(r) for r in db.execute('SELECT * FROM suggestions ORDER BY id').fetchall() if not ids or r['id'] in ids]
+            self.store.card_views(db, cards, jobs=False)
+            self.store.card_views(db, cards, jobs=True)
+        return {c['id']: json.dumps(c, sort_keys=True, default=str) for c in cards}
+
+    def from_nothing(self):
+        with patch.object(views, 'CARDS', views.stamps.Kept(4)), patch.object(own_cards, 'OWN_CARDS', own_cards.OwnCards()):
+            return self.shown()
+
+    def made(self):
+        """(the list, which to-dos were made again for it)."""
+        seen, real = [], views.ViewsStore._card_views
+
+        def noted(store, db, cards, jobs):
+            seen.extend(c['id'] for c in cards)
+            return real(store, db, cards, jobs)
+        with patch.object(views.ViewsStore, '_card_views', noted):
+            return self.shown(), set(seen)
+
+    def test_a_press_makes_that_to_do_again_and_no_other(self):
+        self.shown()
+        for n, (choice, text) in enumerate([('complete', ''), ('reject', ''), ('snooze', ''), ('other', 'Shorter please')]):
+            self.store.decide(self.todos[n], choice, text, f'd{n}', 'dashboard')
+            shown, made = self.made()
+            self.assertEqual(made, {self.todos[n]}, choice)
+            self.assertEqual(shown, self.from_nothing(), choice)
+        self.store.decide(self.todos[0], 'undo', '', 'd-undo', 'dashboard')
+        shown, made = self.made()
+        self.assertEqual((made, shown), ({self.todos[0]}, self.from_nothing()))
+
+    def test_anything_else_makes_them_all_again(self):
+        def config():
+            self.store.config = {**self.config, 'timezone': 'Asia/Tokyo'}
+
+        def two_minutes():
+            self.moment += dt.timedelta(seconds=views.CARD_KEEP_S)
+        for name, change in (('a project', lambda: self.write("INSERT INTO projects(name,created_at) VALUES('Launch','2026-11-01')")),
+                             ('a message a to-do rests on', lambda: self.write("UPDATE events SET title='Other' WHERE id=?", self.events[3])),
+                             ('the settings', config), ('two minutes', two_minutes)):
+            self.shown(); change()
+            shown, made = self.made()
+            self.assertEqual((name, made), (name, set(self.todos)))
+            self.assertEqual(shown, self.from_nothing(), name)
+
+    def cost(self):
+        """(queries, rows handed over) of the to-dos' views in one list."""
+        queries, rows = [], [0]
+        with self.store.connect() as db:
+            cards = [dict(r) for r in db.execute('SELECT * FROM suggestions ORDER BY id').fetchall()]
+            made = db.row_factory
+
+            def row(cursor, values):
+                rows[0] += 1
+                return made(cursor, values) if made else values
+            db.row_factory = row
+            db.set_trace_callback(queries.append)
+            for jobs in (False, True):
+                self.store.card_views(db, cards, jobs=jobs)
+            db.set_trace_callback(None)
+            db.row_factory = made
+        return len(queries), rows[0]
+
+    def test_a_press_costs_the_same_on_a_list_twice_as_long_and_a_full_list_stays_within_its_reads(self):
+        """Each query and each row lets another thread go first, up to 5 ms each time: 62,059 rows a list made 1.4 s of
+        work take 18.5 s. More than this per to-do: read it for all of them at once, in one row."""
+        press, whole = [], []
+        for size in (self.TODOS, 2 * self.TODOS):
+            for n in range(len(self.todos), size):
+                self.store.commit_page('work', {}, [mail(200 + n)])
+                with self.store.connect() as db:
+                    event = db.execute('SELECT max(id) FROM events').fetchone()[0]
+                self.todos.append(self.store.suggest(f'k{n}', f'Answer {n}', 'They asked.', [event])['id'])
+            own_cards.OWN_CARDS.clear(); views.CARDS.clear()
+            own_cards.OWN_CARDS.checked = dict.fromkeys((False, True), float('inf'))
+            for due in ('2027-02-01', '2027-02-02'):  # what is looked up once is there
+                self.write('UPDATE suggestions SET due=? WHERE id=?', due, self.todos[1])
+                self.shown()
+            own_cards.OWN_CARDS.clear(); views.CARDS.clear()
+            own_cards.OWN_CARDS.checked = dict.fromkeys((False, True), float('inf'))
+            whole.append(self.cost())
+            self.write("UPDATE suggestions SET due='2027-01-01' WHERE id=?", self.todos[1])
+            press.append(self.cost())
+        self.assertEqual(press[0], press[1])
+        per = [(b - a) / self.TODOS for a, b in zip(*whole)]
+        self.assertLessEqual(per[0], QUERIES_PER_TODO, whole)
+        self.assertLessEqual(per[1], ROWS_PER_TODO, whole)
+
+    def test_every_column_of_a_to_dos_own_rows_is_compared(self):
+        with self.store.connect() as db:
+            for table, sql in own_cards.ROWS.items():
+                columns = {r[1] for r in db.execute(f'PRAGMA table_info({table})')} - {'suggestion_id'}
+                said = sql.split(' said FROM')[0]
+                self.assertEqual({c for c in columns if f'({c})' not in said and f'.{c})' not in said} - {'id'} , set(), f'{table}: add the new column to own_cards.ROWS')
+            columns = {r[1] for r in db.execute('PRAGMA table_info(suggestions)')}
+        given = []
+        with patch.object(views.ViewsStore, '_card_views', lambda store, db, cards, jobs: given.extend(set(c) for c in cards)):
+            self.store.snapshot([])
+        self.assertTrue(given)
+        self.assertEqual([columns - c for c in given if columns - c], [], 'the list gives each to-do whole, or a change in what is left out is not seen')
+
+    def change(self, pick):
+        """One random change; its name."""
+        a, b = pick.sample(self.todos, 2)
+        n = pick.randrange(10 ** 9)
+        stamp = timeutil.now()
+
+        def decide(choice, text=''):
+            with contextlib.suppress(ValueError):  # not from the state it is in
+                self.store.decide(a, choice, text, f'r{n}', 'dashboard')
+        changes = {
+            'done': lambda: decide('complete'), 'not needed': lambda: decide('reject'), 'snooze': lambda: decide('snooze'),
+            'undo': lambda: decide('undo'), 'a comment': lambda: decide('other', f'Shorter {n}'),
+            'same project': lambda: self.write("UPDATE suggestions SET project='Launch' WHERE id IN (?,?)", a, b),
+            'the project goes': lambda: self.write("DELETE FROM projects WHERE name='Launch'"),
+            'the project comes': lambda: self.write("INSERT INTO projects(name,created_at) SELECT 'Launch',? WHERE NOT EXISTS(SELECT 1 FROM projects WHERE name='Launch')", stamp),
+            'merged': lambda: self.write("UPDATE suggestions SET merge_offer=json_object('id',?,'title','x'),event_ids=(SELECT event_ids FROM suggestions WHERE id=?) WHERE id=?", b, b, a),
+            'waiting on the other': lambda: self.write("UPDATE suggestions SET outcome=json_object('state','waiting','on',?) WHERE id=?", b, a),
+            'due': lambda: self.write('UPDATE suggestions SET due=? WHERE id=?', (self.moment + dt.timedelta(days=pick.randrange(-1, 3))).date().isoformat(), a),
+            'a run': lambda: self.write('INSERT OR REPLACE INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at,reason,started_at) VALUES(?,?,?,?,?,?,?,?)',
+                                        a, f'p{n}', f'job{n}', pick.choice(('queued', 'running', 'done', 'blocked', 'failed')), stamp, stamp, 'Because', stamp),
+            'a run of the other goes on': lambda: self.write("UPDATE preparations SET status='blocked',reason='Which one?' WHERE suggestion_id=?", b),
+            'a send': lambda: self.write("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,'update','','assistant',?)", f'reply-sent:{n}', a, stamp),
+            'a comment is scrubbed': lambda: self.write("UPDATE decisions SET feedback='gone' WHERE suggestion_id=? AND feedback<>''", b),
+            'reopened': lambda: self.write("INSERT INTO todo_moves(suggestion_id,at,from_status,to_status,reason) VALUES(?,?,'completed','pending','new_signal')", a, stamp),
+            'a message of one': lambda: self.write('UPDATE events SET title=? WHERE id=?', f'Subject {n}', pick.choice(self.events)),
+            'a new message': lambda: self.store.commit_page('work', {}, [mail(100 + n % 9000)]),
+            'the settings': lambda: self.config.update(timezone=pick.choice(('Asia/Tokyo', 'Europe/Paris'))),
+            'a to-do goes': lambda: self.write('UPDATE suggestions SET status=? WHERE id=?', pick.choice(('completed', 'pending', 'snoozed')), b),
+        }
+        name = pick.choice(sorted(changes))
+        changes[name]()
+        return name
+
+    def test_random_changes_give_what_a_build_from_nothing_gives(self):
+        some = 0
+        for seed in range(6):
+            pick, copy, done = random.Random(seed), Path(self.temp.name) / 'copy.sqlite', []
+            for step in range(45):
+                if pick.random() < 0.15:  # time goes by: a due date comes, a snooze ends, a to-do gets old
+                    self.moment += pick.choice((dt.timedelta(seconds=40), dt.timedelta(seconds=130), dt.timedelta(days=1), dt.timedelta(days=8)))
+                    timeutil.pin(self.moment); done.append('time')
+                elif pick.random() < 0.05:  # a backup put back while the service runs
+                    saved = copy.exists()
+                    with contextlib.closing(sqlite3.connect(self.path)) as db, contextlib.closing(sqlite3.connect(copy)) as to:
+                        to.backup(db) if saved else db.backup(to)
+                    done.append('backup')
+                else:
+                    done.append(self.change(pick))
+                shown, made = self.made()
+                some += 0 < len(made) < len(self.todos)
+                want = self.from_nothing()
+                self.assertEqual({i for i in want if want[i] != shown.get(i)}, set(), (seed, step, done[-6:]))
+                if pick.random() < 0.3:  # one to-do by itself, as a press asks (card_snapshot)
+                    one = pick.choice(self.todos)
+                    self.assertEqual(self.shown([one]), {one: want[one]}, (seed, step, done[-6:]))
+        self.assertGreater(some, 60, 'most changes are to one to-do, and only that one is made again')
+
+    def test_compare_makes_all_and_tells_of_a_view_that_would_have_been_wrong(self):
+        self.config['own_cards'] = 'compare'
+        self.shown()
+        self.store.decide(self.todos[0], 'complete', '', 'd1', 'dashboard')
+        self.assertEqual(self.made()[1], set(self.todos))
+        self.assertGreater(own_cards.OWN_CARDS.counts['checked'], 0)
+        self.assertIsNone(own_cards.OWN_CARDS.stopped)
+        self.spoil('Not what it says')
+        self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
+        with self.assertLogs('machine.store.own_cards', 'ERROR') as told:
+            self.shown()
+        self.assertIn('latest_feedback=1', told.output[0])
+        self.assertNotIn('Not what', told.output[0])
+
+    def spoil(self, text):
+        """A kept view that is wrong, as a table missing from what they are kept by would leave it."""
+        for held in own_cards.OWN_CARDS.held.values():
+            if 'latest_feedback' in held.cards[self.todos[5]].added:
+                held.cards[self.todos[5]].added['latest_feedback'] = text
+
+    def check(self):
+        with patch.object(own_cards, 'CHECK_AFTER', 1):
+            own_cards.OWN_CARDS.checked = {}
+            self.shown()
+            while thread := own_cards.OWN_CARDS.checking:
+                thread.join(10)
+
+    def test_on_is_checked_on_the_side_and_stops_for_the_day_when_one_differs(self):
+        self.shown()
+        self.store.decide(self.todos[0], 'complete', '', 'd1', 'dashboard')
+        self.check()
+        self.assertGreater(own_cards.OWN_CARDS.counts['checked'], 0)
+        self.assertIsNone(own_cards.OWN_CARDS.stopped)
+        self.spoil('Wrong')
+        self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
+        with self.assertLogs('machine.store.own_cards', 'ERROR'):
+            self.check()
+        self.store.decide(self.todos[2], 'complete', '', 'd3', 'dashboard')
+        self.shown()
+        self.store.decide(self.todos[3], 'complete', '', 'd4', 'dashboard')
+        shown, made = self.made()
+        self.assertEqual((made, shown), (set(self.todos), self.from_nothing()))  # all, the rest of the day
+        self.moment += dt.timedelta(days=1); timeutil.pin(self.moment)
+        self.shown(); self.store.decide(self.todos[4], 'complete', '', 'd5', 'dashboard')
+        self.assertEqual(self.made()[1], {self.todos[4]})
+
+    def test_what_only_time_changed_is_no_difference(self):
+        self.config['own_cards'] = 'compare'
+        self.moment = dt.datetime(2026, 11, 9, 23, 59, tzinfo=timeutil.local_tz()); timeutil.pin(self.moment)
+        self.write("UPDATE suggestions SET due='2026-11-17'")
+        with patch.object(views, 'CARD_KEEP_S', 10 ** 6):
+            before = self.shown()
+            self.moment += dt.timedelta(minutes=2); timeutil.pin(self.moment)  # due within a week now (priority.DUE_DAYS)
+            self.store.decide(self.todos[0], 'complete', '', 'd1', 'dashboard')
+            after = self.shown()
+        self.assertNotEqual(before[self.todos[3]], after[self.todos[3]])
+        self.assertIsNone(own_cards.OWN_CARDS.stopped)
+
+
+if __name__ == '__main__':
+    unittest.main()

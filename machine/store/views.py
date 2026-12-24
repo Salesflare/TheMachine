@@ -57,7 +57,7 @@ from machine.config import WORKSPACE
 from machine.faults import FAULT_WHERE
 from machine.sources.connectors import crm_sync_health, docs_health, read_window, silent_failure, UNNAMED, whatsapp_history
 from machine.sources import browser_history, coding_chats, groups
-from machine.store import event_counts, message_delivery, open_drafts
+from machine.store import event_counts, message_delivery, open_drafts, own_cards
 from machine.sources.android import android_app_shown
 from machine.sources.salesflare import salesflare_progress
 from machine.sources.slack import slack_first_import_progress, SLACK_ID, slack_name_table, slack_named
@@ -951,27 +951,35 @@ class ViewsStore(ConversationStore):
     def card_views(self, db, cards, jobs=True):
         """What the dashboard shows on cards beyond their row: the status payload and the Done pages alike. jobs=False
         does the first half (labels, people, feedback); jobs=True the rest (preparations, results). Kept by CARDS."""
-        have = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        # in one row: there are hundreds of tables, and each row read lets the background work go first
+        have = set(json.loads(db.execute("SELECT json_group_array(name) FROM sqlite_master WHERE type='table' AND name IN (SELECT value FROM json_each(?))",
+                                         (json.dumps(CARD_TABLES),)).fetchone()[0]))
         tables = tuple(t for t in CARD_TABLES if t in have)
         at = stamps.stamp(db, tables) if cards else None
         if at is None:
             return self._card_views(db, cards, jobs)
         inputs = [jobs, cards, sorted(self.owner_user_ids or ()), getattr(self, 'accounts', None) or [], getattr(self, 'config', None),
                   getattr(self, 'preparation_holds', None) if jobs else None, str(self.path), int(time.time() // CARD_KEEP_S)]
-        key = hashlib.blake2b(json.dumps(inputs, sort_keys=True, default=str).encode(), digest_size=16).digest()
-        built = []
+        def digest(value):
+            return hashlib.blake2b(json.dumps(value, sort_keys=True, default=str).encode(), digest_size=16).digest()
+        key, counters = digest(inputs), dict(zip(sorted(tables), at[1]))
+        built, read_again = [], []
 
         def build():
-            before = copied(cards)  # a later pass may change what an earlier one added
-            with stamps.Reads(CARD_READS).noted(db) as reads:
-                self._card_views(db, cards, jobs)
             built.append(1)
-            return copied([{k: v for k, v in c.items() if k not in b or b[k] != v} for c, b in zip(cards, before)]), reads
+            # what every to-do's view is made from beside its own rows, for the ones made again alone (own_cards.py)
+            rest = inputs[-1], digest([v for n, v in enumerate(inputs[:-1]) if n not in (1, 5)] + [tables, at[0]])
+            return own_cards.OWN_CARDS.make(self, db, cards, jobs, rest, counters, copied, CARD_READS, again=bool(read_again))
 
         def holds(before, value):
             (had, (path, counts)), (now_path, now_counts) = before, at
-            return (had, path) == (tables, now_path) and all(
-                t in CARD_READS or a == b for t, a, b in zip(sorted(tables), counts, now_counts)) and value[1].same(db)
+            moved = {t for t, a, b in zip(sorted(tables), counts, now_counts) if a != b} if (had, path) == (tables, now_path) else None
+            if moved is None or moved - set(CARD_READS):
+                return False
+            if value[1].same(db):
+                return True
+            read_again.append(1)
+            return False
         kept, _ = CARDS.get(key, (tables, at), build, holds)
         if not built:
             for card, added in zip(cards, copied(kept)):

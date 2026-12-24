@@ -4,10 +4,12 @@ app's own).
 The zone and hours are the owner's (`timezone` and `work_hours` in config.json, applied by App with set_timezone and
 set_work_hours; the dashboard's Work hours; `assistant hours`). The functions that read the hours take them as
 `hours` and default to the owner's."""
+import contextlib
 import datetime as dt
 import logging
 import os
 import re
+import threading
 import zoneinfo
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -74,16 +76,30 @@ PINNED = None  # the moment pin() fixed (an aware datetime), or None for the rea
 PIN_NEEDS_A_ZONE = 'pin() takes a datetime with a time zone, so the moment is not ambiguous'  # for developers, not shown
 
 
+_AS_IF = threading.local()  # this thread's own moment, while it makes something again as it was then (as_if)
+
+
+@contextlib.contextmanager
+def as_if(when):
+    """This thread's clock stands at `when` (an aware datetime) inside the block; every other thread's runs on."""
+    before, _AS_IF.when = getattr(_AS_IF, 'when', None), when
+    try:
+        yield
+    finally:
+        _AS_IF.when = before
+
+
 def clock(tz=dt.timezone.utc):
     """The current time, aware in `tz` (UTC by default); `tz=None` gives naive local time, as datetime.now() does."""
-    if PINNED is None:
+    at = getattr(_AS_IF, 'when', None) or PINNED
+    if at is None:
         return dt.datetime.now(tz)
-    return PINNED.astimezone(tz).replace(tzinfo=None) if tz is None else PINNED.astimezone(tz)
+    return at.astimezone(tz).replace(tzinfo=None) if tz is None else at.astimezone(tz)
 
 
 def today():
     """The current local date, as date.today() gives it."""
-    return dt.date.today() if PINNED is None else clock(None).date()
+    return dt.date.today() if PINNED is None and getattr(_AS_IF, 'when', None) is None else clock(None).date()
 
 
 def pin(when):
