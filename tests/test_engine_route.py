@@ -1,5 +1,6 @@
 """Which model our own engine uses (machine/engine/route.py): every provider the app offers, with its key where OpenClaw keeps
 it, and how a run goes on when its model gives no answer."""
+import dataclasses
 import datetime
 import http.server
 import json
@@ -20,7 +21,7 @@ from machine.engine import host, kinds, runner  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
 from machine.engine.route import after, route  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
-from machine.engine.tools import policy  # noqa: E402
+from machine.engine.tools import documents, policy  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
 import test_engine_providers as speaks  # noqa: E402
 
@@ -103,6 +104,13 @@ class ThroughOpenClaw(Settings):
         self.assertNotIn('NEVER', repr(way))
         self.assertEqual(self.asked, [('/assistant/model/responses', 'Bearer ' + way.key)])
         self.assertEqual((route(self.config).key, len(self.asked)), (way.key, 1))  # the same key, and not asked each time
+
+    def test_it_gets_pictures(self):
+        """In the message that starts a run or a short call, and in what a tool gave back; the Spark models read words only."""
+        way = route(self.config)
+        self.assertEqual((routes.reads_pictures(self.config, way), documents.sees(self.config, way)), (True, True))
+        self.assertEqual(once.way(self.config, 'openai/gpt-6-luna', 'low', images=[(b'', 'image/png')]).model, 'gpt-6-luna')
+        self.assertFalse(routes.reads_pictures(self.config, dataclasses.replace(way, model='gpt-5.3-codex-spark')))
 
     def test_a_short_call_goes_through_it_with_its_level(self):
         """The small model is asked at `low` on a ChatGPT plan, and with OpenClaw lean no other way is left."""
