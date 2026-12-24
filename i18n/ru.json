@@ -1363,7 +1363,6 @@
  "Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.": "Проверки выключены: задачи здесь появились после разовой первой проверки, новые пока не появляются.",
  "Checks can read your brain to write better to-dos.": "Проверки могут читать вашу базу знаний, чтобы составлять более точные задачи.",
  "Checks of new messages": "Проверка новых сообщений",
- "Checks read your new messages in small batches, so a busy or failed run can delay them. Sources keep collecting while OpenClaw, the engine The Machine runs on, is offline, except Android, which needs it and your phone.": "Проверки читают новые сообщения небольшими партиями, поэтому при высокой нагрузке или сбое обработка может задержаться. Источники продолжают собирать данные, даже когда OpenClaw, движок The Machine, не в сети, кроме Android: для него нужны OpenClaw и ваш телефон.",
  "Checks wait to save your {} 5-hour limit.": "Проверки ждут, чтобы поберечь ваш 5-часовой лимит {}.",
  "Checks wait to save your {} week.": "Проверки ждут, чтобы поберечь ваш недельный лимит {}.",
  "Checks wait until {} to save your {} 5-hour limit.": "Проверки ждут до {}, чтобы поберечь ваш 5-часовой лимит {}.",

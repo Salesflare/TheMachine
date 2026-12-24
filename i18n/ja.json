@@ -1309,7 +1309,6 @@
  "Checks are off: the to-dos here come from a one-time first look, and no new ones arrive yet.": "確認は無効です。ここにあるToDoは初回の確認で作成されたもので、新しいToDoはまだ届きません。",
  "Checks can read your brain to write better to-dos.": "確認機能ではBrainを読み取り、より適切なToDoを作成できます。",
  "Checks of new messages": "新着メッセージの確認",
- "Checks read your new messages in small batches, so a busy or failed run can delay them. Sources keep collecting while OpenClaw, the engine The Machine runs on, is offline, except Android, which needs it and your phone.": "チェックでは新着メッセージを少しずつ読み込むため、処理が混み合ったり失敗したりすると、反映が遅れることがあります。OpenClaw（The Machineの実行エンジン）がオフラインでも、ソースは引き続き収集します。ただしAndroidではOpenClawとスマートフォンが必要です。",
  "Checks wait to save your {} 5-hour limit.": "{}の5時間あたりの上限を温存するため、チェックは待機します。",
  "Checks wait to save your {} week.": "{}の週あたりの上限を温存するため、チェックは待機します。",
  "Checks wait until {} to save your {} 5-hour limit.": "{}まで待機し、{}の5時間あたりの上限を温存します。",
