@@ -6,11 +6,15 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.graph import core as graph
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('prompt_fits_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.app import review as review_app  # noqa: E402
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class Runner:

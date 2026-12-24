@@ -29,6 +29,7 @@ import machine.main as machine_main
 import machine.store.profile as machine_store_profile
 import timeutil
 import uuid
+from seams import flag_off  # noqa: E402
 
 FLEET = 'fl_' + '3' * 16
 BODY = 'The renewal quote for 40 seats is attached, valid until Friday.'
@@ -40,6 +41,10 @@ DEAL = 'Our offer values the company at twelve million.'
 
 def ago(days, hours=0):
     return (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days, hours=hours)).isoformat(timespec='seconds')
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class FakeNetwork:

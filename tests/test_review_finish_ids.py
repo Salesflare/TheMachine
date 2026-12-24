@@ -4,8 +4,13 @@ import unittest
 from pathlib import Path
 
 from machine import main
+from seams import flag_off  # noqa: E402
 
 SESSION, RUN = 'agent:main:assistant-review-signals-a', 'a'
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class FinishIds(unittest.TestCase):

@@ -6,7 +6,7 @@ import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 assistant = importlib.util.module_from_spec(spec)
@@ -20,6 +20,10 @@ def raw(source='warmup', plain='ordinary', markup='', subject='Hello', snippet='
              for mime, value in [('text/plain', plain), ('text/html', markup)]]
     return {'id': source, 'internalDate': '1791540000000', 'snippet': snippet,
             'payload': {'headers': [{'name': 'Subject', 'value': subject}], 'parts': parts}}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class GmailExclusions(unittest.TestCase):

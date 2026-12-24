@@ -7,7 +7,7 @@ import unicodedata
 import unittest
 from unittest.mock import patch
 from pathlib import Path
-from seams import patch_everywhere  # noqa: E402,F401  (test_shared_graph_apart imports it from here)
+from seams import flag_off, patch_everywhere  # noqa: E402,F401  (test_shared_graph_apart imports it from here)
 from pinned import pinned  # noqa: E402
 
 import assistant_on_use
@@ -58,6 +58,10 @@ def backlog(store, run_id):
     """What a roles run with this id asks (Store.role_backlog_text), recorded as asked as App.roles_backlog_step does."""
     with store.connect() as db:
         return store.role_backlog_text(db, run_id)
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class Graph(unittest.TestCase):

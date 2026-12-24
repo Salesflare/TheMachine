@@ -14,6 +14,7 @@ import machine.store.review as machine_store_review
 
 from machine.learning import missed_work as mw
 from machine.store import review_last_look as last_look
+from seams import flag_off  # noqa: E402
 
 OWNER = 'owner@example.com'
 ACCOUNTS = [{'id': 'work', 'service': 'gmail', 'email': OWNER, 'boundary': 'work:Acme'}]
@@ -21,6 +22,10 @@ ACCOUNTS = [{'id': 'work', 'service': 'gmail', 'email': OWNER, 'boundary': 'work
 
 def ago(days):
     return (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).isoformat()
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class LastLook(unittest.TestCase):

@@ -14,6 +14,11 @@ import machine.main as machine_main
 import machine.store.review as store_review
 import timeutil
 from machine.store.review import REVIEW_SESSION_PREFIX
+from seams import flag_off  # noqa: E402
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class ClaimLock(unittest.TestCase):

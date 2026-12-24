@@ -1766,6 +1766,7 @@ class ReviewStore:
         """A save for these messages was refused as about someone else: the review that has them is asked when it ends without a word
         on what they need themselves (review_second_look)."""
         with self.connect() as db:
+            begin_review_write(db)
             for row in db.execute("SELECT id,items FROM analyses WHERE status='running'").fetchall():
                 items = json.loads(row['items'])
                 mine = [i for i in items if i['id'] in event_ids]
@@ -1781,6 +1782,13 @@ class ReviewStore:
         it is. With the flag review_who_next (on by default)."""
         from machine.sources.coding_chats import private_evidence
         with self.connect() as db:
+            db.execute('PRAGMA busy_timeout=4000')  # the finish itself still has its full wait before the plugin's 30s HTTP deadline
+            try:
+                db.execute('BEGIN IMMEDIATE')
+            except sqlite3.OperationalError as error:
+                if db_busy(error):
+                    return  # never a finish lost over a question
+                raise
             row = db.execute("SELECT items,whys FROM analyses WHERE id=? AND status='running' AND owner_session IS ? AND owner_run IS ?",
                              (analysis_id, owner_session, owner_run)).fetchone()
             items = json.loads(row['items']) if row else []

@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import timeutil
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('blockers_daily_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
@@ -24,6 +24,10 @@ def mail(when, sender, to, body, labels=('INBOX',), thread='listing'):
     n = next(counter)
     return {'account_id': 'work', 'source_id': f'm{n}', 'kind': 'gmail.message', 'occurred_at': when.isoformat(), 'title': 'Guest listing',
             'body': body, 'deleted': False, 'metadata': {'from': sender, 'to': to, 'labels': list(labels), 'message-id': f'<{n}@x>', 'thread_id': thread}}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class DailyBlockers(unittest.TestCase):

@@ -9,12 +9,17 @@ import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
 import machine.store.review as machine_store_review
 import timeutil
+from seams import flag_off  # noqa: E402
 
 
 def signal(source_id, account='work', kind='gmail.message', days_ago=1):
     when = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days_ago)).isoformat()
     return {'account_id': account, 'source_id': source_id, 'kind': kind, 'occurred_at': when, 'title': 'Your invoice is ready',
             'body': 'Nothing to do.', 'metadata': {'from': 'Billing <no-reply@billing.example>'}, 'deleted': False}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class FirstLookDone(unittest.TestCase):

@@ -3,7 +3,7 @@ off, its cards shown but never sent or prepared, also not after activation. No G
 import contextlib, datetime as dt, importlib.util, io, json, os, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 import machine.app.graph_actions as machine_app_graph_actions
 import machine.delivery.deliver as machine_delivery_deliver
 import machine.delivery.telegram as machine_delivery_telegram
@@ -17,6 +17,10 @@ def load(name, file):
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module); return module
 
 cli = None  # cli.py, loaded by PreviewCli: it loads assistant.py (an entry point), so importing this file doesn't
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class Runner:

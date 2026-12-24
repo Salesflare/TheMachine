@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from machine.store import review_whys
 from machine.store.review import NotFinished
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('board_replies_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
@@ -25,6 +25,10 @@ def mail(hours_ago, sender, to, body, labels=('INBOX',), thread='deal', title='L
     return {'account_id': 'work', 'source_id': f'm{n}', 'kind': 'gmail.message', 'occurred_at': (NOW - dt.timedelta(hours=hours_ago)).isoformat(),
             'title': title, 'body': body, 'deleted': False,
             'metadata': {'from': sender, 'to': to, 'labels': list(labels), 'message-id': f'<{n}@x>', 'thread_id': thread}}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class BoardReplies(unittest.TestCase):

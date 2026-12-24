@@ -7,12 +7,17 @@ import machine.app.status as machine_app_status
 import machine.main as machine_main
 import machine.store.review as machine_store_review
 import machine.text as machine_text
+from seams import flag_off  # noqa: E402
 
 
 def event(account, number, body='Full evidence'):
     return {'account_id':account, 'source_id':str(number), 'kind':'slack.message',
             'occurred_at':f'2026-10-09T10:{number%60:02}:00+00:00', 'title':'A signal',
             'body':body, 'metadata':{}, 'deleted':False}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class ReviewRecovery(unittest.TestCase):

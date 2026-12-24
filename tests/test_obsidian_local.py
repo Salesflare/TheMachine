@@ -18,8 +18,13 @@ from machine.sources import obsidian as ob
 from machine.sources import obsidian_local as local
 from machine.store import event_versions
 from machine.sources.reading import SourceError
+from seams import flag_off  # noqa: E402
 
 LATER = time.time() + 600
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class UI:

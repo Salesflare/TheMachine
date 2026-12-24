@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from seams import patch_everywhere  # noqa: E402
+from seams import flag_off, patch_everywhere  # noqa: E402
 from machine.store import review_saves  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('review_saves_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -22,6 +22,10 @@ def mail(source_id, hours_ago, thread):
             'occurred_at': (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=hours_ago)).isoformat(),
             'body': 'Could you send the pricing?', 'deleted': False,
             'metadata': {'from': 'Sam <sam@example.com>', 'thread_id': thread, 'labels': ['INBOX']}}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class ReviewSaves(unittest.TestCase):

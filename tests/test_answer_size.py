@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 
 from machine import answer_size, main
 import preparation_state
+from seams import flag_off  # noqa: E402
 
 
 SESSION = 'agent:main:assistant-review-signals-'
@@ -18,6 +19,10 @@ def config(*models, main='x/a', fallbacks=(), **defaults):
         provider, _, name = ref.partition('/')
         providers.setdefault(provider, {'models': []})['models'].append({'id': name, **size})
     return {'agents': {'defaults': {'model': {'primary': main, 'fallbacks': list(fallbacks)}, **defaults}}, 'models': {'providers': providers}}
+
+
+# These reviews end without a word on each message: review_who_next has its own tests (test_review_no_todo.py)
+setUpModule, tearDownModule = flag_off('review_who_next')
 
 
 class Cut(unittest.TestCase):
