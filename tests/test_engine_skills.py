@@ -103,8 +103,8 @@ class Skills(Case):
         self.assertEqual((self.of().keeps(['read', 'exec']), self.of().skills_there), ([], ['gone']))
         self.put('extra/other', 'other', more='metadata: { "openclaw": { "skillKey": "its-own" } }\n')
         self.listed({'name': 'there', 'source': 'openclaw-workspace'}, {'name': 'off', 'source': 'x', 'modelVisible': False}, {'name': 'other', 'source': 'openclaw-extra'})
-        for entries, kept in (({'there': {'apiKey': 'made up'}}, True), ({'there': {'env': {'A': 'b'}}}, True), ({'there': {'enabled': True}}, False),
-                              ({'there': {'apiKey': 'made up', 'enabled': False}}, False), ({'off': {'apiKey': 'made up'}}, False), ({'unknown': {'apiKey': 'made up'}}, False), ({'its-own': {'apiKey': 'made up'}}, True), ({'its': {'apiKey': 'made up'}}, False)):
+        for entries, kept in (({'there': {'apiKey': '${MADE_UP}'}}, True), ({'there': {'env': {'A': 'b'}}}, False), ({'there': {'env': {'A': '${MADE_UP}'}}}, True), ({'there': {'enabled': True}}, False),
+                              ({'there': {'apiKey': 'made up', 'enabled': False}}, False), ({'off': {'apiKey': 'made up'}}, False), ({'unknown': {'apiKey': 'made up'}}, False), ({'its-own': {'apiKey': '${MADE_UP}'}}, True), ({'its-own': {'apiKey': 'made up'}}, False), ({'its': {'apiKey': 'made up'}}, False)):
             self.openclaw({'skills': {'load': {'extraDirs': ['~/extra']}, 'entries': entries}})
             self.assertEqual((bool(self.of().keeps(['exec'])), self.of().keeps(['read'])), (kept, []), entries)
             self.assertNotIn('made up', str(self.of().unmapped))

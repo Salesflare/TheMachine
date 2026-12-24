@@ -28,7 +28,7 @@ import time
 from pathlib import Path
 
 import agent_jobs
-from machine.engine.tools import owner_settings, policy
+from machine.engine.tools import owner_settings, policy, skill_env
 
 LOG = logging.getLogger(__name__)
 SECONDS = 1800         # a command that names no limit of its own
@@ -36,6 +36,7 @@ WAIT = 90              # how long a call waits before it hands the command back,
 QUICK = 100            # the limit of a command in a run that only reads: its call waits for the end, and the engine gives up on a silent app after 120 s
 SHOWN = (8_000, 20_000)  # bytes of its output the model gets: the first and the last
 KEPT = 64 << 20        # bytes of output kept in all; the rest is dropped, and said
+HELD = 0.1             # what could be the start of a key waits this long for its rest
 LINGERS = 0.25, 2      # what a command left running gets to end after it; the same where only waiting can tell whether it left something
 AT_ONCE, IN_ALL = 16, 64  # commands going, of one to-do's session and of all
 SLICE = 'app-themachine.slice'
@@ -163,10 +164,11 @@ def _exec(run, going, params):
     seconds = _seconds(params, 0 if background else SECONDS)
     if reads:
         seconds = min(seconds or QUICK, QUICK)
+    lent, hidden = skill_env.variables(run.config, getattr(getattr(run, 'switched', None), 'lends', ()))
     with _lock:
         if run.stopped or getattr(run, 'done', None) or getattr(run, 'times', {}).get('request', 0) < _gone.get(run.session, 0):
             raise ValueError('This task was stopped or has ended, so nothing was started.')
-        one = Command(text, folder, {k: str(v) for k, v in env.items()}, seconds, run.job, background, not reads)
+        one = Command(text, folder, {**lent, **{k: str(v) for k, v in env.items()}}, seconds, run.job, background, not reads, hidden)
         _sessions.setdefault(run.session, {})[one.id] = one
     if reads:  # it ends by itself in time, five seconds to stop included; if not, it is told to and nobody waits for it
         said = one.said(seconds + 10, run)
@@ -207,11 +209,12 @@ def _process(run, going, params):
 # ---------------------------------------------------------------- one command
 
 class Command:
-    def __init__(self, text, folder, env, seconds, job='', background=False, stays=True):
+    def __init__(self, text, folder, env, seconds, job='', background=False, stays=True, hidden=()):
         self.id, self.text, self.seconds, self.begun = secrets.token_hex(3), text, seconds, time.monotonic()
         self.output, self.told, self.size, self.stored, self.ended, self.lock = bytearray(), 0, 0, 0, None, threading.Lock()
         self.job, self.background, self.stays = job, background, stays  # stays: it may go on after its run
         self.left = None  # once it ended: whether something it started still ran then; None: not known
+        self.veil = skill_env.Veil(hidden)  # of what a skill was lent, nothing is kept or told
         self.wanted = self.late = False  # its end was asked for; it took too long
         place = _place()
         self.status, self.file, self.kept = place / f'{self.id}.exit', place / f'{self.id}.txt', False
@@ -247,17 +250,22 @@ class Command:
         try:
             with selectors.DefaultSelector() as line:
                 line.register(out, selectors.EVENT_READ)
-                while line.select() is not None:
+                while True:
+                    more = line.select(HELD if self.veil.held else None)
                     with self.lock:
-                        part = os.read(out.fileno(), 1 << 16)
+                        part = os.read(out.fileno(), 1 << 16) if more else b''
                         self.size += len(part)
-                        if not part:
+                        over = more and not part
+                        part = self.veil(part, last=not part)
+                        if over and not part:
                             break
                         try:
                             file = file if full else self._keep(part[:max(KEPT - self.stored, 0)], file)
                         except OSError:
                             LOG.warning('command output not kept whole')  # the disk is full: the command goes on, unheard
                             full = True
+                        if over:
+                            break
         finally:
             if file:
                 file.close()
@@ -291,7 +299,7 @@ class Command:
                 return
             whole = self.size + left
         until = time.monotonic() + 60
-        while self.size < whole and time.monotonic() < until:
+        while (self.size < whole or self.veil.held) and time.monotonic() < until:
             time.sleep(0.005)
 
     def _part(self, begin, end):
