@@ -120,7 +120,12 @@ class FirstViewNoLockWait(unittest.TestCase):
     def serve(self):
         # every worker stubbed (also those tests/served.py leaves), every thread joined before the folder goes
         port = served.serve(self, patches=self.workers())
-        self.view(port, ('/healthz',))  # answered once the start's own writes are done and it serves
+        self.view(port, ('/healthz',))  # it serves
+        # The start's own thread goes on beside that. Behind a held lock it keeps the making of guards to itself (Store._connect)
+        for thread in threading.enumerate():
+            if thread.name == 'starting':
+                thread.join(20)
+                self.assertFalse(thread.is_alive(), "the start's own writes are not done")
         return port
 
     def hold(self, seconds=30):
