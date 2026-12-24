@@ -1267,7 +1267,8 @@ class ViewsStore(ConversationStore):
             # The review state of each listed signal that still waits, in one read. Which wait is in an index; the rest (nearly
             # all, thousands over the last 100 reviews) are done up to the version listed or a later one, and their rows,
             # spread over the whole table, aren't read: an item's version is never above its message's.
-            waiting = {r[0] for r in db.execute('SELECT id FROM events INDEXED BY events_pending_account WHERE analyzed_version<version')}
+            # One row of all their ids: reading a row each, tens of thousands, waits for the other work in the process at every one
+            waiting = set(json.loads(db.execute('SELECT json_group_array(id) FROM events INDEXED BY events_pending_account WHERE analyzed_version<version').fetchone()[0]))
             waiting &= {i['id'] for items in listed.values() for i in items}
             analyzed = {r[0]: r[1] for r in db.execute('SELECT id,analyzed_version FROM events WHERE id IN (SELECT value FROM json_each(?))',
                                                        (json.dumps(sorted(waiting)),))}

@@ -1516,12 +1516,15 @@ def timeline(db, node_id, source='', cursor=0, limit=40, now=None, history=False
     plain.row_factory = None  # ids, times and kinds: none is sealed
     for start in range(0, len(on), 400):
         chunk = on[start:start + 400]
-        for r in plain.execute(f"SELECT g.event_id,MAX(g.at) at,MIN(g.probable) probable,e.kind FROM graph_events g JOIN events e ON e.id=g.event_id "
-                               f"WHERE g.node_id IN ({','.join('?' * len(chunk))}) AND e.deleted=0 GROUP BY g.event_id", chunk):
-            add(r[0], r[1], r[3], r[2])
+        # In one row, like the history below: a close contact has thousands, and each row read waits for the other work in the process
+        for r in json.loads(plain.execute("SELECT json_group_array(json_array(id,at,kind,probable)) FROM (SELECT g.event_id id,MAX(g.at) at,MIN(g.probable) probable,e.kind kind "
+                                          'FROM graph_events g JOIN events e ON e.id=g.event_id WHERE g.node_id IN (SELECT value FROM json_each(?)) '
+                                          'AND e.deleted=0 GROUP BY g.event_id)', (json.dumps(chunk),)).fetchone()[0]):
+            add(*r)
         if history and kind != 'project':  # history rows, as last contact counts them: the owner's page, never a model's read
-            for r in plain.execute(f"SELECT h.event_id,MAX(h.at) at,e.kind FROM graph_history_events h JOIN events e ON e.id=h.event_id "
-                                   f"WHERE h.node_id IN ({','.join('?' * len(chunk))}) AND e.deleted=0 GROUP BY h.event_id", chunk):
+            for r in json.loads(plain.execute('SELECT json_group_array(json_array(id,at,kind)) FROM (SELECT h.event_id id,MAX(h.at) at,e.kind kind '
+                                              'FROM graph_history_events h JOIN events e ON e.id=h.event_id WHERE h.node_id IN (SELECT value FROM json_each(?)) '
+                                              'AND e.deleted=0 GROUP BY h.event_id)', (json.dumps(chunk),)).fetchone()[0]):
                 add(*r)
     if kind in ('person', 'org'):
         # Intercom: on their address, on the Intercom contact that wrote from it, or (an organization) on its domain.
@@ -1621,7 +1624,8 @@ def recent_messages(db, node_id, limit=10, now=None):
 def notes_of(db, meetings):
     """The notes and transcripts added to these meetings (machine/meetings/meeting_notes.py). By their own ids (the + keeps
     SQLite on those): joined to the meetings it read a whole account for each of them on a database without statistics."""
-    whose = dict(db.execute('SELECT id,account_id FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(meetings),)).fetchall())
+    whose = dict(json.loads(db.execute('SELECT json_group_array(json_array(id,account_id)) FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                       (json.dumps(meetings),)).fetchone()[0]))  # in one row, as the timeline's own
     added = {f'{prefix}:{e}': (kind, account) for e, account in whose.items()
              for prefix, kind in (('notes', 'meeting.notes'), ('machine-notes', 'meeting.notes'), ('transcript', 'meeting.transcript'))}
     return [r for r in db.execute('SELECT id,occurred_at,kind,account_id,source_id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) '
@@ -1637,7 +1641,8 @@ def _meeting_copies(db, ids):
     plain = db.cursor()
     plain.row_factory = None  # as stored: a meeting is opened once (copies.meeting)
     starts = collections.defaultdict(list)
-    for i, at in plain.execute('SELECT id,occurred_at FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(ids),)):
+    for i, at in json.loads(plain.execute('SELECT json_group_array(json_array(id,occurred_at)) FROM (SELECT id,occurred_at FROM events '
+                                          'WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id)', (json.dumps(ids),)).fetchone()[0]):
         starts[at].append(i)
     out = {same[0]: [] for same in starts.values() if len(same) == 1}
     rows = plain.execute('SELECT id,title,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id',

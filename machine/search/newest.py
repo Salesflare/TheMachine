@@ -109,7 +109,8 @@ def rows(db, accounts, current, *, match=None, kinds=None, since='', days=None):
     narrow = [json.dumps(accounts), *([json.dumps(list(kinds))] if kinds else [])]
     few = None
     if match is not None:
-        few = [r[0] for r in db.execute(MATCHES + ' LIMIT ?', (match, FEW + 1))]
+        # in one row: each row read waits for the other work in the process
+        few = json.loads(db.execute('SELECT json_group_array(rowid) FROM (' + MATCHES + ' LIMIT ?)', (match, FEW + 1)).fetchone()[0])
         if len(few) > FEW:
             few = None
     if few is not None:
