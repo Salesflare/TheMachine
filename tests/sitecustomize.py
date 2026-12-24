@@ -2,10 +2,14 @@
 
 A save starts small checks on the side (machine/app/routine_chat.py). One can still be writing next to the database while
 a finished test removes its temporary folder: 'Directory not empty', on a test that passed. Removing is tried again for
-two seconds; a folder that keeps filling after that still fails the test."""
+two seconds; a folder that keeps filling after that still fails the test.
+
+And every list a query gets is compared with its column's type (list_types.py)."""
 import errno
 import tempfile
 import time
+
+import list_types
 
 _cleanup = tempfile.TemporaryDirectory.cleanup
 
@@ -22,3 +26,4 @@ def cleanup(self):
 
 
 tempfile.TemporaryDirectory.cleanup = cleanup
+list_types.watch()

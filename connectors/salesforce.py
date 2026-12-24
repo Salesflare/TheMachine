@@ -401,7 +401,9 @@ def contacts_for(source, emails, extra=None):
         chunk = [e for e in emails[start:start + 100] if re.fullmatch(r'[^@\s\'\\]{1,100}@[A-Za-z0-9.-]{1,200}', e)]
         if not chunk:
             continue
-        rows = source.query(CONTACTS.format(extra=', ' + extra if extra else '', emails=', '.join(quoted(e) for e in chunk), limit=200), 200)
+        # Salesforce's query language over REST has no bound values: each address passed the strict pattern above (no quotes, no
+        # backslashes) and is quoted, extra is a custom field's name in full (CUSTOM_FIELD), the limit a constant
+        rows = source.query(CONTACTS.format(extra=', ' + extra if extra else '', emails=', '.join(quoted(e) for e in chunk), limit=200), 200)  # nosec B608 - not our database, see above
         for row in rows:
             if '@' in str(row.get('Email') or '') and CONTACT.fullmatch(str(row.get('Id') or '')):
                 out.append({'id': row['Id'], 'email': str(row['Email']).lower(), 'name': row.get('Name') or '',

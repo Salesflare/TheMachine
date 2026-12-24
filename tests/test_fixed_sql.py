@@ -4,7 +4,7 @@ either, and held a release for it.
 
 One trap: json_each gives a number as a number, and SQLite never matches that to a TEXT column (WHERE source_id IN
 (SELECT value FROM json_each('[7]')) misses '7', where IN (?) with 7 found it). So a list for a TEXT column holds text:
-json.dumps([str(i) for i in ids]) wherever an id could be a number.
+json.dumps([str(i) for i in ids]) wherever an id could be a number. Every test watches for it (list_types.py).
 
 FOLDERS have none left. LEFT (fixed_sql_left.json) counts the ones other files still have, per function: none of them lets
 outside text in, and a new one doesn't come in. Rewrote some? python3 tests/test_fixed_sql.py --lower takes them out."""
@@ -13,9 +13,12 @@ import collections
 import functools
 import json
 import re
+import sqlite3
 import sys
 import unittest
 from pathlib import Path
+
+import list_types
 
 ROOT = Path(__file__).resolve().parent.parent
 SQL = re.compile(r'\s*\(?\s*(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH|CREATE|ALTER|DROP)\s', re.I)
@@ -173,6 +176,25 @@ class FixedSql(unittest.TestCase):
                     counted = path.name == 'stamps.py' and ast.unparse(node.args[1]) == 'text'  # one of stamps.COUNTED, made when it loads
                     self.assertTrue(counted or isinstance(node.args[1], ast.Constant), f'{path.name}:{node.lineno}')
         self.assertGreater(calls, 10)
+
+    def test_a_list_of_the_other_type_than_its_column_is_seen(self):
+        """tests/list_types.py, in every test: each query it reports finds no row, though the value is there."""
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        self.assertIsInstance(db, list_types.Watched)  # sitecustomize.py put it there
+        db.execute('CREATE TABLE t(n INTEGER,x TEXT)')
+        db.execute('CREATE TABLE u(x INTEGER)')
+        db.execute("INSERT INTO t VALUES(7,'7')")
+        one = 'IN (SELECT value FROM json_each(?))'
+        for sql, values, wrong in ((f'SELECT 1 FROM t WHERE x {one}', ('[7]',), True), (f'SELECT 1 FROM t WHERE x {one}', ('["7"]',), False),
+                                   (f'SELECT 1 FROM t WHERE n {one}', ('[7]',), False), (f'SELECT 1 FROM t WHERE +n {one}', ('["7"]',), True),
+                                   (f"SELECT 1 FROM t a WHERE a.n=? AND x<>'?' AND a.x {one}", (7, '[7]'), True),
+                                   (f'SELECT 1 FROM t WHERE n=?2 AND x {one[:-2]}1))', ('[7]', 7), True),
+                                   (f'SELECT 1 FROM t WHERE x {one[:-3]}:ids))', {'ids': '[7]'}, True),
+                                   (f'SELECT 1 FROM t WHERE NOT EXISTS(SELECT 1 FROM u WHERE x {one})', ('[7]',), False)):
+            with self.subTest(sql=sql, values=values):
+                self.assertEqual(bool(list_types.missed(db, sql, values)), wrong)
+                self.assertEqual(sqlite3.Cursor(db).execute(sql, values).fetchone() is None, wrong)
 
     def test_the_check_sees_each_way(self):
         def seen(body):

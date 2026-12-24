@@ -87,6 +87,7 @@ SEALED_TOO = (
 PLAIN_CHECKED = ('test_sandbox',)
 SEAL_AUDIT = tuple(sorted({*SEAL_AUDIT_ALSO, *(file.stem for file in TESTS.glob('test_connector_*.py'))}))
 SEAL_LEAK = 'keeps message text in the clear'
+LIST_MISSED = 'a list that can never match its column'  # list_types.MISSED
 
 
 def skipped(file):
@@ -307,6 +308,8 @@ def main():
             if ok and file.stem in SEALED_TOO and not env.get('MESSAGE_PROTECTION_TEST'):
                 ok, output, more = execute(command, {**env_own, 'MESSAGE_PROTECTION_TEST': '1'}, limit, own)
                 output, cpu = 'With message protection on (SEALED_TOO):\n' + output, None if cpu is None else cpu + (more or 0)
+            if LIST_MISSED in output:
+                ok = False  # tests/list_types.py says which query, in the output
             if 'MESSAGE_SEAL_AUDIT' in audit and SEAL_LEAK in output:
                 ok, output = False, output + f'\nA connector {SEAL_LEAK} (MESSAGE_SEAL_AUDIT)'
             return file.name, ok, output, time.monotonic() - started, cpu
